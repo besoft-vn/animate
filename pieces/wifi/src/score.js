@@ -38,7 +38,7 @@
   chime(VW('mod', 'nhóm'), [nz('B5'), nz('E6')], 0.012, 0);
   chime(VW('qam', 'mười'), [nz('E5'), nz('G#5')], 0.012, 0);
   sweep(VW('fly', 'lao'), VW('fly', 'lao') + 1.4, 0.005, 300, 1800, 0);
-  for (const id of ['bits', 'wave', 'mod', 'qam', 'ofdm', 'fly', 'ack', 'end']) sweep(ET(id) - 0.45, ET(id), 0.006, 600, 2200, 0);
+  for (const id of ['bits', 'wave', 'fly', 'ack']) sweep(ET(id) - 0.45, ET(id), 0.006, 600, 2200, 0);
   sub(SLAM, 0.07);
   chime(SLAM + 0.2, [nz('G#5'), nz('B5')], 0.018, 0);
   chime(VW('ack', 'nhận'), [nz('E5'), nz('B5')], 0.014, 0.2);                       // "đã nhận"

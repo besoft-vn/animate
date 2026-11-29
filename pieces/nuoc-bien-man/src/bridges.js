@@ -6,13 +6,14 @@ const ERA_BG = IDS.map(() => '#f2ead8');
 const CAMS = {};                                                 // cameras are the director's (this file loads AFTER the scene files)
 function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
 const HSP = (p) => SP(p[0], p[1], HR / 0.6, 8);                // STYLE.heroPts draws r * 0.6
+// LIỀN MẠCH (owner feedback 29/11, DAILY 5e): hook → rain and evap → time are the same coast landscape with the hero
+// in place, so they simply continue (no bridge). Shape-morphs stay only where the picture changes: coast ↔ the rock
+// close-up, coast ↔ the sea floor, the salt layers → the sea cross-section → the coast.
 const BRIDGES = [
-  { tc: ET('rain'),    d: 0.5, A: () => HSP(BR.hookRain.a),      B: () => HSP(BR.hookRain.b) },
   { tc: ET('rock'),    d: 0.5, A: () => HSP(BR.rainRock.a),      B: () => HSP(BR.rainRock.b) },
   { tc: ET('river'),   d: 0.5, A: () => HSP(BR.rockRiver.a),     B: () => HSP(BR.rockRiver.b) },
   { tc: ET('vents'),   d: 0.5, A: () => HSP(BR.riverVents.a),    B: () => HSP(BR.riverVents.b) },
   { tc: ET('evap'),    d: 0.5, A: () => HSP(BR.ventsEvap.a),     B: () => HSP(BR.ventsEvap.b) },
-  { tc: ET('time'),    d: 0.5, A: () => HSP(BR.evapTime.a),      B: () => HSP(BR.evapTime.b) },
   { tc: ET('balance'), d: 0.5, A: () => HSP(BR.payoffBalance.a), B: () => HSP(BR.payoffBalance.b) },
   { tc: ET('end'),     d: 0.5, A: () => HSP(BR.balanceEnd.a),    B: () => HSP(BR.balanceEnd.b) },
 ];

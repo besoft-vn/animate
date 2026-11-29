@@ -94,6 +94,15 @@ function cd_callout(r, c, t0, px, py) {
   if (TT < t0) return;
   const v = QR_RAW[r][c], [mx, my] = qcell(r, c);
   pframe(mx - 2, my - 2, QM + 4, QM + 4, Q.sky, 2);
+  // KHÔNG ĐƠ (no bit → byte morph now): on "Cứ" the callout folds back into its module, ending where byte cleared it
+  const tF = VW('byte', 'tám') - 0.15, pf = EZ.io(seg(TT, tF - 0.4, tF));
+  if (pf > 0) {
+    if (pf >= 1) return;
+    const w = Math.max(QM + 4, Math.round(66 * (1 - pf))), h = Math.max(QM + 4, Math.round(33 * (1 - pf)));
+    const x = Math.round(px + (mx - 2 - px) * pf), y = Math.round(py + (my - 2 - py) * pf);
+    pixBox(x, y, w, h, { bg: Q.night, edge: Q.sky });
+    return;
+  }
   const g = Math.min(3, 1 + Math.floor((TT - t0) / 0.08));     // pops 8 -> 16 -> 24 px
   pline(mx + 4, py + 32, mx + 4, my - 3, Q.sky); pline(mx + 3, py + 32, mx + 3, my - 3, Q.sky);
   pixBox(px, py, 66, 33, { bg: Q.night, edge: Q.sky });
@@ -109,9 +118,12 @@ function cd_rowBits(t1, t0) {
   const x0 = QX + cd_C0 * QM, n = QR_N - cd_C0;
   pframe(x0 - 2, ry - 2, n * QM + 4, QM + 4, Q.sky, 1);
   prect(x0 - 2, ry + QM + 2, n * QM + 4, 16, Q.night);
+  // KHÔNG ĐƠ (the bit → byte morph is gone): after "không" a sky bar reads the row's bits left → right, like the byte scene
+  const tR = VL('bit').t1 + 0.05, rd = TT >= tR ? Math.min(n, Math.floor((TT - tR) / 0.05) + 1) : 0;
   for (let c = cd_C0; c < QR_N; c++) {
-    const v = QR_RAW[cd_ROW][c], t = (v ? t1 : t0) + (c - cd_C0) * 0.03;
-    if (TT >= t) viText(String(v), QX + c * QM + 4, ry + QM + 5, Q.sky, { size: 13, align: 'center' });
+    const v = QR_RAW[cd_ROW][c], t = (v ? t1 : t0) + (c - cd_C0) * 0.03, read = c - cd_C0 < rd;
+    if (read) { prect(QX + c * QM, ry + QM + 3, QM, 14, Q.sky); if (v) prect(QX + c * QM + 1, ry + 1, QM - 2, QM - 2, Q.sky); }   // the read 1s light up
+    if (TT >= t) viText(String(v), QX + c * QM + 4, ry + QM + 5, read ? Q.night : Q.sky, { size: 13, align: 'center' });
   }
 }
 const cd_bitLayer = () => {
@@ -141,7 +153,7 @@ const cd_cellX = (k) => cd_P[0] + 9 + k * 15, cd_CELL_Y = 147, cd_CS = 14;
 SCENES.byte = () => lowres(RES, () => {
   const T = TT, E = ET('byte');
   const tTam = VW('byte', 'tám'), tThanh = VW('byte', 'thành'), tChu = VW('byte', 'chữ'), tNhu = VW('byte', 'như');
-  const tC = VW('byte', 'C'), tBack = 15.0, tCalm = 15.3;
+  const tC = VW('byte', 'C'), tBack = 15.45, tCalm = 15.7;   // the cells fly home over the old bridge time (no morph now: keeps it moving)
   qrWorld();
   const k0 = tTam + 0.25, kd = 0.17, sd = 0.4;          // pop k at k0 + k*kd, slide for sd
   const out = (k) => T >= k0 + k * kd && T < tCalm;

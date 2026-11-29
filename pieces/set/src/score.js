@@ -47,7 +47,7 @@
   sweep(VW('meet', 'vươn') - 0.2, VW('meet', 'vươn') + 0.6, 0.006, 500, 1800, 0.2);
   chime(VW('meet', 'chạm'), [nz('D6')], 0.014, 0);
   // bridge whooshes (not on the slam)
-  for (const id of ['cloud', 'collide', 'charge', 'leader', 'meet', 'heat', 'thunder', 'end']) sweep(ET(id) - 0.45, ET(id), 0.006, 600, 2200, 0);
+  for (const id of ['collide', 'leader', 'heat', 'thunder']) sweep(ET(id) - 0.45, ET(id), 0.006, 600, 2200, 0);
   sub(SLAM, 0.07);   // a soft low bloom under the chord (no click)
   chime(SLAM + 0.15, [nz('A5'), nz('D6')], 0.02, 0);
   // heat: a warm rising hiss; thunder: a soft rolling low rumble on "nổ" (no crack), echoes fading

@@ -50,8 +50,8 @@
   chime(VW('heat', 'nóng'), [nz('B5'), nz('E6')], 0.012, 0.2);
   // tyre: a gentle tyre-on-road down-sweep on "bám"
   sweep(VW('tyre', 'bám') - 0.1, VW('tyre', 'dừng') + 0.3, 0.005, 900, 250, -0.1);
-  // bridge whooshes (not on the slam)
-  for (const id of ['lever', 'fluid', 'caliper', 'clamp', 'heat', 'tyre', 'front', 'end']) sweep(ET(id) - 0.45, ET(id), 0.005, 600, 2200, 0);
+  // bridge whooshes (only the 3 morphs; not on fades, continuations or the slam)
+  for (const id of ['lever', 'clamp', 'tyre']) sweep(ET(id) - 0.45, ET(id), 0.005, 600, 2200, 0);   // whoosh only on the real screen changes (morphs)
   sub(SLAM, 0.06);
   chime(SLAM + 0.15, [nz('B5'), nz('E6')], 0.018, 0);
   // front: a soft settling down-sweep on "dồn về trước"

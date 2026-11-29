@@ -1,19 +1,21 @@
 // =====================================================================
 //  ERAS, CAMERAS, BRIDGES — cầu vồng (director's file; read by kit/morph.js)
-//  Every boundary is a 1.0s bridge (d = 0.5) on the hero, except "payoff": a hard cut on the payoff (the slam).
+//  Morphs (1.0s, d = 0.5, on the hero) only at the 3 real screen changes; fades / plain continuations elsewhere; "payoff": the slam.
 // =====================================================================
 const ERA_BG = IDS.map(() => '#f2ead8');
 const CAMS = {};                                                 // cameras are the director's (this file loads AFTER the scene files)
 function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
 const HSP = (p) => SP(p[0], p[1], HR / 0.6, 8);                // STYLE.heroPts draws r * 0.6
+// LIỀN MẠCH (owner feedback 29/11: "nhiều hiệu ứng chuyển cảnh không cần thiết… chỉ làm chuyển cảnh khi đổi sang màn khác
+// hoàn toàn"): shape-morphs only at the three real changes of screen — landscape → the magnified drop, the drop → back to
+// the landscape, the view from the plane → the two watchers. setup → white (same field, hero in place) and
+// enter → reflect → angle (one drop diagram, the ray just keeps going) simply continue (no bridge). hook → setup and
+// one → circle stay in the field but re-frame it (horizon and hero move): a soft 0.6 s crossfade, no morph.
 const BRIDGES = [
-  { tc: ET('setup'),   d: 0.5, A: () => HSP(BR.hookSetup.a),    B: () => HSP(BR.hookSetup.b) },
-  { tc: ET('white'),   d: 0.5, A: () => HSP(BR.setupWhite.a),   B: () => HSP(BR.setupWhite.b) },
+  { tc: ET('setup'),   d: 0.3, fade: true },
   { tc: ET('enter'),   d: 0.5, A: () => HSP(BR.whiteEnter.a),   B: () => HSP(BR.whiteEnter.b) },
-  { tc: ET('reflect'), d: 0.5, A: () => HSP(BR.enterReflect.a), B: () => HSP(BR.enterReflect.b) },
-  { tc: ET('angle'),   d: 0.5, A: () => HSP(BR.reflectAngle.a), B: () => HSP(BR.reflectAngle.b) },
   { tc: ET('one'),     d: 0.5, A: () => HSP(BR.angleOne.a),     B: () => HSP(BR.angleOne.b) },
-  { tc: ET('circle'),  d: 0.5, A: () => HSP(BR.oneCircle.a),    B: () => HSP(BR.oneCircle.b) },
+  { tc: ET('circle'),  d: 0.3, fade: true },
   { tc: ET('end'),     d: 0.5, A: () => HSP(BR.payoffEnd.a),    B: () => HSP(BR.payoffEnd.b) },
 ];
 // KHUNG HÌNH GỌN: the kit's boiling page grain reads as noise on a phone — keep it faint

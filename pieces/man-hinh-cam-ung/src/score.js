@@ -43,7 +43,7 @@
   sweep(VW('finger', 'kéo'), VW('finger', 'kéo') + 0.9, 0.006, 1800, 500, -0.2);
   // the glove: a dull muted tap, nothing answers
   blip(VW('glove', 'găng'), 260, 220, 0.04, 0.03, 0);
-  // bridge whooshes (not on the slam)
-  for (const id of ['grid', 'cap', 'scan', 'finger', 'drop', 'sweep', 'glove', 'end']) sweep(ET(id) - 0.45, ET(id), 0.006, 600, 2200, 0);
+  // bridge whooshes: only on the real screen changes (morphs), not on the slam
+  for (const id of ['cap', 'scan', 'finger', 'drop', 'glove', 'end']) sweep(ET(id) - 0.45, ET(id), 0.006, 600, 2200, 0);
   sub(SLAM, 0.08);   // a soft low bloom under the chord (no click)
   chime(SLAM + 0.15, [nz('A5'), nz('E6')], 0.02, 0);

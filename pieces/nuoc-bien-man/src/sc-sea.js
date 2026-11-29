@@ -72,7 +72,8 @@ SCENES.evap = function () {
     const fall = seg(TT, tD, tD + 0.55);
     const y = lerp(y0, SEA_Y + 70, EZ.o2(seg(TT, tD, tD + 1.6))) + 4 * Math.sin(TT * 2.2) * seg(TT, tD + 1.2, tD + 1.8);   // sinks straight down
     const r = lerp(HR * 0.36, 24, EZ.o2(seg(TT, tD, tD + 0.6)));
-    saltGrain(x0, y, r, { key: 's_badge', rot: -0.15 + 0.5 * EZ.o2(fall) + 0.08 * Math.sin(TT * 1.8) });
+    // LIỀN MẠCH (no bridge into time): the grain fades out with the labels before the boundary
+    alphaDo(1 - seg(TT, off - 0.3, off + 0.3), () => saltGrain(x0, y, r, { key: 's_badge', rot: -0.15 + 0.5 * EZ.o2(fall) + 0.08 * Math.sin(TT * 1.8) }));
     
     // "muối ở lại": plum label + pencil arrow to the grain (gone 0.5 s before the bridge)
     s_label('muối ở lại', 430, 1215, 58, tKhong, off, { col: COL.salt, d: 0.35 });

@@ -6,13 +6,14 @@ const ERA_BG = IDS.map(() => PAL.paper);
 const CAMS = {};                                                 // scene files may set CAMS.<id> = (t) => null | camOf(...)
 function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
 const HSP = (p) => SP(p[0], p[1], HR, 8);
+// LIỀN MẠCH (owner feedback 29/11, DAILY 5e): hook → grid is the same iso phone (the glass just lifts) and drop → sweep
+// is the same top-view grid, so they simply continue (no bridge). Shape-morphs stay only where the kind of picture
+// changes: phone ↔ cross-section ↔ top-view grid.
 const BRIDGES = [
-  { tc: ET('grid'),   d: 0.5, A: () => HSP(BR.hookGrid.a),    B: () => HSP(BR.hookGrid.b) },
   { tc: ET('cap'),    d: 0.5, A: () => HSP(BR.gridCap.a),     B: () => HSP(BR.gridCap.b) },
   { tc: ET('scan'),   d: 0.5, A: () => HSP(BR.capScan.a),     B: () => HSP(BR.capScan.b) },
   { tc: ET('finger'), d: 0.5, A: () => HSP(BR.scanFinger.a),  B: () => HSP(BR.scanFinger.b) },
   { tc: ET('drop'),   d: 0.5, A: () => HSP(BR.fingerDrop.a),  B: () => HSP(BR.fingerDrop.b) },
-  { tc: ET('sweep'),  d: 0.5, A: () => HSP(BR.dropSweep.a),   B: () => HSP(BR.dropSweep.b) },
   { tc: ET('glove'),  d: 0.5, A: () => HSP(BR.locateGlove.a), B: () => HSP(BR.locateGlove.b) },
   { tc: ET('end'),    d: 0.5, A: () => HSP(BR.gloveEnd.a),    B: () => HSP(BR.gloveEnd.b) },
 ];

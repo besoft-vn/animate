@@ -36,7 +36,7 @@
 
   // ================= SFX =================
   to = 's';
-  for (const id of IDS.slice(1)) if (id !== SLAM_ID) sweep(ET(id) - 0.45, ET(id), 0.007, 600, 2200, 0);
+  for (const id of ['cve', 'since', 'how', 'check', 'defend', 'today']) sweep(ET(id) - 0.45, ET(id), 0.007, 600, 2200, 0);   // whoosh only on the real screen changes (morphs)
   // typing under the terminal scenes
   for (const id of ['check', 'version', 'disable', 'upgrade', 'defend']) for (let i = 0; i < 10; i++) blip(ET(id) + 0.6 + i * E16, 1300 + (i % 3) * 250, 1100, 0.03, 0.022);
   // the fix confirm chimes (lamp turns green)

@@ -41,7 +41,6 @@
   sweep(VW('dry', 'bay'), VW('dry', 'bay') + 0.9, 0.006, 700, 2400, 0.3);
   // temperature "vọt lên": a small rising sweep
   sweep(VW('dry', 'vọt'), VW('dry', 'vọt') + 0.6, 0.007, 500, 1500, 0);
-  // bridge whooshes (not on the slam)
-  for (const id of ['magnet', 'heat', 'boil', 'steam', 'dry', 'curie', 'warm', 'end']) sweep(ET(id) - 0.45, ET(id), 0.006, 600, 2200, 0);
+  for (const id of ['magnet', 'warm']) sweep(ET(id) - 0.45, ET(id), 0.006, 600, 2200, 0);   // whoosh only on the real screen changes (morphs)
   sub(SLAM, 0.08);   // a soft low bloom under the chord (no click)
   chime(SLAM + 0.15, [nz('A5'), nz('E6')], 0.02, 0);

@@ -1,6 +1,10 @@
 // =====================================================================
 //  ERAS, CAMERAS, BRIDGES — ngáp (director's file; read by kit/morph.js)
-//  Every boundary is a 1.0s bridge (d = 0.5) on the hero (the brain), except "payoff": a hard cut on the slam.
+//  LIỀN MẠCH (owner feedback 29/11: "chỉ làm chuyển cảnh khi đổi sang màn khác hoàn toàn"): warm -> jaw -> air -> cool
+//  are ONE side-view head cross-section with the brain in place: they simply continue (no bridge; every camera is
+//  identity at the boundaries). Shape-morphs on the brain only at the real changes of screen: hook (office) -> warm
+//  (head), cool -> season (charts), season -> lay (the couch), payoff -> social (the ranking card), social -> end
+//  (the office again). "payoff" stays a hard cut on the slam.
 // =====================================================================
 const ERA_BG = IDS.map(() => STYLE.paper);
 const CAMS = {};                                                 // scene files may set CAMS.<id> = (t) => null | camOf(...)
@@ -8,9 +12,7 @@ function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
 const HSP = (p) => SP(p[0], p[1], p[2], 8);
 const BRIDGES = [
   { tc: ET('warm'),   d: 0.5, A: () => HSP(BR.hookWarm.a),     B: () => HSP(BR.hookWarm.b) },
-  { tc: ET('jaw'),    d: 0.5, A: () => HSP(BR.warmJaw.a),      B: () => HSP(BR.warmJaw.b) },
-  { tc: ET('air'),    d: 0.5, A: () => HSP(BR.jawAir.a),       B: () => HSP(BR.jawAir.b) },
-  { tc: ET('cool'),   d: 0.5, A: () => HSP(BR.airCool.a),      B: () => HSP(BR.airCool.b) },
+  // warm -> jaw -> air -> cool: same head cross-section, no bridge
   { tc: ET('season'), d: 0.5, A: () => HSP(BR.coolSeason.a),   B: () => HSP(BR.coolSeason.b) },
   { tc: ET('lay'),    d: 0.5, A: () => HSP(BR.seasonLay.a),    B: () => HSP(BR.seasonLay.b) },
   { tc: ET('social'), d: 0.5, A: () => HSP(BR.payoffSocial.a), B: () => HSP(BR.payoffSocial.b) },

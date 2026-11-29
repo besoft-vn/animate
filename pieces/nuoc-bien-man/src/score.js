@@ -50,7 +50,7 @@
   // time: soft ticks of the looping years
   each(VW('time', 'cứ'), SIL - 0.2, E8, (t, k) => blip(t, 1500 + (k % 4) * 80, 1300, 0.012, 0.012, 0));
   // bridge whooshes (not on the slam)
-  for (const id of ['rain', 'rock', 'river', 'vents', 'evap', 'time', 'balance', 'end']) sweep(ET(id) - 0.45, ET(id), 0.005, 600, 2200, 0);
+  for (const id of ['rock', 'river', 'vents', 'evap', 'balance', 'end']) sweep(ET(id) - 0.45, ET(id), 0.005, 600, 2200, 0);
   sub(SLAM, 0.06);
   chime(SLAM + 0.15, [nz('A5'), nz('D6')], 0.018, 0);
   // balance: a soft settling down-sweep on "lắng"

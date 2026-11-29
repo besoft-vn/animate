@@ -44,6 +44,6 @@
   // scatter: a burst of small blips as the blue flies off in every direction
   for (let i = 0; i < 8; i++) blip(VW('scatter', 'hất') + i * 0.06, 1800 + R.f() * 800, 3200, 0.05, 0.02, R.n(0.7));
   // bridge whooshes
-  for (const id of ['white', 'waves', 'air', 'scatter', 'violet', 'sunset', 'end']) sweep(ET(id) - 0.45, ET(id), 0.008, 600, 2200, 0);
+  for (const id of ['white', 'violet', 'sunset']) sweep(ET(id) - 0.45, ET(id), 0.008, 600, 2200, 0);   // whoosh only on the real screen changes (morphs)
   // the slam: a bright transient + sub on the cut into the blue sky (the loudest moment)
   sub(SLAM, 0.08);   // a soft low bloom under the chord (no click)

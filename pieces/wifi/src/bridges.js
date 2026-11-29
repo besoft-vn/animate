@@ -7,15 +7,19 @@ const ERA_BG = IDS.map(() => STYLE.paper);
 const CAMS = {};
 function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
 const HSP = (p) => SP(p[0], p[1], p[2], 8);
+// LIỀN MẠCH (owner feedback 29/11, DAILY 5e): wave → mod → qam → ofdm are one wave-diagram act and ack → end the same
+// router + phone, but each beat redraws its layout (the wave / router / phone sit a little elsewhere), so instead of a
+// morph they get a short 0.6 s crossfade (no visible jump, no shape-morph). Shape-morphs
+// only on the real screen changes: room → bits, bits → wave diagrams, diagrams → room, inside the phone → room.
 const BRIDGES = [
   { tc: ET('bits'), d: 0.5, A: () => HSP(BR.hookBits.a), B: () => HSP(BR.hookBits.b) },
   { tc: ET('wave'), d: 0.5, A: () => HSP(BR.bitsWave.a), B: () => HSP(BR.bitsWave.b) },
-  { tc: ET('mod'),  d: 0.5, A: () => HSP(BR.waveMod.a),  B: () => HSP(BR.waveMod.b) },
-  { tc: ET('qam'),  d: 0.5, A: () => HSP(BR.modQam.a),   B: () => HSP(BR.modQam.b) },
-  { tc: ET('ofdm'), d: 0.5, A: () => HSP(BR.qamOfdm.a),  B: () => HSP(BR.qamOfdm.b) },
+  { tc: ET('mod'),  d: 0.3, fade: true },   // same wave, layout shifts slightly: a 0.6 s crossfade
+  { tc: ET('qam'),  d: 0.3, fade: true },   // same diagram act, the wave becomes dots: a 0.6 s crossfade
+  { tc: ET('ofdm'), d: 0.3, fade: true },   // same diagram act, dots → many small waves: a 0.6 s crossfade
   { tc: ET('fly'),  d: 0.5, A: () => HSP(BR.ofdmFly.a),  B: () => HSP(BR.ofdmFly.b) },
   { tc: ET('ack'),  d: 0.5, A: () => HSP(BR.readAck.a),  B: () => HSP(BR.readAck.b) },
-  { tc: ET('end'),  d: 0.5, A: () => HSP(BR.ackEnd.a),   B: () => HSP(BR.ackEnd.b) },
+  { tc: ET('end'),  d: 0.3, fade: true },   // same router + phone, re-laid out: a 0.6 s crossfade
 ];
 const BREATHE = (id, z = 0.035) => (t) => {
   const u = seg(t, ET(id) + 0.5, EE(id) - 0.5), k = Math.sin(Math.PI * u);
