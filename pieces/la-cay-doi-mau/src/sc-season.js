@@ -27,13 +27,16 @@ function SE_cycle(c) {
   if (TT < c.tw) return 0;
   if (c.tr != null && TT >= c.tr + 0.55) return 0;
   let w = EZ.o2(seg(TT, c.tw, c.tw + 0.4));
-  if (c.tg != null) { if (TT >= c.tg) return 0; w *= 1 - EZ.i2(seg(TT, c.tg - 0.35, c.tg)); }
+  let al = 1;
+  if (c.tg != null) { if (TT >= c.tg) return 0; al = 1 - EZ.io(seg(TT, c.tg - 0.6, c.tg)); }
   if (w > 0.02) {
     const P = SE_panelPts(c.i, 0.3 + 0.7 * w);
+    ctx.save(); ctx.globalAlpha = al;
     cut(P, '#c9ccb2', { key: 'SEw' + c.i, tear: 0.9, sb: 2, sy: 1, grain: 0.3, crayon: '#8f9478', crAl: 0.35, crPer: 30 });
+    ctx.restore();
     const p = LF_PANELS[c.i], d = p.s;   // a small crack across the worn paper
     const K = [[-0.11, -0.05], [-0.03, 0.02], [0.02, -0.03], [0.1, 0.04]].map(([u, v]) => SE_X([p.c[0] + u * d * w, p.c[1] + v * w]));
-    ink(K, { w: 4, color: '#7d826a', amt: 0.4, key: 'SEk' + c.i });
+    ink(K, { w: 4, color: '#7d826a', amt: 0.4, key: 'SEk' + c.i, alpha: al });
   }
   if (c.tr != null && TT >= c.tr) {
     const s = springEase(TT - c.tr, SPRING.playful.k, SPRING.playful.d);
@@ -82,7 +85,7 @@ SCENES.renew = function () {
 //  SIGNAL (23.75–29.75) — "Sang thu, ngày ngắn lại, đêm dài ra: cây ngừng làm diệp lục mới."
 // ---------------------------------------------------------------------
 const SE_tStop = VW('signal', 'ngừng');
-const SE_SIGNAL = [{ i: 1, tw: 24.35, tr: 25.2 }, { i: 7, tw: 25.6, tr: 26.6 }, { i: 6, tw: 26.95, tr: null, tg: 29.15 }];
+const SE_SIGNAL = [{ i: 1, tw: 24.35, tr: 25.2 }, { i: 7, tw: 25.6, tr: 26.6 }, { i: 6, tw: 26.95, tr: null, tg: 29.1 }];
 function SE_dial(day) {
   const [x, y, r] = SE_DIAL;
   cut(ellipsePts(x, y, r + 14, r + 14, 0, 36), '#fbf6ea', { key: 'SEdrim', tear: 0.6, sb: 8, sy: 4, grain: false });
@@ -119,18 +122,38 @@ SCENES.signal = function () {
   vlabel('hỏng', SE_RING[0], 700, ET('signal') - 1, 54, { col: COL.textD });
   const tX = VW('signal', 'cây');
   if (TT < tX) vlabel('làm mới', SE_RING[0], 935, ET('signal') - 1, 54);
-  else ptag('✕ làm mới', SE_RING[0] - 50, 945, tX, 50, { rot: -0.04 + 0.015 * Math.sin(TT * 2.2) });
+  else tag('✕ làm mới', 772, 945, 50, { s: lerp(0.55, 1, springEase(TT - tX, SPRING.playful.k, SPRING.playful.d)), rot: -0.03 + 0.015 * Math.sin(TT * 2.2) * (1 - seg(TT, 28.4, 29.0)) });
   viTag('05', TITLES.signal);
 };
 
 // ---------------------------------------------------------------------
 //  DRAIN (29.75–35.5, silence 34.75–35.5) — "Lá phân giải diệp lục, thu hồi chất đạm gửi về cành, để dành cho năm sau..."
 // ---------------------------------------------------------------------
-const SE_PARCELS = [8, 9, 0, 6, 1].map((i, k) => ({ i, tp: VW('drain', 'hồi') + k * 0.35, D: 2.0 }));
-const SE_brY = (x) => 1100 + (640 - x) / 700 * 38 - 4;   // the branch's top-centre line
-function SE_parcelPath(i) {
-  const p = LF_PANELS[i], c = SE_X(p.c), m = SE_X([0, p.c[1]]), b = SE_X([0, 0.85]), a = BW.attach;
-  return [c, m, b, [a[0], a[1] - 4], [-120, SE_brY(-120)]];
+// 4 parcels: pop out of a shrinking panel (0.25 s), route around the face to the lower midrib (A), slide down the
+// midrib + petiole (B, 0.7 s), then left along the branch (C) and slip into the bark at x ≈ 115 (sink)
+const SE_PARCELS = [8, 9, 0, 6].map((i, k) => ({ i, tp: VW('drain', 'hồi') + k * 0.36 }));
+const SE_PT = { pop: 0.25, A: 0.6, B: 0.7, C: 1.0, sink: 0.3 };
+const SE_brY = (x) => 1100 + (640 - x) / 700 * 38;   // the branch's centre line
+function SE_routeA(i) {
+  const p = LF_PANELS[i], [cu, cv] = p.c, s = p.s;
+  const U = cv > 0.45 ? [[cu, cv], [0, 0.72]] : [[cu, cv], [s * 0.42, Math.max(cv, -0.1)], [s * 0.44, 0.38], [s * 0.2, 0.62], [0, 0.72]];
+  return U.map(SE_X);
+}
+function SE_parcelAt(q) {   // -> [x, y, scale, onBranch] or null
+  const t = TT - q.tp, T = SE_PT;
+  if (t < 0) return null;
+  const sc0 = clamp(pop(q.tp));
+  let tt = t - T.pop;
+  if (tt < 0) { const c = SE_X(LF_PANELS[q.i].c); return [c[0], c[1], sc0, false]; }
+  if (tt < T.A) { const [x, y] = pointAt(SE_routeA(q.i), EZ.io(tt / T.A)); return [x, y, 1, false]; }
+  tt -= T.A;
+  const top = SE_X([0, 0.72]), a = BW.attach;
+  if (tt < T.B) { const u = EZ.io(tt / T.B); return [top[0], lerp(top[1], a[1] - 4, u), 1, false]; }
+  tt -= T.B;
+  if (tt < T.C) { const x = lerp(a[0], 135, EZ.io(tt / T.C)); return [x, SE_brY(x) - 6, 1, true]; }
+  tt -= T.C;
+  if (tt < T.sink) { const u = tt / T.sink, x = lerp(135, 112, u); return [x, SE_brY(x) - 6 + 10 * u, 1 - EZ.i2(u), true]; }
+  return null;
 }
 SCENES.drain = function () {
   const L = LEAF(TT), tPhan = VW('drain', 'phân');
@@ -140,17 +163,11 @@ SCENES.drain = function () {
   const mood = TT < tPhan ? 'calm' : TT < VW('drain', 'gửi') ? 'focus' : 'wow';
   const look = TT > VW('drain', 'gửi') ? -0.7 : 0.25 * Math.sin(TT * 1.5);
   heroLeaf(...HOME, { ...L, mood, look });
-  // the parcels: pop out of the shrinking panels, slide down the midrib + petiole, then left along the branch
   for (const q of SE_PARCELS) {
-    if (TT < q.tp) continue;
-    const u = seg(TT, q.tp + 0.3, q.tp + 0.3 + q.D);
-    const P = SE_parcelPath(q.i), f = u < 0.15 ? 0.15 * EZ.i2(u / 0.15) : u;   // ease in, then steady
-    const [x, y] = pointAt(P, f);
-    if (x < -80) continue;
-    const s = 24 * clamp(pop(q.tp));
+    const r = SE_parcelAt(q); if (!r) continue;
+    const [x, y, k, onB] = r, s = 24 * k;
     if (s < 4) continue;
-    const onBranch = x < BW.attach[0] - 2;
-    parcel(x, y - (onBranch ? 22 : 0), Math.max(s, 0.1), { a: onBranch ? 0.05 : -0.1 + 0.08 * Math.sin(TT * 5 + q.i), key: 'SEpc' + q.i });
+    parcel(x, y, s, { a: onB ? 0.05 : -0.1 + 0.08 * Math.sin(TT * 5 + q.i), key: 'SEpc' + q.i });
   }
   vlabel('cành ← đạm', 250, 1246, VW('drain', 'đạm'), 54);
   viTag('06', TITLES.drain);

@@ -46,7 +46,7 @@ function RD_maplePts(x, y, R, a = 0) {
 // ---------------------------------------------------------------------
 //  RED (40.0–46.75) — "Còn màu đỏ là mới: ở những cây như phong, đường còn trong lá hóa thành sắc tố đỏ."
 // ---------------------------------------------------------------------
-const RD_CUBES = [[0, -0.66], [-0.3, -0.24], [0.3, -0.24], [-0.24, 0.5], [0.24, 0.5]];   // unit leaf coords (r = 1)
+const RD_CUBES = [[-0.32, -0.22, 4], [-0.41, 0.34, 2], [0.2, -0.56, 7], [-0.21, 0.6, 0], [0.32, -0.2, 5]];   // unit leaf coords + the red panel under each (in the order the panels grow)
 SCENES.red = function () {
   const tMoi = VW('red', 'mới'), tPhong = VW('red', 'phong'), tDuong = VW('red', 'đường'), tHoa = VW('red', 'hóa');
   const tSac = VW('red', 'sắc'), tDo2 = VW('red', 'đỏ', 2);
@@ -59,19 +59,33 @@ SCENES.red = function () {
   RD_stage('rd');
   // the hero
   const a = RD_sway(0.035), [x, y, r] = HOME, X = leafXf(x, y, r, a);
-  const conv = (i) => tHoa + 0.12 + i * 0.22;                       // cube i turns crimson
   const lookCard = EZ.io(seg(TT, tPhong, tPhong + 0.4)) * (1 - EZ.io(seg(TT, tDuong, tDuong + 0.4)));
   const mood = TT >= tHoa && TT < tDo2 + 0.2 ? 'wow' : TT >= tMoi && TT < tPhong ? 'wow' : 'happy';
   heroLeaf(x, y, r, { ...LEAF(TT), a, mood, look: lookCard * 0.9 });
-  // sugar cubes inside the blade: pop in on "đường", turn crimson one by one on "hóa thành", then melt into the leaf
-  RD_CUBES.forEach(([u, v], i) => {
+  // sugar cubes inside the blade: pop in on "đường"; from "hóa" each one turns crimson (colour morph + a small pop)
+  // just as the red panel under it starts to grow, then shrinks into that panel
+  const redAt = (t) => LEAF(t).red, tEnd = VE('red', 'đỏ', 2) + 0.4;
+  const when = (lv) => { for (let t = tHoa; t < tEnd; t += 0.02) if (redAt(t) >= lv) return t; return tEnd; };
+  RD_CUBES.forEach(([u, v, pi], i) => {
+    const orr = LF_PANELS[pi].or, tc = Math.max(tHoa + 0.05 + i * 0.12, when(0.5 * orr + 0.04)), tm = Math.min(when(0.5 * orr + 0.3), 45.75 + i * 0.06);
     const s0 = pop(tDuong + i * 0.12, SPRING.playful);
-    const melt = EZ.io(seg(TT, tDo2 + 0.1 + i * 0.08, tDo2 + 0.6 + i * 0.08));
-    const s = s0 * (1 - melt);
+    const melt = EZ.io(seg(TT, Math.max(tm, tc + 0.45), Math.max(tm, tc + 0.45) + 0.35));
+    const cc = EZ.io(seg(TT, tc, tc + 0.3)), bump = 1 + 0.3 * Math.sin(Math.PI * seg(TT, tc, tc + 0.35));
+    const s = s0 * (1 - melt) * bump;
     if (s < 0.05) return;
-    const P = X([u, v]), cc = seg(TT, conv(i), conv(i) + 0.2);
-    sugarCube(P[0], P[1] + 3 * Math.sin(TT * 3 + i), 24 * s, { c: cc > 0.5 ? COL.ant : COL.sugar, a: 0.15 + a + 0.08 * Math.sin(TT * 2 + i), key: 'rdsug' + i });
+    const P = X([u, v]);
+    sugarCube(P[0], P[1] + 3 * Math.sin(TT * 3 + i), 24 * s, { c: mixC(COL.sugar, COL.ant, cc), a: 0.15 + a + 0.08 * Math.sin(TT * 2 + i), key: 'rdsug' + i });
   });
+  // "đường → đỏ" at the left on "hóa": a white sugar word, an arrow, a crimson word
+  const dt = pop(tHoa, SPRING.smooth);
+  if (dt > 0.01) {
+    ctx.save(); ctx.translate(220, 770); ctx.scale(dt, dt); ctx.rotate(-0.03);
+    cut(rect(-150, -50, 300, 100, 4), '#fbf6ea', { key: 'rddtag', tear: 1.4, sb: 6, sy: 4, grain: 0.2 });
+    vtext('đường', -62, 18, 52);
+    simpleArrow(14, 2, 62, 2, { col: COL.textD, w: 5, head: 14, key: 'rddta', part: EZ.o2(seg(TT, tHoa + 0.2, tHoa + 0.5)) });
+    if (TT > tHoa + 0.4) vtext('đỏ', 104, 18, 52, { col: COL.ant, weight: 700 });
+    ctx.restore();
+  }
   // "đỏ = mới làm" (crimson underline) top-left
   ptag('đỏ = mới làm', 300, 452, tMoi, 56, { rot: -0.04 });
   if (TT > tMoi + 0.3) ink([[150, 488], [452, 482]], { w: 7, color: COL.ant, amt: 0.4, key: 'rdmoiu', frac: seg(TT, tMoi + 0.3, tMoi + 0.7) });
@@ -104,10 +118,10 @@ function RD_snowflake(x, y, R, key) {
   for (let k = 0; k < 3; k++) {
     const ang = k * Math.PI / 3 + 0.2 * Math.sin(TT * 0.8);
     const dx = Math.cos(ang) * R, dy = Math.sin(ang) * R;
-    ink([[x - dx, y - dy], [x + dx, y + dy]], { w: 7, color: '#5d82a8', amt: 0.2, key: key + 'a' + k });
+    ink([[x - dx, y - dy], [x + dx, y + dy]], { w: 10, color: '#5d82a8', amt: 0.2, key: key + 'a' + k });
     for (const sg of [-1, 1]) {
       const ex = x + sg * dx * 0.62, ey = y + sg * dy * 0.62, b = ang + (sg > 0 ? 0 : Math.PI);
-      ink([[ex + Math.cos(b + 2.4) * R * 0.3, ey + Math.sin(b + 2.4) * R * 0.3], [ex, ey], [ex + Math.cos(b - 2.4) * R * 0.3, ey + Math.sin(b - 2.4) * R * 0.3]], { w: 5, color: '#5d82a8', amt: 0.2, key: key + 'v' + k + sg });
+      ink([[ex + Math.cos(b + 2.4) * R * 0.3, ey + Math.sin(b + 2.4) * R * 0.3], [ex, ey], [ex + Math.cos(b - 2.4) * R * 0.3, ey + Math.sin(b - 2.4) * R * 0.3]], { w: 8, color: '#5d82a8', amt: 0.2, key: key + 'v' + k + sg });
     }
   }
 }
@@ -150,13 +164,13 @@ SCENES.weather = function () {
   // a snowflake crossed out on the left + "✕ băng giá"
   const sf = pop(tChua, SPRING.smooth);
   if (sf > 0.01) {
-    ctx.save(); ctx.translate(215, 860); ctx.scale(sf, sf); ctx.translate(-215, -860);
-    RD_snowflake(215, 860, 62, 'rdsf');
+    ctx.save(); ctx.translate(240, 850); ctx.scale(sf, sf); ctx.translate(-240, -850);
+    RD_snowflake(240, 850, 72, 'rdsf');
     ctx.restore();
-    if (TT > tChua + 0.3) ink([[150, 795], [280, 925]], { w: 10, color: COL.text, amt: 0.3, key: 'rdsfx1', frac: seg(TT, tChua + 0.3, tChua + 0.5) });
-    if (TT > tChua + 0.45) ink([[280, 795], [150, 925]], { w: 10, color: COL.text, amt: 0.3, key: 'rdsfx2', frac: seg(TT, tChua + 0.45, tChua + 0.65) });
+    if (TT > tChua + 0.3) ink([[160, 770], [320, 930]], { w: 10, color: COL.text, amt: 0.3, key: 'rdsfx1', frac: seg(TT, tChua + 0.3, tChua + 0.5) });
+    if (TT > tChua + 0.45) ink([[320, 770], [160, 930]], { w: 10, color: COL.text, amt: 0.3, key: 'rdsfx2', frac: seg(TT, tChua + 0.45, tChua + 0.65) });
   }
-  ptag('✕ băng giá', 225, 1010, tChua + 0.5, 50, { rot: -0.03 });
+  ptag('✕ băng giá', 245, 1012, tChua + 0.5, 50, { rot: -0.03 });
   // "đỏ rực!" above the leaf on "rực"
   ptag('đỏ rực!', 540, 436, tRuc - 0.1, 60, { fill: COL.ant, color: '#fff8f0', rot: -0.03 });
   viTag('09', TITLES.weather);
@@ -165,7 +179,7 @@ SCENES.weather = function () {
 // ---------------------------------------------------------------------
 //  END (51.75–60.0) — "Cuối cùng, tầng rời bịt kín cuống lá; lá rơi, còn chồi non đã chờ sẵn mùa xuân."
 // ---------------------------------------------------------------------
-const RD_LAND = [340, 1202, 140, -1.12];     // where the leaf comes to rest on the grass: x, y, r, a (tip to the left)
+const RD_LAND = [765, 1202, 96, -1.48];      // where the leaf comes to rest on the grass right of the branch tip: x, y, r, a (lying, tip to the left)
 // the falling leaf: [x, y, r, a] at time t (t0 = let go, d = fall time)
 function RD_fall(t, t0, d) {
   const u = clamp((t - t0) / d);
@@ -174,7 +188,7 @@ function RD_fall(t, t0, d) {
   const fy = u < 0.3 ? 0.5 * (u / 0.3) ** 2 * 0.3 / 0.65 : lerp(0.15 / 0.65, 1, EZ.o2((u - 0.3) / 0.7));
   const [lx, ly, lr, la] = RD_LAND, [hx, hy, hr] = HOME;
   const sw = Math.sin(Math.PI * u);                     // sway envelope (none at the start and on landing)
-  const x = lerp(hx, lx, EZ.io(u)) + 95 * Math.sin(u * TAU * 1.5) * sw;
+  const x = lerp(hx, lx, EZ.io(seg(u, 0.12, 0.72))) + 65 * Math.sin(u * TAU * 1.5) * sw;   // mostly down first, then drifts right
   const y = lerp(hy, ly, fy);
   const r = lerp(hr, lr, EZ.io(u));                    // it falls away from us onto the grass behind the branch
   const rock = 0.38 * Math.cos(u * TAU * 1.5) * sw;    // rocks with the sway: leans into each swing
@@ -214,8 +228,8 @@ SCENES.end = function () {
     if (TT > tTang + 0.3 && TT < tGo + 0.3) simpleArrow(700, 1012, 586, 1064, { col: COL.cork, w: 7, head: 20, key: 'rdtra', part: EZ.o2(seg(TT, tTang + 0.3, tTang + 0.6)) });
   }
   // "chồi xuân" on "chồi" with an arrow to the bud; a few sparkles on the bud (the one effect)
-  ptag('chồi xuân', 790, 880, tChoi, 58, { rot: 0.03 });
-  if (TT > tChoi + 0.25) simpleArrow(700, 920, 582, 1010, { col: PAL.ink, w: 6, head: 20, key: 'rdcha', part: EZ.o2(seg(TT, tChoi + 0.25, tChoi + 0.55)) });
+  ptag('chồi xuân', 770, 790, tChoi, 58, { rot: 0.03 });
+  if (TT > tChoi + 0.25) simpleArrow(690, 836, 578, 1006, { col: PAL.ink, w: 6, head: 20, key: 'rdcha', part: EZ.o2(seg(TT, tChoi + 0.25, tChoi + 0.55)) });
   const sp = seg(TT, tChoi, tChoi + 1.2);
   if (sp > 0 && sp < 1) for (let i = 0; i < 3; i++) { const ang = -2.4 + i * 0.9, d = 70 + 40 * sp, s = 22 * Math.sin(Math.PI * sp); sparkle(RD_HOMEA[0] + Math.cos(ang) * d, RD_HOMEA[1] - 40 + Math.sin(ang) * d, s, '#fff4c8'); }
   viTag('10', TITLES.end);

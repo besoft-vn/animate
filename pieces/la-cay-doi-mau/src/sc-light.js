@@ -83,7 +83,7 @@ SCENES.hook = function () {
 //  GREEN (7.0–13.25) — "Mùa hè, diệp lục hút ánh sáng đỏ và xanh lam để quang hợp, hắt lại màu xanh lục."
 // ---------------------------------------------------------------------
 const LI_SUN = [175, 500];
-const LI_EYE = [870, 530];
+const LI_EYE = [868, 440];
 SCENES.green = function () {
   const tDiep = VW('green', 'diệp'), tHut = VW('green', 'hút'), tDo = VW('green', 'đỏ'), tXanh = VW('green', 'xanh'),
     tQuang = VW('green', 'quang'), tHat = VW('green', 'hắt'), tXanh2 = VW('green', 'xanh', 2);
@@ -100,20 +100,24 @@ SCENES.green = function () {
 
   // the light arrows: start at the sun's rim
   const S0 = (ang) => [LI_SUN[0] + Math.cos(ang) * 105, LI_SUN[1] + Math.sin(ang) * 105];
-  const R1 = [460, 735], B1 = [495, 645], G1 = [505, 572];          // red + blue end INSIDE the leaf; green on its surface
-  const R0 = S0(Math.atan2(R1[1] - LI_SUN[1], R1[0] - LI_SUN[0])), B0 = S0(Math.atan2(B1[1] - LI_SUN[1], B1[0] - LI_SUN[0])), G0 = S0(Math.atan2(G1[1] - LI_SUN[1], G1[0] - LI_SUN[0]));
-  const G2 = [LI_EYE[0] - 74, LI_EYE[1] + 6];
+  const R1 = [478, 745], B1 = [520, 678], G1 = [592, 692];          // red + blue end deep INSIDE the blade; green hits the blade's face (upper right)
+  const R0 = S0(0.85), B0 = S0(0.35), G0 = S0(-0.15);              // three separate rays fanned around the sun's rim
+  const G2 = [LI_EYE[0] - 70, LI_EYE[1] + 14];                    // out again up-right: a clear V at G1
   // red + blue: grow on "hút ánh sáng đỏ" / "xanh lam", sink into the leaf from "quang hợp"
-  const rIn = EZ.o2(seg(TT, tHut + 0.1, tDo + 0.2)), bIn = EZ.o2(seg(TT, tDo + 0.2, tXanh + 0.35));
+  const rIn = EZ.o2(seg(TT, tHut + 0.1, tDo + 0.1)), bIn = EZ.o2(seg(TT, tDo + 0.05, tXanh));
   const sink = EZ.i2(seg(TT, tQuang - 0.1, tQuang + 0.6)), sinkB = EZ.i2(seg(TT, tQuang + 0.05, tQuang + 0.75));
   // green: grows after blue, waits on the surface; bounces off on "hắt lại"; the light travels on into the eye
-  const gIn = EZ.o2(seg(TT, tXanh + 0.35, tXanh + 0.9));
+  const gIn = EZ.o2(seg(TT, tXanh - 0.1, tXanh + 0.45));
   const gOut = EZ.o2(seg(TT, tHat, tHat + 0.45));
   const gGo = EZ.i2(seg(TT, tXanh2 - 0.1, 12.6));
   const LI_arrows = () => {
   // absorption: a small ring where each arrow sinks in
-  for (const [P, u, c, k] of [[R1, seg(TT, tQuang + 0.35, tQuang + 0.95), COL.lightR, 'r'], [B1, seg(TT, tQuang + 0.5, tQuang + 1.1), COL.lightB, 'b']]) {
-    if (u > 0 && u < 1) ink(arcPts(P[0], P[1], 18 + 34 * EZ.o2(u), 0, TAU, 20), { w: 7 * (1 - u), color: c, amt: 0.2, key: 'liab' + k });
+  // rings: red + blue swallowed (bold, two each); green hits the surface (on arrival and again as it bounces)
+  for (const [P, t0, c, k] of [[R1, tQuang + 0.3, COL.lightR, 'r'], [B1, tQuang + 0.45, COL.lightB, 'b'], [G1, tXanh + 0.4, COL.lightG, 'g'], [G1, tHat - 0.05, COL.lightG, 'g2']]) {
+    for (const d of [0, 0.25]) {
+      const u = seg(TT, t0 + d, t0 + d + 0.55);
+      if (u > 0 && u < 1) ink(arcPts(P[0], P[1], 16 + 40 * EZ.o2(u), 0, TAU, 22), { w: 12 * (1 - u) + 2, color: c, amt: 0.2, key: 'liab' + k + d });
+    }
   }
   LI_ray(R0, R1, sink, rIn, COL.lightR, 'lir');
   LI_ray(B0, B1, sinkB, bIn, COL.lightB, 'lib');
@@ -182,6 +186,6 @@ SCENES.hidden = function () {
   heroLeaf(LI_HID[0], LI_HID[1], LI_HID[2], { ...LEAF(TT), mood, look, lift: lk > 0.001 ? { j: 7, k: lk } : null });
   const ts = pop(tSac - 0.05);
   if (ts > 0.01) tag('ca-rô-tê-nô-ít', 700, 1078 + 3 * Math.sin(TT * 2.1), 50, { s: ts, rot: -0.03, fill: COL.car });
-  if (ar > 0.01) simpleArrow(760, 1036, 628, 690, { col: PAL.ink, w: 7, head: 22, key: 'lihca', part: ar });
+  if (ar > 0.01) simpleArrow(742, 1040, 630, 690, { col: PAL.ink, w: 7, head: 22, key: 'lihca', part: ar });
   viTag('03', TITLES.hidden);
 };
