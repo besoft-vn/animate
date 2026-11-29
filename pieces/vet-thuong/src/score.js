@@ -38,7 +38,7 @@
   blip(VW('clean', 'khuẩn') + 0.3, 360, 230, 0.12, 0.026, -0.2);
   chime(VW('fill', 'dệt'), [nz('E5'), nz('G5')], 0.012, 0);
   sweep(VW('crawl', 'bò'), VW('crawl', 'bò') + 1.6, 0.004, 300, 900, 0);
-  for (const id of ['plug', 'clot', 'clean', 'fill', 'crawl', 'moist', 'scar', 'end']) sweep(ET(id) - 0.45, ET(id), 0.006, 600, 2200, 0);
+  for (const id of ['moist', 'scar', 'end']) sweep(ET(id) - 0.45, ET(id), 0.006, 600, 2200, 0);   // whoosh only on the real screen changes (morphs)
   sub(SLAM, 0.07);
   chime(SLAM + 0.2, [nz('B5'), nz('D6')], 0.018, 0);
   blip(VW('moist', 'ẩm'), 900, 500, 0.15, 0.02, 0);                                 // a soft water drop
