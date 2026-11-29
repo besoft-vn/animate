@@ -6,12 +6,12 @@ const ERA_BG = IDS.map(() => STYLE.paper);
 const CAMS = {};
 function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
 const HSP = (p) => SP(p[0], p[1], p[2], 8);
+// LIỀN MẠCH (owner feedback 29/11: "nhiều hiệu ứng chuyển cảnh không cần thiết… chỉ làm chuyển cảnh khi đổi sang màn khác
+// hoàn toàn"): hook → plug → clot → clean → fill → crawl → meet are ONE skin cross-section with the hero on the same spot,
+// so they simply continue (no bridge = the next beat's drawing takes over on the same frame; nothing moves). Only the
+// three real changes of screen keep a shape-morph: meet → moist (dry/moist panels), moist → scar (healed slice), scar → end.
 const BRIDGES = [
-  { tc: ET('plug'),  d: 0.5, A: () => HSP(BR.hookPlug.a),  B: () => HSP(BR.hookPlug.b) },
-  { tc: ET('clot'),  d: 0.5, A: () => HSP(BR.plugClot.a),  B: () => HSP(BR.plugClot.b) },
-  { tc: ET('clean'), d: 0.5, A: () => HSP(BR.clotClean.a), B: () => HSP(BR.clotClean.b) },
-  { tc: ET('fill'),  d: 0.5, A: () => HSP(BR.cleanFill.a), B: () => HSP(BR.cleanFill.b) },
-  { tc: ET('crawl'), d: 0.5, A: () => HSP(BR.fillCrawl.a), B: () => HSP(BR.fillCrawl.b) },
+  { tc: ET('plug'), d: 0.3, fade: true },   // same stage, but time jumps back (healed → "vừa bị cắt"): a 0.6 s crossfade, no morph
   { tc: ET('moist'), d: 0.5, A: () => HSP(BR.meetMoist.a), B: () => HSP(BR.meetMoist.b) },
   { tc: ET('scar'),  d: 0.5, A: () => HSP(BR.moistScar.a), B: () => HSP(BR.moistScar.b) },
   { tc: ET('end'),   d: 0.5, A: () => HSP(BR.scarEnd.a),   B: () => HSP(BR.scarEnd.b) },
