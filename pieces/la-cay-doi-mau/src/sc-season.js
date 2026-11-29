@@ -119,7 +119,7 @@ SCENES.signal = function () {
   vlabel('hỏng', SE_RING[0], 700, ET('signal') - 1, 54, { col: COL.textD });
   const tX = VW('signal', 'cây');
   if (TT < tX) vlabel('làm mới', SE_RING[0], 935, ET('signal') - 1, 54);
-  else ptag('✕ làm mới', SE_RING[0] - 8, 945, tX, 50, { rot: -0.04 + 0.015 * Math.sin(TT * 2.2) });
+  else ptag('✕ làm mới', SE_RING[0] - 50, 945, tX, 50, { rot: -0.04 + 0.015 * Math.sin(TT * 2.2) });
   viTag('05', TITLES.signal);
 };
 

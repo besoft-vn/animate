@@ -146,7 +146,7 @@ SCENES.weather = function () {
     thermo(852, 1090, 290, 0.42 + 0.03 * Math.sin(TT * 2.4) - 0.1 * (1 - EZ.io(seg(TT, tSe, tSe + 0.8))), { col: '#8fa7bd', key: 'rdth' });
     ctx.restore();
   }
-  ptag('trên 0°C', 815, 650, tSe + 0.35, 52, { rot: 0.03 });
+  ptag('trên 0°C', 775, 650, tSe + 0.35, 52, { rot: 0.03 });
   // a snowflake crossed out on the left + "✕ băng giá"
   const sf = pop(tChua, SPRING.smooth);
   if (sf > 0.01) {

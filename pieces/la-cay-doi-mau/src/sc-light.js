@@ -181,7 +181,7 @@ SCENES.hidden = function () {
   const look = TT < tNhieu ? 0.3 * Math.sin(TT * 2) : TT < tChe ? -0.7 : TT < 16.8 ? 0.8 : 0.25 * Math.sin((TT - 16.8) * 4);
   heroLeaf(LI_HID[0], LI_HID[1], LI_HID[2], { ...LEAF(TT), mood, look, lift: lk > 0.001 ? { j: 7, k: lk } : null });
   const ts = pop(tSac - 0.05);
-  if (ts > 0.01) tag('ca-rô-tê-nô-ít', 770, 1078 + 3 * Math.sin(TT * 2.1), 50, { s: ts, rot: -0.03, fill: COL.car });
+  if (ts > 0.01) tag('ca-rô-tê-nô-ít', 700, 1078 + 3 * Math.sin(TT * 2.1), 50, { s: ts, rot: -0.03, fill: COL.car });
   if (ar > 0.01) simpleArrow(760, 1036, 628, 690, { col: PAL.ink, w: 7, head: 22, key: 'lihca', part: ar });
   viTag('03', TITLES.hidden);
 };
