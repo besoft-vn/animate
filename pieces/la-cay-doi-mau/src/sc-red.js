@@ -67,9 +67,9 @@ SCENES.red = function () {
   const redAt = (t) => LEAF(t).red, tEnd = VE('red', 'đỏ', 2) + 0.4;
   const when = (lv) => { for (let t = tHoa; t < tEnd; t += 0.02) if (redAt(t) >= lv) return t; return tEnd; };
   RD_CUBES.forEach(([u, v, pi], i) => {
-    const orr = LF_PANELS[pi].or, tc = Math.max(tHoa + 0.05 + i * 0.12, when(0.5 * orr + 0.04)), tm = Math.min(when(0.5 * orr + 0.3), 45.75 + i * 0.06);
+    const orr = LF_PANELS[pi].or, tc = Math.max(tHoa + 0.05 + i * 0.12, when(0.5 * orr + 0.04)), tm = when(0.5 * orr + 0.3);
     const s0 = pop(tDuong + i * 0.12, SPRING.playful);
-    const melt = EZ.io(seg(TT, Math.max(tm, tc + 0.45), Math.max(tm, tc + 0.45) + 0.35));
+    const m0 = Math.min(Math.max(tm, tc + 0.5), 45.8), melt = EZ.io(seg(TT, m0, m0 + 0.3));
     const cc = EZ.io(seg(TT, tc, tc + 0.3)), bump = 1 + 0.3 * Math.sin(Math.PI * seg(TT, tc, tc + 0.35));
     const s = s0 * (1 - melt) * bump;
     if (s < 0.05) return;
@@ -188,7 +188,7 @@ function RD_fall(t, t0, d) {
   const fy = u < 0.3 ? 0.5 * (u / 0.3) ** 2 * 0.3 / 0.65 : lerp(0.15 / 0.65, 1, EZ.o2((u - 0.3) / 0.7));
   const [lx, ly, lr, la] = RD_LAND, [hx, hy, hr] = HOME;
   const sw = Math.sin(Math.PI * u);                     // sway envelope (none at the start and on landing)
-  const x = lerp(hx, lx, EZ.io(seg(u, 0.12, 0.72))) + 65 * Math.sin(u * TAU * 1.5) * sw;   // mostly down first, then drifts right
+  const x = lerp(hx, lx, EZ.io(seg(u, 0.12, 0.72))) + 65 * Math.sin(u * TAU * 1.5) * Math.sin(Math.PI * seg(u, 0, 0.75));   // mostly down first, then drifts right
   const y = lerp(hy, ly, fy);
   const r = lerp(hr, lr, EZ.io(u));                    // it falls away from us onto the grass behind the branch
   const rock = 0.38 * Math.cos(u * TAU * 1.5) * sw;    // rocks with the sway: leans into each swing
