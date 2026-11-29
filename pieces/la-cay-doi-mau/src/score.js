@@ -37,7 +37,7 @@
   chime(VW('hook', 'nằm'), [nz('E5'), nz('A5')], 0.012, 0);                          // the peeled panel shows the yellow
   each(VW('renew', 'làm', 2), VE('renew', 'tục') + 0.2, E8, (t, k) => blip(t, 1100 + (k % 3) * 120, 900, 0.03, 0.014, Math.sin(k) * 0.4));   // new panels popping in
   for (let k = 0; k < 4; k++) blip(VW('drain', 'gửi') + k * 0.35, 520 - k * 30, 380 - k * 30, 0.08, 0.016, -0.2 + k * 0.1);   // parcels sliding down
-  for (const id of ['green', 'hidden', 'renew', 'signal', 'drain', 'red', 'weather', 'end']) sweep(ET(id) - 0.45, ET(id), 0.006, 600, 2200, 0);
+  for (const id of ['hidden', 'renew']) sweep(ET(id) - 0.45, ET(id), 0.006, 600, 2200, 0);   // whoosh only on the real screen changes (morphs)
   sub(SLAM, 0.07);
   chime(SLAM + 0.2, [nz('C6'), nz('E6')], 0.018, 0);
   chime(VW('red', 'hóa'), [nz('A5'), nz('C6')], 0.014, 0);

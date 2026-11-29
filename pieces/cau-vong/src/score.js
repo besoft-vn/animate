@@ -51,7 +51,7 @@
   // circle: an airy rising sweep as the ring lights up
   sweep(VW('circle', 'sáng') - 0.1, VW('circle', 'vòng') + 0.4, 0.006, 500, 2400, 0);
   // bridge whooshes (not on the slam)
-  for (const id of ['setup', 'white', 'enter', 'reflect', 'angle', 'one', 'circle', 'end']) sweep(ET(id) - 0.45, ET(id), 0.005, 600, 2200, 0);
+  for (const id of ['enter', 'one', 'end']) sweep(ET(id) - 0.45, ET(id), 0.005, 600, 2200, 0);   // whoosh only on the real screen changes (morphs)
   sub(SLAM, 0.06);
   chime(SLAM + 0.15, [nz('B5'), nz('E6')], 0.018, 0);
   // the end: a small chime on "riêng"

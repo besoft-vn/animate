@@ -1,20 +1,23 @@
 // =====================================================================
 //  ERAS, CAMERAS, BRIDGES — phanh xe máy (director's file; read by kit/morph.js; loads AFTER the scene files)
-//  Every boundary is a 1.0s bridge (d = 0.5) on a circle object (BR in head.html), except "payoff": the slam.
+//  Morphs (1.0s, d = 0.5, circle objects in BR) only at the 3 real screen changes; fades / plain continuations elsewhere; "payoff": the slam.
 // =====================================================================
 const ERA_BG = IDS.map(() => '#f4ecd9');
 const CAMS = {};
 function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
 const CIRC = (s, c) => ({ P: ellipsePts(s[0], s[1], s[2], s[2], 0, 64), c });
+// LIỀN MẠCH (owner feedback 29/11: "nhiều hiệu ứng chuyển cảnh không cần thiết… chỉ làm chuyển cảnh khi đổi sang màn khác
+// hoàn toàn"): shape-morphs only at the three real changes of screen — street → hand on the lever (zoom inside), hydraulic
+// diagrams → the spinning disc, disc → the whole wheel on the road. Lever → fluid → caliper are diagrams of the same
+// hydraulic line and payoff → front is the same street: a soft 0.6 s crossfade. clamp → heat (same disc, same spot) and
+// front → end (same street, scooter in place) simply continue (no bridge).
 const BRIDGES = [
   { tc: ET('lever'),   d: 0.5, A: () => CIRC(BR.hookLever.a, COL.bodyD),    B: () => CIRC(BR.hookLever.b, COL.bodyD) },
-  { tc: ET('fluid'),   d: 0.5, A: () => CIRC(BR.leverFluid.a, COL.oil),     B: () => CIRC(BR.leverFluid.b, COL.oil) },
-  { tc: ET('caliper'), d: 0.5, A: () => CIRC(BR.fluidCaliper.a, COL.steelD), B: () => CIRC(BR.fluidCaliper.b, COL.steelD) },
+  { tc: ET('fluid'),   d: 0.3, fade: true },
+  { tc: ET('caliper'), d: 0.3, fade: true },
   { tc: ET('clamp'),   d: 0.5, A: () => CIRC(BR.caliperClamp.a, COL.steelD), B: () => CIRC(BR.caliperClamp.b, COL.steelD) },
-  { tc: ET('heat'),    d: 0.5, A: () => CIRC(BR.clampHeat.a, COL.steelD),   B: () => CIRC(BR.clampHeat.b, COL.steelD) },
   { tc: ET('tyre'),    d: 0.5, A: () => CIRC(BR.heatTyre.a, C.terra),       B: () => CIRC(BR.heatTyre.b, C.terra) },
-  { tc: ET('front'),   d: 0.5, A: () => CIRC(BR.payoffFront.a, COL.tyre),   B: () => CIRC(BR.payoffFront.b, COL.tyre) },
-  { tc: ET('end'),     d: 0.5, A: () => CIRC(BR.frontEnd.a, COL.tyre),      B: () => CIRC(BR.frontEnd.b, COL.tyre) },
+  { tc: ET('front'),   d: 0.3, fade: true },
 ];
 // KHUNG HÌNH GỌN: the kit's grain (2600 specks a frame) reads as noise on a phone — keep it faint
 STYLE.post = () => grain({ n: 260 });

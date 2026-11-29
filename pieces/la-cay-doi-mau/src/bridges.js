@@ -1,20 +1,26 @@
 // =====================================================================
 //  ERAS, CAMERAS, BRIDGES — lá cây đổi màu (director's file; read by kit/morph.js; loads AFTER the scene files)
-//  Every boundary is a 1.0s bridge (d = 0.5) on the hero leaf, except "reveal": a hard cut on the slam.
+//  Morphs (1.0s, d = 0.5, on the hero leaf) only at the 2 real screen changes; soft crossfades elsewhere; "reveal": the slam.
 // =====================================================================
 const ERA_BG = IDS.map(() => STYLE.paper);
 const CAMS = {};
 function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
 const HSP = (p) => SP(p[0], p[1], p[2], 8);
+// LIỀN MẠCH (owner feedback 29/11: "nhiều hiệu ứng chuyển cảnh không cần thiết… chỉ làm chuyển cảnh khi đổi sang màn khác
+// hoàn toàn"): shape-morphs only where the screen really changes — the tree → the paper "studio" (the leaf alone, its
+// pigments measured) and back out to the tree. Every other boundary stays on the same tree with the leaf in place: a soft
+// 0.6 s crossfade, no morph — hook → green, reveal → red, weather → end re-frame it (hills come and go), and
+// renew → signal → drain, red → weather swap their props (sun ↔ clock, labels), which would pop without the fade.
+// "reveal" stays the slam.
 const BRIDGES = [
-  { tc: ET('green'),   d: 0.5, A: () => HSP(BR.hookGreen.a),   B: () => HSP(BR.hookGreen.b) },
+  { tc: ET('green'),   d: 0.3, fade: true },
   { tc: ET('hidden'),  d: 0.5, A: () => HSP(BR.greenHidden.a), B: () => HSP(BR.greenHidden.b) },
   { tc: ET('renew'),   d: 0.5, A: () => HSP(BR.hiddenRenew.a), B: () => HSP(BR.hiddenRenew.b) },
-  { tc: ET('signal'),  d: 0.5, A: () => HSP(BR.renewSignal.a), B: () => HSP(BR.renewSignal.b) },
-  { tc: ET('drain'),   d: 0.5, A: () => HSP(BR.signalDrain.a), B: () => HSP(BR.signalDrain.b) },
-  { tc: ET('red'),     d: 0.5, A: () => HSP(BR.revealRed.a),   B: () => HSP(BR.revealRed.b) },
-  { tc: ET('weather'), d: 0.5, A: () => HSP(BR.redWeather.a),  B: () => HSP(BR.redWeather.b) },
-  { tc: ET('end'),     d: 0.5, A: () => HSP(BR.weatherEnd.a),  B: () => HSP(BR.weatherEnd.b) },
+  { tc: ET('signal'),  d: 0.3, fade: true },
+  { tc: ET('drain'),   d: 0.3, fade: true },
+  { tc: ET('red'),     d: 0.3, fade: true },
+  { tc: ET('weather'), d: 0.3, fade: true },
+  { tc: ET('end'),     d: 0.3, fade: true },
 ];
 // KHÔNG ĐƠ: every era breathes: a slow push-in and back out (≤ 5%) with a small drift, identity within 0.5 s of both
 // boundaries. "drain" keeps pushing in THROUGH the silence and "reveal" opens at the same zoom, so the hard cut changes

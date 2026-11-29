@@ -46,7 +46,7 @@
   // ecc: a shimmer as the error-correction modules light up
   chime(VW('ecc', 'sửa'), [nz('E5'), nz('A5'), nz('C#6')], 0.012, 0.1);
   // bridge whooshes (not on the slam)
-  for (const id of ['bit', 'byte', 'finder', 'zigzag', 'mask', 'ecc', 'end']) sweep(ET(id) - 0.45, ET(id), 0.004, 600, 2200, 0);
+  for (const id of ['end']) sweep(ET(id) - 0.45, ET(id), 0.004, 600, 2200, 0);   // whoosh only on the real screen change (morph)
   sub(SLAM, 0.06);
   chime(SLAM + 0.15, [nz('A5'), nz('E6')], 0.016, 0);
   // payoff: a soft "read ok" double blip on "đủ"
