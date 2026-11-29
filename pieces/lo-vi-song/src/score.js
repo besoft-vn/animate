@@ -41,8 +41,8 @@
   each(VW('flip', 'đổi'), ET('jostle') - 0.2, E16 * 2, (t, k) => blip(t, 900 + (k % 2) * 300, 1300, 0.03, 0.012, k % 2 ? 0.3 : -0.3));
   // jostle: a few soft knocks (molecules bumping), stopping before the pause
   for (let i = 0; i < 10; i++) { const t = VW('jostle', 'chen') + i * 0.14 + R.f() * 0.05; if (t < SIL - 0.2) blip(t, 500 + R.f() * 500, 700, 0.03, 0.02, R.n(0.6)); }
-  // bridge whooshes (not on the slam)
-  for (const id of ['magnet', 'bounce', 'water', 'flip', 'jostle', 'depth', 'table', 'end']) sweep(ET(id) - 0.45, ET(id), 0.007, 600, 2200, 0);
+  // bridge whooshes: only on the real screen changes (morphs), not on continuations, the crossfade or the slam
+  for (const id of ['water', 'table', 'end']) sweep(ET(id) - 0.45, ET(id), 0.007, 600, 2200, 0);
   sub(SLAM, 0.08);   // a soft low bloom under the chord (no click)
   // the turntable: a low hum + the end "ding" (soft chime) when the oven finishes, on the last line
   drone(ET('table'), ET('end') + 0.5, 60, 0.01, { att: 0.3, rel: 0.4 });

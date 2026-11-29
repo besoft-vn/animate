@@ -37,7 +37,7 @@
   yawnSlide(VW('hook', 'ngáp', 2) - 0.2, 0.02);               // Minh yawns despite the oxygen
   sweep(VW('air', 'hít'), VW('air', 'hít') + 1.2, 0.007, 400, 1600, 0.2);   // the deep breath in (airy)
   chime(VW('cool', 'lên'), [nz('E5'), nz('B5')], 0.016, 0);    // the brain cools
-  for (const id of ['warm', 'jaw', 'air', 'cool', 'season', 'lay', 'social', 'end']) sweep(ET(id) - 0.45, ET(id), 0.006, 600, 2200, 0);
+  for (const id of ['warm', 'season', 'lay', 'social', 'end']) sweep(ET(id) - 0.45, ET(id), 0.006, 600, 2200, 0);   // whoosh only on the real screen changes (morphs)
   sub(SLAM, 0.07);   // a soft low bloom under the chord (no click)
   yawnSlide(SLAM + 0.1, 0.022);                                // Lan's contagious yawn
   chime(SLAM + 0.2, [nz('G5'), nz('C6')], 0.018, 0);

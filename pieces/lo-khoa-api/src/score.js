@@ -41,7 +41,7 @@
   // a chain link clicking in at the start of each link scene
   for (const id of ['link1', 'link2', 'link3', 'link4']) { noiseHit(ET(id) + 0.5, 0.05, 'bandpass', 2400, 4, 0.06, 0); blip(ET(id) + 0.52, 900, 600, 0.06, 0.03); }
   // bridge whooshes
-  for (const id of ['intro', 'link1', 'link2', 'link3', 'link4', 'harm', 'lesson', 'fix']) sweep(ET(id) - 0.45, ET(id), 0.008, 600, 2200, 0);
+  for (const id of ['intro', 'link1', 'lesson', 'fix']) sweep(ET(id) - 0.45, ET(id), 0.008, 600, 2200, 0);   // whoosh only on the real screen changes (morphs)
   // the slam into the malicious extension (loudest)
   sub(SLAM, 0.08);   // a soft low bloom under the chord (no click)
   // the fix: a soft confirm chime when the key is masked

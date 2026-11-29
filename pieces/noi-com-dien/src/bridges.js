@@ -1,20 +1,18 @@
 // =====================================================================
 //  ERAS, CAMERAS, BRIDGES — nồi cơm điện (director's file; read by kit/morph.js)
-//  Every boundary is a 1.0s bridge (d = 0.5) on the hero, except "click": a hard cut on the payoff (the slam).
+//  LIỀN MẠCH (owner feedback 29/11: "chỉ làm chuyển cảnh khi đổi sang màn khác hoàn toàn"): magnet -> heat -> boil ->
+//  steam -> dry -> curie (-> slam -> click) are ONE cooker cross-section with the drop in place, and warm -> end one
+//  outside view of the cooker: those simply continue (no bridge; every camera is identity at the boundaries). Shape-
+//  morphs only at the two real changes of screen: hook -> magnet (outside -> cross-section) and click -> warm (back
+//  outside). "click" stays a hard cut on the payoff (the slam).
 // =====================================================================
 const ERA_BG = IDS.map(() => PAL.paper);
 const CAMS = {};                                                 // scene files may set CAMS.<id> = (t) => null | camOf(...)
 function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
 const HSP = (p) => SP(p[0], p[1], HR, 8);
 const BRIDGES = [
-  { tc: ET('magnet'), d: 0.5, A: () => HSP(BR.hookMagnet.a),  B: () => HSP(BR.hookMagnet.b) },
-  { tc: ET('heat'),   d: 0.5, A: () => HSP(BR.magnetHeat.a),  B: () => HSP(BR.magnetHeat.b) },
-  { tc: ET('boil'),   d: 0.5, A: () => HSP(BR.heatBoil.a),    B: () => HSP(BR.heatBoil.b) },
-  { tc: ET('steam'),  d: 0.5, A: () => HSP(BR.boilSteam.a),   B: () => HSP(BR.boilSteam.b) },
-  { tc: ET('dry'),    d: 0.5, A: () => HSP(BR.steamDry.a),    B: () => HSP(BR.steamDry.b) },
-  { tc: ET('curie'),  d: 0.3, m: 0.04, A: () => HSP(BR.dryCurie.a),    B: () => HSP(BR.dryCurie.b) },
-  { tc: ET('warm'),   d: 0.5, A: () => HSP(BR.clickWarm.a),   B: () => HSP(BR.clickWarm.b) },
-  { tc: ET('end'),    d: 0.5, A: () => HSP(BR.warmEnd.a),     B: () => HSP(BR.warmEnd.b) },
+  { tc: ET('magnet'), d: 0.5, A: () => HSP(BR.hookMagnet.a),  B: () => HSP(BR.hookMagnet.b) },   // outside -> cross-section
+  { tc: ET('warm'),   d: 0.5, A: () => HSP(BR.clickWarm.a),   B: () => HSP(BR.clickWarm.b) },    // cross-section -> outside
 ];
 // KHÔNG ĐƠ: slow push-ins (≤ 4%), so quiet stretches breathe. curie keeps drifting THROUGH the silence and click opens
 // at the same zoom, so the hard cut changes the picture, not the scale.

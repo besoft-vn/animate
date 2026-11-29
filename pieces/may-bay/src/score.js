@@ -46,6 +46,6 @@
   blip(VW('speed', 'gấp'), 900, 1200, 0.04, 0.02, -0.3);
   for (let i = 0; i < 4; i++) blip(VW('speed', 'gấp', 2) + i * E16, 1200 + i * 150, 1500, 0.04, 0.016, (i - 1.5) * 0.2);
   // bridge whooshes (not on the slam)
-  for (const id of ['engine', 'wing', 'bend', 'pressure', 'push', 'speed', 'takeoff', 'end']) sweep(ET(id) - 0.45, ET(id), 0.007, 600, 2200, 0);
+  for (const id of ['wing', 'speed', 'takeoff']) sweep(ET(id) - 0.45, ET(id), 0.007, 600, 2200, 0);   // whoosh only on the real screen changes (morphs)
   sub(SLAM, 0.08);   // a soft low bloom under the chord (no click)
   chime(VW('takeoff', 'rời') + 0.1, [nz('G5'), nz('D6')], 0.025, 0);
