@@ -11,7 +11,8 @@
 //    grow   [tc+m, tc+d]      the new era opens out of a window shaped like the counterpart
 //    d = the bridge's half-length (default 0.6s, so a bridge costs 1.2s), m = the morph's half (default 0.2s, or d/3 when d is set).
 //    Short pieces: { tc, d: 0.4 } (0.8s) or fewer bridges — see craft.md -> Transitions.
-//  Era boundaries WITHOUT a bridge are hard cuts (keep at most one: the slam).
+//  Era boundaries WITHOUT a bridge are hard cuts — on the SAME stage they read as a seamless continuation (prefer that).
+//  { tc, d, fade: true } is a soft crossfade: for a jump in time on the same stage. Shape-morphs only for a new screen.
 //
 //  The piece defines (in its head / src):
 //    ERA_LIST = [[t0, t1, () => drawScene()], ...]      scenes draw in world coords, call yearTag()/capStrip()
@@ -92,6 +93,12 @@ function renderFrame(t, canvas, sub) {
   const tr = BRIDGES.find((r) => TT >= r.tc - bd(r) - 1e-6 && TT < r.tc + bd(r) - 1e-6);
   if (!tr) {
     const q = renderEra(e, layer(0)); ctx.drawImage(layer(0), 0, 0); flush(q, e);
+  } else if (tr.fade) {
+    // a soft crossfade (for a jump in time on the SAME stage, where a shape-morph would be too much): { tc, d, fade: true }
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01), u = EZ.io(seg(TT, tr.tc - bd(tr), tr.tc + bd(tr)));
+    const qa = renderEra(ea, layer(0)), qb = renderEra(eb, layer(1));
+    ctx.drawImage(layer(0), 0, 0); ctx.globalAlpha = u; ctx.drawImage(layer(1), 0, 0); ctx.globalAlpha = 1;
+    flush(u < 0.5 ? qa : qb, u < 0.5 ? ea : eb);
   } else {
     const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01);
     const sa = shapeOf(tr.A()), sb = shapeOf(tr.B());

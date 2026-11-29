@@ -41,6 +41,12 @@ Gói Starter tạo song song được: gọi `creative_generate_speech` cho TẤ
 
 - Chữ KHÔNG rung (góp ý 19/11/2026: "nét chữ cứ rung rung"): kit giờ mặc định `TEXT_BOIL = false` — chữ giữ nét tay lệch nhẹ nhưng đứng yên; chỉ hình vẽ còn boil. Thẻ giao diện (terminal, chip) nên vẽ với `B = 0` để không boil. Đừng bật lại TEXT_BOIL.
 
+## 5e. Chuyển cảnh tiết chế (góp ý 29/11/2026: "nhiều hiệu ứng chuyển cảnh không cần thiết")
+- CÙNG một khung cảnh (cùng mặt cắt, cùng sơ đồ, nhân vật đứng yên chỗ) → KHÔNG dùng shape-morph: để beat sau nối tiếp ngay (không có bridge = nét vẽ của beat sau tiếp quản trên cùng khung hình). Giữ nhân vật/vật thể ở đúng vị trí qua ranh giới.
+- Cùng khung cảnh nhưng NHẢY THỜI GIAN (lùi về trước, nhảy tới sau) → hòa tan nhẹ `{ tc, d: 0.3, fade: true }`.
+- Chỉ dùng shape-morph khi đổi sang MÀN KHÁC HOÀN TOÀN (bối cảnh, phong cảnh, kiểu hình khác). Một video thường chỉ 2–4 lần.
+- Thiết kế từ đầu: gom các beat cùng bối cảnh thành một "màn", lập bảng beat ghi rõ ranh giới nào là "nối tiếp", "hòa tan" hay "morph".
+
 ## 5d. Âm thanh mềm (góp ý 16/11/2026: "âm thanh to đột ngột")
 - Nhịp lặng trước payoff KHÔNG im bặt: giữ một lớp nền mỏng (~−30 dB trong bản mix) + một âm dâng nhỏ báo trước.
 - Payoff là hợp âm nở mềm (attack ~0,3 s), không dùng tiếng "tách"/noise hit sắc, sub nhẹ. Đo RMS bản mix quanh cú cắt: không bước nhảy > ~12 dB trong 0,2 s.

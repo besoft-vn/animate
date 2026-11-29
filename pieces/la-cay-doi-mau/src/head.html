@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vì sao lá cây đổi màu vào mùa thu?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  VẠN VẬT VẬN HÀNH — "Vì sao lá cây đổi màu vào mùa thu?" — 9:16, cut-paper, voiced (vi), 24fps, 120 BPM.
+//  Format F5 (fixed-hero journey): the hero is ONE LEAF with a face (props.js heroLeaf), built from three layers of
+//  paper: a yellow-orange carotenoid base sheet, crimson anthocyanin panels, green chlorophyll panels on top.
+//  Hook: an autumn leaf on a branch — the yellow is not new, it was there all summer (rewind to green, peel a panel).
+//  Then: chlorophyll absorbs red + blue light, reflects green; there is so much of it that it hides the yellow; sunlight
+//  wears it out so the tree rebuilds it all summer; autumn's short days stop the rebuilding; the leaf breaks it down and
+//  sends the nutrients (parcels) back to the twig ... SLAM: the yellow-orange revealed. Red is new: sugar → anthocyanin
+//  (maple-like trees); sunny days + cool, unfrozen nights = the best red; the end is the start, changed: the same branch,
+//  the abscission layer seals the petiole, the red leaf falls, a bud waits for spring.
+//  KHUNG HÌNH GỌN: one subject per frame, flat paper, light grain, ≤ 12 small objects, no fields of dots.
+//  Colour (one colour = one meaning): see COL in props.js.
+//  The voice is the clock: era i starts on the 8th after line i-1 ends (+0.3s). The payoff era "reveal" starts on the
+//  SLAM: a hard cut inside the 1.4s pause after "drain". Shared file: owned by the director; agents never edit it.
+// =====================================================================
+const HAND = '"Pangolin", "Comic Neue", cursive';
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const snap8 = (t) => Math.round(t / E8) * E8;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const CX = 500;
+
+// ---- the voice: VOICE is injected by tools/build.mjs from voice.json
+const VL = (id) => VOICE.lines.find((l) => l.id === id);
+const _vn = (w) => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// VW(id, word, n): when the n-th (1-based) occurrence of `word` in line `id` starts (falls back to the line start)
+function VW(id, word, n = 1) { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t0; return L.t0; }
+const VE = (id, word, n = 1) => { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t1; return L.t1; };
+
+const IDS = ['hook', 'green', 'hidden', 'renew', 'signal', 'drain', 'reveal', 'red', 'weather', 'end'];
+const SLAM_ID = 'reveal';
+const SLAM = snap8(VL('drain').t1 + 0.85);
+const ERA_T = IDS.map((id, i) => (i === 0 ? 0 : id === SLAM_ID ? SLAM : snap8(VL(IDS[i - 1]).t1 + 0.3)));
+const DURATION = Math.ceil(VOICE.duration / E8) * E8;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const ET = (id) => ERA_T[IDS.indexOf(id)];                       // era start
+const EE = (id) => (IDS.indexOf(id) + 1 < IDS.length ? ERA_T[IDS.indexOf(id) + 1] : DURATION);   // era end
+const SIL = snap8(VL('drain').t1);                               // the pause before the payoff: [SIL, SLAM)
+
+// ---- the bridges' contract: where the hero leaf (heroLeaf centre x, y, half-length r, upright, a = 0) MUST be at each
+// boundary. Scenes keep it exactly there during [tc - 0.5, tc + 0.5]. Cameras: identity within 0.5s of a boundary.
+// At a boundary the leaf's colours are LEAF(tc) (below) and its mood is free.
+const HOME = [540, 770, 250];                                    // the leaf on the branch (BW.attach is its petiole tip)
+const BR = {
+  hookGreen:     { a: HOME, b: HOME },
+  greenHidden:   { a: HOME, b: [540, 800, 300] },               // "hidden": the leaf a bit bigger (a close look)
+  hiddenRenew:   { a: [540, 800, 300], b: HOME },
+  renewSignal:   { a: HOME, b: HOME },
+  signalDrain:   { a: HOME, b: HOME },
+  // drain -> reveal: SLAM (hard cut). The leaf stays at HOME through the cut (same camera zoom on both sides).
+  revealRed:     { a: HOME, b: HOME },
+  redWeather:    { a: HOME, b: HOME },
+  weatherEnd:    { a: HOME, b: HOME },                            // -> the hook's branch again
+};
+// ---- the leaf's colours over the film (scenes pass {...LEAF(TT)} for the hero unless a beat says otherwise)
+//  hook: the scene animates it (autumn → rewound to summer); it must be all green by ET('green') - 0.5.
+//  green..signal: all green. drain: the green panels shrink from "phân giải" to ≈ 0.3 left at SIL, ≈ 0.22 at SLAM.
+//  reveal: no green (the cut), warm 0.45 → 0.6. red: crimson grows from "hóa" to 1. weather/end: red 1.
+//  seal (the abscission layer, cork band at the petiole base): 0 until "tầng rời" in the end, then 0 → 1.
+function LEAF(t) {
+  if (t < ET('drain')) return { green: 1, red: 0, warm: 0.3, seal: 0 };
+  if (t < SLAM) return { green: lerp(1, 0.3, EZ.io(seg(t, VW('drain', 'phân'), SIL))) - 0.08 * seg(t, SIL, SLAM), red: 0, warm: 0.3 + 0.15 * seg(t, VW('drain', 'phân'), SLAM), seal: 0 };
+  if (t < ET('red')) return { green: 0, red: 0, warm: lerp(0.45, 0.6, seg(t, SLAM, ET('red'))), seal: 0 };
+  const red = EZ.io(seg(t, VW('red', 'hóa'), VE('red', 'đỏ', 2) + 0.4));
+  return { green: 0, red, warm: 0.6, seal: EZ.io(seg(t, VW('end', 'tầng'), VE('end', 'lá', 1))) };
+}
+const ERA_LIST = IDS.map((id, i) => [ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, () => SCENES[id]()]);
+const SCENES = {};                                               // each scene file registers SCENES.<id> = function () {...}
+const TITLES = {
+  hook: 'màu vàng không mới', green: 'diệp lục hắt màu xanh', hidden: 'xanh che vàng', renew: 'làm mới diệp lục cả hè',
+  signal: 'thu: ngày ngắn → ngừng', drain: 'phân giải, thu hồi đạm...', reveal: 'vàng cam hiện ra!',
+  red: 'đỏ là mới làm', weather: 'nắng + đêm se lạnh', end: 'lá rơi, chồi chờ xuân',
+};
+const SHOTS = IDS.map((id, i) => [id, i, ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, TITLES[id]]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'fixed-hero journey (morph-joined, one slam)',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: [SLAM],
+  morphs: ERA_T.slice(1).filter((t) => t !== SLAM),
+  cues: { slam: SLAM, bloom: SLAM },
+  acts: [
+    { name: '1 Vàng có sẵn',     role: 'build',   t0: 0,             t1: ET('hidden') },
+    { name: '2 Xanh che vàng',   role: 'journey', t0: ET('hidden'),  t1: ET('drain') },
+    { name: '3 Phân giải',       role: 'peak',    t0: ET('drain'),   t1: SIL },
+    { name: '4 Lặng',            role: 'silence', t0: SIL,           t1: SLAM - 0.125 },
+    { name: '5 Vàng cam hiện ra', role: 'gift',   t0: SLAM,          t1: SLAM + 2.25 },
+    { name: '6 Đỏ, rơi, chồi',   role: 'goodbye', t0: SLAM + 2.25,   t1: DURATION },
+  ],
+  board: IDS.map((id, i) => ({ t: +(ERA_T[i] + ((i + 1 < IDS.length ? ERA_T[i + 1] : DURATION) - ERA_T[i]) * 0.6).toFixed(2), title: TITLES[id], sound: '', next: i + 1 < IDS.length ? TITLES[IDS[i + 1]] : 'hết' })),
+  narration: VOICE.lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.text })),
+};
+window.TIMELINE = TIMELINE;
