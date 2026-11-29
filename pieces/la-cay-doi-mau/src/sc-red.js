@@ -228,8 +228,8 @@ SCENES.end = function () {
     if (TT > tTang + 0.3 && TT < tGo + 0.3) simpleArrow(700, 1012, 586, 1064, { col: COL.cork, w: 7, head: 20, key: 'rdtra', part: EZ.o2(seg(TT, tTang + 0.3, tTang + 0.6)) });
   }
   // "chồi xuân" on "chồi" with an arrow to the bud; a few sparkles on the bud (the one effect)
-  ptag('chồi xuân', 770, 790, tChoi, 58, { rot: 0.03 });
-  if (TT > tChoi + 0.25) simpleArrow(690, 836, 578, 1006, { col: PAL.ink, w: 6, head: 20, key: 'rdcha', part: EZ.o2(seg(TT, tChoi + 0.25, tChoi + 0.55)) });
+  ptag('chồi xuân', 330, 860, tChoi, 58, { rot: 0.03 });
+  if (TT > tChoi + 0.25) simpleArrow(420, 905, 510, 1010, { col: PAL.ink, w: 6, head: 20, key: 'rdcha', part: EZ.o2(seg(TT, tChoi + 0.25, tChoi + 0.55)) });
   const sp = seg(TT, tChoi, tChoi + 1.2);
   if (sp > 0 && sp < 1) for (let i = 0; i < 3; i++) { const ang = -2.4 + i * 0.9, d = 70 + 40 * sp, s = 22 * Math.sin(Math.PI * sp); sparkle(RD_HOMEA[0] + Math.cos(ang) * d, RD_HOMEA[1] - 40 + Math.sin(ang) * d, s, '#fff4c8'); }
   viTag('10', TITLES.end);
