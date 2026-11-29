@@ -34,3 +34,9 @@ const PU_Z = (t) => 1 + 0.05 * seg(t, ET('push') + 0.5, SLAM);
 CAMS.push = (t) => camOf({ z: PU_Z(t), p: [540, 900], to: [540, 900] });
 CAMS.lift = (t) => camOf({ z: lerp(1.05, 1.0, EZ.io(seg(t, SLAM, SLAM + 3.0))), p: [540, 900], to: [540, 900] });
 CAMS.end = (t) => camOf({ z: 1 + 0.05 * seg(t, ET('end') + 0.5, DURATION - 1), p: [540, 900], to: [540, 900] });
+// KHÔNG ĐƠ (DAILY 5c): the takeoff beat breathes (stillcheck 45.8–47.5 s): a slow push-in and back out (≤ 4%) with a small
+// drift, identity within 0.5 s of the morph in and of the crossfade out.
+CAMS.takeoff = (t) => {
+  const u = seg(t, ET('takeoff') + 0.5, EE('takeoff') - 0.5), k = Math.sin(Math.PI * u);
+  return camOf({ z: 1 + 0.04 * k, p: [540, 900], to: [540 + 14 * Math.sin(3 * Math.PI * u), 900 + 20 * Math.sin(2 * Math.PI * u)] });
+};
