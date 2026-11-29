@@ -188,10 +188,11 @@ SCENES.thunder = function () {
   sketchPage({ grid: 'plain' });
   const E = ET('thunder'), tNo = VW('thunder', 'nở'), tBoom = VW('thunder', 'nổ'), off = EE('thunder') - 0.55;
   const fade = 1 - EZ.io(seg(TT, E, 50.0));
+  const endF = 1 - EZ.io(seg(TT, EE('thunder') - 0.6, EE('thunder') - 0.1));   // LIỀN MẠCH: no bridge into "end" — the trace/rings leave before it
   stormCloud({ glow: 0.3 * fade, dark: 0.6 + 0.2 * Math.sin(TT * 1.4) });
   hill({ tint: 0.18 * fade }); tree({ lit: 0.3 * fade });
   // the channel dims out; a faint graphite trace stays where the air burst from
-  leaderPath(b_FULL, 1, { key: 'b_ghost', w: 5, a: 0.5 * (1 - fade) + 0.1 });
+  leaderPath(b_FULL, 1, { key: 'b_ghost', w: 5, a: (0.5 * (1 - fade) + 0.1) * endF });
   if (fade > 0.01) b_bolt(b_FULL, 26, 0.5 * fade, fade);
   // "nở bung": two chunky graphite arrows push OUTWARD from the channel, sliding out
   const pa = EZ.o2(seg(TT, tNo, tNo + 0.4)), push = 50 * EZ.o2(seg(TT, tNo, tNo + 2.0)), pf = 1 - seg(TT, tBoom + 0.6, tBoom + 1.0);
@@ -204,7 +205,7 @@ SCENES.thunder = function () {
   // "tiếng nổ": ≤ 4 sound rings expand from the channel's middle and fade
   for (let i = 0; i < 4; i++) {
     const u = seg(TT, tBoom + i * 0.32, tBoom + i * 0.32 + 1.5); if (u <= 0 || u >= 1) continue;
-    soundRing(540, 820, lerp(60, 600, EZ.o2(u)), { key: 'b_sr' + i, w: 8 - 3 * u, a: 0.85 * (1 - u) });
+    soundRing(540, 820, lerp(60, 600, EZ.o2(u)), { key: 'b_sr' + i, w: 8 - 3 * u, a: 0.85 * (1 - u) * endF });
   }
   // the big "ẦM…" (shaking), and "sấm"
   const bk = popS(tBoom);
@@ -230,7 +231,7 @@ SCENES.thunder = function () {
   }
   if (TT >= 52.55) { [hx, hy] = BR.thunderEnd.a; rot = 0; }
   const land = seg(TT, 52.55, 52.85), sq = 0.12 * Math.sin(Math.PI * land);
-  const ears = TT >= tBoom ? [1.15, 1.15] : null;
+  const ears = TT >= tBoom && TT < 52.85 ? [1.15, 1.15] : null;   // hands down once landed (end opens without them)
   heroTia(hx, hy, HR, { key: 'hero', badge: 0, mood: TT >= tBoom ? 'wow' : 'puzzled', arms: ears, look: TT < tBoom ? [-0.8, 0.1] : [0, 0], rot, sx: 1 + sq, sy: 1 - sq });
   viTag('sấm');
   pageCaption(['Không khí nở bung:', 'tiếng sấm'], [[1, 'tiếng sấm']], { size: 62, at: 0.3 });

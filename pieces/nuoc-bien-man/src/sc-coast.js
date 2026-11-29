@@ -179,8 +179,8 @@ SCENES.time = function () {
   const e0 = ET('time'), tL0 = 33.3, tL1 = 37.6, th = VW('time', 'hàng'), tt = VW('time', 'triệu');
   const S = 2 * seg(TT, tL0, tL1);                                         // loops run (0..2)
   const tDrop = (k) => tL0 + (k + c_FM) / 2 * (tL1 - tL0);                 // when loop k reaches the mouth
-  const salt = 0.12 + 0.2 * EZ.o2(seg(TT, tDrop(0), tDrop(0) + 0.6)) + 0.22 * EZ.o2(seg(TT, tDrop(1), tDrop(1) + 0.6));
-  coast({ sea: { salt } });
+  const salt = 0.12 * EZ.io(seg(TT, e0, e0 + 0.8)) + 0.2 * EZ.o2(seg(TT, tDrop(0), tDrop(0) + 0.6)) + 0.22 * EZ.o2(seg(TT, tDrop(1), tDrop(1) + 0.6));
+  coast({ sea: { salt } });   // LIỀN MẠCH (no bridge from evap): the salt tint grows in from 0, no colour pop
   // the loop line (graphite), written on, with 4 heads: rain DOWN, river DOWN-LEFT, sea, vapour UP
   const lp = EZ.io(ev(e0 + 0.4, 1.6));
   gpencil(c_LOOP, { w: 6, col: SK.graph, key: 'c_loop', part: lp, a: 0.75, amp: 1.6 });

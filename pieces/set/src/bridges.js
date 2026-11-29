@@ -6,15 +6,16 @@ const ERA_BG = IDS.map(() => '#f2ead8');
 const CAMS = {};                                                 // cameras are the director's (this file loads AFTER the scene files)
 function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
 const HSP = (p) => SP(p[0], p[1], HR / 0.6, 8);                // STYLE.heroPts draws r * 0.6
+// LIỀN MẠCH (owner feedback 29/11, DAILY 5e): hook → cloud, leader → meet and thunder → end are the same hillside with
+// the hero in place, so they simply continue (no bridge). collide → charge stays inside the storm cloud but the backdrop
+// changes, so a short crossfade. Shape-morphs only where the screen really changes: hill → inside the cloud, cloud →
+// hill, hill → the hot channel close-up, and back.
 const BRIDGES = [
-  { tc: ET('cloud'),   d: 0.5, A: () => HSP(BR.hookCloud.a),     B: () => HSP(BR.hookCloud.b) },
   { tc: ET('collide'), d: 0.5, A: () => HSP(BR.cloudCollide.a),  B: () => HSP(BR.cloudCollide.b) },
-  { tc: ET('charge'),  d: 0.5, A: () => HSP(BR.collideCharge.a), B: () => HSP(BR.collideCharge.b) },
+  { tc: ET('charge'),  d: 0.3, fade: true },   // still inside the cloud, different backdrop: a 0.6 s crossfade, no morph
   { tc: ET('leader'),  d: 0.5, A: () => HSP(BR.chargeLeader.a),  B: () => HSP(BR.chargeLeader.b) },
-  { tc: ET('meet'),    d: 0.5, A: () => HSP(BR.leaderMeet.a),    B: () => HSP(BR.leaderMeet.b) },
   { tc: ET('heat'),    d: 0.5, A: () => HSP(BR.strikeHeat.a),    B: () => HSP(BR.strikeHeat.b) },
   { tc: ET('thunder'), d: 0.5, A: () => HSP(BR.heatThunder.a),   B: () => HSP(BR.heatThunder.b) },
-  { tc: ET('end'),     d: 0.5, A: () => HSP(BR.thunderEnd.a),    B: () => HSP(BR.thunderEnd.b) },
 ];
 // KHUNG HÌNH GỌN: the kit's boiling page grain reads as noise on a phone — keep it faint
 STYLE.post = () => grain({ n: 260, dark: 'rgba(60,56,52,0.08)', light: 'rgba(255,253,245,0.10)' });
