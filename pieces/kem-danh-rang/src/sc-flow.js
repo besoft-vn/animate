@@ -29,7 +29,7 @@ function fl_label(str, x, y, t0, t1, size = 56, o = {}) {
 const fl_stroke = (P, col, w, al = 1, closed = false) => { ctx.save(); ctx.globalAlpha = clamp(al); polyPath(P, closed); hair(col, w); ctx.stroke(); ctx.restore(); };
 
 // ---- the thought bubble (myth): dashed cloud, mini tube + mixed swirl, then the coffee cup
-const FL_BUB = { cx: 535, cy: 468, rx: 328, ry: 78 };
+const FL_BUB = { cx: 535, cy: 486, rx: 400, ry: 98 };
 function fl_bubble(t) {
   const tB = VW('myth', 'tưởng'), tPop = VW('thick', 'nhưng');
   const g = spring(t, tB + 0.2, { k: 120, damp: 0.7 }), pop = seg(t, tPop, tPop + 0.28);
@@ -38,7 +38,8 @@ function fl_bubble(t) {
   // two small trail circles from the hero's eyes up to the bubble
   const d1 = spring(t, tB, { k: 160, damp: 0.7 }), d2 = spring(t, tB + 0.1, { k: 160, damp: 0.7 });
   ctx.save(); ctx.globalAlpha = al;
-  for (const [x, y, r, k] of [[676, 584, 7, d1], [698, 566, 10, d2]]) { if (k <= 0) continue; ctx.beginPath(); ctx.arc(x, y, r * k, 0, TAU); ctx.fillStyle = PAL.face; ctx.fill(); hair(PAL.edge); ctx.stroke(); }
+  void d1; void d2;
+  for (const [x, y, r, k] of []) { if (k <= 0) continue; ctx.beginPath(); ctx.arc(x, y, r * k, 0, TAU); ctx.fillStyle = PAL.face; ctx.fill(); hair(PAL.edge); ctx.stroke(); }
   ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy);
   const C = []; for (let i = 0; i < 160; i++) { const a = i / 160 * TAU, b = 12 * Math.abs(Math.sin(a * 7)); C.push([cx + Math.cos(a) * (rx - 10 + b * 1.2), cy + Math.sin(a) * (ry - 10 + b)]); }
   polyPath(C, true); ctx.fillStyle = PAL.face; ctx.fill();
@@ -48,36 +49,36 @@ function fl_bubble(t) {
   const mk = spring(t, tSq, { k: 140, damp: 0.75 });
   if (mk > 0.001) {
     const sq = 0.5 - 0.5 * Math.cos(Math.max(0, t - tSq - 0.25) * 4.2);
-    ctx.save(); ctx.translate(320, 470); ctx.scale(0.27 * mk, 0.27 * mk);
+    ctx.save(); ctx.translate(300, 486); ctx.scale(0.36 * mk, 0.36 * mk);
     heroTube({ cx: 0, cy: 0, L: 620, R: 120, rot: 0, fill: 1, open: 0, xray: 1, cap: 0, roll: 0, eyes: false, pinch: { u: -0.1, k: 0.45 * sq } });
     ctx.restore();
     // the WRONG picture: a pink-violet mixed swirl coming out of the mini nozzle
     const mixC = mixHex(COL.red, COL.blue, 0.5), pm = EZ.o2(seg(t, tMix - 0.15, tMix + 0.7));
     if (pm > 0.01) {
-      const tip = [320 + 394 * 0.27, 470];
-      fl_stroke([tip, [tip[0] + 24 * Math.min(1, pm * 3), 470]], mixC, 14);
-      fl_stroke(fl_spiral(500, 468, 50, 2.2, -t * 2.2, 0.9, pm), mixC, 11);
+      const tip = [300 + 394 * 0.36, 486];
+      fl_stroke([tip, [tip[0] + 30 * Math.min(1, pm * 3), 486]], mixC, 18);
+      fl_stroke(fl_spiral(510, 484, 60, 2.2, -t * 2.2, 0.9, pm), mixC, 13);
     }
   }
   // the coffee cup: a spoon stirs a milk swirl
   const tCup = VW('myth', 'như'), tStir = VW('myth', 'khuấy');
   const ck = spring(t, tCup, { k: 130, damp: 0.7 });
   if (ck > 0.001) {
-    const x = 728, y = 438;
-    ctx.save(); ctx.translate(x, y + 50); ctx.scale(ck, ck); ctx.translate(-x, -y - 50);
+    const x = 762, y = 454;
+    ctx.save(); ctx.translate(x, y + 50); ctx.scale(ck * 1.3, ck * 1.3); ctx.translate(-x, -y - 50);
     // handle (behind), body, coffee surface
     polyPath(arcPts(x + 66, y + 42, 26, -Math.PI / 2, Math.PI / 2, 14), false); hair(PAL.edge, 4); ctx.stroke();
     const body = [[x - 76, y], ...arcPts(x, y + 70, 56, Math.PI, 0, 18, -0.6).map(([a, b]) => [a, b]), [x + 76, y]];
     const B2 = [[x - 76, y], [x - 58, y + 82], ...arcPts(x, y + 82, 58, Math.PI, 0, 14, -0.4).reverse(), [x + 58, y + 82], [x + 76, y]];
     void body;
     polyPath(B2, true); ctx.fillStyle = PAL.face; ctx.fill(); hair(PAL.edge); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(x, y, 76, 16, 0, 0, TAU); ctx.fillStyle = PAL.face; ctx.fill(); hair(PAL.edge); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(x, y + 1, 68, 12, 0, 0, TAU); ctx.fillStyle = COL.coffee; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x, y, 76, 22, 0, 0, TAU); ctx.fillStyle = PAL.face; ctx.fill(); hair(PAL.edge); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x, y + 1, 68, 17, 0, 0, TAU); ctx.fillStyle = COL.coffee; ctx.fill();
     const st = Math.max(0, t - tStir), ms = EZ.o2(seg(t, tStir, tStir + 0.8));
-    if (ms > 0.01) { ctx.save(); ctx.beginPath(); ctx.ellipse(x, y + 1, 66, 11, 0, 0, TAU); ctx.clip(); fl_stroke(fl_spiral(x, y + 1, 58, 1.6, -st * 5, 0.19, ms), COL.milk, 6); ctx.restore(); }
+    if (ms > 0.01) { ctx.save(); ctx.beginPath(); ctx.ellipse(x, y + 1, 66, 16, 0, 0, TAU); ctx.clip(); fl_stroke(fl_spiral(x, y + 1, 58, 1.8, -st * 5, 0.26, ms), COL.milk, 8); ctx.restore(); }
     // the spoon: its bowl circles in the coffee, the handle leans up-right
     const a = st * 5 + 0.8, bx = x + Math.cos(a) * 30, by = y + 1 + Math.sin(a) * 5;
-    fl_stroke([[bx, by], [bx + 46, by - 50]], PAL.edge, 5);
+    fl_stroke([[bx, by], [bx + 34, by - 22]], PAL.edge, 5);
     ctx.restore();
   }
   ctx.restore();
@@ -94,15 +95,16 @@ function fl_card(t) {
   const k = spring(t, tD - 0.05, { k: 130, damp: 0.75 }), fo = 1 - seg(t, out, out + 0.35);
   if (k <= 0.001 || fo <= 0.001) return;
   ctx.save(); ctx.globalAlpha = fo; ctx.translate(0, (1 - k) * 40); ctx.globalAlpha = fo * clamp(k * 1.4);
-  card(90, 925, 820, 330, { r: 26 });
-  polyPath([[500, 955], [500, 1150]], false); hair(PAL.inner); ctx.stroke();
-  fl_box(180, 1088, 220, 28, 16); fl_box(600, 1088, 220, 28, 16);
-  const yS = 1086;                             // top surface of the little slabs (front-ish)
+  card(90, 905, 820, 350, { r: 26 });
+  polyPath([[500, 932], [500, 1160]]); hair(PAL.inner); ctx.stroke();
+  polyPath([[140, 1178], [860, 1178]], false); hair(PAL.inner); ctx.stroke();
+  fl_box(180, 1066, 220, 28, 16); fl_box(600, 1066, 220, 28, 16);
+  const yS = 1064;                             // top surface of the little slabs (front-ish)
   // water: a drop falls, splashes into a spreading puddle; loops
   const WC = '#9fb3c8', P = 1.3, ph = mod(t - tD, P) / P, wx = 290;
   if (t > tD) {
     if (ph < 0.42) {
-      const q = EZ.i2(ph / 0.42), y = lerp(965, yS - 30, q);
+      const q = EZ.i2(ph / 0.42), y = lerp(945, yS - 30, q);
       const D = []; for (let i = 0; i <= 24; i++) { const a = i / 24 * TAU; const r = 26, tipk = Math.max(0, -Math.sin(a)); D.push([wx + Math.cos(a) * r * (1 - 0.7 * tipk), y + Math.sin(a) * r - tipk * 24]); }
       polyPath(D, true); ctx.fillStyle = PAL.face; ctx.fill(); hair(WC, 4); ctx.stroke();
     } else {
@@ -128,9 +130,9 @@ function fl_card(t) {
     polyPath(blob, true); hair(PAL.edge); ctx.stroke();
   }
   ctx.restore();
-  fl_label('nước', 290, 1180, tD + 0.1, out, 52, { al: fo });
-  fl_label('kem', 710, 1180, tD + 0.35, out, 52, { al: fo });
-  fl_label('đặc gấp ~10 000 lần nước', 500, 1236, VW('thick', 'gấp') + 0.1, out, 54, { al: fo });
+  fl_label('nước', 290, 1152, tD + 0.1, out, 52, { al: fo });
+  fl_label('kem', 710, 1152, tD + 0.35, out, 52, { al: fo });
+  fl_label('kem đặc gấp ~10 000 lần nước', 500, 1238, VW('thick', 'gấp') + 0.1, out, 54, { al: fo });
 }
 
 // ---- "không xoáy": a grey swirl drawn, then crossed out (thick → early plug)
@@ -138,14 +140,14 @@ function fl_noSwirl(t) {
   const t0 = VW('thick', 'cuộn') - 0.05, tX = VW('thick', 'xoáy') + 0.05, out = t0 + 2.6;
   const pk = EZ.o2(seg(t, t0, t0 + 0.4)), fo = 1 - seg(t, out, out + 0.35);
   if (pk <= 0.001 || fo <= 0.001) return;
-  fl_stroke(fl_spiral(806, 470, 58, 2.3, t0 * 0 + 0.4 - 1.2 * EZ.o2(seg(t, t0, t0 + 1.2)), 1, pk), PAL.edge, 6, fo);
+  fl_stroke(fl_spiral(806, 470, 58, 2.3, t0 * 0 + 0.4 - 1.2 * EZ.o2(seg(t, t0, t0 + 1.2)), 1, pk), PAL.text, 6, fo);
   crossOut(806, 470, 62, 2 * EZ.io(seg(t, tX, tX + 0.45)), { al: fo });
-  fl_label('không xoáy', 712, 490, tX + 0.05, out, 56, { align: 'right', al: fo });
+  fl_label('không xoáy', 712, 490, tX + 0.05, out, 56, { align: 'right', al: fo, col: PAL.text });
 }
 
 // ---- the plug beat: timing
 const FL_T = () => ({ tSmall: VW('plug', 'chỉ'), tStrong: VW('plug', 'đủ'), tSlide: VW('plug', 'trượt'), tBlock: VW('plug', 'cả'),
-  tCap: VW('plug', 'như') + 0.4 });
+  tCap: 40.9 });
 function fl_shift(t) {   // how far the paste has slid toward the cap (px): a smooth start, then a steady creep
   const d = t - (VW('plug', 'đủ') + 0.2); if (d <= 0) return 0;
   return 20 * (d - 0.3 * (1 - Math.exp(-d / 0.3)));
@@ -180,15 +182,15 @@ function fl_lab() {
   fl_card(t);
   // ---- the hero
   const st = TUBE(t), P = fl_push(t);
-  const capK = 1 - EZ.io(seg(t, T.tCap, T.tCap + 0.6));
+  const capK = 1 - EZ.io(seg(t, T.tCap, T.tCap + 0.5));
   let mood = 'calm', look = 0;
   if (t < ET('thick')) { if (t > VW('myth', 'tưởng') + 0.2) { mood = 'wow'; look = -0.45; } }
   else if (t < ET('plug')) { look = t > VW('thick', 'đặc') ? -0.2 : 0; }
-  else { look = -0.6; if (t > T.tStrong && t < T.tCap) mood = 'strain'; else if (t >= T.tCap && t < SIL) mood = 'wow'; else if (t >= SIL) mood = 'happy'; }
+  else { look = -0.6; if (t > T.tStrong && t < VW('plug', 'như')) mood = 'strain'; else if (t >= VW('plug', 'như') && t < SIL) mood = 'wow'; else if (t >= SIL) mood = 'happy'; }
   const g = { ...TUBE_H, ...st, cap: t >= ET('plug') ? capK : st.cap, mood, look };
   if (P && P.pk > 0.001) g.pinch = { u: -0.78, k: P.pk };
   // the paste peeking out of the nozzle once the cap is off (moving RIGHT: red on top)
-  const peek = 84 * EZ.o2(seg(t, T.tCap + 0.45, SLAM));
+  const peek = 1.15 * fl_shift(t);
   const H = heroTube(g);
   if (peek > 1) { const [x, y] = H.tip; pasteRibbon([[x - 6, y], [x + peek, y]], 64, {}); }
   // ---- plug: tracers (3 vertical lines that slide together), equal flow arrows, wall-only shear ticks
@@ -199,33 +201,41 @@ function fl_lab() {
       fl_stroke([[x, TUBE_H.cy - hb + 5], [x, TUBE_H.cy + hb - 5]], PAL.text, 3.5, ta * 0.85);
     }
     const ak = EZ.o3(seg(t, T.tSlide, T.tSlide + 0.45));
-    if (ak > 0.01) for (const v of [-0.72, -0.36, 0, 0.36, 0.72]) {
+    if (ak > 0.01) for (const v of [-0.6, -0.3, 0, 0.3, 0.6]) {
       const y = TUBE_H.cy + v * TUBE_H.R, x0 = 262 + sh * 0.25;
       simpleArrow(x0, y, x0 + 210, y, { part: ak, col: PAL.accent, w: 5, head: 18 });
     }
     const wk = EZ.o2(seg(t, T.tBlock - 0.2, T.tBlock + 0.3));
-    if (wk > 0.01) for (const sg of [-1, 1]) for (let i = 0; i < 5; i++) {
-      const x = 250 + mod(i * 90 + (t - T.tBlock) * 60, 450), hb = tubeHB(g, x - TUBE_H.cx), y = TUBE_H.cy + sg * (hb - 9);
-      fl_stroke([[x - 7, y + 6 * sg], [x + 7, y - 6 * sg]], PAL.face, 4, wk);
+    if (wk > 0.01) for (const sg of [-1, 1]) {
+      // the thin shear layer along the wall: a light band, with short tapering arrows (slow at the wall)
+      const A = [], B2 = [], xa = 200, xb = 760;
+      for (let i = 0; i <= 30; i++) { const x = lerp(xa, xb, i / 30), hb = tubeHB(g, x - TUBE_H.cx); A.push([x, TUBE_H.cy + sg * (hb - 2)]); B2.push([x, TUBE_H.cy + sg * (hb - 16)]); }
+      ctx.save(); ctx.globalAlpha = wk; polyPath([...A, ...B2.reverse()], true); ctx.fillStyle = '#d6d6dc'; ctx.fill(); ctx.restore();
+      fl_stroke(B2, PAL.edge, 2, wk);
+      for (let i = 0; i < 5; i++) {
+        const x = 240 + mod(i * 104 + (t - T.tBlock) * 26, 500), hb = tubeHB(g, x - TUBE_H.cx), y = TUBE_H.cy + sg * (hb - 9);
+        const P2 = [[x - 14, y + sg * 4], [x + 4, y - sg * 1]];
+        fl_stroke(P2, PAL.text, 3, wk); fl_stroke([[x - 2, y - sg * 6], [x + 6, y - sg * 1], [x - 4, y + sg * 4]], PAL.text, 3, wk);
+      }
     }
   }
   // the paddle presses the crimp end from the LEFT, moving RIGHT
   if (P) fl_pusher(P.px);
   // ---- overlays above the tube
   fl_bubble(t);
-  if (t < ET('thick') + 0.5 && t > VW('myth', 'trộn')) { const q = spring(t, VW('myth', 'trộn') + 0.1, { k: 150, damp: 0.6 }), fo = 1 - seg(t, VW('thick', 'nhưng'), VW('thick', 'nhưng') + 0.28); vtext('?', 906, 498, 120, { col: PAL.text, al: clamp(q) * fo }); }
+  if (t < ET('thick') + 0.5 && t > VW('myth', 'trộn')) { const q = spring(t, VW('myth', 'trộn') + 0.1, { k: 150, damp: 0.6 }), fo = 1 - seg(t, VW('thick', 'nhưng'), VW('thick', 'nhưng') + 0.28); vtext('?', 627, 522, 100, { col: PAL.text, al: clamp(q) * fo }); }
   fl_noSwirl(t);
   if (P) {
     // the force arrow above the paddle: short (not enough), then long (strong enough)
     const big = spring(t, T.tStrong, { k: 110, damp: 0.8 }), sm = spring(t, T.tSmall + 0.05, { k: 140, damp: 0.8 });
     const len = 56 * sm + 104 * big;
-    if (len > 4) simpleArrow(72, 548, 72 + len, 548, { part: 1, w: 5, head: 18, col: PAL.text, al: 1 - seg(t, SIL, SLAM - 0.2) * 0.4 });
+    if (len > 4) simpleArrow(P.px - 23, 540, P.px - 23 + len, 540, { part: 1, w: 7 + 1 * big, head: 22, col: PAL.text, al: 1 - seg(t, SIL, SLAM - 0.2) * 0.4 });
     fl_label('chưa đủ', 172, 502, T.tSmall + 0.3, T.tSmall + 2.4, 54);
-    fl_label('cả khối', 408, 566, T.tBlock - 0.05, 0, 56);
+    fl_label('cả khối', 470, 566, T.tBlock - 0.05, 0, 56);
     const lk = EZ.o2(seg(t, T.tBlock + 0.2, T.tBlock + 0.6));
     if (lk > 0.01) fl_stroke([[560, TUBE_H.cy + 118], [560, TUBE_H.cy + 118 + 64 * lk]], PAL.edge, HAIR);
-    fl_label('chỉ lớp sát thành', 560, 958, T.tBlock + 0.3, 0, 54);
-    fl_label('ống trượt', 560, 1020, T.tBlock + 0.45, 0, 54);
+    fl_label('chỉ lớp mỏng sát thành', 560, 958, T.tBlock + 0.3, 0, 54);
+    fl_label('bị cắt trượt', 560, 1020, T.tBlock + 0.45, 0, 54);
   }
 }
 

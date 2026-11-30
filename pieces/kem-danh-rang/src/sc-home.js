@@ -55,10 +55,25 @@ function hm_tag(str, x, y, tx, ty, t0, o = {}) {
 }
 // the caption (screen space, after the camera)
 const hm_cap = (lines, hi, o = {}) => { const f = () => viCaptionDraw(lines, hi, o); if (DEFER) DEFER.push(f); else f(); };
+// the reveal's legend: a small card with a cut piece of the ribbon (red / white / blue bands) and their names,
+// linked by a dashed hairline to the ribbon's outer (red) band on its arc
+function hm_legend(t0) {
+  const a = clamp(spring(TT, t0, { k: 140, damp: 0.8 })); if (a <= 0.001) return;
+  const x = 600, y = 1060 + (1 - a) * 16, w = 300, h = 196;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.setLineDash([10, 9]); polyPath([[880, y], [lerp(880, 930, a), lerp(y, 792, a)]], false); hair(PAL.edge, 3); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(930, 792, 7, 0, TAU); ctx.fillStyle = PAL.face; ctx.fill(); hair(PAL.text, 3); ctx.stroke();
+  card(x, y, w, h, { r: 20 });
+  const bx = x + 22, bw = 100, by = y + 14, bh = 56;
+  [COL.red, PAL.face, COL.blue].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(bx, by + i * bh, bw, bh); });
+  polyPath(rrectPts(bx, by, bw, 3 * bh, 6, 3), true); hair(PAL.edge); ctx.stroke();
+  ctx.restore();
+  ['đỏ', 'trắng', 'xanh'].forEach((str, i) => vlabel(str, bx + bw + 22, by + i * bh + 45, t0 + 0.1 + i * 0.12, 52, { align: 'left', al: a }));
+}
 // a wink over the left eye (heroTube returns the face centre)
-function hm_wink(T, look, k) {
+function hm_wink(T, look, k, R = TUBE_H.R) {
   if (k <= 0.01) return;
-  const r = TUBE_H.R * 0.62, lk = look * r * 0.16, x = T.eye[0] - 0.3 * r + lk, y = T.eye[1] + r * 0.02;
+  const r = R * 0.62, lk = look * r * 0.16, x = T.eye[0] - 0.3 * r + lk, y = T.eye[1] + r * 0.02;
   ctx.beginPath(); ctx.ellipse(x, y, r * 0.13, r * 0.2, 0, 0, TAU); ctx.fillStyle = PAL.face; ctx.fill();
   polyPath(arcPts(x, y - r * 0.02, r * 0.11, 0.15 * Math.PI, 0.85 * Math.PI, 10), false); hair(PAL.accent, 5); ctx.stroke();
 }
@@ -102,7 +117,9 @@ SCENES.hook = function () {
     ctx.setLineDash([]); ctx.restore();
   }
   hm_tag('vách ngăn?', 340, 520, 340, 712, tWall, { al: ga });
-  crossOut(340, 502, 64, seg(TT, tWallE, tWallE + 0.4) * 2, { al: ga });
+  const sk = EZ.o3(seg(TT, tWallE, tWallE + 0.3));
+  if (sk > 0.01 && ga > 0.01) { ctx.save(); ctx.globalAlpha = ga; polyPath([[205, 502], [lerp(205, 475, sk), 502]], false); hair(PAL.text, 6); ctx.stroke(); ctx.restore(); }
+  crossOut(512, 500, 18, seg(TT, tWallE + 0.25, tWallE + 0.55) * 2, { al: ga, w: 6 });
   // "nằm sát nhau": the three bands get their names
   hm_tag('đỏ', 540, 540, 540, 636, tLie);
   hm_tag('trắng', 690, 540, 705, 722, tLie + 0.12);
@@ -114,7 +131,7 @@ SCENES.hook = function () {
     for (const x of [150, 935]) { ctx.save(); ctx.globalAlpha = ak; polyPath([[x, 1090], [x, 1134]], false); hair(PAL.edge, 3); ctx.stroke(); ctx.restore(); }
   }
   vlabel('suốt cả ống', mx, 1196, tAll + 0.1, 58);
-  viTag(1, TITLES.hook);
+  viTag('01', TITLES.hook);
 };
 
 // ---- REVEAL (SLAM): "Thế là mỗi dải giữ nguyên chỗ, ra khỏi miệng ống thành sọc."
@@ -127,15 +144,13 @@ SCENES.reveal = function () {
   const pump = Math.max(...pumps.map((t) => hm_hop(t, 0.45)));
   const pk = (0.4 + 0.25 * pump) * (1 - rel);
   const look = 0.55 + 0.25 * Math.sin((TT - E) * 2.3);
-  const T = hm_tube({ cy: TUBE_H.cy - 28 * hm_hop(VW('reveal', 'ra'), 0.4) - 40 * hm_hop(tStr + 0.25, 0.45), pinch: { u: -0.62, k: pk }, mood: 'happy', look: look * (1 - rel) });
+  const T = hm_tube({ xray: 1 - EZ.io(seg(TT, E + 0.05, E + 0.45)), cy: TUBE_H.cy - 28 * hm_hop(VW('reveal', 'ra'), 0.4) - 40 * hm_hop(tStr + 0.25, 0.45), pinch: { u: -0.62, k: pk }, mood: 'happy', look: look * (1 - rel) });
   hm_brush(); hm_capLying();
   // the striped ribbon: already emerging on the cut, grows over the era along the bristles (going LEFT)
   const part = 0.2 + 0.6 * EZ.o2(seg(TT, E, tKeep)) + 0.2 * seg(TT, tKeep, tStr + 0.2);
   pasteRibbon(hm_ribbonPath(T.tip, 700), 44, { part });
   // "giữ nguyên chỗ": the ribbon's bands get the tube's names (red = front/below as it travels left, blue = back)
-  hm_tag('xanh', 640, 1160, 782, 858, tKeep, { ly: 1112 });
-  hm_tag('trắng', 790, 1160, 812, 871, tKeep + 0.12, { ly: 1112 });
-  hm_tag('đỏ', 912, 1160, 842, 885, tKeep + 0.24, { ly: 1112 });
+  hm_legend(tKeep);
   // "thành sọc": the hook's scanner corners come back and frame the striped ribbon on the brush
   const fk = spring(TT, tStr - 0.1, { k: 120, damp: 0.7 });
   if (fk > 0.01) {
@@ -149,7 +164,7 @@ SCENES.reveal = function () {
   // one soft sparkle by the ribbon on "thành sọc"
   const sp = seg(TT, tStr, tStr + 0.25) * (1 - seg(TT, tStr + 0.45, tStr + 0.8));
   if (sp > 0.01) { ctx.save(); ctx.globalAlpha = sp; star4(T.tip[0] + 100, T.tip[1] - 30, 40 * sp, PAL.edge); ctx.restore(); }
-  viTagNow(9, TITLES.reveal);
+  viTagNow('09', TITLES.reveal);
   hm_cap(['mỗi dải giữ nguyên chỗ'], [0, 'giữ nguyên chỗ'], { now: true });
   hm_cap(['', 'ra thành sọc'], [1, 'sọc'], { at: tOut - E });
 };
@@ -172,8 +187,10 @@ SCENES.end = function () {
   const mood = pk > 0.25 ? 'strain' : 'happy';
   // "chưa từng bị khuấy": one last x-ray look inside — the paste that is left still lies in clean bands
   const xr = EZ.io(seg(TT, VW('end', 'các'), VW('end', 'các') + 0.6)) * (1 - EZ.io(seg(TT, D - 0.85, D - 0.4)));
-  const T = hm_tube({ xray: xr, cy: TUBE_H.cy - dy, rot: tilt, pinch: { u: -0.18, k: pk }, mood, look });
-  hm_wink(T, look, seg(TT, D - 0.7, D - 0.62) * (1 - seg(TT, D - 0.25, D - 0.17)));
+  // the last squeeze leaves it visibly flatter and rolled further (only after the dissolve: TUBE_H + TUBE(TT) before)
+  const fl = EZ.io(seg(TT, tSq - 0.1, tSq + 0.5)), Rn = lerp(TUBE_H.R, 96, fl), roll = lerp(0.55, 0.7, fl);
+  const T = hm_tube({ R: Rn, roll, xray: xr, cy: TUBE_H.cy + (TUBE_H.R - Rn) * 1.05 - dy, rot: tilt, pinch: { u: -0.05, k: pk }, mood, look });
+  hm_wink(T, look, seg(TT, D - 0.7, D - 0.62) * (1 - seg(TT, D - 0.25, D - 0.17)), Rn);
   hm_brush(); hm_capLying();
   // a SHORT ribbon, still perfectly striped, onto the clean brush; the hanging part drops onto the brush after
   const part = EZ.o2(seg(TT, tSq + 0.15, tRel - 0.1));
@@ -183,7 +200,7 @@ SCENES.end = function () {
     const P2 = subPath(P, part), i0 = Math.min(P2.length - 2, Math.floor(iH * EZ.io(seg(TT, tDrop, tDrop + 0.45))));
     pasteRibbon(P2.slice(i0), 44, {});
   }
-  hm_tag('vẫn sọc!', 760, 1170, 800, 872, tStripe, { ly: 1118, size: 62 });
-  viTag(10, TITLES.end);
+  hm_tag('vẫn sọc!', 640, 1170, 714, 873, tStripe + 0.3, { ly: 1118, size: 62 });
+  viTag('10', TITLES.end);
   hm_cap(['các màu chưa từng bị khuấy'], [0, 'chưa từng'], { at: tWhy - E });
 };
