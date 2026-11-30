@@ -89,6 +89,12 @@ SCENES.hook = function () {
   const tLie = VW('hook', 'nằm'), tAll = VW('hook', 'suốt'), tOff = tLie + 0.4;
   const st = TUBE(TT), xr = st.xray;
   hm_shelf();
+  // the question, written in big under the shelf while "ống kem có sọc" is spoken (gone before the morph)
+  { const a = clamp(spring(TT, 0.9, { k: 110, damp: 0.75 })) * (1 - seg(TT, VW('hook', 'suốt') - 0.35, VW('hook', 'suốt') - 0.05));
+    if (a > 0.01) { const f = () => { vtext('Sọc từ đâu ra?', 500, 1212 + (1 - a) * 30, 72, { al: a, col: PAL.text });
+      ctx.save(); ctx.globalAlpha = a; polyPath([[300, 1234], [300 + 400 * clamp(seg(TT, 1.2, 2.2)), 1210]], false); hair(COL.red, 8); ctx.stroke();
+      polyPath([[300, 1250], [300 + 400 * clamp(seg(TT, 1.5, 2.5)), 1226]], false); hair(COL.blue, 8); ctx.stroke(); ctx.restore(); };
+      if (DEFER) DEFER.push(f); else f(); } }
   // a small "hello" hop at the start (settled long before the morph), eyes wander, then still for the bridge
   const tSoc = VW('hook', 'sọc'), tKem = VW('hook', 'kem');
   const hop = TT < END - 0.6 ? (1 - spring(TT, 0, { k: 90, damp: 0.5 })) * 260 + 40 * hm_hop(tKem - 0.1) + 46 * hm_hop(tSoc) : 0;
@@ -122,8 +128,8 @@ SCENES.hook = function () {
   crossOut(512, 500, 18, seg(TT, tWallE + 0.25, tWallE + 0.55) * 2, { al: ga, w: 6 });
   // "nằm sát nhau": the three bands get their names
   hm_tag('đỏ', 540, 540, 540, 636, tLie);
-  hm_tag('trắng', 690, 540, 705, 722, tLie + 0.12);
-  hm_tag('xanh', 850, 540, 760, 806, tLie + 0.24);
+  hm_tag('trắng', 660, 540, 700, 722, tLie + 0.12);
+  hm_tag('xanh', 800, 540, 760, 806, tLie + 0.24);
   // "suốt cả ống": a double arrow along the whole tube, under the shelf
   const ak = EZ.o3(seg(TT, tAll, tAll + 0.5)), mx = 542;
   if (ak > 0.01) {
