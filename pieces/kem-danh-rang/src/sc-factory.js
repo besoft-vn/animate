@@ -24,7 +24,7 @@ function fc_tip(t) {
   const down = spring(t, tDown, { k: 38, damp: 0.78 });
   let y = lerp(fc_TIPUP, fc_TIPMAX, down);
   if (t < ET('fill') + 0.4) y = fc_TIPUP - 700;                                  // not there yet
-  else if (t < tDown) y = lerp(fc_TIPUP - 700, fc_TIPUP, spring(t, ET('fill') + 0.6, { k: 60, damp: 0.75 })) + 6 * Math.sin((t - 7) * 2.2) * seg(t, 8.4, 9);
+  else if (t < tDown) y = lerp(fc_TIPUP - 700, fc_TIPUP, spring(t, ET('fill') + 0.6, { k: 60, damp: 0.75 })) + 14 * Math.sin((t - 7.6) * 2.6) * seg(t, 7.6, 8.3) * (1 - seg(t, tDown - 0.7, tDown));
   const pre = 46 * EZ.io(seg(t, tRut, tRut + 1.3));
   const fill = TUBE(t).fill;
   if (t >= tDown) y = Math.min(y, fc_TIPMAX - pre, fc_surfY(fill) - 8);
@@ -175,7 +175,7 @@ function fc_factory() {
   const tDay2 = VW('seal', 'đáy'), tSealEnd = EE('seal');
   // machine in from below (after the morph), out softly just before the next morph
   const mIn = spring(t, ET('fill') + 0.35, { k: 70, damp: 0.72 }), lift = (1 - mIn) * 420;
-  const mAl = clamp(mIn * 3) * (1 - seg(t, tSealEnd - 0.75, tSealEnd - 0.45));
+  const mAl = clamp(mIn * 3) * (1 - seg(t, tSealEnd - 0.95, tSealEnd - 0.6));
   const shift = 52 * spring(t, tMay, { k: 60, damp: 0.8 });                     // the conveyor moves one notch
   const tip = fc_tip(t), flow = seg(t, tRut - 0.2, tRut + 0.4) * (1 - seg(t, ET('seal') + 0.5, ET('seal') + 0.9));
   let mood = 'calm';
@@ -275,4 +275,4 @@ function fc_factory() {
 SCENES.fill = function () { fc_factory(); viTag('02', 'nhà máy'); };
 SCENES.nozzle = function () { fc_factory(); viTag('03', 'vòi bơm'); };
 SCENES.slices = function () { fc_factory(); viTag('04', 'nhìn từ trên'); };
-SCENES.seal = function () { fc_factory(); viTag('05', 'ép kín đáy'); };
+SCENES.seal = function () { fc_factory(); viTag('05', 'bơm đầy'); };

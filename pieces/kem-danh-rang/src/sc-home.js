@@ -35,6 +35,8 @@ function hm_capLying() {
   for (let i = 1; i <= 5; i++) { const xx = x + 8 + i * 11; polyPath([[xx, y + 10], [xx, y + h - 10]], false); hair(PAL.inner); ctx.stroke(); }
   ctx.beginPath(); ctx.ellipse(x + w, y + h / 2, 10, h / 2 - 2, 0, 0, TAU); ctx.fillStyle = PAL.face; ctx.fill(); hair(PAL.edge); ctx.stroke();
 }
+// a quick hop bump 0 → 1 → 0 starting at t0 (duration d)
+const hm_hop = (t0, d = 0.4) => Math.max(0, Math.sin(Math.PI * seg(TT, t0, t0 + d)));
 const hm_tube = (ex = {}) => heroTube({ ...TUBE_H, ...TUBE(TT), ...ex });
 // a hairline leader that grows from (x0, y0) to (x1, y1) and ends on a small white dot
 function hm_leader(x0, y0, x1, y1, k, al = 1) {
@@ -62,8 +64,8 @@ function hm_wink(T, look, k) {
 }
 // the ribbon's path: from the nozzle mouth it bulges right, arcs down and lies LEFT along the bristles (y ≈ 870)
 function hm_ribbonPath(tip, x1) {
-  const [x, y] = tip;
-  return [[x, y], [x + 26, y + 2], [x + 50, y + 18], [x + 62, y + 46], [x + 60, y + 80], [x + 48, y + 110], [x + 28, y + 132], [x, y + 146], [x - 34, y + 151], [x1, y + 151]];
+  const [x, y] = [854, 720];
+  return [tip, [tip[0] + 26, tip[1] + 2], [x + 50, y + 18], [x + 62, y + 46], [x + 60, y + 80], [x + 48, y + 110], [x + 28, y + 132], [x, y + 146], [x - 34, y + 151], [x1, y + 151]];
 }
 
 // ---- HOOK: "Hầu hết ống kem có sọc không hề có vách ngăn: các màu nằm sát nhau suốt cả ống."
@@ -73,7 +75,8 @@ SCENES.hook = function () {
   const st = TUBE(TT), xr = st.xray;
   hm_shelf();
   // a small "hello" hop at the start (settled long before the morph), eyes wander, then still for the bridge
-  const hop = TT < END - 0.6 ? Math.max(0, kick(TT, 0.3, { k: 70, damp: 0.3 })) * 30 : 0;
+  const tSoc = VW('hook', 'sọc'), tKem = VW('hook', 'kem');
+  const hop = TT < END - 0.6 ? (1 - spring(TT, 0, { k: 90, damp: 0.5 })) * 260 + 40 * hm_hop(tKem - 0.1) + 46 * hm_hop(tSoc) : 0;
   const look = (0.45 * Math.sin(TT * 1.3 + 0.4)) * (1 - seg(TT, END - 1.0, END - 0.55));
   const mood = TT > tNo && TT < tWallE + 0.3 ? 'wow' : 'happy';
   hm_tube({ cy: TUBE_H.cy - hop, mood, look });
@@ -120,9 +123,11 @@ SCENES.reveal = function () {
   hm_shelf();
   // squeezed near the crimp end (a slow pulsing push), released before the dissolve to "end"
   const rel = EZ.io(seg(TT, END - 1.0, END - 0.55));
-  const pk = (0.46 + 0.07 * Math.sin((TT - E) * 4.2)) * (1 - rel);
-  const look = 0.55 + 0.15 * Math.sin((TT - E) * 1.6);
-  const T = hm_tube({ pinch: { u: -0.62, k: pk }, mood: 'happy', look: look * (1 - rel) });
+  const pumps = [VW('reveal', 'mỗi'), tKeep + 0.3, tOut, VW('reveal', 'miệng'), tStr];
+  const pump = Math.max(...pumps.map((t) => hm_hop(t, 0.45)));
+  const pk = (0.4 + 0.25 * pump) * (1 - rel);
+  const look = 0.55 + 0.25 * Math.sin((TT - E) * 2.3);
+  const T = hm_tube({ cy: TUBE_H.cy - 28 * hm_hop(VW('reveal', 'ra'), 0.4) - 34 * hm_hop(tStr + 0.15, 0.4), pinch: { u: -0.62, k: pk }, mood: 'happy', look: look * (1 - rel) });
   hm_brush(); hm_capLying();
   // the striped ribbon: already emerging on the cut, grows over the era along the bristles (going LEFT)
   const part = 0.2 + 0.8 * EZ.o2(seg(TT, E, tOut + 0.5));
@@ -133,7 +138,7 @@ SCENES.reveal = function () {
   hm_tag('đỏ', 912, 1160, 842, 885, tKeep + 0.24, { ly: 1112 });
   // one soft sparkle by the ribbon on "thành sọc"
   const sp = seg(TT, tStr, tStr + 0.25) * (1 - seg(TT, tStr + 0.45, tStr + 0.8));
-  if (sp > 0.01) { ctx.save(); ctx.globalAlpha = sp; star4(T.tip[0] + 110, T.tip[1] + 10, 26 * sp, PAL.edge); ctx.restore(); }
+  if (sp > 0.01) { ctx.save(); ctx.globalAlpha = sp; star4(T.tip[0] + 100, T.tip[1] - 30, 40 * sp, PAL.edge); ctx.restore(); }
   viTagNow(9, TITLES.reveal);
   hm_cap(['mỗi dải giữ nguyên chỗ'], [0, 'giữ nguyên chỗ'], { now: true });
 };
@@ -145,10 +150,11 @@ SCENES.end = function () {
   hm_shelf();
   // the last squeeze: a hard pinch right where the rolled-up part ends, then released
   const pin = EZ.o3(seg(TT, tSq - 0.05, tSq + 0.3)) * (1 - EZ.io(seg(TT, tRel, tRel + 0.4)));
-  const pk = pin * (0.62 + 0.06 * Math.sin((TT - tSq) * 9));
+  const pump = Math.max(...[tSq + 0.5, tStripe + 0.2, VW('end', 'đều')].map((t) => hm_hop(t, 0.45)));
+  const pk = pin * (0.5 + 0.25 * pump);
   // the final happy hops + a wink
   const hop = (h0) => Math.max(0, Math.sin(Math.PI * seg(TT, h0, h0 + 0.38)));
-  const dy = 34 * hop(D - 1.45) + 24 * hop(D - 0.95);
+  const dy = 50 * hm_hop(VW('end', 'đầu') + 0.5) + 44 * hm_hop(VW('end', 'từng')) + 64 * hop(D - 1.45) + 48 * hop(D - 0.95);
   const look = TT < tRel ? 0.3 * seg(TT, E + 0.5, tSq) : 0.6 + 0.2 * Math.sin((TT - tRel) * 1.4) * (1 - seg(TT, D - 1.6, D - 1.3));
   const mood = pk > 0.25 ? 'strain' : 'happy';
   const T = hm_tube({ cy: TUBE_H.cy - dy, pinch: { u: -0.18, k: pk }, mood, look });
