@@ -127,41 +127,56 @@ SCENES.reveal = function () {
   const pump = Math.max(...pumps.map((t) => hm_hop(t, 0.45)));
   const pk = (0.4 + 0.25 * pump) * (1 - rel);
   const look = 0.55 + 0.25 * Math.sin((TT - E) * 2.3);
-  const T = hm_tube({ cy: TUBE_H.cy - 28 * hm_hop(VW('reveal', 'ra'), 0.4) - 34 * hm_hop(tStr + 0.15, 0.4), pinch: { u: -0.62, k: pk }, mood: 'happy', look: look * (1 - rel) });
+  const T = hm_tube({ cy: TUBE_H.cy - 28 * hm_hop(VW('reveal', 'ra'), 0.4) - 40 * hm_hop(tStr + 0.25, 0.45), pinch: { u: -0.62, k: pk }, mood: 'happy', look: look * (1 - rel) });
   hm_brush(); hm_capLying();
   // the striped ribbon: already emerging on the cut, grows over the era along the bristles (going LEFT)
-  const part = 0.2 + 0.8 * EZ.o2(seg(TT, E, tOut + 0.5));
-  pasteRibbon(hm_ribbonPath(T.tip, 712), 44, { part });
+  const part = 0.2 + 0.6 * EZ.o2(seg(TT, E, tKeep)) + 0.2 * seg(TT, tKeep, tStr + 0.2);
+  pasteRibbon(hm_ribbonPath(T.tip, 700), 44, { part });
   // "giữ nguyên chỗ": the ribbon's bands get the tube's names (red = front/below as it travels left, blue = back)
   hm_tag('xanh', 640, 1160, 782, 858, tKeep, { ly: 1112 });
   hm_tag('trắng', 790, 1160, 812, 871, tKeep + 0.12, { ly: 1112 });
   hm_tag('đỏ', 912, 1160, 842, 885, tKeep + 0.24, { ly: 1112 });
+  // "thành sọc": the hook's scanner corners come back and frame the striped ribbon on the brush
+  const fk = spring(TT, tStr - 0.1, { k: 120, damp: 0.7 });
+  if (fk > 0.01) {
+    const g = (1 - fk) * 60, x0 = 680 - g, x1 = 966 + g, y0 = 826 - g * 0.5, y1 = 920 + g * 0.5, c = 30;
+    ctx.save(); ctx.globalAlpha = clamp(fk);
+    for (const [px, py, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) {
+      polyPath([[px + sx * c, py], [px, py], [px, py + sy * c]], false); hair(PAL.text, 6); ctx.stroke();
+    }
+    ctx.restore();
+  }
   // one soft sparkle by the ribbon on "thành sọc"
   const sp = seg(TT, tStr, tStr + 0.25) * (1 - seg(TT, tStr + 0.45, tStr + 0.8));
   if (sp > 0.01) { ctx.save(); ctx.globalAlpha = sp; star4(T.tip[0] + 100, T.tip[1] - 30, 40 * sp, PAL.edge); ctx.restore(); }
   viTagNow(9, TITLES.reveal);
   hm_cap(['mỗi dải giữ nguyên chỗ'], [0, 'giữ nguyên chỗ'], { now: true });
+  hm_cap(['', 'ra thành sọc'], [1, 'sọc'], { at: tOut - E });
 };
 
 // ---- END: "Đến lần bóp cuối cùng, sọc vẫn đều như lần đầu, vì các màu chưa từng bị khuấy."
 SCENES.end = function () {
   const E = ET('end'), D = DURATION, tSq = VW('end', 'bóp'), tStripe = VW('end', 'sọc'), tWhy = VW('end', 'chưa');
-  const tRel = VW('end', 'như') + 0.2, tDrop = tRel + 0.5;
+  const tRel = VW('end', 'như'), tDrop = tRel + 0.05;
   hm_shelf();
   // the last squeeze: a hard pinch right where the rolled-up part ends, then released
   const pin = EZ.o3(seg(TT, tSq - 0.05, tSq + 0.3)) * (1 - EZ.io(seg(TT, tRel, tRel + 0.4)));
   const pump = Math.max(...[tSq + 0.5, tStripe + 0.2, VW('end', 'đều')].map((t) => hm_hop(t, 0.45)));
   const pk = pin * (0.5 + 0.25 * pump);
   // the final happy hops + a wink
-  const hop = (h0) => Math.max(0, Math.sin(Math.PI * seg(TT, h0, h0 + 0.38)));
-  const dy = 50 * hm_hop(VW('end', 'đầu') + 0.5) + 44 * hm_hop(VW('end', 'từng')) + 64 * hop(D - 1.45) + 48 * hop(D - 0.95);
+  const hop = (h0) => Math.max(0, Math.sin(Math.PI * seg(TT, h0, h0 + 0.5)));
+  const dy = 50 * hm_hop(VW('end', 'đầu') + 0.4, 0.5) + 44 * hm_hop(VW('end', 'từng')) + 90 * hop(D - 1.5) + 70 * hop(D - 0.95);
+  // the goodbye wiggle: a happy tilt while hopping
+  const tilt = 0.12 * Math.sin(Math.PI * 2 * seg(TT, D - 1.5, D - 0.45)) * (1 - seg(TT, D - 0.45, D - 0.3));
   const look = TT < tRel ? 0.3 * seg(TT, E + 0.5, tSq) : 0.6 + 0.2 * Math.sin((TT - tRel) * 1.4) * (1 - seg(TT, D - 1.6, D - 1.3));
   const mood = pk > 0.25 ? 'strain' : 'happy';
-  const T = hm_tube({ cy: TUBE_H.cy - dy, pinch: { u: -0.18, k: pk }, mood, look });
+  // "chưa từng bị khuấy": one last x-ray look inside — the paste that is left still lies in clean bands
+  const xr = EZ.io(seg(TT, VW('end', 'các'), VW('end', 'các') + 0.6)) * (1 - EZ.io(seg(TT, D - 0.85, D - 0.4)));
+  const T = hm_tube({ xray: xr, cy: TUBE_H.cy - dy, rot: tilt, pinch: { u: -0.18, k: pk }, mood, look });
   hm_wink(T, look, seg(TT, D - 0.7, D - 0.62) * (1 - seg(TT, D - 0.25, D - 0.17)));
   hm_brush(); hm_capLying();
   // a SHORT ribbon, still perfectly striped, onto the clean brush; the hanging part drops onto the brush after
-  const part = EZ.o2(seg(TT, tSq + 0.15, tRel));
+  const part = EZ.o2(seg(TT, tSq + 0.15, tRel - 0.1));
   if (part > 0.01) {
     const P = resample(hm_ribbonPath([854, 720], 730), false, 4);
     let iH = P.findIndex(([x, y]) => y > 868); if (iH < 0) iH = P.length - 2;

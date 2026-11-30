@@ -65,6 +65,7 @@ function viCaptionDraw(lines, hi, o) {
   polyPath([[CX - 22, 1290], [CX + 22, 1290]], false); hair(PAL.edge); ctx.stroke();
   ctx.restore();
 }
+const viCaption = (lines, hi, o = {}) => { const f = () => viCaptionDraw(lines, hi, o); if (DEFER) DEFER.push(f); else f(); };
 
 // a straight arrow (hairline grey by default) — for "pushes", "rises", motion cues. o: { part, col, w, head, al }
 function simpleArrow(x0, y0, x1, y1, o = {}) {
