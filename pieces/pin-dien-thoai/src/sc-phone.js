@@ -132,8 +132,8 @@ SCENES.payoff = function () {
   handText('dòng', 96, 790, 54, C.ink, { key: 'ppPl1' });
   handText('electron', 84, 852, 54, C.ink, { key: 'ppPl2' });
   ink([[290, 822], [366, 822]], { w: 2.8 * pl, color: 'rgba(58,36,23,0.8)', key: 'ppPll', amt: 1 });
-  handText('nuôi', 768, 740, 54, C.ink, { key: 'ppPl3' });
-  handText('cả máy', 768, 802, 54, C.ink, { key: 'ppPl4' });
+  handText('nuôi', 758, 740, 50, C.ink, { key: 'ppPl3' });
+  handText('cả máy', 758, 800, 50, C.ink, { key: 'ppPl4' });
   ink([[762, 760], [668, 748]], { w: 2.8 * pl, color: 'rgba(58,36,23,0.8)', key: 'ppPlr', amt: 1 });
 };
 

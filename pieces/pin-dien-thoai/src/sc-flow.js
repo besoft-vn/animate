@@ -193,8 +193,8 @@ SCENES.detour = function () {
   FL_label('electron', 560, 800, 650, ey - 22, { frac: ev(tEl, 0.35), lx: 650, ly: 812, key: 'flel' });
   // "đi vòng": an ink arrow over the wire's right half (right → left) + the label under the wire
   const df = ev(tDi - 0.07, 0.3);
-  if (df > 0) goArrow(905, 412, 640, 412, { frac: df, w: 6, key: 'fldva' });
-  handText('đi vòng', 640, 526, 52, C.ink, { key: 'fldv', frac: df });
+  if (df > 0) goArrow(910, 414, 740, 414, { frac: df, w: 6, key: 'fldva' });
+  handText('đi vòng', 650, 518, 52, C.ink, { key: 'fldv', frac: df });
   inkTag('electron đi vòng');
 };
 

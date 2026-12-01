@@ -125,8 +125,6 @@ function cell(o = {}) {
     ink(WIRE_PTS, { w: 7, color: '#b8742f', key: key + 'wi', amt: 0.6 });
   }
   // terminal signs
-  handText('+', CELL.alX[0] - 4, y0 + h * 0.5 - 30, 64, C.ink, { key: key + 'tp' });
-  handText('−', CELL.cuX[1] - 6, y0 + h * 0.5 - 30, 64, C.ink, { key: key + 'tm' });
   const lb = clamp(o.labels ?? 0);
   if (lb > 0.01) {
     handText('cực dương', 116, y0 - 66, 52, C.ink, { key: key + 'l1', frac: clamp(lb * 3) });

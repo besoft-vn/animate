@@ -32,5 +32,5 @@ for (const id of ['inside', 'charge', 'park', 'uphill', 'discharge', 'detour']) 
 };
 CAMS.payoff = (t) => { const u = seg(t, SLAM, EE('payoff') - 0.5); return camOf({ z: lerp(1.05, 1.0, EZ.io(u)) + 0.02 * Math.sin(Math.PI * u), p: [540, 900], to: [540 + 14 * Math.sin(2 * Math.PI * u), 900] }); };
 CAMS.hook = (t) => { const u = seg(t, 0, EE('hook') - 0.5), k = Math.sin(Math.PI * u); return camOf({ z: 1.06 - 0.06 * EZ.io(u) + 0.02 * k, p: [540, 860], to: [540, 860 + 20 * Math.sin(2 * Math.PI * u)] }); };
-CAMS.end = (t) => { const u = seg(t, ET('end') + 0.5, DURATION); return camOf({ z: 1 + 0.05 * EZ.io(u), p: [540, 860], to: [540 + 14 * Math.sin(2 * Math.PI * u), 860] }); };
+CAMS.end = (t) => { const u = seg(t, ET('end') + 0.5, DURATION); return camOf({ z: 1 + 0.025 * EZ.io(u), p: [540, 860], to: [540 + 8 * Math.sin(2 * Math.PI * u), 860] }); };
 for (const id of IDS) if (!CAMS[id]) CAMS[id] = BREATHE(ET(id), EE(id));
