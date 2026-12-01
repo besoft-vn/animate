@@ -48,7 +48,7 @@ function CG_ions() {
     for (let k = 0; k < 8; k++) {
       if (k === i || S[k].moving || SLOT_CAT[k][1] !== SLOT_CAT[i][1]) continue;
       const d = Math.abs(S[i].x - S[k].x);
-      if (d < 74) { const b = 0.5 + 0.5 * Math.cos(Math.PI * d / 74); S[i].y -= 22 * b; S[k].y += 12 * b; S[i].r = Math.min(S[i].r, 26 - 3 * b); }
+      if (d < 74) { const b = 0.5 + 0.5 * Math.cos(Math.PI * d / 74); S[i].y -= 30 * b; S[k].y += 18 * b; S[i].r = Math.min(S[i].r, 26 - 4 * b); }
     }
   }
   S.filter((s) => !s.moving).forEach((s) => ion(s.x, s.y, { key: 'cgi' + S.indexOf(s), face: S.indexOf(s) === 0, r: s.r }));
@@ -78,7 +78,7 @@ function CG_loupe(s, fHair, fText) {
   // membrane slice: a thin violet band full of pores
   const mx0 = 420, mx1 = 466;
   paint(box(mx0, cy - 70, mx1 - mx0, 230), { fill: COL.sep, key: 'cglpm', w: 3, tex: [{ k: 'hatch', a: 1.57, gap: 8, al: 0.3 }] });
-  [452, -50], [436, -14], [455, 22], [433, 58], [450, 96], [440, 128]].forEach(([px, py], k) =>
+  [[452, -50], [436, -14], [455, 22], [433, 58], [450, 96], [440, 128]].forEach(([px, py], k) =>
     paint(ellipsePts(px, cy + py, 8, 10, 0, 12), { fill: '#f7f1e2', key: 'cglpo' + k, w: 2 }));
   handText('màng', 404, cy - 92, 50, C.ink, { key: 'cglpl1' });
   // the hair: a much thicker strand (≈3×) drawn on beside it
@@ -139,7 +139,7 @@ function CG_scene() {
     goArrow(660, 500, 880, 500, { frac: ev(tEl + 0.3, 0.5), al: elLb, key: 'cgae2' });
   }
   // ---- park
-  if (TT > tThan - 0.1) handText('than chì', 730, 525, 52, C.ink, { key: 'cgthan', frac: ev(tThan, 0.5) });
+  if (TT > tThan - 0.1) handText('than chì', 730, 512, 52, C.ink, { key: 'cgthan', frac: ev(tThan, 0.5) });
   CG_parkSign(seg(TT, tBai - 0.1, tBai + 0.6));
   return { lead };
 }
