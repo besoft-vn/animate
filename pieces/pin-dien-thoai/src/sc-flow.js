@@ -1,0 +1,1 @@
+for (const id of ['uphill', 'discharge', 'detour', 'wear']) SCENES[id] = function () { paperSheet(id, { ruled: false }); cell({ labels: 1, crust: id === 'wear' ? 1 : 0, sepGlow: 0.5 }); wireDevice({ kind: 'phone', lit: 0.8 }); SLOT_AN.forEach((p, i) => ion(p[0], p[1], { key: 'i' + i })); blockX(537, 900, {}); };

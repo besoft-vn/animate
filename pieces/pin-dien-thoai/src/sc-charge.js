@@ -1,0 +1,1 @@
+for (const id of ['inside', 'charge', 'park']) SCENES[id] = function () { paperSheet(id, { ruled: false }); cell({ labels: 1 }); wireDevice({ kind: 'charger' }); SLOT_CAT.forEach((p, i) => ion(p[0], p[1], { key: 'i' + i, face: i === 0 })); electron(300, CELL.wireY, {}); };
