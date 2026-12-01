@@ -5,7 +5,7 @@
 //  Colour: yellow = "điện" liquid (the misconception) / the lit screen · red ✕ = "no" · terracotta = ions · blue = electrons.
 //  Bridges: hook ends x-ray on (3.75 → 4.25) · payoff shows the x-ray pouch throughout · end opens x-ray on, fades it.
 // =====================================================================
-const PP_BUB = [790, 610, 150, 185];                    // thought bubble: centre x, y, rx, ry
+const PP_BUB = [765, 610, 150, 185];                    // thought bubble: centre x, y, rx, ry
 const PP_JUG = [800, 590];                              // the jug inside the bubble
 
 // ---- the thought bubble: paper fill + dashed ink outline + two trail puffs toward the phone. s = pop scale, al = alpha
@@ -133,7 +133,8 @@ SCENES.payoff = function () {
   handText('electron', 84, 852, 54, C.ink, { key: 'ppPl2' });
   ink([[290, 822], [366, 822]], { w: 2.8 * pl, color: 'rgba(58,36,23,0.8)', key: 'ppPll', amt: 1 });
   handText('nuôi', 758, 740, 50, C.ink, { key: 'ppPl3' });
-  handText('cả máy', 758, 800, 50, C.ink, { key: 'ppPl4' });
+  handText('cả', 758, 800, 50, C.ink, { key: 'ppPl4' });
+  handText('máy', 758, 860, 50, C.ink, { key: 'ppPl5' });
   ink([[762, 760], [668, 748]], { w: 2.8 * pl, color: 'rgba(58,36,23,0.8)', key: 'ppPlr', amt: 1 });
 };
 

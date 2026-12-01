@@ -129,7 +129,7 @@ function CG_scene() {
   // ---- labels + arrows (charge)
   const hero = S[0];
   const ionLb = ev(tIon, 0.3) * (1 - ev(tIon + 2.1, 0.3));
-  if (ionLb > 0.01) label('ion liti', 380, 815, hero.x, hero.y + hero.r + 4, { size: 50, frac: ev(tIon, 0.4), al: clamp(ionLb * 1.2), key: 'cglion', lx: 70, ly: -40 });
+  if (ionLb > 0.01) label('ion liti', 384, 1000, SLOT_CAT[7][0] + 30, SLOT_CAT[7][1] - 14, { size: 50, frac: ev(tIon, 0.4), al: clamp(ionLb * 1.2), key: 'cglion', lx: 40, ly: 14 });
   const ar = ev(tLen, 0.5) * (1 - ev(tLen + 1.8, 0.3));
   if (ar > 0.01) goArrow(400, 902, 680, 902, { frac: ev(tLen, 0.5), al: ar, key: 'cgai' });
   const elLb = ev(tEl, 0.3) * (1 - ev(tEl + 2.5, 0.3));

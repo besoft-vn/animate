@@ -53,7 +53,7 @@ function wirePoint(u) {
 function ion(x, y, o = {}) {
   const r = o.r ?? 26, key = o.key || 'ion', al = o.al ?? 1, tr = clamp(o.trapped ?? 0);
   if (al <= 0.01) return;
-  const mix = (a, b) => { const A = [parseInt(a.slice(1, 3), 16), parseInt(a.slice(3, 5), 16), parseInt(a.slice(5, 7), 16)], B = [parseInt(b.slice(1, 3), 16), parseInt(b.slice(3, 5), 16), parseInt(b.slice(5, 7), 16)]; return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], tr))).join(',')})`; };
+  const mix = (a, b) => { const A = [parseInt(a.slice(1, 3), 16), parseInt(a.slice(3, 5), 16), parseInt(a.slice(5, 7), 16)], B = [parseInt(b.slice(1, 3), 16), parseInt(b.slice(3, 5), 16), parseInt(b.slice(5, 7), 16)]; return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], 0.45 * tr))).join(',')})`; };
   ctx.save(); ctx.globalAlpha = al;
   paint(ellipsePts(x, y, r, r, 0, 22), { fill: mix(COL.ion, '#9a948c'), key: key + 'b', w: 3.2, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.35, dens: (px, py) => clamp((px - x + py - y) / (2 * r) + 0.5) }] });
   ctx.globalAlpha = al;
@@ -66,6 +66,7 @@ function ion(x, y, o = {}) {
     ink([[x - r * 0.42, y], [x + r * 0.42, y]], { w: Math.max(3, r * 0.15), color: '#fff6e8', key: key + 'p1', amt: 0.3 });
     ink([[x, y - r * 0.42], [x, y + r * 0.42]], { w: Math.max(3, r * 0.15), color: '#fff6e8', key: key + 'p2', amt: 0.3 });
   }
+  if (tr > 0.05) { ctx.globalAlpha = al * tr; ink(ellipsePts(x, y, r + 7, r + 7, 0, 22), { closed: true, w: 6, color: '#7d776f', key: key + 'cage', amt: 0.6 }); }
   ctx.restore();
 }
 

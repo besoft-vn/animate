@@ -42,7 +42,7 @@ function FL_label(str, x, y, px, py, o = {}) {
   if (fr <= 0) return;
   const w = handW(str, sz);
   if (px != null) ink([[o.lx ?? x + w / 2, o.ly ?? y + 12], [px, py]], { w: 2.8, color: 'rgba(58,36,23,0.8)', key: key + 'l', frac: clamp(fr * 1.4), amt: 1 });
-  paint(rrectPts(x - 10, y - sz * 0.85, w + 20, sz * 1.15, 10), { fill: '#fbf5e6', key: key + 'bk', w: 2, lineAl: 0.5 * fr, fillAl: 0.92 });
+  paint(rrectPts(x - 10, y - sz * 0.85, w * fr + 20, sz * 1.15, 10), { fill: '#fbf5e6', key: key + 'bk', w: 2, lineAl: 0.5 * fr, fillAl: 0.92 });
   handText(str, x, y, sz, C.ink, { key, frac: fr });
 }
 
@@ -223,10 +223,11 @@ SCENES.wear = function () {
   const n = t < a + 0.75 ? 1 : t < a + 1.5 ? 2 : Math.round(2 + 498 * EZ.i2(seg(t, a + 1.5, a + 3.4)));
   handText('lần sạc: ' + n, 120, 572, 60, C.ink, { key: 'flcnt', frac: ev(ET('wear') + 0.15, 0.3) });
   // the capacity bar (yellow = stored energy), shrinks a little on "pin chai dần"
-  const bx = 640, by = 528, bw = 220, bh = 50, cap = 1 - 0.22 * EZ.io(seg(t, tPin + 0.1, tChai + 0.8));
+  const bx = 640, by = 528, bw = 220, bh = 50, cap = 1 - 0.25 * EZ.io(seg(t, tPin + 0.1, tChai + 0.8));
   const bf = ev(ET('wear') + 0.3, 0.3);
   if (bf > 0) {
     paint(box(bx + 6, by + 6, (bw - 12) * cap, bh - 12), { fill: COL.en, key: 'flcapf', w: 2 });
+    if (cap < 0.99) paint(box(bx + 6 + (bw - 12) * cap, by + 6, (bw - 12) * (1 - cap), bh - 12), { fill: '#b9b2a8', key: 'flcapg', w: 2, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.4 }] });
     ink(rrectPts(bx, by, bw, bh, 8), { closed: true, w: 5, key: 'flcapo', frac: bf });
     paint(box(bx + bw, by + 15, 10, 20), { fill: C.ink, line: false, key: 'flcapn' });
     handText('dung lượng', bx, by - 16, 50, C.ink, { key: 'flcapl', frac: ev(ET('wear') + 0.5, 0.4) });
