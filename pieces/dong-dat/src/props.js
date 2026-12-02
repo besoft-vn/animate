@@ -220,7 +220,7 @@ function section(o = {}) {
     gfill(C, COL.plateAL, { key: key + 'cf' });
     for (let i = 0; i < 4; i++) gpencil([[60, SURF_Y + 120 + i * 140], [1020, SURF_Y + 132 + i * 140]], { w: 3, col: COL.plateA, key: key + 'st' + i, a: 0.35, amp: 1 });
     const fk = clamp(o.fault ?? 1);
-    if (fk > 0.01) gline(writeOn([[FOCUS[0] - 170, SURF_Y + 10], [FOCUS[0] + 150, 1240]], fk) || [[0, 0], [0, 0]], { w: 5, col: SK.graph, key: key + 'fl', a: 0.8 });
+    if (fk > 0.01) gline(writeOn([[FOCUS[0] - 0.35 * (FOCUS[1] - SURF_Y - 10), SURF_Y + 10], [FOCUS[0] + 0.35 * (1240 - FOCUS[1]), 1240]], fk) || [[0, 0], [0, 0]], { w: 5, col: SK.graph, key: key + 'fl', a: 0.8 });
     gline(G, { w: 6, col: SK.green, key: key + 'g' });
   });
 }
