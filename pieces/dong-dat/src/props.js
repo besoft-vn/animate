@@ -135,7 +135,7 @@ function globe(o = {}) {
     }
     const wk = clamp(o.wedge ?? 0);
     if (wk > 0.01) {                                                     // the wedge, lower-right quarter
-      const a0 = 0.05, a1 = 0.05 + 1.35 * EZ.out(wk);
+      const a0 = 0.05, a1 = 0.05 + 1.35 * EZ.o3(wk);
       const Wd = [[gx, gy], ...arcPts(gx, gy, gr, a0, a1, 20)];
       gfill(Wd, COL.hotL, { key: key + 'wf' });
       scribbleFill(Wd, COL.hot, { key: key + 'ws', gap: 22, w: 6, base: 0.35, a: 0.7 });
@@ -155,13 +155,15 @@ function globe(o = {}) {
 //  offset after the rupture (left side up by slip/2, right side down by slip/2), and the fence is then straight but
 //  broken at the fault.
 // =====================================================================
-// the fence's y at x for a given bend and slip (the scene agents use it to place the posts / the hero on the fence)
+// the fence's y at x for a given bend and slip (the scene agents use it to place the posts).
+// ELASTIC REBOUND (Reid): far from the fault the blocks keep moving (left part of the fence carried UP, right part
+// DOWN), but AT the fault friction holds the fence together -> an S-curve that is continuous at the fault (bend 0..1).
+// After the rupture (slip = SLIP) the near-fault part has caught up: each half is straight again, left half SLIP/2
+// higher, right half SLIP/2 lower -> an offset AT the fault. Use bend = 1 with slip = 0 just before the snap, and
+// bend = 0 with slip = SLIP after it.
 function fenceY(x, bend = 0, slip = 0) {
-  const d = x - FAULT_X, side = Math.sign(d) || 1;
-  // bend: near the fault the fence is dragged (left part up, right part down), dying off over ~330 px
-  const B = FENCE_BEND * bend * Math.exp(-Math.abs(d) / 260) * side;
-  // the far ends stay where they are during the bend; after the rupture each side has jumped by slip/2 (left up)
-  return FENCE_Y + B + (slip / 2) * side - 0 * d;
+  const d = x - FAULT_X, side = Math.sign(d) || 1, far = (1 - Math.exp(-Math.abs(d) / 150));
+  return FENCE_Y + side * (SLIP / 2) * far * bend + side * (slip / 2);      // screen y grows DOWN: left (side -1) goes UP
 }
 // the field from above. o: { key, a, bend, slip, locked (0..1 shows the friction teeth on the fault), push (0..1 the
 // two big plate arrows), posts (0..1 writes the fence on) }
