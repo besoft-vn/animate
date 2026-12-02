@@ -17,10 +17,10 @@ STYLE.post = () => grain({ n: 260 });
 // ---- the engine camera: keyframed framings, cosine-eased between them; continuous through every engine era.
 // A framing = { z, p (world point), to (screen point) }. BASE shows the whole engine with room for labels at the sides.
 const EC = {
-  base:    { z: 0.92, p: [540, 815], to: [540, 905] },
-  chamber: { z: 1.32, p: [540, 520], to: [540, 760] },
-  crank:   { z: 1.22, p: [540, 1130], to: [540, 900] },
-  head:    { z: 1.20, p: [540, 400], to: [540, 760] },
+  base:    { z: 0.8, p: [540, 815], to: [540, 1000] },
+  chamber: { z: 1.3, p: [540, 500], to: [540, 820] },
+  crank:   { z: 1.15, p: [540, 1120], to: [540, 1010] },
+  head:    { z: 1.15, p: [540, 380], to: [540, 800] },
 };
 const ENGCAM_KEYS = () => [
   [ET('parts'), EC.base], [ET('compress') + 1.2, EC.base],

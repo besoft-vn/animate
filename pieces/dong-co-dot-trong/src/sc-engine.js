@@ -15,6 +15,8 @@ function EN_lab(id, str, sx, sy, px, py, t0, o = {}) {
   const x = sx === 'R' ? 930 - handW(str, size) : sx, y = sy ?? clamp(tp[1] + size * 0.3, 470, 1330);
   const lx = sx === 'R' ? -12 : handW(str, size) + 12;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // a paper backing so the words stay readable over fins / hatching
+  paint(rrectPts(x - 12, y - size * 0.95, handW(str, size) * clamp(ev(t0, 0.45) * 1.2) + 24, size * 1.25, 12), { fill: C.paper, fillAl: a * 0.92, line: false, key: 'enbk' + id + str, amt: 0.5 });
   label(str, x, y, tp ? tp[0] : null, tp ? tp[1] : null, { size, frac: ev(t0, 0.45), al: a, key: 'en' + id + str, color: o.color, lx, ly: -size * 0.3 });
   ctx.restore();
 }
@@ -32,7 +34,8 @@ function EN_dir(id, up, t0) {
 function EN_pressure(g, k) {
   if (k <= 0.02) return;
   for (const dx of [-70, 0, 70]) {
-    const y1 = g.crown - 8, len = 50 + 90 * k;
+    // inside the gas only: from just under the roof down onto the crown
+    const y1 = g.crown - 8, len = clamp(Math.min(50 + 90 * k, g.crown - (ENG.DECK - ENG.ROOF * 0.4) - 22), 26, 140);
     forceArrow(ENG.EX + dx, y1 - len, ENG.EX + dx, y1, { w: 6 + 10 * k, head: 22 + 14 * k, key: 'enpr' + dx, al: clamp(k * 1.6) });
   }
 }
@@ -56,7 +59,7 @@ SCENES.intake = function () {
   const g = EN_base('intake', { gas: ev(ET('intake'), 0.6), hi: { valveI: ev(tV, 0.3) * (1 - ev(tV + 1.8, 0.4)) } });
   EN_dir('intake', false, tD);
   EN_lab('intake', 'xu páp nạp', 60, 500, g.valveI[0] - 20, g.valveI[1] - 60, tV);
-  EN_lab('intake', 'xăng + không khí', 60, 1250, ENG.EX - 60, g.crown - 60, tH, { color: '#2f6d93', size: 56 });
+  EN_lab('intake', 'xăng + không khí', 60, 680, g.portI[2][0] + 20, g.portI[2][1] + 20, tH, { color: '#2f6d93', size: 56 });
   inkTag(TITLES.intake);
 };
 
@@ -97,7 +100,6 @@ SCENES.power = function () {
   EN_pressure(g, k * EN_FADE('power'));
   const tH = VW('power', 'khí');
   EN_lab('power', '~2500 °C', 'R', null, ENG.EX + 70, Math.min(g.crown - 30, ENG.DECK + 40), tH, { color: '#b5481e' });
-  EN_lab('power', 'lực đẩy', 60, null, ENG.EX - 80, g.crown - 50, SLAM, { color: C.red });
   inkTag(TITLES.power);
 };
 
@@ -117,8 +119,8 @@ SCENES.crank = function () {
   const g = EN_base('crank', { fly: ev(tF, 0.6), hi: { rod: ev(ET('crank') + 0.3, 0.3) * (1 - ev(tV, 0.4)) } });
   const p = mod(PHI(TT), 720);
   // the push along the rod on the crank pin, only while the gas is pushing (power stroke)
-  if (p > 362 && p < 520) {
-    const k = clamp(1 - (p - 375) / 150) * EN_FADE('crank'), [ax, ay] = g.pin, [bx, by] = g.cpin, L = Math.hypot(bx - ax, by - ay);
+  if (p > 375 && p < 500) {
+    const k = Math.sin(Math.PI * (p - 375) / 125) * EN_FADE('crank'), [ax, ay] = g.pin, [bx, by] = g.cpin, L = Math.hypot(bx - ax, by - ay);
     forceArrow(bx - (bx - ax) / L * 120, by - (by - ay) / L * 120, bx, by, { w: 8 + 6 * k, key: 'encp', al: clamp(k * 2) });
   }
   // a curved ink arrow around the crank: the rotation (clockwise)
@@ -145,10 +147,11 @@ SCENES.cam = function () {
   // turn counters (since the start of this beat): crank turns vs cam turns
   const a = ev(VW('cam', 'nửa'), 0.3) * EN_FADE('cam');
   if (a > 0) {
-    const t0 = VW('cam', 'nửa'), dk = (PHI(TT) - PHI(t0)) / 360, dc = dk / 2;
+    const t0 = VW('cam', 'nửa'), dk = Math.round((PHI(TT) - PHI(t0)) / 36) / 10, dc = dk / 2, f = (v, n) => v.toFixed(n).replace('.', ',');
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);           // screen space: readable at any zoom
-    label(`trục khuỷu: ${dk.toFixed(1)} vòng`, 90, 1330, null, null, { size: 50, al: a, key: 'encnt1' });
-    label(`trục cam: ${dc.toFixed(1)} vòng`, 90, 1400, null, null, { size: 50, al: a, key: 'encnt2', color: C.red });
+    paint(rrectPts(70, 1290, 560, 150, 18), { fill: C.paper, fillAl: a, lineAl: a, key: 'encard', w: 3, amt: 0.6 });
+    label(`trục khuỷu: ${f(dk, 1)} vòng`, 95, 1352, null, null, { size: 50, al: a, key: 'encnt1' });
+    label(`trục cam: ${f(dc, 2)} vòng`, 95, 1418, null, null, { size: 50, al: a, key: 'encnt2', color: C.red });
     ctx.restore();
   }
   inkTag(TITLES.cam);

@@ -26,7 +26,7 @@ const ENG = (() => {
   return {
     S, BORE, R, L, EX, DECK, CLR, PIN, PH, CY, ROOF,
     IVO: -10, IVC: 230, EVO: 495, EVC: 730, SPARK: 350, BURN: 35,
-    CAM: [EX, DECK - 222], CAMR: 40, CAMH: 15,     // camshaft centre, base-circle radius, lobe lift (px)
+    CAM: [EX, DECK - 257], CAMR: 36, CAMH: 22,     // camshaft centre, base-circle radius, lobe lift (px)
     ROCK_K: 1.25,                                  // rocker ratio: valve lift = cam lift * ROCK_K
   };
 })();
@@ -118,11 +118,12 @@ const camFollowAng = { I: Math.atan2(-0.80, -0.60), E: Math.atan2(-0.80, 0.60) }
 function rockerGeom(k) {
   const tip = [VSEAT[k][0] + VAX[k][0] * VSTEM, VSEAT[k][1] + VAX[k][1] * VSTEM];
   const inner0 = [ENG.CAM[0] + Math.cos(camFollowAng[k]) * ENG.CAMR, ENG.CAM[1] + Math.sin(camFollowAng[k]) * ENG.CAMR];
-  const piv = [lerp(inner0[0], tip[0], 0.45), Math.min(inner0[1], tip[1]) - 46];
+  const piv = [lerp(inner0[0], tip[0], 0.45), Math.min(inner0[1], tip[1]) - 30];
   return { tip, inner0, piv };
 }
 const ROCK = { I: rockerGeom('I'), E: rockerGeom('E') };
-const PLUG = { tip: [ENG.EX + 14, ENG.DECK - ENG.ROOF + 10], ax: [Math.sin(34 * DEG), -Math.cos(34 * DEG)] };   // in the front plane
+// the plug sits in the CENTRE of the roof, between the valves, its axis leaning toward the viewer (drawn foreshortened)
+const PLUG = { tip: [ENG.EX, ENG.DECK - ENG.ROOF + 8], ax: [Math.sin(20 * DEG), -Math.cos(20 * DEG)] };
 
 // the gas region above the crown (closed polygon) for a crown y
 function gasPoly(crown) {
@@ -154,25 +155,11 @@ function engine(phi, o = {}) {
     for (let i = 0; i < 6; i++) { const a2 = P.th + i * TAU / 6; ink([[EX + Math.cos(a2) * R * 1.5, CY + Math.sin(a2) * R * 1.5], [EX + Math.cos(a2) * R * 1.85, CY + Math.sin(a2) * R * 1.85]], { w: 5, color: C.ink, key: key + 'fwm' + i }); }
     ctx.globalAlpha = 1;
   }
-  if ((o.chain ?? 0) > 0) {
-    const a = o.chain, cs = [EX - 0, E.CAM[1]], rc = 58, rk = 29;
-    ctx.globalAlpha = 0.65 * a;
-    // the chain runs in a tunnel at the back of the cylinder (drawn as a ghost behind)
-    ink([[EX - rc, cs[1]], [EX - rk, CY]], { w: 7, color: C.ink, key: key + 'ch1', amt: 0.6 });
-    ink([[EX + rc, cs[1]], [EX + rk, CY]], { w: 7, color: C.ink, key: key + 'ch2', amt: 0.6 });
-    ink(ellipsePts(cs[0], cs[1], rc, rc, 0, 40), { closed: true, w: 5, color: C.ink, key: key + 'cs' });
-    ink(ellipsePts(EX, CY, rk, rk, 0, 24), { closed: true, w: 5, color: C.ink, key: key + 'ks' });
-    // index marks: the cam sprocket mark turns once per TWO crank turns
-    ink([[cs[0], cs[1]], [cs[0] + Math.sin(rho) * rc, cs[1] - Math.cos(rho) * rc]], { w: 6, color: C.red, key: key + 'csm' });
-    ink([[EX, CY], [EX + Math.sin(P.th) * rk, CY - Math.cos(P.th) * rk]], { w: 6, color: C.red, key: key + 'ksm' });
-    ctx.globalAlpha = 1;
-  }
-
   // --- 1. crankcase (cut) + oil
   const ccR = R * 1.62;
   paint([...arcPts(EX, CY, ccR + 40, -0.2, Math.PI + 0.2, 30), [x0 - wall - 30, cylBot], [x1 + wall + 30, cylBot]].reverse(), { fill: COL.alu, key: key + 'cc', w: 4, amt: 0.6, tex: [secHatch(0.785, 0.3)] });
   paint(arcPts(EX, CY, ccR, -0.35, Math.PI + 0.35, 30).concat([[x0, cylBot - 10], [x1, cylBot - 10]]), { fill: '#efe7d6', key: key + 'cci', w: 3, amt: 0.6 });
-  paint([...arcPts(EX, CY, ccR - 4, 0.62, Math.PI - 0.62, 20)], { fill: COL.oil, key: key + 'oil', w: 2, amt: 0.5, line: 'rgba(58,36,23,0.5)', tex: [{ k: 'hatch', a: 0, gap: 7, al: 0.25 }] });
+  paint([...arcPts(EX, CY, ccR - 4, 0.95, Math.PI - 0.95, 20)], { fill: COL.oil, key: key + 'oil', w: 2, amt: 0.5, line: 'rgba(58,36,23,0.5)', tex: [{ k: 'hatch', a: 0, gap: 7, al: 0.25 }] });
 
   // --- 2. crankshaft web (behind the rod): round web, heavy counterweight opposite the crank pin
   const web = R * 1.3;
@@ -206,7 +193,7 @@ function engine(phi, o = {}) {
   const portE = [[VSEAT.E[0] + VDIA.E * 0.45, VSEAT.E[1] + 6], [x1 + wall + 70, DECK - 120], [x1 + wall + 130, DECK - 118], [x1 + wall + 130, DECK - 178], [x1 + wall + 60, DECK - 182], [VSEAT.E[0] - VDIA.E * 0.25, VSEAT.E[1] - 40]];
   const exhPortCol = (ph >= ENG.EVO || ph < ENG.EVC - 720 + 30) ? mixC(COL.exh, COL.hot, ph >= ENG.EVO && ph < ENG.EVO + 40 ? 1 - (ph - ENG.EVO) / 40 : 0) : COL.exh;
   // --- 5. cylinder head (cut) — drawn as a block with the chamber, ports and valve guides cut out
-  const hTop = DECK - 300;
+  const hTop = DECK - 355;
   const head = [[x0 - wall - 20, DECK], [x0 - wall - 20, hTop + 40], [EX - 150, hTop], [EX + 150, hTop], [x1 + wall + 20, hTop + 40], [x1 + wall + 20, DECK]];
   paint(head, { fill: COL.alu, key: key + 'hd', w: 4, amt: 0.5, tex: [secHatch(0.785, 0.33)] });
   // head fins (left/right)
@@ -323,24 +310,47 @@ function engine(phi, o = {}) {
   };
   rocker('I', VI); rocker('E', VE);
   // valve cover
-  ink([[EX - 190, hTop + 42], [EX - 160, hTop - 40], [EX + 160, hTop - 40], [EX + 190, hTop + 42]], { w: 5, color: C.ink, key: key + 'vc', amt: 0.6 });
+  paint([[EX - 182, hTop + 30], [EX - 150, hTop - 34], [EX + 150, hTop - 34], [EX + 182, hTop + 30], [EX + 164, hTop + 30], [EX + 136, hTop - 16], [EX - 136, hTop - 16], [EX - 164, hTop + 30]],
+    { fill: COL.alu, key: key + 'vc', w: 3.5, amt: 0.4, tex: [secHatch(0.785, 0.33)] });
 
   // --- 11. spark plug (in the front plane), tip in the roof; spark glow around the firing time
   const pa = PLUG.ax, pt0 = PLUG.tip, pp = (along, across) => [pt0[0] + pa[0] * along - pa[1] * across, pt0[1] + pa[1] * along + pa[0] * across];
-  paint([pp(10, -13), pp(70, -13), pp(70, 13), pp(10, 13)], { fill: COL.steelD, key: key + 'pg1', w: 2.6, amt: 0.3, tex: [{ k: 'hatch', a: 0, gap: 5, al: 0.4 }] });   // threads
-  paint([pp(70, -24), pp(100, -24), pp(100, 24), pp(70, 24)], { fill: COL.steel, key: key + 'pg2', w: 2.6, amt: 0.3 });                                                   // hex
-  paint([pp(100, -15), pp(205, -11), pp(205, 11), pp(100, 15)], { fill: COL.plug, key: key + 'pg3', w: 2.6, amt: 0.3, tex: [{ k: 'hatch', a: 0, gap: 14, al: 0.25 }] });       // ceramic
-  paint([pp(205, -8), pp(232, -8), pp(232, 8), pp(205, 8)], { fill: COL.plugC, key: key + 'pg4', w: 2.4, amt: 0.2 });                                                         // terminal
-  ink([pp(10, 0), pp(-2, 0), pp(-6, 8)], { w: 4, color: COL.dark, key: key + 'pel', amt: 0.1 });                                                                               // electrodes
-  hilite([pp(-10, -30), pp(240, -30), pp(240, 30), pp(-10, 30)], hi.plug ?? 0, key + 'hpl', 14);
+  const ang = Math.atan2(pa[1], pa[0]) + Math.PI / 2, ell = (along, r, k2, fill, w = 2.4) => paint(ellipsePts(...pp(along, 0), r, r * 0.42, ang, 22), { fill, key: key + 'pe' + k2, w, amt: 0.2 });
+  paint([pp(8, -11), pp(40, -11), pp(40, 11), pp(8, 11)], { fill: COL.steelD, key: key + 'pg1', w: 2.4, amt: 0.2, tex: [{ k: 'hatch', a: ang, gap: 5, al: 0.45 }] });   // threads (in the head)
+  paint([pp(40, -22), pp(62, -22), pp(62, 22), pp(40, 22)], { fill: COL.steel, key: key + 'pg2', w: 2.6, amt: 0.2 });                                                   // hex
+  ell(62, 22, 'h', COL.steelL);
+  paint([pp(62, -13), pp(118, -10), pp(118, 10), pp(62, 13)], { fill: COL.plug, key: key + 'pg3', w: 2.6, amt: 0.2, tex: [{ k: 'hatch', a: ang + 1.57, gap: 12, al: 0.22 }] });   // ceramic
+  ell(118, 10, 'c', COL.plug);
+  paint([pp(118, -6), pp(134, -6), pp(134, 6), pp(118, 6)], { fill: COL.plugC, key: key + 'pg4', w: 2.2, amt: 0.2 });                                                 // terminal
+  ell(134, 6, 't', COL.plugC, 2);
+  ink([pp(8, 0), pp(-3, 0), pp(-6, 7)], { w: 4, color: COL.dark, key: key + 'pel', amt: 0.1 });                                                                         // electrodes
+  hilite([pp(-10, -30), pp(142, -30), pp(142, 30), pp(-10, 30)], hi.plug ?? 0, key + 'hpl', 14);
   const sparkAl = o.sparkAl ?? clamp(1 - Math.abs(ph - ENG.SPARK) / 6) * gasAl;
   if (sparkAl > 0) {
     ink(ellipsePts(pt0[0] - 2, pt0[1] + 6, 30 * sparkAl + 10, 30 * sparkAl + 10, 0, 18), { closed: true, w: 12, color: `rgba(255,236,140,${0.8 * sparkAl})`, key: key + 'spg' });
     for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + 0.4, r0 = 12, r1 = 18 + 28 * sparkAl; ink([[pt0[0] - 2 + Math.cos(a) * r0, pt0[1] + 6 + Math.sin(a) * r0], [pt0[0] - 2 + Math.cos(a) * r1, pt0[1] + 6 + Math.sin(a) * r1]], { w: 4, color: `rgba(240,170,40,${sparkAl})`, key: key + 'spk' + i }); }
   }
 
+  if ((o.chain ?? 0) > 0) {
+    const a = o.chain, cs = [EX - 0, E.CAM[1]], rc = 58, rk = 29;
+        // the chain runs BEHIND the section plane (in a tunnel beside the cylinder): drawn over it as a dashed see-through ghost
+    CH_dash([[EX - rc, cs[1]], [EX - rk, CY]], key + 'ch1', 0.6 * a);
+    CH_dash([[EX + rc, cs[1]], [EX + rk, CY]], key + 'ch2', 0.6 * a);
+    ink(ellipsePts(cs[0], cs[1], rc, rc, 0, 40), { closed: true, w: 5, color: C.ink, key: key + 'cs', alpha: 0.75 * a });
+    ink(ellipsePts(EX, CY, rk, rk, 0, 24), { closed: true, w: 5, color: C.ink, key: key + 'ks', alpha: 0.75 * a });
+    // index marks: the cam sprocket mark turns once per TWO crank turns
+    ink([[cs[0], cs[1]], [cs[0] + Math.sin(rho) * rc, cs[1] - Math.cos(rho) * rc]], { w: 6, color: C.red, key: key + 'csm', alpha: 0.75 * a });
+    ink([[EX, CY], [EX + Math.sin(P.th) * rk, CY - Math.cos(P.th) * rk]], { w: 6, color: C.red, key: key + 'ksm', alpha: 0.75 * a });
+  }
+
   return { crown: P.crown, pin: P.pin, cpin: P.cpin, th: P.th, rho, tipI: VI.tip, tipE: VE.tip, valveI: VI.head, valveE: VE.head, openI: liI, openE: liE,
     plugTip: pt0, cam: E.CAM, gas: gs, stroke: strokeOf(phi), x0, x1, hTop, portI, portE };
+}
+// the timing chain (behind the section plane): a dashed ink run whose links travel with the crank
+function CH_dash(P, key, al = 1) {
+  const [a, b] = P, L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor(L / 26), off = mod(PHI(TT) / 360 * TAU * 29 / 26, 1);
+  for (let i = 0; i < n; i++) { const u0 = (i + off) / n, u1 = (i + off + 0.55) / n; if (u1 > 1) continue;
+    ink([[lerp(a[0], b[0], u0), lerp(a[1], b[1], u0)], [lerp(a[0], b[0], u1), lerp(a[1], b[1], u1)]], { w: 6, color: C.ink, key: key + i, amt: 0.3, alpha: al }); }
 }
 // streak paths inside the ports (outside -> valve for intake, valve -> outside for exhaust)
 function portStreak(k) {
