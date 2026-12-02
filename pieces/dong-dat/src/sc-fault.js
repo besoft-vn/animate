@@ -126,7 +126,7 @@ function f_field() {
   const amp = 14 + 6 * seg(t, ET('bend'), ET('bend') + 1);
   const oL = -amp * Math.max(0, pu), oR = amp * Math.max(0, pu);
   bigArrow(200, 725 + oL, 200, 505 + oL, { col: COL.plateA, w: 44, part: pk, key: 'f_aL' });
-  bigArrow(905, 960 + oR, 905, 1175 + oR, { col: COL.plateB, w: 44, part: pk, key: 'f_aR' });
+  bigArrow(855, 960 + oR, 855, 1175 + oR, { col: COL.plateB, w: 44, part: pk, key: 'f_aR' });
   // labels: "đứt gãy" (persists), "ma sát" (persists while locked)
   if (f_label('đứt gãy', 395, 568, 56, f_T.giap, null)) arrowPencil([[492, 552], [528, 558]], ev(f_T.giap + 0.3, 0.25), { key: 'f_dga', w: 4 });
   if (f_label('ma sát', 420, 1190, 56, f_T.ma + 0.1, null)) arrowPencil([[496, 1170], [522, 1156]], ev(f_T.ma + 0.4, 0.25), { key: 'f_msa', w: 4 });

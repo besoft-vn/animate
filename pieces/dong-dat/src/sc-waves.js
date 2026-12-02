@@ -16,10 +16,10 @@ const w_END = ET('end');                          // 56.0: the bridge to the lan
 const w_CALM = w_END - 0.5;                       // house upright + still, labels gone from here
 const w_LOFF = w_CALM - 0.25;                     // labels fade out by then
 // wave speeds (px/s): P ≈ 1.7 × S, like 6 vs 3.5 km/s
-const w_VP = 380, w_VS = 225, w_VG = 150;
-const w_PE = [0, 0.6, 1.2, 1.8].map((d) => w_T.pe + d);          // P ring emission times
-const w_SE = [0, 0.8, 1.6].map((d) => w_T.et + d);                // S ring emission times
-const w_RMAX = 640;                                               // rings fade out by this radius
+const w_VP = 210, w_VS = 120, w_VG = 150;   // director (6b fix): slower so P and S share the frame
+const w_PE = [0, 0.5].map((d) => w_T.pe + d);          // P ring emission times
+const w_SE = [0, 0.5].map((d) => w_T.pe + d);                     // S rings leave the focus WITH the P rings (same quake), just slower
+const w_RMAX = 1000;                                               // rings fade out by this radius
 const w_TG = w_T.be + 0.05;                                       // the surface wave leaves EPI
 const w_HERO_D = Math.hypot(HERO_SEC[0] - FOCUS[0], SURF_Y - FOCUS[1]);
 const w_HOUSE_D = Math.hypot(HOUSE_SEC[0] - FOCUS[0], SURF_Y - FOCUS[1]);
@@ -90,7 +90,7 @@ function w_section() {
     // S rings (plum, wobbly, slower) — drawn first, the P rings ride on top
     w_SE.forEach((te, i) => {
       const R = w_VS * (TT - te); if (R < 6 || R > w_RMAX) return;
-      waveRing(FOCUS[0], FOCUS[1], R, COL.s, { wob: 1, w: 8, key: 'w_s' + i, a: seg(R, 6, 40) * (1 - seg(R, w_RMAX - 140, w_RMAX)) });
+      waveRing(FOCUS[0], FOCUS[1], R, COL.s, { wob: 0.45, w: 8, key: 'w_s' + i, a: seg(R, 6, 40) * (1 - seg(R, w_RMAX - 140, w_RMAX)) });
     });
     // P rings (blue, fast) + compression ticks across the ring (push-pull)
     w_PE.forEach((te, i) => {
