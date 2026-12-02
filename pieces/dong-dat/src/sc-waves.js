@@ -107,10 +107,32 @@ function w_section() {
     });
   });
 
+  // ---- the rupture spreads ALONG the fault from the focus (director): a thick ink crack that grows both ways from
+  // "vỡ" to the end of focus, with a small travelling yellow tick at each tip (energy front) while it grows
+  {
+    const g = seg(TT, w_T.vo, ET('waves') - 0.4), n = Math.hypot(0.35, 1), ux = 0.35 / n, uy = 1 / n;
+    const up = 330 * g, dn = 150 * g;
+    if (g > 0.01) {
+      const A = [FOCUS[0] - ux * up, FOCUS[1] - uy * up], B = [FOCUS[0] + ux * dn, FOCUS[1] + uy * dn];
+      gline([A, B], { w: 11, col: SK.ink, key: 'w_rup', second: false, amp: 0.5 });
+      const live = 1 - seg(TT, ET('waves') - 0.6, ET('waves') - 0.2);
+      for (const [x, y, i] of [[...A, 0], [...B, 1]]) if (live > 0.02) alphaDo(live, () => gfill(loopPts(x, y, 22, 22, 0, 0, 12), COL.energy, { key: 'w_rt' + i }));
+    }
+  }
+
+  // ---- a soft yellow glow of released energy breathing around the focus (director: keeps the focus beat alive on a phone)
+  {
+    const on = seg(TT, w_T.vo, w_T.vo + 0.4) * (1 - seg(TT, w_T.lan - 0.3, w_T.lan + 0.5));
+    if (on > 0.01) {
+      const ph = 0.5 + 0.5 * Math.sin(TAU * (TT - w_T.vo) / 1.4);
+      const R = 150 + 70 * ph;
+      alphaDo(on * (0.25 + 0.35 * ph), () => gfill(loopPts(FOCUS[0], FOCUS[1], R, R * 0.8, 0, 0, 40), COL.energy, { key: 'w_glow' }));
+    }
+  }
   // ---- the focus burst (yellow = the release): already there at the bridge, pops big on "vỡ", then a smaller pulse
   {
     const pop = Math.sin(Math.PI * seg(TT, w_T.vo, w_T.vo + 0.55));
-    let r = 62 + 26 * pop + 14 * Math.sin(TAU * (TT - w_T.vo) / 2.0) * seg(TT, w_T.vo + 0.5, w_T.vo + 1) * (1 - seg(TT, w_T.lan - 0.4, w_T.lan)) - 10 * seg(TT, w_T.lan - 0.4, w_T.lan + 0.6);
+    let r = 62 + 26 * pop + 24 * Math.sin(TAU * (TT - w_T.vo) / 1.2) * seg(TT, w_T.vo + 0.5, w_T.vo + 1) * (1 - seg(TT, w_T.lan - 0.4, w_T.lan)) - 10 * seg(TT, w_T.lan - 0.4, w_T.lan + 0.6);
     for (const te of [...w_PE, ...w_SE]) r += 8 * Math.sin(Math.PI * seg(TT, te - 0.1, te + 0.25));
     burst(FOCUS[0], FOCUS[1], r, 1, 'w_bu');
     // two little release ticks flash beside it on "vỡ"

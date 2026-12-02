@@ -145,9 +145,9 @@ function f_field() {
   }
   // "năng lượng": ink lettering on a yellow highlighter swipe (yellow = the stored energy), pointing at the glow
   if (t >= f_T.nang - 0.05) {
-    const [x0, x1] = [680 - letterW('năng lượng', 58, 'hand') / 2, 680 + letterW('năng lượng', 58, 'hand') / 2];
+    const [x0, x1] = [700 - letterW('năng lượng', 58, 'hand') / 2, 700 + letterW('năng lượng', 58, 'hand') / 2];
     highlight(x0, x1, 1012 - 16, 34, ev(f_T.nang + 0.3, 0.35), { key: 'f_nlh', col: COL.energy });
-    f_label('năng lượng', 680, 1012, 58, f_T.nang - 0.05, null);
+    f_label('năng lượng', 700, 1012, 58, f_T.nang - 0.05, null);
     arrowPencil([[610, 962], [585, 905]], ev(f_T.nang + 0.4, 0.25), { key: 'f_nla', w: 4 });
   }
   // the hero: walks in to HERO_FENCE early in lock, then stands and watches (look, breathe, sweat in years)
