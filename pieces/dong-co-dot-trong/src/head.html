@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Động cơ đốt trong hoạt động như thế nào?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  VẠN VẬT VẬN HÀNH — "Động cơ đốt trong hoạt động như thế nào?" — 9:16, crosshatch, voiced (vi), 24fps, 120 BPM.
+//  Owner's brief (02/12/2026): "không cần nhiều chi tiết, nhưng mỗi chi tiết phải giống thực tế nhất có thể, và minh hoạ
+//  chuyển động phải giống chuyển động thật". So ONE true-to-life engine section (props.engine) driven by ONE cycle
+//  angle PHI(t); slider-crank, half-speed cam, rocker arms, real valve timing and the gas state all follow from it.
+//  Format F5-ish (fixed stage): street (a Wave-class motorbike rides) -> MORPH into the engine section, which stays on
+//  stage through parts / intake / compression / spark / [pause] SLAM power / exhaust / crank / cam (no bridges between
+//  them: the next beat continues on the same drawing; the camera glides continuously) -> MORPH back to the street.
+//  The SLAM keeps the camera continuous (same zoom): the picture changes, not the scale.
+//  Colour = one meaning: BLUE = fresh fuel-air mix · YELLOW/ORANGE = flame / hot gas · GREY-BROWN = exhaust ·
+//  RED arrows = forces · metal greys; cut faces hatched at 45° like a technical section drawing.
+//  Shared file: owned by the director; agents never edit it.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const snap8 = (t) => Math.round(t / E8) * E8;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Pangolin", "Segoe Print", "Comic Sans MS", "DejaVu Sans", sans-serif';
+const CX = 500;
+
+// ---- the voice: VOICE is injected by tools/build.mjs from voice.json
+const VL = (id) => VOICE.lines.find((l) => l.id === id);
+const _vn = (w) => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+function VW(id, word, n = 1) { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t0; return L.t0; }
+const VE = (id, word, n = 1) => { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t1; return L.t1; };
+
+const IDS = ['hook', 'parts', 'intake', 'compress', 'spark', 'power', 'exhaust', 'crank', 'cam', 'end'];
+const SLAM_ID = 'power';
+const SLAM = snap8(VL('spark').t1 + 0.85);
+const ERA_T = IDS.map((id, i) => (i === 0 ? 0 : id === SLAM_ID ? SLAM : snap8(VL(IDS[i - 1]).t1 + 0.3)));
+const DURATION = Math.ceil(VOICE.duration / E8) * E8;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const ET = (id) => ERA_T[IDS.indexOf(id)];
+const EE = (id) => (IDS.indexOf(id) + 1 < IDS.length ? ERA_T[IDS.indexOf(id) + 1] : DURATION);
+
+// ---- THE ENGINE CLOCK: PHI(t) = cycle angle in degrees (monotone; mod 720 = position in the 4-stroke cycle).
+// Keyframes pin the strokes to the narration; a monotone cubic (Fritsch–Carlson) joins them so the crank never jerks
+// or runs backwards. 0 = TDC at the start of intake; +180 per stroke.
+const PHI_KEYS = (() => {
+  const C0 = 1440;                                         // the explained cycle starts at 1440 (= 0 mod 720)
+  const k = [
+    [ET('parts'), C0 - 230],                               // parts: the last bit of an exhaust stroke, slowly (gas hidden)
+    [ET('intake'), C0],                                    // intake starts at TDC
+    [VE('intake', 'vào'), C0 + 180],                       // piston at BDC as the line ends
+    [VW('compress', 'đóng'), C0 + 232],                    // the intake valve has just closed (IVC 230)
+    [VE('compress', 'lần'), C0 + 335],
+    [VW('spark', 'tia'), C0 + 350],                        // spark 10° before TDC
+    [SLAM, C0 + 372],                                      // the flame has filled most of the chamber
+    [VE('power', 'mạnh'), C0 + 540],                       // BDC at the end of the power line
+    [VL('exhaust').t1, C0 + 720],                    // TDC: the exhaust stroke ends
+    [ET('crank') + 0.6, C0 + 760],
+    [ET('cam'), C0 + 760 + 720 * 1.5],                     // speeding up: ~1 cycle / 2.4 s (still readable)
+    [EE('cam'), C0 + 760 + 720 * 3.6],
+    [DURATION, C0 + 760 + 720 * 7],
+  ];
+  return [[0, C0 - 230 - 120 * ET('parts')], ...k];
+})();
+const PHI = (() => {
+  const K = PHI_KEYS, n = K.length, d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((K[i + 1][1] - K[i][1]) / (K[i + 1][0] - K[i][0]));
+  for (let i = 0; i < n; i++) m.push(i === 0 ? d[0] : i === n - 1 ? d[n - 2] : (d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2));
+  for (let i = 0; i < n - 1; i++) { if (d[i] === 0) { m[i] = m[i + 1] = 0; continue; } const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b; if (s > 9) { const tau = 3 / Math.sqrt(s); m[i] = tau * a * d[i]; m[i + 1] = tau * b * d[i]; } }
+  return (t) => {
+    if (t <= K[0][0]) return K[0][1] + m[0] * (t - K[0][0]);
+    if (t >= K[n - 1][0]) return K[n - 1][1] + m[n - 1] * (t - K[n - 1][0]);
+    let i = 0; while (t > K[i + 1][0]) i++;
+    const h = K[i + 1][0] - K[i][0], s = (t - K[i][0]) / h, s2 = s * s, s3 = s2 * s;
+    return (2 * s3 - 3 * s2 + 1) * K[i][1] + (s3 - 2 * s2 + s) * h * m[i] + (-2 * s3 + 3 * s2) * K[i + 1][1] + (s3 - s2) * h * m[i + 1];
+  };
+})();
+
+// ---- the bridges' contract (circles [x, y, r] in each era's world coords; scenes keep them there in [tc - 0.5, tc + 0.5])
+// The engine section's world: props ENG (cylinder axis x 540). Engine camera at both morphs: ENG_CAM0 (identity-free:
+// bridges.js maps the circle through the camera, so the scene only has to keep the object fixed in WORLD coords).
+const BR = {
+  hookParts: { a: [470, 1050, 110], b: [540, 820, 330] },   // the bike's engine (street) -> the whole engine section
+  camEnd:    { a: [540, 820, 330],  b: [470, 1050, 110] },  // the engine section -> the bike's engine (street)
+};
+const ERA_LIST = IDS.map((id, i) => [ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, () => SCENES[id]()]);
+const SCENES = {};
+const TITLES = {
+  hook: 'hàng chục vụ cháy mỗi giây', parts: 'bên trong xi lanh', intake: '1 · kỳ nạp', compress: '2 · kỳ nén',
+  spark: 'bugi đánh lửa', power: '3 · kỳ nổ (sinh công)', exhaust: '4 · kỳ xả', crank: 'thẳng → quay',
+  cam: 'trục cam: nửa tốc độ', end: 'lặp lại hàng chục lần/giây',
+};
+const SHOTS = IDS.map((id, i) => [id, i, ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, TITLES[id]]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'fixed stage (engine section), morph in/out, one slam',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: [ET('intake'), ET('compress'), ET('spark'), SLAM, ET('exhaust'), ET('crank'), ET('cam')],   // continuations on the same engine + the slam
+  morphs: [ET('parts'), ET('end')],                                                                   // the only real changes of screen
+  cues: { slam: SLAM, bloom: SLAM },
+  acts: [
+    { name: '1 Ngoài đường', role: 'build',   t0: 0,             t1: ET('intake') },
+    { name: '2 Nạp – nén',   role: 'journey', t0: ET('intake'),  t1: ET('spark') },
+    { name: '3 Đánh lửa',    role: 'peak',    t0: ET('spark'),   t1: snap8(VL('spark').t1) },
+    { name: '4 Lặng',        role: 'silence', t0: snap8(VL('spark').t1), t1: SLAM - 0.125 },
+    { name: '5 Kỳ nổ!',      role: 'gift',    t0: SLAM,          t1: SLAM + 2.25 },
+    { name: '6 Xả, quay',    role: 'goodbye', t0: SLAM + 2.25,   t1: DURATION },
+  ],
+  board: IDS.map((id, i) => ({ t: +(ERA_T[i] + ((i + 1 < IDS.length ? ERA_T[i + 1] : DURATION) - ERA_T[i]) * 0.6).toFixed(2), title: TITLES[id], sound: '', next: i + 1 < IDS.length ? TITLES[IDS[i + 1]] : 'hết' })),
+  narration: VOICE.lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.text })),
+};
+window.TIMELINE = TIMELINE;
