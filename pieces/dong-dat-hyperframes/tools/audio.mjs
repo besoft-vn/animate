@@ -69,14 +69,14 @@ rumble(0.2, 5.0, 90, 0.18, 1.2);                                    // plates gr
 thud(T.lock, 110, 0.35, 0.5); crack(T.lock + 0.02, 0.12);          // the lock clunk
 { let t = T.bend0 + 0.6; while (t < T.rupture - 0.2) { const u = (t - T.bend0) / (T.rupture - T.bend0); creak(t, 0.10 + 0.25 * u); t += 1.6 - 1.25 * u; } }   // creaks speed up
 rumble(T.bend0, T.rupture - T.bend0, 60, 0.12, 4);                  // a growing groan
-crack(T.rupture, 0.55); crack(T.rupture + 0.05, 0.35);              // the rupture
-rumble(T.rupture, 3.4, 140, 0.9, 0.02); thud(T.rupture, 70, 0.8, 1.6);
+crack(T.rupture, 0.2); crack(T.rupture + 0.05, 0.12);              // the rupture
+rumble(T.rupture, 3.4, 140, 0.38, 0.03); thud(T.rupture, 70, 0.32, 1.6);
 whoosh(T.toSection - 0.5, T.toSection + 0.4, 400, 2200, 0.25);
-thud(T.t0, 55, 0.5, 1.4); rumble(T.t0, 1.6, 80, 0.3, 0.05);           // the hypocentre
+thud(T.t0, 55, 0.25, 1.4); rumble(T.t0, 1.6, 80, 0.3, 0.05);           // the hypocentre
 crack(SEC.arrP, 0.22); thud(SEC.arrP, 220, 0.18, 0.25);               // P: a sharp knock
 rumble(SEC.arrS, 1.8, 180, 0.45, 0.06); thud(SEC.arrS, 90, 0.3, 0.6);  // S: a shudder
-rumble(SEC.arrR, 3.0, 110, 0.75, 0.4);                                 // surface waves: the long roll
-{ const b = hpBuf(noise(T.toMap - T.t0, 777), 3000); for (let i = 0; i < b.length; i++) b[i] *= 0.025 * (0.6 + 0.4 * Math.sin(i / SR * 9)); place(S, T.t0, b); }   // seismograph pen
+rumble(SEC.arrR, 3.0, 110, 0.4, 0.4);                                 // surface waves: the long roll
+// (no continuous high-passed pen noise: it read as static)
 whoosh(T.toMap - 0.5, T.toMap + 0.4, 2200, 400, 0.22);
 chime(T.DUR - 3.0, n('D5'), 0.06); chime(T.DUR - 2.6, n('A5'), 0.04);
 for (const t of [5.5, 9.0, 21.0, 24.0, 29.2, 38.4]) pluck(S, t + 0.02, n('A5'), 0.025, 0.4);   // soft UI ticks on titles

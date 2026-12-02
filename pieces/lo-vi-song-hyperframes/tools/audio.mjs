@@ -62,8 +62,8 @@ pad(M, T.DUR - 2.8, T.DUR - 0.5, [n('C3'), n('E3'), n('G3'), n('C4')], 0.05, 0.8
 // keypad beeps + START
 for (const [t, f] of [[0.35, 1900], [0.6, 1900], [0.85, 1900], [T.start - 0.2, 2300]]) { const L = Math.round(0.09 * SR), b = new Float32Array(L); for (let i = 0; i < L; i++) b[i] = Math.sign(Math.sin(TAU * f * i / SR)) * 0.3 * Math.min(1, i / 60) * Math.max(0, 1 - i / L); lpBuf(b, 5000); place(S, t, b, 0.18); }
 // the oven running: transformer hum (100 Hz + harmonics, slight buzz) + cooling fan (soft noise) + turntable motor
-{ const t0 = T.start, t1 = T.ding, L = Math.round((t1 - t0) * SR), b = new Float32Array(L), fan = lpBuf(noise(t1 - t0, 99), 700);
-  for (let i = 0; i < L; i++) { const t = i / SR, e = Math.min(1, t / 0.15) * Math.min(1, (L - i) / (0.1 * SR)); b[i] = e * (0.5 * Math.sin(TAU * 100 * t) + 0.25 * Math.sin(TAU * 200 * t) + 0.12 * Math.sign(Math.sin(TAU * 100 * t)) * 0.4 + 1.6 * fan[i]); }
+{ const t0 = T.start, t1 = T.ding, L = Math.round((t1 - t0) * SR), b = new Float32Array(L), fan = lpBuf(lpBuf(lpBuf(noise(t1 - t0, 99), 350), 350), 350);
+  for (let i = 0; i < L; i++) { const t = i / SR, e = Math.min(1, t / 0.15) * Math.min(1, (L - i) / (0.1 * SR)); b[i] = e * (0.45 * Math.sin(TAU * 100 * t) + 0.12 * Math.sin(TAU * 200 * t) + 2.4 * fan[i]); }
   // quieter under the explanation, a little louder when we look at the oven itself
   for (let i = 0; i < L; i++) { const t = t0 + i / SR, k = t < T.cut ? 1 : t < T.back ? 0.45 : 1; b[i] *= k; }
   place(S, t0, b, 0.05); }
@@ -73,12 +73,12 @@ for (let k = 0; k < 6; k++) pluck(S, T.wave + 1.0 + k * 0.42, 1400 + 220 * (k % 
 // standing waves settle: a gentle shimmer
 whoosh(T.spots - 0.4, T.spots + 1.6, 3000, 1200, 0.12);
 // molecules: soft ticks whose rate grows with the temperature + a faint sizzle building
-{ let t = T.heatOn + 0.2; while (t < T.depth - 0.4) { const u = (t - T.heatOn) / (T.depth - T.heatOn); place(S, t, env(hpBuf(noise(0.02, Math.round(t * 1000)), 2500), 0.001, 0.006), 0.05 + 0.08 * u); t += 0.5 - 0.42 * u; } }
-{ const b = hpBuf(noise(T.depth - T.heatOn, 333), 3500); const L = b.length; for (let i = 0; i < L; i++) b[i] *= 0.03 * (i / L) * (1 + 0.5 * Math.sin(i / SR * 13)); place(S, T.heatOn, b); }
+{ let t = T.heatOn + 0.2; while (t < T.depth - 0.4) { const u = (t - T.heatOn) / (T.depth - T.heatOn); pluck(S, t, 700 + 300 * ((Math.round(t * 7) % 3)), 0.012 + 0.02 * u, 0.08); t += 0.5 - 0.38 * u; } }
+// (no high-frequency sizzle: it read as static noise)
 // field flips: a tiny low "whump" each half-cycle (on screen: every 0.8 s)
 for (let t = T.heatOn + 0.4; t < T.depth - 0.5; t += 0.8) thud(t, 140, 0.06, 0.25);
 // depth scene: a gentle simmer that spreads
-{ const b = lpBuf(noise(T.mesh - T.depth, 555), 1800); const L = b.length; for (let i = 0; i < L; i++) b[i] *= 0.05 * Math.min(1, i / (2 * SR)) * (0.7 + 0.3 * Math.sin(i / SR * 7)); place(S, T.depth + 0.3, b); }
+{ const b = lpBuf(lpBuf(noise(T.mesh - T.depth, 555), 600), 600); const L = b.length; for (let i = 0; i < L; i++) b[i] *= 0.05 * Math.min(1, i / (2 * SR)) * (0.7 + 0.3 * Math.sin(i / SR * 7)); place(S, T.depth + 0.3, b); }
 // mesh: waves bounce off (soft low ping), light passes (airy sparkle)
 for (let t = T.mesh + 0.8; t < T.back - 0.3; t += 1.1) { pluck(S, t, 520, 0.04, 0.35); pluck(S, t + 0.3, 2600, 0.015, 0.3); }
 // transitions
