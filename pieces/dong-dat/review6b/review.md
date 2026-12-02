@@ -40,3 +40,22 @@ I judged only the contact sheets, the narration and stills rendered at 6.5, 7, 7
 
 9. **17–29 s: the right block's ↓ arrow is close to the right-side phone UI zone.** It sits at about x ≈ 890–940 px of 1080.
    *Fix:* move it 40–60 px to the left.
+
+---
+
+## Re-check after fix-a (frames from fix-a.png plus stills rendered at 48.6, 48.9, 49.5, 50.7 and 51.2 s)
+
+| Item | Result | What I saw |
+|---|---|---|
+| #1 P and S on screen together (MUST-FIX) | **PASS** | From 47 to 49.5 s the blue P rings are clearly outside the purple S rings, and both start at chấn tiêu. "P first, S after" is now visible. |
+| #8 Caption vs picture | **PASS** | Purple S rings are already on screen while the caption says "sóng S theo sau". |
+| #4 Hero reacts to the waves | **PASS** | At 48.6 s, as the P front reaches the hero, the hero has a calm smile. At 48.9 s the mouth is a startled "o". At 50.7 s, as S passes, the face is worried. A still can't show the jolt and sway themselves, but the face changes come at the right moments. |
+| #5 S wavefront less wobbly | **PASS** | The rings are now roughly circular around chấn tiêu with gentle zig-zags. They read as one spreading front. |
+| #9 Right block's ↓ arrow | **PASS** | At 20 and 24 s it sits at about x ≈ 820 of 1080 px, clear of the right-side UI zone. |
+
+### New issues
+No new MUST-FIX.
+
+NICE-TO-HAVE:
+- **50–52 s:** the label "P nhanh nhất" stays on screen after every blue ring has left the frame, so it labels empty ground. Fade it out around 49.8 s, when the last P ring exits, or let it ride along the outer ring.
+- **48.6–49.5 s:** a purple S ring passes straight through "P nhanh nhất" and later "S theo sau", which makes the text hard to read for a moment. Give both labels a small paper-coloured backing, or move them a little further right.

@@ -22,9 +22,9 @@ Tiêu chí: có một **quá trình thật** với các bước rõ ràng, có m
 - [x] 2026-11-29 — Vì sao lá cây đổi màu vào mùa thu? → `pieces/la-cay-doi-mau/` (cut-paper, 60s, giọng Tuan Khang / eleven_v3)
 - [x] 2026-11-30 — Vì sao kem đánh răng có sọc? → `pieces/kem-danh-rang/` (isometric, 57,75s, giọng Tuan Khang / eleven_v3)
 - [x] 2026-12-01 — Pin điện thoại lưu điện ra sao? → `pieces/pin-dien-thoai/` (crosshatch, 55s, giọng Tuan Khang / eleven_v3)
+- [x] 2026-12-02 — Động đất xảy ra như thế nào? → `pieces/dong-dat/` (sketchbook, 65,25s, giọng Tuan Khang / eleven_v3)
 
 ## Hàng chờ (gợi ý style)
-- [ ] Động đất xảy ra như thế nào? (sketchbook)
 - [ ] Vì sao ta nấc cụt? (cut-paper)
 - [ ] GPS biết bạn đang ở đâu? (math)
 - [ ] Bóng đèn LED phát sáng thế nào? (pixel)

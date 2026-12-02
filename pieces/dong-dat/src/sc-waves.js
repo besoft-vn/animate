@@ -221,8 +221,8 @@ function w_section() {
   w_ptr(560, 545, 498, 610, ev(w_T.tam + 0.3, 0.35), 'w_ptam', 1 - seg(TT, w_LOFF - 0.3, w_LOFF));
   // P / S legend in the rock (right side), gone as the surface wave takes over
   const legOff = w_T.be + 1.0;
-  w_lab('P', 600, 830, 84, w_T.pe, legOff, { col: COL.p, key: 'P', d: 0.2 });
-  w_lab('nhanh nhất', 765, 822, 56, w_T.nhanh, legOff, { col: COL.p, key: 'nn' });
+  w_lab('P', 600, 830, 84, w_T.pe, w_T.et + 0.7, { col: COL.p, key: 'P', d: 0.2 });
+  w_lab('nhanh nhất', 765, 822, 56, w_T.nhanh, w_T.et + 0.7, { col: COL.p, key: 'nn' });
   w_lab('S', 600, 990, 84, w_T.et, legOff, { col: COL.s, key: 'S', d: 0.2 });
   w_lab('theo sau', 750, 982, 56, w_T.theo, legOff, { col: COL.s, key: 'ts' });
   // the surface wave's name, just under the rippling ground on the hero side (the house side holds the P/S legend)
