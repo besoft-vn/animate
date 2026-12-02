@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pin điện thoại lưu điện ra sao?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  VẠN VẬT VẬN HÀNH — "Pin điện thoại lưu điện ra sao?" — 9:16, crosshatch, voiced (vi), 24fps, 120 BPM.
+//  Format F5 (fixed-hero journey: the lithium ion), three screens joined by 3 morphs + one SLAM:
+//  A the phone (hook: a jug of "electricity"? ✕) → B the cell cross-section (inside → charge → park → uphill →
+//  discharge → detour, one continuous diagram) → pause → SLAM C: the phone x-ray, the electron loop lights the screen →
+//  B the cell again (wear: ions trapped in the crust) → A the phone (end: not a jug — a slope for lithium ions).
+//  KHUNG HÌNH GỌN: one subject per frame, flat paper; ≤ 8 ions + ≤ 4 electrons per frame, each big; no dot fields.
+//  Colour = one meaning (props.js): TERRACOTTA = lithium ion · BLUE = electron · YELLOW = energy/light ·
+//  RED = "no / blocked" · sage = cực dương (oxide) · graphite grey = cực âm (than chì) · ink = everything else.
+//  Directions: CHARGE ions cathode(left) → anode(right) through the separator, electrons left → right over the TOP
+//  wire (through the charger). DISCHARGE ions right → left through the separator, electrons right → left over the top
+//  wire (through the phone). Electrons NEVER cross the separator; ions NEVER travel along the wire.
+//  The voice is the clock: era i starts on the 8th after line i-1 ends (+0.3s). The payoff era starts on the SLAM: a hard
+//  cut inside the 1.6s pause after "detour". Shared file: owned by the director; agents never edit it.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const snap8 = (t) => Math.round(t / E8) * E8;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+// Vietnamese-capable handwriting: Pangolin (installed by channel/setup.sh), then system fallbacks with Vietnamese glyphs
+const HAND = '"Pangolin", "Segoe Print", "Comic Sans MS", "DejaVu Sans", sans-serif';
+const CX = 500;
+
+// ---- the voice: VOICE is injected by tools/build.mjs from voice.json
+const VL = (id) => VOICE.lines.find((l) => l.id === id);
+const _vn = (w) => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// VW(id, word, n): when the n-th (1-based) occurrence of `word` in line `id` starts (falls back to the line start)
+function VW(id, word, n = 1) { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t0; return L.t0; }
+const VE = (id, word, n = 1) => { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t1; return L.t1; };
+
+const IDS = ['hook', 'inside', 'charge', 'park', 'uphill', 'discharge', 'detour', 'payoff', 'wear', 'end'];
+const SLAM_ID = 'payoff';
+const SLAM = snap8(VL('detour').t1 + 0.85);
+const ERA_T = IDS.map((id, i) => (i === 0 ? 0 : id === SLAM_ID ? SLAM : snap8(VL(IDS[i - 1]).t1 + 0.3)));
+const DURATION = Math.ceil(VOICE.duration / E8) * E8;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const ET = (id) => ERA_T[IDS.indexOf(id)];                       // era start
+const EE = (id) => (IDS.indexOf(id) + 1 < IDS.length ? ERA_T[IDS.indexOf(id) + 1] : DURATION);   // era end
+
+// ---- THE PHONE (screens A and C): phone(PH_X, PH_Y) at scale 1 (props.phone). BAT = the battery pouch seen by x-ray.
+const PH_X = 540, PH_Y = 840;
+const BAT = [540, 1020, 140];
+// ---- the bridges' contract: the object (a circle [x, y, r]) that MUST be exactly there at each boundary, in that
+// era's world coords. Scenes keep it there during [tc - 0.5, tc + 0.5]. Cameras: identity within 0.5s of a boundary.
+const CELL_C = [525, 915, 440];
+const BR = {
+  phoneCell:  { a: BAT,    b: CELL_C },   // hook → inside: the x-rayed battery pouch → the whole cell cross-section
+  // inside → charge → park → uphill → discharge → detour: the SAME cell, no bridge (continuations)
+  // detour → payoff: SLAM (hard cut, payoff complete on its first frame)
+  payoffCell: { a: BAT,    b: CELL_C },   // payoff (phone x-ray) → wear: the battery pouch → the cell
+  cellPhone:  { a: CELL_C, b: BAT },      // wear → end: the cell → the battery pouch in the phone (x-ray fading out)
+};
+// ---- ION STATE CONTRACT at the seams of the cell stretch (ion i ↔ slot i; SLOT_CAT / SLOT_AN in props):
+//  inside start .. charge start: all 8 ions in SLOT_CAT (cathode), no electrons, plain wire (no device until charge).
+//  park → uphill seam: all 8 ions in SLOT_AN, charger wireDevice on the wire, no electrons visible.
+//  uphill → discharge seam: same as above (hill card gone by EE('uphill') - 0.5).
+//  discharge → detour seam: ions 0..2 already back in SLOT_CAT, the rest still in SLOT_AN; phone wireDevice (lit 0.3).
+//  wear opens (after the morph) with all 8 in SLOT_AN, ends with 6 in SLOT_CAT + 2 grey (trapped) in the crust.
+const ERA_LIST = IDS.map((id, i) => [ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, () => SCENES[id]()]);
+const SCENES = {};                                               // each scene file registers SCENES.<id> = function () {...}
+const TITLES = {
+  hook: 'pin = bình chứa điện?', inside: 'hai cực + màng ngăn', charge: 'sạc: ion sang cực âm', park: 'đỗ giữa lớp than chì',
+  uphill: 'đẩy lên dốc = cất năng lượng', discharge: 'dùng: ion lăn về', detour: 'electron đi vòng',
+  payoff: 'electron đi vòng nuôi máy', wear: 'ion kẹt → pin chai', end: 'pin là con dốc',
+};
+const SHOTS = IDS.map((id, i) => [id, i, ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, TITLES[id]]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'fixed-hero journey (morph-joined, one slam)',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: [ET('charge'), ET('park'), ET('uphill'), ET('discharge'), ET('detour'), SLAM],   // continuations on the same cell, and the slam
+  morphs: [ET('inside'), ET('wear'), ET('end')],                                           // the only real changes of screen
+  cues: { slam: SLAM, bloom: SLAM },
+  acts: [
+    { name: '1 Bình chứa?',  role: 'build',   t0: 0,              t1: ET('charge') },
+    { name: '2 Sạc',         role: 'journey', t0: ET('charge'),   t1: ET('discharge') },
+    { name: '3 Đi vòng',     role: 'peak',    t0: ET('discharge'), t1: snap8(VL('detour').t1) },
+    { name: '4 Lặng',        role: 'silence', t0: snap8(VL('detour').t1), t1: SLAM - 0.125 },
+    { name: '5 Nuôi máy!',   role: 'gift',    t0: SLAM,           t1: SLAM + 2.25 },
+    { name: '6 Con dốc',     role: 'goodbye', t0: SLAM + 2.25,    t1: DURATION },
+  ],
+  board: IDS.map((id, i) => ({ t: +(ERA_T[i] + ((i + 1 < IDS.length ? ERA_T[i + 1] : DURATION) - ERA_T[i]) * 0.6).toFixed(2), title: TITLES[id], sound: '', next: i + 1 < IDS.length ? TITLES[IDS[i + 1]] : 'hết' })),
+  narration: VOICE.lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.text })),
+};
+window.TIMELINE = TIMELINE;

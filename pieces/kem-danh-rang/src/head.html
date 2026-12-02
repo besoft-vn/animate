@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vì sao kem đánh răng có sọc?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  VẠN VẬT VẬN HÀNH — "Vì sao kem đánh răng có sọc?" — 9:16, isometric line art (+ 2 stripe colours), voiced (vi),
+//  24fps, 120 BPM. Format F5 (fixed-hero journey): the hero is ONE TOOTHPASTE TUBE with two eyes (props.js heroTube).
+//  Three "screens" (màn):  A HOME (the tube lying on a bathroom shelf, a toothbrush below): hook, reveal, end
+//                          B FACTORY (the empty tube standing upside down, cap down, a sectioned filling nozzle): fill,
+//                            nozzle, slices, seal
+//                          C FLOW LAB (the same horizontal tube, x-rayed, big): myth, thick, plug
+//  Hook: no dividers inside — the colours just lie side by side along the whole tube. Factory: filled upside down from
+//  the open end, a nozzle with one channel per colour rises as it fills (pizza slices from above), the end is crimped.
+//  Lab: we think squeezing would mix them like milk in coffee — but the paste is tens of thousands of times thicker
+//  than water, it cannot swirl; it only flows when pushed hard enough and slides as ONE PLUG ... SLAM: back home, the
+//  ribbon comes out striped. End: the last squeeze of a rolled-up tube is still striped.
+//  KHUNG HÌNH GỌN: one subject per frame, white ground, hairlines, ≤ 12 small objects, no fields of dots.
+//  Colour (one colour = one meaning): see COL in props.js.
+//  The voice is the clock: era i starts on the 8th after line i-1 ends (+0.3s). The payoff era "reveal" starts on the
+//  SLAM: a hard cut inside the 1.4s pause after "plug". Shared file: owned by the director; agents never edit it.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const snap8 = (t) => Math.round(t / E8) * E8;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const CX = 500;
+
+// ---- the voice: VOICE is injected by tools/build.mjs from voice.json
+const VL = (id) => VOICE.lines.find((l) => l.id === id);
+const _vn = (w) => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// VW(id, word, n): when the n-th (1-based) occurrence of `word` in line `id` starts (falls back to the line start)
+function VW(id, word, n = 1) { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t0; return L.t0; }
+const VE = (id, word, n = 1) => { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t1; return L.t1; };
+
+const IDS = ['hook', 'fill', 'nozzle', 'slices', 'seal', 'myth', 'thick', 'plug', 'reveal', 'end'];
+const SLAM_ID = 'reveal';
+const SLAM = snap8(VL('plug').t1 + 0.85);
+const ERA_T = IDS.map((id, i) => (i === 0 ? 0 : id === SLAM_ID ? SLAM : snap8(VL(IDS[i - 1]).t1 + 0.3)));
+const DURATION = Math.ceil(VOICE.duration / E8) * E8;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const ET = (id) => ERA_T[IDS.indexOf(id)];                       // era start
+const EE = (id) => (IDS.indexOf(id) + 1 < IDS.length ? ERA_T[IDS.indexOf(id) + 1] : DURATION);   // era end
+const SIL = snap8(VL('plug').t1);                                // the pause before the payoff: [SIL, SLAM)
+
+// ---- the bridges' contract: where the hero tube MUST be at each boundary (heroTube geometry: cx, cy = centre of the
+// BODY, L = body length crimp→shoulder, R = half the body height, rot = 0 cap to the RIGHT, π/2 cap DOWN).
+// Scenes keep it exactly there (and in the TUBE(t) state below) during [tc - 0.5, tc + 0.5]. Cameras: identity within
+// 0.5 s of every boundary.
+const TUBE_H = { cx: 460, cy: 720, L: 620, R: 120, rot: 0 };             // A HOME and C LAB: lying, cap right (x ≈ 935)
+const TUBE_V = { cx: 540, cy: 760, L: 620, R: 120, rot: Math.PI / 2 };   // B FACTORY: standing, cap down (y ≈ 1235), open end up (y = 450)
+const BR = {
+  hookFill:    { a: TUBE_H, b: TUBE_V },   // MORPH: shelf → factory (a jump back in time: the tube is empty again)
+  fillNozzle:  { a: TUBE_V, b: TUBE_V },   // continues (same machine)
+  nozzleSlices:{ a: TUBE_V, b: TUBE_V },   // continues
+  slicesSeal:  { a: TUBE_V, b: TUBE_V },   // continues
+  sealMyth:    { a: TUBE_V, b: TUBE_H },   // MORPH: factory → flow lab
+  mythThick:   { a: TUBE_H, b: TUBE_H },   // continues
+  thickPlug:   { a: TUBE_H, b: TUBE_H },   // continues
+  // plug → reveal: SLAM (hard cut, lab → home), the tube stays at TUBE_H through the cut, same camera zoom
+  revealEnd:   { a: TUBE_H, b: TUBE_H },   // soft fade (a jump forward in time: weeks later, the tube is rolled up)
+};
+// ---- the tube's state over the film (scenes pass {...TUBE(TT)} to heroTube unless a beat says otherwise)
+//  fill 0..1 (how much paste, from the cap end) · open 0..1 (1 = bottom end open, 0 = crimped flat & sealed) ·
+//  xray 0..1 (see the paste inside) · cap 0..1 (1 = cap on) · roll 0..1 (the end rolled up: used up)
+function TUBE(t) {
+  if (t < ET('fill')) return { fill: 1, open: 0, xray: seg(t, VW('hook', 'không'), VW('hook', 'vách') + 0.2), cap: 1, roll: 0 };
+  if (t < ET('myth')) return {
+    fill: t < ET('nozzle') ? 0 : 1 - (1 - seg(t, VW('nozzle', 'rút'), ET('seal') + 0.6)) ** 2,
+    open: 1 - EZ.io(seg(t, VW('seal', 'ép'), VE('seal', 'kín') + 0.3)), xray: 1, cap: 1, roll: 0 };
+  if (t < SLAM) return { fill: 1, open: 0, xray: 1, cap: 1, roll: 0 };
+  if (t < ET('end')) return { fill: 1, open: 0, xray: 0, cap: 0, roll: 0 };
+  return { fill: 0.35, open: 0, xray: 0, cap: 0, roll: 0.55 };
+}
+const ERA_LIST = IDS.map((id, i) => [ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, () => SCENES[id]()]);
+const SCENES = {};                                               // each scene file registers SCENES.<id> = function () {...}
+const TITLES = {
+  hook: 'không có vách ngăn', fill: 'nhà máy: dựng ngược ống', nozzle: 'vòi bơm chia ngăn', slices: 'như miếng pizza',
+  seal: 'ép kín đáy ống', myth: 'tưởng bóp sẽ trộn màu', thick: 'đặc gấp chục nghìn lần nước', plug: 'trượt cả khối...',
+  reveal: 'ra thành sọc!', end: 'lần bóp cuối vẫn sọc',
+};
+const SHOTS = IDS.map((id, i) => [id, i, ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, TITLES[id]]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'fixed-hero journey (three screens, morphs only on screen changes, one slam)',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: [ET('nozzle'), ET('slices'), ET('seal'), ET('thick'), ET('plug'), SLAM, ET('end')],   // continuations on the same screen, the slam, the fade
+  morphs: [ET('fill'), ET('myth')],                                                            // the only real changes of screen
+  cues: { slam: SLAM, bloom: SLAM },
+  acts: [
+    { name: '1 Không vách ngăn', role: 'build',   t0: 0,           t1: ET('myth') },
+    { name: '2 Sao không trộn?', role: 'journey', t0: ET('myth'),  t1: ET('plug') },
+    { name: '3 Trượt cả khối',   role: 'peak',    t0: ET('plug'),  t1: SIL },
+    { name: '4 Lặng',            role: 'silence', t0: SIL,         t1: SLAM - 0.125 },
+    { name: '5 Ra thành sọc',    role: 'gift',    t0: SLAM,        t1: SLAM + 2.25 },
+    { name: '6 Lần bóp cuối',    role: 'goodbye', t0: SLAM + 2.25, t1: DURATION },
+  ],
+  board: IDS.map((id, i) => ({ t: +(ERA_T[i] + ((i + 1 < IDS.length ? ERA_T[i + 1] : DURATION) - ERA_T[i]) * 0.6).toFixed(2), title: TITLES[id], sound: '', next: i + 1 < IDS.length ? TITLES[IDS[i + 1]] : 'hết' })),
+  narration: VOICE.lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.text })),
+};
+window.TIMELINE = TIMELINE;
