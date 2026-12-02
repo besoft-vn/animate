@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Động đất xảy ra như thế nào?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  VẠN VẬT VẬN HÀNH — "Động đất xảy ra như thế nào?" — 9:16, sketchbook, voiced (vi), 24fps, 120 BPM.
+//  Format F2 chronology on fixed screens, morph-joined only where the screen really changes (DAILY 5e):
+//  A THE LAND (hook: the ground under the hero is not still) → B THE GLOBE (the crust is broken into plates riding the
+//  hot soft mantle) → C THE FAULT FROM ABOVE (lock → bend → years, one continuous aerial field with a fence across the
+//  fault; pause; SLAM: the rupture — the fence snaps to an offset) → D THE SECTION (focus/epicentre → P, S waves →
+//  surface waves shake the house) → A THE LAND again (end: the offset fence; the plates keep creeping).
+//  KHUNG HÌNH GỌN: one subject per frame, bare paper; no dot fields; ≤ 3 wave rings per wave type on screen.
+//  Colour: TERRACOTTA = hero only · TAN = left plate/block · SAGE = right plate/block · RED-ORANGE = hot mantle only ·
+//  YELLOW = stored strain energy / the release only · BLUE = P wave · PLUM = S wave · GREEN = surface wave.
+//  The voice is the clock: era i starts on the 8th after line i-1 ends (+0.3s). The payoff era starts on the SLAM: a hard
+//  cut inside the pause after "years". Shared file: owned by the director; agents never edit it.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const snap8 = (t) => Math.round(t / E8) * E8;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+// Vietnamese-capable handwriting: Pangolin (installed by channel/setup.sh), then system fallbacks with Vietnamese glyphs
+const HAND = '"Pangolin", "Segoe Print", "Comic Sans MS", "DejaVu Sans", sans-serif';
+const CX = 500;
+
+// ---- the voice: VOICE is injected by tools/build.mjs from voice.json
+const VL = (id) => VOICE.lines.find((l) => l.id === id);
+const _vn = (w) => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// VW(id, word, n): when the n-th (1-based) occurrence of `word` in line `id` starts (falls back to the line start)
+function VW(id, word, n = 1) { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t0; return L.t0; }
+const VE = (id, word, n = 1) => { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t1; return L.t1; };
+
+const IDS = ['hook', 'plates', 'lock', 'bend', 'years', 'payoff', 'focus', 'waves', 'surface', 'end'];
+const SLAM_ID = 'payoff';
+const SLAM = snap8(VL('years').t1 + 0.85);
+const ERA_T = IDS.map((id, i) => (i === 0 ? 0 : id === SLAM_ID ? SLAM : snap8(VL(IDS[i - 1]).t1 + 0.3)));
+const DURATION = Math.ceil(VOICE.duration / E8) * E8;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const ET = (id) => ERA_T[IDS.indexOf(id)];                       // era start
+const EE = (id) => (IDS.indexOf(id) + 1 < IDS.length ? ERA_T[IDS.indexOf(id) + 1] : DURATION);   // era end
+
+// ---- colours (beyond the kit's SK palette)
+const COL = {
+  plateA: '#b98a52', plateAL: '#ecd3ad',       // LEFT plate / left fault block (tan)
+  plateB: '#6f9474', plateBL: '#cfe0c8',       // RIGHT plate / right fault block (sage)
+  hot: '#e2683c', hotL: '#f6c3a6',             // the hot soft mantle only
+  energy: '#f7d64a', energyD: '#d9a51e',       // stored strain energy / the release only
+  p: '#3f7fc4', pL: '#a9cdee',                 // P wave only
+  s: '#8a4f9e', sL: '#dcc5e4',                 // S wave only
+  surf: '#3f9a63', surfL: '#bfe2c8',           // surface wave only
+};
+// ---- SCREEN A (the land): ground line, crust/mantle boundary, the hero, a house
+const GROUND_Y = 860, MANTLE_Y = 1110;
+const HR = 54;
+const HERO_LAND = [330, GROUND_Y - 1.42 * HR - 4];               // standing on the grass (legs on)
+const HOUSE_LAND = [720, GROUND_Y];
+// ---- SCREEN B (the globe)
+const GLOBE = [540, 820, 330];
+// ---- SCREEN C (the fault from above)
+const FAULT_X = 540, FENCE_Y = 830, FENCE_BEND = 95;
+const SLIP = 150;                                                // the offset after the rupture (px): left side up 75, right down 75
+// ---- SCREEN D (the section): surface, focus (hypocentre) and epicentre straight above it
+const SURF_Y = 640;
+const FOCUS = [470, 1080], EPI = [470, SURF_Y];
+const HOUSE_SEC = [810, SURF_Y];
+// ---- the bridges' contract: the circle [x, y, r] that MUST be exactly there at each boundary (era world coords).
+// Scenes keep it there during [tc - 0.5, tc + 0.5]. Cameras: identity within 0.5s of a boundary.
+const BR = {
+  landGlobe:   { a: [540, 1000, 300], b: GLOBE },             // hook → plates: the cutaway block → the globe
+  globeFault:  { a: [700, 760, 150],  b: [FAULT_X, 820, 300] }, // plates → lock: one plate seam on the globe → the fault field
+  // lock → bend → years: the SAME aerial field, no bridge (continuations). years → payoff: SLAM (hard cut).
+  faultSection:{ a: [FAULT_X, 820, 300], b: [FOCUS[0], FOCUS[1], 120] }, // payoff → focus: the broken fence → the focus burst
+  // focus → waves → surface: the SAME section, no bridge.
+  sectionLand: { a: [HOUSE_SEC[0], SURF_Y - 70, 110], b: [HOUSE_LAND[0], GROUND_Y - 70, 110] }, // surface → end: the house → the house
+};
+const ERA_LIST = IDS.map((id, i) => [ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, () => SCENES[id]()]);
+const SCENES = {};                                               // each scene file registers SCENES.<id> = function () {...}
+const TITLES = {
+  hook: 'mặt đất không đứng yên', plates: 'các mảng kiến tạo trôi', lock: 'ma sát giữ chặt', bend: 'đá cong, tích năng lượng',
+  years: 'hàng trăm năm dồn nén', payoff: 'đá trượt phựt, bật về', focus: 'chấn tiêu và tâm chấn',
+  waves: 'sóng P, sóng S', surface: 'sóng bề mặt lắc mạnh nhất', end: 'mặt đất vẫn đang tích lực',
+};
+const SHOTS = IDS.map((id, i) => [id, i, ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, TITLES[id]]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'chronology on fixed screens (morph-joined, one slam)',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: [ET('bend'), ET('years'), SLAM, ET('waves'), ET('surface')],   // continuations on the same screen, and the slam
+  morphs: [ET('plates'), ET('lock'), ET('focus'), ET('end')],          // the only real changes of screen
+  cues: { slam: SLAM, bloom: SLAM },
+  acts: [
+    { name: '1 Đất trôi',    role: 'build',   t0: 0,              t1: ET('bend') },
+    { name: '2 Dồn nén',     role: 'journey', t0: ET('bend'),     t1: ET('years') },
+    { name: '3 Trăm năm',    role: 'peak',    t0: ET('years'),    t1: snap8(VL('years').t1) },
+    { name: '4 Lặng',        role: 'silence', t0: snap8(VL('years').t1), t1: SLAM - 0.125 },
+    { name: '5 Phựt!',       role: 'gift',    t0: SLAM,           t1: SLAM + 2.25 },
+    { name: '6 Sóng',        role: 'goodbye', t0: SLAM + 2.25,    t1: DURATION },
+  ],
+  board: IDS.map((id, i) => ({ t: +(ERA_T[i] + ((i + 1 < IDS.length ? ERA_T[i + 1] : DURATION) - ERA_T[i]) * 0.6).toFixed(2), title: TITLES[id], sound: '', next: i + 1 < IDS.length ? TITLES[IDS[i + 1]] : 'hết' })),
+  narration: VOICE.lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.text })),
+};
+window.TIMELINE = TIMELINE;
