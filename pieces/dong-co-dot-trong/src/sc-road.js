@@ -204,8 +204,8 @@ function RD_bike(o) {
     const g = o.glow || 0;
     if (g > 0.01) {
       const gc = CP(292, 0);
-      paint(ellipsePts(gc[0], gc[1], 30, 24, cy.a, 24), { fill: `rgba(250,196,90,${0.55 * g})`, line: false, key: key + 'gl', raw: true });
-      ink(ellipsePts(gc[0], gc[1], 34 + 6 * g, 28 + 6 * g, -cy.a, 24), { closed: true, w: 6, color: `rgba(238,140,52,${0.75 * g})`, key: key + 'glo', amt: 0.6 });
+      paint(M([Cm(262, -62), Cm(318, -62), Cm(318, 62), Cm(262, 62)]), { fill: `rgba(250,190,80,${0.6 * g})`, line: false, key: key + 'gl', raw: true });
+      paint(ellipsePts(gc[0], gc[1], 12, 10, 0, 16), { fill: `rgba(255,236,160,${0.8 * g})`, line: false, key: key + 'gl2', raw: true });
     }
     // spark-plug cap on top of the head, HT lead running back up into the body
     const pc0 = CP(292, 84), pc1 = CP(286, 135);
@@ -301,32 +301,32 @@ function RD_bike(o) {
 
   // --- the rider (right side): helmet, shirt, trousers; hands on the grips, feet on the pegs
   {
-    const hip = [430, 900], ank = [498, 300], sho = [512, 1395], grip = [872, 998];
-    const knee = RD_ik(hip, ank, 440, 470, -1), elb = RD_ik(sho, grip, 300, 285, 1);
-    const RW = (p) => Pr(p[0], p[1]);
+    const hip = [430, 900], ank = [498, 300], sho = [516, 1340], grip = [872, 998];
+    const knee = RD_ik(hip, ank, 440, 470, 1), elb = RD_ik(sho, grip, 300, 285, -1);
+    const RW = (p) => Pr(p[0], p[1]), PrH = (x, y) => Pr(x, y - 58), RWH = (p) => PrH(p[0], p[1]);
     // far arm (left), just visible behind the torso and handlebar
     {
-      const sh2 = RW([540, 1385]), el2 = RW(RD_ik([540, 1385], [900, 1010], 300, 285, 1)), gr2 = RW([900, 1010]);
+      const sh2 = RW([544, 1330]), el2 = RW(RD_ik([544, 1330], [900, 1010], 300, 285, -1)), gr2 = RW([900, 1010]);
       ink([sh2, el2, gr2], { w: 30, color: C.ink, key: key + 'fa0', amt: 0.4 }); ink([sh2, el2, gr2], { w: 23, color: '#7aa0b6', key: key + 'fa', amt: 0.4 });
     }
     // thigh + shin (trousers), shoe on the peg
     const H = RW(hip), K = RW(knee), A = RW(ank);
     paint(RD_cap(H, K, 64 * S, 58 * S), { fill: RD_COL.pants, key: key + 'th', w: 3, amt: 0.5, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.3 }] });
     paint(RD_cap(K, A, 55 * S, 44 * S), { fill: RD_COL.pants, key: key + 'sn', w: 3, amt: 0.5, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.32 }] });
-    paint(M([[452, 252], [455, 300], [520, 312], [600, 268], [650, 252], [652, 236], [460, 236]], RW), { fill: RD_COL.shoe, key: key + 'sho', w: 3, amt: 0.4, tex: [{ k: 'hatch', a: 0.8, gap: 4, al: 0.35, c: '#000' }] });
+    paint(M([[452, 252], [455, 300], [520, 312], [600, 268], [650, 252], [652, 236], [460, 236]], Pr), { fill: RD_COL.shoe, key: key + 'sho', w: 3, amt: 0.4, tex: [{ k: 'hatch', a: 0.8, gap: 4, al: 0.35, c: '#000' }] });
     // torso
     const tor = RD_cap(RW([425, 905]), RW(sho), 150 * S, 125 * S, 10);
     const tb = bbox(tor);
     paint(tor, { fill: RD_COL.shirt, key: key + 'to', w: 3.2, amt: 0.6, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.3, dens: RD_LIGHT(tb.x0, tb.y0, tb.x1 - tb.x0, tb.y1 - tb.y0) }, { k: 'pencil', c: '#c9e1ea', al: 0.35, per: 120 }] });
     // neck + head (face looking ahead) + open-face helmet with a short visor
-    const nk = RW([548, 1468]), hc = RW([560, 1552]);
+    const nk = RWH([548, 1468]), hc = RW([560, 1552]);
     ink([RW(sho), nk], { w: 32, color: C.ink, key: key + 'nk0', amt: 0.2 }); ink([RW(sho), nk], { w: 25, color: C.skin, key: key + 'nk', amt: 0.2 });
-    const face = M([[548, 1460], [600, 1462], [636, 1490], [648, 1530], [664, 1552], [650, 1566], [652, 1600], [600, 1620], [520, 1600], [500, 1520]], RW);
+    const face = M([[548, 1460], [600, 1462], [636, 1490], [648, 1530], [664, 1552], [650, 1566], [652, 1600], [600, 1620], [520, 1600], [500, 1520]], PrH);
     paint(face, { fill: C.skin, key: key + 'fc', w: 3, amt: 0.4, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.22, c: C.skinD }] });
-    const hm = M([[470, 1520], [462, 1600], [500, 1672], [570, 1700], [636, 1680], [660, 1630], [700, 1618], [702, 1604], [640, 1596], [560, 1590], [520, 1560], [500, 1500]], RW), hb = bbox(hm);
+    const hm = M([[470, 1520], [462, 1600], [500, 1672], [570, 1700], [636, 1680], [660, 1630], [700, 1618], [702, 1604], [640, 1596], [560, 1590], [520, 1560], [500, 1500]], PrH), hb = bbox(hm);
     paint(hm, { fill: RD_COL.helmet, key: key + 'hm', w: 3.4, amt: 0.5, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.3, dens: RD_LIGHT(hb.x0, hb.y0, hb.x1 - hb.x0, hb.y1 - hb.y0) }] });
-    ink([RW([600, 1594]), RW([560, 1470])], { w: 3, color: C.ink, key: key + 'hst', amt: 0.3 });   // chin strap
-    const ey = RW([628, 1568]); paint(ellipsePts(ey[0], ey[1], 2.6, 2.6, 0, 8), { fill: C.ink, line: false, key: key + 'ey' });
+    ink([RWH([600, 1594]), RWH([560, 1470])], { w: 3, color: C.ink, key: key + 'hst', amt: 0.3 });   // chin strap
+    const ey = RWH([628, 1568]); paint(ellipsePts(ey[0], ey[1], 2.6, 2.6, 0, 8), { fill: C.ink, line: false, key: key + 'ey' });
     void hc;
     // near arm (right): upper arm, forearm, hand on the grip
     const SH = RW(sho), EL = RW(elb), GR = RW(grip);
@@ -375,7 +375,7 @@ SCENES.hook = function () {
   const aL = 1 - seg(TT, out - 0.25, out);
   if (TT >= tNo - 0.05 && aL > 0) {
     const tgt = [RD_OX + 846 * RD_S, RD_GY - 432 * RD_S + RD_bob(TT)];   // the plug cap on the head
-    label('≈ 25 lần/giây', 596, 470, tgt[0] + 4, tgt[1] - 6, { size: 60, frac: ev(tNo - 0.05, 0.5), al: aL, key: 'hk25', lx: 120, ly: 18 });
+    label('≈ 25 lần/giây', 560, 860, tgt[0] + 6, tgt[1] - 4, { size: 58, frac: ev(tNo - 0.05, 0.5), al: aL, key: 'hk25', lx: 30, ly: 16 });
   }
   inkTag(TITLES.hook);
 };
