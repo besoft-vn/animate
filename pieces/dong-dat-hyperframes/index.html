@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="quake-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="45" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-start="0" data-duration="45" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="45" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Động đất xảy ra như thế nào?" — HyperFrames, no voice-over (music bed + sound effects), 1080x1920, 30 fps, 45 s.
+    //  Accuracy (research: pieces/dong-dat/research.md, USGS/Britannica/BGS):
+    //   - aerial view of a strike-slip fault crossed by a fence and a road. Between earthquakes the far field moves while
+    //     the locked fault doesn't: the fence bends with the classic arctan profile u(x) = (D/pi) atan(x/d) (elastic
+    //     strain, Savage & Burford); at the rupture the near-fault part snaps: total u = (D/2) sign(x) -> straight
+    //     segments, OFFSET at the fault (Reid's elastic rebound, 1910). The ground slides ALONG the fault, never opens.
+    //   - cross-section: rupture starts at the hypocentre (chấn tiêu) at depth; the epicentre (chấn tâm) is straight
+    //     above; P (~6 km/s) and S (~3.5 km/s) spread at their true speed RATIO, surface waves (~3.1 km/s) start at the
+    //     epicentre and arrive last; the station's seismogram shows P small, S bigger, surface waves biggest.
+    //  The GSAP root timeline drives a proxy time; render(t) redraws the SVG deterministically.
+    // =====================================================================================================
+    const { T, SEC } = window.QUAKE;
+    const TAU = Math.PI * 2;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const io = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const win = (t, a, b, fi = 0.4, fo = 0.4) => Math.min(sm(seg(t, a, a + fi)), 1 - sm(seg(t, b - fo, b)));
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const hsh = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#1b2536" stroke-width="1.5"/></pattern>
+      <pattern id="grassL" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#7a6a49"/><path d="M6 10l3-6 3 6M24 30l3-6 3 6M30 12l2-5 2 5" stroke="#8d7c57" stroke-width="2" fill="none"/></pattern>
+      <pattern id="grassR" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#4f6b4b"/><path d="M6 10l3-6 3 6M24 30l3-6 3 6M30 12l2-5 2 5" stroke="#5f7d59" stroke-width="2" fill="none"/></pattern>
+      <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d6748"/><stop offset="1" stop-color="#5e4c35"/></linearGradient>
+      <linearGradient id="sed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b5f52"/><stop offset="1" stop-color="#544b42"/></linearGradient>
+      <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#47454a"/><stop offset="1" stop-color="#2f2e33"/></linearGradient>
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.8" stop-color="#0d121c" stop-opacity="0.88"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+      <marker id="aw" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#eef2f7"/></marker>
+    </defs>`;
+
+    // ---------------- the aerial (map) view ----------------
+    const FX = 540, D = 130, DW = 110;                 // fault x; slip per earthquake (px, exaggerated); locking width
+    // strain fraction before the rupture, rupture progress, and the next cycle's strain
+    const strain = (t) => 0.14 * seg(t, T.drift, T.bend0) + 0.86 * seg(t, T.bend0, T.bend1);   // constant plate speed = constant strain rate (a little from the start)   // plates never stop: a little strain from the start
+    const slip = (t) => { const u = seg(t, T.rupture, T.rupture + T.slipDur); return u <= 0 ? 0 : 1 - Math.pow(1 - u, 3) * Math.cos(u * 9) ; };
+    const restrain = (t) => seg(t, T.toMap, T.DUR) * 0.45;
+    // displacement (along the fault, +y = down) of a point at x: left block moves UP, right block DOWN
+    function disp(x, t) {
+      const a = Math.atan((x - FX) / DW) / Math.PI, sg = Math.sign(x - FX) / 2, f = strain(t), s = clamp(slip(t), 0, 1.15);
+      return D * (f * a + s * (sg - a)) + D * restrain(t) * a;
+    }
+    function mapView(t, al) {
+      let s = `<g opacity="${al.toFixed(3)}">`;
+      const y0 = 600, y1 = 1560;
+      // the two blocks (they slide past each other: shift textures with the far-field motion)
+      const far = D / 2 * (strain(t) + 0) , driftL = -(D / 2) * (strain(t) * 0 + clamp(slip(t), 0, 1.1)) - far * 0;
+      void driftL;
+      const uL = disp(-4000, t), uR = disp(5000, t);
+      s += `<defs><pattern id="gL" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="translate(0,${f1(uL)})"><rect width="40" height="40" fill="#7a6a49"/><path d="M6 10l3-6 3 6M24 30l3-6 3 6M30 12l2-5 2 5" stroke="#8d7c57" stroke-width="2" fill="none"/></pattern>
+        <pattern id="gR" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="translate(0,${f1(uR)})"><rect width="40" height="40" fill="#4f6b4b"/><path d="M6 10l3-6 3 6M24 30l3-6 3 6M30 12l2-5 2 5" stroke="#5f7d59" stroke-width="2" fill="none"/></pattern></defs>`;
+      s += `<rect x="-20" y="${y0}" width="${FX + 20}" height="${y1 - y0}" fill="url(#gL)"/>`;
+      s += `<rect x="${FX}" y="${y0}" width="${1100 - FX}" height="${y1 - y0}" fill="url(#gR)"/>`;
+      // strain glow along the locked fault
+      const sg = strain(t) * (1 - clamp(slip(t))) + restrain(t) * 0.6;
+      if (sg > 0.02) s += `<rect x="${FX - 120}" y="${y0}" width="240" height="${y1 - y0}" fill="#ffb347" opacity="${(0.32 * sg).toFixed(3)}" filter="url(#glow)"/>`;
+      // the fault trace (slightly irregular)
+      const fp = []; for (let y = y0; y <= y1; y += 20) fp.push([FX + 5 * Math.sin(y * 0.031) + 3 * Math.sin(y * 0.11), y]);
+      s += `<polyline points="${P(fp)}" fill="none" stroke="#1d1a17" stroke-width="7"/><polyline points="${P(fp)}" fill="none" stroke="#c9b48a" stroke-width="2" stroke-dasharray="10 8"/>`;
+      // road: a band following the displacement, dashed centre line
+      const RY = 1240, RW = 80, xs = []; for (let x = -20; x <= 1100; x += 6) xs.push(x);
+      // once the fault has slipped, the road and the fence are torn AT the fault: draw each side on its own
+      const torn = slip(t) > 0.04, parts = torn ? [xs.filter((x) => x < FX - 2).concat([FX - 2]), [FX + 2].concat(xs.filter((x) => x > FX + 2))] : [xs];
+      for (const q of parts) {
+        const top = q.map((x) => [x, RY - RW / 2 + disp(x, t)]), bot = q.map((x) => [x, RY + RW / 2 + disp(x, t)]).reverse();
+        s += `<polygon points="${P([...top, ...bot])}" fill="#3b3e45" stroke="#22252b" stroke-width="3"/>`;
+        s += `<polyline points="${P(q.map((x) => [x, RY + disp(x, t)]))}" fill="none" stroke="#e8d27a" stroke-width="5" stroke-dasharray="26 20"/>`;
+      }
+      // fence: wooden posts every 40 px + two wires
+      const FY = 900;
+      for (const q of parts) {
+        const wire = (o) => q.filter((x) => x >= 120 && x <= 960).map((x) => [x, FY + o + disp(x, t)]);
+        s += `<polyline points="${P(wire(-6))}" fill="none" stroke="#d9d4c8" stroke-width="3"/><polyline points="${P(wire(8))}" fill="none" stroke="#d9d4c8" stroke-width="3"/>`;
+      }
+      for (let x = 120; x <= 960; x += 40) { const y = FY + disp(x, t); s += `<rect x="${x - 6}" y="${f1(y - 14)}" width="12" height="28" rx="3" fill="#8b5e3c" stroke="#3a2618" stroke-width="2"/>`; }
+      // plate motion arrows (far field)
+      const aA = win(t, T.drift, 99, 0.6, 0.01) * (t < T.toSection ? 1 : 1);
+      if (aA > 0) {
+        const k = (t * 14) % 60;
+        const off = f1(-t * 40);
+        s += `<g opacity="${(0.85 * aA).toFixed(2)}" stroke="#eef2f7" stroke-width="12" marker-end="url(#aw)" fill="none">
+          <line x1="300" y1="1480" x2="300" y2="1330" stroke-dasharray="34 14" stroke-dashoffset="${off}"/><line x1="790" y1="1330" x2="790" y2="1480" stroke-dasharray="34 14" stroke-dashoffset="${off}"/></g>`;
+        s += `<g opacity="${(0.5 * aA).toFixed(2)}" stroke="#eef2f7" stroke-width="6" marker-end="url(#aw)" fill="none"><line x1="230" y1="${f1(1060 - k)}" x2="230" y2="${f1(1010 - k)}"/><line x1="860" y1="${f1(1010 + k)}" x2="860" y2="${f1(1060 + k)}"/></g>`;
+      }
+      // padlock on the fault while locked
+      const lk = win(t, T.lock, T.rupture, 0.4, 0.08);
+      if (lk > 0) s += `<g opacity="${lk.toFixed(2)}" transform="translate(${FX},1060)"><rect x="-30" y="-10" width="60" height="48" rx="8" fill="#ffd25c" stroke="#3a2a10" stroke-width="3"/><path d="M-18,-10 v-14 a18,18 0 0 1 36,0 v14" fill="none" stroke="#ffd25c" stroke-width="9"/><circle cx="0" cy="12" r="6" fill="#3a2a10"/></g>`;
+      // rupture flash
+      const fl = clamp(1 - (t - T.rupture) / 0.7) * (t >= T.rupture ? 1 : 0);
+      if (fl > 0) s += `<rect x="${FX - 40}" y="${y0}" width="80" height="${y1 - y0}" fill="#fff6d0" opacity="${(0.9 * fl).toFixed(2)}" filter="url(#glow)"/>`;
+      s += '</g>';
+      return s;
+    }
+
+    // ---------------- the cross-section ----------------
+    const SY = SEC.surfY, [HX, HY] = SEC.hypo, [STX, STY] = SEC.station;
+    function surfaceRipple(x, t) {          // surface waves: start at the epicentre once S gets there, travel both ways
+      const tt = t - SEC.epiS; if (tt <= 0) return 0;
+      const d = Math.abs(x - HX), front = SEC.vR * tt; if (d > front) return 0;
+      const ph = (front - d) / 70, env = Math.min(1, ph / 1.2) * Math.exp(-ph / 4.5) * Math.exp(-d / 900);
+      return 16 * env * Math.sin(ph * TAU * 0.55);
+    }
+    function sectionView(t, al) {
+      let s = `<g opacity="${al.toFixed(3)}">`;
+      const xs = []; for (let x = -20; x <= 1100; x += 8) xs.push(x);
+      const surf = xs.map((x) => [x, SY + surfaceRipple(x, t)]);
+      // layers
+      s += `<polygon points="${P([...surf, [1100, 790], [-20, 790]])}" fill="url(#soil)"/>`;
+      s += `<rect x="-20" y="790" width="1120" height="190" fill="url(#sed)"/><rect x="-20" y="980" width="1120" height="620" fill="url(#rock)"/>`;
+      s += `<line x1="-20" y1="790" x2="1100" y2="790" stroke="#2a241d" stroke-width="2" opacity="0.6"/><line x1="-20" y1="980" x2="1100" y2="980" stroke="#1e1d20" stroke-width="2" opacity="0.6"/>`;
+      s += `<polyline points="${P(surf)}" fill="none" stroke="#6fae5a" stroke-width="10"/>`;
+      // fault plane through the hypocentre (dip ~70°)
+      s += `<line x1="${HX - 85}" y1="${SY}" x2="${HX + 170}" y2="1600" stroke="#1a1714" stroke-width="7"/><line x1="${HX - 85}" y1="${SY}" x2="${HX + 170}" y2="1600" stroke="#c9b48a" stroke-width="2" stroke-dasharray="10 8"/>`;
+      // waves (clipped below the surface)
+      s += `<clipPath id="ground"><rect x="-20" y="${SY}" width="1120" height="1000"/></clipPath><g clip-path="url(#ground)">`;
+      const tt = t - T.t0;
+      if (tt > 0) {
+        for (let k = 0; k < 3; k++) {                         // P: thin double rings (compression), blue
+          const r = SEC.vP * tt - k * 34; if (r <= 4) continue; const a = Math.exp(-r / 900) * (1 - k * 0.28);
+          s += `<circle cx="${HX}" cy="${HY}" r="${f1(r)}" fill="none" stroke="#4fa3ff" stroke-width="${f1(6 - k * 1.5)}" opacity="${a.toFixed(2)}"/>`;
+        }
+        for (let k = 0; k < 2; k++) {                         // S: wavy ring (shear), orange, slower
+          const r0 = SEC.vS * tt - k * 46; if (r0 <= 4) continue; const pts = [];
+          for (let i = 0; i <= 120; i++) { const a = i / 120 * TAU, r = r0 + 7 * Math.sin(a * 22 + tt * 3); pts.push([HX + Math.cos(a) * r, HY + Math.sin(a) * r]); }
+          s += `<polyline points="${P(pts)}" fill="none" stroke="#ff8a3d" stroke-width="${6 - k * 2}" opacity="${(Math.exp(-r0 / 900) * (1 - k * 0.35)).toFixed(2)}"/>`;
+        }
+      }
+      s += `</g>`;
+      // hypocentre star + epicentre mark
+      const hz = win(t, T.toSection + 0.6, T.toMap, 0.4, 0.4), burst = tt > 0 ? Math.exp(-tt * 1.4) : 0;
+      if (hz > 0) {
+        const star = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 11 : 26; star.push([HX + Math.cos(a) * r, HY + Math.sin(a) * r]); }
+        s += `<g opacity="${hz.toFixed(2)}"><circle cx="${HX}" cy="${HY}" r="${f1(30 + 60 * burst)}" fill="#ffd25c" opacity="${(0.25 + 0.6 * burst).toFixed(2)}" filter="url(#glow)"/><polygon points="${P(star)}" fill="#ffd25c" stroke="#5a3d06" stroke-width="2"/>
+          <line x1="${HX}" y1="${HY - 30}" x2="${HX}" y2="${SY + 10}" stroke="#eef2f7" stroke-width="3" stroke-dasharray="8 8"/>
+          <path d="M${HX - 16},${SY - 16} l32,32 M${HX + 16},${SY - 16} l-32,32" stroke="#ff4d4d" stroke-width="8" stroke-linecap="round"/></g>`;
+      }
+      // a house near the epicentre and the seismic station further away (both shake with what reaches them)
+      const shake = (x) => { let dx = 0, dy = 0; const tp = t - (T.t0 + Math.hypot(x - HX, SY - HY) / SEC.vP), ts = t - (T.t0 + Math.hypot(x - HX, SY - HY) / SEC.vS);
+        if (tp > 0) dy += 3 * Math.exp(-tp * 1.5) * Math.sin(tp * 40); if (ts > 0) dx += 6 * Math.exp(-ts * 1.2) * Math.sin(ts * 22); return [dx, dy + surfaceRipple(x, t)]; };
+      const [hdx, hdy] = shake(230), hsr = surfaceRipple(245, t) - surfaceRipple(215, t);
+      s += `<g transform="translate(${f1(230 + hdx)},${f1(SY + hdy)}) rotate(${f1(hsr * 0.9)})"><rect x="-46" y="-70" width="92" height="70" fill="#e7dfcf" stroke="#2a2420" stroke-width="3"/><polygon points="-58,-68 0,-112 58,-68" fill="#b2543a" stroke="#2a2420" stroke-width="3"/><rect x="-12" y="-38" width="24" height="38" fill="#6b4a32"/><rect x="18" y="-58" width="18" height="16" fill="#9cc4d6"/></g>`;
+      const [sdx, sdy] = shake(STX);
+      s += `<g transform="translate(${f1(STX + sdx)},${f1(STY + sdy)})"><rect x="-30" y="-46" width="60" height="46" fill="#c9d2de" stroke="#2a2420" stroke-width="3"/><polygon points="-36,-44 0,-66 36,-44" fill="#5b6b82" stroke="#2a2420" stroke-width="3"/><line x1="0" y1="-66" x2="0" y2="-92" stroke="#c9d2de" stroke-width="3"/><circle cx="0" cy="-96" r="5" fill="#ff4d4d"/></g>`;
+      s += '</g>';
+      return s;
+    }
+    // the station's seismogram (screen space panel)
+    function seismo(t, al) {
+      if (al <= 0.01) return '';
+      const x0 = 120, y0 = 1030, w = 650, h = 200, tA = T.t0 - 0.5, tB = T.toMap, cy = y0 + 118;
+      const trace = (tau) => {
+        let v = 1.2 * (Math.sin(tau * 31) * 0.6 + Math.sin(tau * 47 + 1) * 0.4);
+        const dp = tau - SEC.arrP, ds = tau - SEC.arrS, dr = tau - SEC.arrR;
+        if (dp > 0) v += 14 * Math.min(1, dp / 0.08) * Math.exp(-dp / 1.6) * Math.sin(dp * TAU * 5.5);
+        if (ds > 0) v += 32 * Math.min(1, ds / 0.15) * Math.exp(-ds / 2.0) * Math.sin(ds * TAU * 2.8 + 0.4);
+        if (dr > 0) v += 58 * Math.min(1, dr / 0.6) * Math.exp(-dr / 2.6) * Math.sin(dr * TAU * 1.1);
+        return v;
+      };
+      const now = clamp(t, tA, tB), pts = [];
+      for (let tau = tA; tau <= now; tau += 1 / 60) pts.push([x0 + 10 + (tau - tA) / (tB - tA) * (w - 20), cy - clamp(trace(tau), -80, 80)]);
+      let s = `<g opacity="${al.toFixed(2)}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="18" fill="#f2efe6" stroke="#2c3a52" stroke-width="3"/>
+        <text x="${x0 + 18}" y="${y0 + 36}" fill="#3b4250" font-size="28" font-weight="700">trạm đo · băng địa chấn</text>
+        <line x1="${x0 + 10}" y1="${cy}" x2="${x0 + w - 10}" y2="${cy}" stroke="#c8c2b4" stroke-width="2"/>`;
+      if (pts.length > 1) s += `<polyline points="${P(pts)}" fill="none" stroke="#1d2533" stroke-width="3" stroke-linejoin="round"/>`;
+      const mark = (ta, txt, col) => { if (t < ta) return ''; const x = x0 + 10 + (ta - tA) / (tB - tA) * (w - 20); return `<line x1="${f1(x)}" y1="${y0 + 46}" x2="${f1(x)}" y2="${y0 + h - 8}" stroke="${col}" stroke-width="3" stroke-dasharray="6 6"/><text x="${f1(x + 6)}" y="${y0 + 70}" fill="${col}" font-size="28" font-weight="800">${txt}</text>`; };
+      s += mark(SEC.arrP, 'P', '#2f7fe0') + mark(SEC.arrS, 'S', '#e0681e') + mark(SEC.arrR, 'bề mặt', '#4c8f3a');
+      if (pts.length) { const p = pts[pts.length - 1]; s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="6" fill="#ff4d4d"/>`; }
+      return s + '</g>';
+    }
+
+    // ---------------- titles / labels ----------------
+    function title(num, word, sub, col, al, t0, t) {
+      if (al <= 0.01) return '';
+      const k = sm(seg(t, t0, t0 + 0.45)), dy = (1 - k) * 36;
+      return `<g opacity="${al.toFixed(2)}" transform="translate(0,${f1(dy)})">
+        <text x="120" y="345" fill="${col}" font-size="44" font-weight="700" letter-spacing="4">${esc(num)}</text>
+        <text x="120" y="442" fill="#eef2f7" font-size="${word.length > 14 ? 68 : 82}" font-weight="800" letter-spacing="-2">${esc(word)}</text>
+        ${sub.map((l, i) => `<text x="122" y="${500 + i * 46}" fill="#b6c0cf" font-size="38" font-weight="500">${esc(l)}</text>`).join('')}</g>`;
+    }
+    function tag(str, x, y, al, col = '#eef2f7', size = 40, anchor = 'start') {
+      if (al <= 0.01) return '';
+      const w = str.length * size * 0.54, bx = anchor === 'end' ? x - w - 14 : x - 14;
+      return `<g opacity="${al.toFixed(2)}"><rect x="${f1(bx)}" y="${f1(y - size * 0.95)}" width="${f1(w + 28)}" height="${f1(size * 1.3)}" rx="12" fill="#0d121c" opacity="0.82"/><text x="${x}" y="${y}" fill="${col}" font-size="${size}" font-weight="700" text-anchor="${anchor}">${esc(str)}</text></g>`;
+    }
+
+    function render(t) {
+      // camera: a slow drift; a decaying shake at the rupture and while the waves hit
+      const shakeA = (t >= T.rupture ? 18 * Math.exp(-(t - T.rupture) * 1.6) : 0) + (t > SEC.arrR && t < T.toMap ? 6 * Math.exp(-(t - SEC.arrR) * 0.9) : 0);
+      const sx = shakeA * (Math.sin(t * 53) * 0.6 + Math.sin(t * 31 + 1) * 0.4), sy = shakeA * 0.6 * Math.sin(t * 41 + 2);
+      const ZK = [[0, 1.12], [5.5, 1.0], [9.0, 1.09], [13.5, 1.0], [17.0, 1.0], [T.rupture, 1.1], [T.toSection, 1.0], [T.t0 + 9, 1.0], [T.toMap, 1.07], [42.0, 1.0], [45, 1.07]];
+      let zi = 0; while (zi < ZK.length - 2 && t > ZK[zi + 1][0]) zi++;
+      const z = lerp(ZK[zi][1], ZK[zi + 1][1], io(seg(t, ZK[zi][0], ZK[zi + 1][0]))) * (1 + 0.012 * Math.sin(TAU * t / 9)), dx = 18 * Math.sin(TAU * t / 7.3);
+      let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.6"/>`;
+      s += `<g transform="translate(${f1(540 + dx + sx - z * 540)},${f1(1080 + sy - z * 1080)}) scale(${z.toFixed(4)})">`;
+      const mA = 1 - sm(seg(t, T.toSection - 0.3, T.toSection + 0.3)) + sm(seg(t, T.toMap - 0.3, T.toMap + 0.3));
+      if (mA > 0.01) s += mapView(t, clamp(mA));
+      if (mA < 0.99) s += sectionView(t, 1 - clamp(mA));
+      s += '</g>';
+      const O = [`<rect x="0" y="0" width="1080" height="610" fill="url(#tb)"/>`];
+      O.push(title('ĐỘNG ĐẤT', 'Mặt đất đang trôi', ['Hai mảng kiến tạo trượt ngược chiều,', 'vài cm/năm — cỡ móng tay mọc'], '#ffb347', win(t, 0, 5.5, 0.01, 0.4), 0, t));
+      O.push(title('', 'Đứt gãy bị khóa', ['Ma sát giữ hai khối đá dính chặt,', 'trong khi hai mảng vẫn bị đẩy đi'], '#ffd25c', win(t, 5.5, 9.0), 5.5, t));
+      O.push(title('', 'Đá cong dần', ['Năng lượng dồn lại trong đá suốt', 'hàng chục đến hàng trăm năm'], '#ffb347', win(t, 9.0, 21.0, 0.4, 0.12), 9.0, t));
+      const yrs = Math.round(io(seg(t, T.bend0, T.bend1)) * 200);
+      O.push(tag(`≈ ${yrs} năm`, 780, 1110, win(t, T.bend0 + 0.3, T.rupture, 0.3, 0.1), '#ffd25c', 44, 'end'));
+      O.push(title('', 'Bật về!', ['Ma sát thua: đá trượt đột ngột, xả', 'năng lượng trăm năm trong vài giây'], '#ff6b6b', win(t, T.rupture, T.toSection, 0.01, 0.3), T.rupture, t));
+      O.push(tag('lệch hẳn sau động đất', 120, 1000, win(t, T.rupture + 0.8, T.toSection), '#eef2f7', 38));
+      O.push(tag('thuyết bật đàn hồi · Reid 1910', 120, 1110, win(t, T.rupture + 1.2, T.toSection), '#8b97aa', 32));
+      O.push(tag('đứt gãy', 600, 660, win(t, T.lock, T.toSection), '#c9b48a', 36));
+      O.push(title('', 'Chấn tiêu → chấn tâm', ['Đá vỡ bắt đầu dưới sâu: chấn tiêu.', 'Ngay trên mặt đất là chấn tâm.'], '#ffd25c', win(t, T.toSection, 29.2), T.toSection, t));
+      O.push(tag('chấn tiêu', 520, 945, win(t, T.toSection + 0.8, T.toMap), '#ffd25c', 40, 'end'));
+      O.push(tag('chấn tâm', 535, 650, win(t, T.toSection + 1.6, T.toMap), '#ff6b6b', 40, 'end'));
+      O.push(tag('trạm đo', 870, 648, win(t, T.toSection + 2.2, T.toMap), '#c9d2de', 34, 'end'));
+      O.push(title('', 'Sóng địa chấn', ['P nhanh nhất (~6 km/s) đến trước,', 'rồi S (~3,5 km/s), sau cùng là', 'sóng bề mặt — thường lắc mạnh nhất'], '#4fa3ff', win(t, 29.2, T.toMap), 29.2, t));
+      O.push(seismo(t, win(t, T.toSection + 0.8, T.toMap)));
+      O.push(title('', 'Rồi lại tích lũy', ['Mảng vẫn trôi, đá lại cong dần:', 'chu kỳ động đất lặp lại'], '#ffb347', win(t, T.toMap, 45, 0.4, 0.01), T.toMap, t));
+      O.push(tag('Vạn vật vận hành như thế nào', 140, 1110, win(t, 41.5, 45, 0.5, 0.01), '#ffb347', 34));
+      s += O.join('');
+      document.getElementById('stage').innerHTML = s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: 45, duration: 45, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
