@@ -19,15 +19,15 @@ STYLE.post = () => grain({ n: 260 });
 const EC = {
   base:    { z: 0.8, p: [540, 815], to: [540, 1000] },
   chamber: { z: 1.3, p: [540, 500], to: [540, 820] },
-  crank:   { z: 1.15, p: [540, 1120], to: [540, 1010] },
-  head:    { z: 1.15, p: [540, 380], to: [540, 800] },
+  crank:   { z: 1.12, p: [540, 1000], to: [540, 1010] },
+  side:    { z: 0.72, p: [540, 815], to: [360, 1000] },
 };
 const ENGCAM_KEYS = () => [
-  [ET('parts'), EC.base], [ET('compress') + 1.2, EC.base],
+  [ET('parts'), EC.base], [VE('compress', 'lần') + 0.2, EC.base],
   [VW('spark', 'bugi') - 0.2, EC.chamber], [VW('power', 'đẩy'), EC.chamber],
   [VE('power', 'mạnh') + 0.2, EC.base], [ET('crank') + 0.2, EC.base],
-  [VW('crank', 'vòng') - 0.3, EC.crank], [VW('crank', 'bánh') + 0.2, EC.crank],
-  [ET('cam') + 0.4, EC.base], [VW('cam', 'xu') - 0.6, EC.head], [VE('cam', 'nhịp') - 0.2, EC.head],
+  [VW('crank', 'cú') - 0.2, EC.crank], [VW('crank', 'bánh') + 0.2, EC.crank],
+  [ET('cam') + 0.9, EC.side], [EE('cam') - 1.6, EC.side],
   [EE('cam') - 0.6, EC.base],
 ];
 let _eck = null;
@@ -37,9 +37,11 @@ function ENGCAM(t) {
   for (let i = 0; i < K.length; i++) { if (K[i][0] <= t) a = K[i]; if (K[i][0] >= t) { b = K[i]; break; } b = K[i]; }
   const u = a === b ? 0 : EZ.io(seg(t, a[0], b[0])), A = a[1], Bf = b[1];
   // a slow breathing drift so held framings never freeze (≤ 1.5 %, 0 at the morph edges)
-  const br = 0.012 * Math.sin(TAU * t / 5.3) * seg(t, ET('parts') + 0.5, ET('parts') + 1.5) * (1 - seg(t, EE('cam') - 1.5, EE('cam') - 0.5));
+  const env = seg(t, ET('parts') + 0.5, ET('parts') + 1.5) * (1 - seg(t, EE('cam') - 1.5, EE('cam') - 0.5));
+  const br = 0.022 * Math.sin(TAU * t / 4.1) * seg(t, ET('parts') + 0.5, ET('parts') + 1.5) * (1 - seg(t, EE('cam') - 1.5, EE('cam') - 0.5));
   const z = lerp(A.z, Bf.z, u) * (1 + br);
-  return camOf({ z, p: [lerp(A.p[0], Bf.p[0], u), lerp(A.p[1], Bf.p[1], u)], to: [lerp(A.to[0], Bf.to[0], u), lerp(A.to[1], Bf.to[1], u)] });
+  const dr = 14 * Math.sin(TAU * t / 6.7) * env;   // a slow sideways drift too
+  return camOf({ z, p: [lerp(A.p[0], Bf.p[0], u), lerp(A.p[1], Bf.p[1], u)], to: [lerp(A.to[0], Bf.to[0], u) + dr, lerp(A.to[1], Bf.to[1], u)] });
 }
 for (const id of ['parts', 'intake', 'compress', 'spark', 'power', 'exhaust', 'crank', 'cam']) CAMS[id] = ENGCAM;
 // the street: a gentle drift; identity-ish at the morphs

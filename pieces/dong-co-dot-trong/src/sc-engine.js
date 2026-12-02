@@ -30,14 +30,25 @@ function EN_dir(id, up, t0) {
   ink([[x - 22, ty - d * 26], [x, ty], [x + 22, ty - d * 26]], { w: 9, color: C.ink, key: 'endirh' + id, amt: 0.6, alpha: a });
   ctx.restore();
 }
-// gas-pressure arrows on the crown (red = force), size ~ pressure
-function EN_pressure(g, k) {
-  if (k <= 0.02) return;
+// gas-pressure arrows on the crown (red = force): THICKNESS ~ pressure (the gas layer is thin near TDC, so length can't)
+function EN_pressure(g, k, al = 1) {
+  if (k <= 0.03 || al <= 0) return;
   for (const dx of [-70, 0, 70]) {
-    // inside the gas only: from just under the roof down onto the crown
-    const y1 = g.crown - 8, len = clamp(Math.min(50 + 90 * k, g.crown - (ENG.DECK - ENG.ROOF * 0.4) - 22), 26, 140);
-    forceArrow(ENG.EX + dx, y1 - len, ENG.EX + dx, y1, { w: 6 + 10 * k, head: 22 + 14 * k, key: 'enpr' + dx, al: clamp(k * 1.6) });
+    const y1 = g.crown - 6, len = clamp(g.crown - (ENG.DECK - ENG.ROOF * 0.35) - 16, 26, 120);
+    forceArrow(ENG.EX + dx, y1 - len, ENG.EX + dx, y1, { w: 4 + 16 * k, head: 18 + 16 * k, key: 'enpr' + dx, al: al * clamp(k * 3) });
   }
+}
+// the compression ratio, drawn: the charge's height at BDC (tall bracket, fixed) vs now (short bracket), "≈ 9 : 1"
+function EN_ratio(g, t0, al) {
+  if (al <= 0) return;
+  const xb = ENG.EX - ENG.BORE / 2 - 160, yT = ENG.DECK - ENG.ROOF * 0.5;
+  ink([[xb + 22, yT], [xb, yT], [xb, CROWN_BDC], [xb + 22, CROWN_BDC]], { w: 6, color: '#2f6d93', key: 'enbr1', amt: 0.5, alpha: al, frac: ev(t0, 0.5) });
+  ink([[xb + 72, yT], [xb + 50, yT], [xb + 50, g.crown], [xb + 72, g.crown]], { w: 8, color: '#1f4f70', key: 'enbr2', amt: 0.5, alpha: al, frac: ev(t0 + 0.3, 0.5) });
+  const tq = toScreen(xb - 10, (yT + CROWN_BDC) / 2), tp = [Math.max(tq[0], 320), tq[1]];   // keep the text inside the frame while the camera zooms
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  paint(rrectPts(tp[0] - 250, tp[1] - 62, 240, 84, 14), { fill: C.paper, fillAl: al * 0.92, line: false, key: 'enrbk', amt: 0.5 });
+  handText('≈ 9 : 1', tp[0] - 238, tp[1], 64, '#1f4f70', { key: 'enr91', al: al * ev(t0 + 0.4, 0.3) });
+  ctx.restore();
 }
 const EN_base = (id, o = {}) => { paperSheet('eng' + id, { ruled: false }); return engine(PHI(TT), { key: 'eng', ...o }); };
 
@@ -70,16 +81,7 @@ SCENES.compress = function () {
   const g = EN_base('compress', { hi: { valveI: both, valveE: both } });
   EN_dir('compress', true, tU);
   EN_lab('compress', 'đóng kín', 'R', 500, g.valveE[0] + 20, g.valveE[1] - 60, tC);
-  // "nhỏ lại ~9 lần": a bracket from the BDC crown height to the current crown, then "÷ 9"
-  const a = ev(tN, 0.3) * EN_FADE('compress');
-  if (a > 0) {
-    const xb = ENG.EX - ENG.BORE / 2 - 150, yT = ENG.DECK - ENG.ROOF, yB = CROWN_BDC;
-    ctx.save(); ctx.globalAlpha = a;
-    ink([[xb + 20, yT], [xb, yT], [xb, yB], [xb + 20, yB]], { w: 4, color: 'rgba(47,109,147,0.9)', key: 'enbr1', amt: 0.6, alpha: a, frac: ev(tN, 0.5) });
-    ink([[xb + 60, yT], [xb + 40, yT], [xb + 40, g.crown], [xb + 60, g.crown]], { w: 6, color: '#2f6d93', key: 'enbr2', amt: 0.6, alpha: a, frac: ev(tN + 0.3, 0.5) });
-    ctx.restore();
-    EN_lab('compress', '÷ 9', 60, 1250, null, null, tN + 0.4, { size: 72, color: '#2f6d93' });
-  }
+  EN_ratio(g, tN, ev(tN, 0.3) * EN_FADE('compress') + (1 - EN_FADE('compress')) * ev(tN, 0.3));
   inkTag(TITLES.compress);
 };
 
@@ -87,7 +89,8 @@ SCENES.compress = function () {
 SCENES.spark = function () {
   const tB = VW('spark', 'bugi');
   const g = EN_base('spark', { hi: { plug: ev(tB, 0.3) * (1 - ev(tB + 1.5, 0.4)) } });
-  EN_lab('spark', 'bugi', 'R', 470, g.plugTip[0] + 0.56 * 150, g.plugTip[1] - 0.83 * 150, tB);
+  EN_ratio(g, VW('compress', 'chín'), 1 - EZ.io(seg(TT, ET('spark') + 1.2, ET('spark') + 1.7)));
+  EN_lab('spark', 'bugi', 'R', 470, g.plugTip[0] + PLUG.ax[0] * 92, g.plugTip[1] + PLUG.ax[1] * 92, tB);
   EN_lab('spark', '10° trước điểm chết trên', 60, 1330, null, null, VW('spark', 'trước'), { size: 50 });
   inkTag(TITLES.spark);
 };
@@ -95,12 +98,13 @@ SCENES.spark = function () {
 // ---- power (SLAM): complete on the first frame — flame filling the chamber, big pressure arrows on the crown;
 // the arrows shrink as the hot gas expands and cools; "~2500 °C" on the hot gas
 SCENES.power = function () {
-  const g = EN_base('power');
-  const p = mod(PHI(TT), 720), k = p < 360 ? 1 : clamp(1 - (p - 375) / 170);
-  EN_pressure(g, k * EN_FADE('power'));
-  const tH = VW('power', 'khí');
-  EN_lab('power', '~2500 °C', 'R', null, ENG.EX + 70, Math.min(g.crown - 30, ENG.DECK + 40), tH, { color: '#b5481e' });
-  inkTag(TITLES.power);
+  const g = EN_base('power'), k = pressureK(PHI(TT));
+  EN_pressure(g, k, EN_FADE('power'));
+  // the temperature belongs to the burning gas: on from the slam, gone as the gas cools
+  const hotA = clamp(1 - (g.gas.cool ?? 0) * 1.6) * (g.gas.kind === 'burn' || g.gas.kind === 'hot' ? 1 : 0);
+  EN_lab('power', '~2500 °C', 'R', null, ENG.EX + 60, Math.min(g.crown - 26, ENG.DECK + 20), SLAM + 0.15, { color: '#b5481e', al: hotA });
+  // the slam frame is complete: the tag is already there (no pop)
+  const tg = () => inkCard(TITLES.power, 70 + (handW(TITLES.power, 80) + 72) / 2, 330, 80, { rot: -0.04, s: 1 }); if (DEFER) DEFER.push(tg); else tg();
 };
 
 // ---- exhaust: the exhaust valve opens, piston up, burnt gas pushed out of the port (grey)
@@ -115,13 +119,18 @@ SCENES.exhaust = function () {
 
 // ---- crank: the rod turns the push into rotation; at every power stroke a red push on the crank pin; the flywheel
 SCENES.crank = function () {
-  const tV = VW('crank', 'vòng'), tF = VW('crank', 'bánh');
-  const g = EN_base('crank', { fly: ev(tF, 0.6), hi: { rod: ev(ET('crank') + 0.3, 0.3) * (1 - ev(tV, 0.4)) } });
+  const tP = VW('crank', 'cú'), tV = VW('crank', 'vòng'), tF = VW('crank', 'bánh'), k = pressureK(PHI(TT));
+  const g = EN_base('crank', { fly: ev(tF, 0.6), hi: { rod: clamp(k * 2) * EN_FADE('crank') } });
+  EN_pressure(g, k, EN_FADE('crank'));
+  // the gas pushes the piston; the rod carries the push to the crank pin (red, along the rod), and at the pin it
+  // has a sideways part that TURNS the crank (small red arrow, perpendicular to the crank arm, clockwise)
   const p = mod(PHI(TT), 720);
-  // the push along the rod on the crank pin, only while the gas is pushing (power stroke)
-  if (p > 375 && p < 500) {
-    const k = Math.sin(Math.PI * (p - 375) / 125) * EN_FADE('crank'), [ax, ay] = g.pin, [bx, by] = g.cpin, L = Math.hypot(bx - ax, by - ay);
-    forceArrow(bx - (bx - ax) / L * 120, by - (by - ay) / L * 120, bx, by, { w: 8 + 6 * k, key: 'encp', al: clamp(k * 2) });
+  if (k > 0.05 && p > 362) {
+    const [ax, ay] = g.pin, [bx, by] = g.cpin, L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L, al = clamp(k * 3) * EN_FADE('crank');
+    forceArrow(bx - ux * 170, by - uy * 170, bx - ux * 30, by - uy * 30, { w: 6 + 10 * k, key: 'encp', al });
+    const th = g.th, tx = Math.cos(th), ty = Math.sin(th);          // tangent of a clockwise turn at the pin
+    const tq = Math.sin(th) * (1 + Math.cos(th) * ENG.R / ENG.L);    // turning share ~ sin(th) (+ rod angle)
+    if (tq > 0.05) forceArrow(bx, by, bx + tx * 120 * tq, by + ty * 120 * tq, { w: 5 + 6 * k, key: 'encq', al: al * clamp(tq * 2) });
   }
   // a curved ink arrow around the crank: the rotation (clockwise)
   const a = ev(tV, 0.3) * EN_FADE('crank');
@@ -131,28 +140,49 @@ SCENES.crank = function () {
     const e = P[P.length - 1], ang = A1 + Math.PI / 2;
     ink([[e[0] - Math.cos(ang - 0.5) * 30, e[1] - Math.sin(ang - 0.5) * 30], e, [e[0] - Math.cos(ang + 0.5) * 30, e[1] - Math.sin(ang + 0.5) * 30]], { w: 9, color: C.ink, key: 'enroth', amt: 0.6, alpha: a });
   }
-  EN_lab('crank', 'thanh truyền', 60, null, g.pin[0] - 10, (g.pin[1] * 0.4 + g.cpin[1] * 0.6), ET('crank') + 0.3);
+  EN_lab('crank', 'thanh truyền', 60, null, (g.pin[0] + g.cpin[0]) / 2 - 18, (g.pin[1] + g.cpin[1]) / 2, tP);
   EN_lab('crank', 'bánh đà', 'R', null, ENG.EX + ENG.R * 1.38, ENG.CY + ENG.R * 1.38, tF);
   inkTag(TITLES.crank);
 };
 
 // ---- cam: the chain drive appears; the cam sprocket is twice the crank's, so its red mark turns once per two
 // crank turns (props draws both marks); turn counters make the 2 : 1 readable
-SCENES.cam = function () {
-  const tC = VW('cam', 'trục'), tX = VW('cam', 'xu'), chain = ev(ET('cam') + 0.2, 0.6) * EN_FADE('cam');
-  const g = EN_base('cam', { chain, hi: { cam: ev(tC, 0.3) * (1 - ev(tC + 1.8, 0.4)) } });
-  EN_lab('cam', 'trục cam', 'R', 520, ENG.CAM[0] + 40, ENG.CAM[1], tC);
-  EN_lab('cam', 'xích cam', 60, null, ENG.EX - 50, 760, ET('cam') + 0.5, { size: 52 });
-  EN_lab('cam', 'cò mổ', 60, 520, ROCK.I.piv[0] - 10, ROCK.I.piv[1], tX, { size: 56 });
-  // turn counters (since the start of this beat): crank turns vs cam turns
-  const a = ev(VW('cam', 'nửa'), 0.3) * EN_FADE('cam');
-  if (a > 0) {
-    const t0 = VW('cam', 'nửa'), dk = Math.round((PHI(TT) - PHI(t0)) / 36) / 10, dc = dk / 2, f = (v, n) => v.toFixed(n).replace('.', ',');
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);           // screen space: readable at any zoom
-    paint(rrectPts(70, 1290, 560, 150, 18), { fill: C.paper, fillAl: a, lineAl: a, key: 'encard', w: 3, amt: 0.6 });
-    label(`trục khuỷu: ${f(dk, 1)} vòng`, 95, 1352, null, null, { size: 50, al: a, key: 'encnt1' });
-    label(`trục cam: ${f(dc, 2)} vòng`, 95, 1418, null, null, { size: 50, al: a, key: 'encnt2', color: C.red });
-    ctx.restore();
+// the cam drive, seen from the SIDE (where the chain really runs, in a tunnel beside the cylinder): a 2 : 1 inset
+// (cam sprocket twice the crank sprocket) with the real marks + turn counters started at TDC
+let _camT0 = null;
+function CAM_t0() { if (_camT0 != null) return _camT0; const t1 = VW('cam', 'nửa'); let t = t1; const base = Math.floor(PHI(t1) / 720); while (Math.floor(PHI(t) / 720) === base && t < EE('cam')) t += 1 / 240; return (_camT0 = t); }
+function EN_camInset(phi, al) {
+  if (al <= 0) return;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const x0 = 640, y0 = 520, w = 300, h = 760, cx = x0 + w / 2, cy1 = y0 + 150, cy2 = y0 + 540, r1 = 92, r2 = 46;
+  paint(rrectPts(x0, y0, w, h, 20), { fill: C.paper, fillAl: al, lineAl: al, w: 3, key: 'ciBox', amt: 0.6 });
+  ctx.globalAlpha = al;
+  handText('nhìn bên hông', x0 + 22, y0 + 46, 36, C.ink, { key: 'ciT', al });
+  const th = phi * DEG, rho = th / 2;
+  // chain: two straight runs + the wraps; links travel with the crank
+  for (const s of [-1, 1]) CH_dash([[cx + s * r1, cy1], [cx + s * r2, cy2]], 'ciCh' + s, al);
+  ink(ellipsePts(cx, cy1, r1, r1, 0, 48), { closed: true, w: 6, key: 'ciS1', amt: 0.4, alpha: al });
+  ink(ellipsePts(cx, cy2, r2, r2, 0, 30), { closed: true, w: 6, key: 'ciS2', amt: 0.4, alpha: al });
+  for (let i = 0; i < 16; i++) { const a = rho + i * TAU / 16; ink([[cx + Math.cos(a) * (r1 - 2), cy1 + Math.sin(a) * (r1 - 2)], [cx + Math.cos(a) * (r1 + 9), cy1 + Math.sin(a) * (r1 + 9)]], { w: 5, key: 'ciT1' + i, amt: 0.2, alpha: al }); }
+  for (let i = 0; i < 8; i++) { const a = th + i * TAU / 8; ink([[cx + Math.cos(a) * (r2 - 2), cy2 + Math.sin(a) * (r2 - 2)], [cx + Math.cos(a) * (r2 + 9), cy2 + Math.sin(a) * (r2 + 9)]], { w: 5, key: 'ciT2' + i, amt: 0.2, alpha: al }); }
+  ink([[cx, cy1], [cx + Math.sin(rho) * (r1 - 10), cy1 - Math.cos(rho) * (r1 - 10)]], { w: 8, color: C.red, key: 'ciM1', amt: 0.2, alpha: al });
+  ink([[cx, cy2], [cx + Math.sin(th) * (r2 - 6), cy2 - Math.cos(th) * (r2 - 6)]], { w: 8, color: C.red, key: 'ciM2', amt: 0.2, alpha: al });
+  handText('cam', cx - 32, cy1 + 10, 40, C.ink, { key: 'ciL1', al });
+  handText('khuỷu', cx + r2 + 16, cy2 + 12, 36, C.ink, { key: 'ciL2', al });
+  const t0 = CAM_t0(), ca = ev(t0, 0.3);
+  if (ca > 0) {
+    const dk = (PHI(TT) - PHI(t0)) / 360, f = (v) => v.toFixed(2).replace('.', ',');
+    ctx.globalAlpha = al * ca;
+    handText(`khuỷu ${f(dk)} vòng`, x0 + 22, y0 + h - 92, 40, C.ink, { key: 'ciC1', al: al * ca });
+    handText(`cam ${f(dk / 2)} vòng`, x0 + 22, y0 + h - 40, 40, C.red, { key: 'ciC2', al: al * ca });
   }
+  ctx.restore();
+}
+SCENES.cam = function () {
+  const tC = VW('cam', 'trục'), tX = VW('cam', 'xu'), inA = ev(ET('cam') + 0.5, 0.5) * EN_FADE('cam');
+  const g = EN_base('cam', { hi: { cam: ev(tC, 0.3) * (1 - ev(tC + 1.8, 0.4)) } });
+  EN_camInset(PHI(TT), inA);
+  EN_lab('cam', 'trục cam', 60, 470, ENG.CAM[0] - 30, ENG.CAM[1], tC);
+  EN_lab('cam', 'cò mổ', 60, 600, ROCK.I.piv[0] - 10, ROCK.I.piv[1], tX, { size: 56 });
   inkTag(TITLES.cam);
 };

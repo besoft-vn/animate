@@ -287,8 +287,8 @@ function engine(phi, o = {}) {
     }
     return pts;
   };
-  paint(lobe('E'), { fill: COL.steelD, key: key + 'lbE', w: 3, amt: 0.3, tex: [{ k: 'hatch', a: 0.7, gap: 6, al: 0.3 }] });
-  paint(lobe('I'), { fill: COL.steel, key: key + 'lbI', w: 3.5, amt: 0.3, tex: [{ k: 'hatch', a: -0.7, gap: 6, al: 0.3 }] });
+  paint(lobe('E'), { fill: COL.steelD, key: key + 'lbE', w: 4, amt: 0.3, line: rgb(darkC(COL.exh, 0.6)), tex: [{ k: 'hatch', a: 0.7, gap: 6, al: 0.3 }] });   // exhaust lobe (behind): grey-brown edge
+  paint(lobe('I'), { fill: COL.steelL, key: key + 'lbI', w: 4.5, amt: 0.3, line: '#2f6d93', tex: [{ k: 'hatch', a: -0.7, gap: 6, al: 0.3 }] });   // intake lobe (front): blue edge
   paint(ellipsePts(E.CAM[0], E.CAM[1], 16, 16, 0, 16), { fill: COL.steelL, key: key + 'camc', w: 2.6, amt: 0.3 });
   ink([[E.CAM[0], E.CAM[1]], [E.CAM[0] + Math.cos(rho - Math.PI / 2) * 14, E.CAM[1] + Math.sin(rho - Math.PI / 2) * 14]], { w: 3, color: C.ink, key: key + 'camk', amt: 0.2 });
   hilite(ellipsePts(E.CAM[0], E.CAM[1], E.CAMR + E.CAMH + 12, E.CAMR + E.CAMH + 12, 0, 36), hi.cam ?? 0, key + 'hcm');
@@ -357,4 +357,13 @@ function portStreak(k) {
   const { EX, BORE, DECK } = ENG, x0 = EX - BORE / 2, x1 = EX + BORE / 2;
   return k === 'I' ? [[x0 - 34 - 110, DECK - 180], [x0 - 34 - 40, DECK - 172], [VSEAT.I[0] - 10, VSEAT.I[1] - 16]]
     : [[VSEAT.E[0] + 10, VSEAT.E[1] - 16], [x1 + 34 + 40, DECK - 142], [x1 + 34 + 110, DECK - 148]];
+}
+// combustion pressure on the crown, 0..1: rises from the spark to a peak ~14° after TDC (research: 12–17°), then falls as
+// the gas expands (polytropic, p ~ V^-1.3) until the exhaust valve opens
+function pressureK(phi) {
+  const p = cyc(phi), PK = 374;
+  if (p < ENG.SPARK + 2 || p >= ENG.EVO + 10) return 0;
+  if (p < PK) return smooth(ENG.SPARK + 2, PK, p);
+  const k = Math.pow(gasVol(PK) / gasVol(phi), 1.3);
+  return p > ENG.EVO ? k * (1 - (p - ENG.EVO) / 10) : k;
 }
