@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="mw-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="45" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-start="0" data-duration="45" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="45" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Lò vi sóng làm nóng thức ăn ra sao?" — HyperFrames, no voice-over (music bed + SFX), 1080x1920, 30 fps, 45 s.
+    //  Facts (pieces/lo-vi-song/research.md: FDA, Wikipedia, schoolphysics, Univ. Kiel): magnetron -> 2.45 GHz microwaves
+    //  -> short waveguide -> metal cavity, waves reflect; standing waves: hot spots ~half a wavelength (~6 cm) apart, so a
+    //  turntable carries the food through them; water molecules (dipoles) keep turning to follow the field, which
+    //  reverses ~4.9 billion times a second, and jostle/collide -> heat; microwaves reach only ~1 cm into most food, the
+    //  core heats by conduction (NOT "from the inside out"); the door mesh holes are much smaller than the 12 cm
+    //  wavelength: microwaves stay in, light gets out. Drawings use ONE scale (20 px/cm) inside the cavity.
+    // =====================================================================================================
+    const M = window.MW, TAU = Math.PI * 2;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const io = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const win = (t, a, b, fi = 0.4, fo = 0.4) => Math.min(sm(seg(t, a, a + fi)), 1 - sm(seg(t, b - fo, b)));
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const heatCol = (u) => { u = clamp(u); const a = [70, 120, 220], b = [250, 210, 80], c = [235, 70, 40]; const m = u < 0.5 ? a.map((v, i) => lerp(v, b[i], u * 2)) : b.map((v, i) => lerp(v, c[i], u * 2 - 1)); return `rgb(${m.map(Math.round).join(',')})`; };
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#1b2536" stroke-width="1.5"/></pattern>
+      <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edf2"/><stop offset="1" stop-color="#b8c0cb"/></linearGradient>
+      <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9dee6"/><stop offset="1" stop-color="#8a93a2"/></linearGradient>
+      <pattern id="mesh" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#1a1f28"/><circle cx="7" cy="7" r="4.2" fill="#000" opacity="0.55"/></pattern>
+      <radialGradient id="lamp" cx="0.5" cy="0.35" r="0.7"><stop offset="0" stop-color="#ffe7a8" stop-opacity="0.85"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0.15"/></radialGradient>
+      <radialGradient id="hot"><stop offset="0" stop-color="#ff5a3c" stop-opacity="0.75"/><stop offset="1" stop-color="#ff5a3c" stop-opacity="0"/></radialGradient>
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.8" stop-color="#0d121c" stop-opacity="0.88"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+      <marker id="aw" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#eef2f7"/></marker>
+      <marker id="ay" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffd25c"/></marker>
+    </defs>`;
+
+    // ---------- the oven, front view (a 20-litre class oven, ~44 x 26 cm front) ----------
+    function ovenFront(t, al) {
+      const on = t >= M.start && t < M.ding + 0.1 ? 1 : 0, x0 = 120, y0 = 680, w = 750, h = 470;
+      let s = `<g opacity="${al.toFixed(3)}">`;
+      s += `<rect x="${x0 + 20}" y="${y0 + h - 6}" width="${w - 40}" height="22" rx="8" fill="#05070b" opacity="0.6"/>`;
+      s += `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="26" fill="url(#body)" stroke="#5b6472" stroke-width="4"/>`;
+      // door + window (mesh), interior seen through it
+      s += `<rect x="${x0 + 26}" y="${y0 + 26}" width="520" height="${h - 52}" rx="18" fill="#2a303b" stroke="#5b6472" stroke-width="3"/>`;
+      const wx = x0 + 60, wy = y0 + 60, ww = 450, wh = h - 120;
+      s += `<rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" rx="10" fill="#141922"/>`;
+      if (on) s += `<rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" rx="10" fill="url(#lamp)"/>`;
+      // turntable + bowl, turning (top of the plate seen at an angle)
+      const ang = on ? (t - M.start) * TAU / 10 : 0, cx = wx + ww / 2, cy = wy + wh - 70;
+      s += `<ellipse cx="${cx}" cy="${cy}" rx="190" ry="34" fill="#cfd8e3" opacity="0.8" stroke="#8a93a2" stroke-width="3"/>`;
+      const bx = cx + 40 * Math.cos(ang), bs = 0.96 + 0.04 * Math.sin(ang);
+      s += `<g transform="translate(${f1(bx)},${f1(cy - 8)}) scale(${bs.toFixed(3)})"><path d="M-95,-70 L95,-70 Q88,8 0,12 Q-88,8 -95,-70 z" fill="#f4f1ea" stroke="#9aa3b2" stroke-width="3"/><ellipse cx="0" cy="-70" rx="95" ry="16" fill="#e2a65a" stroke="#9aa3b2" stroke-width="3"/><path d="M-60,-74 q20,-8 40,0 M10,-72 q22,-9 44,0" stroke="#c98a3e" stroke-width="4" fill="none"/></g>`;
+      // steam at the end
+      const st = seg(t, M.ding - 0.6, M.ding + 2.5);
+      if (st > 0) for (let i = 0; i < 3; i++) { const p = []; for (let k = 0; k <= 8; k++) p.push([bx - 40 + i * 40 + 10 * Math.sin(k * 0.9 + t * 3 + i), cy - 100 - k * 16 * st]); s += `<polyline points="${P(p)}" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity="${(0.35 * (1 - seg(t, M.ding + 2, M.ding + 3.4))).toFixed(2)}"/>`; }
+      s += `<rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" rx="10" fill="url(#mesh)" opacity="0.45"/>`;
+      s += `<rect x="${x0 + 26 + 520 - 22}" y="${y0 + 60}" width="12" height="${h - 120}" rx="6" fill="#9aa3b2"/>`;
+      // control panel: display + buttons
+      const px = x0 + 548, rem = Math.max(0, Math.ceil(M.ding - Math.max(t, M.start)));
+      const disp = t < M.start ? '1:00' : `0:${String(Math.min(59, rem)).padStart(2, '0')}`;
+      s += `<rect x="${px}" y="${y0 + 40}" width="160" height="70" rx="10" fill="#0b1a12" stroke="#5b6472" stroke-width="3"/><text x="${px + 80}" y="${y0 + 90}" fill="${on || t >= M.ding ? '#6dff9a' : '#2f6b45'}" font-family="JetBrains Mono, monospace" font-size="40" font-weight="700" text-anchor="middle">${t >= M.ding ? 'END' : disp}</text>`;
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) s += `<rect x="${px + 8 + c * 52}" y="${y0 + 140 + r * 50}" width="40" height="36" rx="8" fill="#d6dce4" stroke="#8a93a2" stroke-width="2"/>`;
+      const pr = t >= M.start - 0.25 && t < M.start + 0.15;
+      s += `<rect x="${px + 8}" y="${y0 + 360}" width="124" height="56" rx="12" fill="${pr ? '#155c34' : '#1f7a47'}" stroke="#0f4426" stroke-width="3"/><text x="${px + 70}" y="${y0 + 396}" fill="#fff" font-size="24" font-weight="800" text-anchor="middle">START</text>`;
+      return s + '</g>';
+    }
+
+    // ---------- top-view cutaway: magnetron -> waveguide -> cavity; reflections -> standing waves; turntable ----------
+    const CV = { x0: 160, y0: 660, w: 600, h: 520 };          // 30 x 26 cm at 20 px/cm
+    const LAM = M.LAMBDA_CM * M.PXCM;                          // 244 px
+    function cavity(t, al, mode) {
+      let s = `<g opacity="${al.toFixed(3)}">`;
+      const { x0, y0, w, h } = CV;
+      s += `<rect x="${x0 - 22}" y="${y0 - 22}" width="${w + 44}" height="${h + 44}" rx="18" fill="url(#steel)" stroke="#5b6472" stroke-width="4"/>`;
+      s += `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#151b25"/>`;
+      // magnetron (with cooling fins) + waveguide into the right wall
+      const mx = x0 + w + 40, my = y0 + 70;
+      s += `<rect x="${x0 + w + 2}" y="${my + 40}" width="${mx - x0 - w + 10}" height="70" fill="#9aa3b2" stroke="#5b6472" stroke-width="3"/>`;
+      s += `<rect x="${mx}" y="${my}" width="110" height="150" rx="10" fill="#c7ced8" stroke="#5b6472" stroke-width="3"/>`;
+      for (let i = 0; i < 6; i++) s += `<rect x="${mx - 6}" y="${my + 12 + i * 22}" width="122" height="8" rx="3" fill="#8a93a2"/>`;
+      // the waves: before the standing pattern settles, wavefronts travel in and bounce (true 12.2 cm wavelength)
+      const tw = t - M.wave;
+      if (tw > 0) {
+        const fire = Math.min(1, tw / 0.4);
+        // in the waveguide: a travelling sine
+        const gp = []; for (let x = mx; x >= x0 + w; x -= 4) gp.push([x, my + 75 + 18 * fire * Math.sin(TAU * (x - (mx - tw * 600)) / LAM)]);
+        s += `<polyline points="${P(gp)}" fill="none" stroke="#ff6b6b" stroke-width="5"/>`;
+        // in the cavity: wavefronts (arcs) from the inlet + their mirror images in the walls (reflections)
+        s += `<clipPath id="cvc"><rect x="${x0}" y="${y0}" width="${w}" height="${h}"/></clipPath><g clip-path="url(#cvc)">`;
+        const src = [x0 + w, my + 75], R = (tw - 0.2) * 600, imgs = [src, [x0 - (src[0] - x0), src[1]], [src[0], y0 - (src[1] - y0)], [src[0], y0 + h + (y0 + h - src[1])], [x0 - (src[0] - x0), y0 - (src[1] - y0)]];
+        const settle = seg(t, M.spots - 1.5, M.spots + 0.5);
+        for (const [ix, iy] of imgs) for (let k = 0; k < 6; k++) { const r = R - k * LAM; if (r < 10) continue; s += `<circle cx="${f1(ix)}" cy="${f1(iy)}" r="${f1(r)}" fill="none" stroke="#ff6b6b" stroke-width="4" opacity="${((1 - settle) * 0.55 * Math.exp(-r / 1400)).toFixed(2)}"/>`; }
+        // the standing-wave pattern: hot spots every half wavelength (~6 cm)
+        const sp = settle * (mode === 'spots' ? 1 : 0.5);
+        if (sp > 0.01) {
+          const d = LAM / 2;
+          for (let ix = 0; ix * d <= w + d; ix++) for (let iy = 0; iy * d <= h + d; iy++) {
+            const cx = x0 + d / 2 + ix * d + (iy % 2) * 18, cy = y0 + d / 2 + iy * d;
+            s += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(d * 0.42 * (0.9 + 0.1 * Math.sin(t * 6 + ix + iy)))}" fill="url(#hot)" opacity="${sp.toFixed(2)}"/>`;
+          }
+        }
+        s += `</g>`;
+      }
+      // the turntable + food pieces (they pass through hot and cold spots and warm up unevenly, then evenly)
+      const pc = [x0 + w / 2, y0 + h / 2 + 10], ang = (t - M.start) * TAU / 10;
+      s += `<circle cx="${pc[0]}" cy="${pc[1]}" r="210" fill="#cfd8e3" opacity="0.18" stroke="#cfd8e3" stroke-width="3"/>`;
+      for (let i = 0; i < 6; i++) {
+        const a = ang + i * TAU / 6, r = 140, fx = pc[0] + Math.cos(a) * r, fy = pc[1] + Math.sin(a) * r;
+        const warm = clamp(seg(t, M.spots, M.zoom) * 0.8 + 0.12 * Math.sin(a * 3 + 1));
+        s += `<ellipse cx="${f1(fx)}" cy="${f1(fy)}" rx="34" ry="26" transform="rotate(${f1(a * 57.3)},${f1(fx)},${f1(fy)})" fill="${heatCol(warm * 0.75)}" stroke="#2b2f36" stroke-width="3"/>`;
+      }
+      return s + '</g>';
+    }
+
+    // ---------- inside the food: water molecules following the reversing field ----------
+    const MOL = []; for (let i = 0; i < 9; i++) MOL.push({ x: 215 + (i % 3) * 240 + ((Math.floor(i / 3) % 2) * 50 - 25), y: 780 + Math.floor(i / 3) * 165, a0: i * 2.1 });
+    function molecules(t, al) {
+      let s = `<g opacity="${al.toFixed(3)}">`;
+      s += `<circle cx="540" cy="950" r="430" fill="#141a24" stroke="#3b4a63" stroke-width="6"/>`;
+      // the field: E points left or right; shown slowed down (real: reverses ~4.9 billion times a second)
+      const on = seg(t, M.heatOn - 0.3, M.heatOn + 0.3) * (1 - seg(t, M.depth - 0.6, M.depth));
+      const E = on * Math.sin(TAU * Math.max(0, t - M.heatOn) / 1.6);       // one cycle per 1.6 s on screen
+      const T0 = seg(t, M.heatOn, M.depth - 1);                             // temperature 0..1
+      for (let k = 0; k < 4; k++) { const y = 700 + k * 170, L = 120 * Math.abs(E), dir = Math.sign(E) || 1; if (L > 8) s += `<line x1="${f1(540 - dir * L)}" y1="${y}" x2="${f1(540 + dir * L)}" y2="${y}" stroke="#ffd25c" stroke-width="6" opacity="${(0.35 * on).toFixed(2)}" marker-end="url(#ay)"/>`; }
+      for (const m of MOL) {
+        // the dipole (O side −, H side +) turns toward the field with a lag, plus thermal jostling that grows with T
+        const target = E >= 0 ? 0 : Math.PI, lag = 0.35, follow = on * Math.min(1, Math.abs(E) * 2.2);
+        const jx = (4 + 18 * T0) * Math.sin(t * 9.1 + m.a0 * 3), jy = (4 + 18 * T0) * Math.cos(t * 7.7 + m.a0 * 2);
+        const wob = (0.25 + 0.6 * T0) * Math.sin(t * 11 + m.a0);
+        // shortest-angle blend from the molecule's random orientation toward the field direction (the + end leads)
+        const dA = Math.atan2(Math.sin(target - m.a0), Math.cos(target - m.a0));
+        const a = m.a0 + dA * Math.min(0.92, follow) + wob * (1 - follow * 0.6) + lag * Math.sin(TAU * (t - M.heatOn) / 1.6) * follow * 0.35;
+        const cx = m.x + jx, cy = m.y + jy, ca = Math.cos(a), sa = Math.sin(a);
+        // H-O-H, 104.5°: the dipole points from the H side (+) to the O side (−); "a" = direction of the dipole's + end
+        const hA = 52.25 * Math.PI / 180, bl = 46;
+        const h1 = [cx + Math.cos(a + hA) * bl, cy + Math.sin(a + hA) * bl], h2 = [cx + Math.cos(a - hA) * bl, cy + Math.sin(a - hA) * bl];
+        s += `<line x1="${f1(cx)}" y1="${f1(cy)}" x2="${f1(h1[0])}" y2="${f1(h1[1])}" stroke="#cfd8e3" stroke-width="9"/><line x1="${f1(cx)}" y1="${f1(cy)}" x2="${f1(h2[0])}" y2="${f1(h2[1])}" stroke="#cfd8e3" stroke-width="9"/>`;
+        s += `<circle cx="${f1(h1[0])}" cy="${f1(h1[1])}" r="18" fill="#f4f6fa" stroke="#7d8796" stroke-width="2"/><circle cx="${f1(h2[0])}" cy="${f1(h2[1])}" r="18" fill="#f4f6fa" stroke="#7d8796" stroke-width="2"/>`;
+        s += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="32" fill="#e04848" stroke="#7a1f1f" stroke-width="3"/><text x="${f1(cx - ca * 0)}" y="${f1(cy + 10)}" fill="#fff" font-size="26" font-weight="800" text-anchor="middle">O</text>`;
+        s += `<text x="${f1(cx - ca * 52)}" y="${f1(cy - sa * 52 + 9)}" fill="#ff9a9a" font-size="26" font-weight="800" text-anchor="middle">−</text><text x="${f1(cx + ca * 70)}" y="${f1(cy + sa * 70 + 9)}" fill="#9fd0ff" font-size="26" font-weight="800" text-anchor="middle">+</text>`;
+      }
+      // collision sparks between jostling neighbours (few, small) once warm
+      if (T0 > 0.2) for (let i = 0; i < 3; i++) { const ph = (t * 1.3 + i * 0.37) % 1; if (ph < 0.18) { const m = MOL[(Math.floor(t * 1.3 + i * 0.37) * 4 + i) % 9]; s += `<circle cx="${m.x + 120}" cy="${m.y}" r="${f1(10 + 40 * ph)}" fill="none" stroke="#ffb347" stroke-width="4" opacity="${(1 - ph / 0.18).toFixed(2)}"/>`; } }
+      // thermometer
+      s += `<rect x="905" y="760" width="40" height="380" rx="20" fill="#0d121c" stroke="#5b6472" stroke-width="3"/><rect x="913" y="${f1(1132 - 360 * (0.15 + 0.8 * T0))}" width="24" height="${f1(360 * (0.15 + 0.8 * T0))}" rx="12" fill="${heatCol(T0)}"/><circle cx="925" cy="1160" r="34" fill="${heatCol(T0)}" stroke="#5b6472" stroke-width="3"/>`;
+      return s + '</g>';
+    }
+
+    // ---------- bowl cross-section: ~1 cm penetration, conduction inward ----------
+    function depthView(t, al) {
+      let s = `<g opacity="${al.toFixed(3)}">`;
+      const cx = 540, top = 760, R = 300, tt = Math.max(0, t - M.depth - 0.6);       // bowl 30 cm wide at 20 px/cm... (drawn at 1 cm = 20 px)
+      // food region (half-disc), heat map by depth from the curved/top surface: direct heating ~1 cm + conduction
+      s += `<path d="M${cx - R},${top} A${R},${R} 0 0 0 ${cx + R},${top} Z" fill="#f4f1ea" stroke="#9aa3b2" stroke-width="5"/>`;
+      s += `<clipPath id="food"><path d="M${cx - R + 14},${top + 10} A${R - 14},${R - 14} 0 0 0 ${cx + R - 14},${top + 10} Z"/></clipPath><g clip-path="url(#food)">`;
+      const cm = M.PXCM;
+      for (let d = 0; d < R; d += 10) {                         // shells by depth d (px) from the surface
+        const dcm = d / cm, direct = Math.exp(-dcm / 1.0) * seg(tt, 0, 2.5), cond = Math.max(0, 1 - dcm / (0.6 + 1.1 * tt)) * seg(tt, 0.8, 6) * 0.85;
+        const u = clamp(Math.max(direct, cond));
+        s += `<path d="M${cx - R + 14 + d},${top + 10} A${R - 14 - d},${R - 14 - d} 0 0 0 ${cx + R - 14 - d},${top + 10}" fill="none" stroke="${heatCol(u)}" stroke-width="11"/>`;
+        s += `<line x1="${cx - R + 14 + d}" y1="${top + 10 + 5}" x2="${cx + R - 14 - d}" y2="${top + 10 + 5}" stroke="${heatCol(clamp(Math.exp(-dcm) * seg(tt, 0, 2.5)))}" stroke-width="0"/>`;
+      }
+      s += `</g>`;
+      // microwaves arriving (from above and the sides), absorbed within ~1 cm
+      const wa = win(t, M.depth + 0.3, M.mesh, 0.4, 0.4);
+      for (let k = 0; k < 4; k++) { const x = cx - 210 + k * 140, p = []; for (let y = 640; y <= top + 18; y += 4) p.push([x + 12 * Math.sin(TAU * (y - t * 260) / 60) * (y > top ? Math.exp(-(y - top) / 10) : 1), y]); s += `<polyline points="${P(p)}" fill="none" stroke="#ff6b6b" stroke-width="5" opacity="${(0.8 * wa).toFixed(2)}"/>`; }
+      // 1 cm scale bracket at the surface
+      s += `<g opacity="${wa.toFixed(2)}"><line x1="${cx + R + 30}" y1="${top + 10}" x2="${cx + R + 30}" y2="${top + 10 + cm}" stroke="#eef2f7" stroke-width="5"/><line x1="${cx + R + 20}" y1="${top + 10}" x2="${cx + R + 40}" y2="${top + 10}" stroke="#eef2f7" stroke-width="4"/><line x1="${cx + R + 20}" y1="${top + 10 + cm}" x2="${cx + R + 40}" y2="${top + 10 + cm}" stroke="#eef2f7" stroke-width="4"/></g>`;
+      return s + '</g>';
+    }
+
+    // ---------- the door mesh: holes << wavelength ----------
+    function meshView(t, al) {
+      let s = `<g opacity="${al.toFixed(3)}">`;
+      const x = 560, y0 = 640, y1 = 1260;
+      // the metal plate with holes (~1–2 mm; drawn huge)
+      s += `<rect x="${x - 20}" y="${y0}" width="40" height="${y1 - y0}" fill="url(#steel)" stroke="#5b6472" stroke-width="3"/>`;
+      for (let y = y0 + 30; y < y1; y += 60) s += `<rect x="${x - 22}" y="${y}" width="44" height="22" fill="#0d121c"/>`;
+      // inside (left): a microwave with a 12 cm wavelength — far larger than the holes — reflects back
+      const tt = Math.max(0, t - M.mesh), p = [], q = [];
+      for (let xx = 120; xx <= x - 24; xx += 4) { p.push([xx, 950 + 120 * Math.sin(TAU * (xx - tt * 160) / 900)]); q.push([xx, 950 - 120 * Math.sin(TAU * (xx + tt * 160) / 900)]); }
+      s += `<polyline points="${P(p)}" fill="none" stroke="#ff6b6b" stroke-width="7"/><polyline points="${P(q)}" fill="none" stroke="#ff6b6b" stroke-width="4" opacity="0.5" stroke-dasharray="14 10"/>`;
+      // light (tiny wavelength) passes through the holes
+      for (let i = 0; i < 4; i++) { const yy = y0 + 41 + i * 120, ph = ((tt * 1.2 + i * 0.27) % 1); const xx = lerp(x - 80, x + 300, ph); const lp = []; for (let k = 0; k <= 30; k++) { const X = xx - 60 + k * 4; lp.push([X, yy + 6 * Math.sin(X * 0.5)]); } s += `<polyline points="${P(lp)}" fill="none" stroke="#ffe17a" stroke-width="4" opacity="${(Math.sin(Math.PI * ph)).toFixed(2)}"/>`; }
+      return s + '</g>';
+    }
+
+    // ---------- titles / tags ----------
+    function title(num, word, sub, col, al, t0, t) {
+      if (al <= 0.01) return '';
+      const k = sm(seg(t, t0, t0 + 0.45)), dy = (1 - k) * 36;
+      return `<g opacity="${al.toFixed(2)}" transform="translate(0,${f1(dy)})">
+        <text x="120" y="345" fill="${col}" font-size="44" font-weight="700" letter-spacing="4">${esc(num)}</text>
+        <text x="120" y="442" fill="#eef2f7" font-size="${word.length > 14 ? 68 : 82}" font-weight="800" letter-spacing="-2">${esc(word)}</text>
+        ${sub.map((l, i) => `<text x="122" y="${500 + i * 46}" fill="#b6c0cf" font-size="38" font-weight="500">${esc(l)}</text>`).join('')}</g>`;
+    }
+    function tag(str, x, y, al, col = '#eef2f7', size = 40, anchor = 'start') {
+      if (al <= 0.01) return '';
+      const w = str.length * size * 0.54, bx = anchor === 'end' ? x - w - 14 : x - 14;
+      return `<g opacity="${al.toFixed(2)}"><rect x="${f1(bx)}" y="${f1(y - size * 0.95)}" width="${f1(w + 28)}" height="${f1(size * 1.3)}" rx="12" fill="#0d121c" opacity="0.82"/><text x="${x}" y="${y}" fill="${col}" font-size="${size}" font-weight="700" text-anchor="${anchor}">${esc(str)}</text></g>`;
+    }
+
+    function render(t) {
+      const ZK = [[0, 1.06], [M.cut, 1.0], [M.spots, 1.04], [M.zoom, 1.0], [M.depth, 1.04], [M.depth + 3.6, 0.95], [M.mesh, 1.0], [M.back, 1.05], [45, 1.0]];
+      let zi = 0; while (zi < ZK.length - 2 && t > ZK[zi + 1][0]) zi++;
+      const z = lerp(ZK[zi][1], ZK[zi + 1][1], io(seg(t, ZK[zi][0], ZK[zi + 1][0]))) * (1 + 0.012 * Math.sin(TAU * t / 8)), dx = 14 * Math.sin(TAU * t / 7.1);
+      let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.6"/>`;
+      s += `<g transform="translate(${f1(540 + dx - z * 540)},${f1(960 - z * 960)}) scale(${z.toFixed(4)})">`;
+      const X = (a, b) => sm(seg(t, a - 0.3, a + 0.3)) * (1 - sm(seg(t, b - 0.3, b + 0.3)));
+      const oA = X(-1, M.cut) + X(M.back, 99), cA = X(M.cut, M.zoom), mA = X(M.zoom, M.depth), dA = X(M.depth, M.mesh), meA = X(M.mesh, M.back);
+      if (oA > 0.01) s += ovenFront(t, clamp(oA));
+      if (cA > 0.01) s += cavity(t, cA, t >= M.spots ? 'spots' : 'waves');
+      if (mA > 0.01) s += molecules(t, mA);
+      if (dA > 0.01) s += depthView(t, dA);
+      if (meA > 0.01) s += meshView(t, meA);
+      s += '</g>';
+      const O = [`<rect x="0" y="0" width="1080" height="610" fill="url(#tb)"/>`];
+      O.push(title('LÒ VI SÓNG', 'Không có lửa', ['vậy mà làm nóng bát canh', 'chỉ trong một phút'], '#ffb347', win(t, 0, M.cut, 0.01, 0.35), 0, t));
+      O.push(title('', 'Magnetron', ['phát vi sóng 2,45 GHz; ống dẫn sóng', 'đưa vào khoang kim loại, sóng dội lại'], '#ff6b6b', win(t, M.cut, M.spots), M.cut, t));
+      O.push(tag('magnetron', 870, 690, win(t, M.cut + 0.5, M.spots), '#eef2f7', 34, 'end'));
+      O.push(tag('bước sóng ~12 cm', 140, 1235, win(t, M.wave + 1.2, M.spots), '#ff9a9a', 36));
+      O.push(title('', 'Điểm nóng, điểm lạnh', ['sóng dội chồng lên nhau → sóng dừng:', 'điểm nóng cách ~6 cm, nên đĩa phải xoay'], '#ff8a3d', win(t, M.spots, M.zoom), M.spots, t));
+      O.push(tag('đĩa xoay', 140, 1235, win(t, M.spots + 1.2, M.zoom), '#cfd8e3', 36));
+      O.push(title('', 'Nước xoay theo', ['điện trường đổi chiều ~4,9 tỷ lần/giây;', 'nước xoay theo, xô đẩy nhau → nóng lên'], '#ffd25c', win(t, M.zoom, M.depth), M.zoom, t));
+      O.push(tag('hình chậm lại hàng tỷ lần', 140, 1235, win(t, M.heatOn, M.depth), '#8b97aa', 32));
+      O.push(tag('điện trường', 780, 655, win(t, M.heatOn + 0.2, M.depth), '#ffd25c', 34, 'end'));
+      O.push(title('', 'Chỉ vào ~1 cm', ['vi sóng nung lớp ngoài; lõi nóng nhờ', 'nhiệt lan vào, không nấu từ trong ra'], '#ff6b6b', win(t, M.depth, M.mesh), M.depth, t));
+      O.push(tag('~1 cm', 780, 830, win(t, M.depth + 0.8, M.mesh), '#eef2f7', 36, 'end'));
+      O.push(tag('lớp ngoài: vi sóng', 140, 1150, win(t, M.depth + 1.0, M.mesh), '#ffb347', 34));
+      O.push(tag('lõi: nhiệt lan vào', 140, 1215, win(t, M.depth + 2.6, M.mesh), '#8fb6ff', 34));
+      O.push(title('', 'Lưới ở cửa', ['lỗ lưới nhỏ hơn nhiều so với sóng 12 cm:', 'vi sóng dội lại, ánh sáng vẫn lọt qua'], '#9fd36b', win(t, M.mesh, M.back), M.mesh, t));
+      O.push(tag('vi sóng', 140, 760, win(t, M.mesh + 0.6, M.back), '#ff9a9a', 34));
+      O.push(tag('ánh sáng', 780, 760, win(t, M.mesh + 1.2, M.back), '#ffe17a', 34, 'end'));
+      O.push(title('', 'Ting!', ['nước xoay hàng tỷ lần mỗi giây —', 'và bát canh đã nóng'], '#6dff9a', win(t, M.back, 45, 0.4, 0.01), M.back, t));
+      O.push(tag('Vạn vật vận hành như thế nào', 140, 1235, win(t, 42.2, 45, 0.5, 0.01), '#ffb347', 34));
+      s += O.join('');
+      document.getElementById('stage').innerHTML = s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: 45, duration: 45, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
