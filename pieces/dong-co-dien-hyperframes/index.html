@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="motor-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="42" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-start="0" data-duration="42" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="42" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Động cơ điện một chiều" — HyperFrames, no voice-over (music bed + tonal SFX), 1080x1920, 30 fps, 42 s.
+    //  End view of a brushed DC motor (toy-motor class): steel can, two arc magnets (N left, S right: field ->),
+    //  rotor, commutator, carbon brushes at 3 and 9 o'clock, battery. Physics drawn consistently:
+    //   - force on a wire F = I L x B: with B -> (+x), current INTO the screen (⊗) is pushed DOWN, OUT of it (⊙) UP;
+    //     the right brush is "+" (while the battery is the right way round), the coil side on the segment touching it
+    //     carries current into the screen -> the rotor turns clockwise; the commutator gaps pass the brushes exactly
+    //     when the coil is vertical (zero lever arm) and swap the current, so the push never reverses (small brush
+    //     sparks at each swap, as in real motors);
+    //   - a single loop has dead spots (torque ~ |cos θ|); real toy motors use a 3-pole rotor: torque never drops to 0;
+    //   - start-up: current = (V − k·ω)/R, large at standstill, falling as the motor speeds up (back-EMF); a load slows
+    //     it and the current rises; reversing the battery reverses current, forces and rotation.
+    //  One clock (motor-time.js) drives picture AND sound: the whine's pitch = commutations per second.
+    // =====================================================================================================
+    const MT = window.MOTOR, T = MT.T, TAU = Math.PI * 2, DEG = Math.PI / 180;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const io = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const win = (t, a, b, fi = 0.4, fo = 0.4) => Math.min(sm(seg(t, a, a + fi)), 1 - sm(seg(t, b - fo, b)));
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const CX = 540, CY = 885, RCAN = 280, BY = 330;
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#1b2536" stroke-width="1.5"/></pattern>
+      <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfe4eb"/><stop offset="1" stop-color="#7d8696"/></linearGradient>
+      <linearGradient id="iron" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9aa3b0"/><stop offset="1" stop-color="#4c5361"/></linearGradient>
+      <linearGradient id="cu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2b072"/><stop offset="1" stop-color="#b8682e"/></linearGradient>
+      <linearGradient id="carbon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a4f"/><stop offset="1" stop-color="#222226"/></linearGradient>
+      <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="8"/></filter>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.8" stop-color="#0d121c" stop-opacity="0.88"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+      <marker id="ar" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ff4d4d"/></marker>
+      <marker id="aw" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#eef2f7"/></marker>
+    </defs>`;
+    const ST = 'stroke="#0d121c" stroke-width="3" stroke-linejoin="round"';
+
+    // which rotor is shown: 3-pole in the real-speed opening, the 3-pole section and the start-up demo; a single loop
+    // (teaching model) while the force and the commutator are explained
+    const loopA = (t) => sm(seg(t, T.parts - 0.6, T.parts)) * (1 - sm(seg(t, T.pole3, T.pole3 + 0.6)));
+
+    // ---- stator: can, magnets, field lines (moving N -> S)
+    function stator(t) {
+      let s = `<circle cx="${CX}" cy="${CY}" r="${RCAN}" fill="#121823" stroke="url(#steel)" stroke-width="26"/>`;
+      const arc = (a0, a1, r0, r1) => { const o = []; for (let i = 0; i <= 24; i++) { const a = lerp(a0, a1, i / 24); o.push([CX + Math.cos(a) * r1, CY + Math.sin(a) * r1]); } for (let i = 24; i >= 0; i--) { const a = lerp(a0, a1, i / 24); o.push([CX + Math.cos(a) * r0, CY + Math.sin(a) * r0]); } return o; };
+      s += `<polygon points="${P(arc(Math.PI * 0.72, Math.PI * 1.28, 215, 266))}" fill="#d9483b" ${ST}/><text x="${CX - 238}" y="${CY + 16}" fill="#fff" font-size="44" font-weight="800" text-anchor="middle">N</text>`;
+      s += `<polygon points="${P(arc(-Math.PI * 0.28, Math.PI * 0.28, 215, 266))}" fill="#3b78d9" ${ST}/><text x="${CX + 238}" y="${CY + 16}" fill="#fff" font-size="44" font-weight="800" text-anchor="middle">S</text>`;
+      const off = (t * 70) % 40;
+      for (let k = -2; k <= 2; k++) { const y = CY + k * 70, half = Math.sqrt(Math.max(0, 205 * 205 - (k * 70) ** 2)); s += `<line x1="${f1(CX - half)}" y1="${y}" x2="${f1(CX + half)}" y2="${y}" stroke="#7fb3ff" stroke-width="3" stroke-dasharray="22 18" stroke-dashoffset="${f1(-off)}" opacity="0.35"/>`; }
+      return s;
+    }
+    // ---- brushes + wiring + battery (fixed), current dots along the wires
+    function circuit(t, I) {
+      const s0 = MT.volt(t);
+      let s = '';
+      for (const side of [-1, 1]) {
+        const bx = CX + side * 92;
+        s += `<rect x="${bx - 24}" y="${CY - 18}" width="48" height="36" rx="5" fill="url(#carbon)" ${ST}/>`;
+        s += `<polyline points="${P([[CX + side * 116, CY], [CX + side * 150, CY], [CX + side * 150, CY + BY], [CX + side * 130, CY + BY]])}" fill="none" stroke="#c98a3e" stroke-width="7"/>`;
+      }
+      // battery (AA-size cell drawn horizontally), terminals swap when reversed
+      const bx0 = CX - 130, by = CY + BY;
+      s += `<rect x="${bx0}" y="${by - 34}" width="260" height="68" rx="14" fill="#2d6a4f" stroke="#0d121c" stroke-width="3"/><rect x="${s0 > 0 ? bx0 + 260 : bx0 - 12}" y="${by - 14}" width="12" height="28" rx="3" fill="#c7ced8"/>`;
+      s += `<text x="${bx0 + 34}" y="${by + 14}" fill="#fff" font-size="40" font-weight="800" text-anchor="middle">${s0 > 0 ? '−' : '+'}</text><text x="${bx0 + 226}" y="${by + 14}" fill="#fff" font-size="40" font-weight="800" text-anchor="middle">${s0 > 0 ? '+' : '−'}</text>`;
+      // current dots: + terminal -> right brush, left brush -> − terminal (conventional current); speed ~ current
+      const path = [[CX + 130, by], [CX + 150, by], [CX + 150, CY], [CX + 116, CY], [CX - 116, CY], [CX - 150, CY], [CX - 150, by], [CX - 130, by]];
+      const segs = []; let L = 0; for (let i = 1; i < path.length; i++) { const l = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); segs.push([path[i - 1], path[i], L, l]); L += l; }
+      const flow = MT.angle(t) * 0 + t * 220 * Math.sign(I) * Math.min(1, Math.abs(I) * 1.6), n = 14;
+      for (let k = 0; k < n; k++) {
+        let d = ((k / n) * L + flow) % L; if (d < 0) d += L;
+        if (d > segs[3][2] && d < segs[3][2] + segs[3][3]) continue;          // the middle (through the rotor) is shown as ⊙/⊗
+        const sg = segs.find((g) => d >= g[2] && d <= g[2] + g[3]); if (!sg) continue;
+        const u = (d - sg[2]) / sg[3], x = lerp(sg[0][0], sg[1][0], u), y = lerp(sg[0][1], sg[1][1], u);
+        s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="7" fill="#ffd25c" opacity="${(0.4 + 0.6 * Math.min(1, Math.abs(I) * 1.6)).toFixed(2)}"/>`;
+      }
+      return s;
+    }
+    const sym = (x, y, into, al = 1) => into
+      ? `<g opacity="${al.toFixed(2)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="17" fill="#fff8e1"/><path d="M${f1(x - 10)},${f1(y - 10)} l20,20 M${f1(x + 10)},${f1(y - 10)} l-20,20" stroke="#0d121c" stroke-width="5"/></g>`
+      : `<g opacity="${al.toFixed(2)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="17" fill="#fff8e1"/><circle cx="${f1(x)}" cy="${f1(y)}" r="6" fill="#0d121c"/></g>`;
+
+    // ---- the single-loop rotor (teaching model) at angle th (rad, clockwise on screen)
+    function loopRotor(th, al, I, t, showF) {
+      const r = 150, ax = CX + Math.cos(th) * r, ay = CY + Math.sin(th) * r, bx = CX - Math.cos(th) * r, by = CY - Math.sin(th) * r;
+      let s = `<g opacity="${al.toFixed(3)}">`;
+      s += `<line x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(bx)}" y2="${f1(by)}" stroke="url(#cu)" stroke-width="12" stroke-linecap="round"/>`;
+      // commutator: two half rings, gaps perpendicular to the coil (they pass the brushes when the coil is vertical)
+      const half = (a0, a1, c) => { const o = []; for (let i = 0; i <= 20; i++) { const a = lerp(a0, a1, i / 20); o.push([CX + Math.cos(a) * 66, CY + Math.sin(a) * 66]); } for (let i = 20; i >= 0; i--) { const a = lerp(a0, a1, i / 20); o.push([CX + Math.cos(a) * 44, CY + Math.sin(a) * 44]); } return `<polygon points="${P(o)}" fill="${c}" ${ST}/>`; };
+      s += half(th - Math.PI / 2 + 0.12, th + Math.PI / 2 - 0.12, 'url(#cu)') + half(th + Math.PI / 2 + 0.12, th + 1.5 * Math.PI - 0.12, '#d68b4a');
+      s += `<circle cx="${CX}" cy="${CY}" r="24" fill="url(#steel)" ${ST}/>`;
+      // coil sides (cross-sections) with current symbols: side A is fed by the segment centred on it
+      const aOnPlus = Math.cos(th) > 0, Ion = Math.abs(I) > 0.02, s0 = Math.sign(I) || 1;
+      const intoA = (aOnPlus ? 1 : -1) * s0 > 0;
+      for (const [x, y] of [[ax, ay], [bx, by]]) s += `<rect x="${f1(x - 26)}" y="${f1(y - 26)}" width="52" height="52" rx="12" fill="url(#cu)" ${ST}/>`;
+      if (Ion) { s += sym(ax, ay, intoA) + sym(bx, by, !intoA); }
+      // forces: into the screen -> down, out -> up (B points right); length ~ current
+      if (showF > 0 && Ion) {
+        const L = 40 + 70 * Math.min(1, Math.abs(I) * 1.2), fA = intoA ? 1 : -1;
+        s += `<line x1="${f1(ax)}" y1="${f1(ay + fA * 30)}" x2="${f1(ax)}" y2="${f1(ay + fA * (30 + L))}" stroke="#ff4d4d" stroke-width="12" marker-end="url(#ar)" opacity="${showF.toFixed(2)}"/>`;
+        s += `<line x1="${f1(bx)}" y1="${f1(by - fA * 30)}" x2="${f1(bx)}" y2="${f1(by - fA * (30 + L))}" stroke="#ff4d4d" stroke-width="12" marker-end="url(#ar)" opacity="${showF.toFixed(2)}"/>`;
+      }
+      return s + '</g>';
+    }
+    // ---- the 3-pole rotor (as in real toy motors): laminated iron T-poles, windings, 3-segment commutator;
+    // each pole is magnetised by its coil: the poles above the brush line are N (pulled toward the S magnet on the right),
+    // the ones below are S — so the push keeps turning it clockwise (reversed battery: everything flips)
+    function threePole(th, al, I) {
+      let s = `<g opacity="${al.toFixed(3)}">`;
+      const s0 = Math.sign(I) || 1;
+      for (let k = 0; k < 3; k++) {
+        const a = th + k * TAU / 3, ca = Math.cos(a), sa = Math.sin(a), nx = -sa, ny = ca;
+        const p = (r, w) => [CX + ca * r + nx * w, CY + sa * r + ny * w];
+        // pole shoe (arc) + stem
+        const shoe = []; for (let i = 0; i <= 16; i++) { const b = a - 0.78 + 1.56 * i / 16; shoe.push([CX + Math.cos(b) * 196, CY + Math.sin(b) * 196]); } for (let i = 16; i >= 0; i--) { const b = a - 0.62 + 1.24 * i / 16; shoe.push([CX + Math.cos(b) * 160, CY + Math.sin(b) * 160]); }
+        const pol = -Math.sin(a) * s0;                                     // >0: N (upper half), <0: S
+        const tint = Math.abs(pol) < 0.12 ? '#9aa3b0' : pol > 0 ? '#e0685c' : '#6a9be6';
+        s += `<polygon points="${P(shoe)}" fill="${tint}" ${ST}/>`;
+        s += `<polygon points="${P([p(40, -22), p(165, -22), p(165, 22), p(40, 22)])}" fill="url(#iron)" ${ST}/>`;
+        s += `<polygon points="${P([p(62, -40), p(150, -40), p(150, 40), p(62, 40)])}" fill="url(#cu)" ${ST}/>`;
+        for (let j = 0; j < 6; j++) s += `<line x1="${f1(p(70 + j * 14, -40)[0])}" y1="${f1(p(70 + j * 14, -40)[1])}" x2="${f1(p(70 + j * 14, 40)[0])}" y2="${f1(p(70 + j * 14, 40)[1])}" stroke="#8a4a1e" stroke-width="2"/>`;
+        if (Math.abs(pol) >= 0.12) { const [lx, ly] = p(178, 0); s += `<text x="${f1(lx)}" y="${f1(ly + 13)}" fill="#fff" font-size="34" font-weight="800" text-anchor="middle">${pol > 0 ? 'N' : 'S'}</text>`; }
+      }
+      // 3-segment commutator
+      for (let k = 0; k < 3; k++) { const a0 = th + Math.PI / 3 + k * TAU / 3 + 0.1, a1 = a0 + TAU / 3 - 0.2, o = []; for (let i = 0; i <= 16; i++) { const a = lerp(a0, a1, i / 16); o.push([CX + Math.cos(a) * 66, CY + Math.sin(a) * 66]); } for (let i = 16; i >= 0; i--) { const a = lerp(a0, a1, i / 16); o.push([CX + Math.cos(a) * 44, CY + Math.sin(a) * 44]); } s += `<polygon points="${P(o)}" fill="${k % 2 ? '#d68b4a' : 'url(#cu)'}" ${ST}/>`; }
+      s += `<circle cx="${CX}" cy="${CY}" r="24" fill="url(#steel)" ${ST}/>`;
+      return s + '</g>';
+    }
+    // sparks at the brushes when a commutator gap passes (single loop: 2 gaps; 3-pole: 3 gaps)
+    function sparks(t, nGaps, gapOff, al) {
+      const th = MT.angle(t) * DEG; let s = '';
+      for (const bA of [0, Math.PI]) for (let k = 0; k < nGaps; k++) {
+        const g = th + gapOff + k * TAU / nGaps, d = Math.atan2(Math.sin(g - bA), Math.cos(g - bA));
+        if (Math.abs(d) < 0.09) { const x = CX + Math.cos(bA) * 68, y = CY; s += `<circle cx="${x}" cy="${y}" r="14" fill="#cfe3ff" opacity="${(al * (1 - Math.abs(d) / 0.09)).toFixed(2)}" filter="url(#glow)"/><circle cx="${x}" cy="${y}" r="5" fill="#ffffff" opacity="${(al * (1 - Math.abs(d) / 0.09)).toFixed(2)}"/>`; }
+      }
+      return s;
+    }
+
+    function title(num, word, sub, col, al, t0, t) {
+      if (al <= 0.01) return '';
+      const k = sm(seg(t, t0, t0 + 0.45)), dy = (1 - k) * 36;
+      return `<g opacity="${al.toFixed(2)}" transform="translate(0,${f1(dy)})">
+        <text x="120" y="345" fill="${col}" font-size="44" font-weight="700" letter-spacing="4">${esc(num)}</text>
+        <text x="120" y="442" fill="#eef2f7" font-size="${word.length > 14 ? 68 : 82}" font-weight="800" letter-spacing="-2">${esc(word)}</text>
+        ${sub.map((l, i) => `<text x="122" y="${500 + i * 46}" fill="#b6c0cf" font-size="38" font-weight="500">${esc(l)}</text>`).join('')}</g>`;
+    }
+    function tag(str, x, y, al, col = '#eef2f7', size = 38, anchor = 'start') {
+      if (al <= 0.01) return '';
+      const w = str.length * size * 0.54, bx = anchor === 'end' ? x - w - 14 : x - 14;
+      return `<g opacity="${al.toFixed(2)}"><rect x="${f1(bx)}" y="${f1(y - size * 0.95)}" width="${f1(w + 28)}" height="${f1(size * 1.3)}" rx="12" fill="#0d121c" opacity="0.85"/><text x="${x}" y="${y}" fill="${col}" font-size="${size}" font-weight="700" text-anchor="${anchor}">${esc(str)}</text></g>`;
+    }
+
+    function render(t) {
+      const sp = MT.speed(t), I = MT.current(t), la = loopA(t);
+      const ZK = [[0, 1.08], [T.parts, 1.0], [T.force, 1.04], [T.comm - 0.6, 1.0], [T.comm + 0.6, 1.9], [T.pole3 - 0.8, 1.9], [T.pole3 + 0.2, 1.0], [T.start, 1.04], [T.rev, 1.0], [T.real2, 1.05], [42, 1.0]];
+      let zi = 0; while (zi < ZK.length - 2 && t > ZK[zi + 1][0]) zi++;
+      const z = lerp(ZK[zi][1], ZK[zi + 1][1], io(seg(t, ZK[zi][0], ZK[zi + 1][0]))) * (1 + 0.012 * Math.sin(TAU * t / 8)), dx = 10 * Math.sin(TAU * t / 7.1);
+      // zoom about the commutator (rotor centre)
+      let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.6"/>`;
+      s += `<g transform="translate(${f1(CX + dx - z * CX)},${f1(CY - z * CY)}) scale(${z.toFixed(4)})">`;
+      s += stator(t);
+      // rotor with true motion blur at speed (sub-frame samples over a 180° shutter)
+      const N = Math.abs(sp) > 900 ? 10 : 1, sweep = Math.min(Math.abs(sp) / 60, 240) * Math.sign(sp);
+      for (let i = 0; i < N; i++) {
+        const ang = (MT.angle(t) - (N > 1 ? sweep * (i / (N - 1) - 0.5) : 0)) * DEG, al = N > 1 ? 0.16 : 1;
+        if (la > 0.01) s += loopRotor(ang, la * al, I, t, N === 1 ? win(t, T.force + 0.4, T.pole3, 0.4, 0.4) + 0 : 0);
+        if (la < 0.99) s += threePole(ang, (1 - la) * al, I);
+      }
+      s += circuit(t, I);
+      if (N === 1) s += sparks(t, la > 0.5 ? 2 : 3, la > 0.5 ? Math.PI / 2 : Math.PI / 3, 1);
+      // torque arc (single loop: ~|cos θ|, i.e. zero when the coil is vertical)
+      const tq = win(t, T.force + 1.2, T.comm);
+      if (tq > 0) { const th = MT.angle(t) * DEG, m = Math.abs(Math.cos(th)), a0 = -2.4, a1 = a0 + 1.6 * m, o = []; for (let i = 0; i <= 16; i++) { const a = lerp(a0, a1, i / 16); o.push([CX + Math.cos(a) * 110, CY + Math.sin(a) * 110]); } if (m > 0.06) s += `<polyline points="${P(o)}" fill="none" stroke="#eef2f7" stroke-width="9" marker-end="url(#aw)" opacity="${tq.toFixed(2)}"/>`; }
+      s += '</g>';
+
+      // ---- overlays
+      const O = [`<rect x="0" y="0" width="1080" height="610" fill="url(#tb)"/>`];
+      O.push(title('ĐỘNG CƠ ĐIỆN 1 CHIỀU', 'Quay vù vù', ['động cơ đồ chơi: hàng nghìn vòng/phút', 'Làm chậm lại để xem bên trong ▸'], '#ffb347', win(t, 0, T.parts, 0.01, 0.35), 0, t));
+      O.push(title('', 'Bên trong', ['nam châm, cuộn dây, cổ góp, chổi than', '(mô hình 1 vòng dây cho dễ nhìn)'], '#ffd25c', win(t, T.parts, T.force), T.parts, t));
+      O.push(tag('nam châm', 120, 720, win(t, T.parts + 0.3, T.force)));
+      O.push(tag('cuộn dây', 870, 720, win(t, T.parts + 0.7, T.force), '#f2b072', 38, 'end'));
+      O.push(tag('chổi than', 120, 1150, win(t, T.parts + 1.1, T.force), '#c7ced8'));
+      O.push(tag('cổ góp', 780, 1150, win(t, T.parts + 1.5, T.force), '#f2b072', 38, 'end'));
+      O.push(title('', 'Lực từ đẩy dây', ['dòng điện trong từ trường bị đẩy:', '⊗ vào màn hình → xuống, ⊙ ra → lên'], '#ff6b6b', win(t, T.force, T.comm), T.force, t));
+      O.push(tag('từ trường N → S', 120, 1150, win(t, T.force + 0.6, T.comm), '#7fb3ff'));
+      O.push(title('', 'Cổ góp đảo chiều', ['mỗi nửa vòng, cổ góp đổi chiều dòng điện', 'nên lực luôn quay rotor cùng một chiều'], '#f2b072', win(t, T.comm, T.pole3), T.comm, t));
+      O.push(tag('tia lửa nhỏ ở chổi than', 120, 1150, win(t, T.comm + 1.4, T.pole3), '#cfe3ff', 34));
+      O.push(title('', 'Rotor 3 cực', ['1 vòng dây có "điểm chết" khi dựng đứng;', '3 cực thì lúc nào cũng có lực quay'], '#9fd36b', win(t, T.pole3, T.start), T.pole3, t));
+      // torque comparison chart (single loop |cos| vs 3-pole) during the 3-pole section
+      const ch = win(t, T.pole3 + 0.6, T.start - 0.2);
+      if (ch > 0) {
+        const x0 = 130, y0 = 1330, w = 620, h = 110, th = MT.angle(t) * DEG;
+        const p1 = [], p3 = []; for (let i = 0; i <= 90; i++) { const a = th - Math.PI + i / 90 * TAU; p1.push([x0 + i / 90 * w, y0 + h - h * Math.abs(Math.cos(a))]); let m = 0; for (let k = 0; k < 3; k++) m += Math.max(0, Math.abs(Math.sin(a + k * TAU / 3 + Math.PI / 6))); p3.push([x0 + i / 90 * w, y0 + h - h * (m / 2.0) * 0.95]); }
+        O.push(`<g opacity="${ch.toFixed(2)}"><rect x="${x0 - 14}" y="${y0 - 60}" width="${w + 28}" height="${h + 80}" rx="16" fill="#121a27" stroke="#2c3a52" stroke-width="3"/>
+          <text x="${x0}" y="${y0 - 22}" fill="#8b97aa" font-size="28" font-weight="700">lực quay theo góc</text>
+          <polyline points="${P(p1)}" fill="none" stroke="#f2b072" stroke-width="5" stroke-dasharray="10 8"/><polyline points="${P(p3)}" fill="none" stroke="#9fd36b" stroke-width="6"/>
+          <line x1="${x0 + w / 2}" y1="${y0 - 6}" x2="${x0 + w / 2}" y2="${y0 + h + 6}" stroke="#eef2f7" stroke-width="2" opacity="0.6"/>
+          <text x="${x0 + 300}" y="${y0 - 22}" fill="#f2b072" font-size="26" font-weight="700">1 vòng</text><text x="${x0 + 430}" y="${y0 - 22}" fill="#9fd36b" font-size="26" font-weight="700">3 cực</text></g>`);
+      }
+      O.push(title('', 'Khởi động', ['đứng yên: dòng điện lớn nhất; quay nhanh', 'sinh điện áp ngược, dòng giảm dần'], '#ffd25c', win(t, T.start, T.load0 + 0.2), T.start, t));
+      O.push(title('', 'Thêm tải', ['tải nặng làm chậm lại: điện áp ngược', 'giảm nên dòng điện tăng, lực mạnh lên'], '#ff8a3d', win(t, T.load0 + 0.2, T.rev), T.load0 + 0.2, t));
+      O.push(title('', 'Đảo cực pin', ['dòng điện đổi chiều → lực đổi chiều', '→ động cơ quay ngược lại'], '#7fb3ff', win(t, T.rev, T.real2 + 0.4), T.rev, t));
+      O.push(title('TỐC ĐỘ THẬT', 'Lực từ + cổ góp', ['= chuyển động quay liên tục'], '#ffb347', win(t, T.real2 + 0.4, 42, 0.4, 0.01), T.real2 + 0.4, t));
+      O.push(tag('Vạn vật vận hành như thế nào', 122, 552, win(t, 40.4, 42, 0.4, 0.01), '#ffb347', 32));
+      // meters in the start-up demo: speed (real equivalent) + current
+      const mA = win(t, T.start + 0.2, T.real2);
+      if (mA > 0) {
+        const rpm = Math.round(Math.abs(sp) * 50 / 6 / 100) * 100, cur = Math.abs(I);
+        O.push(`<g opacity="${mA.toFixed(2)}"><rect x="110" y="1270" width="300" height="96" rx="16" fill="#121a27" stroke="#2c3a52" stroke-width="3"/><text x="130" y="1306" fill="#8b97aa" font-size="26" font-weight="700">tốc độ</text><text x="130" y="1350" fill="#eef2f7" font-size="38" font-weight="800">${rpm.toLocaleString('vi-VN')} v/ph</text>
+          <rect x="450" y="1270" width="320" height="96" rx="16" fill="#121a27" stroke="#2c3a52" stroke-width="3"/><text x="470" y="1306" fill="#8b97aa" font-size="26" font-weight="700">dòng điện</text>
+          <rect x="470" y="1324" width="280" height="22" rx="11" fill="#1d2636"/><rect x="470" y="1324" width="${f1(280 * Math.min(1, cur / 1.2))}" height="22" rx="11" fill="#ffd25c"/></g>`);
+        if (t > T.load0 && t < T.load1 + 0.3) O.push(tag('+ tải', 780, 700, win(t, T.load0, T.load1 + 0.3, 0.2, 0.3), '#ff8a3d', 38, 'end'));
+      }
+      // speed chip (real vs slowed)
+      const realNow = Math.abs(sp) > 9000;
+      O.push(tag(realNow ? 'tốc độ thật' : t >= T.start && t < T.real2 ? 'chậm ×50' : 'chậm hàng trăm lần', 870, 620, 1, realNow ? '#ffb347' : '#8b97aa', 30, 'end'));
+      s += O.join('');
+      document.getElementById('stage').innerHTML = s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: 42, duration: 42, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
