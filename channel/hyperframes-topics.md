@@ -9,9 +9,10 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 - [x] Lò vi sóng — sóng dừng, phân tử nước xoay, độ xuyên 1 cm / tiếng ù, bíp — `pieces/lo-vi-song-hyperframes/` (02/12/2026; anh thấy chưa hay bằng)
 - [x] Động cơ điện một chiều — ngoài → mở vỏ → tháo rời, nam châm điện, cổ góp / tiếng rít theo đổi phiến — `pieces/dong-co-dien-hyperframes/` (03/12/2026)
 - [x] Mỗi lần xe máy phun bao nhiêu xăng (trả lời câu hỏi) — bơm, ECU, kim phun, so với giọt nước / tiếng "tích" kim phun — `pieces/phun-xang-hyperframes/` (03/12/2026)
+- [x] Đồng hồ cơ chạy thế nào — dây cót, bánh răng, bộ thoát, bánh lắc / tích tắc thật — `pieces/dong-ho-co-hyperframes/` (03/12/2026)
 
 ## Đang làm
-- [~] Đồng hồ cơ chạy thế nào — dây cót, bánh răng, bộ thoát, bánh lắc / tích tắc thật — `pieces/dong-ho-co-hyperframes/`
+_(trống)_
 
 ## Chờ — cơ khí chính xác
 - [ ] Máy khâu tạo mũi chỉ — kim, móc ổ thoi, răng cưa đẩy vải / tiếng "tạch" theo nhịp kim

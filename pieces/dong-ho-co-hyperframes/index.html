@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="watch-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="48" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-start="0" data-duration="48" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="48" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Đồng hồ cơ chạy thế nào" — HyperFrames, no voice, few words: the DRAWING explains.
+    //  A typical 4 Hz automatic movement (like the ETA 2824-2): 28,800 beats/h, balance amplitude ~300°, lift 50°,
+    //  15-tooth escape wheel turning 12° per beat, seconds hand stepping 8 times a second (0.75° per step).
+    //  Textbook gear train (real tooth counts of a classic layout): barrel 84 → center pinion 12; center 80 → third
+    //  pinion 10; third 75 → fourth pinion 10; fourth 96 → escape pinion 6. Hence center 1 rev/h, fourth 1 rev/min,
+    //  escape wheel 16 rev/min. Everything is driven by ONE clock W(t) (watch-time.js), also used for the sound.
+    //  Scenes: dial → caseback → mainspring winding → gear train (real, then ×60) → escapement (slowed, ×1/12 and
+    //  ×1/100 around each impulse) → balance + hairspring (real, then slowed) → dial.
+    // =====================================================================================================
+    const WA = window.WATCH, T = WA.T, TAU = Math.PI * 2, DEG = Math.PI / 180, DUR = WA.DUR;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const io = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+    const f1 = (v) => v.toFixed(1);
+    const win = (t, a, b, fi = 0.4, fo = 0.4) => Math.min(sm(seg(t, a, a + fi)), 1 - sm(seg(t, b - fo, b)));
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const pol = (cx, cy, r, a) => [cx + r * Math.cos(a * DEG), cy + r * Math.sin(a * DEG)];
+    const PT = (p) => f1(p[0]) + ',' + f1(p[1]);
+    const ST = 'stroke="#0d121c" stroke-width="2.5" stroke-linejoin="round"';
+    const CX = 540, CY = 1000;
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#1b2536" stroke-width="1.5"/></pattern>
+      <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1f4f8"/><stop offset="0.35" stop-color="#aeb6c2"/><stop offset="0.6" stop-color="#e3e8ee"/><stop offset="1" stop-color="#6c7482"/></linearGradient>
+      <radialGradient id="dial" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#2b4a7a"/><stop offset="0.75" stop-color="#173058"/><stop offset="1" stop-color="#0c1a33"/></radialGradient>
+      <radialGradient id="plate" cx="0.45" cy="0.4" r="0.6"><stop offset="0" stop-color="#d9dee6"/><stop offset="1" stop-color="#8f98a6"/></radialGradient>
+      <pattern id="perl" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="12" fill="none" stroke="#7b8494" stroke-width="1.2" opacity="0.55"/><circle cx="0" cy="0" r="12" fill="none" stroke="#7b8494" stroke-width="1.2" opacity="0.4"/></pattern>
+      <linearGradient id="bridge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6eaf0"/><stop offset="1" stop-color="#9aa3b1"/></linearGradient>
+      <pattern id="cotes" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)"><rect width="34" height="34" fill="#c99a3a"/><rect width="17" height="34" fill="#e8c26a"/></pattern>
+      <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d98a"/><stop offset="0.5" stop-color="#d6a640"/><stop offset="1" stop-color="#9c7322"/></linearGradient>
+      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a3"/><stop offset="1" stop-color="#b8862c"/></linearGradient>
+      <linearGradient id="blued" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6f8fe8"/><stop offset="1" stop-color="#2b3f8f"/></linearGradient>
+      <radialGradient id="ruby" cx="0.35" cy="0.35" r="0.7"><stop offset="0" stop-color="#ff9aa5"/><stop offset="0.5" stop-color="#d4243b"/><stop offset="1" stop-color="#7a0f1d"/></radialGradient>
+      <linearGradient id="spring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfd6e2"/><stop offset="1" stop-color="#7d8798"/></linearGradient>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.8" stop-color="#0d121c" stop-opacity="0.88"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+      <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
+    </defs>`;
+
+    // ---------------- parts ----------------
+    // involute-looking gear outline: n teeth, tooth height h, angle a (deg)
+    function gearPath(cx, cy, r, n, a, h) {
+      const p = 360 / n, pts = [];
+      for (let i = 0; i < n; i++) { const c = a + i * p; pts.push(pol(cx, cy, r - h, c - p * 0.5), pol(cx, cy, r - h, c - p * 0.25), pol(cx, cy, r, c - p * 0.13), pol(cx, cy, r, c + p * 0.13), pol(cx, cy, r - h, c + p * 0.25)); }
+      return 'M' + pts.map(PT).join('L') + 'Z';
+    }
+    // annular sector window (for wheel crossings)
+    function sector(cx, cy, r0, r1, a0, a1) {
+      const p0 = pol(cx, cy, r1, a0), p1 = pol(cx, cy, r1, a1), p2 = pol(cx, cy, r0, a1), p3 = pol(cx, cy, r0, a0), lg = a1 - a0 > 180 ? 1 : 0;
+      return `M${PT(p0)}A${r1},${r1} 0 ${lg} 1 ${PT(p1)}L${PT(p2)}A${r0},${r0} 0 ${lg} 0 ${PT(p3)}Z`;
+    }
+    // a brass watch wheel with 4 crossings, its steel pinion and a ruby jewel at the pivot
+    function wheel(cx, cy, r, n, a, o = {}) {
+      const h = o.h ?? Math.min(9, r * 0.07), hole = o.hole ?? '#1a2130', spokes = o.spokes ?? 4;
+      let s = `<path d="${gearPath(cx, cy, r, n, a, h)}" fill="${o.fill || 'url(#brass)'}" ${ST}/>`;
+      const rim = r - h - Math.max(6, r * 0.1), hub = Math.max(10, r * 0.22), sw = 360 / spokes;
+      if (rim - hub > 12) for (let k = 0; k < spokes; k++) { const c = a + 45 + k * sw, aw = Math.max(6, 900 / r); s += `<path d="${sector(cx, cy, hub, rim, c + aw / 2, c + sw - aw / 2)}" fill="${hole}" stroke="#7a5a1c" stroke-width="1.5"/>`; }
+      if (o.pin) { const pr = o.pin, pn = o.pinN; s += `<path d="${gearPath(cx, cy, pr, pn, o.pinA ?? a, pr * 0.32)}" fill="url(#steel)" stroke="#0d121c" stroke-width="2"/>`; }
+      s += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${Math.max(5, r * 0.06).toFixed(1)}" fill="url(#ruby)" stroke="#d6a640" stroke-width="2"/>`;
+      return s;
+    }
+    // swiss escape wheel: 15 club teeth, angle a (deg, clockwise), steel
+    function escapeWheel(cx, cy, R, a, op = 1) {
+      const r0 = R * 0.7, pts = [];
+      for (let i = 0; i < 15; i++) { const c = a + i * 24; pts.push(pol(cx, cy, r0, c - 15), pol(cx, cy, R * 0.93, c - 3), pol(cx, cy, R, c), pol(cx, cy, R * 0.97, c + 4.5), pol(cx, cy, R * 0.86, c + 3), pol(cx, cy, r0, c + 3)); }
+      let s = `<g opacity="${op.toFixed(3)}"><path d="M${pts.map(PT).join('L')}Z" fill="url(#steel)" ${ST}/>`;
+      for (let k = 0; k < 5; k++) { const c = a + 10 + k * 72; s += `<path d="${sector(cx, cy, R * 0.2, R * 0.6, c + 12, c + 60)}" fill="#1a2130" stroke="#59606d" stroke-width="1.5"/>`; }
+      s += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R * 0.12)}" fill="url(#steel)" stroke="#0d121c" stroke-width="2"/><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R * 0.06)}" fill="url(#ruby)"/></g>`;
+      return s;
+    }
+    // hairspring: Archimedean spiral, outer end fixed, inner end turns with the balance (beta, deg) -> it "breathes"
+    function hairspring(cx, cy, r0, r1, turns, beta, outer, op = 1, w = 2.2) {
+      const N = Math.round(turns * 48), pts = [];
+      for (let i = 0; i <= N; i++) { const s = i / N, b = beta * (1 - s), r = (r0 + (r1 - r0) * s) * (1 + 0.035 * (beta / 300) * Math.sin(Math.PI * s)), th = outer - 360 * turns * (1 - s) + b; pts.push(pol(cx, cy, r, th)); }
+      return `<polyline points="${pts.map(PT).join(' ')}" fill="none" stroke="url(#blued)" stroke-width="${w}" opacity="${op.toFixed(3)}"/>`;
+    }
+    // balance wheel (rim + 3 arms), roller with impulse jewel. betas: list of sample angles (motion blur), deg
+    function balance(cx, cy, R, betas, o = {}) {
+      const n = betas.length, op = n > 1 ? Math.min(1, 2.2 / n) : 1, rimW = R * 0.1;
+      let s = `<circle cx="${cx}" cy="${cy}" r="${f1(R - rimW / 2)}" fill="none" stroke="url(#gold)" stroke-width="${f1(rimW)}"/><circle cx="${cx}" cy="${cy}" r="${f1(R)}" fill="none" stroke="#7a5a1c" stroke-width="1.5"/><circle cx="${cx}" cy="${cy}" r="${f1(R - rimW)}" fill="none" stroke="#7a5a1c" stroke-width="1.5"/>`;
+      for (const b of betas) {
+        s += `<g opacity="${op.toFixed(3)}">`;
+        for (let k = 0; k < 3; k++) { const a = b + 90 + k * 120, p0 = pol(cx, cy, R * 0.12, a), p1 = pol(cx, cy, R - rimW * 0.8, a); s += `<line x1="${f1(p0[0])}" y1="${f1(p0[1])}" x2="${f1(p1[0])}" y2="${f1(p1[1])}" stroke="#b8862c" stroke-width="${f1(R * 0.06)}" stroke-linecap="round"/>`; }
+        // two timing marks on the rim make the rotation readable
+        for (const k of [0, 1]) { const p = pol(cx, cy, R - rimW / 2, b + 30 + k * 180); s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(rimW * 0.42)}" fill="#7a5a1c"/>`; }
+        if (o.roller) { const pr = o.roller, p = pol(cx, cy, pr, b + 180); s += `<circle cx="${cx}" cy="${cy}" r="${f1(pr * 1.12)}" fill="url(#steel)" stroke="#0d121c" stroke-width="2"/><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(pr * 0.17)}" fill="url(#ruby)" stroke="#0d121c" stroke-width="1.5"/>`; }
+        s += '</g>';
+      }
+      if (o.spring) { const sp = o.spring, k = Math.min(n, 3); for (let j = 0; j < k; j++) s += hairspring(cx, cy, sp[0], sp[1], sp[2], betas[Math.floor(j * n / k)], sp[3], 1 / k + (k > 1 ? 0.12 : 0), sp[4] || 2.2); }
+      s += `<circle cx="${cx}" cy="${cy}" r="${f1(R * 0.1)}" fill="url(#steel)" stroke="#0d121c" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="${f1(R * 0.05)}" fill="url(#ruby)"/>`;
+      return s;
+    }
+    // balance angle samples across one frame (motion blur at real speed)
+    function betaSamples(t, n) {
+      const w0 = WA.W(t), w1 = WA.W(t + 1 / 30), out = [];
+      if (n <= 1) return [WA.state(w0).beta];
+      for (let j = 0; j < n; j++) out.push(WA.state(w0 + (w1 - w0) * (j / n)).beta);
+      return out;
+    }
+    const jewel = (x, y, r = 8) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r * 1.5)}" fill="url(#gold)" stroke="#7a5a1c" stroke-width="1.5"/><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="url(#ruby)"/>`;
+    const screw = (x, y, a, r = 11) => { const p0 = pol(x, y, r * 0.8, a), p1 = pol(x, y, r * 0.8, a + 180); return `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="url(#blued)" stroke="#0d121c" stroke-width="2"/><line x1="${f1(p0[0])}" y1="${f1(p0[1])}" x2="${f1(p1[0])}" y2="${f1(p1[1])}" stroke="#141c3a" stroke-width="3"/>`; };
+
+    // hands from the escape-wheel angle (fourth wheel = seconds = esc*6/96 → 0.75° per beat)
+    function hands(w) {
+      const st = WA.state(w), sec = st.esc * 6 / 96, min = sec / 60, hr = min / 12;
+      return { sec, min, hr, st };
+    }
+    // ---------------- scenes ----------------
+    function watchFront(t, w) {
+      const H = hands(w);
+      let s = '';
+      // strap + lugs
+      s += `<rect x="${CX - 150}" y="${CY - 640}" width="300" height="300" rx="20" fill="#3a2a20" ${ST}/><rect x="${CX - 150}" y="${CY + 340}" width="300" height="300" rx="20" fill="#3a2a20" ${ST}/>`;
+      for (let k = 0; k < 7; k++) { s += `<line x1="${CX - 130}" y1="${CY - 620 + k * 38}" x2="${CX + 130}" y2="${CY - 620 + k * 38}" stroke="#2a1d15" stroke-width="2" opacity="0.5"/><line x1="${CX - 130}" y1="${CY + 390 + k * 38}" x2="${CX + 130}" y2="${CY + 390 + k * 38}" stroke="#2a1d15" stroke-width="2" opacity="0.5"/>`; }
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) s += `<path d="M${CX + sx * 120},${CY + sy * 250} L${CX + sx * 175},${CY + sy * 380} L${CX + sx * 120},${CY + sy * 385} Z" fill="url(#steel)" ${ST}/>`;
+      // crown at 3 o'clock
+      s += `<rect x="${CX + 322}" y="${CY - 34}" width="44" height="68" rx="10" fill="url(#steel)" ${ST}/>`;
+      for (let k = 0; k < 6; k++) s += `<line x1="${CX + 330 + k * 6}" y1="${CY - 30}" x2="${CX + 330 + k * 6}" y2="${CY + 30}" stroke="#59606d" stroke-width="2"/>`;
+      // case, bezel, dial
+      s += `<circle cx="${CX}" cy="${CY}" r="330" fill="url(#steel)" ${ST}/><circle cx="${CX}" cy="${CY}" r="296" fill="#c3cad5" stroke="#6c7482" stroke-width="3"/><circle cx="${CX}" cy="${CY}" r="280" fill="url(#dial)"/>`;
+      for (let i = 0; i < 60; i++) { const a = i * 6 - 90, big = i % 5 === 0; const p0 = pol(CX, CY, 268, a), p1 = pol(CX, CY, big ? 252 : 258, a); s += `<line x1="${f1(p0[0])}" y1="${f1(p0[1])}" x2="${f1(p1[0])}" y2="${f1(p1[1])}" stroke="#dfe6f0" stroke-width="${big ? 3 : 1.6}"/>`; }
+      for (let i = 0; i < 12; i++) { const a = i * 30 - 90, wd = i === 0 ? 2 : 1; for (let j = 0; j < wd; j++) { const off = wd === 2 ? (j ? 2.2 : -2.2) : 0; const p0 = pol(CX, CY, 238, a + off), p1 = pol(CX, CY, 192, a + off); s += `<line x1="${f1(p0[0])}" y1="${f1(p0[1])}" x2="${f1(p1[0])}" y2="${f1(p1[1])}" stroke="#eef2f7" stroke-width="13" stroke-linecap="round"/><line x1="${f1(p0[0])}" y1="${f1(p0[1])}" x2="${f1(p1[0])}" y2="${f1(p1[1])}" stroke="#9aa3b1" stroke-width="4" stroke-linecap="round"/>`; } }
+      // hands
+      const hand = (a, L, wd, col, tail) => { const b = a - 90, p = pol(CX, CY, L, b), q = pol(CX, CY, -tail, b), m0 = pol(CX, CY, L * 0.2, b), l = pol(m0[0], m0[1], wd, b - 90), r = pol(m0[0], m0[1], wd, b + 90); return `<polygon points="${[q, l, p, r].map(PT).join(' ')}" fill="${col}" stroke="#0d121c" stroke-width="2"/>`; };
+      s += hand(H.hr, 150, 14, '#eef2f7', 26) + hand(H.min, 225, 11, '#eef2f7', 30);
+      { const b = H.sec - 90, p = pol(CX, CY, 250, b), q = pol(CX, CY, -60, b); s += `<line x1="${f1(q[0])}" y1="${f1(q[1])}" x2="${f1(p[0])}" y2="${f1(p[1])}" stroke="#ff5a4d" stroke-width="4"/><circle cx="${f1(pol(CX, CY, -48, b)[0])}" cy="${f1(pol(CX, CY, -48, b)[1])}" r="9" fill="#ff5a4d"/>`; }
+      s += `<circle cx="${CX}" cy="${CY}" r="12" fill="#ff5a4d" stroke="#0d121c" stroke-width="2"/>`;
+      // sapphire glint
+      s += `<path d="M${CX - 210},${CY - 170} A280,280 0 0 1 ${CX + 60},${CY - 275}" fill="none" stroke="#ffffff" stroke-width="10" opacity="0.08"/>`;
+      return s;
+    }
+
+    // caseback: rotor (quả văng) swinging, bridges, gold wheels, red jewels, balance at real 4 Hz under its cock
+    const BB = [668, 790];  // balance on the caseback
+    function caseBack(t, w) {
+      let s = '';
+      s += `<circle cx="${CX}" cy="${CY}" r="330" fill="url(#steel)" ${ST}/><circle cx="${CX}" cy="${CY}" r="300" fill="#2a303b" stroke="#6c7482" stroke-width="3"/>`;
+      for (let k = 0; k < 6; k++) { const a = k * 60 + 15, p = pol(CX, CY, 316, a); s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="7" fill="#59606d"/>`; }
+      s += `<circle cx="${CX}" cy="${CY}" r="282" fill="url(#plate)"/><circle cx="${CX}" cy="${CY}" r="282" fill="url(#perl)"/>`;
+      // gear train under the train bridge (upper left), real speed
+      const H = hands(w), fourth = H.sec, third = -H.sec * 10 / 75;
+      s += wheel(452, 822, 74, 75, third, { hole: '#2a303b', pin: 10, pinN: 10 });
+      s += wheel(560, 742, 66, 96, fourth, { hole: '#2a303b', pin: 8, pinN: 10 });
+      s += escapeWheel(598, 852, 38, H.st.esc);
+      // train bridge
+      s += `<path d="M300,820 C320,720 400,660 480,640 L520,700 C470,720 430,770 420,860 L360,930 C330,900 305,870 300,820 Z" fill="url(#bridge)" ${ST}/>`;
+      s += jewel(452, 822, 8) + jewel(388, 870, 6) + screw(330, 820, 30) + screw(470, 668, 70);
+      // balance + cock (arm reaching over the balance), real speed with motion blur
+      const realN = Math.abs(WA.rate(t)) > 0.5 ? 10 : 1;
+      s += balance(BB[0], BB[1], 82, betaSamples(t, realN), { spring: [10, 52, 9, 40, 1.6] });
+      s += `<path d="M820,640 C800,690 740,740 ${BB[0] + 16},${BB[1] - 18} L${BB[0] - 6},${BB[1] + 14} C730,780 820,740 858,700 Z" fill="url(#bridge)" ${ST}/>`;
+      s += `<circle cx="${BB[0]}" cy="${BB[1]}" r="16" fill="url(#gold)" ${ST}/>` + jewel(BB[0], BB[1], 7) + screw(836, 676, 120, 10);
+      // rotor: half disc with Côtes de Genève, swinging with the wrist (it winds the mainspring)
+      const rd = 90 + 34 * Math.sin(TAU * t / 4.4) + 8 * Math.sin(TAU * t / 1.7);
+      const a0 = rd - 90, a1 = rd + 90, p0 = pol(CX, CY, 270, a0), p1 = pol(CX, CY, 270, a1), q0 = pol(CX, CY, 34, a0), q1 = pol(CX, CY, 34, a1);
+      s += `<path d="M${PT(q0)} L${PT(p0)} A270,270 0 0 1 ${PT(p1)} L${PT(q1)} A34,34 0 0 0 ${PT(q0)} Z" fill="url(#cotes)" ${ST}/>`;
+      s += `<path d="${sector(CX, CY, 236, 270, a0 + 2, a1 - 2)}" fill="url(#brass)" stroke="#7a5a1c" stroke-width="2"/>`;
+      s += `<circle cx="${CX}" cy="${CY}" r="38" fill="url(#steel)" ${ST}/>` + screw(CX, CY, rd, 16);
+      return { s, rd };
+    }
+
+    // mainspring barrel (cover off): spiral spring packed against the wall, wound tight around the arbor by the crown
+    const BC = [470, 1010];
+    function barrelScene(t, w) {
+      const q = sm(seg(t, T.spring + 0.8, T.train - 1.4)), arb = q * 4 * 360;          // 4 turns of the arbor
+      let s = '';
+      s += `<path d="${gearPath(BC[0], BC[1], 230, 84, -WA.W(t) * 0.0001, 9)}" fill="url(#brass)" ${ST}/><circle cx="${BC[0]}" cy="${BC[1]}" r="214" fill="#3a3326" stroke="#7a5a1c" stroke-width="2"/><circle cx="${BC[0]}" cy="${BC[1]}" r="206" fill="#1d1a14"/>`;
+      // the spring: inner end on the arbor (turns with it), outer end hooked to the drum wall
+      const turns = 9 + 4 * q, N = Math.round(turns * 60), pts = [];
+      for (let i = 0; i <= N; i++) {
+        const sP = i / N;
+        const rU = sP < 0.12 ? 74 + (150 - 74) * (sP / 0.12) : 150 + 52 * (sP - 0.12) / 0.88;      // let down: coils on the wall
+        const rW = sP < 0.88 ? 74 + 62 * sP / 0.88 : 136 + 66 * (sP - 0.88) / 0.12;                 // wound: coils on the arbor
+        const r = lerp(rU, rW, q), th = -60 - 360 * turns * (1 - sP);
+        pts.push(pol(BC[0], BC[1], r, th));
+      }
+      s += `<polyline points="${pts.map(PT).join(' ')}" fill="none" stroke="#0d121c" stroke-width="7"/><polyline points="${pts.map(PT).join(' ')}" fill="none" stroke="url(#spring)" stroke-width="4.5"/>`;
+      // ratchet wheel on the arbor + click (pawl)
+      const n = 30, pr = [];
+      for (let i = 0; i < n; i++) { const c = arb + i * 12; pr.push(pol(BC[0], BC[1], 56, c), pol(BC[0], BC[1], 68, c + 10), pol(BC[0], BC[1], 56, c + 10.5)); }
+      s += `<path d="M${pr.map(PT).join('L')}Z" fill="url(#steel)" ${ST}/><circle cx="${BC[0]}" cy="${BC[1]}" r="22" fill="#59606d" ${ST}/>`;
+      { const c = pol(BC[0], BC[1], 22, arb + 45); s += `<rect x="${f1(BC[0] - 13)}" y="${f1(BC[1] - 13)}" width="26" height="26" fill="url(#steel)" stroke="#0d121c" stroke-width="2" transform="rotate(${f1(arb)} ${BC[0]} ${BC[1]})"/>`; void c; }
+      // click: a small steel pawl falling into each ratchet tooth
+      const ph = ((arb / 12) % 1 + 1) % 1, lift = 6 * Math.sin(Math.PI * ph);
+      s += `<path d="M${BC[0] + 40},${BC[1] - 104} L${BC[0] + 14},${BC[1] - 66 - lift} L${BC[0] + 30},${BC[1] - 62 - lift} L${BC[0] + 56},${BC[1] - 98} Z" fill="url(#steel)" ${ST}/>` + screw(BC[0] + 48, BC[1] - 104, 20, 9);
+      // crown + stem (turning knurls)
+      s += `<rect x="${BC[0] + 236}" y="${BC[1] - 9}" width="190" height="18" fill="url(#steel)" ${ST}/><rect x="${BC[0] + 410}" y="${BC[1] - 56}" width="56" height="112" rx="14" fill="url(#steel)" ${ST}/>`;
+      for (let k = 0; k < 9; k++) { const y = BC[1] - 50 + ((k * 12.5 + arb * 0.9) % 112); s += `<line x1="${BC[0] + 414}" y1="${f1(y)}" x2="${BC[0] + 462}" y2="${f1(y)}" stroke="#59606d" stroke-width="2.5"/>`; }
+      return { s, q };
+    }
+
+    // gear train with real tooth counts: escape pinion 6 ← fourth 96; fourth pinion 10 ← third 75; third pinion 10 ← center 80;
+    // center pinion 12 ← barrel 84. Angles derived from the escape wheel so teeth stay in mesh.
+    const m = 3.2, R = (n) => m * n / 2;
+    const GE = [742, 742], DIR = { ef: 150, ft: 120, tc: 165, cb: 80 };
+    const at = (p, d, a) => [p[0] + d * Math.cos(a * DEG), p[1] + d * Math.sin(a * DEG)];
+    const GF = at(GE, R(96) + R(6), DIR.ef), GT = at(GF, R(75) + R(10), DIR.ft), GC = at(GT, R(80) + R(10), DIR.tc), GBR = at(GC, R(84) + R(12), DIR.cb);
+    // B meshing with A at contact direction th (from A to B): A tooth at th faces a B gap
+    const mesh = (a, nA, nB, th) => th + 180 + 180 / nB - (a - th) * nA / nB;
+    function trainAngles(w) {
+      const e = WA.state(w).esc;
+      const f = mesh(e, 6, 96, DIR.ef), tA = mesh(f, 10, 75, DIR.ft), c = mesh(tA, 10, 80, DIR.tc), b = mesh(c, 12, 84, DIR.cb);
+      return { e, f, t: tA, c, b };
+    }
+    function trainScene(t) {
+      const w = WA.W(t), A = trainAngles(w), dW = WA.W(t + 1 / 30) - w;
+      let s = `<circle cx="540" cy="985" r="400" fill="#1a2130" opacity="0.7"/><circle cx="540" cy="985" r="400" fill="url(#perl)" opacity="0.5"/>`;
+      s += wheel(GBR[0], GBR[1], R(84), 84, A.b, { hole: '#1a2130', spokes: 0 });
+      s += `<circle cx="${f1(GBR[0])}" cy="${f1(GBR[1])}" r="${f1(R(84) - 14)}" fill="#3a3326" stroke="#7a5a1c" stroke-width="2"/>`;
+      for (let k = 0; k < 4; k++) { const pts = []; for (let i = 0; i <= 60; i++) { const r = 40 + 2.2 * (i + k * 15); if (r > R(84) - 18) break; pts.push(pol(GBR[0], GBR[1], r, i * 24 + k * 90 + A.b)); } s += `<polyline points="${pts.map(PT).join(' ')}" fill="none" stroke="url(#spring)" stroke-width="3" opacity="0.55"/>`; }
+      s += wheel(GC[0], GC[1], R(80), 80, A.c, { pin: R(12), pinN: 12, pinA: A.c });
+      s += wheel(GT[0], GT[1], R(75), 75, A.t, { pin: R(10), pinN: 10, pinA: A.t });
+      s += wheel(GF[0], GF[1], R(96), 96, A.f, { pin: R(10), pinN: 10, pinA: A.f });
+      // escape wheel: blurred when it spins faster than a tooth pitch per frame (fast forward)
+      const dE = 96 * dW, n = dE > 10 ? 6 : 1;
+      for (let j = 0; j < n; j++) s += escapeWheel(GE[0], GE[1], 74, A.e + (n > 1 ? (j / n) * Math.min(dE, 24) : 0), n > 1 ? 0.3 : 1);
+      s += `<path d="${gearPath(GE[0], GE[1], R(6) + 2, 6, A.e, 5)}" fill="url(#steel)" stroke="#0d121c" stroke-width="2"/>`;
+      // hands on the arbors: seconds on the fourth wheel, minutes on the center wheel
+      const hand = (p, a, L, col, wd) => { const q = pol(p[0], p[1], L, a - 90); return `<line x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}" stroke="${col}" stroke-width="${wd}" stroke-linecap="round" opacity="0.9"/>`; };
+      const H = hands(w);
+      s += hand(GF, H.sec, 140, '#ff5a4d', 5) + hand(GC, H.min, 118, '#eef2f7', 9);
+      return s;
+    }
+
+    // escapement (swiss lever): escape wheel, pallet fork with two ruby pallets, balance with roller + impulse jewel
+    const EW = [300, 1000], ER = 120, PV = [440, 1000], LF = 195, BL = [695, 1000];
+    function escapementScene(t, o = {}) {
+      const w = WA.W(t), st = WA.state(w), phi = -st.fork, rot = (p) => { const dx = p[0] - PV[0], dy = p[1] - PV[1], c = Math.cos(phi * DEG), sn = Math.sin(phi * DEG); return [PV[0] + dx * c - dy * sn, PV[1] + dx * sn + dy * c]; };
+      let s = `<circle cx="520" cy="1000" r="420" fill="#1a2130" opacity="0.6"/>`;
+      s += escapeWheel(EW[0], EW[1], ER, st.esc + 27);
+      // banking pins
+      for (const sy of [-1, 1]) s += `<circle cx="540" cy="${1000 + sy * 29}" r="7" fill="url(#steel)" stroke="#0d121c" stroke-width="2"/>`;
+      // fork body (in fork frame, then rotated by phi about the pivot)
+      const pal = (ang) => { const c = pol(EW[0], EW[1], ER, ang), dir = [EW[0] - c[0], EW[1] - c[1]], L = Math.hypot(dir[0], dir[1]), u = [dir[0] / L, dir[1] / L], v = [-u[1], u[0]], o0 = 6, o1 = 30, hw = 7;
+        return [[c[0] + u[0] * o0 + v[0] * hw, c[1] + u[1] * o0 + v[1] * hw], [c[0] + u[0] * o0 - v[0] * hw, c[1] + u[1] * o0 - v[1] * hw], [c[0] - u[0] * o1 - v[0] * hw, c[1] - u[1] * o1 - v[1] * hw], [c[0] - u[0] * o1 + v[0] * hw, c[1] - u[1] * o1 + v[1] * hw]]; };
+      const pIn = pal(-30), pOut = pal(30);
+      const body = [[pIn[2][0] + 4, pIn[2][1] - 8], [PV[0] + 14, PV[1] - 22], [PV[0] + 60, PV[1] - 9], [PV[0] + LF - 22, PV[1] - 9], [PV[0] + LF - 22, PV[1] - 22], [PV[0] + LF + 4, PV[1] - 22], [PV[0] + LF + 4, PV[1] - 9], [PV[0] + LF - 6, PV[1] - 9], [PV[0] + LF - 6, PV[1] + 9], [PV[0] + LF + 4, PV[1] + 9], [PV[0] + LF + 4, PV[1] + 22], [PV[0] + LF - 22, PV[1] + 22], [PV[0] + LF - 22, PV[1] + 9], [PV[0] + 60, PV[1] + 9], [PV[0] + 14, PV[1] + 22], [pOut[2][0] + 4, pOut[2][1] + 8], [pOut[2][0] - 10, pOut[2][1] - 6], [PV[0] - 16, PV[1]], [pIn[2][0] - 10, pIn[2][1] + 6]];
+      s += `<polygon points="${body.map(rot).map(PT).join(' ')}" fill="url(#steel)" ${ST}/>`;
+      for (const p of [pIn, pOut]) s += `<polygon points="${p.map(rot).map(PT).join(' ')}" fill="url(#ruby)" stroke="#5a0b16" stroke-width="2"/>`;
+      s += `<circle cx="${PV[0]}" cy="${PV[1]}" r="10" fill="url(#steel)" stroke="#0d121c" stroke-width="2"/><circle cx="${PV[0]}" cy="${PV[1]}" r="5" fill="url(#ruby)"/>`;
+      // balance (hairspring dimmed so the roller and impulse jewel stay visible)
+      s += balance(BL[0], BL[1], 172, [st.beta], { roller: 60 });
+      s += hairspring(BL[0], BL[1], 22, 112, 11, st.beta, 20, 0.55, 2);
+      // impulse flash: while the tooth slides over a pallet
+      const imp = st.u > 0.02 && st.u < 0.98 ? 1 : 0;
+      if (imp) { const p = st.k % 2 === 0 ? pOut : pIn, c = rot(p[0]); s += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="22" fill="#ffd25c" opacity="0.55" filter="url(#glow)"/>`; }
+      return { s, rot, pIn, pOut, st };
+    }
+
+    function balanceScene(t) {
+      const n = Math.abs(WA.rate(t)) > 0.5 ? 14 : 1, betas = betaSamples(t, n);
+      let s = `<circle cx="${CX}" cy="${CY}" r="330" fill="#1a2130" opacity="0.6"/>`;
+      // stud (outer end of the hairspring) + regulator
+      const so = pol(CX, CY, 182, 20);
+      s += balance(CX, CY, 290, betas, { roller: 46, spring: [34, 182, 13, 20, 3] });
+      s += `<rect x="${f1(so[0] - 9)}" y="${f1(so[1] - 14)}" width="30" height="28" rx="5" fill="url(#steel)" ${ST}/>`;
+      return s;
+    }
+
+    // ---------------- overlays ----------------
+    function title(word, col, al, t0, t, kicker = '', sub = '') {
+      if (al <= 0.01) return '';
+      const k = sm(seg(t, t0, t0 + 0.45)), dy = (1 - k) * 30;
+      return `<g opacity="${al.toFixed(2)}" transform="translate(0,${f1(dy)})">${kicker ? `<text x="120" y="360" fill="${col}" font-size="40" font-weight="700" letter-spacing="4">${esc(kicker)}</text>` : ''}
+        <text x="120" y="455" fill="#eef2f7" font-size="${word.length > 16 ? 64 : 78}" font-weight="800" letter-spacing="-2">${esc(word)}</text>${sub ? `<text x="122" y="512" fill="#b6c0cf" font-size="38" font-weight="500">${esc(sub)}</text>` : ''}</g>`;
+    }
+    function label(str, x, y, px, py, al, col = '#eef2f7', anchor = 'start') {
+      if (al <= 0.01) return '';
+      const size = 34, wd = str.length * size * 0.54, bx = anchor === 'end' ? x - wd - 12 : x - 12, lx = anchor === 'end' ? x - wd / 2 - 6 : x + wd / 2;
+      const ly = py > y ? y + 12 : y - 34;
+      return `<g opacity="${al.toFixed(2)}"><line x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${col}" stroke-width="3"/><circle cx="${f1(px)}" cy="${f1(py)}" r="6" fill="${col}"/><rect x="${f1(bx)}" y="${f1(y - 34)}" width="${f1(wd + 24)}" height="46" rx="10" fill="#0d121c" opacity="0.85"/><text x="${x}" y="${y}" fill="${col}" font-size="${size}" font-weight="700" text-anchor="${anchor}">${esc(str)}</text></g>`;
+    }
+
+    // scene layer with camera push (always moving, amplitude 0 at the ends so cuts stay smooth)
+    let DX = 0, DY = 0;   // per-scene drift (set before layer/toS)
+    function layer(inner, z, al, sx = 1, cy = CY) {
+      if (al <= 0.01 || sx <= 0.002) return '';
+      return `<g opacity="${al.toFixed(3)}" transform="translate(${f1(CX + DX)},${f1(cy + DY)}) scale(${(z * sx).toFixed(4)},${z.toFixed(4)}) translate(${-CX},${-cy})">${inner}</g>`;
+    }
+    const camZ = (t, a, b, z0, z1) => { const u = seg(t, a, b); return lerp(z0, z1, io(u)) * (1 + 0.025 * Math.sin(Math.PI * u)); };
+    const toS = (z, x, y, sx = 1, cy = CY) => [CX + DX + z * sx * (x - CX), cy + DY + z * (y - cy)];
+    const drift = (t, a, b, ax = 60, ay = 40) => { const u = seg(t, a, b); DX = ax * Math.sin(TAU * u); DY = ay * Math.sin(Math.PI * u) * Math.cos(TAU * u * 1.5); };
+
+    function render(t) {
+      const w = WA.W(t), rt = WA.rate(t, w);
+      let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.6"/>`;
+      const O = [`<rect x="0" y="0" width="1080" height="560" fill="url(#tb)"/>`];
+      const X = 0.5;  // crossfade
+
+      // A: dial → flip to the back
+      { DX = 0; DY = 0; const sx = 1 - io(seg(t, T.back - 0.5, T.back)), z = camZ(t, 0, T.back, 0.92, 1.08);
+        if (t < T.back) s += layer(watchFront(t, w), z, 1, sx);
+        O.push(title('Đồng hồ cơ', '#ffb347', win(t, 0, T.back - 0.3, 0.01, 0.3), 0, t, 'KHÔNG PIN', 'chạy bằng dây cót và bánh răng'));
+        O.push(label('kim giây nhảy 8 lần/giây', 880, 668, ...toS(z, ...pol(CX, CY, 200, hands(w).sec - 90), sx), win(t, 1.2, T.back - 0.6, 0.4, 0.3), '#ff8a7a', 'end'));
+      }
+      // B: caseback
+      if (t > T.back - 0.01 && t < T.spring + X) {
+        drift(t, T.back, T.spring + X, 40, 30); const sx = io(seg(t, T.back, T.back + 0.5)), z = camZ(t, T.back, T.spring + X, 1.0, 1.16), al = 1 - sm(seg(t, T.spring - X / 2, T.spring + X / 2));
+        const cb = caseBack(t, w);
+        s += layer(cb.s, z, al, sx);
+        const la = (a) => win(t, a, T.spring - 0.2, 0.3, 0.3) * al;
+        O.push(label('bánh lắc', 880, 650, ...toS(z, BB[0] + 60, BB[1] - 55, sx), la(T.back + 0.9), '#ffd25c', 'end'));
+        O.push(label('quả văng', 120, 1240, ...toS(z, ...pol(CX, CY, 180, cb.rd + 30), sx), la(T.back + 1.5), '#e8c26a'));
+        O.push(label('chân kính', 120, 640, ...toS(z, 452, 822, sx), la(T.back + 2.1), '#ff8a9a'));
+        O.push(title('Mặt sau', '#ffd25c', win(t, T.back + 0.2, T.spring), T.back + 0.2, t, '', 'quả văng xoay theo cổ tay để lên cót'));
+      }
+      // C: mainspring
+      if (t > T.spring - X && t < T.train + X) {
+        drift(t, T.spring - X, T.train + X); const z = camZ(t, T.spring - X, T.train + X, 0.96, 1.18), al = win(t, T.spring - X / 2, T.train + X / 2, X, X), bs = barrelScene(t, w);
+        s += layer(bs.s, z, al);
+        const la = (a) => win(t, a, T.train - 0.2, 0.3, 0.3) * al;
+        O.push(label('dây cót', 120, 700, ...toS(z, ...pol(BC[0], BC[1], lerp(176, 110, bs.q), -125)), la(T.spring + 0.5), '#cfd8e3'));
+        O.push(label('hộp cót', 120, 1240, ...toS(z, ...pol(BC[0], BC[1], 222, 120)), la(T.spring + 1.0), '#f3d27a'));
+        O.push(label('núm vặn', 880, 760, ...toS(z, BC[0] + 438, BC[1] - 50), la(T.spring + 1.4), '#cfd8e3', 'end'));
+        O.push(label('bánh cóc', 880, 1240, ...toS(z, BC[0] + 40, BC[1] + 50), la(T.spring + 2.2), '#cfd8e3', 'end'));
+        O.push(title('Dây cót', '#cfd8e3', win(t, T.spring, T.train), T.spring, t, '', 'lên cót: trữ năng lượng ~40 giờ'));
+      }
+      // D: gear train
+      if (t > T.train - X && t < T.esc + X) {
+        drift(t, T.train - X, T.esc + X); const z = camZ(t, T.train - X, T.esc + X, 0.95, 1.2), al = win(t, T.train - X / 2, T.esc + X / 2, X, X);
+        s += layer(trainScene(t), z, al);
+        const la = (a) => win(t, a, T.esc - 0.2, 0.3, 0.3) * al;
+        O.push(label('hộp cót', 120, 1240, ...toS(z, GBR[0] - 60, GBR[1] + 40), la(T.train + 0.4), '#f3d27a'));
+        O.push(label('1 vòng/giờ', 120, 830, ...toS(z, GC[0] - 70, GC[1]), la(T.train + 0.9), '#eef2f7'));
+        O.push(label('1 vòng/phút', 880, 1240, ...toS(z, GF[0] + 80, GF[1] + 90), la(T.train + 1.4), '#ff8a7a', 'end'));
+        O.push(label('16 vòng/phút', 880, 650, ...toS(z, GE[0] + 20, GE[1] - 60), la(T.train + 1.9), '#cfd8e3', 'end'));
+        O.push(title('Bánh răng', '#f3d27a', win(t, T.train, T.esc), T.train, t, '', 'chia ra giờ, phút, giây'));
+      }
+      // E: escapement
+      if (t > T.esc - X && t < T.bal + X) {
+        drift(t, T.esc - X, T.bal + X, 50, 50); const z = camZ(t, T.esc - X, T.bal + X, 0.95, 1.2), al = win(t, T.esc - X / 2, T.bal + X / 2, X, X), es = escapementScene(t);
+        s += layer(es.s, z, al);
+        const la = (a) => win(t, a, T.bal - 0.2, 0.3, 0.3) * al;
+        O.push(label('bánh xe thoát', 120, 700, ...toS(z, EW[0] - 40, EW[1] - 90), la(T.esc + 0.4), '#cfd8e3'));
+        O.push(label('càng ngựa', 120, 1240, ...toS(z, ...es.rot([PV[0] + 120, PV[1] + 9])), la(T.esc + 1.0), '#cfd8e3'));
+        O.push(label('chân kính', 560, 700, ...toS(z, ...es.rot(es.pIn[3])), la(T.esc + 1.6), '#ff8a9a'));
+        O.push(label('bánh lắc', 880, 1240, ...toS(z, BL[0] + 120, BL[1] + 120), la(T.esc + 2.2), '#ffd25c', 'end'));
+        O.push(title('Bộ thoát', '#ff8a9a', win(t, T.esc, T.bal), T.esc, t, '', 'mỗi nhịp nhả bánh xe thoát 12°'));
+      }
+      // F: balance + hairspring
+      if (t > T.bal - X && t < T.end + X) {
+        drift(t, T.bal - X, T.end + X); const z = camZ(t, T.bal - X, T.end + X, 0.96, 1.14), al = win(t, T.bal - X / 2, T.end + X / 2, X, X);
+        s += layer(balanceScene(t), z, al);
+        const la = (a) => win(t, a, T.end - 0.2, 0.3, 0.3) * al;
+        O.push(label('dây tóc', 120, 700, ...toS(z, ...pol(CX, CY, 150, -140)), la(T.bal + 0.5), '#8fb0ff'));
+        O.push(label('bánh lắc', 880, 650, ...toS(z, ...pol(CX, CY, 272, -50)), la(T.bal + 1.0), '#ffd25c', 'end'));
+        O.push(title('Bánh lắc', '#ffd25c', win(t, T.bal, T.end), T.bal, t, '', 'dao động 4 lần mỗi giây'));
+      }
+      // G: dial again
+      if (t > T.end - X) {
+        DX = 0; DY = 0; const z = camZ(t, T.end - X, DUR, 1.12, 0.94), al = sm(seg(t, T.end - X / 2, T.end + X / 2));
+        s += layer(watchFront(t, w), z, al);
+        O.push(title('691.200 nhịp', '#ffb347', win(t, T.end, DUR, 0.4, 0.01), T.end, t, 'MỖI NGÀY', 'mỗi nhịp nhích kim giây 0,75°'));
+        if (t > 45) O.push(`<text x="122" y="572" fill="#ffb347" font-size="34" font-weight="700" opacity="${win(t, 45, DUR, 0.4, 0.01).toFixed(2)}">Vạn vật vận hành như thế nào</text>`);
+      }
+      s += O.join('');
+      // speed tag
+      const tag = rt > 1.5 ? 'tua nhanh ×60' : rt < 0.9 ? 'chậm lại' : 'tốc độ thật', tc = rt > 1.5 ? '#7fd1ff' : rt < 0.9 ? '#8b97aa' : '#ffb347';
+      if (t < 44.6) s += `<text x="880" y="590" fill="${tc}" font-size="30" font-weight="700" text-anchor="end">${tag}</text>`;
+      document.getElementById('stage').innerHTML = s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
