@@ -165,7 +165,7 @@ STYLE.heroColor = COL.dia;
 // =====================================================================
 const TS = {
   head: [520, 470], mouth: [672, 560], stem: [462, 585], glot: [560, 690],
-  dia: [540, 1050, 105], stom: [650, 1150], neckN: [470, 660], diaN: [420, 1030], stomN: [600, 1100],
+  dia: [540, 1050, 105], stom: [650, 1165], neckN: [470, 660], diaN: [420, 1030], stomN: [600, 1100],
 };
 // a path as a polyline; returns the point at fraction u along it
 function polyAt(P, u) {

@@ -21,8 +21,8 @@
   each(ET('down'), ET('jolt'), E8, (t, k) => pluck(t, nz(['A5', 'G5', 'E5', 'D5', 'C5', 'A4', 'G4', 'E4', 'D4', 'C4'][k % 10]), 0.028, 0.3, 0.3, 2400, 0.3));
   each(ET('jolt'), SIL, BEAT, (t, k) => bass(t, nz(['F2', 'G2', 'A2', 'C3'][k % 4]), 0.07));
   // SOFT payoff: a faint bed + small swell through the pause, then a blooming chord (no stab)
-  pad(SIL - 0.6, SLAM + 0.4, ['D3', 'A3', 'E4'], 0.009, { type: 'triangle', cut: 600, att: 0.3, rel: 0.3 });
-  riser(SIL - 0.1, SLAM, 0.007);
+  pad(SIL - 0.6, SLAM + 0.4, ['D3', 'A3', 'E4'], 0.016, { type: 'triangle', cut: 600, att: 0.3, rel: 0.3 });
+  riser(SIL - 0.3, SLAM, 0.012);
   ['C3', 'G3', 'C4', 'E4', 'G4', 'C5'].forEach((n, i) => pluck(SLAM + 0.05 + i * 0.06, nz(n), 0.06, (i - 2.5) * 0.15, 0.9, 2600, 0.45));
   pad(SLAM, SLAM + 2.3, ['C3', 'G3', 'C4', 'E4'], 0.046, { cut: 2000, att: 0.35, rel: 0.7, send: 0.45 });
   pad(SLAM + 2.0, DURATION, ['F2', 'C3', 'A3', 'E4'], 0.016, { cut: 1000, att: 0.3, rel: 0.4, send: 0.45 });

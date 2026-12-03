@@ -170,13 +170,13 @@ function TO_stage() {
   TO_lab('cơ hoành', 70, 1196, C.co, 58, COL.diaD, out, 'left');
   TO_lead(270, 1150, 392, 1094, C.co, out * clamp(pop(C.co, SPRING.smooth)), 'tolco');
   // "hít vào" (blue, top-right, next to the air coming in)
-  TO_lab('hít vào', 935, 470, C.ha + 0.25, 58, COL.airD, domeOut, 'right');
+  TO_lab('hít vào', 885, 470, C.ha + 0.25, 58, COL.airD, domeOut, 'right');
   // "dạ dày" (mustard, right of the stomach) — fades once the order heads down
   const midOut = 1 - EZ.io(seg(t, C.xuong, C.xuong + 0.4));
-  TO_lab('dạ dày', 935, 1238, C.qua + 0.2, 56, COL.stomD, Math.min(out, midOut), 'right');
+  TO_lab('dạ dày', 890, 1225, C.qua + 0.2, 56, COL.stomD, Math.min(out, midOut), 'right');
   // "dây thần kinh" (yellow card, right, above the shoulder) -> the vagus
   {
-    const al = Math.min(out, midOut), w = handW('dây thần kinh', 50) + 50 * 0.8, x0 = 936 - w;
+    const al = Math.min(out, midOut), w = handW('dây thần kinh', 50) + 50 * 0.8, x0 = 890 - w;
     TO_card(['dây thần kinh'], x0, 628, C.kich, 50, COL.nerveL, al, { key: 'tocvg' });
     TO_lead(x0 + w * 0.6, 712, 716, 808, C.kich, al * clamp(pop(C.kich, SPRING.smooth)), 'tolvg');
   }

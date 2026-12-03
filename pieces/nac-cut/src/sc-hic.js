@@ -85,10 +85,12 @@ SCENES.payoff = function () {
   const kick = 0.14 * (1 - EZ.o2(seg(TT, t0, t0 + 0.35))) + 0.14 * HC_env(TT, tHuc, 0.06, 0.4);
   const hal = 1 - seg(TT, tE - 0.9, tE - 0.55);
   if (hal > 0.01) {
-    ctx.save(); ctx.translate(690, 735); ctx.rotate(-0.06 + 0.025 * Math.sin(TT * TAU * 0.7)); ctx.scale(1 + kick, 1 + kick);
-    vtext('hức!', 0, 0, 118, { col: COL.glot, al: hal, align: 'left' }); ctx.restore();
+    ctx.save(); ctx.translate(670, 735); ctx.rotate(-0.06 + 0.025 * Math.sin(TT * TAU * 0.7)); ctx.scale(1 + kick, 1 + kick);
+    vtext('hức!', 0, 0, 104, { col: COL.glot, al: hal, align: 'left' }); ctx.restore();
   }
-  HC_tag('0,035 giây', 780, 400, 56, 1 - EZ.io(seg(TT, tE - 0.95, tE - 0.6)), COL.text);
+  { const al035 = 1 - EZ.io(seg(TT, tE - 0.95, tE - 0.6));
+    if (al035 > 0.01) simpleArrow(700, 812, 596, 708, { col: COL.textD, w: 6, head: 20, al: al035, key: 'hc035' });
+    HC_tag('0,035 giây', 790, 850, 56, al035, COL.text); }
   HC_glotLabel(tTM, false);
   viTagNow('07', 'sập!');
   viCaption(['thanh môn đóng sập: hức!'], [0, 'hức!'], { col: COL.glotL, now: true });
