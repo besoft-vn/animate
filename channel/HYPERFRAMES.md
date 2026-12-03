@@ -1,7 +1,7 @@
 # Quy tắc làm video bằng HyperFrames (kênh "Vạn vật vận hành như thế nào")
 
 Tổng hợp từ các bản đã làm và góp ý của anh (02–03/12/2026): động cơ 4 kỳ, động đất, lò vi sóng, động cơ điện một chiều, phun xăng.
-Mẫu tốt nhất để bắt đầu: `pieces/dong-co-dien-hyperframes/` (ngoài → trong, ít chữ) và `pieces/phun-xang-hyperframes/` (nối tiếp, trả lời câu hỏi).
+Danh mục và tiến độ: `channel/hyperframes-topics.md` (đánh dấu [~] khi bắt đầu, [x] khi giao). Mẫu tốt nhất để bắt đầu: `pieces/dong-co-dien-hyperframes/` (ngoài → trong, ít chữ) và `pieces/phun-xang-hyperframes/` (nối tiếp, trả lời câu hỏi).
 Quy tắc chung của kênh vẫn áp dụng: `channel/DAILY.md` (nghiên cứu có nguồn, kiểm tra không đơ, review độc lập 6b, lưu Drive, bài Facebook).
 
 ## 1. Nội dung và kịch bản
