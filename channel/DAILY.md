@@ -71,7 +71,11 @@ Các kiểm tra tự động chỉ đo kỹ thuật (thời gian, chữ, âm tha
 - Commit + push lên `claude/nifty-keller-b05bpw`.
 - **Báo cho anh khi xong (bắt buộc):** gửi video bằng SendUserFile với `status: "proactive"` (để thông báo đến điện thoại), kèm tin nhắn tiếng Việt ngắn: ✅ đã xong video ngày nào, chủ đề, ý chính, style, độ dài, đã lưu Drive hay chưa, các số đo review, điều đã sửa, shot yếu nhất, credit ElevenLabs đã dùng / còn lại, chủ đề ngày mai.
 - **Bài đăng Facebook (bắt buộc — yêu cầu của anh 01/12/2026):** cuối tin nhắn báo, thêm một khối riêng để anh copy đăng Facebook, mở đầu bằng dòng `📣 Bài đăng Facebook:` rồi:
-  - 2–4 câu tiếng Việt (≤ ~350 ký tự): câu đầu là câu hỏi/điều bất ngờ gây tò mò, rồi 1–2 câu nói ý chính video giải thích (đúng sự thật trong `research.md`, không phóng đại), câu cuối mời xem/bình luận; có thể 1–2 emoji, không link.
-  - Một dòng đúng 5 hashtag: 3 hashtag cố định `#Animation #KienThuc #ThuVi` (yêu cầu của anh 03/12/2026, thay cho #VanVatVanHanh) + 2 hashtag theo chủ đề — KHÔNG DẤU, viết liền, viết hoa chữ đầu mỗi từ, không trùng nhau (người dùng tìm/gõ hashtag không dấu). Ví dụ `#Animation #KienThuc #ThuVi #CauVong #AnhSang`. Phần mô tả vẫn viết có dấu.
+  - Bài viết tiếng Việt **250–400 từ** (yêu cầu của anh 03/12/2026; mẫu: `pieces/dong-co-dien-hyperframes/facebook.md`):
+    - Dòng mở đầu: một câu hỏi hoặc điều bất ngờ gây tò mò (1 emoji).
+    - 3–5 đoạn ngắn, mỗi đoạn mở bằng 1 emoji, đi theo thứ tự của video: thứ ta thấy bên ngoài → các bộ phận/hiện tượng bên trong → nguyên lý chính → điều thú vị hoặc ngộ nhận được làm rõ. Câu đơn giản, đúng sự thật trong `research.md`, không phóng đại, không link.
+    - Một đoạn nói video cho xem gì (làm chậm, tháo rời, âm thanh theo chuyển động…).
+    - Câu cuối mời bình luận (kèm 👇).
+  - Dòng cuối: **đúng 3 hashtag** — `#Animation` + 2 hashtag theo chủ đề, KHÔNG DẤU, viết liền, viết hoa chữ đầu mỗi từ (ví dụ `#Animation #DongCoDien #VatLy`).
   - Lưu cùng nội dung vào `pieces/<slug>/facebook.md` và commit.
 - Nếu một bước hỏng không cứu được (thiếu giọng, export lỗi): vẫn commit những gì có và vẫn gửi tin nhắn (`status: "proactive"`) nói rõ ❌ đã dừng ở đâu và cần anh làm gì.
