@@ -28,13 +28,13 @@ for (let b = 0; b * BAR < DUR; b++) {
   const t0 = b * BAR, last = (b + 1) * BAR >= DUR - 2.4, ch = last ? ['A2', 'C3', 'E3', 'A3'] : PROG[b % 4];
   pad(M, t0, Math.min(DUR - 0.7, t0 + BAR), ch.map(n), 0.04);
   bass(M, t0, n(ROOT[b % 4]), 0.08);
-  for (let k = 0; k < 8; k++) { const t = t0 + k * BEAT / 2; if (t > DUR - 1.2) break; if (k % 2 && !(t > T.start && t < T.real2)) continue; pluck(M, t, n([ch[0], ch[2], ch[1], ch[2]][k % 4]) * 2, 0.035, 0.5); }
+  for (let k = 0; k < 8; k++) { const t = t0 + k * BEAT / 2; if (t > DUR - 1.2) break; if (k % 2 && !(t > T.side2 && t < T.real2)) continue; pluck(M, t, n([ch[0], ch[2], ch[1], ch[2]][k % 4]) * 2, 0.035, 0.5); }
 }
 pad(M, DUR - 2.6, DUR - 0.4, [n('A2'), n('C3'), n('E3'), n('A3')], 0.045, 0.6, 0.4);
 
 // ================= MOTOR =================
-const segs = (t) => (t >= T.parts - 0.3 && t < T.pole3 + 0.3 ? 2 : 3);      // single loop vs 3-pole rotor on screen
-const scale = (t) => (t >= T.start && t < T.real2 ? 50 : 1);               // the start-up demo is drawn 50x slowed
+const segs = () => 3;                                                        // 3-pole rotor, 3-segment commutator
+const scale = () => 1;
 // continuous whine (only where the real-equivalent commutation rate is audible)
 { let ph = 0;
   for (let i = 0; i < N; i++) {
@@ -42,7 +42,7 @@ const scale = (t) => (t >= T.start && t < T.real2 ? 50 : 1);               // th
     const audible = Math.min(1, Math.max(0, (f - 40) / 120));
     if (audible <= 0) { continue; }
     ph += TAU * Math.min(f, 2400) / SR;
-    const I = Math.abs(MT.current(t)), load = 0.7 + 0.5 * Math.min(1, I);
+    const load = 1;
     const k = Math.min(1, f / 700);
     const v = Math.sin(ph) + 0.35 * k * Math.sin(2 * ph + 0.4) + 0.18 * k * Math.sin(3 * ph + 1.1) + 0.25 * Math.sin(ph / 2);
     S[i] += v * audible * 0.055 * load;
@@ -52,17 +52,19 @@ const scale = (t) => (t >= T.start && t < T.real2 ? 50 : 1);               // th
 { const dt = 1 / 4000; let prev = MT.angle(0);
   for (let t = dt; t < DUR; t += dt) {
     const a = MT.angle(t), sg = segs(t), w = Math.abs(MT.speed(t) * scale(t)), slow = 2 * sg * w / 360 < 25;
-    const off = sg === 2 ? 90 : 60, step = 180 / sg * 1;   // gaps pass a brush every 360/(2*sg)... (2 brushes)
+    const off = 90, step = 0;   // gaps pass a brush every 360/(2*sg)... (2 brushes)
     const per = 360 / (2 * sg), k0 = Math.floor((prev - off) / per), k1 = Math.floor((a - off) / per);
-    if (k1 !== k0 && slow && t > T.slow0 + 1.2) { const close = t > T.comm && t < T.pole3 ? 1.6 : 1; tik(t, 0.12 * close); tsk(t + 0.004, 0.05 * close); }
+    if (k1 !== k0 && slow && t > T.zoom + 1.5) { const close = t > T.comm && t < T.side2 ? 1.6 : 1; tik(t, 0.12 * close); tsk(t + 0.004, 0.05 * close); }
     void step; prev = a;
   }
 }
 // scene changes: soft tonal glides; the reversal: a falling then rising glide on the battery flip
-for (const t of [T.parts, T.force, T.comm, T.pole3, T.start, T.real2]) glide(t - 0.35, t + 0.25, 600, 1200, 0.05);
-glide(T.rev - 0.05, T.rev + 0.5, 900, 300, 0.06);
-// a click when the battery is connected / flipped
-tik(T.start, 0.25); tik(T.rev, 0.25);
+for (const t of [T.zoom, T.turn, T.comm, T.side2, T.real2]) glide(t - 0.35, t + 0.25, 600, 1200, 0.05);
+glide(T.flip - 0.05, T.flip + 0.6, 900, 300, 0.06);
+// parts coming apart / snapping back, the battery flipped
+tik(T.explode + 0.2, 0.2); tik(T.explode + 0.35, 0.16); tik(T.join - 0.05, 0.22); tik(T.join + 0.08, 0.18); tik(T.flip + 0.6, 0.28);
+// the can opening (a soft tonal lift)
+glide(T.cut - 1.4, T.cut, 300, 700, 0.04);
 
 // ---- mix + write
 const out = new Float32Array(N * 2);
