@@ -1,0 +1,45 @@
+# Quy tắc làm video bằng HyperFrames (kênh "Vạn vật vận hành như thế nào")
+
+Tổng hợp từ các bản đã làm và góp ý của anh (02–03/12/2026): động cơ 4 kỳ, động đất, lò vi sóng, động cơ điện một chiều, phun xăng.
+Mẫu tốt nhất để bắt đầu: `pieces/dong-co-dien-hyperframes/` (ngoài → trong, ít chữ) và `pieces/phun-xang-hyperframes/` (nối tiếp, trả lời câu hỏi).
+Quy tắc chung của kênh vẫn áp dụng: `channel/DAILY.md` (nghiên cứu có nguồn, kiểm tra không đơ, review độc lập 6b, lưu Drive, bài Facebook).
+
+## 1. Nội dung và kịch bản
+- **Chủ đề hợp HyperFrames:** máy móc, thiết bị điện/điện tử/điện cơ có chi tiết chuyển động liên tục hoặc dòng điện, dòng chảy. Trọng tâm là CHUYỂN ĐỘNG và ÂM THANH tương ứng (danh mục chờ: xem cuối file).
+- **Mỗi chi tiết phải giống thật, mỗi chuyển động phải đúng vật lý** (góp ý "chi tiết thật – chuyển động thật"): dùng kích thước thật của một mẫu cụ thể (vd. Honda Wave 110: 50 × 55,6 mm, l/r 3,5), thời điểm thật (xu páp, đánh lửa, phun), tỉ lệ thật (bước sóng 12,2 cm, tốc độ sóng P/S 6 : 3,5…). Ghi rõ chỗ nào phóng đại hay làm chậm.
+- **Nghiên cứu trước** (agent): `research.md` gắn nhãn [V] có nguồn / [C] tự tính (ghi phép tính) / [E] ước lượng. Không đưa con số [E] lên màn hình như sự thật.
+- **Bố cục câu chuyện:** bắt đầu bằng HÌNH BÊN NGOÀI của vật thật → phóng to → mở vỏ/cắt lớp → tháo rời rồi lắp lại để thấy rõ từng bộ phận → nguyên lý (góc nhìn rõ nhất) → quay lại bên ngoài ở tốc độ thật.
+- **Video trả lời câu hỏi người xem:** mở đầu bằng khung bình luận nguyên văn câu hỏi, có một cảnh "Câu trả lời" với con số so sánh dễ hình dung (vd. "1/16 giọt nước").
+
+## 2. Chữ trên hình
+- Mỗi phần: **tiêu đề ngắn 2–4 từ + đúng một dòng mô tả ngắn** (≤ ~36 ký tự) bên dưới. Không viết đoạn giải thích dài; để hình vẽ tự nói.
+- **Nhãn bộ phận** 1–2 từ, luôn có **đường chỉ trỏ đúng vào bộ phận**. Toạ độ đích phải đi qua đúng phép biến đổi camera (và lớp đẩy cảnh) — đừng đặt nhãn cố định trên màn hình khi camera đang zoom (lỗi "xu páp nạp nằm sai chỗ").
+- Không để nhãn, đường chỉ hay hình vẽ chồng lên nhau (lỗi "chổi than – cổ góp chồng nhau"): chừa khoảng trống cho chi tiết nhỏ, vẽ chi tiết ở mặt phẳng khác (chổi than, cổ góp) tách bạch.
+- **Vùng an toàn 9:16** (`npx hyperframes check`): chữ trong y 288–1248, x 120–888, phía dưới y 840 chỉ tới x 780. Có dải nền tối mờ dưới tiêu đề để chữ đọc được khi hình to.
+- Font Inter (có đủ dấu tiếng Việt). Màu = nghĩa, giữ nhất quán trong video (vd. xanh = hỗn hợp/nhiên liệu mới, cam = lửa/khí nóng, đỏ = lực hoặc cực N, xanh dương = cực S).
+
+## 3. Hình và chuyển động
+- **Một đồng hồ chung** (`*-time.js`): đại lượng gốc (góc chu trình, tốc độ rotor…) là hàm của thời gian, dùng cho CẢ hình và tiếng. Đường cong đơn điệu (Hermite có kiểm tra độ dốc ≤ 3 lần dốc trung bình; chạy thử kiểm tra không lùi).
+- `render(t)` vẽ lại toàn bộ SVG cho thời điểm t (tất định, không `Math.random`/`Date`); timeline GSAP gốc chỉ đẩy một biến thời gian.
+- **Tốc độ thật vs làm chậm:** ở tốc độ thật vẽ nhoè chuyển động bằng nhiều mẫu dưới khung; luôn có nhãn nhỏ "tốc độ thật" / "chậm lại".
+- **Không đơ:** mọi cảnh luôn chuyển động (camera đẩy/trôi nhẹ có biên độ về 0 ở ranh giới cảnh để chuyển cảnh không giật). Chạy `python3 channel/stillcheck.py renders/final.mp4` — phải PASS.
+- Chi tiết thật: vật liệu bằng gradient (thép, đồng, ferrite, nhựa), mặt cắt gạch chéo kiểu bản vẽ kỹ thuật, vật quay vẽ đúng phép chiếu 3D khi nhìn ngang (cực, đầu cuộn dây, khe cổ góp đi lên/xuống, mặt trước sáng – sau tối).
+- Chuyển cảnh: hòa tan ngắn hoặc "xoay" (co giãn ngang) khi đổi góc nhìn; không lạm dụng hiệu ứng.
+
+## 4. Âm thanh
+- **Không dùng âm giống tiếng ồn** (xì, xào xạc, rì rào, sôi lăn tăn, lớp noise nền) — góp ý "rào rạc như bị ồn". Chỉ dùng **âm có cao độ**: sin/tam giác, tiếng vo vo/rít có cao độ theo đúng tốc độ (vd. tần số đổi phiến cổ góp, tần số nổ), tiếng "tích/cạch/tách" ngắn bằng sin tắt dần, mỗi tiếng ứng với một sự kiện thật (răng ăn khớp, đổi phiến, kim phun mở/đóng, kỳ nổ).
+- **Nhạc nền nhẹ** chạy suốt, không có khoảng lặng > 1 s (`silencedetect -40 dB`); chuyển cảnh bằng tiếng lướt có cao độ.
+- Tổng hợp trong `tools/audio.mjs` từ chính đồng hồ chung → `audio-raw.wav`; chuẩn hoá bằng `volume` + `alimiter` (tránh ép > ~8 dB: giảm âm lượng gốc của tiếng nổ lớn thay vì ép) → `audio.wav`, mục tiêu −16…−14 LUFS.
+
+## 5. Quy trình kỹ thuật
+1. `npx hyperframes@0.10.9 init <slug> --example blank --resolution portrait --non-interactive --skip-skills`, `npm i gsap@3.13.0` (tải gsap tại chỗ, không dùng CDN), `.gitignore`: node_modules, renders, deliver, .hyperframes, *.wav.
+2. Viết `*-time.js`, `index.html`, `tools/audio.mjs`, `research.md`, `README.md`.
+3. `npx hyperframes@0.10.9 check` → 0 lỗi (cảnh báo "line_unread" do vẽ lại SVG mỗi khung là bình thường; chữ N/S/+/− trên thiết bị sát mép là chấp nhận được).
+4. `npx hyperframes@0.10.9 snapshot --at …` và XEM ảnh trước khi xuất; sửa chồng chữ, nhãn sai chỗ, hình nhỏ/trống.
+5. `npx hyperframes@0.10.9 render --output renders/final.mp4` (~2,5 phút) → stillcheck PASS, LUFS, silencedetect.
+6. Review độc lập (agent mới, chỉ xem ảnh, không đọc code) khi là video chính thức.
+7. Giao: `deliver/YYYY-MM-DD — <tiêu đề>.mp4`, `bash channel/upload-drive.sh`, commit (`git add -f <slug>/index.html` vì `.gitignore` gốc bỏ qua index.html), bài Facebook theo `DAILY.md` (≤ 400 ký tự, 3 hashtag).
+- Ổ đĩa đầy làm Chromium sập khi xuất: xoá `pieces/*/frames` cũ.
+
+## 6. Danh mục chờ (03/12/2026)
+Đồng hồ cơ · hộp số hành tinh · máy khâu · bugi đánh lửa · động cơ 3 pha/quạt trần · máy phát điện (dinamo) · máy biến áp · loa · ổ cứng HDD · sạc điện thoại (chỉnh lưu) · máy bơm ly tâm · xi lanh thuỷ lực · động cơ phản lực · ổ khoá chìa · hộp số tay xe số · ly hợp ly tâm xe tay ga.
