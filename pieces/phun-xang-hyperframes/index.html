@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="engine-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="50" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-start="0" data-duration="50" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="50" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // "Mỗi lần xe máy phun bao nhiêu xăng?" — follow-up to the 4-stroke engine video (HyperFrames, no voice).
+    const { PHI, SPEED } = window.ENGINE_TIME;
+    const DEG = Math.PI / 180, TAU = Math.PI * 2;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const io = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+    const mod = (a, n) => ((a % n) + n) % n;
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const win = (t, a, b, fi = 0.35, fo = 0.35) => Math.min(sm(seg(t, a, a + fi)), 1 - sm(seg(t, b - fo, b)));   // fade window
+
+    // ---- geometry (world px; same machine as the crosshatch version)
+    const S = 4.6, BORE = 50 * S, R = 55.6 * S / 2, L = R * 3.5, EX = 540, DECK = 520, CLR = 8, PIN = 92, PH = 190, ROOF = 52;
+    const CY = DECK + CLR + PIN + L + R, CROWN_TDC = DECK + CLR, CROWN_BDC = CROWN_TDC + 2 * R;
+    const X0 = EX - BORE / 2, X1 = EX + BORE / 2, WALL = 34;
+    const IVO = -10, IVC = 230, EVO = 495, EVC = 730, SPARK = 350, BURN = 35;
+    const CAM = [EX, DECK - 257], CAMR = 36, CAMH = 22, ROCK_K = 1.25;
+    const ROOF_A = Math.atan2(ROOF, BORE / 2);
+    const VAX = { I: [-Math.sin(ROOF_A), -Math.cos(ROOF_A)], E: [Math.sin(ROOF_A), -Math.cos(ROOF_A)] };
+    const VSEAT = { I: [EX - BORE * 0.25, DECK - ROOF * 0.5], E: [EX + BORE * 0.25, DECK - ROOF * 0.5] };
+    const VDIA = { I: BORE * 0.44, E: BORE * 0.38 }, VSTEM = 236;
+    const FA = { I: Math.atan2(-0.8, -0.6), E: Math.atan2(-0.8, 0.6) };
+    const PLUG = { tip: [EX, DECK - ROOF + 8], ax: [Math.sin(20 * DEG), -Math.cos(20 * DEG)] };
+    const HTOP = DECK - 355;
+    function rockPiv(k) { const tip = [VSEAT[k][0] + VAX[k][0] * VSTEM, VSEAT[k][1] + VAX[k][1] * VSTEM], in0 = [CAM[0] + Math.cos(FA[k]) * CAMR, CAM[1] + Math.sin(FA[k]) * CAMR]; return [lerp(in0[0], tip[0], 0.45), Math.min(in0[1], tip[1]) - 30]; }
+    const PIV = { I: rockPiv('I'), E: rockPiv('E') };
+
+    const cyc = (p) => mod(p, 720);
+    function liftU(ph, o, c) { const d = mod(c - o, 720), u = mod(ph - o, 720) / d; if (u <= 0 || u >= 1) return 0; const s = Math.sin(Math.PI * u); return s * s; }
+    const liftI = (ph) => liftU(ph, IVO, IVC), liftE = (ph) => liftU(ph, EVO, EVC);
+    function piston(phi) { const th = phi * DEG, sy = R * Math.cos(th) + Math.sqrt(L * L - R * R * Math.sin(th) ** 2), pinY = CY - sy; return { th, crown: pinY - PIN, pin: [EX, pinY], cp: [EX + R * Math.sin(th), CY - R * Math.cos(th)] }; }
+    const gasVol = (phi) => (piston(phi).crown - DECK) * BORE + BORE * ROOF * 0.5;
+    const VB = gasVol(180), VT = gasVol(0);
+    function pressure(phi) { const p = cyc(phi), PK = 374; if (p < SPARK + 2 || p >= EVO + 10) return 0; if (p < PK) return sm(seg(p, SPARK + 2, PK)); const k = Math.pow(gasVol(PK) / gasVol(phi), 1.3); return p > EVO ? k * (1 - (p - EVO) / 10) : k; }
+    const mix = (a, b, u) => a.map((v, i) => Math.round(lerp(v, b[i], clamp(u))));
+    const rgb = (c, a = 1) => `rgba(${c.join(',')},${a})`;
+    const FRESH = [79, 163, 255], FL0 = [255, 214, 92], FL1 = [255, 128, 32], HOT = [214, 120, 36], EXH = [141, 132, 120];
+    function gas(phi) {
+      const p = cyc(phi), comp = clamp((VB / gasVol(phi) - 1) / (VB / VT - 1)), b0 = SPARK + 2, b1 = b0 + BURN;
+      if (p >= 200 && p < b0) return { col: mix(FRESH, [40, 110, 230], comp), a: 0.55 + 0.35 * comp, kind: 'fresh', comp };
+      if (p >= b0 && p < b1) return { col: mix(FRESH, [40, 110, 230], 1), a: 0.9, kind: 'burn', u: (p - b0) / BURN };
+      if (p >= b1 && p < EVO) { const u = (p - b1) / (EVO - b1); return { col: mix(FL1, HOT, u), a: 0.95 - 0.3 * u, kind: 'hot', u }; }
+      if (p >= EVO && p < 690) { const u = clamp((p - EVO) / 60); return { col: mix(HOT, [170, 160, 148], u), a: 0.8 - 0.1 * u, kind: 'exh', u }; }
+      const u = p >= 690 ? (p - 690) / 30 : clamp(p / 60 + 0.5);
+      return { col: mix(EXH, FRESH, u), a: 0.4 + 0.15 * u, kind: 'intake' };
+    }
+
+    const toS = (c, x, y) => [c.to[0] + c.z * (x - c.p[0]), c.to[1] + c.z * (y - c.p[1])];
+
+    // ---- SVG builders
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#1b2536" stroke-width="1.5"/></pattern>
+      <pattern id="cut" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#9aa3b2"/><line x1="0" y1="0" x2="0" y2="12" stroke="#6e7787" stroke-width="3"/></pattern>
+      <pattern id="cutP" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="11" height="11" fill="#b9c0cc"/><line x1="0" y1="0" x2="0" y2="11" stroke="#8a93a2" stroke-width="2.5"/></pattern>
+      <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e7ee"/><stop offset="0.55" stop-color="#a9b1be"/><stop offset="1" stop-color="#6f7887"/></linearGradient>
+      <linearGradient id="steelD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9aa2af"/><stop offset="1" stop-color="#4d5562"/></linearGradient>
+      <linearGradient id="oil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9902f"/><stop offset="1" stop-color="#7a5418"/></linearGradient>
+      <radialGradient id="flame"><stop offset="0" stop-color="#fff6c8"/><stop offset="0.45" stop-color="#ffd25c"/><stop offset="1" stop-color="#ff8a24"/></radialGradient>
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+      <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ff4d4d"/></marker>
+      <marker id="ahw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#eef2f7"/></marker>
+    </defs>`;
+    const ST = 'stroke="#0d121c" stroke-width="3" stroke-linejoin="round"';
+
+    // fixed parts (crankcase, cylinder + fins, head, ports, valve cover) — the gas & moving parts are drawn between
+    function fixedBack(gs, ph) {
+      let s = '';
+      const ccR = R * 1.62, cylBot = CROWN_BDC + PH - 60;
+      // crankcase (cut) + inner cavity + oil
+      const arc = (r, a0, a1, n = 40) => { const o = []; for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n); o.push([EX + Math.cos(a) * r, CY + Math.sin(a) * r]); } return o; };
+      s += `<polygon points="${P([...arc(ccR + 40, -0.2, Math.PI + 0.2), [X0 - WALL - 30, cylBot], [X1 + WALL + 30, cylBot]])}" fill="url(#cut)" ${ST}/>`;
+      s += `<polygon points="${P([...arc(ccR, -0.35, Math.PI + 0.35), [X0, cylBot - 10], [X1, cylBot - 10]])}" fill="#151c29" ${ST}/>`;
+      s += `<polygon points="${P(arc(ccR - 4, 0.95, Math.PI - 0.95, 20))}" fill="url(#oil)" stroke="none"/>`;
+      // cylinder walls + fins
+      for (const sd of [-1, 1]) {
+        const xi = sd < 0 ? X0 : X1, xo = xi + sd * WALL;
+        s += `<rect x="${Math.min(xi, xo)}" y="${DECK}" width="${WALL}" height="${cylBot - DECK}" fill="url(#cut)" ${ST}/>`;
+        for (let k = 0; k < 9; k++) { const y = DECK + 18 + k * 34, len = 88 - Math.abs(k - 4) * 4, fx = sd < 0 ? xo - len : xo; s += `<rect x="${fx}" y="${y}" width="${len}" height="14" rx="3" fill="#7f8898" ${ST}/>`; }
+      }
+      s += `<rect x="${X0}" y="${DECK}" width="${BORE}" height="${cylBot - DECK}" fill="#151c29"/>`;
+      // head (cut) with fins, rocker chamber, ports
+      const head = [[X0 - WALL - 20, DECK], [X0 - WALL - 20, HTOP + 40], [EX - 150, HTOP], [EX + 150, HTOP], [X1 + WALL + 20, HTOP + 40], [X1 + WALL + 20, DECK]];
+      s += `<polygon points="${P(head)}" fill="url(#cut)" ${ST}/>`;
+      for (const sd of [-1, 1]) for (let k = 0; k < 4; k++) { const y = HTOP + 60 + k * 34, len = 64, xo = sd < 0 ? X0 - WALL - 20 - len : X1 + WALL + 20; s += `<rect x="${xo}" y="${y}" width="${len}" height="14" rx="3" fill="#7f8898" ${ST}/>`; }
+      s += `<polygon points="${P([[EX - 175, HTOP + 18], [EX + 175, HTOP + 18], [EX + 150, DECK - 175], [EX - 150, DECK - 175]])}" fill="#151c29" ${ST}/>`;
+      const portI = [[VSEAT.I[0] - VDIA.I * 0.45, VSEAT.I[1] + 6], [X0 - WALL - 70, DECK - 150], [X0 - WALL - 120, DECK - 148], [X0 - WALL - 120, DECK - 210], [X0 - WALL - 60, DECK - 214], [VSEAT.I[0] + VDIA.I * 0.25, VSEAT.I[1] - 40]];
+      const portE = [[VSEAT.E[0] + VDIA.E * 0.45, VSEAT.E[1] + 6], [X1 + WALL + 70, DECK - 120], [X1 + WALL + 130, DECK - 118], [X1 + WALL + 130, DECK - 178], [X1 + WALL + 60, DECK - 182], [VSEAT.E[0] - VDIA.E * 0.25, VSEAT.E[1] - 40]];
+      const eHot = ph >= EVO && ph < EVO + 60 ? 1 - (ph - EVO) / 60 : 0;
+      s += `<polygon points="${P(portI)}" fill="${rgb(FRESH, 0.55)}" ${ST}/>`;
+      s += `<polygon points="${P(portE)}" fill="${rgb(mix(EXH, HOT, eHot), 0.6)}" ${ST}/>`;
+      // valve cover
+      s += `<polygon points="${P([[EX - 182, HTOP + 30], [EX - 150, HTOP - 34], [EX + 150, HTOP - 34], [EX + 182, HTOP + 30], [EX + 164, HTOP + 30], [EX + 136, HTOP - 16], [EX - 136, HTOP - 16], [EX - 164, HTOP + 30]])}" fill="url(#cut)" ${ST}/>`;
+      return s;
+    }
+    // moving parts for one cycle angle (al = opacity, for motion-blur samples)
+    function moving(phi, al, withGas, t) {
+      const ph = cyc(phi), pc = piston(phi), g = gas(phi);
+      let s = `<g opacity="${al.toFixed(3)}">`;
+      // gas above the crown + flame (clipped)
+      if (withGas) {
+        const gp = [[X0, pc.crown], [X0, DECK], [EX, DECK - ROOF], [X1, DECK], [X1, pc.crown]];
+        s += `<clipPath id="gc${Math.round(phi * 10)}"><polygon points="${P(gp)}"/></clipPath>`;
+        s += `<polygon points="${P(gp)}" fill="${rgb(g.col, g.a)}"/>`;
+        if (g.kind === 'burn') { const r = 18 + g.u * 330; s += `<g clip-path="url(#gc${Math.round(phi * 10)})"><circle cx="${PLUG.tip[0]}" cy="${PLUG.tip[1]}" r="${f1(r)}" fill="url(#flame)"/><circle cx="${PLUG.tip[0]}" cy="${PLUG.tip[1]}" r="${f1(r)}" fill="none" stroke="#ff6a1a" stroke-width="4"/></g>`; }
+      }
+      // crank web + counterweight (opposite the pin)
+      const web = R * 1.3;
+      s += `<circle cx="${EX}" cy="${CY}" r="${f1(web)}" fill="url(#steel)" ${ST}/>`;
+      const c0 = pc.th + Math.PI / 2 - 1.05, c1 = pc.th + Math.PI / 2 + 1.05, cw = [[EX, CY]];
+      for (let i = 0; i <= 20; i++) { const a = lerp(c0, c1, i / 20); cw.push([EX + Math.cos(a) * web * 0.92, CY + Math.sin(a) * web * 0.92]); }
+      s += `<polygon points="${P(cw)}" fill="url(#steelD)" ${ST}/>`;
+      s += `<circle cx="${EX}" cy="${CY}" r="28" fill="#dfe4eb" ${ST}/>`;
+      // piston: crown, cavity, rings, boss
+      const pw = BORE - 6, px = EX - pw / 2, cr = pc.crown;
+      s += `<path d="M${f1(px)},${f1(cr)} h${pw} v${PH} l-10,4 h${-(pw - 20)} l-10,-4 z" fill="url(#cutP)" ${ST}/>`;
+      s += `<rect x="${f1(px + 22)}" y="${f1(cr + 34)}" width="${pw - 44}" height="${PH - 32}" fill="#151c29" ${ST}/>`;
+      for (const [yy, hh, c] of [[14, 5, '#3b4250'], [27, 5, '#3b4250'], [42, 7, '#596273']]) s += `<rect x="${f1(px)}" y="${f1(cr + yy)}" width="13" height="${hh}" fill="${c}"/><rect x="${f1(px + pw - 13)}" y="${f1(cr + yy)}" width="13" height="${hh}" fill="${c}"/>`;
+      s += `<circle cx="${EX}" cy="${f1(pc.pin[1])}" r="30" fill="#aab2be" ${ST}/>`;
+      // connecting rod
+      const [ax, ay] = pc.pin, [bx, by] = pc.cp, rl = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / rl, uy = (by - ay) / rl, nx = -uy, ny = ux;
+      s += `<polygon points="${P([[ax + nx * 15, ay + ny * 15], [bx + nx * 22, by + ny * 22], [bx - nx * 22, by - ny * 22], [ax - nx * 15, ay - ny * 15]])}" fill="url(#steel)" ${ST}/>`;
+      s += `<line x1="${f1(ax + ux * 30)}" y1="${f1(ay + uy * 30)}" x2="${f1(bx - ux * 46)}" y2="${f1(by - uy * 46)}" stroke="#5c6575" stroke-width="5"/>`;
+      s += `<circle cx="${f1(bx)}" cy="${f1(by)}" r="46" fill="url(#steel)" ${ST}/><circle cx="${f1(bx)}" cy="${f1(by)}" r="24" fill="#dfe4eb" ${ST}/>`;
+      s += `<circle cx="${f1(ax)}" cy="${f1(ay)}" r="26" fill="url(#steel)" ${ST}/><circle cx="${f1(ax)}" cy="${f1(ay)}" r="12" fill="#dfe4eb" ${ST}/>`;
+      // valves (lift along the axis), springs, retainers, guides
+      const vl = { I: liftI(ph) * CAMH * ROCK_K, E: liftE(ph) * CAMH * ROCK_K }, tips = {};
+      for (const k of ['I', 'E']) {
+        const a = VAX[k], d = VDIA[k], sd = VSEAT[k], n = [-a[1], a[0]], c = [sd[0] - a[0] * vl[k], sd[1] - a[1] * vl[k]];
+        const pt = (b, al2, ac) => [b[0] + a[0] * al2 + n[0] * ac, b[1] + a[1] * al2 + n[1] * ac];
+        s += `<polygon points="${P([pt(sd, 120, -13), pt(sd, 140, -13), pt(sd, 140, 13), pt(sd, 120, 13)])}" fill="#7f8898" ${ST}/>`;
+        s += `<polygon points="${P([pt(c, 8, -6), pt(c, VSTEM, -6), pt(c, VSTEM, 6), pt(c, 8, 6)])}" fill="url(#steel)" ${ST}/>`;
+        s += `<polygon points="${P([pt(c, -4, -d / 2), pt(c, -4, d / 2), pt(c, 6, d / 2 - 4), pt(c, 18, 8), pt(c, 18, -8), pt(c, 6, -d / 2 + 4)])}" fill="url(#steel)" ${ST}/>`;
+        const sa = 146, sb = VSTEM - 26 - vl[k], sp = []; for (let i = 0; i <= 14; i++) sp.push(pt(sd, lerp(sa, sb, i / 14), i % 2 ? 22 : -22));
+        s += `<polyline points="${P(sp)}" fill="none" stroke="#c7ced8" stroke-width="5" stroke-linejoin="round"/>`;
+        s += `<polygon points="${P([pt(c, VSTEM - 30, -28), pt(c, VSTEM - 30, 28), pt(c, VSTEM - 20, 20), pt(c, VSTEM - 20, -20)])}" fill="url(#steelD)" ${ST}/>`;
+        tips[k] = pt(c, VSTEM, 0);
+      }
+      // camshaft lobes (shape derived from the lift curves), half speed
+      const rho = phi / 2 * DEG;
+      const lobe = (k) => { const lf = k === 'I' ? liftI : liftE, o = []; for (let i = 0; i < 90; i++) { const b = i * TAU / 90, pa = mod(2 * (FA[k] - b) / DEG, 720), r = CAMR + CAMH * lf(pa); o.push([CAM[0] + Math.cos(b + rho) * r, CAM[1] + Math.sin(b + rho) * r]); } return o; };
+      s += `<polygon points="${P(lobe('E'))}" fill="url(#steelD)" stroke="${rgb(EXH)}" stroke-width="5" stroke-linejoin="round"/>`;
+      s += `<polygon points="${P(lobe('I'))}" fill="url(#steel)" stroke="${rgb(FRESH)}" stroke-width="5" stroke-linejoin="round"/>`;
+      s += `<circle cx="${CAM[0]}" cy="${CAM[1]}" r="14" fill="#dfe4eb" ${ST}/>`;
+      // rocker arms
+      for (const k of ['I', 'E']) {
+        const li = (k === 'I' ? liftI(ph) : liftE(ph)) * CAMH, inn = [CAM[0] + Math.cos(FA[k]) * (CAMR + li), CAM[1] + Math.sin(FA[k]) * (CAMR + li)], pv = PIV[k], tp = tips[k];
+        s += `<polyline points="${P([inn, pv, tp])}" fill="none" stroke="#0d121c" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>`;
+        s += `<polyline points="${P([inn, pv, tp])}" fill="none" stroke="#b9c0cc" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>`;
+        s += `<circle cx="${f1(pv[0])}" cy="${f1(pv[1])}" r="12" fill="#dfe4eb" ${ST}/>`;
+      }
+      s += '</g>';
+      return { s, pc, g, tips, rho };
+    }
+    // the plug (fixed, front plane) + spark glow
+    function plug(ph, al) {
+      const a = PLUG.ax, t0 = PLUG.tip, pp = (al2, ac) => [t0[0] + a[0] * al2 - a[1] * ac, t0[1] + a[1] * al2 + a[0] * ac];
+      let s = `<polygon points="${P([pp(8, -11), pp(40, -11), pp(40, 11), pp(8, 11)])}" fill="#59606d" ${ST}/>`;
+      s += `<polygon points="${P([pp(40, -22), pp(62, -22), pp(62, 22), pp(40, 22)])}" fill="url(#steel)" ${ST}/>`;
+      s += `<polygon points="${P([pp(62, -13), pp(118, -10), pp(118, 10), pp(62, 13)])}" fill="#f1ede4" ${ST}/>`;
+      s += `<polygon points="${P([pp(118, -6), pp(134, -6), pp(134, 6), pp(118, 6)])}" fill="#b07b48" ${ST}/>`;
+      const sp = clamp(1 - Math.abs(ph - SPARK) / 5) * al;
+      if (sp > 0) s += `<circle cx="${t0[0]}" cy="${t0[1] + 6}" r="${f1(16 + 30 * sp)}" fill="#fff3a0" opacity="${(0.9 * sp).toFixed(2)}" filter="url(#glow)"/><circle cx="${t0[0]}" cy="${t0[1] + 6}" r="7" fill="#ffffff" opacity="${sp.toFixed(2)}"/>`;
+      return s;
+    }
+    // red force arrow (screen-independent, world coords)
+    const farrow = (x1, y1, x2, y2, w, al) => (al <= 0.01 ? '' : `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="#ff4d4d" stroke-width="${f1(w)}" stroke-linecap="round" marker-end="url(#ah)" opacity="${al.toFixed(2)}"/>`);
+
+
+    // =====================================================================================================
+    //  PART 2 — the fuel-injection story (facts: research.md — Honda R&D Technical Review 2005 Wave 125i PGM-FI,
+    //  NHX110 service manual, honda.com.vn): in-tank pump module (pump + 10 µm filter + regulator, no return line),
+    //  294 kPa (~3 bar), Keihin solenoid injector with 4 holes aimed at the intake valve, ~72 µm droplets, one injection
+    //  per 4-stroke cycle, ECU from MAP / intake-air temp / throttle / engine temp / crank pulse.
+    //  Per injection (calculated, 110 cc): idle ~3 µL (~1/16 of a 0.05 mL drop), 40 km/h ~5 µL, full ~10 µL (~1/5).
+    // =====================================================================================================
+    const { T: TT, INJ, pulseMs, throttle } = window.ENGINE_TIME;
+    const XDEFS = `<defs>
+      <linearGradient id="fuel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf5a"/><stop offset="1" stop-color="#d9901f"/></linearGradient>
+      <linearGradient id="tank" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a4252"/><stop offset="1" stop-color="#1c222c"/></linearGradient>
+      <linearGradient id="cu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6bb7f"/><stop offset="1" stop-color="#b0612a"/></linearGradient>
+      <radialGradient id="drop" cx="0.35" cy="0.35" r="0.8"><stop offset="0" stop-color="#e8f4ff"/><stop offset="0.5" stop-color="#8fc3ff"/><stop offset="1" stop-color="#3f7fd0"/></radialGradient>
+      <radialGradient id="gdrop" cx="0.35" cy="0.35" r="0.8"><stop offset="0" stop-color="#fff3c4"/><stop offset="0.5" stop-color="#ffcf5a"/><stop offset="1" stop-color="#c98516"/></radialGradient>
+      <marker id="ay" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffcf5a"/></marker>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.8" stop-color="#0d121c" stop-opacity="0.88"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+    </defs>`;
+    // is the injector open at cycle angle ph (deg)? pulse width in crank degrees = ms x (deg per ms) at the REAL speed
+    const injOpen = (ph, t, degPerMs) => { const w = pulseMs(t) * degPerMs; const d = mod(ph - INJ, 720); return d >= 0 && d < w ? 1 - d / w * 0 : 0; };
+
+    // ---------- the injector on the intake port (engine section), pointing at the back of the intake valve ----------
+    const INJ_TIP = [VSEAT.I[0] - 120, DECK - 150], INJ_AX = (() => { const dx = VSEAT.I[0] - INJ_TIP[0], dy = VSEAT.I[1] - 30 - INJ_TIP[1], l = Math.hypot(dx, dy); return [dx / l, dy / l]; })();
+    function injectorOnPort(t, ph, open, sprayAge) {
+      const a = INJ_AX, n = [-a[1], a[0]], tip = INJ_TIP, pt = (al, ac) => [tip[0] - a[0] * al + n[0] * ac, tip[1] - a[1] * al + n[1] * ac];
+      let s = `<polygon points="${P([pt(0, -10), pt(40, -18), pt(40, 18), pt(0, 10)])}" fill="#9aa3b2" ${ST}/>`;
+      s += `<polygon points="${P([pt(40, -26), pt(150, -26), pt(150, 26), pt(40, 26)])}" fill="#2f3542" ${ST}/>`;
+      s += `<polygon points="${P([pt(58, -24), pt(132, -24), pt(132, 24), pt(58, 24)])}" fill="url(#cu)" opacity="${(0.55 + 0.45 * open).toFixed(2)}"/>`;
+      s += `<polygon points="${P([pt(150, -12), pt(200, -12), pt(200, 12), pt(150, 12)])}" fill="url(#fuel)" ${ST}/>`;
+      // the spray: a fine cone + a few droplets flying toward the valve, then a wet film on the valve
+      if (open > 0 || sprayAge < 0.25) {
+        const k = open > 0 ? 1 : 1 - sprayAge / 0.25, L = 150, sp = 0.32;
+        const c1 = [tip[0] + a[0] * L + n[0] * L * sp, tip[1] + a[1] * L + n[1] * L * sp], c2 = [tip[0] + a[0] * L - n[0] * L * sp, tip[1] + a[1] * L - n[1] * L * sp];
+        s += `<polygon points="${P([tip, c1, c2])}" fill="#ffcf5a" opacity="${(0.42 * k).toFixed(2)}"/>`;
+        for (let i = 0; i < 9; i++) { const u = ((i * 0.37 + t * 2.3) % 1), side = ((i * 0.61) % 1 - 0.5) * 2 * sp * 0.9; const d = 20 + u * L; s += `<circle cx="${f1(tip[0] + a[0] * d + n[0] * d * side)}" cy="${f1(tip[1] + a[1] * d + n[1] * d * side)}" r="${f1(3 + 2 * (1 - u))}" fill="#ffe08a" opacity="${(k * (1 - u * 0.6)).toFixed(2)}"/>`; }
+      }
+      return s;
+    }
+
+    // ---------- scene B: the fuel system ----------
+    function systemView(t, al) {
+      let s = `<g opacity="${al.toFixed(3)}">`;
+      // fuel tank (big, cut open) with the pump module standing inside: pump + filter sock + pressure regulator
+      const tk = { x: 110, y: 660, w: 420, h: 360 };
+      s += `<rect x="${tk.x}" y="${tk.y}" width="${tk.w}" height="${tk.h}" rx="44" fill="url(#tank)" stroke="#5b6472" stroke-width="5"/>`;
+      s += `<path d="M${tk.x + 8},${tk.y + 130 + 6 * Math.sin(t * 2)} Q${tk.x + tk.w / 2},${tk.y + 118 + 6 * Math.sin(t * 2 + 1)} ${tk.x + tk.w - 8},${tk.y + 130 + 6 * Math.sin(t * 2 + 2)} L${tk.x + tk.w - 8},${tk.y + tk.h - 36} Q${tk.x + tk.w - 8},${tk.y + tk.h - 8} ${tk.x + tk.w - 44},${tk.y + tk.h - 8} L${tk.x + 44},${tk.y + tk.h - 8} Q${tk.x + 8},${tk.y + tk.h - 8} ${tk.x + 8},${tk.y + tk.h - 36} Z" fill="url(#fuel)" opacity="0.8"/>`;
+      const pm = { x: 270, y: 700 };
+      s += `<rect x="${pm.x}" y="${pm.y}" width="100" height="240" rx="16" fill="#5b6472" stroke="#0d121c" stroke-width="3"/>`;
+      s += `<rect x="${pm.x + 10}" y="${pm.y + 240}" width="80" height="50" rx="12" fill="#cfd8e3" opacity="0.85"/>`;
+      for (let i = 0; i < 4; i++) { const a = t * 18 + i * TAU / 4; s += `<line x1="${pm.x + 50}" y1="${pm.y + 150}" x2="${f1(pm.x + 50 + Math.cos(a) * 34)}" y2="${f1(pm.y + 150 + Math.sin(a) * 34 * 0.4)}" stroke="#ffcf5a" stroke-width="8" stroke-linecap="round"/>`; }
+      s += `<circle cx="${pm.x + 50}" cy="${pm.y + 150}" r="9" fill="#dfe4eb"/><rect x="${pm.x + 22}" y="${pm.y + 24}" width="56" height="46" rx="8" fill="#8a93a2" stroke="#0d121c" stroke-width="2"/>`;
+      // the fuel hose up and over to the injector, fuel flowing; a pressure gauge on it
+      const hose = [[pm.x + 50, pm.y], [pm.x + 50, 600], [900, 600], [900, 1040]];
+      s += `<polyline points="${P(hose)}" fill="none" stroke="#2a2f39" stroke-width="24" stroke-linejoin="round"/><polyline points="${P(hose)}" fill="none" stroke="url(#fuel)" stroke-width="11" stroke-dasharray="18 14" stroke-dashoffset="${f1(-t * 90)}" stroke-linejoin="round"/>`;
+      const g = [560, 600];
+      s += `<circle cx="${g[0]}" cy="${g[1]}" r="56" fill="#eef2f7" stroke="#5b6472" stroke-width="5"/>`;
+      for (let i = 0; i <= 6; i++) { const a = Math.PI * (0.8 + 1.4 * i / 6); s += `<line x1="${f1(g[0] + Math.cos(a) * 40)}" y1="${f1(g[1] + Math.sin(a) * 40)}" x2="${f1(g[0] + Math.cos(a) * 50)}" y2="${f1(g[1] + Math.sin(a) * 50)}" stroke="#3b4250" stroke-width="3"/>`; }
+      const na = Math.PI * (0.8 + 1.4 * 0.5) + 0.02 * Math.sin(t * 13);
+      s += `<line x1="${g[0]}" y1="${g[1]}" x2="${f1(g[0] + Math.cos(na) * 42)}" y2="${f1(g[1] + Math.sin(na) * 42)}" stroke="#e04848" stroke-width="5" stroke-linecap="round"/>`;
+      // intake pipe with throttle valve, the injector on top aimed at the engine side, an engine head block
+      s += `<rect x="560" y="1110" width="380" height="90" rx="14" fill="#7f8898" stroke="#0d121c" stroke-width="3"/><rect x="560" y="1124" width="380" height="62" fill="#3b4250"/>`;
+      const thr = 0.25 + 0.1 * Math.sin(t * 0.8);
+      s += `<line x1="${f1(650 - 26 * Math.cos(thr))}" y1="${f1(1155 - 26 * Math.sin(thr) * 1.2)}" x2="${f1(650 + 26 * Math.cos(thr))}" y2="${f1(1155 + 26 * Math.sin(thr) * 1.2)}" stroke="#cfd8e3" stroke-width="7"/>`;
+      s += `<rect x="940" y="1060" width="110" height="200" rx="18" fill="#9aa3b2" stroke="#0d121c" stroke-width="3"/>`;
+      s += `<polygon points="882,1040 918,1040 926,1110 874,1110" fill="#2f3542" stroke="#0d121c" stroke-width="3"/>`;
+      const op = (t * 14) % 1 < 0.22 ? 1 : 0;   // ~14 injections a second at idle
+      if (op) s += `<polygon points="892,1124 908,1124 940,1186 900,1186" fill="#ffcf5a" opacity="0.65"/>`;
+      // ECU, its wire to the injector and to the sensors (intake pressure, throttle, engine temperature, crank)
+      s += `<rect x="600" y="760" width="250" height="150" rx="16" fill="#1c2433" stroke="#4c86d9" stroke-width="4"/><text x="725" y="852" fill="#8fc3ff" font-size="44" font-weight="800" text-anchor="middle">ECU</text>`;
+      s += `<path d="M800,910 Q860,960 890,1040" fill="none" stroke="#ff8a3d" stroke-width="5"/>`;
+      for (const [x, y] of [[780, 1110], [650, 1110], [995, 1060], [1000, 1260]]) s += `<path d="M700,910 Q${(700 + x) / 2},${(910 + y) / 2 - 20} ${x},${y}" fill="none" stroke="#4c86d9" stroke-width="3" stroke-dasharray="8 6" stroke-dashoffset="${f1(t * 40)}"/><circle cx="${x}" cy="${y}" r="11" fill="#4c86d9"/>`;
+      return s + '</g>';
+    }
+
+    // ---------- scene D: inside the injector (cutaway, big) ----------
+    function injectorCut(t, al) {
+      const cx = 540, top = 620, on = (t * 1.25) % 1 < 0.42 ? 1 : 0, ph = (t * 1.25) % 1, lift = on ? Math.min(1, ph / 0.04) : Math.max(0, 1 - (ph - 0.42) / 0.04);
+      let s = `<g opacity="${al.toFixed(3)}" transform="translate(540,920) scale(1.25) translate(-540,-880)">`;
+      // body
+      s += `<rect x="${cx - 120}" y="${top}" width="240" height="520" rx="30" fill="#2f3542" stroke="#0d121c" stroke-width="4"/>`;
+      s += `<rect x="${cx - 46}" y="${top - 70}" width="92" height="90" rx="14" fill="#2f3542" stroke="#0d121c" stroke-width="4"/>`;
+      s += `<rect x="${cx - 26}" y="${top - 60}" width="52" height="60" fill="#cfd8e3" opacity="0.6"/>`;              // inlet filter
+      // fuel channel
+      s += `<rect x="${cx - 18}" y="${top}" width="36" height="430" fill="url(#fuel)" opacity="0.85"/>`;
+      // solenoid coil (copper) both sides, glowing when energised
+      for (const sd of [-1, 1]) { const x = sd < 0 ? cx - 108 : cx + 40; s += `<rect x="${x}" y="${top + 150}" width="68" height="190" rx="8" fill="url(#cu)" ${ST}/>`; for (let j = 0; j < 9; j++) s += `<line x1="${x}" y1="${top + 162 + j * 20}" x2="${x + 68}" y2="${top + 162 + j * 20}" stroke="#8a4a1e" stroke-width="2"/>`;
+        if (on) s += `<rect x="${x}" y="${top + 150}" width="68" height="190" rx="8" fill="#ffb347" opacity="0.35"/>`; }
+      // return spring + armature/needle (lifts ~0.1 mm in reality; drawn 16 px)
+      const ly = -16 * lift;
+      const sp = []; for (let i = 0; i <= 12; i++) sp.push([cx + (i % 2 ? 14 : -14), top + 40 + i * (100 + ly) / 12]);
+      s += `<polyline points="${P(sp)}" fill="none" stroke="#c7ced8" stroke-width="5"/>`;
+      s += `<rect x="${cx - 30}" y="${f1(top + 140 + ly)}" width="60" height="120" rx="8" fill="#9aa3b2" ${ST}/>`;
+      s += `<rect x="${cx - 8}" y="${f1(top + 260 + ly)}" width="16" height="200" fill="#dfe4eb" ${ST}/>`;
+      s += `<circle cx="${cx}" cy="${f1(top + 462 + ly)}" r="12" fill="#dfe4eb" ${ST}/>`;
+      // nozzle plate with 4 holes + the 4 jets breaking into mist
+      s += `<rect x="${cx - 60}" y="${top + 470}" width="120" height="30" rx="6" fill="#7f8898" ${ST}/>`;
+      for (let k = 0; k < 4; k++) { const hx = cx - 36 + k * 24; s += `<rect x="${hx - 3}" y="${top + 470}" width="6" height="30" fill="#0d121c"/>`;
+        if (lift > 0.2) { const ang = (k - 1.5) * 0.18, L = 260; s += `<polygon points="${P([[hx, top + 500], [hx + Math.sin(ang - 0.08) * L, top + 500 + Math.cos(ang - 0.08) * L], [hx + Math.sin(ang + 0.08) * L, top + 500 + Math.cos(ang + 0.08) * L]])}" fill="#ffcf5a" opacity="${(0.5 * lift).toFixed(2)}"/>`;
+          for (let i = 0; i < 3; i++) { const u = ((i / 3 + t * 2.2 + k * 0.2) % 1), d = 40 + u * 230; s += `<circle cx="${f1(hx + Math.sin(ang) * d)}" cy="${f1(top + 500 + Math.cos(ang) * d)}" r="${f1(4 + 3 * (1 - u))}" fill="#ffe08a" opacity="${(lift * (1 - u * 0.7)).toFixed(2)}"/>`; } } }
+      // the ECU pulse trace (right): high = coil on
+      const x0 = 720, y0 = 1180, w = 230;
+      const pts = []; for (let i = 0; i <= 60; i++) { const tt = t - (60 - i) * 0.02, h = ((tt * 1.25) % 1 + 1) % 1 < 0.42 ? 1 : 0; pts.push([x0 + i / 60 * w, y0 - h * 50]); }
+      s += `<rect x="${x0 - 14}" y="${y0 - 80}" width="${w + 28}" height="110" rx="12" fill="#121a27" stroke="#2c3a52" stroke-width="3"/><polyline points="${P(pts)}" fill="none" stroke="#ff8a3d" stroke-width="5" stroke-linejoin="round"/>`;
+      return s + '</g>';
+    }
+
+    // ---------- scene E: the answer — drops ----------
+    function answerView(t, al) {
+      let s = `<g opacity="${al.toFixed(3)}">`;
+      const dropPath = (x, y, r) => `M${f1(x)},${f1(y - r * 1.55)} C${f1(x + r * 0.35)},${f1(y - r * 0.9)} ${f1(x + r)},${f1(y - r * 0.3)} ${f1(x + r)},${f1(y + r * 0.15)} A${f1(r)},${f1(r)} 0 1 1 ${f1(x - r)},${f1(y + r * 0.15)} C${f1(x - r)},${f1(y - r * 0.3)} ${f1(x - r * 0.35)},${f1(y - r * 0.9)} ${f1(x)},${f1(y - r * 1.55)} Z`;
+      const R = 110, k1 = sm(seg(t, TT.ans + 0.3, TT.ans + 1.0)), fade = 1 - sm(seg(t, TT.ans + 5.6, TT.ans + 6.2));
+      s += `<g opacity="${fade.toFixed(2)}">`;
+      s += `<path d="${dropPath(540, 790, R * k1)}" fill="url(#drop)" stroke="#2b5fa6" stroke-width="4"/>`;
+      // three injections, sized by VOLUME (radius ~ cube root of the fraction of a 0.05 mL drop)
+      const items = [[0.06, TT.ans + 1.6, 280], [0.1, TT.ans + 2.4, 540], [0.2, TT.ans + 3.2, 800]];
+      for (const [f, t0, x] of items) { const r = R * Math.cbrt(f) * sm(seg(t, t0, t0 + 0.6)); if (r > 1) s += `<path d="${dropPath(x, 1090 + 8 * Math.sin(t * 2.2 + x), r)}" fill="url(#gdrop)" stroke="#a8730f" stroke-width="3"/>`; }
+      s += `</g>`;
+      // the mist: magnified — droplets of ~72 µm next to a hair (~70 µm), same scale
+      const mA = sm(seg(t, TT.ans + 6.0, TT.ans + 6.8));
+      if (mA > 0) {
+        s += `<g opacity="${mA.toFixed(2)}"><circle cx="540" cy="1170" r="150" fill="#121a27" stroke="#8b97aa" stroke-width="6"/>`;
+        s += `<clipPath id="mag"><circle cx="540" cy="1170" r="146"/></clipPath><g clip-path="url(#mag)"><rect x="380" y="1155" width="330" height="30" fill="#6b4a32" transform="rotate(-18,540,1170)"/>`;
+        for (let i = 0; i < 10; i++) { const x = 380 + ((i * 97 + t * 120) % 320), y = 1050 + (i * 53) % 240 + 14 * Math.cos(t * 1.2 + i); s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="15" fill="url(#gdrop)"/>`; }
+        s += `</g></g>`;
+      }
+      return s + '</g>';
+    }
+
+    // ---------- text helpers ----------
+    const esc = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    function title(word, col, al, t0, t, kicker = '', sub = '') {
+      if (al <= 0.01) return '';
+      const k = sm(seg(t, t0, t0 + 0.45)), dy = (1 - k) * 30;
+      return `<g opacity="${al.toFixed(2)}" transform="translate(0,${f1(dy)})">${kicker ? `<text x="120" y="360" fill="${col}" font-size="40" font-weight="700" letter-spacing="4">${esc(kicker)}</text>` : ''}
+        <text x="120" y="455" fill="#eef2f7" font-size="${word.length > 16 ? 64 : 78}" font-weight="800" letter-spacing="-2">${esc(word)}</text>${sub ? `<text x="122" y="512" fill="#b6c0cf" font-size="38" font-weight="500">${esc(sub)}</text>` : ''}</g>`;
+    }
+    function tag(str, x, y, al, col = '#eef2f7', size = 36, anchor = 'start') {
+      if (al <= 0.01) return '';
+      const w = str.length * size * 0.54, bx = anchor === 'end' ? x - w - 12 : x - 12;
+      return `<g opacity="${al.toFixed(2)}"><rect x="${f1(bx)}" y="${f1(y - size * 0.95)}" width="${f1(w + 24)}" height="${f1(size * 1.3)}" rx="10" fill="#0d121c" opacity="0.85"/><text x="${x}" y="${y}" fill="${col}" font-size="${size}" font-weight="700" text-anchor="${anchor}">${esc(str)}</text></g>`;
+    }
+    const lineTo = (x1, y1, x2, y2, al, col = '#eef2f7') => (al <= 0.01 ? '' : `<g opacity="${al.toFixed(2)}"><line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${col}" stroke-width="3"/><circle cx="${f1(x2)}" cy="${f1(y2)}" r="6" fill="${col}"/></g>`);
+
+    // ---------- engine camera (base / port close-up) ----------
+    const CAMK = [
+      [0, 0.72, [540, 815], [540, 1100]], [TT.eng, 0.72, [540, 815], [540, 1100]], [TT.eng + 1.4, 1.08, [470, 560], [540, 960]], [TT.inj - 0.4, 1.08, [470, 560], [540, 960]],
+      [TT.rev - 0.2, 0.72, [540, 815], [540, 1100]], [TT.end, 0.72, [540, 815], [540, 1100]], [50, 0.78, [540, 815], [540, 1100]],
+    ];
+    function camAt(t) { let i = 0; while (i < CAMK.length - 2 && t > CAMK[i + 1][0]) i++; const a = CAMK[i], b = CAMK[i + 1], u = io(seg(t, a[0], b[0])); const z = lerp(a[1], b[1], u) * (1 + 0.015 * Math.sin(TAU * t / 4.3)); return { z, p: [lerp(a[2][0], b[2][0], u), lerp(a[2][1], b[2][1], u)], to: [lerp(a[3][0], b[3][0], u) + 12 * Math.sin(TAU * t / 6.1), lerp(a[3][1], b[3][1], u)] }; }
+
+    function engineDraw(t, al, c) {
+      const phi = PHI(t), ph = cyc(phi), speed = SPEED(t);
+      let s = `<g opacity="${al.toFixed(3)}" transform="translate(${f1(c.to[0] - c.z * c.p[0])},${f1(c.to[1] - c.z * c.p[1])}) scale(${c.z.toFixed(4)})">`;
+      s += fixedBack(gas(phi), ph);
+      const sweep = Math.min(speed / 60, 340), N = speed > 600 ? 10 : 1;
+      for (let i = 0; i < N; i++) { const pp = phi - sweep * (i / Math.max(1, N - 1)) + sweep / 2; s += moving(N > 1 ? pp : phi, N > 1 ? (i === Math.floor(N / 2) ? 0.35 : 0.13) : 1, N === 1, t).s; }
+      s += plug(ph, N === 1 ? 1 : 0.4);
+      // the injector: open for the pulse width (real crank degrees at the real speed this moment represents)
+      const realDegPerMs = (N > 1 ? speed : (t < TT.rev ? 1700 * 6 : speed)) / 1000;
+      const w = pulseMs(t) * realDegPerMs, d = mod(ph - INJ, 720), open = d < w ? 1 : 0, age = (d - w) / 720 * 4;
+      s += injectorOnPort(t, ph, N > 1 ? ((t * speed / 720) % 1 < 0.3 ? 1 : 0) : open, N > 1 ? 1 : Math.max(0, age));
+      return s + '</g>';
+    }
+
+    function render(t) {
+      const c = camAt(t);
+      let s = DEFS + XDEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.7"/>`;
+      const X = (a, b) => sm(seg(t, a - 0.3, a + 0.3)) * (1 - sm(seg(t, b - 0.3, b + 0.3)));
+      // a slow push-in + drift inside every scene (0 at the scene boundaries, so crossfades never jump)
+      const B = [0, TT.sys, TT.eng, TT.inj, TT.ans, TT.rev, TT.end, 50]; let bi = 0; while (bi < B.length - 2 && t >= B[bi + 1]) bi++;
+      const uu = seg(t, B[bi], B[bi + 1]), zz = 1 + 0.09 * Math.sin(Math.PI * uu), ddx = 26 * Math.sin(TAU * t / 5.3) * Math.sin(Math.PI * uu), ddy = 18 * Math.sin(TAU * t / 6.7) * Math.sin(Math.PI * uu);
+      s += `<g transform="translate(${f1(540 + ddx - zz * 540)},${f1(960 + ddy - zz * 960)}) scale(${zz.toFixed(4)})">`;
+      const eA = X(-1, TT.sys) * 0.35 + X(TT.eng, TT.inj) + X(TT.rev, 99);
+      if (eA > 0.01) s += engineDraw(t, clamp(eA), c);
+      const sA = X(TT.sys, TT.eng); if (sA > 0.01) s += systemView(t, sA);
+      const iA = X(TT.inj, TT.ans); if (iA > 0.01) s += injectorCut(t, iA);
+      const aA = X(TT.ans, TT.rev); if (aA > 0.01) s += answerView(t, aA);
+      s += '</g>';
+      const O = [`<rect x="0" y="0" width="1080" height="580" fill="url(#tb)"/>`];
+      // A: the viewer's question
+      const qA = win(t, 0, TT.sys, 0.01, 0.35);
+      if (qA > 0.01) {
+        O.push(`<g opacity="${qA.toFixed(2)}"><text x="120" y="360" fill="#ffb347" font-size="40" font-weight="700" letter-spacing="4">HỎI ĐÁP</text>
+          <rect x="110" y="600" width="760" height="230" rx="34" fill="#1f2a3d" stroke="#3b4f70" stroke-width="3"/><polygon points="180,826 230,826 170,880" fill="#1f2a3d" stroke="#3b4f70" stroke-width="3"/><rect x="172" y="818" width="64" height="12" fill="#1f2a3d"/>
+          <text x="150" y="670" fill="#eef2f7" font-size="40" font-weight="600">“Ad cho hỏi vậy bên xăng phun vào</text><text x="150" y="726" fill="#eef2f7" font-size="40" font-weight="600">với số lượng (giọt hay mi-li-lít)</text><text x="150" y="782" fill="#eef2f7" font-size="40" font-weight="600">là bao nhiêu?”</text></g>`);
+        O.push(title('Mỗi lần phun bao nhiêu?', '#ffb347', qA, 0, t));
+      }
+      O.push(title('Đường đi của xăng', '#ffcf5a', win(t, TT.sys, TT.eng), TT.sys, t, '', 'bơm trong bình nén xăng ~3 bar tới kim phun'));
+      O.push(tag('bơm xăng', 140, 1080, win(t, TT.sys + 0.6, TT.eng)));
+      O.push(tag('~3 bar', 640, 690, win(t, TT.sys + 1.2, TT.eng), '#ffcf5a', 34));
+      O.push(tag('kim phun', 860, 1010, win(t, TT.sys + 1.8, TT.eng), '#ffcf5a', 34, 'end'));
+      O.push(tag('cảm biến', 600, 1245, win(t, TT.sys + 2.4, TT.eng), '#8fc3ff', 32));
+      O.push(title('Phun vào cổ hút', '#ffcf5a', win(t, TT.eng, TT.inj), TT.eng, t, '', 'mỗi chu trình 4 kỳ phun một lần'));
+      O.push(tag('kim phun', 120, 640, win(t, TT.eng + 1.6, TT.inj), '#ffcf5a'));
+      O.push(tag('xu páp nạp', 780, 1180, win(t, TT.eng + 2.2, TT.inj), '#8fc3ff', 36, 'end'));
+      O.push(title('Bên trong kim phun', '#ff8a3d', win(t, TT.inj, TT.ans), TT.inj, t, '', 'cuộn dây hút kim, xăng ra qua 4 lỗ'));
+      O.push(tag('cuộn dây', 120, 880, win(t, TT.inj + 0.8, TT.ans), '#f6bb7f'));
+      O.push(tag('4 lỗ phun', 120, 1110, win(t, TT.inj + 1.4, TT.ans), '#ffcf5a'));
+      O.push(tag('tín hiệu ECU', 780, 1060, win(t, TT.inj + 2.0, TT.ans), '#ff8a3d', 32, 'end'));
+      O.push(title('Câu trả lời', '#6dff9a', win(t, TT.ans, TT.rev), TT.ans, t, '', 'chỉ vài phần nghìn mi-li-lít mỗi lần'));
+      O.push(tag('1 giọt nước ≈ 0,05 mL', 620, 820, win(t, TT.ans + 1.0, TT.ans + 6.0), '#8fc3ff', 32));
+      O.push(tag('hết ga ≈ 1/5', 870, 1210, win(t, TT.ans + 3.4, TT.ans + 6.0), '#ffcf5a', 30, 'end'));
+      O.push(tag('40 km/h ≈ 1/10', 455, 1210, win(t, TT.ans + 2.6, TT.ans + 6.0), '#ffcf5a', 30));
+      O.push(tag('không tải ≈ 1/16', 130, 1150, win(t, TT.ans + 1.8, TT.ans + 6.0), '#ffcf5a', 30));
+      O.push(tag('thành sương: hạt ~72 µm', 120, 960, win(t, TT.ans + 6.6, TT.rev), '#ffcf5a', 34));
+      O.push(tag('cỡ sợi tóc', 780, 1240, win(t, TT.ans + 7.2, TT.rev), '#c9a27a', 32, 'end'));
+      O.push(title('Ga càng lớn, phun càng lâu', '#ff6b6b', win(t, TT.rev, TT.end), TT.rev, t, '', 'ECU tính từ áp suất cổ hút, ga, nhiệt độ'));
+      // throttle / pulse width / injections per second
+      const rA = win(t, TT.rev + 0.3, TT.end);
+      if (rA > 0) { const sp = SPEED(t), perS = Math.round(sp / 720), pm = pulseMs(t);
+        O.push(`<g opacity="${rA.toFixed(2)}"><rect x="110" y="1130" width="320" height="110" rx="16" fill="#121a27" stroke="#2c3a52" stroke-width="3"/><text x="130" y="1170" fill="#8b97aa" font-size="28" font-weight="700">kim phun mở</text><text x="130" y="1220" fill="#ffcf5a" font-size="44" font-weight="800">${pm.toFixed(1).replace('.', ',')} ms</text>
+          <rect x="460" y="1130" width="320" height="110" rx="16" fill="#121a27" stroke="#2c3a52" stroke-width="3"/><text x="480" y="1170" fill="#8b97aa" font-size="28" font-weight="700">số lần phun</text><text x="480" y="1220" fill="#eef2f7" font-size="44" font-weight="800">${perS} lần/giây</text></g>`); }
+      O.push(title('Vài µL mỗi lần', '#ffb347', win(t, TT.end, 50, 0.4, 0.01), TT.end, t, 'TỐC ĐỘ THẬT', 'hàng chục lần mỗi giây, đều như máy'));
+      if (t > 47.5) O.push(`<text x="122" y="562" fill="#ffb347" font-size="32" font-weight="700" opacity="${win(t, 47.5, 50, 0.4, 0.01).toFixed(2)}">Vạn vật vận hành như thế nào</text>`);
+      const realNow = SPEED(t) > 2000;
+      if (eA > 0.5) O.push(`<text x="880" y="610" fill="${realNow ? '#ffb347' : '#8b97aa'}" font-size="30" font-weight="700" text-anchor="end">${realNow ? 'tốc độ thật' : (t >= TT.eng && t < TT.rev && !(t > TT.ans)) ? 'chậm ~200 lần' : ''}</text>`);
+      s += O.join('');
+      document.getElementById('stage').innerHTML = s;
+    }
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: 50, duration: 50, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
