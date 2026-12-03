@@ -10,13 +10,13 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 - [x] Động cơ điện một chiều — ngoài → mở vỏ → tháo rời, nam châm điện, cổ góp / tiếng rít theo đổi phiến — `pieces/dong-co-dien-hyperframes/` (03/12/2026)
 - [x] Mỗi lần xe máy phun bao nhiêu xăng (trả lời câu hỏi) — bơm, ECU, kim phun, so với giọt nước / tiếng "tích" kim phun — `pieces/phun-xang-hyperframes/` (03/12/2026)
 - [x] Đồng hồ cơ chạy thế nào — dây cót, bánh răng, bộ thoát, bánh lắc / tích tắc thật — `pieces/dong-ho-co-hyperframes/` (03/12/2026)
+- [x] Hộp số hành tinh — bánh mặt trời, hành tinh, vành răng (máy khoan pin 2 tốc độ) / mỗi bánh răng một nốt — `pieces/hop-so-hanh-tinh-hyperframes/` (03/12/2026)
 
 ## Đang làm
 _(trống)_
 
 ## Chờ — cơ khí chính xác
 - [ ] Máy khâu tạo mũi chỉ — kim, móc ổ thoi, răng cưa đẩy vải / tiếng "tạch" theo nhịp kim
-- [ ] Hộp số hành tinh — bánh mặt trời, hành tinh, vành răng / mỗi bánh răng một nốt
 - [ ] Ổ khoá chìa — chốt nâng đúng vạch cắt, lõi xoay / click từng chốt
 
 ## Chờ — điện cơ
