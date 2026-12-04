@@ -17,23 +17,48 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 ## Đang làm
 _(trống)_
 
-## Chờ — cơ khí chính xác
-- [ ] Ổ khoá chìa — chốt nâng đúng vạch cắt, lõi xoay / click từng chốt
+## Chờ — xếp theo chương trình (đánh giá lại 04/12/2026)
+Ưu tiên thiết bị, máy móc có trong **môn Công nghệ GDPT 2018 (lớp 3–12)**, rồi tới **chương trình dạy nghề** kỹ thuật, cơ khí, chế tạo, sửa chữa.
+Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.md`. Nhãn: CN8 = Công nghệ 8…, NGHỀ = dạy nghề. Mỗi video nên ghi một dòng nhỏ "Công nghệ 8 – Truyền và biến đổi chuyển động" ở cảnh mở đầu.
 
-## Chờ — điện cơ
-- [ ] Động cơ 3 pha / quạt trần — từ trường quay, rotor đuổi theo / ba nốt hoà âm, ù 50 Hz
-- [ ] Máy phát điện (dinamo xe đạp) — nam châm quay, hình sin, đèn sáng theo tốc độ / cao độ theo tốc độ
-- [ ] Máy biến áp — từ thông trong lõi thép, tỉ số vòng dây / ù 100 Hz
-- [ ] Loa phát ra âm thanh — cuộn dây đẩy màng loa / màng loa rung khớp nốt
-- [ ] Ổ cứng HDD — đĩa 5.400 vòng/phút, đầu đọc bay / rít đều, tick khi nhảy track
+### Ưu tiên 1 — Công nghệ 8: truyền và biến đổi chuyển động
+- [ ] Truyền động xích và đai: xe đạp — đĩa, líp, xích, tỉ số truyền; đai thẳng/chéo đổi chiều / tick mắt xích (CN8 KNTT B7, CTST B6)
+- [ ] Truyền động bánh răng và bánh răng – thanh răng — tỉ số truyền, đổi chiều; thanh răng của vô lăng ô tô / nốt theo răng ăn khớp (CN8; nối CN11 hệ thống lái)
+- [ ] Tay quay – con trượt và tay quay – thanh lắc — máy cưa, bơm piston, máy khâu đạp chân / nhịp theo vòng quay (CN8 CTST B6)
 
-## Chờ — điện tử và dòng chảy
-- [ ] Sạc điện thoại (xoay chiều → một chiều) — dòng qua 4 đi-ốt, sin gập rồi phẳng / blip theo nửa chu kỳ
-- [ ] Máy bơm nước ly tâm — cánh bơm, dòng nước / vo vo cánh bơm
-- [ ] Xi lanh thuỷ lực máy xúc — dầu chảy, lực nhân Pascal / ù bơm, cạch van
-- [ ] Động cơ máy bay phản lực — quạt, máy nén, buồng đốt, tua-bin / rít cao dần
+### Ưu tiên 2 — Công nghệ 11: động cơ đốt trong và ô tô (đã có: 4 kỳ, 2 kỳ, phun xăng)
+- [ ] Động cơ diesel 4 kỳ — nén tự cháy, bơm cao áp, vòi phun / tiếng gõ diesel có cao độ (CN11; NGHỀ ô tô MĐ18)
+- [ ] Cơ cấu phân phối khí — trục cam, xu páp, đai cam, góc trùng điệp (CN11 KNTT B19)
+- [ ] Hệ thống bôi trơn và làm mát — bơm dầu, lọc, két nước, van hằng nhiệt (CN11)
+- [ ] Hệ thống đánh lửa — bô bin, bugi, tia lửa đúng thời điểm / "tách" mỗi lần đánh lửa (CN11)
+- [ ] Hệ thống khởi động — máy đề, khớp một chiều, bánh đà (CN11; NGHỀ ô tô MĐ19)
+- [ ] Ly hợp (côn) — đĩa ma sát, lò xo, tách/nối truyền lực (CN11 KNTT B22)
+- [ ] Hộp số tay — bánh răng, càng gạt, đồng tốc / "cạch" khi vào số (CN11; NGHỀ ô tô MĐ20)
+- [ ] Truyền lực chính và vi sai — vì sao hai bánh quay khác nhau khi vào cua (CN11; NGHỀ ô tô MĐ20)
+- [ ] Phanh dầu và ABS — xi lanh chính, áp suất Pascal, má phanh (CN11; NGHỀ ô tô MĐ22)
 
-## Chờ — nối tiếp chuỗi động cơ xe máy
-- [ ] Bugi đánh lửa thế nào — cuộn đánh lửa, tia lửa đúng thời điểm / "tách" mỗi lần đánh lửa
-- [ ] Hộp số tay xe số — bánh răng, càng gạt, trống số / "cạch" khi vào số
-- [ ] Ly hợp ly tâm xe tay ga — má ly hợp, puly đổi bán kính / ù curoa theo tốc độ
+### Ưu tiên 3 — Công nghệ 6: đồ dùng điện trong gia đình
+- [ ] Nồi cơm điện — mâm nhiệt, nam châm mất từ tính ở ~103 °C tự ngắt (CN6 KNTT B12)
+- [ ] Quạt điện — động cơ 1 pha có tụ, cơ cấu tuốc năng quay đầu (CN6 CD; lớp 3)
+- [ ] Máy giặt — lồng giặt, đảo chiều, vắt ly tâm (CN6 CD)
+- [ ] Điều hoà / tủ lạnh — chu trình nén hơi: máy nén, dàn nóng, van tiết lưu, dàn lạnh (CN6 CD; NGHỀ máy lạnh và điều hoà)
+- [ ] Bếp hồng ngoại — đèn halogen/dây đốt, mặt kính, điều khiển nhiệt (CN6 KNTT B13)
+- [ ] Đèn sợi đốt, huỳnh quang, LED — vì sao LED tiết kiệm (CN6 KNTT B11)
+
+### Ưu tiên 4 — Công nghệ 12 điện – điện tử; Công nghệ 8 mạch điện
+- [ ] Nhà máy thuỷ điện / máy phát điện xoay chiều 3 pha — tua bin, rotor, ba hình sin (CN12 KNTT; nối lớp 5 máy phát điện gió)
+- [ ] Mạch điện ba pha nối sao – tam giác (CN12 KNTT)
+- [ ] Đi-ốt và transistor — chỉnh lưu (sạc điện thoại), transistor làm công tắc / khuếch đại (CN12 KNTT; NGHỀ điện tử)
+- [ ] Mô đun cảm biến — nhiệt độ bật quạt, độ ẩm bật bơm (CN8 KNTT B14–16)
+
+### Ưu tiên 5 — Dạy nghề: cơ khí, chế tạo, điện, sửa chữa
+- [ ] Máy tiện — mâm cặp, dao, vít me, tiện ren (NGHỀ cắt gọt kim loại)
+- [ ] Máy phay và CNC — dao phay nhiều lưỡi, đầu phân độ, toạ độ X/Y/Z (NGHỀ cắt gọt; cơ điện tử)
+- [ ] Hàn hồ quang / MIG — hồ quang, cấp dây, khí bảo vệ, bể hàn (NGHỀ hàn)
+- [ ] Động cơ không đồng bộ 3 pha — từ trường quay, rotor lồng sóc, mở máy sao – tam giác / ù 50 Hz (NGHỀ điện công nghiệp)
+- [ ] Máy biến áp — từ thông trong lõi thép, tỉ số vòng dây / ù 100 Hz (NGHỀ điện công nghiệp)
+- [ ] Xi lanh khí nén – thuỷ lực — van, xi lanh, lực nhân Pascal (máy xúc) (NGHỀ cơ điện tử)
+- [ ] Biến tần — chỉnh lưu, nghịch lưu, đổi tốc độ động cơ (NGHỀ điện tử công nghiệp)
+
+### Ngoài chương trình (để sau)
+- [ ] Ổ khoá chìa · Loa · Ổ cứng HDD · Máy bơm ly tâm · Động cơ phản lực · Ly hợp ly tâm xe tay ga
