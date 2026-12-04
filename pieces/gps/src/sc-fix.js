@@ -12,7 +12,7 @@
 const FX_D = 60;                               // the clock error as extra distance (px), the same on every arc
 const FX_PH = { x: GEO.P[0], y: GEO.P[1] - 55, s: 0.22 };   // the small phone, bottom at GEO.P
 const FX_CL = { x: 395, y: 912, r: 44 };       // the phone's clock (left of the phone, clear of every arc)
-const FX_IN = { x: 645, y: 700, r: 120, k: 2.5 };   // the inset magnifier (screen spot, radius, zoom)
+const FX_IN = { x: 665, y: 700, r: 120, k: 2.5 };   // the inset magnifier (screen spot, radius, zoom)
 
 // the intersection of circles (Si, ri) and (Sj, rj) that is nearest to P
 function FX_cc(i, j, ri, rj) {
@@ -69,9 +69,9 @@ function FX_clock(p, off, redP) {
   clockFace(x, y, r, sec, { p });
 }
 // the inset magnifier: the region around FX_C, k× larger, at FX_IN. Draws its own arcs (thin), the gap and P.
-function FX_inset(al, n, dl, red, gapAl, pin = 0) {
+function FX_inset(al, n, dl, red, gapAl, pin = 0, fix = 0) {
   if (al <= 0) return;
-  const I = FX_IN, k = I.k, [cx, cy] = FX_C;
+  const I = FX_IN, k = I.k, f = 0.75 * fix, cx = lerp(FX_C[0], GEO.P[0], f), cy = lerp(FX_C[1], GEO.P[1], f);   // follows the gap as it closes
   // the marker around the magnified spot + one guide line to the inset
   const mr = I.r / k, dx = I.x - cx, dy = I.y - cy, dd = Math.hypot(dx, dy), ux = dx / dd, uy = dy / dd;
   showCreation(arcPts(cx, cy, mr, -Math.PI / 2, 1.5 * Math.PI, 40), al, { c: COL.textD, w: 3, al: 0.8 });
@@ -99,9 +99,9 @@ SCENES.err = function () {
   const red = runS(tLech + 0.05, 0.6), g = EZ.io(seg(TT, tLech + 0.3, tGiay + 0.2)), dl = FX_D * g;
   const pulse = seg(TT, tSai, tSai + 0.6) * FX_breath(TT - tSai);
   FX_base(3, () => { FX_arcs(3, dl, red, 6 + 2 * red + 2 * pulse + 5 * thereBack(seg(TT, tLech, tLech + 0.9))); FX_gap(dl, g * (0.7 + 0.6 * pulse)); });
-  FX_glowGap(dl, g * (0.15 + 0.6 * FX_breath(TT - tGiay)));
+  FX_glowGap(dl, g * (0.1 + 0.45 * FX_breath(TT - tGiay)));
   // Indicate: the clock glows yellow as it appears, red on "lệch"
-  glowAt(FX_CL.x, FX_CL.y, 130, COL.time, 0.45 * thereBack(seg(TT, tDong, tDong + 1.0)));
+  glowAt(FX_CL.x, FX_CL.y, 130, COL.time, 0.15 * smoothM(seg(TT, tDong, tDong + 0.5)) + 0.35 * thereBack(seg(TT, tDong, tDong + 1.0)));
   glowAt(FX_CL.x, FX_CL.y, 150, COL.err, 0.7 * thereBack(seg(TT, tLech, tLech + 1.1)));
   FX_clock(runS(tDong, 0.7), 1, runS(tLech, 0.5));
   FX_inset(runS(tGiay + 0.1, 0.8), 3, dl, red, g * (0.7 + 0.6 * pulse));
@@ -109,7 +109,7 @@ SCENES.err = function () {
   vt('lệch 1 phần triệu giây', 75, 645, 52, runS(tLech + 0.15, 1.3), { col: COL.err, align: 'left' });
   vt('→ sai ≈ 300 m', 75, 722, 56, runS(tSai, 0.8), { col: COL.err, align: 'left' });
   const mood = TT > tSai && TT < SIL ? 'wow' : 'calm';
-  heroAt(...HOME, { look: TT < tLech + 0.5 ? [FX_CL.x, FX_CL.y] : [GEO.P[0], GEO.P[1] + 30], mood });
+  heroAt(...HOME, TT < ET('err') + 0.5 ? { mood: 'calm' } : { look: TT < tLech + 0.5 ? [FX_CL.x, FX_CL.y] : [GEO.P[0], GEO.P[1] + 30], mood });
   viTag('8', TITLES.err);
 };
 
@@ -121,15 +121,16 @@ SCENES.four = function () {
   const tTu = VW('four', 'tư'), tGiai = VW('four', 'giải'), tHo = VW('four', 'hồ,'), tChot = VW('four', 'chốt'), tDung = VW('four', 'đứng!');
   const u = EZ.io(seg(TT, tGiai + 0.05, tHo + 0.35)), dl = FX_D * (1 - u), red = 1 - smoothM(seg(u, 0.45, 1));
   FX_base(4, () => { FX_arcs(4, dl, red, 6 + 2 * red); FX_gap(dl, 1 - u); });
-  FX_glowGap(dl, (1 - u) * (0.15 + 0.6 * FX_breath(TT - VW('err', 'giây'))));
+  FX_glowGap(dl, (1 - u) * (0.1 + 0.45 * FX_breath(TT - VW('err', 'giây'))));
   // the new satellite is Indicated: a soft glow that settles
   glowAt(GEO.S[3][0], GEO.S[3][1], 150, COL.dev, 0.4 * (1 - smoothM(seg(TT, SLAM + 0.3, SLAM + 1.8))));
   // S4 says hello: a few blue fronts DOWN towards you
   const [dx, dy] = [GEO.S[3][0] + Math.cos(GEO.ang[3]) * 37, GEO.S[3][1] + Math.sin(GEO.ang[3]) * 37];
   sigArcs(dx, dy, TT - SLAM, { dir: GEO.ang[3], r0: 20, r1: 230, speed: 170, half: 0.35, al: 1 - seg(TT, tGiai, tGiai + 0.5) });
   FX_clock(1, 1 - u, 1);
+  glowAt(FX_CL.x, FX_CL.y, 130, COL.time, 0.15);
   const pin = runS(tChot, 0.45), inAl = 1;
-  FX_inset(inAl, 4, dl, red, 1 - u, pin);
+  FX_inset(inAl, 4, dl, red, 1 - u, pin, u);
   // the slider "sửa giờ": track, a 0 tick, the knob slides from the error back to 0; it steps aside on "chốt"
   const sa = 1 - seg(TT, tChot - 0.3, tChot + 0.2), S = FX_SL;
   if (sa > 0) {

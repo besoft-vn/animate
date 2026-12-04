@@ -54,7 +54,7 @@ function GE_path(c, p = 1, al = 1, w = 5) { const D = GE_dish(0); segLine(D[0], 
 // the label "d" beside the path (left side, away from the formulas)
 const GE_dLab = (p, al = 1) => vt([{ s: 'd', c: COL.dist, it: true }], 278, 800, 66, p, { al });
 // formula block (upper right)
-const GE_FX = 735;
+const GE_FX = 700;
 const GE_cLab = (p, al = 1, k = 1) => GE_scaled(GE_FX, 470, k, () => vt([{ s: 'c', c: COL.sig, it: true }, { s: ' ≈ 300 000 km/s', c: COL.text }], GE_FX, 490, 54, p, { al }));
 const GE_dtLab = (v, p, al = 1, k = 1) => GE_scaled(GE_FX, 560, k, () => vt([{ s: 'Δ', c: COL.time }, { s: 't', c: COL.time, it: true }, { s: ' = ', c: COL.text }, { s: fmtNum(v, 2).replace('.', ',') + ' s', c: COL.time }], GE_FX, 580, 62, p, { al }));
 const GE_f1 = (p, al = 1) => vt([{ s: 'd', c: COL.dist, it: true }, { s: ' = ', c: COL.text }, { s: 'c', c: COL.sig, it: true }, { s: ' × ', c: COL.text }, { s: 'Δ', c: COL.time }, { s: 't', c: COL.time, it: true }], GE_FX, 710, 80, p, { al });

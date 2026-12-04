@@ -121,7 +121,7 @@ SCENES.clock = function () {
   if (pc > 0.5) glowAt(C.cx, C.cy, C.cr * 2.1, COL.time, pc * 0.42 * Math.exp(-f * 3.5));
   clockFace(C.cx, C.cy, C.cr * indicateS(seg(TT, tNguyen, tNguyen + 0.6), 0.1), 8 * 3600 + step * 5, { p: pc });
   // the broadcast: blue arcs DOWN from the dish
-  const arcAl = seg(TT, VW('clock', 'và') - 0.1, VW('clock', 'và') + 0.5);
+  const arcAl = 0.45 * seg(TT, E + 0.9, E + 1.5) + 0.55 * seg(TT, VW('clock', 'và') - 0.1, VW('clock', 'và') + 0.5);   // it always broadcasts; brighter on "liên tục phát"
   sigArcs(dish[0], dish[1], TT, { dir: Math.PI / 2, r0: 26, r1: C.card.y0 - dish[1] - 18, speed: 140, n: 3, half: 0.5, w: 7, al: arcAl });
   // the message card: grey outline, lines Written with the words
   const K = C.card, pk = runS(tLien + 0.2, 0.7), L = 110, R = 830;

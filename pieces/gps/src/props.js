@@ -133,11 +133,11 @@ function sigPulse(A, B, u, o = {}) {
   glowAt(x, y, 46, COL.sig, 0.45 * (o.al ?? 1)); mDot(x, y, 18, COL.sig, o.al ?? 1);
 }
 
-// ---- the ground: the arc of Earth's surface through GEO.P (grey line + very faint fill below), x from 40 to 1040
+// ---- the ground: the arc of Earth's surface through GEO.P (grey line + very faint fill below), edge to edge
 function groundArc(p = 1, al = 1) {
-  const g = GEO.ground, a0 = Math.atan2(-Math.sqrt(g.r * g.r - (40 - g.cx) ** 2), 40 - g.cx), a1 = Math.atan2(-Math.sqrt(g.r * g.r - (1040 - g.cx) ** 2), 1040 - g.cx);
+  const g = GEO.ground, a0 = Math.atan2(-Math.sqrt(g.r * g.r - (-20 - g.cx) ** 2), -20 - g.cx), a1 = Math.atan2(-Math.sqrt(g.r * g.r - (1100 - g.cx) ** 2), 1100 - g.cx);
   const P = arcPts(g.cx, g.cy, g.r, a0, a1, 80);
-  ctx.save(); ctx.globalAlpha = 0.07 * al; ctx.fillStyle = COL.devD; ctx.beginPath(); P.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.lineTo(1040, 1500); ctx.lineTo(40, 1500); ctx.closePath(); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.globalAlpha = 0.07 * al; ctx.fillStyle = COL.devD; ctx.beginPath(); P.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.lineTo(1100, 2000); ctx.lineTo(-20, 2000); ctx.closePath(); ctx.fill(); ctx.restore();
   showCreation(P, p, { c: COL.dev, w: 5, al });
 }
 
