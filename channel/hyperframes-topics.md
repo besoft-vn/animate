@@ -15,7 +15,7 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 - [x] Máy khâu tạo mũi chỉ — kim, móc xoay, vòng chỉ trùm qua thuyền suốt, răng cưa đẩy vải / "tạch" kim, "ting" móc — `pieces/may-khau-hyperframes/` (04/12/2026)
 
 ## Đang làm
-- [~] Động cơ diesel 4 kỳ — nén tự cháy, bơm cao áp, vòi phun / tiếng gõ diesel có cao độ (CN11; NGHỀ ô tô MĐ18) — `pieces/dong-co-diesel-hyperframes/` (bắt đầu 04/12/2026)
+- [x] Động cơ diesel 4 kỳ — nén tự cháy, bơm cao áp, vòi phun / tiếng gõ diesel có cao độ (CN11; NGHỀ ô tô MĐ18) — `pieces/dong-co-diesel-hyperframes/` (xong 04/12/2026)
 
 ## Chờ — xếp theo chương trình (đánh giá lại 04/12/2026)
 Ưu tiên thiết bị, máy móc có trong **môn Công nghệ GDPT 2018 (lớp 3–12)**, rồi tới **chương trình dạy nghề** kỹ thuật, cơ khí, chế tạo, sửa chữa.
