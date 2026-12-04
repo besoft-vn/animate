@@ -23,7 +23,7 @@ Quy tắc chung của kênh vẫn áp dụng: `channel/DAILY.md` (nghiên cứu 
 - `render(t)` vẽ lại toàn bộ SVG cho thời điểm t (tất định, không `Math.random`/`Date`); timeline GSAP gốc chỉ đẩy một biến thời gian.
 - **Tốc độ thật vs làm chậm:** ở tốc độ thật vẽ nhoè chuyển động bằng nhiều mẫu dưới khung; luôn có nhãn nhỏ "tốc độ thật" / "chậm lại".
 - **Không đơ:** mọi cảnh luôn có chuyển động thật (chi tiết máy, dòng khí, hạt…). Nếu cảnh vẫn đứng yên thì cho camera tiến/lùi thật chậm **một chiều** trong cả cảnh. Chạy `python3 channel/stillcheck.py renders/final.mp4` — phải PASS.
-- **Không lắc lư** (góp ý 04/12: "hình cứ lắc lư"): KHÔNG cho camera trôi qua lại hay phóng to–thu nhỏ theo hình sin, KHÔNG rung cả khối máy. Camera chỉ đổi giữa các cảnh (chuyển mượt) và tiến/lùi chậm một chiều.
+- **Không lắc lư** (góp ý 04/12: "hình cứ lắc lư"): KHÔNG cho camera trôi qua lại hay phóng to–thu nhỏ theo hình sin. Camera chỉ đổi giữa các cảnh (chuyển mượt) và tiến/lùi chậm một chiều. Rung nhẹ của chính khối máy khi chạy (theo vòng quay) thì được giữ.
 - Chi tiết thật: vật liệu bằng gradient (thép, đồng, ferrite, nhựa), mặt cắt gạch chéo kiểu bản vẽ kỹ thuật, vật quay vẽ đúng phép chiếu 3D khi nhìn ngang (cực, đầu cuộn dây, khe cổ góp đi lên/xuống, mặt trước sáng – sau tối).
 - Chuyển cảnh: hòa tan ngắn hoặc "xoay" (co giãn ngang) khi đổi góc nhìn; không lạm dụng hiệu ứng.
 
