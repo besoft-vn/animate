@@ -15,9 +15,10 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 - [x] Máy khâu tạo mũi chỉ — kim, móc xoay, vòng chỉ trùm qua thuyền suốt, răng cưa đẩy vải / "tạch" kim, "ting" móc — `pieces/may-khau-hyperframes/` (04/12/2026)
 
 - [x] Động cơ diesel 4 kỳ — nén tự cháy, bơm cao áp, vòi phun / tiếng gõ diesel có cao độ (CN11; NGHỀ ô tô MĐ18) — `pieces/dong-co-diesel-hyperframes/` (04/12/2026)
+- [x] Cơ cấu phân phối khí — xích cam 2:1, cam đẩy con đội cốc, đồ thị pha phối khí, trùng điệp, khe hở nhiệt, đũa đẩy vs trục cam trên nắp / tick đóng mở xu páp (CN11; mẫu Toyota 1NZ-FE) — `pieces/phan-phoi-khi-hyperframes/` (04/12/2026)
 
 ## Đang làm
-- [~] Cơ cấu phân phối khí — trục cam, xu páp, xích cam 2:1, khe hở nhiệt, đồ thị pha phối khí (CN11) — `pieces/phan-phoi-khi-hyperframes/` (bắt đầu 04/12/2026)
+- (trống)
 
 ## Chờ — xếp theo chương trình (đánh giá lại 04/12/2026)
 Ưu tiên thiết bị, máy móc có trong **môn Công nghệ GDPT 2018 (lớp 3–12)**, rồi tới **chương trình dạy nghề** kỹ thuật, cơ khí, chế tạo, sửa chữa.
