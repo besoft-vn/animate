@@ -42,5 +42,5 @@ Quy tắc chung của kênh vẫn áp dụng: `channel/DAILY.md` (nghiên cứu 
 7. Giao: `deliver/YYYY-MM-DD — <tiêu đề>.mp4`, `bash channel/upload-drive.sh`, commit (`git add -f <slug>/index.html` vì `.gitignore` gốc bỏ qua index.html), bài Facebook theo `DAILY.md` (≤ 400 ký tự, 5 hashtag).
 - Ổ đĩa đầy làm Chromium sập khi xuất: xoá `pieces/*/frames` cũ.
 
-## 6. Danh mục chờ (03/12/2026)
-Đồng hồ cơ · hộp số hành tinh · máy khâu · bugi đánh lửa · động cơ 3 pha/quạt trần · máy phát điện (dinamo) · máy biến áp · loa · ổ cứng HDD · sạc điện thoại (chỉnh lưu) · máy bơm ly tâm · xi lanh thuỷ lực · động cơ phản lực · ổ khoá chìa · hộp số tay xe số · ly hợp ly tâm xe tay ga.
+## 6. Danh mục chờ (đánh giá lại 04/12/2026)
+Ưu tiên thiết bị trong môn Công nghệ GDPT 2018 (CN8 truyền và biến đổi chuyển động → CN11 động cơ, ô tô → CN6 đồ dùng điện → CN12 điện – điện tử), rồi tới chương trình dạy nghề (cắt gọt kim loại, hàn, điện công nghiệp, máy lạnh, cơ điện tử). Danh sách chi tiết: `channel/hyperframes-topics.md`; nguồn: `channel/research-chuong-trinh-cong-nghe.md`. Mở đầu video ghi một dòng nhỏ tên bài trong chương trình.
