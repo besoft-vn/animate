@@ -20,9 +20,9 @@
     [26.5, C0 + 730, 8],                              // overlap around TDC (720), very slow
     [27.5, C0 + 760, 25],
     [32.8, C0 + 1000, 50],                            // valve clearance close-up (exhaust cam on its base circle)
-    [40.4, C0 + 2440, 250],                           // two kinds of drive
-    [42.2, C0 + 2440 + 12600, REAL],                  // back to real speed
-    [DUR, C0 + 2440 + 12600 + REAL * 5.8, REAL],
+    [40.4, C0 + 4600, 900],                           // two kinds of drive (≈5 cycles: keeps the panels moving)
+    [42.2, C0 + 4600 + 12600, REAL],                  // back to real speed
+    [DUR, C0 + 4600 + 12600 + REAL * 5.8, REAL],
   ];
   function PHI(t) {
     if (t <= K[0][0]) return K[0][1] + K[0][2] * (t - K[0][0]);
