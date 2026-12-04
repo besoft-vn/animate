@@ -14,10 +14,9 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 - [x] Động cơ hai thì — piston mở/đóng cửa nạp, quét, xả; nổ mỗi vòng / tiếng nổ theo vòng quay — `pieces/dong-co-hai-thi-hyperframes/` (04/12/2026)
 
 ## Đang làm
-_(trống)_
+- [~] Máy khâu tạo mũi chỉ — kim, móc ổ thoi, răng cưa đẩy vải / tiếng "tạch" theo nhịp kim — `pieces/may-khau-hyperframes/` (bắt đầu 04/12/2026)
 
 ## Chờ — cơ khí chính xác
-- [ ] Máy khâu tạo mũi chỉ — kim, móc ổ thoi, răng cưa đẩy vải / tiếng "tạch" theo nhịp kim
 - [ ] Ổ khoá chìa — chốt nâng đúng vạch cắt, lõi xoay / click từng chốt
 
 ## Chờ — điện cơ
