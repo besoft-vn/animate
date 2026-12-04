@@ -295,15 +295,17 @@
       return `<g opacity="${al.toFixed(2)}"><line x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${col}" stroke-width="3"/><circle cx="${f1(px)}" cy="${f1(py)}" r="6" fill="${col}"/><rect x="${f1(bx)}" y="${f1(y - 34)}" width="${f1(wd + 24)}" height="46" rx="10" fill="#0d121c" opacity="0.85"/><text x="${x}" y="${y}" fill="${col}" font-size="${size}" font-weight="700" text-anchor="${anchor}">${esc(str)}</text></g>`;
     }
 
-    // scene layer with camera push (always moving, amplitude 0 at the ends so cuts stay smooth)
+    // scene layer with a slow one-direction camera push
     let DX = 0, DY = 0;   // per-scene drift (set before layer/toS)
     function layer(inner, z, al, sx = 1, cy = CY) {
       if (al <= 0.01 || sx <= 0.002) return '';
       return `<g opacity="${al.toFixed(3)}" transform="translate(${f1(CX + DX)},${f1(cy + DY)}) scale(${(z * sx).toFixed(4)},${z.toFixed(4)}) translate(${-CX},${-cy})">${inner}</g>`;
     }
-    const camZ = (t, a, b, z0, z1) => { const u = seg(t, a, b); return lerp(z0, z1, io(u)) * (1 + 0.025 * Math.sin(Math.PI * u)); };
+    // one-direction push/pull only (no sinusoidal zoom): linear so the frame never stops moving
+    const camZ = (t, a, b, z0, z1) => lerp(z0, z1, seg(t, a, b));
     const toS = (z, x, y, sx = 1, cy = CY) => [CX + DX + z * sx * (x - CX), cy + DY + z * (y - cy)];
-    const drift = (t, a, b, ax = 60, ay = 40) => { const u = seg(t, a, b); DX = ax * Math.sin(TAU * u); DY = ay * Math.sin(Math.PI * u) * Math.cos(TAU * u * 1.5); };
+    // no back-and-forth camera drift (owner feedback 04/12)
+    const drift = () => { DX = 0; DY = 0; };
 
     function render(t) {
       const w = WA.W(t), rt = WA.rate(t, w);
