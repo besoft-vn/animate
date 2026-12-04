@@ -10,4 +10,4 @@ móc xoay trục ngang quay 2 vòng mỗi mũi, răng cưa 4 chuyển động [V
 - Camera chỉ tiến/lùi một chiều trong mỗi cảnh, không trôi qua lại.
 Âm thanh `tools/audio.mjs`: tốc độ thật = chuỗi hài trên tần số mũi (vòng/giây) + móc (gấp đôi); chậm lại = "tạch" khi kim vào vải,
 "ting" khi móc bắt vòng chỉ, tiếng rơi khi vòng chỉ tuột, tiếng trầm khi siết mũi, tick răng cưa; nhạc nền Rê trưởng.
-Chuẩn hoá +3 dB + alimiter.
+Chuẩn hoá +3 dB + alimiter → −15,3 LUFS. check 0 lỗi, stillcheck PASS, không lặng > 1 s. Review độc lập: đã sửa 6 lỗi (vòng chỉ mất nét lúc móc bắt, thiếu một nhánh vòng chỉ, nhãn chỉ sai chỗ, kim đè tiêu đề, chữ "mỗi vòng quay" mâu thuẫn).

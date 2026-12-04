@@ -12,9 +12,10 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 - [x] Đồng hồ cơ chạy thế nào — dây cót, bánh răng, bộ thoát, bánh lắc / tích tắc thật — `pieces/dong-ho-co-hyperframes/` (03/12/2026)
 - [x] Hộp số hành tinh — bánh mặt trời, hành tinh, vành răng (máy khoan pin 2 tốc độ) / mỗi bánh răng một nốt — `pieces/hop-so-hanh-tinh-hyperframes/` (03/12/2026)
 - [x] Động cơ hai thì — piston mở/đóng cửa nạp, quét, xả; nổ mỗi vòng / tiếng nổ theo vòng quay — `pieces/dong-co-hai-thi-hyperframes/` (04/12/2026)
+- [x] Máy khâu tạo mũi chỉ — kim, móc xoay, vòng chỉ trùm qua thuyền suốt, răng cưa đẩy vải / "tạch" kim, "ting" móc — `pieces/may-khau-hyperframes/` (04/12/2026)
 
 ## Đang làm
-- [~] Máy khâu tạo mũi chỉ — kim, móc ổ thoi, răng cưa đẩy vải / tiếng "tạch" theo nhịp kim — `pieces/may-khau-hyperframes/` (bắt đầu 04/12/2026)
+_(trống)_
 
 ## Chờ — cơ khí chính xác
 - [ ] Ổ khoá chìa — chốt nâng đúng vạch cắt, lõi xoay / click từng chốt
