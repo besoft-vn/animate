@@ -15,7 +15,7 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 - [x] Máy khâu tạo mũi chỉ — kim, móc xoay, vòng chỉ trùm qua thuyền suốt, răng cưa đẩy vải / "tạch" kim, "ting" móc — `pieces/may-khau-hyperframes/` (04/12/2026)
 
 ## Đang làm
-_(trống)_
+- [x] Động cơ diesel 4 kỳ — nén tự cháy, bơm cao áp, vòi phun / tiếng gõ diesel có cao độ (CN11; NGHỀ ô tô MĐ18) — `pieces/dong-co-diesel-hyperframes/` (xong 04/12/2026)
 
 ## Chờ — xếp theo chương trình (đánh giá lại 04/12/2026)
 Ưu tiên thiết bị, máy móc có trong **môn Công nghệ GDPT 2018 (lớp 3–12)**, rồi tới **chương trình dạy nghề** kỹ thuật, cơ khí, chế tạo, sửa chữa.
@@ -27,7 +27,6 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [ ] Tay quay – con trượt và tay quay – thanh lắc — máy cưa, bơm piston, máy khâu đạp chân / nhịp theo vòng quay (CN8 CTST B6)
 
 ### Ưu tiên 2 — Công nghệ 11: động cơ đốt trong và ô tô (đã có: 4 kỳ, 2 kỳ, phun xăng)
-- [ ] Động cơ diesel 4 kỳ — nén tự cháy, bơm cao áp, vòi phun / tiếng gõ diesel có cao độ (CN11; NGHỀ ô tô MĐ18)
 - [ ] Cơ cấu phân phối khí — trục cam, xu páp, đai cam, góc trùng điệp (CN11 KNTT B19)
 - [ ] Hệ thống bôi trơn và làm mát — bơm dầu, lọc, két nước, van hằng nhiệt (CN11)
 - [ ] Hệ thống đánh lửa — bô bin, bugi, tia lửa đúng thời điểm / "tách" mỗi lần đánh lửa (CN11)
