@@ -99,7 +99,7 @@ SCENES.sats = function () {
   segLine(bx - 16, SK_E.y + SK_E.R, bx + 16, SK_E.y + SK_E.R, COL.textD, 4, pb);
   mArrow(bx, ym, bx, SK_E.y + SK_E.r + 6, COL.textD, 4, pb);
   mArrow(bx, ym, bx, SK_E.y + SK_E.R - 4, COL.textD, 4, pb);
-  vt('≈ 20 200 km', bx - 24, ym + 18, 54, runS(tDat + 0.25, 0.8), { align: 'right' });
+  vt('≈ 20 200 km', bx - 24, ym + 18, 54, runS(tDat - 0.1, 0.7), { align: 'right' });
   heroAt(...HOME, { look: TT < tBay ? [SK_E.x, 450] : [SK_E.x + 300, SK_E.y + 200], mood: TT > E + 0.6 && TT < EE('sats') - 0.6 && TT > tBay ? 'wow' : 'calm' });
   viTag('2', TITLES.sats);
 };
@@ -107,11 +107,11 @@ SCENES.sats = function () {
 // =====================================================================
 //  CLOCK (11.25–18.5) — "Mỗi vệ tinh mang đồng hồ nguyên tử, và liên tục phát: bây giờ là mấy giờ, tôi đang ở đâu."
 // =====================================================================
-const SK_C = { sx: 400, sy: 560, ss: 1.2, cx: 790, cy: 560, cr: 92, card: { x: 470, y0: 940, y1: 1170 } };
+const SK_C = { sx: 400, sy: 560, ss: 1.2, cx: 790, cy: 560, cr: 92, card: { x: 425, y0: 940, y1: 1170 } };
 SCENES.clock = function () {
   const E = ET('clock'), tDong = VW('clock', 'đồng'), tNguyen = VW('clock', 'nguyên'), tLien = VW('clock', 'liên');
   const tBay = VW('clock', 'bây'), tToi = VW('clock', 'tôi');
-  const C = SK_C, dy = Math.sin((TT - E) * 0.8) * 5;
+  const C = SK_C, dy = Math.sin((TT - E) * 1.1) * 14;
   const { dish } = satellite(C.sx, C.sy + dy, C.ss, { p: runS(E + 0.05, 0.9) });
   // the atomic clock beside it (yellow), its second hand running; a thin yellow tie to the craft
   const pc = runS(tDong, 0.8);
@@ -121,13 +121,13 @@ SCENES.clock = function () {
   if (pc > 0.5) glowAt(C.cx, C.cy, C.cr * 2.1, COL.time, pc * 0.42 * Math.exp(-f * 3.5));
   clockFace(C.cx, C.cy, C.cr * indicateS(seg(TT, tNguyen, tNguyen + 0.6), 0.1), 8 * 3600 + step * 5, { p: pc });
   // the broadcast: blue arcs DOWN from the dish
-  const arcAl = 0.45 * seg(TT, E + 0.9, E + 1.5) + 0.55 * seg(TT, VW('clock', 'và') - 0.1, VW('clock', 'và') + 0.5);   // it always broadcasts; brighter on "liên tục phát"
+  const arcAl = 0.8 * seg(TT, E + 0.9, E + 1.5) + 0.2 * seg(TT, VW('clock', 'và') - 0.1, VW('clock', 'và') + 0.5);   // it always broadcasts; brighter on "liên tục phát"
   sigArcs(dish[0], dish[1], TT, { dir: Math.PI / 2, r0: 26, r1: C.card.y0 - dish[1] - 18, speed: 140, n: 3, half: 0.5, w: 7, al: arcAl });
   // the message card: grey outline, lines Written with the words
-  const K = C.card, pk = runS(tLien + 0.2, 0.7), L = 110, R = 830;
+  const K = C.card, pk = runS(tLien + 0.2, 0.7), L = 75, R = 775;
   showCreation([[L, K.y0], [R, K.y0], [R, K.y1], [L, K.y1]], pk, { c: COL.devD, w: 4, closed: true, fill: 0.1 });
-  vt([{ s: 'giờ phát: ', c: COL.time }, { s: '08:00:00,000000', c: COL.time }], K.x, K.y0 + 82, 54, runS(tBay - 0.15, 1.0));
-  vt([{ s: 'tôi ở: ', c: COL.text }, { s: '(x, y, z)', c: COL.text, it: true }], K.x, K.y0 + 178, 54, runS(Math.min(tToi - 0.3, VE('clock', 'giờ,') + 0.05), 0.8));
+  vt([{ s: 'giờ phát: ', c: COL.time }, { s: '08:00:00,000000', c: COL.time }], K.x, K.y0 + 82, 50, runS(tBay - 0.15, 1.0));
+  vt([{ s: 'tôi ở: ', c: COL.text }, { s: '(x, y, z)', c: COL.text, it: true }], K.x, K.y0 + 178, 50, runS(Math.min(tToi - 0.3, VE('clock', 'giờ,') + 0.05), 0.8));
   const look = TT < tDong ? [C.sx, C.sy] : TT < tLien ? [C.cx, C.cy] : TT < tBay ? [dish[0], dish[1] + 150] : [K.x, K.y0 + 120];
   heroAt(...HOME, { look, mood: TT > tNguyen && TT < tLien + 0.4 ? 'wow' : 'calm' });
   viTag('3', TITLES.clock);

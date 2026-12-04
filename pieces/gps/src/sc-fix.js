@@ -12,7 +12,7 @@
 const FX_D = 60;                               // the clock error as extra distance (px), the same on every arc
 const FX_PH = { x: GEO.P[0], y: GEO.P[1] - 55, s: 0.22 };   // the small phone, bottom at GEO.P
 const FX_CL = { x: 395, y: 912, r: 44 };       // the phone's clock (left of the phone, clear of every arc)
-const FX_IN = { x: 665, y: 700, r: 120, k: 2.5 };   // the inset magnifier (screen spot, radius, zoom)
+const FX_IN = { x: 615, y: 800, r: 105, k: 2.5 };   // the inset magnifier (screen spot, radius, zoom)
 
 // the intersection of circles (Si, ri) and (Sj, rj) that is nearest to P
 function FX_cc(i, j, ri, rj) {
@@ -35,11 +35,13 @@ function FX_base(n, arcs) {
   for (let i = 0; i < n; i++) satellite(GEO.S[i][0], GEO.S[i][1], 0.6, { aim: GEO.ang[i] });
   phone(FX_PH.x, FX_PH.y, FX_PH.s);
 }
+// arcs shorten a little after 38.25 (from sc-geo's 0.5) so they stay clear of the hero
+const FX_span = () => 0.5 - 0.15 * EZ.io(seg(TT, ET('err') + 0.6, ET('err') + 1.4));
 // the arcs: n arcs at radius R + dl; red = 0..1 (crossfade teal → red), w width
 function FX_arcs(n, dl, red, w = 6) {
   for (let i = 0; i < n; i++) {
-    if (red < 1) distArc(i, GEO.R[i] + dl, { span: 0.5, w, al: 1 - red });
-    if (red > 0) distArc(i, GEO.R[i] + dl, { span: 0.5, w, c: COL.err, al: red });
+    if (red < 1) distArc(i, GEO.R[i] + dl, { span: FX_span(), w, al: 1 - red });
+    if (red > 0) distArc(i, GEO.R[i] + dl, { span: FX_span(), w, c: COL.err, al: red });
   }
 }
 // the red gap triangle (fill + thin outline), al = strength
@@ -85,7 +87,7 @@ function FX_inset(al, n, dl, red, gapAl, pin = 0, fix = 0) {
   const arc = (i, c, a, w) => { const r = GEO.R[i] + dl, A = GEO.ang[i]; ctx.globalAlpha = al * a; ctx.strokeStyle = c; ctx.lineWidth = w / k; ctx.beginPath(); ctx.arc(GEO.S[i][0], GEO.S[i][1], r, A - 0.12, A + 0.12); ctx.stroke(); };
   for (let i = 0; i < n; i++) { if (red < 1) arc(i, COL.dist, 1 - red, 6); if (red > 0) arc(i, COL.err, red, 6); }
   if (gapAl > 0 && dl > 1) { ctx.globalAlpha = al * 0.7 * gapAl; ctx.fillStyle = COL.err; polyPath(FX_tri(dl)); ctx.fill(); }
-  ctx.globalAlpha = al; ctx.fillStyle = pin > 0 ? COL.you : COL.text; ctx.beginPath(); ctx.arc(GEO.P[0], GEO.P[1], (pin > 0 ? 10 + 4 * pin : 8) / k, 0, TAU); ctx.fill();
+  ctx.globalAlpha = al; ctx.fillStyle = COL.you; ctx.beginPath(); ctx.arc(GEO.P[0], GEO.P[1], (pin > 0 ? 10 + 4 * pin : 8) / k, 0, TAU); ctx.fill();
   ctx.restore();
   showCreation(arcPts(I.x, I.y, I.r, -Math.PI / 2, 1.5 * Math.PI, 64), al, { c: COL.textD, w: 4 });
 }
