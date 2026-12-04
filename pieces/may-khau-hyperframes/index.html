@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="sew-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="48" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-start="0" data-duration="48" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="48" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Máy khâu tạo mũi chỉ" — HyperFrames, no voice, few words: the DRAWING explains.
+    //  Industrial single-needle lockstitch (JUKI DDL-8700 class, research.md): 5,500 stitches/min, needle stroke 30.7 mm,
+    //  full-rotary hook on a horizontal shaft turning 2 revolutions per stitch, four-motion drop feed.
+    //  Detail = section seen from the machine's left end: the hook face is seen face-on, the cloth feeds right → left
+    //  (front → back). One stitch in slow motion: needle down → loop forms as the needle rises 2.4 mm → hook point
+    //  catches the loop and carries it around the (stationary) bobbin case → loop slips off, take-up lever pulls it up,
+    //  the two threads lock in the middle of the cloth → feed dog moves the cloth one stitch.
+    // =====================================================================================================
+    const SW = window.SEW, M = SW.M, T = SW.T, DUR = SW.DUR, PHI = SW.PHI, SPEED = SW.SPEED;
+    const DEG = Math.PI / 180, TAU = Math.PI * 2;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const L2 = (p, q, u) => [lerp(p[0], q[0], u), lerp(p[1], q[1], u)];
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const io = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+    const mod = (a, n) => ((a % n) + n) % n;
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const win = (t, a, b, fi = 0.4, fo = 0.4) => Math.min(sm(seg(t, a, a + fi)), 1 - sm(seg(t, b - fo, b)));
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const ST = 'stroke="#0d121c" stroke-width="3" stroke-linejoin="round"';
+    const UP = '#ff5d5d', LO = '#5fb0ff';                                      // upper thread red, bobbin thread blue
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#1b2536" stroke-width="1.5"/></pattern>
+      <pattern id="cut" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#8d96a5"/><line x1="0" y1="0" x2="0" y2="12" stroke="#666f7e" stroke-width="3"/></pattern>
+      <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6eaf0"/><stop offset="0.55" stop-color="#a9b1be"/><stop offset="1" stop-color="#6f7887"/></linearGradient>
+      <linearGradient id="steelH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6f7887"/><stop offset="0.35" stop-color="#eef1f5"/><stop offset="0.6" stop-color="#b3bbc7"/><stop offset="1" stop-color="#6a7382"/></linearGradient>
+      <linearGradient id="steelD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9aa2af"/><stop offset="1" stop-color="#4d5562"/></linearGradient>
+      <radialGradient id="hookG" cx="0.4" cy="0.35" r="0.75"><stop offset="0" stop-color="#eef1f5"/><stop offset="0.6" stop-color="#a6aebb"/><stop offset="1" stop-color="#5d6573"/></radialGradient>
+      <radialGradient id="caseG" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#cfd5de"/><stop offset="1" stop-color="#7a8392"/></radialGradient>
+      <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1eee6"/><stop offset="0.6" stop-color="#dcd7cb"/><stop offset="1" stop-color="#b9b3a6"/></linearGradient>
+      <linearGradient id="bodyS" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9c3b6"/><stop offset="0.4" stop-color="#ece8df"/><stop offset="1" stop-color="#b2ac9f"/></linearGradient>
+      <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a46"/><stop offset="1" stop-color="#5e3d27"/></linearGradient>
+      <linearGradient id="black" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a505b"/><stop offset="0.4" stop-color="#2a2e36"/><stop offset="1" stop-color="#15181d"/></linearGradient>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.9" stop-color="#0d121c" stop-opacity="0.95"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+      <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="8"/></filter>
+    </defs>`;
+
+    // =============================== DETAIL (side section, seen from the left end) ===============================
+    const S = 13;                                     // px per mm
+    const NX = 540, PY = 880, PT = 30, FT = 44;       // needle x, throat-plate top, plate thickness, cloth (2 layers) thickness
+    const SLP = M.sl * S;                             // one stitch, px
+    const HR = 175, RC = 140;                         // hook point radius, bobbin-case radius (px)
+    const eyeOf = (phi) => PY + (SW.tip(phi) - M.eyeUp + M.eyeLen / 2) * S;     // eye centre y
+    const tipY = (phi) => PY + SW.tip(phi) * S;
+    const HC = [NX, PY + (SW.tip(M.catchA) - M.eyeUp - 1.25) * S + HR];         // hook point passes 1.25 mm above the eye top at 218°
+    const psi = (phi) => -90 - 2 * (phi - M.catchA);                           // hook point angle (screen degrees; − = counter-clockwise)
+    const pol = (c, r, a) => [c[0] + r * Math.cos(a * DEG), c[1] + r * Math.sin(a * DEG)];
+    const Q = pol(HC, RC - 6, -58);                                            // bobbin thread leaves the case here (tension spring)
+    const arc = (c, r, a0, a1, n = 48) => { const o = []; for (let i = 0; i <= n; i++) o.push(pol(c, r, lerp(a0, a1, i / n))); return o; };
+    const thread = (pts, col, w = 6) => pts.length < 2 ? '' : `<polyline points="${P(pts)}" fill="none" stroke="#0d121c" stroke-width="${w + 4}" stroke-linejoin="round" stroke-linecap="round" opacity="0.7"/><polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+
+    // feed dog: four-motion path; returns x offset and vertical offset of the teeth (− = up)
+    function feedDog(phi) {
+      const c = mod(phi - M.feedUp, 360), U = SW.UPLEN;
+      if (c < U) { const s = c / U, fr = SW.FEED(phi) - Math.floor(SW.FEED(phi) + 1e-9); const u = s > 0.9 ? 1 : fr; return { x: SLP / 2 - SLP * u, y: -10 * Math.min(1, s * 9, (1 - s) * 9) }; }
+      const s = (c - U) / (360 - U); return { x: -SLP / 2 + SLP * sm(s), y: 20 * Math.sin(Math.PI * s) };
+    }
+    // cloth lift (the feed dog lifts the cloth against the presser foot by the tooth height)
+    const liftOf = (phi) => Math.max(0, -feedDog(phi).y);
+
+    function detail(t) {
+      const phi = PHI(t), sp = SPEED(t), F = SW.FEED(phi), lift = liftOf(phi);
+      const cur = Math.floor((phi - 60) / 360), c = phi - 360 * cur;          // window of the explained stitch: 60° → 420°
+      const FY = PY - FT - lift, MID = PY - FT / 2 - lift, BOT = PY - lift;
+      const FJ = (j) => SW.FEED(360 * j + 170);
+      const hx = (j) => NX - (F - FJ(j)) * SLP;
+      const top = (j) => [hx(j), FY], mid = (j) => [hx(j), MID], bot = (j) => [hx(j), BOT];
+      const yE = eyeOf(phi), yT = tipY(phi), eyeL = [NX - 4, yE], eyeR = [NX + 4, yE];
+      const ps = psi(c);
+      let s = '';
+      // machine bed cavity (cut) + hook pocket
+      s += `<rect x="-200" y="${PY + PT}" width="1480" height="700" fill="url(#cut)" ${ST}/>`;
+      s += `<circle cx="${HC[0]}" cy="${f1(HC[1])}" r="${HR + 34}" fill="#151c29" ${ST}/><rect x="${NX - 150}" y="${PY + PT - 2}" width="300" height="60" fill="#151c29"/>`;
+
+      // ---- upper-thread loop geometry (phase B carried, phase C cast off + drawn up)
+      let backLeg = null, frontLoop = null, ring = null;
+      const anchorB = bot(cur);
+      if (c >= M.catchA && c < M.castA) {
+        const a = arc(HC, HR + 6, -90, ps, Math.max(2, Math.round((-90 - ps) / 6)));
+        frontLoop = [anchorB, ...a];
+        const backTo = yE > BOT ? eyeL : anchorB;
+        backLeg = [a[a.length - 1], backTo];
+      } else if (c >= M.castA) {
+        const u = sm(seg(c, M.castA, 408)), v = sm(seg(u, 0.15, 1));
+        const an = L2(bot(cur), mid(cur), u);
+        const aEnd = lerp(psi(M.castA), -450, sm(seg(u, 0, 0.15)));
+        const cc = L2(HC, an, v), rr = lerp(HR + 6, 0, v);
+        ring = { an, pts: [an, ...arc(cc, rr, -90, aEnd, 60), an] };
+      }
+
+      // ---- hook (face-on): race ring with the beak at angle ps, gap ahead of the beak
+      { const N = sp > 260 ? 5 : 1;
+        for (let k = 0; k < N; k++) {
+          const a = ps + (N > 1 ? k * Math.min(70, sp * 2 / 30 / N) : 0), op = N > 1 ? (k === 0 ? 0.9 : 0.35) : 1;
+          const outer = arc(HC, HR + 4, a + 40, a + 322, 50), inner = arc(HC, RC + 10, a + 322, a + 40, 50);
+          s += `<g opacity="${op}"><polygon points="${P([...outer, ...inner])}" fill="url(#hookG)" ${ST}/>`;
+          // beak: tapers from the ring to the point at angle a (on the outer edge)
+          const beak = [pol(HC, RC + 10, a + 40), pol(HC, HR + 4, a + 40), pol(HC, HR + 6, a + 14), pol(HC, HR + 4, a), pol(HC, HR - 8, a + 6), pol(HC, RC + 16, a + 30)];
+          s += `<polygon points="${P(beak)}" fill="url(#steel)" ${ST}/></g>`;
+        }
+      }
+      // bobbin case (stationary) + bobbin with blue thread
+      s += `<circle cx="${HC[0]}" cy="${f1(HC[1])}" r="${RC}" fill="url(#caseG)" ${ST}/>`;
+      s += `<rect x="${HC[0] - 20}" y="${f1(HC[1] - RC - 22)}" width="40" height="30" rx="6" fill="url(#steelD)" ${ST}/>`;   // positioning finger
+      s += `<circle cx="${HC[0]}" cy="${f1(HC[1])}" r="${RC - 26}" fill="#2a3446" ${ST}/>`;
+      s += `<circle cx="${HC[0]}" cy="${f1(HC[1])}" r="${RC - 34}" fill="#3a7fd0"/>`;
+      for (let k = 0; k < 7; k++) s += `<circle cx="${HC[0]}" cy="${f1(HC[1])}" r="${RC - 38 - k * 9}" fill="none" stroke="#7cc0ff" stroke-width="2.5" opacity="0.7"/>`;
+      s += `<circle cx="${HC[0]}" cy="${f1(HC[1])}" r="38" fill="url(#steel)" ${ST}/><circle cx="${HC[0]}" cy="${f1(HC[1])}" r="12" fill="#0d121c"/>`;
+      s += `<path d="M${f1(HC[0] + 40)},${f1(HC[1] - 95)} Q${f1(Q[0] + 20)},${f1(Q[1] + 20)} ${f1(Q[0] + 10)},${f1(Q[1] - 6)}" fill="none" stroke="#dfe4eb" stroke-width="8" stroke-linecap="round"/>`; // tension spring
+
+      // ---- bobbin thread (blue): chain inside the cloth + the free end to the bobbin case
+      const NCH = 40;
+      const lower = [];
+      for (let k = cur - NCH; k <= cur - 1; k++) { lower.push(bot(k), mid(k)); if (k < cur - 1) lower.push(bot(k)); }
+      { const w = c >= M.castA ? sm(seg(sm(seg(c, M.castA, 408)), 0.4, 1)) : 0, b1 = bot(cur - 1);
+        lower.push(b1, L2(b1, bot(cur), w), L2(b1, mid(cur), w), L2(b1, bot(cur), w), Q); }
+      // the part below the cloth (Q → cloth) is drawn now (under the plate), the cloth part later
+      s += thread([lower[lower.length - 2], Q], LO, 5);
+
+      // ---- loop / ring in front of the hook
+      if (backLeg) s += `<g opacity="0.6">${thread(backLeg, UP, 5)}</g>`;
+      if (frontLoop) s += thread(frontLoop, UP, 5);
+      if (ring) s += thread(ring.pts, UP, 5);
+
+      // ---- feed dog + throat plate (with slots for the teeth and the needle hole)
+      { const fd = feedDog(phi), x = fd.x, y = PY + fd.y;
+        const teeth = (x0, x1) => { let d = `M${f1(x0)},${f1(y + 34)} L${f1(x0)},${f1(y + 6)}`; for (let xx = x0; xx < x1 - 1; xx += 14) d += ` L${f1(xx + 10)},${f1(y)} L${f1(xx + 14)},${f1(y + 6)}`; return d + ` L${f1(x1)},${f1(y + 34)} Z`; };
+        s += `<path d="${teeth(NX - 104 + x, NX - 22 + x)}" fill="url(#steelD)" ${ST}/><path d="${teeth(NX + 22 + x, NX + 104 + x)}" fill="url(#steelD)" ${ST}/>`;
+        s += `<rect x="${f1(NX - 112 + x)}" y="${f1(y + 30)}" width="224" height="10" rx="3" fill="url(#steelD)" ${ST}/>`;
+      }
+      const plate = (x0, x1) => `<rect x="${x0}" y="${PY}" width="${x1 - x0}" height="${PT}" fill="url(#steelH)" ${ST}/>`;
+      s += plate(-200, NX - 124) + plate(NX - 14, NX - 8) + plate(NX + 8, NX + 14) + plate(NX + 124, 1280);
+      s += `<rect x="${NX - 14}" y="${PY + PT - 8}" width="28" height="8" fill="url(#steelD)"/>`;
+
+      // ---- cloth: two layers in section (weave dots move with the cloth)
+      const sh = mod(-F * SLP, 24);
+      s += `<pattern id="wv" width="24" height="22" patternUnits="userSpaceOnUse" patternTransform="translate(${f1(sh)},${f1(-lift)})"><rect width="24" height="22" fill="#d6bf93"/><circle cx="6" cy="11" r="4" fill="#c4ab7d"/><circle cx="18" cy="11" r="4" fill="#c9b184"/></pattern>`;
+      s += `<pattern id="wv2" width="24" height="22" patternUnits="userSpaceOnUse" patternTransform="translate(${f1(sh + 12)},${f1(-lift)})"><rect width="24" height="22" fill="#bba27a"/><circle cx="6" cy="11" r="4" fill="#a98f67"/><circle cx="18" cy="11" r="4" fill="#ad946c"/></pattern>`;
+      s += `<rect x="-200" y="${f1(FY)}" width="1480" height="${FT / 2}" fill="url(#wv)"/><rect x="-200" y="${f1(MID)}" width="1480" height="${FT / 2}" fill="url(#wv2)"/>`;
+      s += `<line x1="-200" y1="${f1(MID)}" x2="1280" y2="${f1(MID)}" stroke="#8e7752" stroke-width="2"/><line x1="-200" y1="${f1(FY)}" x2="1280" y2="${f1(FY)}" stroke="#8e7752" stroke-width="2"/><line x1="-200" y1="${f1(BOT)}" x2="1280" y2="${f1(BOT)}" stroke="#8e7752" stroke-width="2"/>`;
+      // needle hole in the cloth while the needle is in it
+      if (yT > FY) s += `<rect x="${NX - 7}" y="${f1(FY)}" width="14" height="${FT}" fill="#4a3c28"/>`;
+      // bobbin-thread chain (in the cloth)
+      s += thread(lower.slice(0, lower.length - 1), LO, 5);
+
+      // ---- upper thread (red): chain + the part being made
+      const upper = [];
+      for (let k = cur - NCH; k <= cur - 1; k++) upper.push(top(k), mid(k), top(k));
+      const inCloth = yE > FY;
+      if (c < M.catchA) {
+        if (!inCloth) upper.push(eyeL);
+        else { const b = 18 * sm(seg(c, 184, M.catchA)); upper.push(top(cur)); if (yE > BOT) upper.push(bot(cur), [NX - 6 - b * 1.6, (BOT + yE) / 2], eyeL); else upper.push(eyeL); }
+      } else if (c < M.castA) {
+        upper.push(top(cur), anchorB);           // goes down into the loop (drawn separately)
+      } else {
+        upper.push(top(cur), ring.an);
+      }
+      s += thread(upper, UP, 5);
+      // the needle-side leg back up to the eye
+      if (c >= M.catchA && c < M.castA) { if (yE <= BOT) s += thread(yE > FY ? [anchorB, eyeL] : [anchorB, top(cur), eyeL], UP, 5); }
+      if (c >= M.castA) s += thread([ring.an, top(cur), eyeL], UP, 5);
+
+      // ---- presser foot (on the cloth)
+      { const y = FY - 3; s += `<path d="M${NX - 120},${f1(y)} L${NX + 70},${f1(y)} Q${NX + 120},${f1(y)} ${NX + 130},${f1(y - 34)} L${NX + 100},${f1(y - 34)} Q${NX + 90},${f1(y - 20)} ${NX + 60},${f1(y - 22)} L${NX + 54},${f1(y - 22)} L${NX + 54},${f1(y - 250)} L${NX + 24},${f1(y - 250)} L${NX + 24},${f1(y - 22)} L${NX - 112},${f1(y - 22)} Z" fill="url(#steel)" ${ST} opacity="0.95"/>`;
+        s += `<rect x="${NX - 9}" y="${f1(y - 22)}" width="18" height="22" fill="#151c29"/>`; }
+
+      // ---- needle (DB×1): blade, eye, point, long groove; shank and clamp above
+      { const N = sp > 260 ? 6 : 1;
+        for (let k = 0; k < N; k++) {
+          const ph = phi - (N > 1 ? k * Math.min(60, sp / 30 / N) : 0), yt = tipY(ph), ye = eyeOf(ph), op = N > 1 ? 1.4 / N : 1;
+          const bw = 12, blade = yt - 22 * S;
+          s += `<g opacity="${op.toFixed(2)}"><path d="M${NX - bw / 2},${f1(blade)} L${NX - bw / 2},${f1(yt - 30)} L${NX},${f1(yt)} L${NX + bw / 2},${f1(yt - 30)} L${NX + bw / 2},${f1(blade)} Z" fill="url(#steelH)" ${ST}/>`;
+          s += `<rect x="${NX - 3}" y="${f1(ye - M.eyeLen * S / 2)}" width="6" height="${f1(M.eyeLen * S)}" rx="3" fill="#0d121c"/>`;
+          s += `<path d="M${NX - bw / 2},${f1(ye + 22)} Q${NX - 2},${f1(ye + 10)} ${NX - bw / 2},${f1(ye - 2)}" fill="none" stroke="#6f7887" stroke-width="2"/>`; // scarf
+          s += `<rect x="${NX - 11}" y="${f1(blade - 120)}" width="22" height="122" fill="url(#steelH)" ${ST}/>`;
+          s += `</g>`;
+        }
+      }
+      // supply side of the upper thread: down the long groove (front = right) to the eye
+      s += thread([[NX + 9, yE - 32 * S], [NX + 7, yE - 30], eyeR], UP, 4);
+      s += thread([eyeR, eyeL], UP, 4);
+      return { s, phi, c, cur, ps, yE, FY, MID, BOT, top, mid, bot, ring, lift };
+    }
+
+    // =============================== OUTSIDE (front view of the machine head) ===============================
+    const NXo = 300, KO = 1.9;                                               // needle x, px per mm at this scale
+    const PLo = 1140;                                                        // plate (bed top) at the needle depth
+    const tipO = (phi) => PLo + SW.tip(phi) * KO;
+    const tlY = (phi) => 800 - 34 * Math.cos((phi - M.takeTop) * DEG);       // take-up lever eye
+    function outside(t) {
+      const phi = PHI(t), sp = SPEED(t), F = SW.FEED(phi), fast = sp > 3000;
+      let s = '';
+      // table + motor belt
+      s += `<line x1="905" y1="840" x2="890" y2="1300" stroke="#15181d" stroke-width="12"/><line x1="935" y1="840" x2="950" y2="1300" stroke="#15181d" stroke-width="12"/>`;
+      s += `<rect x="-60" y="1262" width="1200" height="90" fill="url(#wood)" ${ST}/><rect x="-60" y="1352" width="1200" height="40" fill="#4a3020" ${ST}/>`;
+      // bed (top face in perspective + front face)
+      s += `<polygon points="150,1105 960,1105 990,1180 120,1180" fill="#d9d4c8" ${ST}/><rect x="120" y="1180" width="870" height="84" fill="url(#body)" ${ST}/>`;
+      // cloth on the bed: checked fabric, the stripes move away (feed) — seam behind the needle
+      const sh = mod(F * M.sl * KO * 3.2, 26);
+      s += `<clipPath id="clo"><polygon points="170,1108 600,1108 622,1178 150,1178"/></clipPath><g clip-path="url(#clo)"><rect x="140" y="1100" width="500" height="90" fill="#6d8fb8"/>`;
+      for (let k = -1; k < 6; k++) { const y = 1178 - (k * 26 + sh) * 1.0; s += `<rect x="140" y="${f1(y - 9)}" width="500" height="9" fill="#55759c"/>`; }
+      for (let x = 160; x < 640; x += 34) s += `<rect x="${x}" y="1100" width="9" height="90" fill="#55759c" opacity="0.6"/>`;
+      s += `<line x1="${NXo}" y1="1108" x2="${NXo}" y2="1140" stroke="${UP}" stroke-width="4" stroke-dasharray="7 4" stroke-dashoffset="${f1(sh * 0.5)}"/></g>`;
+      s += `<rect x="${NXo - 30}" y="1132" width="60" height="12" rx="3" fill="url(#steel)" ${ST}/>`;   // throat plate around the needle
+      // pillar + arm + head
+      s += `<polygon points="740,1105 900,1105 890,720 760,720" fill="url(#bodyS)" ${ST}/>`;
+      s += `<rect x="225" y="680" width="680" height="120" rx="40" fill="url(#body)" ${ST}/>`;
+      s += `<rect x="205" y="670" width="180" height="365" rx="24" fill="url(#body)" ${ST}/><rect x="215" y="690" width="40" height="320" rx="10" fill="#cfc9bc"/>`;
+      // handwheel on the right end (seen nearly edge-on) with a moving mark
+      s += `<ellipse cx="920" cy="760" rx="30" ry="96" fill="url(#black)" ${ST}/><ellipse cx="920" cy="760" rx="18" ry="80" fill="#2a2e36"/>`;
+      { const N = fast ? 6 : 1; for (let k = 0; k < N; k++) { const a = (phi + k * 60) * DEG, y = 760 + 80 * Math.sin(a); if (Math.cos(a) < -0.1 && N === 1) continue; s += `<rect x="900" y="${f1(y - 5)}" width="40" height="10" rx="4" fill="#c8ccd3" opacity="${N > 1 ? 0.3 : 0.95}"/>`; } }
+      // spool on top + thread path: spool → guide → tension → take-up lever → guides → needle
+      s += `<rect x="574" y="590" width="52" height="92" rx="8" fill="${UP}" ${ST}/><rect x="566" y="582" width="68" height="12" rx="4" fill="#efe6d2" ${ST}/><rect x="566" y="676" width="68" height="10" rx="4" fill="#efe6d2" ${ST}/>`;
+      s += `<circle cx="470" cy="672" r="9" fill="#59606d"/><circle cx="335" cy="745" r="20" fill="url(#steel)" ${ST}/><circle cx="335" cy="745" r="9" fill="#59606d"/>`;
+      // take-up lever (blurred at speed)
+      const pv = [330, 840];
+      { const N = fast ? 8 : 1; for (let k = 0; k < N; k++) { const ty = tlY(phi + k * 45), op = N > 1 ? 0.22 : 1; s += `<g opacity="${op}"><line x1="${pv[0]}" y1="${pv[1]}" x2="236" y2="${f1(ty)}" stroke="#3b4250" stroke-width="16" stroke-linecap="round"/><circle cx="236" cy="${f1(ty)}" r="9" fill="#dfe4eb" ${ST}/></g>`; } }
+      s += `<circle cx="${pv[0]}" cy="${pv[1]}" r="12" fill="#59606d" ${ST}/>`;
+      // needle bar + needle (blurred at speed), clipped at the plate
+      s += `<clipPath id="ndl"><rect x="0" y="0" width="1080" height="${PLo}"/></clipPath><g clip-path="url(#ndl)">`;
+      { const N = fast ? 8 : 1; for (let k = 0; k < N; k++) { const yt = tipO(phi + k * 45), op = N > 1 ? 0.24 : 1;
+          s += `<g opacity="${op}"><rect x="${NXo - 8}" y="1020" width="16" height="${f1(yt - 64 - 1020)}" fill="url(#steelH)" ${ST}/><rect x="${NXo - 14}" y="${f1(yt - 76)}" width="28" height="16" rx="3" fill="url(#steelD)" ${ST}/><path d="M${NXo - 3},${f1(yt - 62)} L${NXo - 3},${f1(yt - 5)} L${NXo},${f1(yt)} L${NXo + 3},${f1(yt - 5)} L${NXo + 3},${f1(yt - 62)} Z" fill="#dfe4eb" stroke="#0d121c" stroke-width="1.5"/></g>`; } }
+      s += '</g>';
+      // presser bar + foot
+      s += `<rect x="334" y="1020" width="12" height="104" fill="url(#steelH)" ${ST}/><path d="M268,1138 L340,1138 Q356,1138 360,1124 L346,1118 L272,1124 Z" fill="url(#steel)" ${ST}/>`;
+      // upper thread (slow only: clear path; fast: same path, it is a still line)
+      const ty = tlY(phi), yt = tipO(phi);
+      s += `<polyline points="${P([[600, 590], [470, 672], [335, 728], [236, ty], [262, 900], [NXo + 4, 1010], [NXo + 4, Math.min(yt - 6, PLo)]])}" fill="none" stroke="${UP}" stroke-width="3.5" stroke-linejoin="round"/>`;
+      return { s, phi, ty, yt };
+    }
+
+    // ---------------- overlays ----------------
+    function title(word, col, al, t0, t, kicker = '', sub = '') {
+      if (al <= 0.01) return '';
+      const k = sm(seg(t, t0, t0 + 0.45)), dy = (1 - k) * 30;
+      return `<g opacity="${al.toFixed(2)}" transform="translate(0,${f1(dy)})">${kicker ? `<text x="120" y="360" fill="${col}" font-size="40" font-weight="700" letter-spacing="4">${esc(kicker)}</text>` : ''}
+        <text x="120" y="455" fill="#eef2f7" font-size="${word.length > 16 ? 64 : 78}" font-weight="800" letter-spacing="-2">${esc(word)}</text>${sub ? `<text x="122" y="512" fill="#b6c0cf" font-size="38" font-weight="500">${esc(sub)}</text>` : ''}</g>`;
+    }
+    function label(str, x, y, px, py, al, col = '#eef2f7', anchor = 'start') {
+      if (al <= 0.01) return '';
+      const size = 34, wd = str.length * size * 0.54, bx = anchor === 'end' ? x - wd - 12 : x - 12, lx = anchor === 'end' ? x - wd / 2 - 6 : x + wd / 2;
+      const ly = py > y ? y + 12 : y - 34;
+      return `<g opacity="${al.toFixed(2)}"><line x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${col}" stroke-width="3"/><circle cx="${f1(px)}" cy="${f1(py)}" r="6" fill="${col}"/><rect x="${f1(bx)}" y="${f1(y - 34)}" width="${f1(wd + 24)}" height="46" rx="10" fill="#0d121c" opacity="0.85"/><text x="${x}" y="${y}" fill="${col}" font-size="${size}" font-weight="700" text-anchor="${anchor}">${esc(str)}</text></g>`;
+    }
+    // cameras: one-direction push/pull per scene (no drift)
+    const X1 = 6.0, X2 = 6.6, Y1 = 38.6, Y2 = 39.2;                              // squash-turn transitions
+    function camOut(t) {
+      if (t < Y1) { const z = t < 4.4 ? lerp(0.95, 1.1, t / 4.4) : lerp(1.1, 2.7, io(seg(t, 4.4, X2))), u = io(seg(t, 4.4, X2));
+        return { z, w: L2([560, 1000], [NXo, 1090], u), sc: [540, 1190] }; }
+      return { z: lerp(1.3, 0.98, seg(t, Y2, DUR)), w: [560, 1000], sc: [540, 1180] };
+    }
+    const camDet = (t) => ({ z: lerp(1.14, 1.36, seg(t, X2, Y1)), w: [NX, 985], sc: [540, 1290] });
+    const toS = (c, x, y) => [c.sc[0] + c.z * (x - c.w[0]), c.sc[1] + c.z * (y - c.w[1])];
+    const camT = (c, sx = 1) => `translate(540,0) scale(${sx.toFixed(4)},1) translate(-540,0) translate(${f1(c.sc[0])},${f1(c.sc[1])}) scale(${c.z.toFixed(4)}) translate(${f1(-c.w[0])},${f1(-c.w[1])})`;
+
+    function render(t) {
+      const sp = SPEED(t);
+      let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.6"/>`;
+      const O = [`<rect x="0" y="0" width="1080" height="560" fill="url(#tb)"/>`];
+      // ---- outside (0 → 6.6 and 39.2 → end)
+      const outOn = t < X2 || t > Y2;
+      if (outOn) {
+        const sx = t < X2 ? 1 - io(seg(t, X1, X2)) : io(seg(t, Y2, Y2 + 0.6)), c = camOut(t);
+        if (sx > 0.002) { const o = outside(t); s += `<g transform="${camT(c, sx)}">${o.s}</g>`;
+          const k = sx > 0.98 ? 1 : 0;
+          const la = (a, b = 5.6) => win(t, a, b, 0.3, 0.3) * k;
+          O.push(label('kim', 880, 1240, ...toS(c, NXo, 1085), la(1.4), '#eef2f7', 'end'));
+          O.push(label('cần giật chỉ', 120, 700, ...toS(c, 236, o.ty), la(2.0), UP));
+          O.push(label('vô lăng', 880, 700, ...toS(c, 920, 700), la(2.6), '#cfd8e3', 'end'));
+          O.push(label('chỉ trên', 880, 940, ...toS(c, 600, 640), la(3.2), UP, 'end'));
+        }
+      }
+      // ---- detail section (6.6 → 39.2)
+      if (t > X2 - 0.01 && t < Y2) {
+        const sx = t < Y1 ? io(seg(t, X2, X2 + 0.6)) : 1 - io(seg(t, Y1, Y2)), c = camDet(t);
+        if (sx > 0.002) {
+          const d = detail(t);
+          s += `<g transform="${camT(c, sx)}">${d.s}</g>`;
+          const k = sx > 0.98 ? 1 : 0, la = (a, b) => win(t, a, b, 0.3, 0.3) * k;
+          // intro labels
+          O.push(label('kim', 880, 700, ...toS(c, NX + 8, d.yE - 160), la(7.9, 11.8), '#eef2f7', 'end'));
+          O.push(label('chân vịt', 120, 700, ...toS(c, NX - 80, d.FY - 14), la(8.0, 11.8), '#cfd8e3'));
+          O.push(label('răng cưa', 880, 1240, ...toS(c, NX + 70, PY + 4), la(8.6, 11.8), '#cfd8e3', 'end'));
+          O.push(label('ổ móc', 120, 1240, ...toS(c, ...pol(HC, HR - 10, 160)), la(9.2, 11.8), '#e6eaf0'));
+          O.push(label('suốt chỉ dưới', 880, 1160, ...toS(c, HC[0] + 60, HC[1] + 40), la(9.8, 11.8), LO, 'end'));
+          // step labels
+          O.push(label('chỉ trên', 880, 700, ...toS(c, NX + 9, d.yE - 120), la(12.6, 15.8), UP, 'end'));
+          if (t > 16 && t < 19.4) O.push(label('vòng chỉ', 120, 1240, ...toS(c, NX - 26, (d.BOT + d.yE) / 2 + 4), la(16.6, 19.4), UP));
+          if (t > 19 && t < 24.8) O.push(label('mũi móc', 120, 1240, ...toS(c, ...pol(HC, HR + 4, d.ps)), la(19.2, 22.4), '#e6eaf0'));
+          O.push(label('chỉ dưới', 880, 1240, ...toS(c, lerp(Q[0], NX - SLP, 0.4), lerp(Q[1], PY, 0.4)), la(21.6, 24.6), LO, 'end'));
+          if (t > 25 && t < 30.6) O.push(label('cần giật chỉ kéo lên ↑', 120, 680, ...toS(c, NX + 8, Math.max(d.yE - 120, 560)), la(25.2, 28.0), UP));
+          O.push(label('răng cưa đẩy vải', 120, 1240, ...toS(c, NX - 70, PY - 2), la(26.4, 30.2), '#cfd8e3'));
+          if (t > 28 && t < 30.6) O.push(label('khoá giữa lớp vải', 120, 700, ...toS(c, ...d.mid(d.cur - (d.c > 405 ? 0 : 1))), la(28.4, 30.4), '#ffd25c'));
+          O.push(label('mặt trên: chỉ trên', 120, 700, ...toS(c, NX - 4 * SLP, d.FY), la(32.6, 38.2), UP));
+          O.push(label('mặt dưới: chỉ dưới', 120, 1240, ...toS(c, NX - 6 * SLP, d.BOT), la(33.4, 38.2), LO));
+        }
+      }
+      // ---- titles
+      O.push(title('Máy khâu', '#ffb347', win(t, 0, X1, 0.01, 0.35), 0, t, 'MÁY MAY CÔNG NGHIỆP', 'hai sợi chỉ khoá vào nhau'));
+      O.push(title('Bên dưới tấm kim', '#ffd25c', win(t, X2 + 0.4, T.down), X2 + 0.4, t, 'NHÌN TỪ BÊN TRÁI', 'chỉ trên ở kim, chỉ dưới ở suốt'));
+      O.push(title('Kim đâm xuống', UP, win(t, T.down, T.loop), T.down, t, 'BƯỚC 1', 'mang chỉ trên xuyên qua vải'));
+      O.push(title('Tạo vòng chỉ', UP, win(t, T.loop, T.hook), T.loop, t, 'BƯỚC 2', 'kim nhích lên 2,4 mm, chỉ phồng ra'));
+      O.push(title('Móc bắt vòng chỉ', '#e6eaf0', win(t, T.hook, T.pull), T.hook, t, 'BƯỚC 3', 'kéo vòng chỉ trùm qua thuyền suốt'));
+      O.push(title('Siết mũi chỉ', '#ffd25c', win(t, T.pull, T.many), T.pull, t, 'BƯỚC 4', 'chỉ trên kéo chỉ dưới vào giữa vải'));
+      O.push(title('Mũi may khoá', '#ffb347', win(t, T.many, Y1), T.many, t, 'MỖI VÒNG TRỤC CHÍNH = 1 MŨI', 'ổ móc quay 2 vòng cho mỗi mũi'));
+      O.push(title('92 mũi mỗi giây', '#ffb347', win(t, Y2 + 0.4, DUR, 0.4, 0.01), Y2 + 0.4, t, '5.500 MŨI/PHÚT', 'ổ móc quay 183 vòng mỗi giây'));
+      if (t > 45.2) O.push(`<text x="122" y="572" fill="#ffb347" font-size="34" font-weight="700" opacity="${win(t, 45.2, DUR, 0.4, 0.01).toFixed(2)}">Vạn vật vận hành như thế nào</text>`);
+      s += O.join('');
+      const tag = sp > 20000 ? 'tốc độ thật' : 'chậm lại';
+      if (t < 45) s += `<text x="880" y="590" fill="${sp > 20000 ? '#ffb347' : '#8b97aa'}" font-size="30" font-weight="700" text-anchor="end">${tag}</text>`;
+      document.getElementById('stage').innerHTML = s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
