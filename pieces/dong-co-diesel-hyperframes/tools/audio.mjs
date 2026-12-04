@@ -60,7 +60,7 @@ pad(M, DUR - 2.2, DUR - 0.3, [n('D3'), n('F3'), n('A3'), n('D4')], 0.045, 0.5, 0
 // pump close-up: port closes (delivery starts) → needle opens
 { const tz = (ang) => { let lo = T.pump, hi = T.back; for (let k = 0; k < 50; k++) { const m = (lo + hi) / 2; if (D.PHI(m) < D.C0 + 720 + ang) lo = m; else hi = m; } return lo; };
   click(tz(E.INJ) - 0.02, 1300, 0.12); click(tz(E.INJ) + 0.05, 4600, 0.12, 0.7); glide(tz(E.INJ), tz(E.INJ_END), 900, 1400, 0.05); }
-for (const t of [T.cut, T.intake, T.comp, T.inj, T.power, T.exh, T.pump, T.back]) glide(t - 0.35, t + 0.25, 500, 1000, 0.025);
+for (const t of [T.cut, T.intake, T.comp, T.inj, T.power, T.exh, T.pump, T.back, T.wrap]) glide(t - 0.35, t + 0.25, 500, 1000, 0.025);
 
 // ---- mix + write
 const out = new Float32Array(N * 2);

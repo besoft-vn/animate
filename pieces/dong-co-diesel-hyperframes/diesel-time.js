@@ -13,7 +13,7 @@
     SOC: 357,                                         // start of combustion after ~1 ms = 14° delay [E/C]
     PK: 368,                                          // pressure peak ~8° ATDC [E]
   };
-  const T = { out: 0, cut: 5.6, parts: 6.6, intake: 9.3, comp: 13.5, inj: 20.2, power: 25.5, exh: 29.5, pump: 33.0, back: 40.6, end: 48 };
+  const T = { out: 0, cut: 4.6, parts: 6.6, intake: 9.3, comp: 13.5, inj: 20.2, power: 25.5, exh: 29.5, pump: 33.0, back: 40.4, wrap: 44.6, end: 48 };
   const K = [
     [0.0, C0 - 30 - 36000 - REAL * 3.0, REAL],
     [3.0, C0 - 30 - 36000, REAL],
@@ -28,9 +28,9 @@
     [33.0, C0 + 720, 50],                             // exhaust ends
     [36.5, C0 + 720 + 330, 55],                       // pump close-up: next cycle
     [38.5, C0 + 720 + 370, 15],                       // pump delivery 343→363 in slow motion
-    [41.0, C0 + 1440, 300],
-    [44.0, C0 + 1440 + 18000, REAL],                  // back to real speed
-    [DUR, C0 + 1440 + 18000 + REAL * 4, REAL],
+    [40.2, C0 + 1440, 300],                           // back in the section, speeding up
+    [42.0, C0 + 1440 + 10800, REAL],                  // real speed (section), then the casing goes back on
+    [DUR, C0 + 1440 + 10800 + REAL * 6, REAL],
   ];
   function PHI(t) {
     if (t <= K[0][0]) return K[0][1] + K[0][2] * (t - K[0][0]);
