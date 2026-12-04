@@ -13,7 +13,7 @@
     SOC: 357,                                         // start of combustion after ~1 ms = 14° delay [E/C]
     PK: 368,                                          // pressure peak ~8° ATDC [E]
   };
-  const T = { out: 0, cut: 5.6, parts: 6.6, intake: 9.3, comp: 13.5, inj: 20.2, power: 25.5, exh: 29.5, pump: 33.0, back: 40.4, wrap: 44.6, end: 48 };
+  const T = { out: 0, cut: 4.6, parts: 6.6, intake: 9.3, comp: 13.5, inj: 20.2, power: 25.5, exh: 29.5, pump: 33.0, back: 40.4, wrap: 44.6, end: 48 };
   const K = [
     [0.0, C0 - 30 - 36000 - REAL * 3.0, REAL],
     [3.0, C0 - 30 - 36000, REAL],

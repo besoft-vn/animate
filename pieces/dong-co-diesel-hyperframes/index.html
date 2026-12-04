@@ -371,8 +371,24 @@
       return `<g opacity="${al.toFixed(2)}"><line x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${col}" stroke-width="3"/><circle cx="${f1(px)}" cy="${f1(py)}" r="6" fill="${col}"/><rect x="${f1(bx)}" y="${f1(y - 34)}" width="${f1(wd + 24)}" height="46" rx="10" fill="#0d121c" opacity="0.85"/><text x="${x}" y="${y}" fill="${col}" font-size="${size}" font-weight="700" text-anchor="${anchor}">${esc(str)}</text></g>`;
     }
     // cameras: one-direction push/pull per scene (no drift)
-    const XA = T.cut, X2 = T.cut + 0.6, Q1 = 32.8, Q2 = 33.4, B1 = T.back - 0.6, B2 = T.back, S1 = T.wrap - 0.6, Y1 = T.wrap, Y2 = T.wrap + 0.6;
-    function camOut(t) { return t < X2 ? { z: lerp(1.18, 1.3, seg(t, 0, X2)), w: [490, 1010], sc: [540, 1130] } : { z: lerp(1.28, 1.16, seg(t, Y2, DUR)), w: [490, 1010], sc: [540, 1130] }; }
+    const XA = T.cut, XM = T.cut + 1.0, X2 = T.cut + 2.0, Q1 = 32.8, Q2 = 33.4, B1 = T.back - 0.6, B2 = T.back, S1 = T.wrap - 2.0, Y1 = T.wrap, Y2 = T.wrap + 0.6;
+    // outside camera: slow push, then (see-through transitions) a zoom into the cylinder block / back out
+    const CYLO = [495, 1070];
+    function camOut(t) {
+      const far = { w: [490, 1010], sc: [540, 1130] };
+      if (t < XA) return { ...far, z: lerp(1.18, 1.3, seg(t, 0, XA)) };
+      if (t < 30) { const u = io(seg(t, XA, XM)); return { z: lerp(1.3, 2.1, u), w: L2(far.w, CYLO, u), sc: L2(far.sc, [540, 1100], u) }; }
+      if (t < Y1) { const u = io(seg(t, Y1 - 1.0, Y1)); return { z: lerp(2.1, 1.28, u), w: L2(CYLO, far.w, u), sc: L2([540, 1100], far.sc, u) }; }
+      return { ...far, z: lerp(1.28, 1.16, seg(t, Y1, DUR)) };
+    }
+    // the section placed where the real cylinder is (lying horizontal, head to the left), blended to its own upright pose
+    const OPOS = [300, 1070], OSC = 0.61;
+    function poseT(cs, co, v) {
+      const P0 = cs.w, d = [P0[0] - 540, P0[1] - DECK], zO = co.z * OSC;
+      const TO = [co.sc[0] + co.z * (OPOS[0] - co.w[0]) + zO * d[1], co.sc[1] + co.z * (OPOS[1] - co.w[1]) - zO * d[0]];
+      const T2 = L2(TO, cs.sc, v), z = zO * Math.pow(cs.z / zO, v), th = lerp(-90, 0, v);
+      return `translate(${f1(T2[0])},${f1(T2[1])}) rotate(${th.toFixed(2)}) scale(${z.toFixed(4)}) translate(${f1(-P0[0])},${f1(-P0[1])})`;
+    }
     function camSec(t) {
       const base = { w: [540, 875], sc: [600, 1175] };
       if (t > B2 - 0.01) return { ...base, z: lerp(0.8, 0.88, seg(t, B2, Y1)) };
@@ -391,25 +407,19 @@
       const sp = SPEED(t), phi = PHI(t), ph = cyc(phi);
       let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.6"/>`;
       const O = [`<rect x="0" y="0" width="1080" height="560" fill="url(#tb)"/>`];
-      // ---- outside (0 → X2, Y1 → end)
-      if (t < X2 || t > Y1) {
-        const sx = t < X2 ? 1 - io(seg(t, XA, X2)) : io(seg(t, Y1, Y2)), c = camOut(t);
-        if (sx > 0.002) {
-          s += `<g transform="${camT(c, sx)}">${outside(t)}</g>`;
-          const k = sx > 0.98 ? 1 : 0, la = (a, b = 5.3) => win(t, a, b, 0.3, 0.3) * k;
-          O.push(label('két nước', 120, 700, ...toS(c, 196, 900), la(1.2), '#9fd0ff'));
-          O.push(label('thùng dầu', 880, 700, ...toS(c, 680, 760), la(1.7), '#eef2f7', 'end'));
-          O.push(label('bơm cao áp', 880, 940, ...toS(c, 520, 880), la(2.2), '#ffc24a', 'end'));
-          O.push(label('bánh đà', 880, 1240, ...toS(c, FW[0] + FWR * 0.7, FW[1] + FWR * 0.7), la(2.7), '#cfd8e3', 'end'));
-        }
-      }
       // ---- section (X2 → Q2)
-      if ((t > X2 - 0.01 && t < Q2) || (t > B2 - 0.01 && t < Y1)) {
-        const sx = t < Q2 ? (t < Q1 ? io(seg(t, X2, X2 + 0.6)) : 1 - io(seg(t, Q1, Q2))) : (t < S1 ? io(seg(t, B2, B2 + 0.6)) : 1 - io(seg(t, S1, Y1))), c = camSec(t);
-        if (sx > 0.002) {
+      if ((t > XA && t < Q2) || (t > B2 - 0.01 && t < Y1)) {
+        const c = camSec(t);
+        let tr, k = 1, sa = 1;
+        if (t < X2) { const v = io(seg(t, XM, X2)); tr = poseT(c, camOut(t), v); k = v > 0.999 ? 1 : 0; sa = sm(seg(t, XA, XA + 0.7)); }
+        else if (t > S1) { const v = 1 - io(seg(t, S1, S1 + 1.0)); tr = poseT(c, camOut(t), v); k = 0; sa = 1 - sm(seg(t, Y1 - 0.4, Y1)); }
+        else if (t > Q1 && t < Q2) { const sx = 1 - io(seg(t, Q1, Q2)); tr = camT(c, sx); k = 0; sa = sx > 0.002 ? 1 : 0; }
+        else if (t > B2 - 0.01 && t < B2 + 0.6) { const sx = io(seg(t, B2, B2 + 0.6)); tr = camT(c, sx); k = sx > 0.98 ? 1 : 0; sa = sx > 0.002 ? 1 : 0; }
+        else tr = camT(c);
+        if (sa > 0.003) {
           const d = section(t);
-          s += `<g transform="${camT(c, sx)}">${d.s}</g>`;
-          const k = sx > 0.98 ? 1 : 0, la = (a, b, fi = 0.3, fo = 0.3) => win(t, a, b, fi, fo) * k, cr = d.pc.crown;
+          s += `<g transform="${tr}" opacity="${sa.toFixed(3)}">${d.s}</g>`;
+          const la = (a, b, fi = 0.3, fo = 0.3) => win(t, a, b, fi, fo) * k, cr = d.pc.crown;
           // parts
           O.push(label('vòi phun', 880, 700, ...toS(c, EX + 12, DECK - 120), la(7.0, 9.2), '#ffc24a', 'end'));
           O.push(label('xu páp nạp', 120, 700, ...toS(c, VX.I - 8, DECK - 100), la(7.4, 9.2), '#9fd0ff'));
@@ -447,6 +457,18 @@
           O.push(label('xu páp xả mở', 880, 700, ...toS(c, VX.E + 20, DECK + 6 + liftE(d.ph) * VLIFT), la(30.0, 32.8), '#c9bfb2', 'end'));
         }
       }
+      // ---- outside (on top of the section during the see-through transitions)
+      if (t < X2 || t > S1) {
+        const c = camOut(t), oa = t < X2 ? 1 - sm(seg(t, XA + 0.3, XM + 0.4)) : sm(seg(t, Y1 - 1.1, Y1 - 0.2));
+        if (oa > 0.003) {
+          s += `<g transform="${camT(c)}" opacity="${oa.toFixed(3)}">${outside(t)}</g>`;
+          const k = t < XA || t > Y1 ? 1 : 0, la = (a, b = 4.4) => win(t, a, b, 0.3, 0.3) * k;
+          O.push(label('két nước', 120, 700, ...toS(c, 196, 900), la(1.2), '#9fd0ff'));
+          O.push(label('thùng dầu', 880, 700, ...toS(c, 680, 760), la(1.7), '#eef2f7', 'end'));
+          O.push(label('bơm cao áp', 880, 940, ...toS(c, 520, 880), la(2.2), '#ffc24a', 'end'));
+          O.push(label('bánh đà', 880, 1240, ...toS(c, FW[0] + FWR * 0.7, FW[1] + FWR * 0.7), la(2.7), '#cfd8e3', 'end'));
+        }
+      }
       // ---- pump close-up (Q2 → Y1)
       if (t > Q2 - 0.01 && t < B2 + 0.01) {
         const sx = t < B1 ? io(seg(t, Q2, Q2 + 0.6)) : 1 - io(seg(t, B1, B2)), c = camPump(t);
@@ -477,12 +499,12 @@
       O.push(title('Bơm cao áp', '#ffb347', win(t, Q2 + 0.2, 36.6), Q2 + 0.2, t, 'BƠM PISTON – XI LANH', 'cam đẩy piston bơm đi lên'));
       O.push(title('Kim phun mở', '#ffc24a', win(t, 36.6, 38.7), 36.6, t, 'PISTON CHE CỬA DẦU → NÉN', 'áp suất mở kim 200 kg/cm²'));
       O.push(title('Không có bướm ga', '#9fd36b', win(t, 38.7, B1 + 0.1), 38.7, t, 'TĂNG GA = TĂNG DẦU', 'thanh răng xoay piston bơm'));
-      O.push(title('Tốc độ thật', '#ffb347', win(t, 41.7, S1 + 0.1), 41.7, t, '2.400 VÒNG/PHÚT', 'mỗi kì chỉ 1/80 giây'));
-      O.push(title('20 lần nổ/giây', '#ffb347', win(t, Y2 - 0.2, DUR, 0.4, 0.01), Y2 - 0.2, t, 'Ở 2.400 VÒNG/PHÚT', 'hiệu suất ~36%, máy xăng ~25–30%'));
+      O.push(title('Tốc độ thật', '#ffb347', win(t, 41.7, S1 + 1.0), 41.7, t, '2.400 VÒNG/PHÚT', 'mỗi kì chỉ 1/80 giây'));
+      O.push(title('20 lần nổ/giây', '#ffb347', win(t, Y1 - 0.2, DUR, 0.4, 0.01), Y1 - 0.2, t, 'Ở 2.400 VÒNG/PHÚT', 'hiệu suất ~36%, máy xăng ~25–30%'));
       if (t > 45.2) O.push(`<text x="122" y="572" fill="#ffb347" font-size="34" font-weight="700" opacity="${win(t, 45.2, DUR, 0.4, 0.01).toFixed(2)}">Vạn vật vận hành như thế nào</text>`);
       s += O.join('');
       // speed tag (with a plate; hidden during the squash-turns)
-      const trans = (t > XA && t < X2 + 0.6) || (t > Q1 && t < Q2 + 0.6) || (t > B1 && t < B2 + 0.6) || (t > S1 && t < Y2 + 0.4);
+      const trans = (t > XA && t < X2 + 0.3) || (t > Q1 && t < Q2 + 0.6) || (t > B1 && t < B2 + 0.6) || (t > S1 && t < Y1 + 0.4);
       if (t < 45 && t > 0.5 && !trans) { const slowF = D.REAL / Math.max(sp, 1), real = slowF < 1.05, dots = (v) => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
         const tag = real ? 'tốc độ thật' : slowF < 8 ? (t > 40 ? 'đang tăng tốc…' : 'đang chậm lại…') : 'chậm ×' + dots(slowF > 100 ? Math.round(slowF / 100) * 100 : Math.round(slowF / 10) * 10);
         const w = tag.length * 16 + 28;
