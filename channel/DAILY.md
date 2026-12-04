@@ -72,6 +72,6 @@ Các kiểm tra tự động chỉ đo kỹ thuật (thời gian, chữ, âm tha
 - **Báo cho anh khi xong (bắt buộc):** gửi video bằng SendUserFile với `status: "proactive"` (để thông báo đến điện thoại), kèm tin nhắn tiếng Việt ngắn: ✅ đã xong video ngày nào, chủ đề, ý chính, style, độ dài, đã lưu Drive hay chưa, các số đo review, điều đã sửa, shot yếu nhất, credit ElevenLabs đã dùng / còn lại, chủ đề ngày mai.
 - **Bài đăng Facebook (bắt buộc — yêu cầu của anh 01/12/2026):** cuối tin nhắn báo, thêm một khối riêng để anh copy đăng Facebook, mở đầu bằng dòng `📣 Bài đăng Facebook:` rồi:
   - Bài viết tiếng Việt **tối đa 400 ký tự, tính cả dòng hashtag** (yêu cầu của anh 03/12/2026; mẫu: `pieces/phun-xang-hyperframes/facebook.md`): câu đầu là câu hỏi/điều bất ngờ (1 emoji), 1–2 câu nói ý chính hoặc con số đáng nhớ (đúng `research.md`, không phóng đại), câu cuối mời xem/bình luận (👇). Không link. Đếm ký tự trước khi gửi.
-  - Dòng cuối: **đúng 3 hashtag** — `#Animation` + 2 hashtag theo chủ đề, KHÔNG DẤU, viết liền, viết hoa chữ đầu mỗi từ (ví dụ `#Animation #DongCoDien #VatLy`).
+  - Dòng cuối: **đúng 5 hashtag** (yêu cầu của anh 04/12/2026, thay cho quy tắc 3 hashtag cũ) — `#Animation` + 4 hashtag theo chủ đề, KHÔNG DẤU, viết liền, viết hoa chữ đầu mỗi từ (ví dụ `#Animation #DongCoDien #VatLy #KhoaHoc #CoKhi`). Vẫn giữ tổng ≤ 400 ký tự.
   - Lưu cùng nội dung vào `pieces/<slug>/facebook.md` và commit.
 - Nếu một bước hỏng không cứu được (thiếu giọng, export lỗi): vẫn commit những gì có và vẫn gửi tin nhắn (`status: "proactive"`) nói rõ ❌ đã dừng ở đâu và cần anh làm gì.

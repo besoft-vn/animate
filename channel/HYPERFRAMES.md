@@ -39,7 +39,7 @@ Quy tắc chung của kênh vẫn áp dụng: `channel/DAILY.md` (nghiên cứu 
 4. `npx hyperframes@0.10.9 snapshot --at …` và XEM ảnh trước khi xuất; sửa chồng chữ, nhãn sai chỗ, hình nhỏ/trống.
 5. `npx hyperframes@0.10.9 render --output renders/final.mp4` (~2,5 phút) → stillcheck PASS, LUFS, silencedetect.
 6. Review độc lập (agent mới, chỉ xem ảnh, không đọc code) khi là video chính thức.
-7. Giao: `deliver/YYYY-MM-DD — <tiêu đề>.mp4`, `bash channel/upload-drive.sh`, commit (`git add -f <slug>/index.html` vì `.gitignore` gốc bỏ qua index.html), bài Facebook theo `DAILY.md` (≤ 400 ký tự, 3 hashtag).
+7. Giao: `deliver/YYYY-MM-DD — <tiêu đề>.mp4`, `bash channel/upload-drive.sh`, commit (`git add -f <slug>/index.html` vì `.gitignore` gốc bỏ qua index.html), bài Facebook theo `DAILY.md` (≤ 400 ký tự, 5 hashtag).
 - Ổ đĩa đầy làm Chromium sập khi xuất: xoá `pieces/*/frames` cũ.
 
 ## 6. Danh mục chờ (03/12/2026)
