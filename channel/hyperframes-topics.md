@@ -11,9 +11,10 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 - [x] Mỗi lần xe máy phun bao nhiêu xăng (trả lời câu hỏi) — bơm, ECU, kim phun, so với giọt nước / tiếng "tích" kim phun — `pieces/phun-xang-hyperframes/` (03/12/2026)
 - [x] Đồng hồ cơ chạy thế nào — dây cót, bánh răng, bộ thoát, bánh lắc / tích tắc thật — `pieces/dong-ho-co-hyperframes/` (03/12/2026)
 - [x] Hộp số hành tinh — bánh mặt trời, hành tinh, vành răng (máy khoan pin 2 tốc độ) / mỗi bánh răng một nốt — `pieces/hop-so-hanh-tinh-hyperframes/` (03/12/2026)
+- [x] Động cơ hai thì — piston mở/đóng cửa nạp, quét, xả; nổ mỗi vòng / tiếng nổ theo vòng quay — `pieces/dong-co-hai-thi-hyperframes/` (04/12/2026)
 
 ## Đang làm
-- [~] Động cơ hai thì — piston mở/đóng cửa nạp, quét, xả; nổ mỗi vòng / tiếng nổ theo vòng quay — `pieces/dong-co-hai-thi-hyperframes/`
+_(trống)_
 
 ## Chờ — cơ khí chính xác
 - [ ] Máy khâu tạo mũi chỉ — kim, móc ổ thoi, răng cưa đẩy vải / tiếng "tạch" theo nhịp kim

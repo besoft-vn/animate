@@ -1,9 +1,9 @@
 // Shared clock for the two-stroke video (picture + sound). PHI(t): crank angle in degrees (monotone); mod 360: 0 = TDC.
-// Real speed shown at 6000 rpm (36000°/s, 100 firings/s) at the start and end; the explained cycle is slowed down.
+// Real speed shown at 7500 rpm (45000°/s, 125 firings/s; max power 13 PS @ 7500) at the start and end; the explained cycle is slowed down.
 (function (G) {
   const DUR = 48;
   const C0 = 36000;                                // explained cycle: TDC at C0 (≡ 0 mod 360)
-  const RPM_REAL = 6000, REAL = RPM_REAL * 6;
+  const RPM_REAL = 7500, REAL = RPM_REAL * 6;
   const T = { out: 0, cut: 6, up: 12, spark: 20, down: 22.5, ports: 33, fast: 39, back: 43, end: 48 };
   const K = [
     [0.0, C0 - 180 - 72000 - REAL * 3.0, REAL],
