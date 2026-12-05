@@ -22,14 +22,9 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 
 ## Chờ — xếp theo chương trình (đánh giá lại 04/12/2026)
 Ưu tiên thiết bị, máy móc có trong **môn Công nghệ GDPT 2018 (lớp 3–12)**, rồi tới **chương trình dạy nghề** kỹ thuật, cơ khí, chế tạo, sửa chữa.
-Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.md`. Nhãn: CN8 = Công nghệ 8…, NGHỀ = dạy nghề. Dòng nhỏ mở đầu chỉ ghi tên chủ đề (không ghi lớp/môn) — xem `channel/HYPERFRAMES.md` mục 6.
+Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.md`. Nhãn: CN11 = Công nghệ 11…, NGHỀ = dạy nghề. **Bỏ Công nghệ 8** (anh nhận xét quá đơn giản, 05/12/2026). Dòng nhỏ mở đầu chỉ ghi tên chủ đề (không ghi lớp/môn) — xem `channel/HYPERFRAMES.md` mục 6.
 
-### Ưu tiên 1 — Công nghệ 8: truyền và biến đổi chuyển động
-- [ ] Truyền động xích và đai: xe đạp — đĩa, líp, xích, tỉ số truyền; đai thẳng/chéo đổi chiều / tick mắt xích (CN8 KNTT B7, CTST B6)
-- [ ] Truyền động bánh răng và bánh răng – thanh răng — tỉ số truyền, đổi chiều; thanh răng của vô lăng ô tô / nốt theo răng ăn khớp (CN8; nối CN11 hệ thống lái)
-- [ ] Tay quay – con trượt và tay quay – thanh lắc — máy cưa, bơm piston, máy khâu đạp chân / nhịp theo vòng quay (CN8 CTST B6)
-
-### Ưu tiên 2 — Công nghệ 11: động cơ đốt trong và ô tô (đã có: 4 kỳ, 2 kỳ, phun xăng)
+### Ưu tiên 1 — Công nghệ 11: động cơ đốt trong và ô tô (đã có: 4 kỳ, 2 kỳ, diesel, phun xăng, phân phối khí, pô 2 thì)
 - [ ] Hệ thống bôi trơn và làm mát — bơm dầu, lọc, két nước, van hằng nhiệt (CN11)
 - [ ] Hệ thống đánh lửa — bô bin, bugi, tia lửa đúng thời điểm / "tách" mỗi lần đánh lửa (CN11)
 - [ ] Hệ thống khởi động — máy đề, khớp một chiều, bánh đà (CN11; NGHỀ ô tô MĐ19)
@@ -38,7 +33,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [ ] Truyền lực chính và vi sai — vì sao hai bánh quay khác nhau khi vào cua (CN11; NGHỀ ô tô MĐ20)
 - [ ] Phanh dầu và ABS — xi lanh chính, áp suất Pascal, má phanh (CN11; NGHỀ ô tô MĐ22)
 
-### Ưu tiên 3 — Công nghệ 6: đồ dùng điện trong gia đình
+### Ưu tiên 2 — Công nghệ 6: đồ dùng điện trong gia đình
 - [ ] Nồi cơm điện — mâm nhiệt, nam châm mất từ tính ở ~103 °C tự ngắt (CN6 KNTT B12)
 - [ ] Quạt điện — động cơ 1 pha có tụ, cơ cấu tuốc năng quay đầu (CN6 CD; lớp 3)
 - [ ] Máy giặt — lồng giặt, đảo chiều, vắt ly tâm (CN6 CD)
@@ -46,13 +41,12 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [ ] Bếp hồng ngoại — đèn halogen/dây đốt, mặt kính, điều khiển nhiệt (CN6 KNTT B13)
 - [ ] Đèn sợi đốt, huỳnh quang, LED — vì sao LED tiết kiệm (CN6 KNTT B11)
 
-### Ưu tiên 4 — Công nghệ 12 điện – điện tử; Công nghệ 8 mạch điện
+### Ưu tiên 3 — Công nghệ 12 điện – điện tử
 - [ ] Nhà máy thuỷ điện / máy phát điện xoay chiều 3 pha — tua bin, rotor, ba hình sin (CN12 KNTT; nối lớp 5 máy phát điện gió)
 - [ ] Mạch điện ba pha nối sao – tam giác (CN12 KNTT)
 - [ ] Đi-ốt và transistor — chỉnh lưu (sạc điện thoại), transistor làm công tắc / khuếch đại (CN12 KNTT; NGHỀ điện tử)
-- [ ] Mô đun cảm biến — nhiệt độ bật quạt, độ ẩm bật bơm (CN8 KNTT B14–16)
 
-### Ưu tiên 5 — Dạy nghề: cơ khí, chế tạo, điện, sửa chữa
+### Ưu tiên 4 — Dạy nghề: cơ khí, chế tạo, điện, sửa chữa
 - [ ] Máy tiện — mâm cặp, dao, vít me, tiện ren (NGHỀ cắt gọt kim loại)
 - [ ] Máy phay và CNC — dao phay nhiều lưỡi, đầu phân độ, toạ độ X/Y/Z (NGHỀ cắt gọt; cơ điện tử)
 - [ ] Hàn hồ quang / MIG — hồ quang, cấp dây, khí bảo vệ, bể hàn (NGHỀ hàn)
