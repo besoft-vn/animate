@@ -18,7 +18,7 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 - [x] Cơ cấu phân phối khí — xích cam 2:1, cam đẩy con đội cốc, đồ thị pha phối khí, trùng điệp, khe hở nhiệt, đũa đẩy vs trục cam trên nắp / tick đóng mở xu páp (CN11; mẫu Toyota 1NZ-FE) — `pieces/phan-phoi-khi-hyperframes/` (04/12/2026)
 
 ## Đang làm
-- (trống)
+- [~] Vì sao pô xe 2 thì có bầu (trả lời câu hỏi) — sóng áp suất, côn loe hút, côn thu đẩy hòa khí lại, dải tua "vào pô" (CN11 động cơ 2 kì) — `pieces/pho-2-thi-hyperframes/` (bắt đầu 05/12/2026)
 
 ## Chờ — xếp theo chương trình (đánh giá lại 04/12/2026)
 Ưu tiên thiết bị, máy móc có trong **môn Công nghệ GDPT 2018 (lớp 3–12)**, rồi tới **chương trình dạy nghề** kỹ thuật, cơ khí, chế tạo, sửa chữa.
