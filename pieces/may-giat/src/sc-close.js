@@ -41,7 +41,7 @@ function cu_wall(phi) {
   // holes: gaps through the band (they turn with the wall). Hole 0 carries the drop D (at the bottom at CU_TR).
   for (let k = -5; k <= 5; k++) {
     const th = Math.PI / 2 - CU_DD + phi + k * CU_HOLE; if (th < CU_T0 + 0.03 || th > CU_T1 - 0.03) continue;
-    const hw = 15 / CU.R, P = [cu_pt(th - hw, CU.R - 3), cu_pt(th + hw, CU.R - 3), cu_pt(th + hw, CU.R + CU_BAND + 3), cu_pt(th - hw, CU.R + CU_BAND + 3)];
+    const hw = 26 / CU.R, P = [cu_pt(th - hw, CU.R - 3), cu_pt(th + hw, CU.R - 3), cu_pt(th + hw, CU.R + CU_BAND + 3), cu_pt(th - hw, CU.R + CU_BAND + 3)];
     polyPath(P, true); ctx.fillStyle = PAL.paper; ctx.fill();
     cu_stroke([cu_pt(th - hw, CU.R), cu_pt(th - hw, CU.R + CU_BAND)], PAL.edge, 2.5);
     cu_stroke([cu_pt(th + hw, CU.R), cu_pt(th + hw, CU.R + CU_BAND)], PAL.edge, 2.5);
@@ -121,7 +121,7 @@ function cu_scene() {
   const hero = heroTowel({ x: hx, y: hy, ang: phi, s: HERO_CU.s, bend: HERO_CU.bend, wet: 1, mood, look });
   ctx.restore();
   // D (drawn on top: it is in the hole, under the towel's edge, then outside the wall)
-  waterDrop(dx, dy, 15, t < cu_TR() ? [-Math.sin(thD), Math.cos(thD)] : tg, { trail: t > cu_TR() ? 46 * clamp((t - cu_TR()) / 0.8) : 0 });
+  waterDrop(dx, dy, 12, t < cu_TR() ? [-Math.sin(thD), Math.cos(thD)] : tg, { trail: t > cu_TR() ? 46 * clamp((t - cu_TR()) / 0.8) : 0 });
   // a third small drop sitting on the towel next to the hole
   { const p = hero.at(0.62, 0.55); waterDrop(p[0], p[1], 8 * HERO_CU.s / 2, [-Math.sin(phi), Math.cos(phi)]); }
 

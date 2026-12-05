@@ -11,10 +11,32 @@
 
 | # | mức | lỗi | cách sửa | re-review |
 |---|---|---|---|---|
-| 1 | MUST | 33 s: mũi tên ĐỎ trên giọt nước ~2 s chưa gạch → nói ngược "chẳng có gì giữ nước" | mũi tên trên giọt nước thành nét đứt XÁM (bóng ma), gạch chéo trong 0,5 s; nhãn "nước ở lỗ: không ai đẩy" | RR |
-| 2 | MUST | 7–9 s: giọt nước trong ống xả có đuôi nhọn đọc như mũi tên ngược chiều | dòng chảy vẽ bằng chevron ">" xanh theo chiều thùng → bơm → ống | RR |
-| 3 | MUST | 25 s: mũi tên "~400 lần" ngắn bằng "sức nặng" | mũi tên đỏ dài ra từ "mạnh", đủ dài trước "bốn trăm" | RR |
-| 4 | MUST | 29–35 s: bong bóng "lực ly tâm?" không bao giờ bị đánh dấu sai | "Thật ra" → gạch X lớn lên bong bóng rồi vỡ | RR |
-| 7 | NICE (đã sửa) | 42,6–47 s: "Bơm đẩy nước đi" chỉ có giọt nhỏ, không nhãn | nhãn "bơm xả nước ra" + mũi tên tới ống xả | RR |
+| 1 | MUST | 33 s: mũi tên ĐỎ trên giọt nước ~2 s chưa gạch → nói ngược "chẳng có gì giữ nước" | mũi tên trên giọt nước thành nét đứt XÁM (bóng ma), gạch chéo trong 0,5 s; nhãn "nước ở lỗ: không ai đẩy" | FIXED |
+| 2 | MUST | 7–9 s: giọt nước trong ống xả có đuôi nhọn đọc như mũi tên ngược chiều | dòng chảy vẽ bằng chevron ">" xanh theo chiều thùng → bơm → ống | FIXED |
+| 3 | MUST | 25 s: mũi tên "~400 lần" ngắn bằng "sức nặng" | mũi tên đỏ dài ra từ "mạnh", đủ dài trước "bốn trăm" | FIXED |
+| 4 | MUST | 29–35 s: bong bóng "lực ly tâm?" không bao giờ bị đánh dấu sai | "Thật ra" → gạch X lớn lên bong bóng rồi vỡ | FIXED |
+| 7 | NICE (đã sửa) | 42,6–47 s: "Bơm đẩy nước đi" chỉ có giọt nhỏ, không nhãn | nhãn "bơm xả nước ra" + mũi tên tới ống xả | FIXED |
 | 10 | NICE (đã sửa) | "nước: không ai đẩy" quá tuyệt đối | "nước ở lỗ: không ai đẩy" | — |
 | — | NICE (để lại) | đường "đi thẳng" bắt đầu trước điểm rời; giọt ở 3 giờ không nằm trên đường có nhãn; tay cầm khăn ở cuối giống tư thế vắt; ở 1200 vòng/phút khăn quay chậm (quay chậm minh hoạ, có vệt tốc độ); chip nhãn/tag hơi nhỏ, tag xám nhạt; quần áo khác màu cam nhạt | — | NOT FIXED |
+| 11 | MUST (re-review) | 35 s: giọt nước nằm trên phần thành đặc, trái với "nước ở lỗ" | khe lỗ rộng ~50 px, giọt nhỏ hơn → nằm rõ trong khe | FIXED |
+
+## Số đo (renders/share.mp4, 48,25 s)
+| kiểm tra | kết quả |
+|---|---|
+| cuts on grid | PASS (6 cut, gồm SLAM 36,75 s) |
+| morphs | PASS (3 morph: 5,75 · 27,75 · 42,25 s) |
+| narration | PASS (129 chữ, ≤ 5 chữ/s) |
+| STORY ARC | 5/6 — FAIL "silence ≤ peak −15 dB" là chủ ý (5d) |
+| TEXT | PASS (0 cắt/chồng, 0 dưới UI) |
+| dead beats | PASS |
+| stillcheck | PASS (0 đoạn đơ > 1,5 s, bỏ qua nhịp lặng 36,0–36,75) |
+| motioncheck | PASS mọi era (agent tự đo + quản lý đo lại 28–36,75) |
+| loudest 100 ms | 37,0 s, trong act payoff 36,75–39 s |
+| loudness | −14,1 LUFS, true peak −2,3 dBFS |
+| bước RMS quanh cú cắt | +8,5 dB (−28,7 → −20,2 dB) tại 36,75 s |
+| deterministic | true |
+
+- Shot yếu nhất: "truth" (32–36,75 s) — khăn trôi dần ra mép trái khung, chữ chú thích dày; và nhãn "chỉ quay" ở hook chỉ ~1 s.
+- Chưa kiểm chứng: không nghe được bằng tai (chỉ LUFS/RMS/Whisper; "ẩm" Whisper nghe thành "ấm").
+- ElevenLabs: phiên này dùng 764 ký tự; tài khoản 9 264 / 39 717 ký tự tháng này.
+- Drive: đã lưu "2026-12-05 — Máy giặt vắt khô quần áo bằng cách nào.mp4".
