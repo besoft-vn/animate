@@ -222,8 +222,9 @@ function washerSection(o = {}) {
     polyPath(hose, false); hair(COL.waterM, 10); ctx.stroke();
     polyPath([[px, cy + TUB.r], [px, py]], false); ctx.stroke();
     const all = [[px, cy + TUB.r], [px, py], ...hose], Lh = pathLen(all);
-    for (let k = 0; k < 6; k++) { const f = mod(TT * 0.9 + k / 6, 1), p = pointAt(all, f), q = pointAt(all, Math.min(1, f + 0.01));
-      waterDrop(p[0], p[1], 9, [q[0] - p[0], q[1] - p[1]]); }
+    for (let k = 0; k < 7; k++) { const f = mod(TT * 0.6 + k / 7, 1), P0 = pointAt(all, f), q = pointAt(all, Math.min(1, f + 0.01));
+      const L = Math.hypot(q[0] - P0[0], q[1] - P0[1]) || 1, ux = (q[0] - P0[0]) / L, uy = (q[1] - P0[1]) / L, nx = -uy, ny = ux, c = 11;   // a chevron ">" pointing along the flow
+      polyPath([[P0[0] - ux * c + nx * c, P0[1] - uy * c + ny * c], [P0[0], P0[1]], [P0[0] - ux * c - nx * c, P0[1] - uy * c - ny * c]], false); hair(COL.water, 5); ctx.stroke(); }
     ctx.restore();
   }
   // outer tub

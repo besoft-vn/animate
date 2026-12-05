@@ -200,6 +200,8 @@ SCENES.end = function () {
   hm_hoseDrain(PUMP(TT));
   machineFront({ ang, open, display: String(RPM(TT)), inside });
   ctx.restore();
+  // "Bơm đẩy nước đi": name what the stream is (review 6b)
+  { const tb = VW('end', 'bơm'), ao = 1 - seg(TT, VW('end', 'ẩm') + 0.6, VW('end', 'ẩm') + 1.0); if (TT >= tb && ao > 0) { vlabel('bơm xả nước ra', 680, 1205, tb, 52, { al: ao }); simpleArrow(845, 1190, 900, 1190, { part: EZ.o2(seg(TT, tb + 0.2, tb + 0.6)), w: 5, head: 14, al: ao }); } }
   // ---- the hop out, the hands, the wave
   if (hopping) {
     const k = seg(TT, tHop, tHopE), ke = EZ.io(k), land = [DRUM.cx, 1165];

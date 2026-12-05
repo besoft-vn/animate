@@ -52,7 +52,7 @@ function cu_wall(phi) {
 const CU_BUB = { cx: 520, cy: 530, rx: 400, ry: 118 };
 function cu_bubble(t, hero) {
   const tB = VW('myth', 'tưởng'), tPush = VW('myth', 'ném'), tPop = VW('truth', 'thật');
-  const g = spring(t, tB + 0.15, { k: 120, damp: 0.72 }), pop = seg(t, tPop, tPop + 0.3);
+  const g = spring(t, tB + 0.15, { k: 120, damp: 0.72 }), pop = seg(t, tPop + 0.4, tPop + 0.65), kx = EZ.o2(seg(t, tPop, tPop + 0.35));
   if (g <= 0.001 || pop >= 1) return;
   const al = 1 - pop, { cx, cy, rx, ry } = CU_BUB;
   ctx.save(); ctx.globalAlpha = al;
@@ -82,6 +82,7 @@ function cu_bubble(t, hero) {
   // the WRONG label + a big "?"
   vlabel('lực ly tâm?', 640, 548, tPush + 0.2, 56, { col: PAL.textD });
   vlabel('?', 848, 560, VW('myth', 'ngoài') - 0.2, 110, { col: PAL.textD });
+  if (kx > 0) crossOut(cx, cy, 95, 2 * kx, { col: PAL.text, w: 10 });   // "Thật ra": the myth is crossed out, then pops
   ctx.restore();
   // the pop: 6 short dashes fly out once
   if (pop > 0 && pop < 1) for (let i = 0; i < 6; i++) {
@@ -128,7 +129,7 @@ function cu_scene() {
 
   // ---- truth: the red push wall → towel (toward the centre)
   if (t >= tTr) {
-    const tP = VW('truth', 'thật') + 0.15, k = EZ.o2(seg(t, tP, tP + 0.5)), din = [-Math.cos(thH), -Math.sin(thH)];
+    const tP = VW('truth', 'thật') + 0.55, k = EZ.o2(seg(t, tP, tP + 0.5)), din = [-Math.cos(thH), -Math.sin(thH)];
     const [bx, by] = cu_pt(thH + 0.07, CU.R), L = 320;
     cu_red(bx, by, bx + din[0] * L, by + din[1] * L, k);
     vlabel('thành lồng đẩy vải', clamp(bx + din[0] * L, 300, 520), by + din[1] * L - 30, tP + 0.3, 54, { col: PAL.text });
@@ -136,10 +137,10 @@ function cu_scene() {
     const tA = VW('truth', 'chẳng'), tX = VW('truth', 'gì'), ka = EZ.o2(seg(t, tA, tA + 0.45));
     if (ka > 0.01) {
       const ax = dx + 8, a0 = dy - 30, a1 = dy - 200;
-      cu_red(ax, a0, ax, a1, ka, 0.85);
-      crossOut(ax, (a0 + a1) / 2 - 10, 44, 2 * EZ.o2(seg(t, tX, tX + 0.5)), { col: PAL.text, w: 8 });
+      ctx.save(); ctx.setLineDash([12, 9]); simpleArrow(ax, a0, ax, a1, { part: ka, col: PAL.textD, w: 7, head: 24, al: 0.9 }); ctx.restore();   // a GREY dashed ghost: no push on the water
+      crossOut(ax, (a0 + a1) / 2 - 10, 44, 2 * EZ.o2(seg(t, tA + 0.25, tA + 0.7)), { col: PAL.text, w: 8 });
     }
-    vlabel('nước:', 790, 690, tX + 0.1, 54, { col: PAL.text });
+    vlabel('nước ở lỗ:', 790, 690, tX + 0.1, 54, { col: PAL.text });
     vlabel('không ai đẩy', 760, 752, tX + 0.2, 54, { col: PAL.text });
     // on "vòng tròn": two dashed guides from the release point — the wall's arc curving UP vs the straight tangent
     const kg = EZ.io(seg(t, tLeave, tLeave + 0.8));

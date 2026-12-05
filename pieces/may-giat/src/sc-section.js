@@ -245,7 +245,7 @@ SCENES.force = function () {
     card(x, y, w, h, { al: a });
     simpleArrow(664, y + 36, 700, y + 36, { w: 5, head: 14, al: a });
     vtext('sức nặng', 716, y + 54, 50, { align: 'left', al: a });
-    simpleArrow(664, y + 88, lerp(700, 910, EZ.o3(seg(TT, tB, tB + 0.7))), y + 88, { col: COL.force, w: 9, head: 22, al: a });
+    simpleArrow(664, y + 88, lerp(700, 910, EZ.o3(seg(TT, tM + 0.1, tB))), y + 88, { col: COL.force, w: 9, head: 22, al: a });
     vtext('~400 lần', 664, y + 150, 50, { align: 'left', al: a, col: PAL.text });
   }
   viTag('06', TITLES.force);
