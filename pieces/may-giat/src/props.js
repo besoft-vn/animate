@@ -14,7 +14,7 @@
 const COL = {
   water: '#2f86d8', waterM: '#8dbbea', waterL: '#d6e7f8',
   cloth: '#f08a2c', clothM: '#f6b878', clothL: '#fbe3c8', clothW: '#c4661a',   // clothW = the same cloth soaked (darker)
-  force: '#e0474c',
+  force: '#e0474c', redL: '#f8d3d4',
 };
 const VFONT = '"Pangolin", "DejaVu Sans", sans-serif';
 

@@ -165,7 +165,7 @@ SCENES.spread = function () {
 };
 // "rung lắc": a round inset (top-right): an uneven load → the tub wobbles → crossed out
 function sc_inset() {
-  const t0 = VW('spread', 'để'), tR = VW('spread', 'rung'), al = clamp(spring(TT, t0, { k: 140, damp: 0.8 })) * (1 - seg(TT, EE('spread') - 0.75, EE('spread') - 0.5));
+  const t0 = VW('spread', 'để'), tR = VW('spread', 'rung'), al = clamp(spring(TT, t0, { k: 140, damp: 0.8 })) * (1 - seg(TT, EE('spread') - 0.4, EE('spread') - 0.2));
   if (al <= 0.01) return;
   const cx = 805, cy = 482, R = 98, wob = 9 * Math.sin(TT * 34) * seg(TT, t0 + 0.3, t0 + 0.6);
   ctx.save(); ctx.globalAlpha = al;
@@ -194,28 +194,32 @@ SCENES.ramp = function () {
   viCaption(['1200 vòng mỗi phút'], null, { at: 0.4 });
 };
 
+// "chạy theo vòng tròn": the hero's path, a dashed clockwise circle traced behind it (head = an arrowhead ahead of it)
+function sc_circlePath(al, head) {
+  const tC = VW('wall', 'chạy'), ths = HERO_TH(tC), sw = clamp(HERO_TH(TT) - ths, 0, TAU), th = HERO_TH(TT);
+  if (TT <= tC || sw <= 0.01 || al <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = al;
+  if (!head) { ctx.setLineDash([16, 14]); polyPath(arcPts(DRUM.cx, DRUM.cy, DRUM.r - 34, ths, ths + sw, 90), false); hair(PAL.text, 4); ctx.stroke(); }
+  else { const a = th + 0.42, [x, y] = drumPt(a, DRUM.r - 34), [tx, ty] = drumTan(a), [nx, ny] = [-ty, tx];
+    polyPath([[x - tx * 22 + nx * 14, y - ty * 22 + ny * 14], [x, y], [x - tx * 22 - nx * 14, y - ty * 22 - ny * 14]], false); hair(PAL.text, 5); ctx.stroke(); }
+  ctx.restore();
+}
+const sc_circleTag = (al) => sc_tag('đi vòng tròn', 530, 690, 530, 780 - (DRUM.r - 34) + 22, VW('wall', 'chạy'), { lx: 530, ly: 655, al });
+
 // ---- WALL: "Thành lồng đẩy quần áo vào trong, bắt chúng chạy theo vòng tròn."
 SCENES.wall = function () {
   sc_section({ speed: 1 });
   sc_clothes(TT);
   const tD = VW('wall', 'đẩy'), tC = VW('wall', 'chạy'), th = HERO_TH(TT);
-  // "chạy theo vòng tròn": the hero's path, a dashed clockwise circle traced behind it
-  const ths = HERO_TH(tC), sw = clamp(HERO_TH(TT) - ths, 0, TAU);
-  if (TT > tC && sw > 0.01) {
-    ctx.save(); ctx.setLineDash([16, 14]); ctx.lineDashOffset = 0;
-    polyPath(arcPts(DRUM.cx, DRUM.cy, DRUM.r - 34, ths, ths + sw, 90), false); hair(PAL.text, 4); ctx.stroke(); ctx.restore();
-  }
+  sc_circlePath(1, false);
   sc_hero({ mood: TT > tD + 0.3 ? 'strain' : 'wow' });
-  if (TT > tC && sw > 0.01) {   // arrowhead just ahead of the hero, pointing along the motion
-    const a = th + 0.42, [x, y] = drumPt(a, DRUM.r - 34), [tx, ty] = drumTan(a), [nx, ny] = [-ty, tx];
-    ctx.save(); polyPath([[x - tx * 22 + nx * 14, y - ty * 22 + ny * 14], [x, y], [x - tx * 22 - nx * 14, y - ty * 22 - ny * 14]], false); hair(PAL.text, 5); ctx.stroke(); ctx.restore();
-  }
+  sc_circlePath(1, true);
   // "đẩy … vào trong": red arrows from the wall toward the centre, on the hero + 3 spots of the ring
   const k = EZ.o3(seg(TT, tD, tD + 0.45));
   sc_push(th, DRUM.r - 86, 90 * k);
   for (let j = 1; j < 4; j++) sc_push(th + j * SC_PI2, DRUM.r - 46, 80 * EZ.o3(seg(TT, tD + 0.1 * j, tD + 0.1 * j + 0.45)));
   sc_rpmCard(1 - seg(TT, ET('wall') + 0.6, ET('wall') + 1.0));
-  sc_tag('đi vòng tròn', 530, 690, 530, 780 - (DRUM.r - 34) + 22, VW('wall', 'vòng'), { lx: 530, ly: 655, al: 1 });
+  sc_circleTag(1);
   viTag('05', TITLES.wall);
   viCaption(['Thành lồng đẩy vào tâm'], null, { at: 0.4 });
 };
@@ -227,9 +231,13 @@ SCENES.force = function () {
   const tM = VW('force', 'mạnh'), tB = VW('force', 'bốn'), END = EE('force'), th = HERO_TH(TT);
   const out = 1 - seg(TT, END - 0.9, END - 0.55);
   const big = EZ.io(seg(TT, tM, tM + 0.6)) * out, flat = big;
+  const cf = 1 - seg(TT, ET('force') + 0.6, ET('force') + 0.9);
+  sc_circlePath(cf, false);
   sc_hero({ mood: out > 0.5 ? 'strain' : 'calm', flat });
+  sc_circlePath(cf, true);
   sc_push(th, DRUM.r - 86 + 10 * flat, (90 + 90 * big) * (1 - seg(TT, END - 0.9, END - 0.6)), { w: 7 + 5 * big, head: 22 + 10 * big });
   for (let j = 1; j < 4; j++) sc_push(th + j * SC_PI2, DRUM.r - 46, 80 * out, { al: out });
+  sc_circleTag(cf);
   // the comparison card (top-right): weight (short grey) vs the push (~400 ×, long red)
   const a = clamp(spring(TT, tM - 0.1, { k: 140, damp: 0.8 })) * (1 - seg(TT, END - 0.75, END - 0.5));
   if (a > 0.01) {
@@ -247,7 +255,7 @@ SCENES.force = function () {
 // ---- REVEAL (SLAM): "Nên từng giọt cứ lao thẳng, xuyên qua lỗ lồng, ra thùng ngoài."
 // Drops: each leaves the wall at a fixed screen angle th0 and flies STRAIGHT along drumTan(th0) until it meets the
 // outer tub, then slides down along the tub to the water at the bottom.
-const SC_V = 820, SC_R0 = DRUM.r - 28, SC_RT = TUB.r - 13;
+const SC_V = 720, SC_R0 = DRUM.r - 28, SC_RT = TUB.r - 13;
 let SC_DROPS = null;
 function sc_dropPath(th0, v) {
   const d = Math.sqrt(SC_RT * SC_RT - SC_R0 * SC_R0), tf = d / v;
@@ -256,12 +264,12 @@ function sc_dropPath(th0, v) {
   return { d, tf, thH, sg, span };
 }
 // slide: angle travelled after s seconds on the tub (accelerating)
-const sc_slide = (s) => 0.8 * s + 1.6 * s * s;
+const sc_slide = (s) => 1.4 * s + 3.0 * s * s;
 function sc_drops() {
   if (SC_DROPS) return SC_DROPS;
   const tL = VW('reveal', 'lao'), ANG = [0.9, -0.5, 2.3, 1.5, 0.2, 2.8, -1.1, 1.2, 2.0, 0.5, -0.2, 2.6], out = [];
   let k = 0;
-  for (let t = SLAM - 0.9; t < EE('reveal'); t += 0.27, k++) {
+  for (let t = SLAM - 0.9; t < EE('reveal'); t += 0.2, k++) {
     const th0 = ANG[k % ANG.length], P = sc_dropPath(th0, SC_V);
     // life: fly, then slide until it reaches the water line (about 0.45 rad either side of the bottom)
     const need = Math.max(0, P.span - 0.45); let s = 0; while (sc_slide(s) < need) s += 0.01;
@@ -298,7 +306,7 @@ SCENES.reveal = function () {
   const tagAl = 1 - seg(TT, END - 0.8, END - 0.55), [hx, hy] = drumPt(H.th0, SC_R0), [ttx, tty] = drumTan(H.th0);
   sc_tag('đi thẳng', 560, 640, hx + ttx * 60, hy + tty * 60, tL + 0.1, { al: tagAl, lx: 620, ly: 650 });
   const cross = drumPt(H.th0 + Math.atan2(Math.sqrt((DRUM.r + 4) ** 2 - SC_R0 ** 2), SC_R0), DRUM.r + 4);
-  sc_tag('lỗ lồng', 600, 960, cross[0], cross[1], tX, { al: tagAl, lx: 650, ly: 940 });
+  sc_tag('lỗ lồng', 800, 432, cross[0], cross[1], tX, { al: tagAl, lx: 790, ly: 448 });
   sc_tag('thùng ngoài', 330, 1110, 530 - (TUB.r + 6) * Math.cos(0.6), 780 + (TUB.r + 6) * Math.sin(0.6), tO, { al: tagAl, lx: 330, ly: 1078 });
   viTagNow('09', TITLES.reveal);
   viCaption(['Nước cứ đi thẳng'], null, { now: true });
