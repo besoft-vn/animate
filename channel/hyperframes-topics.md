@@ -17,9 +17,9 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 - [x] Động cơ diesel 4 kỳ — nén tự cháy, bơm cao áp, vòi phun / tiếng gõ diesel có cao độ (CN11; NGHỀ ô tô MĐ18) — `pieces/dong-co-diesel-hyperframes/` (04/12/2026)
 - [x] Cơ cấu phân phối khí — xích cam 2:1, cam đẩy con đội cốc, đồ thị pha phối khí, trùng điệp, khe hở nhiệt, đũa đẩy vs trục cam trên nắp / tick đóng mở xu páp (CN11; mẫu Toyota 1NZ-FE) — `pieces/phan-phoi-khi-hyperframes/` (04/12/2026)
 - [x] Vì sao pô xe 2 thì có bầu (trả lời câu hỏi) — sóng áp suất, côn loe hút, côn thu đẩy hòa khí lại, dải tua "vào pô" (CN11 động cơ 2 kì) — `pieces/pho-2-thi-hyperframes/` (05/12/2026)
+- [x] Hệ thống bôi trơn và làm mát — bơm dầu, lọc, màng dầu ổ trục; bơm nước, van hằng nhiệt, két nước, quạt (CN11 bài 20; mẫu Toyota 1NZ-FE) — `pieces/boi-tron-lam-mat-hyperframes/` (05/12/2026)
 
 ## Đang làm
-- [~] Hệ thống bôi trơn và làm mát — bơm dầu, lọc, màng dầu ổ trục; bơm nước, van hằng nhiệt, két nước, quạt (CN11 bài 20; mẫu Toyota 1NZ-FE) — `pieces/boi-tron-lam-mat-hyperframes/` (bắt đầu 05/12/2026)
 
 ## Chờ — xếp theo chương trình (đánh giá lại 04/12/2026)
 Ưu tiên thiết bị, máy móc có trong **môn Công nghệ GDPT 2018 (lớp 3–12)**, rồi tới **chương trình dạy nghề** kỹ thuật, cơ khí, chế tạo, sửa chữa.
