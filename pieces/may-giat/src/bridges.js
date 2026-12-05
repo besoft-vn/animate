@@ -15,12 +15,12 @@ const BRIDGES = [
   { tc: ET('end'),   d: 0.5, A: () => RING(DRUM.cx, DRUM.cy, TUB.r),  B: () => RING(DRUM.cx, DRUM.cy, DOOR.r) },
 ];
 // KHÔNG ĐƠ: every era breathes: a slow push-in and back (≤ 6%) with a small drift; identity within 0.5 s of both ends.
-const BREATHE = (id, z = 0.06, dy = 30, p = [540, 800]) => (t) => {
+const BREATHE = (id, z = 0.05, dy = 12, p = [540, 520]) => (t) => {
   const u = seg(t, ET(id) + 0.5, EE(id) - 0.5), k = Math.sin(Math.PI * u);
   return camOf({ z: 1 + z * k, p, to: [p[0] + 14 * Math.sin(3 * Math.PI * u), p[1] + dy * Math.sin(2 * Math.PI * u)] });
 };
 for (const id of IDS) CAMS[id] = BREATHE(id);
 // truth pushes in through the silence; reveal opens on identity (the hard cut changes the picture, not the scale)
 CAMS.truth = (t) => { const u = seg(t, ET('truth') + 0.5, SLAM); return camOf({ z: 1 + 0.05 * EZ.io(u) * (1 - seg(t, SLAM - 0.45, SLAM)), p: [540, 900], to: [540, 900] }); };
-CAMS.reveal = (t) => { const u = seg(t, SLAM + 0.5, EE('reveal') - 0.5), k = Math.sin(Math.PI * u); return camOf({ z: 1 + 0.05 * k, p: [530, 800], to: [530 + 16 * Math.sin(3 * Math.PI * u), 800 + 24 * Math.sin(2 * Math.PI * u)] }); };
-CAMS.end = (t) => { const u = seg(t, ET('end') + 0.5, DURATION); return camOf({ z: 1 + 0.06 * EZ.io(u), p: [540, 820], to: [540 + 20 * Math.sin(3 * Math.PI * u), 820 + 30 * Math.sin(2.5 * Math.PI * u)] }); };
+CAMS.reveal = (t) => { const u = seg(t, SLAM + 0.5, EE('reveal') - 0.5), k = Math.sin(Math.PI * u); return camOf({ z: 1 + 0.05 * k, p: [530, 520], to: [530 + 16 * Math.sin(3 * Math.PI * u), 520 + 12 * Math.sin(2 * Math.PI * u)] }); };
+CAMS.end = (t) => { const u = seg(t, ET('end') + 0.5, DURATION); return camOf({ z: 1 + 0.05 * EZ.io(u), p: [540, 520], to: [540 + 20 * Math.sin(3 * Math.PI * u), 520 + 12 * Math.sin(2.5 * Math.PI * u)] }); };

@@ -22,7 +22,7 @@ function sc_plan() {
   const tA = ET('spread'), tS = VW('spread', 'trải'), FLY = 0.5;
   const plans = SC_A0.map((a0, i) => {
     const P = []; let t = tA, th = a0, n = 0;
-    const thR = Math.PI + 0.2 + 0.12 * i, thL = SC_PI2 - 0.3 + 0.2 * i;
+    const thR = Math.PI - 0.1 + 0.12 * i, thL = SC_PI2 - 0.35 + 0.12 * i;
     while (n < 3) {
       const tr = sc_angT(DRUM_ANG(t) + (thR - th), t, EE('force'));
       if (tr + FLY > tS - 0.05) break;
