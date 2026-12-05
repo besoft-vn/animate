@@ -74,8 +74,10 @@
     const liftI = (ph) => liftU(ph, E.IVO, E.IVC), liftE = (ph) => liftU(ph, E.EVO, E.EVC);
     const lift = (k, ph) => (k === 'I' ? liftI(ph) : liftE(ph));
     function piston(phi) { const th = phi * DEG, sy = R * Math.cos(th) + Math.sqrt(L * L - R * R * Math.sin(th) ** 2), pinY = CY - sy; return { th, crown: pinY - PIN, pin: [EX, pinY], cp: [EX + R * Math.sin(th), CY - R * Math.cos(th)] }; }
+    let GASOV = null;
     function gas(phi) {
       const p = cyc(phi), b0 = E.SPARK + 2, b1 = b0 + 30;
+      if (GASOV !== null && p >= b0 - 10 && p < b1 + 40) return GASOV <= 0 ? { col: [40, 110, 230], a: 0.85, kind: 'fresh' } : GASOV < 1 ? { col: [40, 110, 230], a: 0.85, kind: 'burn', u: GASOV, r0: 2 } : { col: FL1, a: 0.9, kind: 'hot' };
       if (p >= 200 && p < b0) return { col: mix(FRESH, [40, 110, 230], (p - 200) / 150), a: 0.55, kind: 'fresh' };
       if (p >= b0 && p < b1) return { col: [40, 110, 230], a: 0.85, kind: 'burn', u: (p - b0) / 30 };
       if (p >= b1 && p < E.EVO) { const u = (p - b1) / (E.EVO - b1); return { col: mix(FL1, HOT, u), a: 0.9 - 0.3 * u, kind: 'hot' }; }
@@ -161,7 +163,7 @@
       if (withGas) {
         const gp = gasPoly(cr), id = 'gc' + Math.round(phi * 10);
         s += `<clipPath id="${id}"><polygon points="${P(gp)}"/></clipPath><polygon points="${P(gp)}" fill="${rgb(g.col, g.a)}"/>`;
-        if (g.kind === 'burn') { const r = 16 + g.u * 300; s += `<g clip-path="url(#${id})"><circle cx="${EX}" cy="${DECK - ROOF + 10}" r="${f1(r)}" fill="url(#flame)"/></g>`; }
+        if (g.kind === 'burn') { const r = (g.r0 ?? 16) + g.u * 300; s += `<g clip-path="url(#${id})"><circle cx="${EX}" cy="${DECK - ROOF + 10}" r="${f1(r)}" fill="url(#flame)"/></g>`; }
       }
       for (const k of ['I', 'E']) s += valveParts(k, ph, k === 'E' ? heat : 0).s;
       s += camLobe('I', phi) + camLobe('E', phi);
@@ -253,7 +255,7 @@
         // secondary (thousands of thin turns) outside, primary (few thick turns) inside, laminated core in the middle
         const sv = Math.max(st.v, st.pulse >= 0 ? 0.6 : 0), sc = rgb(mix([150, 104, 60], YEL, sv));
         for (const [a, b] of [[x0 + 6, x0 + 22], [x1 - 22, x1 - 6]]) { s += `<rect x="${a}" y="${C.top + 22}" width="${b - a}" height="${C.bot - C.top - 50}" fill="#5a3e22"/>`; for (let y = C.top + 24; y < C.bot - 30; y += 3) s += `<line x1="${a}" y1="${y}" x2="${b}" y2="${y}" stroke="${sc}" stroke-width="1.2"/>`; }
-        const pc = rgb(mix([201, 138, 74], CYAN, i));
+        const pc = rgb(mix([62, 104, 150], CYAN, i));
         for (const [a, b] of [[x0 + 24, x0 + 36], [x1 - 36, x1 - 24]]) for (let y = C.top + 40; y < C.bot - 50; y += 12) s += `<rect x="${a}" y="${y}" width="${b - a}" height="9" rx="3" fill="${pc}" stroke="#0d121c" stroke-width="1.5"/>`;
         s += `<rect x="${C.x - 10}" y="${C.top + 18}" width="20" height="${C.bot - C.top - 40}" fill="url(#steelD)" ${ST}/>`;
         for (let y = C.top + 24; y < C.bot - 24; y += 8) s += `<line x1="${C.x - 10}" y1="${y}" x2="${C.x + 10}" y2="${y}" stroke="#6f7887" stroke-width="1"/>`;
@@ -277,7 +279,7 @@
       s += `<rect x="${x - 1.5}" y="${y0 + 4}" width="3" height="${TIPY - y0 - 4}" fill="#cfd5de" stroke="#0d121c" stroke-width="0.8"/>`;
       s += `<path d="M${x + 13},${y0 - 2} L${x + 13},${TIPY + GAPW + 3} L${x - 3},${TIPY + GAPW + 3} L${x - 3},${TIPY + GAPW} L${x + 10},${TIPY + GAPW} L${x + 10},${y0 - 2} Z" fill="#aab2be" stroke="#0d121c" stroke-width="0.8"/>`;
       if (st.arc > 0.01) {
-        const pts = []; for (let k = 0; k <= 6; k++) pts.push([x + (k % 2 ? 1.6 : -1.6) * Math.sin(t * 40 + k), lerp(TIPY, TIPY + GAPW, k / 6)]);
+        const pts = []; for (let k = 0; k <= 6; k++) pts.push([x + (k % 2 ? 0.7 : -0.7) * (0.6 + 0.4 * Math.sin(t * 40 + k)), lerp(TIPY, TIPY + GAPW, k / 6)]);
         s += `<circle cx="${x}" cy="${TIPY + GAPW / 2}" r="${f1(9 + 4 * Math.sin(t * 30))}" fill="#bfe8ff" opacity="${(0.55 * st.arc).toFixed(2)}" filter="url(#glow)"/><polyline points="${P(pts)}" fill="none" stroke="#ffffff" stroke-width="1.4" opacity="${st.arc.toFixed(2)}"/><polyline points="${P(pts)}" fill="none" stroke="#a8dcff" stroke-width="3" opacity="${(0.5 * st.arc).toFixed(2)}"/>`;
       }
       return s;
@@ -311,7 +313,7 @@
 
     // ---------------- screen-space panels ----------------
     function miniGraph(t, x0, y0, w, h, name, col, fn, peakTxt, t0, t1) {
-      let s = `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="14" fill="#0d121c" opacity="0.9" stroke="#2c3a52" stroke-width="2"/><text x="${x0 + 14}" y="${y0 + 32}" fill="${col}" font-size="24" font-weight="700">${esc(name)}</text>`;
+      let s = `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="14" fill="#0d121c" stroke="#2c3a52" stroke-width="2"/><text x="${x0 + 14}" y="${y0 + 32}" fill="${col}" font-size="24" font-weight="700">${esc(name)}</text>`;
       const gx0 = x0 + 14, gx1 = x0 + w - 14, gy = y0 + h - 18, gh = h - 70, o = [];
       for (let k = 0; k <= 160; k++) { const tt = lerp(t0, t1, k / 160); if (tt > t) break; o.push([lerp(gx0, gx1, k / 160), gy - fn(tt) * gh]); }
       s += `<line x1="${gx0}" y1="${gy}" x2="${gx1}" y2="${gy}" stroke="#4a5568" stroke-width="2"/>`;
@@ -323,7 +325,7 @@
       const x0 = 120, y0 = 588, w = 768, h = 150, gx0 = x0 + 16, gx1 = x0 + w - 16, gy = y0 + 92, span = 1.6;
       let s = `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="14" fill="#0d121c" opacity="0.9" stroke="#2c3a52" stroke-width="2"/><text x="${x0 + 16}" y="${y0 + 32}" fill="#7fe0b0" font-size="24" font-weight="700">tín hiệu cảm biến gửi về ECU</text>`;
       const o = []; let gapAt = null;
-      for (let k = 0; k <= 400; k++) { const tt = t - span + span * k / 400, ph = PHI(tt), v = toothSig(ph), x = lerp(gx0, gx1, k / 400); o.push([x, gy - v * 34]); const a = mod(ph + 90, 360) / (360 / RING.n); if (a >= RING.n - RING.miss + 0.5 && a < RING.n - RING.miss + 0.6) gapAt = x; }
+      for (let k = 0; k <= 400; k++) { const ph = PHI(t) - 420 + 420 * k / 400, v = toothSig(ph), x = lerp(gx0, gx1, k / 400); o.push([x, gy - v * 34]); const a = mod(ph + 90, 360) / (360 / RING.n); if (a >= RING.n - RING.miss + 0.5 && a < RING.n - RING.miss + 0.6) gapAt = x; }
       s += `<polyline points="${P(o)}" fill="none" stroke="#7fe0b0" stroke-width="3"/>`;
       if (gapAt !== null && gapAt > gx0 + 60 && gapAt < gx1 - 60) s += `<text x="${f1(gapAt)}" y="${y0 + h - 8}" fill="#ffd25c" font-size="24" font-weight="800" text-anchor="middle">răng khuyết</text><line x1="${f1(gapAt)}" y1="${gy - 40}" x2="${f1(gapAt)}" y2="${gy + 26}" stroke="#ffd25c" stroke-width="2" stroke-dasharray="5 5"/>`;
       return s;
@@ -341,8 +343,10 @@
       const tp = pa(0), sp = pa(a0);
       s += `<line x1="${cx}" y1="${cy - r - 26}" x2="${cx}" y2="${cy - r + 26}" stroke="#eef2f7" stroke-width="5"/><text x="${cx + 34}" y="${cy - r + 9}" fill="#eef2f7" font-size="26" font-weight="800">ĐCT</text>`;
       s += `<circle cx="${f1(sp[0])}" cy="${f1(sp[1])}" r="16" fill="#fff3a0" filter="url(#glow)"/><circle cx="${f1(sp[0])}" cy="${f1(sp[1])}" r="9" fill="#ffffff"/>`;
-      const rot = mod(t * 240, 360), rp = pa(rot); void tp;
-      s += `<line x1="${cx}" y1="${cy}" x2="${f1(rp[0])}" y2="${f1(rp[1])}" stroke="#8b97aa" stroke-width="8" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="16" fill="#dfe4eb" ${ST}/>`;
+      const uu = seg(t, 34.6, 39.6), rot = mod(200 * (t - 34) + 2600 * uu * uu + 800 * Math.max(0, t - 39.6), 360), rp = pa(rot), fl = clamp(1 - mod(rot - a0, 360) / 40); void tp;
+      if (fl > 0) s += `<circle cx="${f1(sp[0])}" cy="${f1(sp[1])}" r="${f1(22 + 30 * fl)}" fill="#fff3a0" opacity="${(0.8 * fl).toFixed(2)}" filter="url(#glow)"/>`;
+      for (let k = 1; k < 6; k++) { const q = pa(rot + k * 60), q2 = [cx + (q[0] - cx) * 0.82, cy + (q[1] - cy) * 0.82]; s += `<line x1="${cx}" y1="${cy}" x2="${f1(q2[0])}" y2="${f1(q2[1])}" stroke="#3a4a62" stroke-width="10" stroke-linecap="round"/>`; }
+      { const sec = [[cx, cy]]; for (let k = 0; k <= 20; k++) { const q = pa(rot + 180 - 55 + 110 * k / 20); sec.push([cx + (q[0] - cx) * 0.72, cy + (q[1] - cy) * 0.72]); } const pin = pa(rot), pq = [cx + (pin[0] - cx) * 0.55, cy + (pin[1] - cy) * 0.55]; s += `<polygon points="${P(sec)}" fill="#2c3a50" ${ST}/><line x1="${cx}" y1="${cy}" x2="${f1(pq[0])}" y2="${f1(pq[1])}" stroke="#2c3a50" stroke-width="34" stroke-linecap="round"/><circle cx="${f1(pq[0])}" cy="${f1(pq[1])}" r="18" fill="#8b97aa" ${ST}/>`; }
       s += `<text x="170" y="732" fill="#ffd25c" font-size="40" font-weight="800">đánh lửa sớm ${Math.round(adv)}°<tspan fill="#b6c0cf" font-size="30" font-weight="600"> trước ĐCT</tspan></text>`;
       return s;
     }
@@ -351,7 +355,7 @@
     const CAMK = [
       [0, 0.72, ...OUTV], [T.cut, 0.80, ...OUTV], [T.parts, 0.68, ...PARTSV], [T.dwell - 0.6, 0.72, ...PARTSV], [T.dwell + 0.4, 1.9, ...COILV], [T.spark, 1.96, ...COILV],
       [T.spark + 1.3, 3.0, ...GAPV], [T.gap + 0.8, 8.0, ...GAPV], [T.sensor - 0.6, 8.8, ...GAPV], [T.sensor + 0.4, 1.35, ...SENV], [33.4, 1.45, ...SENV],
-      [T.real - 0.01, 0.68, ...PARTSV], [T.wrap, 0.73, ...PARTSV], [T.wrap + 1.2, 0.74, ...OUTV], [DUR, 0.84, ...OUTV],
+      [T.real - 0.01, 0.68, ...PARTSV], [T.wrap, 0.73, ...PARTSV], [T.wrap + 1.2, 0.74, [560, 940], [540, 1340]], [DUR, 0.80, [560, 940], [540, 1360]],
     ];
     function camAt(t) { let i = 0; while (i < CAMK.length - 2 && t > CAMK[i + 1][0]) i++; const a = CAMK[i], b = CAMK[i + 1], u = io(seg(t, a[0], b[0])); return { z: lerp(a[1], b[1], u), w: L2(a[2], b[2], u), sc: L2(a[3], b[3], u) }; }
     const toS = (c, x, y) => [c.sc[0] + c.z * (x - c.w[0]), c.sc[1] + c.z * (y - c.w[1])];
@@ -359,16 +363,18 @@
 
     function render(t) {
       const c = camAt(t), phi = PHI(t), sp = SPEED(t), st = sparkState(t, phi), ip = iPrim(phi);
+      GASOV = t > 17 && t < 28.5 ? Math.pow(clamp((t - 19.8) / 8.7), 3) : null;
       let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.6"/>`;
       const oa = t < T.parts ? 1 - sm(seg(t, T.cut + 0.2, T.cut + 1.4)) : sm(seg(t, T.wrap + 0.2, T.wrap + 1.4));
       let sx = 1; if (t > Q1 && t < Q2) sx = 1 - io(seg(t, Q1, Q2)); else if (t >= Q2 && t <= B1) sx = 0; else if (t > B1 && t < B2) sx = io(seg(t, B1, B2));
       const xf = `translate(540,0) scale(${sx.toFixed(4)},1) translate(-540,0) translate(${f1(c.sc[0])},${f1(c.sc[1])}) scale(${c.z.toFixed(4)}) translate(${f1(-c.w[0])},${f1(-c.w[1])})`;
-      const O = [`<rect x="0" y="0" width="1080" height="560" fill="url(#tb)"/>`];
+      const O = [`<rect x="0" y="0" width="1080" height="610" fill="url(#tb)"/>`];
       const real = sp > 3000, cutA = 1 - sm(seg(t, T.real + 0.2, T.real + 1.2)) * 0.7;
       if (sx > 0.002) {
         s += `<g transform="${xf}">`;
         if (oa < 0.995) {
-          s += wire(W_BAT, '#c0392b') + wire(W_ECU, '#3fa36e') + wire(W_SEN, '#8a93a2', 5) + battery() + ecu(t, ip > 0 ? 1 : 0);
+          const ea = 1 - 0.88 * win(t, T.dwell - 0.4, T.sensor - 0.4, 0.6, 0.6);
+          s += `<g opacity="${ea.toFixed(2)}">` + wire(W_BAT, '#c0392b') + wire(W_ECU, '#3fa36e') + wire(W_SEN, '#8a93a2', 5) + battery() + ecu(t, ip > 0 ? 1 : 0) + '</g>';
           s += flowDots(W_BAT, t * 120, ip * (real ? 0 : 1), rgb(CYAN));
           s += flowDots(W_SEN.slice().reverse().reverse(), -t * 160, win(t, T.sensor, T.adv, 0.4, 0.4), '#7fe0b0');
           s += section(t).s;
@@ -384,8 +390,8 @@
       // ---- labels
       O.push(label('bô bin', 120, 900, ...at2(COIL.x - COIL.w / 2, 260), L(1.0, T.cut) * oa, '#cfd8e3'));
       O.push(label('ắc quy', 120, 690, ...at2((BAT.x0 + BAT.x1) / 2, BAT.y0 - 10), L(7.0, T.dwell - 0.6), '#ff8a7a'));
-      O.push(label('ECU', 880, 690, ...at2(ECU.x1 - 30, ECU.y0), L(7.4, T.dwell - 0.6), '#7fe0b0', 'end'));
-      O.push(label('bô bin', 880, 820, ...at2(COIL.x + COIL.w / 2, 230), L(7.8, T.dwell - 0.6), '#cfd8e3', 'end'));
+      O.push(label('ECU', 880, 630, ...at2(ECU.x1 - 30, ECU.y0), L(7.4, T.dwell - 0.6), '#7fe0b0', 'end'));
+      O.push(label('bô bin', 120, 820, ...at2(COIL.x - COIL.w / 2, 230), L(7.8, T.dwell - 0.6), '#cfd8e3'));
       O.push(label('bugi', 120, 1000, ...at2(EX - 15, PLUGY - 80), L(8.2, T.dwell - 0.6), '#f1ede4'));
       O.push(label('cảm biến', 780, 1236, ...at2(SEN[0] - 20, SEN[1] - 16), L(8.8, T.dwell - 0.6), '#7fe0b0', 'end'));
       O.push(label('IC đánh lửa', 120, 640, ...at2(COIL.x - 40, (IGN.y0 + IGN.y1) / 2), L(12.6, T.spark), '#cfd8e3'));
@@ -400,7 +406,7 @@
       if (gA > 0.01) O.push(`<g opacity="${gA.toFixed(2)}">${miniGraph(t, 680, 620, 208, 210, 'dòng sơ cấp', '#8fdcff', (tt) => (tt < T.spark ? iPrim(PHI(tt)) : 0), '', T.dwell, 21.5)}${miniGraph(t, 680, 850, 208, 210, 'điện áp', '#ffe25a', (tt) => sparkState(tt, PHI(tt)).v, t > T.spark + 0.8 ? '~30 kV' : '', T.dwell, 21.5)}</g>`);
       if (L(T.sensor + 0.4, Q1) > 0.01) O.push(`<g opacity="${L(T.sensor + 0.4, Q1).toFixed(2)}">${sensorPanel(t)}</g>`);
       // ---- advance panel
-      if (t > Q1 && t < B2) { const px = t < Q2 ? io(seg(t, Q1 + 0.3, Q2)) : t > B1 ? 1 - io(seg(t, B1, B1 + 0.3)) : 1, kz = 0.95 + 0.08 * sm(seg(t, Q2, B1)); if (px > 0.002) s += `<g transform="translate(540,0) scale(${px.toFixed(4)},1) translate(-540,0) translate(540,920) scale(${kz.toFixed(4)}) translate(-540,-920)">${advPanel(t)}</g>`; }
+      if (t > Q1 && t < B2) { const px = t < Q2 ? io(seg(t, Q1 + 0.3, Q2)) : t > B1 ? 1 - io(seg(t, B1, B1 + 0.3)) : 1, kz = 0.90 + 0.20 * seg(t, Q2, B1); if (px > 0.002) s += `<g transform="translate(540,0) scale(${px.toFixed(4)},1) translate(-540,0) translate(540,920) scale(${kz.toFixed(4)}) translate(-540,-920)">${advPanel(t)}</g>`; }
       // ---- titles
       O.push(title('Tia lửa từ đâu ra?', '#ffd25c', win(t, 0, T.cut + 0.2, 0.01, 0.35), 0, t, 'HỆ THỐNG ĐÁNH LỬA', '12 V thành hàng chục nghìn vôn'));
       O.push(title('Mỗi bugi một bô bin', '#ffd25c', win(t, T.cut + 1.0, T.dwell), T.cut + 1.0, t, 'ĐÁNH LỬA TRỰC TIẾP', 'ECU chọn đúng lúc đánh lửa'));
@@ -413,7 +419,7 @@
       O.push(title('Đúng lúc, đủ mạnh', '#ffd25c', win(t, T.wrap, DUR, 0.4, 0.01), T.wrap, t, 'HỆ THỐNG ĐÁNH LỬA', '4 xi lanh: 100 tia lửa mỗi giây'));
       if (t > 45.6) O.push(`<text x="122" y="572" fill="#ffb347" font-size="34" font-weight="700" opacity="${win(t, 45.6, DUR, 0.4, 0.01).toFixed(2)}">Vạn vật vận hành như thế nào</text>`);
       s += O.join('');
-      const trans = (t > T.cut && t < T.parts) || (t > Q1 && t < B2 + 0.4) || t > T.real - 0.4 || (t > T.spark && t < T.spark + 1.3);
+      const trans = (t > T.cut && t < T.parts) || (t > Q1 && t < B2 + 0.4) || t > T.real - 0.4 ;
       if (t > 0.5 && !trans && sp < 5000) s += `<rect x="716" y="326" width="172" height="44" rx="10" fill="#0d121c" opacity="0.88"/><text x="876" y="357" fill="#aab4c4" font-size="28" font-weight="700" text-anchor="end">quay chậm</text>`;
       document.getElementById('stage').innerHTML = s;
     }
