@@ -19,13 +19,13 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 - [x] Vì sao pô xe 2 thì có bầu (trả lời câu hỏi) — sóng áp suất, côn loe hút, côn thu đẩy hòa khí lại, dải tua "vào pô" (CN11 động cơ 2 kì) — `pieces/pho-2-thi-hyperframes/` (05/12/2026)
 
 ## Đang làm
+- [~] Hệ thống bôi trơn và làm mát — bơm dầu, lọc, màng dầu ổ trục; bơm nước, van hằng nhiệt, két nước, quạt (CN11 bài 20; mẫu Toyota 1NZ-FE) — `pieces/boi-tron-lam-mat-hyperframes/` (bắt đầu 05/12/2026)
 
 ## Chờ — xếp theo chương trình (đánh giá lại 04/12/2026)
 Ưu tiên thiết bị, máy móc có trong **môn Công nghệ GDPT 2018 (lớp 3–12)**, rồi tới **chương trình dạy nghề** kỹ thuật, cơ khí, chế tạo, sửa chữa.
 Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.md`. Nhãn: CN11 = Công nghệ 11…, NGHỀ = dạy nghề. **Bỏ Công nghệ 8** (anh nhận xét quá đơn giản, 05/12/2026). Dòng nhỏ mở đầu chỉ ghi tên chủ đề (không ghi lớp/môn) — xem `channel/HYPERFRAMES.md` mục 6.
 
 ### Ưu tiên 1 — Công nghệ 11: động cơ đốt trong và ô tô (đã có: 4 kỳ, 2 kỳ, diesel, phun xăng, phân phối khí, pô 2 thì)
-- [ ] Hệ thống bôi trơn và làm mát — bơm dầu, lọc, két nước, van hằng nhiệt (CN11)
 - [ ] Hệ thống đánh lửa — bô bin, bugi, tia lửa đúng thời điểm / "tách" mỗi lần đánh lửa (CN11)
 - [ ] Hệ thống khởi động — máy đề, khớp một chiều, bánh đà (CN11; NGHỀ ô tô MĐ19)
 - [ ] Ly hợp (côn) — đĩa ma sát, lò xo, tách/nối truyền lực (CN11 KNTT B22)
