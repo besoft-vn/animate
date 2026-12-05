@@ -24,9 +24,9 @@ Tiêu chí: có một **quá trình thật** với các bước rõ ràng, có m
 - [x] 2026-12-01 — Pin điện thoại lưu điện ra sao? → `pieces/pin-dien-thoai/` (crosshatch, 55s, giọng Tuan Khang / eleven_v3)
 - [x] 2026-12-02 — Động đất xảy ra như thế nào? → `pieces/dong-dat/` (sketchbook, 65,25s, giọng Tuan Khang / eleven_v3)
 - [x] 2026-12-03 — Vì sao ta nấc cụt? → `pieces/nac-cut/` (cut-paper, 58,75s, giọng Tuan Khang / eleven_v3)
+- [x] 2026-12-04 — GPS biết bạn đang ở đâu? → `pieces/gps/` (math, 58s, giọng Tuan Khang / eleven_v3)
 
 ## Hàng chờ (gợi ý style)
-- [ ] GPS biết bạn đang ở đâu? (math)
 - [ ] Bóng đèn LED phát sáng thế nào? (pixel)
 - [ ] Máy giặt vắt khô quần áo bằng cách nào? (isometric)
 - [ ] Vì sao ta nổi da gà? (cut-paper)
