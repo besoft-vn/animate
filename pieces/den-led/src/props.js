@@ -103,23 +103,24 @@ function electron(x, y, r = ER) {
   prect(x - 2, y, 5, 1, Q.ink);
 }
 function hole(x, y, r = ER) {
+  // an EMPTY spot: an open white ring (2 px), the background shows through, a bold white "+" inside
   x = Math.round(x); y = Math.round(y);
-  pcircle(x, y, r, Q.white); pcircle(x, y, r - 1, Q.ink);
-  prect(x - 1, y, 3, 1, Q.grey); prect(x, y - 1, 1, 3, Q.grey);
+  for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const d = Math.hypot(i, j); if (d <= r + 0.5 && d > r - 1.6) pset(x + i, y + j, Q.white); }
+  prect(x - 2, y, 5, 1, Q.white); prect(x, y - 2, 1, 5, Q.white);
 }
 // ---- PHOTON: a little wave packet (3 pixel zig-zags + a bright head) travelling along direction (dx, dy),
 // coloured by ITS LIGHT: Q.sky = blue light (our chip), Q.red = red light (colour beat only), Q.yellow = the
 // phosphor's yellow light, Q.white = white light (blue + yellow mixed).  len px long, head at (x, y).
-function photon(x, y, col, dx = 0, dy = -1, len = 20) {
+function photon(x, y, col, dx = 0, dy = -1, len = 30) {
   const n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n, px = -uy, py = ux;
   let lx = x, ly = y;
   for (let k = 0; k <= len; k++) {
-    const s = ((k >> 2) % 2 ? 1 : -1) * ((k & 3) === 0 ? 0 : 3);
+    const s = ((k >> 2) % 2 ? 1 : -1) * ((k & 3) === 0 ? 0 : 4);
     const qx = Math.round(x - ux * k + px * s), qy = Math.round(y - uy * k + py * s);
     if (k) { pline(lx, ly, qx, qy, col); pline(lx + 1, ly, qx + 1, qy, col); }
     lx = qx; ly = qy;
   }
-  prect(Math.round(x) - 2, Math.round(y) - 2, 5, 5, col); prect(Math.round(x) - 1, Math.round(y) - 1, 3, 3, Q.white);
+  prect(Math.round(x) - 3, Math.round(y) - 3, 7, 7, col); prect(Math.round(x) - 1, Math.round(y) - 1, 3, 3, Q.white);
 }
 // ---- HEAT (PINK wavy rising lines = wasted heat). Three columns of wavy pixels above (x, y), height h, scrolling up.
 function heatWaves(x, y, h = 26, col = Q.pink, n = 3, gap = 9) {
@@ -155,7 +156,7 @@ function bulbOld(cx, cy, o = {}) {
   const R = o.R ?? BULB_R, on = o.on ?? 1;
   if (on > 0.5) { pcircle(cx, cy, R + 5, Q.yellow); pcircle(cx, cy, R + 3, Q.night); }   // a solid halo ring (no dither specks)
   bulbBase(cx, cy, R);
-  bulbGlass(cx, cy, R, on > 0.5 ? Q.ice : Q.night, Q.grey);
+  bulbGlass(cx, cy, R, on > 0.5 ? Q.yellow : Q.night, Q.grey);   // warm glass (never sky: sky = blue light)
   // two support wires + filament zig-zag
   prect(cx - 6, cy - R + 2, 1, R - 2, Q.grey); prect(cx + 6, cy - R + 2, 1, R - 2, Q.grey);
   const hot = on > 0.5;
