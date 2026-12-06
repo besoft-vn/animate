@@ -19,8 +19,9 @@ const page = await browser.newPage();
 await page.goto('file://' + path.resolve(dir, 'index.html'));
 await page.waitForFunction(() => typeof window.renderFrame === 'function');
 const frames = await page.evaluate(({ t0, t1, FPS }) => {
-  const W = 1080, H = 1920, big = document.createElement('canvas'); big.width = W; big.height = H;
-  const sm = document.createElement('canvas'); sm.width = 27; sm.height = 48; const sx = sm.getContext('2d');
+  const W = (window.TIMELINE && TIMELINE.width) || 1080, H = (window.TIMELINE && TIMELINE.height) || 1920, big = document.createElement('canvas'); big.width = W; big.height = H;
+  const SW = W > H ? 48 : 27, SH = W > H ? 27 : 48;   // 16:9 pieces: measure the whole landscape frame (was: left 1080 px only)
+  const sm = document.createElement('canvas'); sm.width = SW; sm.height = SH; const sx = sm.getContext('2d');
   // the paper grain changes every frame but is smoothed away by video compression — leave it out, like the viewer sees
   try { if (window.STYLE) window.STYLE.post = () => {}; } catch {}
   try { STYLE.post = () => {}; } catch {}
@@ -29,9 +30,9 @@ const frames = await page.evaluate(({ t0, t1, FPS }) => {
     window.renderFrame(t, big);
     // downscale in halving steps (a single 40x drawImage samples a few pixels = noise; ffmpeg averages the area)
     let src = big, w = W, h = H;
-    while (w / 2 >= 54) { const c = document.createElement('canvas'); c.width = Math.round(w / 2); c.height = Math.round(h / 2); const g2 = c.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(src, 0, 0, c.width, c.height); src = c; w = c.width; h = c.height; }
-    sx.imageSmoothingQuality = 'high'; sx.drawImage(src, 0, 0, 27, 48);
-    const d = sx.getImageData(0, 0, 27, 48).data, g = [];
+    while (Math.min(w, h) / 2 >= 54) { const c = document.createElement('canvas'); c.width = Math.round(w / 2); c.height = Math.round(h / 2); const g2 = c.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(src, 0, 0, c.width, c.height); src = c; w = c.width; h = c.height; }
+    sx.imageSmoothingQuality = 'high'; sx.drawImage(src, 0, 0, SW, SH);
+    const d = sx.getImageData(0, 0, SW, SH).data, g = [];
     for (let i = 0; i < d.length; i += 4) g.push(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
     out.push([t, g]);
   }

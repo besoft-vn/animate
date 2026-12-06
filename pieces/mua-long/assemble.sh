@@ -12,6 +12,7 @@ if [ "$1" = "--render" ]; then
     node $T/export.mjs $C --no-captions --workers ${WORKERS:-3} 2>&1 | grep -vE "^\s*frame|^\s*[0-9]+/" | tail -3
     rm -rf $C/renders/frames
   done
+  [ -n "$3" ] && exit 0
 fi
 mkdir -p $D/renders; L=$D/renders/list.txt; : > $L
 for C in $CHS; do echo "file '$C/renders/final.mp4'" >> $L; done
