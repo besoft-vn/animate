@@ -96,7 +96,7 @@ function c3_globe(x, y, r, o = {}) {
     const S = [a, [lerp(a[0], b[0], ax), lerp(a[1], b[1], ax)]], ink = o.axisInk ?? 1;
     if (ink < 1) gpencil(S, { w: Math.max(3, r * 0.02), key: key + 'axp', a: 0.9 });
     if (ink > 0) alphaDo(ink, () => gline(S, { w: Math.max(3.5, r * 0.022), key: key + 'ax', col: SK.ink, second: false }));
-    if (ax > 0.95) { const ls = clamp(r * 0.55, 26, 44); label('B', b[0] + G.px * ls * 0.85 + G.ux * 4, b[1] + G.py * ls * 0.85 + G.uy * 4 + ls * 0.4, ls, { key: key + 'N' }); }
+    if (ax > 0.95) { const ls = clamp(r * 0.55, 26, 44); label('B', b[0] - G.px * ls * 0.85 + G.ux * 4, b[1] - G.py * ls * 0.85 + G.uy * 4 + ls * 0.4, ls, { key: key + 'N' }); }
   }
   return G;
 }
@@ -114,7 +114,7 @@ function c3_axisArrow(G, r, part, key) {
 // a curved spin arrow around the axis above the north pole (near side runs left → right = west → east)
 function c3_spinArrow(G, r, part, key) {
   if (part <= 0) return;
-  const c = [G.pole[0] + G.ux * r * 0.12, G.pole[1] + G.uy * r * 0.12], R = r * 0.34, P = [];
+  const c = [G.south[0] - G.ux * r * 0.14, G.south[1] - G.uy * r * 0.14], R = r * 0.34, P = [];
   for (let i = 0; i <= 26; i++) { const s = Math.PI + 0.25 - i / 26 * (Math.PI + 0.9);
     P.push([c[0] + G.px * R * Math.cos(s) - G.ux * R * 0.3 * Math.sin(s), c[1] + G.py * R * Math.cos(s) - G.uy * R * 0.3 * Math.sin(s)]); }
   const S = writeOn(P, seg(part, 0, 0.85)); if (!S || S.length < 2) return;
@@ -134,7 +134,7 @@ function c3_regionA() {
   const tilt = -TILT * EZ.io(seg(TT, VW('c1', 'hơi') - 0.1, VW('c1', 'nghiêng') + 0.45));
   const ref = 1 - seg(TT, 9.9, 10.4);                                               // the c2 angle marks fade as it shrinks
   // ---- orbit + sun (c3 on)
-  drawOrbit(c3_SUN[0], c3_SUN[1], c3_ORB.rx, c3_ORB.ry, { part: EZ.io(ev(10.6, 1.0)), key: 'c3orb' });
+  if (TT > 10.6) drawOrbit(c3_SUN[0], c3_SUN[1], c3_ORB.rx, c3_ORB.ry, { part: Math.max(0.01, EZ.io(ev(10.6, 1.0))), key: 'c3orb' });
   if (TT > 13.4) { const P = []; for (let i = 0; i <= 14; i++) { const th = -0.85 + i / 14 * 0.5; P.push([c3_SUN[0] + (c3_ORB.rx + 30) * Math.cos(th), c3_SUN[1] - (c3_ORB.ry + 26) * Math.sin(th)]); }
     arrowPencil(P, ev(13.4, 0.5), { key: 'c3orbArr', w: 3 }); }
   const dimMid = 1 - 0.55 * ev(VW('c4', 'nửa') - 0.2, 0.5);
@@ -150,7 +150,7 @@ function c3_regionA() {
     }) });
   }
   // the traveler (c3): leaves June at T0, once round, merges back at T1
-  if (TT >= T0 && TT < T1) { const th = TAU * EZ.io(seg(TT, T0, T1)) * 0 + TAU * seg(TT, T0, T1), p = c3_pos(th), r = c3_rad(th);
+  if (TT >= T0 && TT < T1) { const th = TAU * seg(TT, T0, T1), p = c3_pos(th), r = c3_rad(th);
     items.push({ y: p[1] + 0.5, f: () => c3_globe(p[0], p[1], r, { tilt: -TILT, spin, sunAng: c3_sunAng(p), key: 'c3tr' }) }); }
   // the sun sits at its own depth
   items.push({ y: c3_SUN[1] - 0.25, f: () => {
@@ -278,7 +278,7 @@ function c3_heroB() {
     alphaDo(ev(tApp, 0.35), () => { gline([sh, el, hd], { w: 4, key: 'c3arm', amp: 0.8, second: false, step: 8 });
       gline(loopPts(hd[0], hd[1], 7, 7, 0.1), { w: 3.5, key: 'c3hand', amp: 0.4, second: false }); });
   }
-  hero(x, y, r, { mood, look, legs: true, arms: armUp > 0 ? [lerp(-0.6, 1.25, armUp), null] : null, key: 'c3hero' });
+  hero(x, y, r, { mood, look, legs: true, arms: armUp > 0.01 ? [lerp(-0.6, 1.25, armUp), null] : null, key: 'c3hero' });
   if (armUp > 0.6) {   // one finger up
     const sh = [x - r * 0.9, y + r * 0.15], L = r * 0.85, a = lerp(-0.6, 1.25, armUp), hd = [sh[0] - L * Math.cos(a), sh[1] - L * Math.sin(a)];
     gline([[hd[0], hd[1] - 6], [hd[0] + 2, hd[1] - 6 - 20 * seg(armUp, 0.6, 1)]], { w: 4.5, key: 'c3fing', second: false, amp: 0.4 });
@@ -313,7 +313,8 @@ function c3_panel(o) {
   }
   drawSun(sun[0], sun[1], 26, { part: ev(tSun, 0.6), key: key + 'sun' });
   const sa = ev(tSh, 0.5);
-  if (sa > 0) { const [c, rx] = sh; smudge(c, gy + 3, rx * EZ.o3(sa) + 6, 8, 0.75 * sa); alphaDo(sa, () => gpencil([[c - rx * EZ.o3(sa), gy + 4], [c + rx * EZ.o3(sa), gy + 4]], { w: 6, key: key + 'sh', a: 0.8 })); }
+  if (sa > 0) { const L = (hx - (sh[0] - sh[1])) * EZ.o3(sa), c = hx - L / 2 + 8, E = loopPts(c, gy + 2, L / 2 + 10, 9, 0, 0, 40);
+    alphaDo(sa, () => { gfill(E, '#4a443e', { key: key + 'shf', a: 0.5, off: [0, 0] }); ctx.save(); gclip(E); ghatch(c - L / 2 - 12, gy - 10, c + L / 2 + 12, gy + 12, { ang: -0.8, gap: 7, col: SK.ink, w: 2, a: 0.6, key: key + 'shh' }); ctx.restore(); }); }
   const hk = EZ.back(seg(TT, tHero, tHero + 0.4));
   if (hk > 0) hero(hx, gy - 36 * 1.42, 36 * hk, { mood: o.mood, look: o.look, legs: true, key: key + 'hero' });
   labelAt(lab, labX, 728, 40, tLab, null, { d: 0.4 });
@@ -321,7 +322,7 @@ function c3_panel(o) {
 }
 function c3_regionC() {
   c3_panel({ key: 'c3ph', x: 200, w: 450, t0: VW('c8', 'mùa', 1) + 0.55, tLab: VW('c8', 'hè') - 0.05, tSun: VW('c8', 'hè') + 0.25, tRay: VW('c8', 'nắng', 1) - 0.05,
-    tHero: VW('c8', 'gần') - 0.1, tSh: VW('c8', 'đứng') - 0.05, sun: [485, 712], rayAng: Math.PI / 2 + 0.17, lab: 'hè', labX: 262, hx: 420, sh: [414, 18], mood: 'happy', look: [0.2, -0.6] });
+    tHero: VW('c8', 'gần') - 0.1, tSh: VW('c8', 'đứng') - 0.05, sun: [485, 712], rayAng: Math.PI / 2 + 0.17, lab: 'hè', labX: 262, hx: 420, sh: [404, 18], mood: 'happy', look: [0.2, -0.6] });
   c3_panel({ key: 'c3pd', x: 730, w: 450, t0: VW('c8', 'mùa', 2) - 0.15, tLab: VW('c8', 'đông') - 0.05, tSun: VW('c8', 'đông') + 0.3, tRay: VW('c8', 'nắng', 2) - 0.05,
     tHero: VW('c8', 'đông') + 0.1, tSh: VW('c8', 'xiên') - 0.05, sun: [1122, 800], rayAng: Math.PI - 0.5, lab: 'đông', labX: 800, hx: 958, sh: [872, 88], mood: 'calm', look: [0.7, -0.2] });
 }

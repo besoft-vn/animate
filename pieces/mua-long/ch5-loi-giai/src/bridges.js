@@ -11,8 +11,8 @@ const C5_KEYS = [
   [0, 1.0, 960, 540], [3.9, 1.03, 960, 540], [5.4, 1.5, 1420, 480], [11.7, 1.58, 1440, 480],
   [13.0, 1.0, 960, 540], [14.1, 1.025, 990, 540], [15.3, 1.3, 590, 540], [19.8, 1.36, 590, 540],
   [21.2, 1.35, 1300, 530], [28.4, 1.4, 1310, 530], [29.8, 1.2, 640, 545], [36.7, 1.25, 640, 545],
-  [37.55, 1.0, 960, 540], [38.25, 1.0, 960, 540], [40.0, 1.2, 1280, 540], [42.6, 1.25, 1280, 540],
-  [43.9, 1.4, 700, 740], [49.0, 1.46, 700, 740], [50.3, 1.4, 640, 345], [57.8, 1.46, 640, 345],
+  [37.55, 1.0, 960, 540], [38.25, 1.0, 960, 540], [39.6, 1.14, 1250, 540], [42.6, 1.32, 1300, 580],
+  [43.9, 1.4, 700, 740], [49.0, 1.46, 700, 740], [50.3, 1.45, 640, 325], [57.8, 1.5, 640, 320],
   [59.2, 1.12, 1180, 540], [61.0, 1.15, 1200, 520], [62.4, 1.4, 1380, 330], [66.95, 1.46, 1380, 330],
   [68.0, 1.0, 960, 540], [99, 1.0, 960, 540],
 ];
@@ -20,6 +20,10 @@ function c5_cam(t) {
   let i = 0; while (i < C5_KEYS.length - 2 && t >= C5_KEYS[i + 1][0]) i++;
   const a = C5_KEYS[i], b = C5_KEYS[i + 1], u = EZ.io(seg(t, a[0], b[0]));
   let z = lerp(a[1], b[1], u), cx = lerp(a[2], b[2], u), cy = lerp(a[3], b[3], u);
+  // KHÔNG ĐƠ: a slow, continuous breathing drift on top of the path (global time, so it never jumps at a boundary);
+  // it fades out over the last second so the chapter ends on the still full page
+  const dk = 1 - seg(t, DURATION - 1.4, DURATION - 0.3);
+  z *= 1 + dk * 0.035 * Math.sin(TAU * t / 6.1); cx += dk * 34 * Math.sin(TAU * t / 7.3 + 0.6) / z; cy += dk * 20 * Math.sin(TAU * t / 5.2 + 1.3) / z;
   const hw = 960 / z, hh = 540 / z;                     // keep the frame on paper (the page runs 160 px past the frame)
   cx = clamp(cx, -160 + hw, 2080 - hw); cy = clamp(cy, -160 + hh, 1240 - hh);
   return camOf({ z, p: [cx, cy], to: [960, 540] });

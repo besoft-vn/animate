@@ -11,3 +11,12 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  // ch4 word sfx (small, under the voice)
+  chime(VW('d1', 'độ'), [nz('E5'), nz('B5')], 0.012, 0.2);
+  blip(VW('d3', 'mười'), 660, 990, 0.12, 0.012, 0.3);
+  blip(VW('d3', 'mười', 2), 660, 495, 0.12, 0.012, 0.3);
+  blip(VW('d4', 'mười'), 740, 1100, 0.12, 0.012, -0.2);
+  for (const t of [ET('d5') + 0.05, ET('d7') + 0.05, ET('d9') + 0.05, ET('d10') - 0.1]) sweep(t, t + 0.6, 0.004, 1800, 900, 0.3);   // eraser rubs
+  chime(VW('d6', 'mùa'), [nz('G#4'), nz('E5'), nz('B5')], 0.014, 0);
+  sweep(VW('d7', 'Sáu'), VW('d7', 'Sáu') + 1.8, 0.004, 500, 1400, -0.3);
+  chime(VW('d10', 'chín'), [nz('C#5'), nz('G#5')], 0.012, -0.2);

@@ -365,7 +365,7 @@ function c5_actB() {
     c5_lab('12 giờ 45', 720, 674, 44, VW('v5', 'ngày') + 0.2, { align: 'left' });
     c5_bar(720, 806, 320, 11.5 / 24, ev(VW('v5', 'đêm'), 0.7), 'c5b2');
     c5_lab('11 giờ 30', 720, 788, 44, VW('v5', 'đêm') + 0.2, { align: 'left' });
-    c5_lab('≈', 688, 790, 64, VW('v5', 'bằng') - 0.1);
+    c5_lab('≈', 1078, 790, 64, VW('v5', 'bằng') - 0.1);
     // the hero, looking up at the high Sun
     const hk = popS(t5 + 0.3);
     if (hk > 0) c5_hero(320, 798, 64, { mood: TT > VW('v7', 'đủ') ? 'happy' : 'calm', look: [0.7, -0.9], sx: hk, sy: hk, ph: 1 });
