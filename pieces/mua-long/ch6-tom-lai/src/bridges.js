@@ -12,4 +12,6 @@ const CAMS = {};
 function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
 const BRIDGES = [];
 STYLE.post = () => grain({ n: 300, dark: 'rgba(60,56,52,0.07)', light: 'rgba(255,253,245,0.09)' });
+// ch6: ONE global camera path (c6_cam in sc.js) for every era, so every boundary is continuous
+for (const id of IDS) CAMS[id] = (t) => c6_cam(t);
 for (const id of IDS) if (!CAMS[id]) CAMS[id] = () => breathe(id);
