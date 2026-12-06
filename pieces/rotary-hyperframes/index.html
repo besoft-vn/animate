@@ -149,9 +149,10 @@
       // rotor internal gear (3e pitch radius, 30 teeth) and the fixed gear (2e, 20 teeth): mesh where the rotor centre points
       const rg = 3 * EE, sg = 2 * EE, rotAng = ps + 90 + 6;  // +90 = L->screen rotation, +half pitch so a tooth meets a gap
       s += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(rg + 16)}" fill="#7d8695" ${ST}/><circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(rg)}" fill="#2a3240"/>` + gearTeeth(c[0], c[1], rg, 30, rotAng, false, '#7d8695');
+      s += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(EE + 32)}" fill="url(#steelD)" ${ST}/>`;
       s += `<circle cx="${HC[0]}" cy="${HC[1]}" r="${f1(sg)}" fill="#c9a24a" ${ST}/>` + gearTeeth(HC[0], HC[1], sg, 20, 90, true, '#c9a24a') + `<circle cx="${HC[0]}" cy="${HC[1]}" r="${f1(sg - 22)}" fill="#8f7230"/>`;
       // eccentric lobe + shaft
-      s += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(EE + 32)}" fill="url(#steelD)" opacity="0.92" ${ST}/><circle cx="${HC[0]}" cy="${HC[1]}" r="30" fill="#dfe4eb" ${ST}/>`;
+      s += `<circle cx="${HC[0]}" cy="${HC[1]}" r="30" fill="#dfe4eb" ${ST}/>`;
       const kx = HC[0] - Math.sin(phi * DEG) * 22, ky = HC[1] + Math.cos(phi * DEG) * 22; s += `<circle cx="${f1(kx)}" cy="${f1(ky)}" r="6" fill="#0d121c"/>`;
       return s + '</g>';
     }
@@ -181,12 +182,12 @@
         const b = beta(phi, k), g = chamber(b), poly = chamberPoly(phi, k);
         if (g.kind === 'in' && b < 172) inA = Math.max(inA, sm(seg(b, 92, 104)) * (1 - sm(seg(b, 160, 172))));
         if (g.kind === 'ex' && b > 8) exA = Math.max(exA, sm(seg(b, 8, 20)) * (1 - sm(seg(b, 76, 88))));
-        if (b > D.SPARKB - 4 && b < D.SPARKB + 12) { fire = Math.max(fire, clamp(1 - Math.abs(b - D.SPARKB - 2) / 6)); fT = Math.max(fT, clamp(1 - Math.abs(b - D.SPARKB - 6) / 6)); }
+        if (b > D.SPARKB - 4 && b < D.SPARKB + 12) { const dim = focus < 0 || focus === k ? 1 : 0.25; fire = Math.max(fire, dim * clamp(1 - Math.abs(b - D.SPARKB - 2) / 6)); fT = Math.max(fT, dim * clamp(1 - Math.abs(b - D.SPARKB - 6) / 6)); }
         const hl = focus < 0 || focus === k ? 1 : 0.35;
         if (N === 1) {
           s += `<polygon points="${P(poly)}" fill="${rgb(g.col, g.a * hl)}"/>`;
           if (g.kind === 'burn') { defs += `<clipPath id="cc${k}"><polygon points="${P(poly)}"/></clipPath>`; const pc = [PLUGW[1][0] - 10, PLUGW[1][1]]; s += `<g clip-path="url(#cc${k})" opacity="${hl.toFixed(2)}"><circle cx="${f1(pc[0])}" cy="${f1(pc[1])}" r="${f1(20 + 420 * g.u)}" fill="url(#flame)"/></g>`; }
-          if (focus === k) s += `<polygon points="${P(poly)}" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.9"/>`;
+          if (focus === k) s += `<polygon points="${P(poly)}" fill="none" stroke="#0d121c" stroke-width="10" opacity="0.8"/><polygon points="${P(poly)}" fill="none" stroke="#ffffff" stroke-width="4"/>`;
         } else s += `<polygon points="${P(poly)}" fill="${rgb(mix(FRESH, HOT, 0.5), 0.35)}"/>`;
       }
       const du = ducts(t, phi, N > 1 ? 0.8 : inA, N > 1 ? 0.8 : exA);
@@ -204,9 +205,9 @@
       return s + '</g>';
     }
     // ---------------- camera ----------------
-    const OUTV = [[540, 1130], [540, 1170]], PV = [[540, 1130], [540, 1180]], MV = [[540, 1130], [540, 1200]], CV = [[540, 1130], [540, 1220]];
+    const OUTV = [[540, 1130], [540, 1170]], PV = [[540, 1130], [540, 1180]], MV = [[540, 1130], [540, 1250]], CV = [[540, 1130], [540, 1220]];
     const CAMK = [
-      [0, 1.08, ...OUTV], [T.cut, 1.17, ...OUTV], [T.parts, 1.1, ...PV], [T.motion - 0.5, 1.16, ...PV], [T.motion + 0.6, 1.12, ...MV], [T.cyc - 0.5, 1.3, ...MV],
+      [0, 1.08, ...OUTV], [T.cut, 1.17, ...OUTV], [T.parts, 1.1, ...PV], [T.motion - 0.5, 1.16, ...PV], [T.motion + 0.6, 1.36, ...MV], [T.cyc - 0.5, 1.54, ...MV],
       [T.cyc + 0.3, 1.1, ...CV], [T.three - 0.4, 1.2, ...CV], [T.three + 0.4, 1.1, ...CV], [T.real - 0.3, 1.18, ...CV], [T.real + 0.5, 1.06, ...PV], [T.wrap, 1.13, ...PV], [T.wrap + 1.0, 1.08, ...OUTV], [DUR, 1.18, ...OUTV],
     ];
     function camAt(t) { let i = 0; while (i < CAMK.length - 2 && t > CAMK[i + 1][0]) i++; const a = CAMK[i], b = CAMK[i + 1], u = io(seg(t, a[0], b[0])); return { z: lerp(a[1], b[1], u), w: L2(a[2], b[2], u), sc: L2(a[3], b[3], u) }; }
@@ -228,17 +229,21 @@
       const at2 = (x, y) => toS(c, x, y), O = [`<rect x="0" y="0" width="1080" height="610" fill="url(#tb)"/>`], L = (a, b, fi = 0.3, fo = 0.3) => win(t, a, b, fi, fo);
       // ---- labels (parts)
       const pA = (a) => L(a, T.motion - 0.4);
-      { const q = Hs(118), l = Math.hypot(q[0], q[1]); O.push(label('cửa nạp', 120, 660, ...at2(...W([q[0] * (1 - 44 / l), q[1] * (1 - 44 / l)])), pA(7.0), '#8fc8ff')); }
-      O.push(label('cửa xả', 120, 1236, ...at2(...W(Hs(62))).map((v, i) => v + (i === 0 ? -150 : 40)), pA(7.4), '#d3c6b8'));
+      const wallPt = (th, d = 37) => { const q = Hs(th), l = Math.hypot(q[0], q[1]); return W([q[0] * (1 + d / l), q[1] * (1 + d / l)]); };
+      { const q = Hs(118), l = Math.hypot(q[0], q[1]); O.push(label('cửa nạp', 120, 880, ...at2(...W([q[0] * (1 - 44 / l), q[1] * (1 - 44 / l)])), pA(7.0), '#8fc8ff')); }
+      O.push(label('cửa xả', 120, 1204, ...at2(...wallPt(62, 30)), pA(7.4), '#d3c6b8'));
       O.push(label('bugi', 780, 760, ...at2(PLUGW[0][0] + 100, PLUGW[0][1] - 15), pA(7.8), '#f1ede4', 'end'));
-      { const rc = W(rotorC(phi)), fm1 = W(flank(phi, 1, 30)[15]); O.push(label('rotor', 880, 1236, ...at2((rc[0] + fm1[0]) / 2, (rc[1] + fm1[1]) / 2), pA(8.2), '#dfe4eb', 'end')); }
-      O.push(label('bánh răng cố định', 120, 1236, ...at2(HC[0] - 2 * EE * 0.7, HC[1] + 2 * EE * 0.7), L(T.motion + 0.9, T.cyc - 0.4), '#e6c46a'));
-      O.push(label('trục lệch tâm', 780, 1236, ...at2(HC[0] + 8, HC[1] + 12), L(T.motion + 1.4, T.cyc - 0.4), '#dfe4eb', 'end'));
-      O.push(label('đỉnh rotor', 880, 800, ...at2(...W(apex(phi, 0))), L(T.motion + 1.9, T.cyc - 0.4), '#ff8a8a', 'end'));
-      O.push(label('vỏ', 880, 660, ...at2(...W(Hout(205)).map((v) => v)), pA(8.6), '#cfd8e3', 'end'));
+      O.push(label('vỏ', 360, 700, ...at2(...wallPt(196)), pA(8.0), '#cfd8e3'));
+      { const p0 = PHI(8.2); let kR = 0, bd = 1e9; for (let k = 0; k < 3; k++) { const a = W(apex(p0, k)), d = Math.abs(Math.atan2(a[1] - HC[1], a[0] - HC[0]) + Math.PI / 3); if (d < bd) { bd = d; kR = k; } }
+        const rc = W(rotorC(phi)), ak = W(apex(phi, kR)); O.push(label('rotor', 560, 700, ...at2(rc[0] + 0.62 * (ak[0] - rc[0]), rc[1] + 0.62 * (ak[1] - rc[1])), pA(8.4), '#dfe4eb')); }
+      // ---- motion labels
+      { const ga = -120 * DEG, gp = [HC[0] + Math.cos(ga) * (2 * EE - 12), HC[1] + Math.sin(ga) * (2 * EE - 12)]; O.push(label('bánh răng cố định', 250, 960, ...at2(...gp), L(T.motion + 0.9, T.cyc - 0.4), '#e6c46a')); }
+      O.push(label('trục lệch tâm', 132, 1236, ...at2(HC[0] - 12, HC[1] + 14), L(T.motion + 1.4, T.cyc - 0.4), '#dfe4eb'));
+      { const ap = at2(...W(apex(phi, 0))), wd = 10 * 32 * 0.54; let ly = Math.min(ap[1] - 80, 870), lx = ap[0] - wd / 2; if (ly < 790) { ly = Math.max(790, ap[1] + 12); lx = ap[0] + 40 + wd < 780 ? ap[0] + 40 : ap[0] - 40 - wd; } const maxX = ly > 840 ? 780 - wd : 888 - wd; lx = clamp(lx, 132, maxX);
+        O.push(label('đỉnh rotor', lx, ly, ...ap, L(T.motion + 1.9, T.cyc - 0.4) * (1 - sm(seg(ap[1], 960, 1060))), '#ff8a8a')); }
       // ---- motion counters
       const turns = (PHI(t) - PHI(T.motion)) / 360;
-      O.push(counter(t, 120, 580, [['trục lệch tâm', fm(Math.max(0, Math.min(3, turns)), 1) + ' vòng', '#7fe0b0'], ['rotor', fm(Math.max(0, Math.min(1, turns / 3)), 2) + ' vòng', '#ff8a8a']], L(T.motion + 0.6, T.cyc - 0.3)));
+      O.push(counter(t, 120, 580, [['trục lệch tâm', fm(Math.max(0, Math.min(3, Math.floor(turns * 100) / 100)), 2) + ' vòng', '#7fe0b0'], ['rotor', fm(Math.max(0, Math.min(1, Math.floor(turns * 100) / 300)), 2) + ' vòng', '#ff8a8a']], L(T.motion + 0.6, T.cyc - 0.3)));
       // ---- three-chamber scene: firing counter
       const fires = Math.floor((PHI(t) - PHI(T.three) + 1080 - mod(PHI(T.three) / 3 + 60 - D.SPARKB, 120) * 3 * 0) / 360);
       const shaftT = (PHI(t) - PHI(T.three)) / 360;

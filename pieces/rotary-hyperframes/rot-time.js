@@ -3,7 +3,7 @@
 (function (G) {
   const DUR = 48;
   const RPM = 3000, REAL = RPM * 6;                   // 18,000 °/s
-  const T = { out: 0, cut: 4.6, parts: 6.6, motion: 12.0, cyc: 19.0, s2: 22.5, s3: 26.0, s4: 29.5, three: 33.0, real: 40.5, wrap: 44.6, end: 48 };
+  const T = { out: 0, cut: 4.6, parts: 6.6, motion: 12.0, cyc: 19.0, s2: 23.2, s3: 26.0, s4: 29.5, three: 33.0, real: 40.5, wrap: 44.6, end: 48 };
   const A = 1080 * 60;
   const P1 = A + 90 - 1080 - 650, X0 = P1 - 22000;
   const K = [
