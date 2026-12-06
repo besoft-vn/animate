@@ -11,3 +11,15 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  // ---- ch3 word sfx (small, under the voice)
+  chime(VW('c1', 'nghiêng'), [nz('B5'), nz('E6')], 0.010, -0.1);                 // the axis tips over
+  blip(VW('c2', 'độ'), 1500, 1100, 0.06, 0.012, 0.1);                            // "23,4°"
+  sweep(11.3, 14.6, 0.004, 500, 1400, 0);                                        // Earth goes round the Sun
+  chime(VW('c3', 'không'), [nz('G#6')], 0.010, -0.3);                            // the pole star
+  chime(VW('c4b', 'hạ'), [nz('E5'), nz('B5')], 0.010, 0.3);                      // hạ chí
+  chime(VW('c4b', 'đông'), [nz('C#5'), nz('G#5')], 0.010, -0.3);                 // đông chí
+  blip(VW('c6', 'chiếu') - 0.02, 2400, 1800, 0.03, 0.014, 0.2);                  // torch click on
+  sweep(VW('c7', 'chiếu'), VW('c7', 'chiếu') + 1.0, 0.004, 1600, 700, 0.2);      // the torch tilts
+  chime(VW('c7', 'gấp'), [nz('E6')], 0.010, -0.1);                               // "gấp đôi"
+  blip(VW('c9', 'một'), 900, 1300, 0.07, 0.012, 0);                              // "½"
+  sweep(VW('c9', 'câu') - 0.2, VW('c9', 'câu') + 0.5, 0.004, 900, 2400, 0.3);    // page corner lifts

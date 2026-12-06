@@ -11,3 +11,13 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  // ---- chapter 5 small word sfx (soft, under the voice)
+  blip(VW('v2', 'xa'), nz('B4'), nz('E5'), 0.12, 0.012, 0.3);
+  chime(VW('v2', 'hẳn'), [nz('E5'), nz('G#5'), nz('B5')], 0.012, 0.2);
+  chime(VW('v3', 'thắng') + 0.05, [nz('E4'), nz('B4'), nz('E5')], 0.016, 0);
+  blip(VW('v3b', 'khi'), nz('G#4'), nz('C#5'), 0.14, 0.01, -0.3);
+  sweep(VW('v3c', 'vặn'), VW('v3c', 'vặn') + 0.6, 0.004, 2400, 700, 0.3);
+  chime(VW('v3d', 'đỉnh'), [nz('B4'), nz('E5'), nz('G#5')], 0.012, -0.2);
+  sweep(VW('v7', 'gió'), VW('v7', 'gió') + 1.1, 0.005, 900, 2600, 0.4);
+  ['xuân', 'hạ', 'thu'].forEach((w, i) => blip(VW('v7', w), nz(['E5', 'G#5', 'B5'][i]), nz(['E5', 'G#5', 'B5'][i]) * 1.01, 0.1, 0.01, -0.3 + i * 0.3));
+  blip(VW('v7', 'đông', 2), nz('E6'), nz('E6') * 1.01, 0.12, 0.01, 0.4);
