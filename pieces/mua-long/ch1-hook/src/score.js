@@ -11,3 +11,11 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  // ch1 word sfx (small, under the voice)
+  chime(VW('h1', 'nhất') + 0.45, [nz('E6')], 0.012, 0.3);                                   // "xa nhất" highlight
+  blip(VW('h2', 'nóng'), 500, 1300, 0.35, 0.010, -0.3);                                     // thermometer climbs
+  sweep(VW('h3', 'tháng'), VW('h3', 'tháng') + 0.4, 0.005, 900, 2600, -0.4);               // calendar page flips
+  blip(VW('h3', 'rét') - 0.2, 1200, 420, 0.5, 0.010, -0.3);                                 // thermometer drops
+  chime(VW('h4', 'điều'), [nz('B5')], 0.012, 0.1);                                          // the big "?"
+  chime(VW('h5', 'video') + 1.3, [nz('E5'), nz('B5')], 0.010, 0);                           // title underline
+  chime(VW('h5', 'Sài'), [nz('B5'), nz('E6')], 0.012, 0.3);                                 // Sài Gòn

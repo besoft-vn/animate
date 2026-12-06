@@ -48,31 +48,30 @@ function c1_label(str, x, y, size, t0, o = {}) {
 }
 
 // ---- the page: the kit page for x ≤ 1920, the same paper running on to x = 3840, a desk around it (seen only in the
-//  last-second pull-back). The extension is built once and cached; it fades in over x 1880–2080 so there is no seam.
+//  last-second pull-back). The extension is built once and cached; it fades in over x 1560–2080 so there is no seam.
 let c1_EXT = null;
 function c1_extTex() {
   if (c1_EXT) return c1_EXT;
-  const X0 = 1880, X1 = c1_PAGE_R, Y0 = -SK_M, Y1 = H + SK_M, c = document.createElement('canvas');
+  const X0 = 1560, BW = 520, X1 = c1_PAGE_R, Y0 = -SK_M, Y1 = H + SK_M, c = document.createElement('canvas');
   c.width = X1 - X0; c.height = Y1 - Y0; const g = c.getContext('2d'), R = RNG('c1page');
-  const wgt = (x) => clamp((x - X0) / 200);
-  const lg = g.createLinearGradient(0, 0, 200, 0); lg.addColorStop(0, 'rgba(242,234,216,0)'); lg.addColorStop(1, 'rgba(242,234,216,1)');
-  g.fillStyle = lg; g.fillRect(0, 0, 200, c.height); g.fillStyle = SK.paper; g.fillRect(200, 0, c.width - 200, c.height);
-  // top / bottom / right edge darkening, like the kit page's vignette
-  const vt = g.createLinearGradient(0, 0, 0, c.height);
-  vt.addColorStop(0, 'rgba(125,92,48,0.17)'); vt.addColorStop(0.22, 'rgba(125,92,48,0.02)'); vt.addColorStop(0.75, 'rgba(125,92,48,0.02)'); vt.addColorStop(1, 'rgba(125,92,48,0.2)');
-  g.save(); g.globalAlpha = 1; const m = g.createLinearGradient(0, 0, 200, 0); g.fillStyle = vt; g.fillRect(200, 0, c.width - 200, c.height);
-  for (let i = 0; i < 200; i += 4) { g.globalAlpha = i / 200; g.fillRect(i, 0, 4, c.height); } g.restore();
+  const wgt = (x) => { const u = clamp((x - X0) / BW); return u * u * (3 - 2 * u); };
+  // paper over the kit page's right margin (smoothstep 0 → 1 across BW), solid beyond; the top/bottom edge darkening
+  // is painted into the same columns with the same weight, so it meets the kit page's vignette softly
+  const vt = (a) => { const v = g.createLinearGradient(0, 0, 0, c.height);
+    v.addColorStop(0, `rgba(226,214,190,${a})`); v.addColorStop(0.2, `rgba(242,234,216,${a})`); v.addColorStop(0.78, `rgba(242,234,216,${a})`); v.addColorStop(1, `rgba(224,211,186,${a})`); return v; };
+  for (let i = 0; i < BW; i += 4) { g.fillStyle = vt(wgt(X0 + i + 2).toFixed(3)); g.fillRect(i, 0, 4, c.height); }
+  g.fillStyle = vt(1); g.fillRect(BW, 0, c.width - BW, c.height);
   const vr = g.createLinearGradient(c.width - 360, 0, c.width, 0); vr.addColorStop(0, 'rgba(125,92,48,0)'); vr.addColorStop(1, 'rgba(125,92,48,0.22)');
   g.fillStyle = vr; g.fillRect(c.width - 360, 0, 360, c.height);
-  // dot grid on the kit page's 54 px lattice
+  // dot grid on the kit page's 54 px lattice (weighted so washed-out kit dots + these stay one even grid)
   for (let y = 27 - 54 * 3; y < H + SK_M; y += 54) for (let x = 27; x < X1 + 60; x += 54) { const w = wgt(x); if (x < X0 || w <= 0) continue; g.fillStyle = `rgba(110,100,86,${(0.22 * w).toFixed(3)})`; g.fillRect(x - X0 - 1.3, y - Y0 - 1.3, 2.6, 2.6); }
   // tooth specks
   for (const [rgb, al, n] of [['95,72,40', 0.05, 9000], ['255,253,245', 0.09, 9000]]) { g.fillStyle = `rgba(${rgb},${al})`; g.beginPath();
-    for (let i = 0; i < n; i++) { const x = 200 + R.r(0, c.width - 200); g.rect(x, R.r(0, c.height), 1 + R.f() * 1.6, 1 + R.f() * 1.6); } g.fill(); }
+    for (let i = 0; i < n; i++) { const x = BW + R.r(0, c.width - BW); g.rect(x, R.r(0, c.height), 1 + R.f() * 1.6, 1 + R.f() * 1.6); } g.fill(); }
   // edges of the pages below, at the right edge
-  for (let i = 0; i < 4; i++) { g.strokeStyle = `rgba(120,100,80,${0.16 - i * 0.03})`; g.lineWidth = 1.4; g.beginPath(); g.moveTo(c.width - 10 + i * 5 - 20, 0); g.lineTo(c.width - 12 + i * 5 - 20, c.height); g.stroke(); }
-  // the spiral binding carries on along the top
-  for (let x = 40; x < X1 - 30; x += 62) { if (x < 1990) continue; const hx = x - X0, hy = 56 - Y0;
+  for (let i = 0; i < 4; i++) { g.strokeStyle = `rgba(120,100,80,${0.16 - i * 0.03})`; g.lineWidth = 1.4; g.beginPath(); g.moveTo(c.width - 30 + i * 5, 0); g.lineTo(c.width - 32 + i * 5, c.height); g.stroke(); }
+  // the spiral binding, redrawn on the same 62 px pitch over the washed zone and carried on to the right edge
+  for (let x = 40; x < X1 - 30; x += 62) { if (x < X0 - 30) continue; const hx = x - X0, hy = 56 - Y0;
     g.fillStyle = 'rgba(40,32,26,0.85)'; g.beginPath(); g.ellipse(hx, hy, 9, 11, 0, 0, TAU); g.fill();
     g.strokeStyle = 'rgba(80,78,76,0.9)'; g.lineWidth = 5; g.beginPath(); g.moveTo(hx + 2, hy + 2); g.bezierCurveTo(hx + 10, hy - 60, hx - 22, hy - 80, hx - 18, hy - 120); g.stroke();
     g.strokeStyle = 'rgba(230,228,222,0.6)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(hx + 4, hy - 4); g.bezierCurveTo(hx + 10, hy - 58, hx - 18, hy - 78, hx - 15, hy - 118); g.stroke(); }
@@ -81,7 +80,7 @@ function c1_extTex() {
 function c1_page() {
   ctx.save(); ctx.fillStyle = '#4a3d33'; ctx.fillRect(-6000, -4000, 16000, 10000); ctx.restore();   // the desk
   sketchPage({ grid: 'dots' });
-  ctx.drawImage(c1_extTex(), 1880, -SK_M);
+  ctx.drawImage(c1_extTex(), 1560, -SK_M);
 }
 
 // ---- camera: keyframes in GLOBAL time (continuous across every era boundary), monotone cubic between them
@@ -91,8 +90,8 @@ const c1_CK = [   // [t, z, world x at screen centre, world y at screen centre]
   [ET('h3'), 1.12, 880, 590],
   [ET('h3') + 2.4, 1.0, 960, 540],
   [ET('h4'), 1.03, 962, 534],
-  [ET('h4') + 1.8, 1.0, 2480, 540],
-  [ET('h5'), 1.05, 2490, 520],
+  [ET('h4') + 1.8, 1.0, 2372, 540],
+  [ET('h5'), 1.0, 2362, 528],
   [ET('h5') + 1.9, 1.0, 2860, 540],
   [24.7, 1.04, 2872, 530],
   [DURATION, 0.48, 1840, 560],
@@ -180,7 +179,7 @@ function c1_scene() {
 
   // ---------------- h1 · calendar (left) ----------------
   const flip = EZ.io(seg(TT, T.flip, T.flip + 0.45));
-  if (TT >= T.flip) calendarPage(c1_CAL[0], c1_CAL[1], c1_CAL[2], 'Tháng 1', { key: 'c1cal1' });
+  if (TT >= T.flip) calendarPage(c1_CAL[0], c1_CAL[1], c1_CAL[2], 'Tháng 1', { key: 'c1cal1', part: 0.5 + 0.5 * seg(flip, 0.5, 1) });   // its month writes on once the July page is mostly lifted
   if (flip < 1) {
     const top = c1_CAL[1] - 340 * c1_CAL[2] / 2;
     ctx.save(); ctx.translate(0, top); ctx.scale(1, 1 - flip); ctx.translate(0, -top);
@@ -283,6 +282,7 @@ function c1_heroAll() {
   let mood = 'calm', look = [0.2, -0.1];
   if (TT > T.hot) look = [0.7, 0.2];
   if (TT > T.cool) look = [0.5, -0.4];
+  if (TT > T.scarf) mood = 'puzzled';
   if (TT > T.land - 0.2) { mood = 'puzzled'; look = [0, -0.8]; }
   if (TT > T.he) look = [-0.8, -0.5];
   if (TT > T.dong) look = [0.8, -0.5];

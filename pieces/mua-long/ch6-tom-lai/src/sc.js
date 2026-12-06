@@ -173,7 +173,7 @@ function c6_right() {
   label('Hà Nội', 300, 936, 48, { key: 'c6lhn' });
   // heat shimmer above the street while it is "nắng như đổ lửa" (r4) and again at the start of r5
   const hs = seg(T, VW('r4', 'nắng') - 0.2, VW('r4', 'nắng') + 0.3) * (1 - seg(T, VW('r4', 'nhớ'), VW('r4', 'nhớ') + 0.4))
-    + seg(T, VW('r5', 'nắng') - 0.1, VW('r5', 'nắng') + 0.3) * (1 - seg(T, VW('r5', 'mát') + 0.3, VW('r5', 'mát') + 0.8));
+    + seg(T, VW('r5', 'nắng') - 0.1, VW('r5', 'nắng') + 0.3) * (1 - seg(T, VW('r5', 'Video'), VW('r5', 'Video') + 0.5));
   if (hs > 0) for (let i = 0; i < 3; i++) {
     const u = ((T * 0.7 + i / 3) % 1), y = 560 - u * 70, x = 290 + i * 110, P = [];
     for (let j = 0; j <= 10; j++) P.push([x + Math.sin(j * 0.9 + T * 6 + i) * 9, y - j * 7]);
@@ -204,9 +204,11 @@ function c6_hero() {
   if (T >= mat) { mood = 'puzzled'; look = [0.5, -0.6]; }
   if (T >= dh) { mood = 'wow'; look = [0.6, -0.8]; }
   if (T >= be) { mood = 'happy'; }
-  const hop = Math.sin(Math.PI * seg(T, nho - 0.05, nho + 0.35)) + 0.6 * Math.sin(Math.PI * seg(T, dh, dh + 0.3));
+  const hop = Math.sin(Math.PI * seg(T, nho - 0.05, nho + 0.35)) + 0.6 * Math.sin(Math.PI * seg(T, dh, dh + 0.3))
+    + 0.7 * Math.sin(Math.PI * seg(T, VW('r5', 'mát'), VW('r5', 'mát') + 0.35)) + 0.5 * Math.sin(Math.PI * seg(T, VW('r5', 'mát') + 0.75, VW('r5', 'mát') + 1.05));
+  const rot = 0.16 * Math.sin(Math.PI * 2 * seg(T, VW('r5', 'mát') + 0.2, VW('r5', 'Video') + 0.2));
   const sq = 1 - 0.06 * Math.sin(T * 3.2);   // a slow breath
-  hero(X, Y - 26 * hop, R, { mood, look, arms, legs: true, sx: 2 - sq, sy: sq });
+  hero(X, Y - 26 * hop, R, { mood, look, arms, legs: true, sx: 2 - sq, sy: sq, rot });
   // sweat while hot
   const hot = (T < nho - 0.1) || (T >= con && T < be);
   if (hot) for (let i = 0; i < 2; i++) { const k = ((T - i * 0.45) / 0.9) % 1; sweat(X + (i ? 74 : -78), Y - 50, k, 'c6sw' + i); }
@@ -228,7 +230,7 @@ function c6_hero() {
 // the air conditioner (teaser), left-middle of the page, x < 900: pencil → ink; heat squiggles carried in and out the
 // top; a "?" ; a cool breeze at the end
 function c6_ac() {
-  const T = TT, t0 = VW('r5', 'Video'), part = ev(t0 - 0.05, 1.3); if (part <= 0) return;
+  const T = TT, t0 = VW('r5', 'Video'), part = ev(t0 - 1.1, 2.4); if (part <= 0) return;
   const x = 790, y = 345, w = 280, h = 108, P = sketchBox(x - w / 2, y - h / 2, w, h, 16);
   // heat path: from the hero into the unit and out of the room at the top
   const Q = [[512, 650], [600, 520], [680, 420], [740, 330], [800, 240], [880, 160]];
