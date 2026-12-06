@@ -57,8 +57,8 @@ function cp_multi(parts, cx, y, t0, dur = 0.6) {
 // =====================================================================
 //  SCREEN B — chip + push (one continuous drawing)
 // =====================================================================
-const CP_E = [[66, 150], [94, 174], [122, 150], [150, 174], [178, 150], [204, 174]];   // electrons (N)
-const CP_H = [[66, 230], [94, 206], [122, 230], [150, 206], [178, 230], [204, 206]];   // holes (P), same lanes
+const CP_E = [[66, 150], [94, 174], [118, 150], [154, 174], [178, 150], [204, 174]];   // electrons (N)
+const CP_H = [[66, 230], [94, 206], [118, 230], [154, 206], [178, 230], [204, 206]];   // holes (P), same lanes
 const CP_ORDER = [2, 0, 4, 1, 5, 3];          // pair k meets the CP_ORDER[k]-th
 const CP_EY = JUNC_Y - 4, CP_HY = JUNC_Y + 4;  // where an electron / a hole stops at the junction (they touch)
 const CP_SPAWN_E = 144, CP_SPAWN_H = 240, CP_P = 1.3;
@@ -174,7 +174,7 @@ function cp_B() {
     for (let k = 0; k < 6; k++) { const p = cp_part(k, t, T, true); if (p) electron(p[0], p[1]); }
     for (const [x, y, big] of cp_flashes(t, T)) cp_flash(x, y, big);
     // push arrows in the left gutter: lime down (N), white up (P)
-    if (t >= T.tPush + 0.4) {     // inside the layers, between two lanes, pointing at the junction
+    if (t >= T.tPush + 0.9) {     // inside the layers, between two lanes, pointing at the junction
       const s = Math.floor(t / E8) % 2;
       cp_arrowV(136, 141 + s * 2, 180 + s * 2, Q.lime);
       cp_arrowV(136, 243 - s * 2, 204 - s * 2, Q.white);
