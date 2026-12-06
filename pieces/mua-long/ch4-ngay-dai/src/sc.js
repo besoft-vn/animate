@@ -113,8 +113,11 @@ function c4_hat(x, y, r, k) {
   });
 }
 // a tiny graphite Christmas tree (three stacked tiers + trunk + a star outline), base at (x, y)
-function c4_xtree(x, y, k) {
+function c4_xtree(x, y, k, sc = 1.6) {
   if (k <= 0) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y); c4_xtree0(x, y, k); ctx.restore();
+}
+function c4_xtree0(x, y, k) {
   gline([[x, y], [x, y - 16]], { w: 5, key: 'c4xt', second: false, part: seg(k, 0, 0.2) });
   [[y - 16, 34], [y - 40, 27], [y - 62, 20]].forEach(([b, w], i) => { const P = [[x - w, b], [x + w, b], [x, b - 34]], kk = seg(k, 0.15 + i * 0.2, 0.45 + i * 0.2);
     if (kk <= 0) return; gfill(P, '#cfc8bb', { key: 'c4xf' + i, a: kk }); gline(closeP(P), { w: 3, key: 'c4xo' + i, part: kk }); });
@@ -356,7 +359,7 @@ function c4_beach() {
     alphaDo(hk, () => hero(hx, hy - hop, hr, { legs: true, mood: 'happy', arms: [0.9 + 0.3 * Math.sin(TT * 6), -0.4], step: 0 }));
     c4_hat(hx, hy - hop + 6, hr * 1.3, ev(T.giang - 0.1, 0.4));
     sparkle(hx + 84, hy - 72, 28, seg(TT, T.mua8, T.mua8 + 0.8), 'c4spk0'); }
-  c4_xtree(1172, 908, ev(T.giang, 0.6));
+  c4_xtree(1180, 934, ev(T.giang, 0.6));
   labelAt('Úc', 1392, 842, 52, T.uc - 0.1, null, { align: 'left' });
   // from "hè" under December's southern half down to the beach
   if (TT > T.uc) alphaDo(1 - seg(TT, T.d9 - 0.2, T.d9 + 0.1), () => arrowPencil([[1150, 672], [1196, 712], [1238, 760]], ev(T.uc + 0.2, 0.5), { key: 'c4ba' }));

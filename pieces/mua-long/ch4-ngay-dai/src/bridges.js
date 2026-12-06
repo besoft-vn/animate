@@ -21,9 +21,7 @@ const c4_MOVES = [
   [15.9, 17.4, 1.05, 920, 500],     // d4 up to Oslo's parallel
   [22.4, 23.9, 1.3, 1290, 700],     // d5 the polar vignette
   [28.4, 29.9, 1.4, 580, 760],      // d6 the equation
-  [36.1, 37.6, 1.05, 980, 520],     // d7 globe + mini orbit (equation faded first)
-  [43.1, 44.4, 1.1, 1150, 640],     // d8 the beach (globe still whole)
-  [45.2, 47.9, 1.18, 1180, 590],    // d8 slow push toward the beach
+  [36.1, 37.6, 1.0, 960, 540],     // d7 globe + mini orbit (equation faded first)
   [47.9, 49.4, 1.0, 960, 540],      // d9 the whole page
   [54.9, 56.6, 1.12, 830, 560],     // d10 Uranus
   [64.5, 65.4, 1.0, 960, 540],      // breathe out: the whole page

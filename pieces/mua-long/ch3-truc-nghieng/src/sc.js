@@ -195,10 +195,10 @@ function c3_regionA() {
   }
   // ---- c4 / c4b labels above-right of the solstice Earths
   labelAt('Bắc ngả về', 1135, 312, 34, VW('c4', 'ngả', 1) - 0.05, null, { d: 0.5 });
-  labelAt('Bắc ngả ra xa', 378, 312, 34, VW('c4', 'ngả', 2) - 0.05, null, { d: 0.5 });
+  labelAt('Bắc ngả ra xa', 165, 285, 34, VW('c4', 'ngả', 2) - 0.05, null, { d: 0.5, align: 'left' });
   const hc = 'hạ chí 21/6', dc = 'đông chí 22/12';
   if (TT > VW('c4b', 'hạ')) label(hc, 1140, 262, 38, { reveal: (7 / 11) * ev(VW('c4b', 'hạ') - 0.05, 0.45) + (4 / 11) * ev(VW('c4b', 'hai') - 0.05, 0.6), key: 'c3hc' });
-  if (TT > VW('c4b', 'đông')) label(dc, 392, 262, 38, { reveal: (9 / 14) * ev(VW('c4b', 'đông') - 0.05, 0.45) + (5 / 14) * ev(VW('c4b', 'cuối') - 0.05, 0.6), key: 'c3dc' });
+  if (TT > VW('c4b', 'đông')) label(dc, 165, 240, 38, { align: 'left', reveal: (9 / 14) * ev(VW('c4b', 'đông') - 0.05, 0.45) + (5 / 14) * ev(VW('c4b', 'cuối') - 0.05, 0.6), key: 'c3dc' });
 }
 
 // ---------------------------------------------------------------------------------------------------------------

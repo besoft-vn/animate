@@ -175,6 +175,7 @@ function c1_dist(x0, x1, y, part, key) {
 function c1_scene() {
   c1_page();
   chTag();
+  c1_pageCurl();
   const T = c1_T;
 
   // ---------------- h1 · calendar (left) ----------------
@@ -262,6 +263,32 @@ function c1_scene() {
       gline([[3666, 744], [3718, 796]], { w: 5, key: 'c1x1', part: ev(T.cross, 0.15), second: false });
       gline([[3718, 744], [3666, 796]], { w: 5, key: 'c1x2', part: ev(T.cross + 0.15, 0.15), second: false }); }
   }
+}
+
+
+// ---- page turn: in the last 0.7 s the bottom-right corner curls up toward the upper-left (screen space, DEFER),
+//  so the cut to ch2's fresh page lands as the page turns. Fresh paper shows under the lifted corner.
+function c1_pageCurl() {
+  const k = EZ.i2(seg(TT, DURATION - 0.7, DURATION)); if (k <= 0) return;
+  const f = () => {
+    const s = lerp(40, 1250, k), A = [W - s, H], Bp = [W, H - s * 0.78], Cc = [W, H];
+    // reflect the corner across the fold line A–B: the flap's tip
+    const dx = Bp[0] - A[0], dy = Bp[1] - A[1], L2 = dx * dx + dy * dy, u = ((Cc[0] - A[0]) * dx + (Cc[1] - A[1]) * dy) / L2;
+    const F = [A[0] + u * dx, A[1] + u * dy], Pt = [2 * F[0] - Cc[0], 2 * F[1] - Cc[1]];
+    // the next page under the corner
+    ctx.save(); ctx.fillStyle = SK.paper; ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...Bp); ctx.lineTo(...Cc); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 0.18; ctx.fillStyle = '#7d5c30'; ctx.fill(); ctx.restore();
+    smudge((A[0] + Bp[0]) / 2 + 30, (A[1] + Bp[1]) / 2 + 30, s * 0.42, 40 + s * 0.05, 0.22, Math.atan2(dy, dx));
+    // the flap (back of the sheet) with a soft shadow, a curl shade along the fold, and a graphite edge
+    const Pf = [A, Pt, Bp];
+    ctx.save(); ctx.shadowColor = 'rgba(60,48,36,0.38)'; ctx.shadowBlur = 30; ctx.shadowOffsetX = -12; ctx.shadowOffsetY = -10;
+    ctx.fillStyle = '#ebe1cb'; ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...Pt); ctx.lineTo(...Bp); ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...Pt); ctx.lineTo(...Bp); ctx.closePath(); ctx.clip();
+    const g = ctx.createLinearGradient(F[0], F[1], Pt[0], Pt[1]); g.addColorStop(0, 'rgba(120,100,80,0.28)'); g.addColorStop(0.35, 'rgba(255,253,245,0.25)'); g.addColorStop(1, 'rgba(120,100,80,0.06)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+    gline(closeP(Pf), { w: 3.5, key: 'c1curl', col: SK.graph, second: false, amp: 0.8 });
+  };
+  if (DEFER) DEFER.push(f); else f();
 }
 
 // ---- the hero across the whole chapter
