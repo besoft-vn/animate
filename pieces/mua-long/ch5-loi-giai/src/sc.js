@@ -362,7 +362,7 @@ function c5_actB() {
     drawSun(spos[0], spos[1], 42, { part: sk, key: 'c5sun3' });
     // day / night bars: nearly equal
     c5_bar(720, 692, 320, 12.75 / 24, ev(VW('v5', 'ngày'), 0.7), 'c5b1');
-    c5_lab('12 giờ 45', 720, 674, 44, VW('v5', 'ngày') + 0.2, { align: 'left' });
+    c5_lab('12 giờ 45', 720, 674, 44, VW('v5', 'ngày') + 0.2, { align: 'left', a: 1 - seg(TT, t6, t6 + 0.5) + seg(TT, t7 + 0.2, t7 + 0.8) });   // off while the camera frames the panel above (caption band)
     c5_bar(720, 806, 320, 11.5 / 24, ev(VW('v5', 'đêm'), 0.7), 'c5b2');
     c5_lab('11 giờ 30', 720, 788, 44, VW('v5', 'đêm') + 0.2, { align: 'left' });
     c5_lab('≈', 1078, 790, 64, VW('v5', 'bằng') - 0.1);

@@ -76,7 +76,7 @@ Thời gian của từng câu nằm trong `chN/voice.json` (`VL(id).t0/t1`, `VW(
 | c1 | Trái Đất vừa quay, vừa hơi nghiêng | Quả cầu lớn ở giữa, đang quay (lục địa trượt nhẹ, mũi tên quay). Trục lúc đầu thẳng đứng (chì), rồi nghiêng dần. |
 | c2 | lệch khoảng hai mươi ba độ rưỡi | Cung góc giữa trục và đường thẳng đứng, nhãn "23,4°" (highlight). |
 | c3 | trục luôn chỉ về cùng một hướng trong không gian | Lùi ra: Mặt Trời ở giữa, quỹ đạo, Trái Đất ở 4 vị trí. Trục ở cả 4 vị trí song song, cùng chỉ về một ngôi sao (doodleStar "sao Bắc Cực"). Trái Đất đi vòng quanh. |
-| c4 | nửa phía Bắc ngả về Mặt Trời… ngả ra xa | Hai vị trí đối diện được nhấn: vị trí trái, Bắc ngả về Mặt Trời (tilt −23.4, nhãn "Bắc ngả về"); vị trí phải, ngả ra xa (tilt +23.4). |
+| c4 | nửa phía Bắc ngả về Mặt Trời… ngả ra xa | Trục cố định −23.4 ở mọi vị trí. Vị trí PHẢI (Mặt Trời ở bên trái Trái Đất): Bắc ngả về, nhãn "Bắc ngả về". Vị trí TRÁI: Bắc ngả ra xa, nhãn "ngả ra xa". (Đã sửa theo phát hiện của agent ch3: bản nháp trước ghi ngược.) |
 | c4b | hạ chí, khoảng 21/6… đông chí, cuối tháng 12 | Hai nhãn "hạ chí 21/6" và "đông chí 22/12" viết dưới hai vị trí đó. |
 | c5 | Hãy thử với một chiếc đèn pin. | Camera trượt sang vùng mới của trang. Hero cầm `flashlight`, mặt sàn kẻ ô vuông (lưới chì). |
 | c6 | chiếu thẳng: vòng nhỏ, rất sáng | Đèn chiếu thẳng xuống: vệt vàng đậm, nhỏ, phủ khoảng 4 ô. Nhãn "4 ô". |
