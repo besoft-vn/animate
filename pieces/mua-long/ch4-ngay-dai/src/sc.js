@@ -117,8 +117,8 @@ function c4_palm(x, y, k) {
   gline(writeOn(resample(T, false, 10), seg(k, 0, 0.5)) ?? [T[0], T[0]], { w: 7, key: 'c4pt', second: false });
   for (let i = 1; i < 6; i++) { const p = c4_P(T[0], T[3], i / 6.5); gpencil([[p[0] - 9, p[1] + 4], [p[0] + 9, p[1] - 2]], { w: 2.5, key: 'c4pr' + i, a: 0.8, part: seg(k, 0.3, 0.6) }); }
   const top = T[3], sway = 0.06 * Math.sin(TT * 1.3);
-  [[-2.9, 100], [-2.3, 110], [-1.6, 70], [-0.9, 108], [-0.3, 98]].forEach(([a, L], i) => {
-    const aa = a + sway, d = [Math.cos(aa), Math.sin(aa)], e = [top[0] + d[0] * L, top[1] + d[1] * L * 0.5 + 48], m = [top[0] + d[0] * L * 0.55, top[1] + d[1] * L * 0.5 - 22];
+  [[-3.0, 105], [-2.5, 95], [-1.75, 60], [-0.7, 95], [-0.15, 105]].forEach(([a, L], i) => {
+    const aa = a + sway, d = [Math.cos(aa), Math.sin(aa)], e = [top[0] + d[0] * L, top[1] + d[1] * L * 0.25 + 42], m = [top[0] + d[0] * L * 0.55, top[1] + d[1] * L * 0.3 - 10];
     gline(resample([top, m, e], false, 8), { w: 4, key: 'c4pl' + i, second: false, part: seg(k, 0.5 + i * 0.08, 0.8 + i * 0.04) });
   });
 }
@@ -331,7 +331,7 @@ function c4_beach() {
     gfill([[bx, sea], [bx + bw, sea], [bx + bw, shore], [bx, shore]], COL.seaL, { key: 'c4sea', a: 0.95, off: [0, 0] });
     for (let i = 0; i < 3; i++) { const y = sea + 16 + i * 18, P = []; for (let x = bx + 10; x <= bx + bw - 10; x += 20) P.push([x, y + 5 * Math.sin(x * 0.045 + TT * 2.4 + i * 1.3)]);
       gpencil(P, { w: 2.6, col: COL.sea, key: 'c4wv' + i, a: 0.9, passes: 1 }); }
-    ghatch(bx, shore + 8, bx + bw, by + bh, { ang: 0.15, gap: 16, col: SK.graphL, w: 1.8, a: 0.45, key: 'c4sand' });
+    ctx.save(); ctx.beginPath(); ctx.rect(bx, shore + 8, bw, by + bh - shore - 8); ctx.clip(); ghatch(bx, shore + 8, bx + bw, by + bh, { ang: 0.15, gap: 16, col: SK.graphL, w: 1.8, a: 0.45, key: 'c4sand' }); ctx.restore();
   });
   drawSun(1480, 752, 26, { key: 'c4bsun', part: ev(t0 + 0.2, 0.6), rays: 0.75 + 0.25 * Math.sin(TT * 3) });
   ctx.restore();

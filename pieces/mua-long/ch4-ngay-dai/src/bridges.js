@@ -31,7 +31,7 @@ function c4_cam(t) {
   let [, , z, px, py] = c4_MOVES[0];
   for (const [t0, t1, z1, x1, y1] of c4_MOVES.slice(1)) { const u = EZ.io(seg(t, t0, t1)); z = lerp(z, z1, u); px = lerp(px, x1, u); py = lerp(py, y1, u); }
   const end = 1 - seg(t, 64.5, 65.4);   // drift dies out at the end so the last frame is the plain page
-  z *= 1 + 0.012 * Math.sin(t * 0.55) * end; px += 10 * Math.sin(t * 0.37) * end; py += 6 * Math.sin(t * 0.29 + 1) * end;
+  z *= 1 + 0.028 * Math.sin(t * 0.9) * end; px += 26 * Math.sin(t * 0.7) * end; py += 14 * Math.sin(t * 0.61 + 1) * end;
   return camOf({ z, p: [px, py], to: [960, 540] });
 }
 for (const id of IDS) CAMS[id] = (t) => c4_cam(t);

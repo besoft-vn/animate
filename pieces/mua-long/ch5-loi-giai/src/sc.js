@@ -84,6 +84,17 @@ function c5_scale(cx, py, ang, part) {
   gline(loopPts(cx, py, 13, 13, 0.1), { w: 4, key: 'c5sc_piv' });
   return { Lp, Rp };
 }
+// the chapter's one red stamp, hand-lettered (the marker font stack is not on every machine)
+function c5_stamp(str, x, y, s, rot) {
+  if (s <= 0) return; const size = 64, w = letterW(str, size, 'hand') + 70;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+  gline(sketchBox(-w / 2, -50, w, 100, 14), { w: 7, col: SK.red, key: 'c5st1', second: false });
+  gline(sketchBox(-w / 2 + 12, -39, w - 24, 78, 10), { w: 2.6, col: SK.red, key: 'c5st2', second: false });
+  handLetter(str, 0, 22, size, { face: 'hand', col: SK.red, key: 'c5stt', stroke: 2.4 });
+  ctx.fillStyle = SK.paper; const R = RNG('c5stk');
+  for (let i = 0; i < 160; i++) { ctx.globalAlpha = 0.5; ctx.fillRect(-w / 2 + R.f() * w, -50 + R.f() * 100, 2 + R.f() * 3, 2 + R.f() * 2); }
+  ctx.restore();
+}
 // a small ruler doodle centred at (x, y)
 function c5_ruler(x, y, k) {
   if (k <= 0) return; const P = sketchBox(x - 52, y - 13, 104, 26, 3);
@@ -105,7 +116,7 @@ function c5_graph() {
   // the sunshine curve (yellow): peaks at 21/6
   const sk = ev(VW('v3c', 'biển'), 1.0), SP = c5_curve(c5_sunY);
   if (sk > 0) { gline(SP, { w: 7, col: COL.sunD, key: 'c5gsun', part: sk, second: false }); }
-  c5_lab('nắng', 1030, 330, 50, VW('v3c', 'thời'));
+  c5_lab('nắng', 975, 292, 50, VW('v3c', 'thời'));
   // the temperature curve (graphite/ink): peaks later, in July
   const tk = ev(VW('v3c', 'tích') - 0.25, 1.0), TP = c5_curve(c5_tmpY);
   if (tk > 0) gline(TP, { w: 5, col: SK.ink, key: 'c5gtmp', part: tk });
@@ -121,16 +132,16 @@ function c5_graph() {
 // a pot on a stove: steam keeps rising after the flame is turned down
 function c5_pot() {
   const t0 = VW('v3c', 'nồi') - 0.15; if (TT < t0) return;
-  const k = ev(t0, 0.6), x = 1600, top = 640;
+  const k = ev(t0, 0.6), x = 1600, top = 580, dy = -60;
   const fl = 1 - 0.62 * EZ.io(seg(TT, VW('v3c', 'vặn'), VE('v3c', 'lửa') + 0.1));       // flame turned down
   const st = seg(TT, VW('v3c', 'vẫn') - 0.2, VW('v3c', 'vẫn') + 0.8);                  // steam builds and keeps going
   // stove grate
-  gline([[1478, 812], [1722, 812]], { w: 5, key: 'c5stg', part: k, second: false });
-  gline([[1500, 812], [1490, 852]], { w: 4, key: 'c5stl1', part: k, second: false }); gline([[1700, 812], [1710, 852]], { w: 4, key: 'c5stl2', part: k, second: false });
+  gline([[1478, 752], [1722, 752]], { w: 5, key: 'c5stg', part: k, second: false });
+  gline([[1500, 752], [1490, 792]], { w: 4, key: 'c5stl1', part: k, second: false }); gline([[1700, 752], [1710, 792]], { w: 4, key: 'c5stl2', part: k, second: false });
   // flames (the "heat" family, yellow)
   if (k > 0.5) for (let i = 0; i < 3; i++) {
     const fx = x - 56 + i * 56, h = (40 + 10 * Math.sin(TT * 9 + i * 2)) * fl * seg(k, 0.5, 1), w = 18 * (0.6 + 0.4 * fl);
-    const P = [[fx - w, 806], [fx - w * 0.6, 806 - h * 0.5], [fx, 806 - h], [fx + w * 0.6, 806 - h * 0.5], [fx + w, 806]];
+    const P = [[fx - w, 746], [fx - w * 0.6, 746 - h * 0.5], [fx, 746 - h], [fx + w * 0.6, 746 - h * 0.5], [fx + w, 746]];
     gfill(P, COL.sun, { key: 'c5fl' + i, off: [0, 0] }); gline(P, { w: 3, key: 'c5flo' + i, second: false, amp: 0.8 });
   }
   // the pot
@@ -141,7 +152,7 @@ function c5_pot() {
   for (const s of [-1, 1]) gline([[x + s * 95, top + 26], [x + s * 124, top + 22], [x + s * 124, top + 42], [x + s * 95, top + 46]], { w: 4, key: 'c5poth' + s, part: k, second: false });
   // steam wisps (graphite, rising)
   if (st > 0) for (let i = 0; i < 3; i++) {
-    const sx = x - 50 + i * 50, P = [], ph = TT * 2.2 + i * 1.7, len = (120 + 40 * i % 2) * EZ.o2(st);
+    const sx = x - 50 + i * 50, P = [], ph = TT * 2.2 + i * 1.7, len = (70 + 20 * (i % 2)) * EZ.o2(st);
     for (let j = 0; j <= 10; j++) { const u = j / 10; P.push([sx + 12 * Math.sin(u * 7 - ph * 1.6), top - 18 - u * len]); }
     gpencil(P, { w: 3, key: 'c5stm' + i, a: 0.75 * st, passes: 1, amp: 1.2 });
   }
@@ -172,7 +183,7 @@ function c5_actA() {
   const t2 = ET('v2'), t3 = ET('v3'), t3b = ET('v3b'), t3c = ET('v3c'), t3d = ET('v3d');
   // --- group alphas
   const tDo = VW('v3', 'độ');
-  const orbA = (1 - 0.85 * seg(TT, tDo, tDo + 0.6)) * c5_out(t3b, 0.7);           // ghost in v3, gone early in v3b
+  const orbA = (1 - 0.92 * seg(TT, tDo, tDo + 0.6)) * c5_out(t3b, 0.7);           // ghost in v3, gone early in v3b
   const zoomLabA = c5_out(tDo, 0.4);                                                // labels of the close-up
   const scaleA = c5_out(t3b + 0.1, 0.6);
   // --- the eraser in v3d sweeps the calendars away (left → right zigzag)
@@ -189,7 +200,7 @@ function c5_actA() {
   // --- houses, ground, thermometer
   c5_houses(ev(0.35, 1.1));
   if (TT > 0.9) alphaDo(ev(0.9, 0.4), () => thermo(700, 860, 240, 0.55 + 0.32 * EZ.o2(seg(TT, 1.1, 2.6)) + 0.02 * Math.sin(TT * 3)));
-  c5_lab('Hà Nội', 300, 936, 48, 1.6);
+  c5_lab('Hà Nội', 300, 936, 48, 1.6, { a: c5_out(t3b, 0.4) });
 
   // --- calendars (left)
   calClip(() => {
@@ -200,8 +211,8 @@ function c5_actA() {
     calendarPage(cx, cy, 0.9, 'Tháng 7', { part: ev(0.2, 1.0), key: 'c5cal7' });
     ctx.restore();
     if (TT > VW('v3b', 'tháng', 2) - 0.2) calendarPage(300, 350, 0.9, 'Tháng 6', { part: ev(VW('v3b', 'tháng', 2) - 0.2, 0.7), key: 'c5cal6' });
-    c5_lab('29,2°', 620, 458, 52, VW('v3b', 'nóng'));
-    c5_lab('28,9°', 300, 458, 52, VW('v3b', 'sáu') + 0.1);
+    c5_lab('29,2°', 620, 452, 44, VW('v3b', 'nóng'));
+    c5_lab('28,9°', 300, 452, 44, VW('v3b', 'sáu') + 0.1);
     c5_lab('hạ chí', 300, 556, 50, VW('v3b', 'hạ'));
   });
   if (eU > 0 && eU < 1) alphaDo(seg(eU, 0, 0.1) * (1 - seg(eU, 0.9, 1)), () => eraserTool(eX + 40, eY, -0.5 + 0.1 * Math.sin(eU * 30), 0.95));
@@ -269,7 +280,7 @@ function c5_actA() {
     c5_lab('nghiêng', Lp[0], Lp[1] + 214, 52, VW('v3', 'nghiêng'));
     c5_lab('khoảng cách', Rp[0], Rp[1] + 206, 50, VW('v3', 'khoảng'));
     const tSt = VW('v3', 'thắng') + 0.05;
-    if (TT > tSt) inkStamp('nghiêng thắng!', 1270, 232, 0.55 * popS(tSt), -0.07, 1, 'c5stamp');
+    if (TT > tSt) c5_stamp('nghiêng thắng!', 1270, 226, popS(tSt), -0.06);
   });
 
   // --- v3c: graph and pot (right)
