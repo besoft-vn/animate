@@ -26,9 +26,9 @@ Tiêu chí: có một **quá trình thật** với các bước rõ ràng, có m
 - [x] 2026-12-03 — Vì sao ta nấc cụt? → `pieces/nac-cut/` (cut-paper, 58,75s, giọng Tuan Khang / eleven_v3)
 - [x] 2026-12-04 — GPS biết bạn đang ở đâu? → `pieces/gps/` (math, 58s, giọng Tuan Khang / eleven_v3)
 - [x] 2026-12-05 — Máy giặt vắt khô quần áo bằng cách nào? → `pieces/may-giat/` (isometric, 48,25s, giọng Tuan Khang / eleven_v3)
+- [x] 2026-12-06 — Bóng đèn LED phát sáng thế nào? → `pieces/den-led/` (pixel, 66s, giọng Tuan Khang / eleven_v3)
 
 ## Hàng chờ (gợi ý style)
-- [ ] Bóng đèn LED phát sáng thế nào? (pixel)
 - [ ] Vì sao ta nổi da gà? (cut-paper)
 - [ ] Thủy triều lên xuống vì đâu? (sketchbook)
 - [ ] Tai nghe chống ồn "xóa" tiếng ồn ra sao? (math)
