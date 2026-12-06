@@ -359,7 +359,6 @@ function c5_actB() {
   // --- v5: Sài Gòn's sky (bottom-left panel)
   if (TT > t5) {
     const lk = ev(VW('v5', 'ở') - 0.1, 0.6);
-    if (lk > 0) arrowPencil([[M.SG[0] - 26, M.SG[1] + 18], [1180, 880], [1080, 884]], lk, { key: 'c5lead', w: 3 });
     gpencil([[190, 902], [1050, 902]], { w: 3, key: 'c5gnd2', part: ev(t5 + 0.15, 0.6), a: 0.85 });
     // the Sun stays high: a small loop (the year) around a high point
     const sk = ev(VW('v5', 'mặt') - 0.1, 0.6), lc = [560, 640];
