@@ -11,24 +11,38 @@ Chủ đề lấy từ `channel/topics-long.md`. Nghiên cứu nền nằm ở `
 | Khung hình | 16:9, 1920×1080, 24 fps |
 | Style | sketchbook: giấy #f2ead8, mực #2a2420, chì #6f6a63, đất nung #d97757 chỉ dành cho nhân vật chính, dạ quang #f7d64a cho một từ hoặc một vật đang sáng |
 | Giọng | Tuan Khang `GaEEAHHYlbueVlFfyrPr`, eleven_v3 |
-| Lời đọc | 650–800 âm tiết, khoảng 3.200–3.900 ký tự |
+| Lời đọc | ~820 âm tiết (780–880), ~3.650 ký tự. Giọng Tuan Khang v3 đo được ~2,98 âm tiết/s, ~4,4 ký tự/âm tiết. Một request v3 tối đa 5.000 ký tự |
 | Nhạc | nền, −22…−25 dB dưới giọng (ducking); tổng −14 LUFS, TP −1.5 |
 | Phụ đề | file .srt tiếng Việt, lấy từ narration (export.mjs tự sinh) |
 | Đầu ra | `YYYY-MM-DD — <Tiêu đề>.mp4`, `.srt`, `thumbnail.png`, `youtube.md` |
 
-## 1. Kịch bản lời: khung 7 nhịp
+## 1. Kịch bản lời: beat sheet 11 nhịp
 
-Tổng 5:00. Chỉ số thời gian là đích, chênh ±15 giây cũng được.
+Dùng đúng bảng **7.1 trong `research-longform.md`** (300 s, ~820 âm tiết). Tóm tắt:
 
-| Nhịp | Thời gian | Việc phải làm | Mẹo |
-|---|---|---|---|
-| **H — Hook** | 0:00–0:20 | Một nghịch lý hoặc câu hỏi cụ thể, kèm hình bất ngờ ngay khung đầu. Không chào hỏi, không giới thiệu kênh. | Câu đầu ≤ 12 âm tiết. Hình khớp tiêu đề và thumbnail để người xem thấy "đúng thứ mình bấm vào". |
-| **P — Lời hứa** | 0:20–0:40 | Nói rõ cuối video người xem sẽ hiểu điều gì. Hé lộ một "món quà cuối" (một chi tiết thú vị để dành cuối video). | "Và cuối video, bạn sẽ biết vì sao…" |
-| **M — Ngộ nhận** | 0:40–1:10 | Nêu cách giải thích phổ biến, rồi chỉ ra chỗ nó hỏng. | Vẽ ngộ nhận rồi gạch chéo bằng bút chì. Đó là khoảnh khắc "lật". |
-| **C1–C3 — Giải thích** | 1:10–4:00 | 3 chương, mỗi chương 50–60 giây. Mỗi chương là một câu hỏi con, một cơ chế, một ví dụ đời thường. Chương sau xây trên chương trước. | Cuối mỗi chương cài một câu hỏi mở dẫn sang chương sau (vòng tò mò). |
-| **E — Ví dụ / ứng dụng** | 4:00–4:30 | Áp vào đời sống Việt Nam: xe máy, nồi cơm, mưa bão, TP.HCM, Hà Nội… | Đây là chỗ trả "món quà cuối". |
-| **R — Tóm tắt + kết** | 4:30–4:55 | Tóm lại 3 ý trong 3 câu. Quay lại hình ở hook, giờ người xem nhìn nó bằng con mắt mới. | Kết bằng hình, không kết bằng lời kêu gọi dài. |
-| **N — Màn hình cuối** | 4:55–5:15 | Một câu gợi video tiếp theo (cùng loạt), chừa vùng trống cho end screen của YouTube. | Không có chữ quan trọng trong 20 giây cuối, vì end screen sẽ che. |
+| Mốc | Nhịp | Việc phải làm |
+|---|---|---|
+| 0:00–0:12 | Hook | Nghịch lý hoặc câu hỏi cụ thể, kèm hình mạnh ngay khung đầu. Không chào hỏi, không giới thiệu kênh. |
+| 0:12–0:30 | Lời hứa | Vì sao đáng quan tâm. Hứa "cuối video bạn sẽ hiểu… và một chi tiết bất ngờ" (vòng mở #1). |
+| 0:30–1:00 | Ngộ nhận | Nhân vật doodle nói ra cách hiểu phổ biến, và lý do nó nghe có vẻ đúng. |
+| 1:00–1:20 | "Nhưng…" | Một quan sát bác bỏ cách hiểu đó; gạch chéo bằng màu nhấn. |
+| 1:20–2:20 | Cơ chế, tầng 1 | Dựng từ phiên bản đơn giản nhất: lỗi → "vì vậy" thêm bộ phận… |
+| 2:20–2:30 | Re-hook | "Nhưng vẫn còn một vấn đề…", lật trang (vòng mở #2). |
+| 2:30–3:40 | Leo thang, tầng 2 | Chi tiết đắt giá, con số, trường hợp cực đoan; ví dụ đời sống Việt Nam. |
+| 3:40–4:15 | Payoff | Trả lời hook; sơ đồ tổng ghép lại từ các mảnh đã thấy. Đóng vòng #1 và #2. |
+| 4:15–4:35 | Tóm tắt | 3 ý thành 3 doodle nhỏ, cộng "lần tới khi bạn…". |
+| 4:35–4:45 | Callback | Quay lại hình mở đầu với lớp hiểu biết mới. |
+| 4:45–5:00 | Teaser + end screen | Câu hỏi của video sau; chừa vùng trống cho end screen. |
+
+Chương mục YouTube: `0:00 Mở đầu` · `0:30 Ai cũng nghĩ thế…` · `1:20 Bên trong <vật>` · `2:30 Bí mật thật sự` · `3:40 Lời giải` · `4:15 Tóm lại`.
+Video dài hơn hoặc ngắn hơn thì co giãn hai tầng cơ chế; giữ nguyên hook, lời hứa, payoff và kết.
+
+**Cơ sở** (chi tiết trong research):
+- Nêu rồi bác bỏ ngộ nhận giúp học tốt hơn giải thích "trơn" (luận án của Derek Muller).
+- Câu chuyện rõ ràng và có cảm xúc đi kèm độ phổ biến cao hơn (Huang & Grant 2020).
+- Vẽ tay giữ chú ý tốt hơn slide (Guo 2014).
+- Chữ chỉ là nhãn ngắn đặt cạnh hình (Mayer).
+- Chỉ số YouTube "Intro" là % người xem còn ở lại sau 30 giây, nên 30 giây đầu quyết định.
 
 **Luật viết lời:**
 - Câu ngắn, 8–20 âm tiết. Mỗi câu một ý. Viết để **nghe**, không viết để đọc: tránh mệnh đề lồng, tránh số lẻ (nói "gần 3%", không nói "3,34%").
@@ -50,7 +64,7 @@ Mỗi piece có `script.md` dạng bảng. Mỗi dòng là một **shot** dài 4
 
 **Luật hình** (nối tiếp FRAME.md, STORY.md, FORMATS.md):
 1. **Trang giấy là thế giới.** Mỗi chương là một trang (hoặc một vùng lớn) của cuốn sổ. Chuyển chương bằng lật trang hoặc camera trượt sang trang mới, có tiêu đề chương viết tay ở góc. Chuyển shot trong chương bằng camera đi tiếp trên cùng trang, để người xem thấy hình cũ vẫn còn đó. Đó là "bản đồ" giúp nhớ.
-2. **Thay hình theo câu.** Hình đổi khi câu đổi. Không giữ một hình tĩnh quá 8 giây; nếu câu dài thì thêm nét vẽ dần, mũi tên, highlight.
+2. **Thay hình theo câu.** Một câu (≤ 20 âm tiết, 5–7 s) là một nhịp hình. Cứ 2–4 s phải có thứ gì đổi (nét mới, mũi tên, highlight, nhân vật cử động). Không nhịp nào đứng yên quá 4 s. Đổi bố cục hoặc lật trang mỗi 8–15 s, tức khoảng 50–60 nhịp và 20–25 trang mỗi video.
 3. **Một nhân vật chính xuyên suốt** (doodleHero, tô màu đất nung), ví dụ giọt nước, tia sáng, hạt electron. Nó dẫn mắt người xem qua các chương.
 4. **Ba lớp chữ:**
    - nhãn viết tay ngắn (≤ 3 từ) đặt cạnh vật;
@@ -85,7 +99,7 @@ pieces/<slug>-long/
   renders/      # chỉ giữ mp4 từng chương, xoá frames sau khi encode
 ```
 
-1. **Giọng trước, hình sau.** Sinh giọng từng chương, lấy mốc thời gian từng câu (voice_words.py), rồi đặt mốc hình theo câu.
+1. **Animatic trước, giọng sau.** Mốc tạm của mỗi câu = số âm tiết ÷ 3 (giây). Dựng animatic thô từ storyboard theo mốc tạm và xem liền một mạch. Chỉ khi kịch bản đã khóa mới gọi ElevenLabs, mỗi chương một lần. Sau đó lấy mốc thật từng câu (voice_words.py) và chỉnh lại mốc hình.
 2. Mỗi chương build và export riêng ở 16:9: `--formats 16:9`. Encode xong thì xoá `renders/frames` ngay.
 3. Ghép bằng ffmpeg concat (cùng codec, cùng fps). Trộn nhạc nền cả bài một lần sau khi ghép, để nhạc liền mạch qua chỗ nối chương. Normalize −14 LUFS.
 4. Giữa các chương có 0,5–1 giây lật trang (âm thanh giấy) để che chỗ nối.
@@ -99,7 +113,7 @@ pieces/<slug>-long/
 
 - **Vòng 1, storyboard** (trước khi dựng chuyển động): mạch chuyện, ẩn dụ, khoảnh khắc đẹp, chữ.
 - **Vòng 2, bản dựng:** reviewer độc lập xem khung cắt mỗi 3 giây và nghe bản ghép.
-  - **MUST-FIX:** chữ đè nhau hoặc tràn vùng an toàn; hình mâu thuẫn với lời; sai khoa học; đứng hình quá 8 giây; chỗ nối chương bị giật.
+  - **MUST-FIX:** chữ đè nhau hoặc tràn vùng an toàn; hình mâu thuẫn với lời; sai khoa học; đứng yên quá 4 giây; chỗ nối chương bị giật.
   - Sửa hết MUST-FIX rồi mới giao.
 
 ## 6. Đóng gói YouTube (`youtube.md`)
@@ -123,9 +137,9 @@ pieces/<slug>-long/
 ## 7. Ngân sách và nhịp làm
 
 - **Giọng đọc:**
-  - Mỗi video khoảng 3.500–4.000 ký tự, cộng 20% dự phòng đọc lại, tức khoảng 4.500 ký tự.
-  - Gói ElevenLabs hiện tại 39.717 ký tự/tháng → **tối đa khoảng 8 video dài/tháng** (2/tuần), chưa tính short.
-  - Muốn làm hằng ngày (khoảng 30 video, khoảng 135k ký tự/tháng) cần gói cao hơn.
+  - Mỗi video khoảng 3.650 ký tự, cộng tới 50% đọc lại câu lỗi, tức khoảng 5.500 ký tự.
+  - Tài khoản đang có hạn mức 39.717 ký tự/tháng (bảng giá Starter hiện chỉ ghi 30.000). Mức này đủ **khoảng 5–7 video dài/tháng**, chưa tính short.
+  - Gói Creator ($22, 121.000 credit) đủ khoảng 22 video/tháng, tức gần như hằng ngày. Gói Pro ($99) thì dư.
   - Chỉ sinh lại câu lỗi, không sinh lại cả chương.
 - **Thời gian máy:** mỗi video gồm 6 chương con, mỗi chương render khoảng 10–20 phút. Một phiên tự động làm trọn một video là sát giới hạn, nên chia hai ngày:
   - **Ngày 1:** nghiên cứu, kịch bản, storyboard, review vòng 1.
