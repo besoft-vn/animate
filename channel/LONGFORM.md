@@ -141,7 +141,45 @@ pieces/<slug>-long/
   - Tài khoản đang có hạn mức 39.717 ký tự/tháng (bảng giá Starter hiện chỉ ghi 30.000). Mức này đủ **khoảng 5–7 video dài/tháng**, chưa tính short.
   - Gói Creator ($22, 121.000 credit) đủ khoảng 22 video/tháng, tức gần như hằng ngày. Gói Pro ($99) thì dư.
   - Chỉ sinh lại câu lỗi, không sinh lại cả chương.
-- **Thời gian máy:** mỗi video gồm 6 chương con, mỗi chương render khoảng 10–20 phút. Một phiên tự động làm trọn một video là sát giới hạn, nên chia hai ngày:
-  - **Ngày 1:** nghiên cứu, kịch bản, storyboard, review vòng 1.
-  - **Ngày 2:** giọng, dựng, review vòng 2, giao.
-- **Lịch đề xuất:** 2–3 video dài/tuần (thứ 3, thứ 5, thứ 7). Các ngày còn lại làm short HyperFrames hoặc short cắt từ video dài.
+- **Thời gian máy:** đo được ở video thử khoảng 2,5–3 giờ cho một video, vừa một phiên tự động (xem §8).
+- **Lịch:** 2 video dài/tuần (§9).
+
+## 8. Bài học từ video thử "Vì sao có mùa?" (06/12/2026) — đã thành luật
+
+- **Cấu trúc thư mục đã chứng minh:** `pieces/<slug>-long/`
+  - `script.py`: nguồn lời duy nhất; đếm âm tiết; ghi `chN/voice/script.json`.
+  - `shared/`: `head.html` 16:9, `props.js`, `bridges.js`, `score.js`.
+  - `mkch.sh`: tạo chương từ khuôn.
+  - `assemble.sh [--render]`: export từng chương, xoá frames, ghép, `long.srt`, `chapters.txt`.
+  - `brief.md`: thế giới hình + bảng A/V.
+  - `AGENT_BRIEF.md`: luật cho agent chương.
+  - Copy nguyên bộ khuôn từ `pieces/mua-long/` cho video mới, thay props theo chủ đề.
+- **Mỗi chương một agent, chạy song song**, sở hữu `chN/src/{sc,bridges,score}.js`. Cả 6 agent tự hội tụ về cùng một cách làm, nay là luật:
+  - MỘT hàm vẽ cả trang theo thời gian toàn cục (những gì đã vẽ vẫn còn);
+  - MỘT hàm camera theo thời gian toàn cục (keyframe + nội suy).
+  - Nhờ vậy ranh giới câu không bao giờ giật.
+- **Giọng trước:**
+  - Khóa lời, tạo giọng cả bài một lượt (khoảng 3.600 ký tự cho 4:54).
+  - `voice.mjs` từng chương song song.
+  - Mỗi câu thành một era.
+- **Thời gian máy (4 nhân):**
+  - Agent vẽ song song: 8–15 phút mỗi chương.
+  - Export: khoảng 1–1,5 phút cho mỗi 10 giây video, chạy tuần tự từng chương.
+  - Ghép: 3 phút.
+  - Một vòng review và sửa: khoảng 40 phút.
+  - Tổng một video: khoảng 2,5–3 giờ. Vừa một phiên tự động.
+- **Các lỗi review hay gặp** (đưa vào AGENT_BRIEF ngay từ đầu):
+  - Camera lùi ra quá mép giấy (lộ mặt bàn), gây giật ở chỗ nối chương.
+  - Vật hoặc chữ bị cắt ở mép khung khi camera đứng.
+  - Chữ lọt vào dải phụ đề y > 960.
+  - Hình của câu trước còn sót lại khi đã sang ý khác.
+  - Font marker của kit (`inkStamp`, `pageTag`) rơi về font có chân: chỉ dùng `handLetter(..., { face: 'hand' })`.
+  - Lửa, bếp tô vàng (vàng chỉ dành cho nắng): dùng cam `#e8913a`.
+  - Lời và nhãn lệch số (lời "hai mươi ba độ rưỡi", nhãn 23,4°): chốt cách đọc số trong `script.py` trước khi tạo giọng.
+- `channel/motioncheck.mjs` đã đo cả khung 16:9 (trước đây chỉ đo 1080 px bên trái).
+
+## 9. Lịch tự động (2 video/tuần)
+
+- **Lịch:** thứ Hai và thứ Năm, 7:54 giờ VN. Mỗi lần chạy làm trọn MỘT video dài theo `channel/DAILY-LONG.md`.
+- **Báo cho anh:** lịch kiểm tra lúc 11:27 cùng ngày. Nếu phiên chưa xong thì hẹn kiểm tra lại mỗi 30 phút, tối đa tới 15:00.
+- **Chủ đề:** dòng hạng A đầu tiên chưa có ✅ trong `channel/topics-long.md`.

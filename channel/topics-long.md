@@ -19,7 +19,7 @@ Cột "Đã có" ghi các short đã làm. Video dài dùng lại được nghi�
 
 | # | Câu hỏi lớn (tiêu đề làm việc) | Tò mò | Sâu | Gần | Vẽ | Tổng | Gộp từ / đã có |
 |---|---|---|---|---|---|---|---|
-| 1 | Vì sao có mùa nóng, mùa lạnh? (không phải do Trái Đất gần Mặt Trời hơn) | 5 | 4 | 4 | 5 | 18 | hàng chờ |
+| 1 | ✅ 06/12 `mua-long` — Vì sao có mùa nóng, mùa lạnh? (không phải do Trái Đất gần Mặt Trời hơn) | 5 | 4 | 4 | 5 | 18 | hàng chờ |
 | 2 | Điều hoà "đẩy" cái nóng ra ngoài như thế nào? | 4 | 5 | 5 | 4 | 18 | tủ lạnh, điều hoà, bình nóng lạnh bơm nhiệt |
 | 3 | Máy bay nặng hàng trăm tấn sao bay được? | 5 | 5 | 3 | 5 | 18 | máy bay (short) |
 | 4 | Vì sao bầu trời xanh mà hoàng hôn lại đỏ? | 5 | 4 | 4 | 5 | 18 | bầu trời xanh (short) |
