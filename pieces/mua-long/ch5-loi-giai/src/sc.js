@@ -352,7 +352,7 @@ function c5_actB() {
   // the equator (schematic: just below the map) + Sài Gòn's short distance to it
   const eqk = ev(VW('v4', 'đường') - 0.4, 0.9);
   if (eqk > 0) c5_dash([[1000, 900], [1750, 900]], { part: eqk, key: 'c5eq', w: 3.5, a: 0.9, col: SK.ink });
-  c5_lab('xích đạo', 1742, 880, 46, VW('v4', 'xích') - 0.1, { align: 'right' });
+  c5_lab('xích đạo', 1212, 884, 46, VW('v4', 'xích') - 0.1, { align: 'right' });
   const sgk = ev(VW('v4', 'gần') - 0.1, 0.4);
   if (sgk > 0) arrow([M.SG[0], M.SG[1] + 18], [M.SG[0], 892], { part: sgk, key: 'c5sgeq', w: 3.5, head: 14 });
 
@@ -368,7 +368,7 @@ function c5_actB() {
     drawSun(spos[0], spos[1], 42, { part: sk, key: 'c5sun3' });
     // day / night bars: nearly equal
     c5_bar(720, 692, 320, 12.75 / 24, ev(VW('v5', 'ngày'), 0.7), 'c5b1');
-    c5_lab('12 giờ 45', 720, 674, 44, VW('v5', 'ngày') + 0.2, { align: 'left' });
+    c5_lab('12 giờ 45', 720, 674, 44, VW('v5', 'ngày') + 0.2, { align: 'left', a: 1 - seg(TT, 61.0, 61.8) + seg(TT, 67.5, 68.0) });   // off while the camera leans on Hà Nội (it would sit in the caption band)
     c5_bar(720, 806, 320, 11.5 / 24, ev(VW('v5', 'đêm'), 0.7), 'c5b2');
     c5_lab('11 giờ 30', 720, 788, 44, VW('v5', 'đêm') + 0.2, { align: 'left' });
     c5_lab('≈', 1078, 790, 64, VW('v5', 'bằng') - 0.1);
@@ -427,7 +427,7 @@ function c5_actB() {
     c5_flower(1215, 150, ev(tX - 0.15, 0.6)); c5_lab('xuân', 1160, 168, 50, tX, { align: 'right' });
     if (TT > tH - 0.15) drawSun(1520, 152, 30, { part: ev(tH - 0.15, 0.6), key: 'c5sun5' }); c5_lab('hạ', 1580, 170, 50, tH, { align: 'left' });
     c5_leaf(1522, 350, ev(tT - 0.15, 0.6)); c5_lab('thu', 1580, 366, 50, tT, { align: 'left' });
-    c5_snow(1130, 330, ev(tD - 0.15, 0.6)); c5_lab('đông', 1080, 346, 50, tD, { align: 'right' });
+    c5_snow(1150, 335, ev(tD - 0.15, 0.6)); c5_lab('đông', 1102, 351, 50, tD, { align: 'right' });
   }
 }
 
