@@ -10,7 +10,7 @@
 const ST_EX = [100, 78, 56];          // electron slots on the upper ledge (front = 100)
 const ST_HX = [170, 194, 218];        // hole slots on the lower ledge (front = 170 = landing point)
 const ST_EDGE = 128, ST_LAND = 170;
-const ST_PDIR = [0.6, -0.8], ST_PV = 330;   // photon direction (up-right) and speed px/s
+const ST_PDIR = [0.45, -0.89], ST_PV = 50;   // photon direction (up-right) and speed px/s (slow: one is always in view)
 
 // drop schedule (land times) — all on words
 function st_drops() {
@@ -81,13 +81,11 @@ function st_draw() {
   }
 
   energyStep(h);
-  // the merge releases energy: the lower ledge flashes in the light's colour for 3 frames
-  for (const d of D) if (TT >= d.L && TT < d.L + 0.34) { prect(STEP_X, LOW_Y, 232 - STEP_X, 6, d.col); prect(STEP_X, LOW_Y, 232 - STEP_X, 1, Q.white); }
   // "tụt xuống một bậc" / "Bậc càng cao": the ledges light up white for a moment (look: this is the step)
   const tHi = VW('drop', 'tụt'), tHi2 = VW('color', 'bậc');
   if ((TT >= tHi && TT < tHi + 0.34) || (TT >= tHi2 && TT < tHi2 + 0.34)) { prect(30, top, STEP_X - 30, 6, Q.white); }
   if (TT >= tHi && TT < tHi + 0.34) prect(STEP_X, LOW_Y, 232 - STEP_X, 6, Q.white);
-  viLabel('năng lượng', 26, 100, Q.grey, tag0, null, { size: 13 });
+  viLabel('năng lượng', 26, 100, Q.ice, tag0, null, { dur: 0.3 });
 
   // the double arrow measuring the drop: "1 bậc" (drop, photon) → "cao" → "thấp"; gone when the step rises again
   const ta = VW('drop', 'tụt'), tCao = VW('color', 'cao'), tTh = VW('color', 'thấp'), aOff = D[D.length - 1].L + 0.5;
@@ -97,11 +95,11 @@ function st_draw() {
     for (let x = 108; x < ST_EDGE; x += 4) prect(x, LOW_Y, 2, 1, Q.grey);   // lower level guide
     const ly = Math.round((top + LOW_Y) / 2) - 2;
     const tDu = VW('photon', 'năng');
-    viLabel('1 bậc', 109, ly, Q.grey, VW('drop', 'bậc'), tDu, { align: 'right' });
-    viLabel('năng lượng', 109, ly - 9, Q.grey, tDu, tCao, { align: 'right', size: 13 });
-    viLabel('dư', 109, ly + 9, Q.grey, tDu + 0.4, tCao, { align: 'right', size: 13, dur: 0.15 });
-    viLabel('cao', 109, ly, Q.grey, tCao, tTh, { align: 'right' });
-    viLabel('thấp', 109, ly, Q.grey, tTh, null, { align: 'right' });
+    viLabel('1 bậc', 109, ly, Q.grey, VW('drop', 'bậc'), tDu, { align: 'right', dur: 0.2 });
+    viLabel('năng lượng', 109, ly - 10, Q.ice, tDu, tCao, { align: 'right', dur: 0.3 });
+    viLabel('dư', 109, ly + 10, Q.ice, tDu + 0.3, tCao, { align: 'right', dur: 0.1 });
+    viLabel('cao', 109, ly, Q.grey, tCao, tTh, { align: 'right', dur: 0.2 });
+    viLabel('thấp', 109, ly, Q.grey, tTh, null, { align: 'right', dur: 0.2 });
   }
 
   // holes (white rings) on the lower ledge; the front one fills lime when its electron lands
@@ -136,34 +134,39 @@ function st_draw() {
     if (!st_fe) st_fe = [Math.round(x), Math.round(y)];
     if (r < ER) { pcircle(Math.round(x), Math.round(y), r, Q.lime); } else electron(Math.round(x), Math.round(y));
   }
-  // photons: leave the landing point up-right and fly out of frame (drop 0: only the glint)
+  // photons: leave the landing point and drift SLOWLY up-right (whole px) until they leave the frame (drop 0/1: glint only).
+  // The newest one at least 0.6 s old carries the "phô-tôn" label.
+  let st_ph = null;
   for (const d of D) {
     if (d.glint || TT < d.L) continue;
-    const dist = ST_PV * (TT - d.L);
-    const hx = ST_LAND + ST_PDIR[0] * dist, hyy = hy + ST_PDIR[1] * dist;
-    if (hx > 300 || hyy < -30) continue;
-    const len = Math.min(d.col === Q.red ? 34 : 26, Math.floor(dist));
-    photon(Math.round(hx), Math.round(hyy), d.col, ST_PDIR[0], ST_PDIR[1], len);
+    const dist = Math.floor(ST_PV * (TT - d.L));
+    const hx = Math.round(ST_LAND + ST_PDIR[0] * dist), hyy = Math.round(hy + ST_PDIR[1] * dist);
+    if (hx > 290 || hyy < -20) continue;
+    const len = Math.min(30, dist);
+    photon(hx, hyy, d.col, ST_PDIR[0], ST_PDIR[1], len);
+    if (!st_ph || TT - d.L >= 0.6) st_ph = [hx, hyy];
   }
 
   // labels
   const lt1 = VW('drop', 'tụt') + 0.9;
   // the labels ride on the front electron (it rolls and falls with it) and on the front hole (it slides with the queue)
   const fe = st_fe || [ST_EX[0], ey], fh = st_fh || [ST_LAND, hy];
-  viLabel('electron', clamp(fe[0], 45, 205), fe[1] - 20, Q.lime, ET('drop') + 0.45, lt1, { align: 'center' });
-  viLabel('lỗ trống', clamp(fh[0], 45, 205), LOW_Y + 14, Q.white, ET('drop') + 0.85, lt1, { align: 'center' });
+  viLabel('electron', clamp(fe[0], 45, 205), fe[1] - 20, Q.lime, ET('drop') + 0.45, lt1, { align: 'center', dur: 0.25 });
+  viLabel('lỗ trống', clamp(fh[0], 45, 205), LOW_Y + 14, Q.white, ET('drop') + 0.85, lt1, { align: 'center', dur: 0.25 });
   // "phô-tôn" marks the photons' path (sky); blinks white when the word is said
   const tp = D[2].L + 0.3, tw = VW('photon', 'phô-tôn');
-  if (TT >= tp && TT < tCao) {
+  if (TT >= tp && TT < tCao && st_ph) {
     const bl = TT >= tw && TT < tw + 0.5 && Math.floor((TT - tw) / (E8 / 2)) % 2 === 0;
-    viLabel('phô-tôn', 206, 150, bl ? Q.white : Q.sky, tp, tCao, { align: 'center' });
+    const lx = Math.max(15 + viTextW('phô-tôn'), st_ph[0] - 12), lyy = st_ph[1] - 16;
+    pline(lx + 1, lyy + 9, st_ph[0] - 5, st_ph[1] - 4, Q.grey);   // short leader to the photon's head
+    viLabel('phô-tôn', lx, lyy, bl ? Q.white : Q.sky, tp, tCao, { align: 'right', dur: 0.25 });
   }
   // colour rule, under the lower ledge: "bậc cao → xanh" (sky) and "bậc thấp → đỏ" (red)
   const tX = D[D.length - 2].L, tR = VW('color', 'bậc', 2);
   const st_rule = (a, b, col, y, t0) => {
     if (TT < t0) return;
-    viLabel(a, 136, y, Q.grey, t0, null, { dur: 0.35 });
-    viLabel(b, 136 + viTextW(a) + 3, y, col, t0 + 0.35, null, { dur: 0.15 });
+    viLabel(a, 136, y, Q.grey, t0, null, { dur: 0.2 });
+    viLabel(b, 136 + viTextW(a) + 3, y, col, t0 + 0.2, null, { dur: 0.1 });
   };
   st_rule('bậc cao →', 'xanh', Q.sky, LOW_Y + 14, tX);
   st_rule('bậc thấp →', 'đỏ', Q.red, LOW_Y + 32, tR);
@@ -179,9 +182,9 @@ function st_draw() {
 
   viTag('bậc năng lượng', { at: tag0 });
   const c1 = VW('drop', 'electron'), c2 = VW('photon', 'thành'), c3 = VW('color', 'bậc', 2) - 0.5;
-  if (TT < c2 - 0.2) viCaption('electron rơi xuống 1 bậc', { at: c1, dur: 0.7 });
-  else if (TT >= c2 && TT < VW('color', 'xanh') - 0.3) viCaption('năng lượng dư → phô-tôn', { at: c2, dur: 0.7 });
-  else if (TT >= c3) viCaption('độ cao bậc → màu ánh sáng', { at: c3, dur: 0.7 });
+  if (TT < c2 - 0.2) viCaption('electron rơi xuống 1 bậc', { at: c1, dur: 0.3 });
+  else if (TT >= c2 && TT < VW('color', 'xanh') - 0.3) viCaption('năng lượng dư → phô-tôn', { at: c2, dur: 0.3 });
+  else if (TT >= c3) viCaption('độ cao bậc → màu ánh sáng', { at: c3, dur: 0.3 });
 }
 
 SCENES.drop = () => lowres(RES, st_draw);

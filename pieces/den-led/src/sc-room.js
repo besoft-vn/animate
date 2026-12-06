@@ -57,7 +57,7 @@ function rm_roomA() {
   const ledOn = rm_flick(tSang);
   bulbLED(lx, ly, { R: lR, on: ledOn ? 1 : 0 });
   if (ledOn && s === 0) rm_rays(lx, ly, lR, Q.white);
-  if (s >= 1) viLabel('LED', lx, ly + lR + 12, Q.grey, tDot + 0.5, null, { size: 13, align: 'center' });
+  if (s >= 1) viLabel('LED', lx, ly + lR + 12, Q.grey, tDot + 0.5, null, { size: 13, align: 'center', dur: 0.3 });
 
   // ---- hook: magnifier over the globe ("bên trong") -> "?" -> a dashed filament crossed out ("chẳng có sợi dây")
   if (T >= tBen && T < tDen) {
@@ -70,7 +70,7 @@ function rm_roomA() {
       }
     });
   }
-  viLabel('không có dây tóc', 150, 228, Q.white, tSoi + 0.25, tDot, { align: 'center', dur: 0.5 });
+  viLabel('không có dây tóc', 150, 228, Q.white, tSoi + 0.25, tDot, { align: 'center', dur: 0.3 });
 
   // ---- old: the incandescent bulb drops in on its cord on "Đèn" (left, 80,160,R26), heats up in steps
   const oR = 26, ox = 80 + rm_sway(0.4);
@@ -80,13 +80,13 @@ function rm_roomA() {
     const step = T >= tPhat ? 3 : T >= tDay ? 2 : T >= tNung ? 1 : 0;
     if (step >= 3) {
       bulbOld(ox, oy, { R: oR, on: 1 });
-      rm_rays(ox, oy, oR, Q.ice);
+      rm_rays(ox, oy, oR, Q.yellow);
     } else {
       bulbOld(ox, oy, { R: oR, on: 0 });
       rm_filament(ox, oy, step);
     }
     if (T >= tChin) rm_heat(ox, oy, oR, Math.min(26, 6 + Math.floor((T - tChin) * 24)));
-    viLabel('sợi đốt', 80, 206, Q.white, tDot, null, { align: 'center' });
+    viLabel('sợi đốt', 80, 206, Q.white, tDot, null, { align: 'center', dur: 0.3 });
   }
 
   // ---- "chín mươi phần trăm": 10 cells, 9 PINK (nhiệt) + 1 WHITE (ánh sáng), filled one by one
@@ -95,8 +95,8 @@ function rm_roomA() {
     pframe(bx - 2, by - 2, 10 * (cw + 1) + 3, cw + 4, Q.slate);
     const n = Math.min(10, Math.floor((T - tChin) / 0.08) + 1);
     for (let i = 0; i < n; i++) prect(bx + i * (cw + 1), by, cw, cw, i < 9 ? Q.pink : Q.white);
-    viLabel('nhiệt', bx + Math.round(4.5 * (cw + 1)), 258, Q.pink, tPhan, null, { align: 'center' });
-    viLabel('sáng', bx + 9 * (cw + 1) + 6, 258, Q.white, tDien, null, { align: 'center', size: 13 });
+    viLabel('nhiệt', bx + Math.round(4.5 * (cw + 1)), 258, Q.pink, tPhan, null, { align: 'center', dur: 0.3 });
+    viLabel('sáng', bx + 9 * (cw + 1) + 6, 258, Q.white, tDien, null, { align: 'center', size: 13, dur: 0.3 });
   }
 
   // ---- the hero: looks up at the LED; hop on "sáng"; head shake on "nóng đỏ"; looks at the old bulb; 'wow' + fans
@@ -116,7 +116,7 @@ function rm_roomA() {
 
   // ---- tag + caption
   if (T < tDen) viTag('đèn LED', { at: 0.2 }); else viTag('đèn sợi đốt', { at: tDen });
-  viCaption('90% điện thành nhiệt', { at: tChin + 0.2, dur: 0.6 });
+  viCaption('90% điện thành nhiệt', { at: tChin + 0.2, dur: 0.3 });
 }
 
 SCENES.hook = () => lowres(RES, rm_roomA);
@@ -156,7 +156,7 @@ function rm_callout(t0, k) {   // k 0..1: how open the circle is
   }
   if (live && u >= 0.55 && u < 0.9) {                              // the photon flies up-right (sky)
     const e = EZ.o2(seg(u, 0.55, 0.9));
-    photon(Math.round(hx + 14 * e), Math.round(hy - 8 - 22 * e), Q.sky, 14, -20, 12);
+    photon(Math.round(hx + 30 * e), Math.round(hy - 6 - 44 * e), Q.sky, 14, -20);
   }
 }
 
@@ -167,25 +167,32 @@ function rm_roomB() {
   const tNhay = VW('end', 'nhảy'), tThap = VW('end', 'thắp');
   ledWorld();
 
-  // ---- the old bulb (60 W): side by side, rises out of frame on its cord from "tới"
+  // ---- the old bulb (60 W): side by side, slides out to the left (off-frame) on its cord from "tới"
   const R = 24, ox = 80, rise = EZ.i2(seg(T, tToi - 0.2, tToi + 0.5));
-  const oy = Math.round(165 - 260 * rise);
-  if (oy > -60) {
-    const ox = 80 + rm_sway(0.4);
+  const oy = 165, oxs = Math.round(-150 * rise);
+  if (oxs > -140) {
+    const ox = 80 + oxs + rm_sway(0.4);
     bulbOld(ox, oy, { R, on: 1 });
-    rm_rays(ox, oy, R, Q.ice);
+    rm_rays(ox, oy, R, Q.yellow);
     rm_heat(ox, oy, R);
   }
   // ---- the LED bulb (9 W): returns to the hook's place/size (150,165,R30) after the old bulb has gone
   const back = EZ.io(seg(T, tToi + 0.1, tToi + 0.6));
   const lx = Math.round(190 - 40 * back) + rm_sway(), lR = Math.round(R + 6 * back), ly = 165;
-  const xr = T >= tTrong ? 1 : 0;
+  const xr = T >= tTrong + 0.4 ? 1 : 0;
   const ledOn = !(T >= tBat - 0.2 && T < tBat + 0.05) || (T >= tBat - 0.12 && T < tBat - 0.04);   // the switch: click off, flick, on
   bulbLED(lx, ly, { R: lR, on: ledOn ? 1 : 0, xray: xr });
+  if (!xr && T >= tTrong && ledOn) {   // the cutaway: the cream glass clears from the middle out in 3 whole steps
+    const k = Math.min(2, Math.floor((T - tTrong) / 0.134));
+    pcircle(lx, ly, Math.round((lR - 2) * (k + 1) / 3), Q.night);
+    prect(lx - 1, ly - lR + 2, 3, lR, Q.slate);
+    const [x, y, w, h] = CHIP_IN_BULB(lx, ly);
+    prect(x - 1, y - 1, w + 2, h + 2, Q.grey); prect(x, y, w, h, Q.sky);
+  }
   if (xr && T >= tThap - 0.3) {   // each photon lights the see-through globe: it glows ice for a moment (chip stays visible)
     const P = 3 * BEAT, st = Math.ceil((tTrong + 0.7) / BEAT) * BEAT, u = ((T - st) / P) % 1;
     if (u >= 0.6 && u < 0.85) {
-      pcircle(lx, ly, lR - 2, Q.ice);
+      pcircle(lx, ly, lR - 2, Q.white);
       prect(lx - 1, ly - lR + 2, 3, lR, Q.slate);
       const [x, y, w, h] = CHIP_IN_BULB(lx, ly);
       prect(x - 1, y - 1, w + 2, h + 2, Q.grey); prect(x, y, w, h, Q.sky);
@@ -213,13 +220,13 @@ function rm_roomB() {
   // ---- end: the x-ray callout from the chip
   if (T >= tTrong) {
     const [x, y, w, h] = CHIP_IN_BULB(lx, ly);
-    const g = EZ.o2(seg(T, tTrong + 0.15, tTrong + 0.45));
+    const g = EZ.o2(seg(T, tTrong + 0.4, tTrong + 0.6));
     const [cx, cy] = RM_CC;
     if (g > 0) {
       pline(x, y + h, Math.round(x + (125 - x) * g), Math.round(y + h + (224 - y - h) * g), Q.grey);
       pline(x + w - 1, y + h, Math.round(x + w - 1 + (175 - x - w + 1) * g), Math.round(y + h + (224 - y - h) * g), Q.grey);
     }
-    rm_callout(tTrong + 0.7, Math.round(4 * seg(T, tTrong + 0.4, tTrong + 0.7)) / 4);
+    rm_callout(tTrong + 0.7, Math.round(4 * seg(T, tTrong + 0.45, tTrong + 0.7)) / 4);
   }
 
   // ---- "thắp sáng cho bạn": with every drop in the chip, a WHITE photon leaves the bulb and flies to the hero
@@ -255,7 +262,7 @@ function rm_roomB() {
   else if (T < tTrong) viTag('đèn LED', { at: tToi + 0.5 });
   else viTag('bên trong đèn', { at: tTrong });
   if (T < tToi - 0.2) viCaption('9 W LED = 60 W sợi đốt', { at: -10 });
-  viCaption('electron nhảy bậc = ánh sáng', { at: tNhay, dur: 0.7 });
+  viCaption('electron nhảy bậc = ánh sáng', { at: tNhay, dur: 0.3 });
 }
 
 SCENES.payoff = () => lowres(RES, rm_roomB);
