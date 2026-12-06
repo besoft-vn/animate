@@ -16,9 +16,9 @@ const cp_wand = (i, t, a = 7) => [
 ];
 // thermal drift of particle i: glides across its layer (bouncing off the side walls) with a small vertical wobble
 function cp_drift(i, base, t) {
-  const lo = CHIP.x + 8, span = CHIP.w - 16, v = 16 + 3 * (i % 4), ph = (base[0] - lo) + i * 37;
-  let u = ((t * v + ph) % (2 * span) + 2 * span) % (2 * span); if (u > span) u = 2 * span - u;
-  return [lo + Math.round(u), base[1] + Math.round(6 * Math.sin(TAU * (t / (2.4 + 0.15 * i)) + i * 2.1))];
+  const A = 9, v = 11 + 2 * (i % 4), ph = i * 13;
+  let u = ((t * v + ph) % (4 * A) + 4 * A) % (4 * A); if (u > 2 * A) u = 4 * A - u;      // 0..2A..0 triangle wave
+  return [base[0] - A + Math.round(u), base[1] + Math.round(3 * Math.sin(TAU * (t / (1.6 + 0.15 * i)) + i * 2.1))];
 }
 // a dotted pixel line
 function cp_dots(x0, y0, x1, y1, col, gap = 3) {
@@ -49,8 +49,8 @@ function cp_multi(parts, cx, y, t0, dur = 0.6) {
 // =====================================================================
 //  SCREEN B — chip + push (one continuous drawing)
 // =====================================================================
-const CP_E = [[66, 152], [94, 172], [122, 148], [150, 170], [178, 154], [204, 174]];   // electrons (N)
-const CP_H = [[66, 224], [94, 209], [122, 229], [150, 212], [178, 227], [204, 213]];   // holes (P), same lanes
+const CP_E = [[66, 150], [94, 174], [122, 150], [150, 174], [178, 150], [204, 174]];   // electrons (N)
+const CP_H = [[66, 230], [94, 206], [122, 230], [150, 206], [178, 230], [204, 206]];   // holes (P), same lanes
 const CP_ORDER = [2, 0, 4, 1, 5, 3];          // pair k meets the CP_ORDER[k]-th
 const CP_EY = JUNC_Y - 4, CP_HY = JUNC_Y + 4;  // where an electron / a hole stops at the junction (they touch)
 const CP_SPAWN_E = 144, CP_SPAWN_H = 240, CP_P = 1.3;
@@ -77,7 +77,7 @@ function cp_T() {
 }
 // electron / hole k at time t -> [x, y] or null (gone)
 function cp_part(k, t, T, isE) {
-  const base = isE ? CP_E[k] : CP_H[k], tOn = (isE ? T.tN : T.tP) + 0.1 + k * 0.09;
+  const base = isE ? CP_E[k] : CP_H[k], tOn = (isE ? (k % 2 ? VW('chip', 'electron') + 0.2 : T.tN) : k % 2 ? VW('chip', 'trống') : T.tP) + 0.1 + k * 0.08;
   if (t < tOn) return null;
   const tM = T.tMeet + CP_ORDER[k] * 0.24, endY = isE ? CP_EY : CP_HY;
   const w = (tt) => cp_drift(k + (isE ? 0 : 6), base, tt);
@@ -117,13 +117,17 @@ function cp_B() {
     }
     pframe(sx - 2, sy - 2, sw + 4, sh + 4, Q.grey);
     cp_box(sx, sy, sw, sh);
-    viLabel('chip ~1 mm', sx - 6, 92, Q.white, T.tSmall + 0.1, null, { size: 13, align: 'right' });
   }
   if (t >= T.tGrow && g < 1) {
     const [sx, sy, sw, sh] = CP_SMALL, [bx, by, bw, bh] = CP_BIG;
     cp_box(cp_lerp(sx, bx, g), cp_lerp(sy, by, g), cp_lerp(sw, bw, g), cp_lerp(sh, bh, g));
   }
   const full = g >= 1;
+  if (t >= T.tSmall + 0.1 && t < T.tLopN + 0.6) {   // the real-size note, on top of the growing box
+    const s = 'chip ~1 mm', tw = viTextW(s, 13), x0 = CP_SMALL[0] - 10 - tw;
+    pixBox(x0 - 4, 83, tw + 8, 20, { bg: Q.ink, edge: Q.grey });
+    viLabel(s, x0, 89, Q.white, T.tSmall + 0.1, null, { size: 13 });
+  }
   // ---- the battery (push): slides in from the right, clicks, wires join: TOP (N) to "−", BOTTOM (P) to "+"
   if (t >= T.tBat) {
     const sl = Math.round(40 * (1 - EZ.o3(seg(tq, T.tBat, T.tBat + 0.25)))), bx = 230 + sl;
@@ -148,6 +152,10 @@ function cp_B() {
     const fl = (t0) => t >= t0 && t < t0 + 0.75 && Math.floor((t - t0) * 8) % 2 === 0;
     if (fl(T.tLopN)) pframe(CHIP.x, CHIP.y, CHIP.w, CHIP.nH, Q.ice, 2);
     if (fl(T.tLopP)) pframe(CHIP.x, JUNC_Y, CHIP.w, CHIP.pH, Q.ice, 2);
+    // a steady glow on "thừa electron" / "đầy lỗ trống": this layer is full of them
+    const st = (w) => t >= VW('chip', w) && t < VW('chip', w) + 0.75;
+    if (st('electron')) pframe(CHIP.x, CHIP.y, CHIP.w, CHIP.nH - 1, Q.ice, 2);
+    if (st('trống')) pframe(CHIP.x, JUNC_Y + 1, CHIP.w, CHIP.pH - 1, Q.ice, 2);
     // labels + legends (inside the layers, top row of N / bottom row of P)
     viLabel('lớp N', 56, 119, Q.white, T.tLopN, null);
     viLabel('lớp P', 56, 251, Q.white, T.tLopP, null);
@@ -178,7 +186,7 @@ function cp_B() {
   if (t >= T.tMeet) { look = [1, 0]; mood = t < T.tMeet + 0.6 ? 'wow' : 'happy'; }
   if (t >= T.tMeet + 0.6 && t >= EE('push') - 0.6) mood = undefined;
   // walks: over to the layers as they are named, home; out to the battery on "Cắm điện", home before the push
-  const K = [[0, 30], [T.tN + 0.15, 30], [T.tN + 0.95, 56], [VW('chip', 'electron') + 0.25, 56], [T.tP + 0.4, 96], [T.tP + 0.9, 96],
+  const K = [[0, 30], [T.tN + 0.15, 30], [VW('chip', 'electron') + 0.25, 60], [T.tP + 0.4, 96], [T.tP + 0.9, 96],
     [ET('push') - 0.55, 30], [T.tDung + 0.45, 30], [T.tDung + 1.55, 140], [T.tPush - 0.05, 140], [T.tCho - 0.05, 30]];
   let hx = 30, dir = 0;
   for (let i = 0; i + 1 < K.length; i++) if (tq >= K[i][0] && tq < K[i + 1][0]) {
@@ -251,14 +259,14 @@ SCENES.white = () => lowres(RES, () => {
   }
   cp_cup(dy);
   // the chip: dim until "chip", then blue (sky)
-  const on = t >= tC;
+  const on = t >= tC && !(t < tC + 0.34 && Math.floor((t - tC) * 12) % 4 >= 2);   // blinks on
   prect(122, CP_D.chipY + dy - 1, 27, 11, Q.ink);
   prect(123, CP_D.chipY + dy, 25, 9, on ? Q.sky : Q.slate);
   if (on && Math.floor(t / E8) % 2) prect(126, CP_D.chipY + dy + 1, 19, 2, Q.ice);
   // the phosphor dome: dashed outline, then it fills yellow (sweeping left -> right) on "phủ bột"
-  if (dy === 0) cp_dome(t >= tPh ? EZ.o2(seg(tq, tPh, tPh + 0.6)) : 0, seg(tq, tIn + 0.7, tC));
+  if (dy === 0) cp_dome(t >= tPh ? EZ.o2(seg(tq, tPh, tPh + 0.6)) : 0, seg(tq, tIn + 0.15, tC));
   // photons (sky from the chip; some leave the phosphor yellow; white above the dome after "xanh trộn")
-  if (on) for (let k = 0; k < 80; k++) { const p = cp_ph(k, t, tC, tPh, tMix); if (p) photon(p[0], p[1], p[2], p[3], p[4], p[5]); }
+  if (t >= tC) for (let k = 0; k < 80; k++) { const p = cp_ph(k, t, tC, tPh, tMix); if (p) photon(p[0], p[1], p[2], p[3], p[4], p[5]); }
   // labels
   viLabel('chip xanh dương', CP_D.cx, 296, Q.sky, tX, null, { align: 'center' });
   if (t >= tBot) viCaption('bột huỳnh quang vàng', { at: tBot, edge: Q.yellow, fg: Q.yellow });
@@ -268,5 +276,14 @@ SCENES.white = () => lowres(RES, () => {
   let look = t < tPh ? [1, 0] : [1, -1], mood = t >= tTr ? 'wow' : t >= tMix ? 'happy' : undefined;
   const sil = TT >= SIL;
   const hop = t >= tC && t < tC + 0.4 ? Math.round(4 * Math.sin(Math.PI * seg(tq, tC, tC + 0.4))) : 0;
-  heroAt(HERO_PX[0], HERO_PX[1], { look, mood, hop, frame: sil ? Math.floor(SIL / BEAT + 1e-6) % 2 : undefined, blink: sil && TT >= SIL + 0.42 && TT < SIL + 0.6 });
+  // walks over to peek into the cup while it is built, home again soon after the chip lights
+  const WK = [[0, 30], [tIn - 0.1, 30], [tIn + 0.75, 64], [tC + 0.45, 64], [tC + 1.15, 30]];
+  let hx = 30;
+  for (let i = 0; i + 1 < WK.length; i++) if (tq >= WK[i][0] && tq < WK[i + 1][0]) {
+    hx = Math.round(cp_lerp(WK[i][1], WK[i + 1][1], seg(tq, WK[i][0], WK[i + 1][0])));
+    const d = Math.sign(WK[i + 1][1] - WK[i][1]); if (d) { look = [d, 0]; }
+  }
+  const walking = hx !== 30 && hx !== 64;
+  if (!walking && hx === 64 && t < tC) look = [1, -1];
+  heroAt(hx, HERO_PX[1], { look, mood, hop: hop || (walking ? Math.floor(tq * 6) % 2 : 0), frame: sil ? Math.floor(SIL / BEAT + 1e-6) % 2 : undefined, blink: sil && TT >= SIL + 0.42 && TT < SIL + 0.6 });
 });
