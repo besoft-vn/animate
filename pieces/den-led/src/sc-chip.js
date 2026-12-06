@@ -277,7 +277,7 @@ SCENES.white = () => lowres(RES, () => {
   const sil = TT >= SIL;
   const hop = t >= tC && t < tC + 0.4 ? Math.round(4 * Math.sin(Math.PI * seg(tq, tC, tC + 0.4))) : 0;
   // walks over to peek into the cup while it is built, home again soon after the chip lights
-  const WK = [[0, 30], [tIn - 0.1, 30], [tIn + 0.75, 64], [tC + 0.45, 64], [tC + 1.15, 30]];
+  const WK = [[0, 30], [tIn - 0.1, 30], [tIn + 0.75, 64], [tC + 0.3, 64], [tC + 1.0, 30], [tBot + 0.4, 30], [tBot + 1.1, 64], [tMix - 0.3, 64], [tMix + 0.4, 30]];
   let hx = 30;
   for (let i = 0; i + 1 < WK.length; i++) if (tq >= WK[i][0] && tq < WK[i + 1][0]) {
     hx = Math.round(cp_lerp(WK[i][1], WK[i + 1][1], seg(tq, WK[i][0], WK[i + 1][0])));

@@ -73,6 +73,12 @@ function st_draw() {
     if (TT < d.L + 0.17) pcircle(ST_LAND, hy, 15, d.col);
     else if (TT < d.L + 0.34) { pcircle(ST_LAND, hy, 19, d.col); pcircle(ST_LAND, hy, 17, Q.night); }
   }
+  // drop era (glint drops): a bigger merge — two sky rings spread out from the landing point (whole px steps)
+  for (const d of D) if (d.glint && TT >= d.L + 0.17 && TT < d.L + 0.75) {
+    const k = Math.floor((TT - d.L - 0.17) / 0.083), r = 20 + 5 * k;
+    pcircle(ST_LAND, hy, r, d.col); pcircle(ST_LAND, hy, r - 2, Q.night);
+    if (r > 30) { pcircle(ST_LAND, hy, r - 12, d.col); pcircle(ST_LAND, hy, r - 14, Q.night); }
+  }
 
   energyStep(h);
   // the merge releases energy: the lower ledge flashes in the light's colour for 3 frames
@@ -99,11 +105,13 @@ function st_draw() {
   }
 
   // holes (white rings) on the lower ledge; the front one fills lime when its electron lands
+  let st_fh = null, st_fe = null;   // front hole / front electron positions (the labels ride on them)
   for (let i = 0; i < 10; i++) {
     const r = st_pop(i); if (!r) continue;
     const d = D[i];
     if (d && TT >= d.L + 0.3) continue;
     const s = i - st_shift(i), x = Math.round(ST_HX[0] + 24 * s);
+    if (!st_fh) st_fh = [x, hy];
     if (d && TT >= d.L) {   // merged: the ring is filled lime, a white flash on the 2nd frame
       pcircle(x, hy, ER, Q.white); pcircle(x, hy, ER - 1, TT < d.L + 0.16 ? Q.lime : Q.white);
       continue;
@@ -125,6 +133,7 @@ function st_draw() {
       const s = i - st_shift(i);
       x = ST_EX[0] - 22 * s; y = ey - (wig(0.7, 1, i * 0.37) > 0 ? 1 : 0);
     }
+    if (!st_fe) st_fe = [Math.round(x), Math.round(y)];
     if (r < ER) { pcircle(Math.round(x), Math.round(y), r, Q.lime); } else electron(Math.round(x), Math.round(y));
   }
   // photons: leave the landing point up-right and fly out of frame (drop 0: only the glint)
@@ -139,8 +148,10 @@ function st_draw() {
 
   // labels
   const lt1 = VW('drop', 'tụt') + 0.9;
-  viLabel('electron', ST_EX[0], top - 26, Q.lime, ET('drop') + 0.45, lt1, { align: 'center' });
-  viLabel('lỗ trống', ST_LAND, LOW_Y + 14, Q.white, ET('drop') + 0.85, lt1, { align: 'center' });
+  // the labels ride on the front electron (it rolls and falls with it) and on the front hole (it slides with the queue)
+  const fe = st_fe || [ST_EX[0], ey], fh = st_fh || [ST_LAND, hy];
+  viLabel('electron', clamp(fe[0], 45, 205), fe[1] - 20, Q.lime, ET('drop') + 0.45, lt1, { align: 'center' });
+  viLabel('lỗ trống', clamp(fh[0], 45, 205), LOW_Y + 14, Q.white, ET('drop') + 0.85, lt1, { align: 'center' });
   // "phô-tôn" marks the photons' path (sky); blinks white when the word is said
   const tp = D[2].L + 0.3, tw = VW('photon', 'phô-tôn');
   if (TT >= tp && TT < tCao) {
