@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vì sao có mùa? — Mở đầu</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { width: min(100vw, calc(100vh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  VẠN VẬT VẬN HÀNH (LONG) — "Vì sao có mùa?" — chapter ch1-hook "Mở đầu" — 16:9 1920×1080, sketchbook, 24fps.
+//  GENERATED from pieces/mua-long/shared/head.html by pieces/mua-long/mkch.sh — the chapter agent may edit THIS copy
+//  (TITLES, acts, cameras), never the shared template. The voice is the clock: one era per voice line; era i starts
+//  0.3 s after line i-1 ends (snapped to the 8th grid); era 0 starts at 0.
+// =====================================================================
+const FPS = 24, W = 1920, H = 1080;
+const FORMAT = '16:9';
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const snap8 = (t) => Math.round(t / E8) * E8;
+// 16:9 SAFE AREA (LONGFORM.md §2.5): text inside x 160–1760, y 120–960; y 960–1080 kept for YouTube captions
+const SAFE = { top: 120, bottom: 120, right: 160, left: 160 };
+const HAND = '"Pangolin", "Segoe Print", "Comic Sans MS", "DejaVu Sans", sans-serif';
+const CX = 960;
+const CH_SLUG = 'ch1-hook', CH_TITLE = 'Mở đầu', CH_NUM = 1;
+
+// ---- the voice: VOICE is injected by tools/build.mjs from voice.json
+const VL = (id) => VOICE.lines.find((l) => l.id === id);
+const _vn = (w) => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+function VW(id, word, n = 1) { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t0; return L.t0; }
+const VE = (id, word, n = 1) => { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t1; return L.t1; };
+
+const IDS = VOICE.lines.map((l) => l.id);
+const ERA_T = IDS.map((id, i) => (i === 0 ? 0 : snap8(VL(IDS[i - 1]).t1 + 0.3)));
+const DURATION = Math.ceil(VOICE.duration / E8) * E8;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const ET = (id) => ERA_T[IDS.indexOf(id)];
+const EE = (id) => (IDS.indexOf(id) + 1 < IDS.length ? ERA_T[IDS.indexOf(id) + 1] : DURATION);
+const SCENES = {};
+const ERA_LIST = IDS.map((id, i) => [ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, () => (SCENES[id] || SCENES._missing)(id)]);
+SCENES._missing = (id) => { sketchPage({ grid: 'dots' }); handLetter('[' + id + ']', CX, 540, 80, { face: 'hand', key: 'miss' + id }); };
+const TITLES = {};   // filled by the chapter's scene file: TITLES[id] = 'what the frame shows'
+const SHOTS = () => IDS.map((id, i) => ({ id: i + 1, key: id, era: i, t0: ERA_T[i], t1: i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, title: TITLES[id] || id }));
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE, aspect: FORMAT,
+  format: 'long-form chapter (one page, continuous camera)',
+  get shots() { return SHOTS(); },
+  cuts: [], morphs: [], cues: {},
+  acts: [{ name: CH_NUM + ' ' + CH_TITLE, role: 'journey', t0: 0, t1: DURATION }],
+  get board() { return IDS.map((id, i) => ({ t: +(ERA_T[i] + ((i + 1 < IDS.length ? ERA_T[i + 1] : DURATION) - ERA_T[i]) * 0.7).toFixed(2), title: TITLES[id] || id, sound: '', next: '' })); },
+  narration: VOICE.lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.text })),
+};
+window.TIMELINE = TIMELINE;
