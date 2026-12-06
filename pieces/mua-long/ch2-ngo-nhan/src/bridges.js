@@ -23,9 +23,9 @@ const C2_KEYS = [
   [26.25, 545, 670, 1.56],
   [27.5, 1360, 500, 1.38],   // m6 travel right to the globe
   [33.25, 1364, 512, 1.47],
-  [37.9, 1366, 524, 1.40],   // m7 drift down to the stamp
-  [39.45,  960, 540, 1.00],  // pull back: the whole page
-  [39.75,  960, 540, 0.99],
+  [37.85, 1366, 524, 1.40],   // m7 drift down to the stamp
+  [38.85,  960, 540, 1.00],  // pull back (quick, so no half-cut framing lingers): the whole page
+  [39.75,  960, 545, 0.985],
 ];
 function c2_cam(t) {
   let i = 0; while (i < C2_KEYS.length - 2 && t >= C2_KEYS[i + 1][0]) i++;

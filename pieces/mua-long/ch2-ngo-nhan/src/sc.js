@@ -37,7 +37,7 @@ const c2_lab = (str, x, y, size, t0, o = {}) => { if (TT < t0) return; alphaDo(o
 function c2_fire(x, y, k) {
   if (k <= 0) return;
   // a faint warm wash on the ground (yellow = heat/light)
-  alphaDo(seg(k, 0.5, 1) * 0.22, () => gfill(loopPts(x, y - 30, 120, 70, 0, 0, 40), COL.lit, { key: 'c2fw', off: [0, 0] }));
+  alphaDo(seg(k, 0.5, 1) * 0.22, () => gfill(loopPts(x, y - 30, 120, 70, 0, 0, 40), '#f0a35a', { key: 'c2fw', off: [0, 0] }));
   // logs: two crossed sticks (graphite hatch, ink outline)
   for (const s of [-1, 1]) {
     const P = xform([[-80, -12], [80, -12], [84, 0], [80, 12], [-80, 12], [-84, 0]], x, y - 10, s * 0.32);
@@ -50,9 +50,9 @@ function c2_fire(x, y, k) {
     const fl = Math.sin(TT * 9 + i * 2.1) * 0.08, hh = 118 * h * fk * (1 + fl), sw = 6 * Math.sin(TT * 7 + i);
     const bx = x + dx, by = y - 18, w = 34 * h;
     const P = [[bx - w, by], [bx - w * 0.9, by - hh * 0.4], [bx - w * 0.3 + sw * 0.5, by - hh * 0.75], [bx + sw, by - hh], [bx + w * 0.45 + sw * 0.5, by - hh * 0.62], [bx + w * 0.9, by - hh * 0.35], [bx + w, by]];
-    gfill(P, COL.sun, { key: 'c2ff' + i, a: 0.95 });
-    if (i === 1) { const Q = P.map(([px, py]) => [bx + (px - bx) * 0.5, by + (py - by) * 0.55]); gfill(Q, COL.beam, { key: 'c2fi', a: 0.95 }); }
-    gline(P, { w: 3.2, key: 'c2fo' + i, amp: 1.0 });
+    gfill(P, '#e8913a', { key: 'c2ff' + i, a: 0.95 });
+    if (i === 1) { const Q = P.map(([px, py]) => [bx + (px - bx) * 0.5, by + (py - by) * 0.55]); gfill(Q, '#f4bd7e', { key: 'c2fi', a: 0.95 }); }
+    gline(P, { w: 3.2, key: 'c2fo' + i, amp: 1.0, col: '#c4632a' });
   });
 }
 // the hero's x along the chapter: hops in mid, walks to the fire, backs away, stays there
@@ -248,7 +248,9 @@ function c2_globe() {
   const k = ev(26.5, 1.4); if (k <= 0) return null;
   const [x, y] = C2.globe, r = C2.globeR;
   const pulse = 1 + 0.03 * Math.sin(Math.PI * seg(TT, 33.6, 34.1));      // "cùng một Trái Đất"
-  const G = drawEarth(x, y, r * pulse, { key: 'c2g', part: k, tilt: c2_GTILT, night: 1 });
+  const G = drawEarth(x, y, r * pulse, { key: 'c2g', part: k, tilt: c2_GTILT, night: 1, nLabel: false });
+  // the "B" on the LEFT of the north tip (keeps the right side clear for the Hà Nội label)
+  if (k > 0.98) { const b = [x + G.ux * r * 1.32, y + G.uy * r * 1.32]; label('B', b[0] - G.px * 30, b[1] - G.py * 30 + 14, 40, { key: 'c2gB' }); }
   const HN = G.lat(21), AU = G.lat(-25);
   const hn = [lerp(HN.a[0], HN.b[0], 0.25), lerp(HN.a[1], HN.b[1], 0.25)], au = [lerp(AU.a[0], AU.b[0], 0.22), lerp(AU.a[1], AU.b[1], 0.22)];
   // m7: the two halves, two seasons (a wash each side of the equator)
@@ -267,8 +269,8 @@ function c2_globe() {
     const pk = popS(29.2);
     ctx.fillStyle = SK.ink; ctx.beginPath(); ctx.arc(hn[0], hn[1], 10 * pk, 0, TAU); ctx.fill();
     gline(loopPts(hn[0], hn[1], 14 * pk, 14 * pk, 0.1), { w: 2.6, key: 'c2hnr' });
-    gpencil([[hn[0] + 6, hn[1] - 14], [1590, 300]], { w: 2.4, key: 'c2hnl', part: ev(29.4, 0.3), a: 0.8 });
-    if (TT > 29.6) label('Hà Nội: hè', 1655, 290, 48, { reveal: ev(29.6, 0.45), key: 'c2lhn' });
+    gpencil([[hn[0] + 6, hn[1] - 14], [1556, 300]], { w: 2.4, key: 'c2hnl', part: ev(29.4, 0.3), a: 0.8 });
+    if (TT > 29.6) label('Hà Nội: hè', 1548, 296, 48, { align: 'left', reveal: ev(29.6, 0.45), key: 'c2lhn' });
     const rk = ev(29.9, 0.6);
     for (let i = 0; i < 3; i++) { const yy = hn[1] - 24 + i * 24, a0 = [1400, yy - 26 + i * 4], a1 = [hn[0] - 24, yy];
       beam(a0, a1, 7, { key: 'c2ray' + i, part: seg(rk, i * 0.15, 0.7 + i * 0.15), a: 0.9 }); }
@@ -305,9 +307,20 @@ function c2_globeM7(g) {
   arrow([x + r + 42, y], [x + r * 0.62, y - r * 0.92], { part: ak, bend: [30, 6], key: 'c2a1', w: 4 });
   arrow([x + r + 42, y], [x + r * 0.62, y + r * 0.92], { part: ak, bend: [30, -6], key: 'c2a2', w: 4 });
   // the stamp (red, the page's one)
-  if (TT > 37.65) { const s = popS(37.65); inkStamp('trái mùa!', 1572, 770, 0.6 * (1 + 0.25 * (1 - s)) , -0.06, Math.min(1, s * 1.3), 'c2stamp'); }
+  if (TT > 37.65) { const s = popS(37.65); c2_stamp('trái mùa!', 1572, 770, 1 + 0.25 * (1 - s), -0.06, Math.min(1, s * 1.3)); }
 }
 
+// a red rubber stamp in the hand face (Pangolin): rough double box, worn specks knocked out
+function c2_stamp(str, x, y, s, rot, a) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s); ctx.globalAlpha *= a;
+  const size = 60, w = letterW(str, size, 'hand') + 64, h = 92;
+  gline(sketchBox(-w / 2, -h / 2, w, h, 12), { w: 6, col: SK.red, key: 'c2st1', second: false });
+  gline(sketchBox(-w / 2 + 10, -h / 2 + 9, w - 20, h - 18, 9), { w: 2.6, col: SK.red, key: 'c2st2', second: false });
+  handLetter(str, 0, 20, size, { face: 'hand', col: SK.red, key: 'c2stt', jit: 0.5 });
+  ctx.fillStyle = SK.paper; const R = RNG('c2stk');
+  for (let i = 0; i < 140; i++) { ctx.globalAlpha = 0.5 * a; ctx.fillRect(-w / 2 + R.f() * w, -h / 2 + R.f() * h, 2 + R.f() * 3, 2 + R.f() * 2); }
+  ctx.restore();
+}
 // ---------------------------------------------------------------------
 //  the page
 // ---------------------------------------------------------------------

@@ -8,7 +8,7 @@
 //  r5: the orbit sketch is rubbed out (right half x > 1000 stays EMPTY to the end, for the YouTube end screen);
 //  the hero fans itself; an air-conditioner doodle with a "?" on the left-middle of the page.
 //  Colour: terracotta = hero · yellow = Sun / sunlight / day · grey-blue = sea / cool air · red = tag underline +
-//  the one cross on the ruler · green = ticks · the rest graphite / ink. Highlight: "23,4°" (once).
+//  the one cross on the ruler · green = ticks · the rest graphite / ink. Highlight: "≈ 23,5°" (once).
 // =====================================================================
 const C6_DX = -2080;                              // left page: local x → world x + C6_DX (its right edge = the gutter at -160)
 const C6_T = { r2: ET('r2'), r3: ET('r3'), r4: ET('r4'), r5: ET('r5') };
@@ -83,33 +83,33 @@ function c6_left() {
   if (xk2 > 0) gline([[730, 256], [592, 338], [452, 422]], { w: 9, col: SK.red, key: 'c6x2', part: xk2, second: false, amp: 1.4 });
 
   // ---- r2: three doodles in a row, each gets a green tick
-  // (a) the tilted axis 23,4°
+  // (a) the tilted axis ≈ 23,5°
   const ea = ev(C6_T.r2 + 0.75, 0.9);
   if (ea > 0) {
-    const G = drawEarth(420, 725, 82, { part: ea, tilt: -TILT, key: 'c6e2', axis: ev(VW('r2', 'nghiêng') - 0.1, 0.45) });
+    const G = drawEarth(420, 665, 82, { part: ea, tilt: -TILT, key: 'c6e2', axis: ev(VW('r2', 'nghiêng') - 0.1, 0.45) });
     const vk = ev(VW('r2', 'nghiêng') + 0.2, 0.4);
-    if (vk > 0) { ctx.save(); ctx.setLineDash([12, 10]); gpencil([[420, 725 - 82 * 1.45 * vk], [420, 725 + 82 * 1.45 * vk]], { w: 2.4, key: 'c6v2', a: 0.8, passes: 1 }); ctx.restore(); }
+    if (vk > 0) { ctx.save(); ctx.setLineDash([12, 10]); gpencil([[420, 665 - 82 * 1.45 * vk], [420, 665 + 82 * 1.45 * vk]], { w: 2.4, key: 'c6v2', a: 0.8, passes: 1 }); ctx.restore(); }
     const ak = ev(VW('r2', 'của'), 0.35);
-    if (ak > 0) { const A = arcPts(420, 725, 108, -Math.PI / 2 - TILT * DEG * ak, -Math.PI / 2, 12); gline(A, { w: 3.5, key: 'c6a2', second: false }); }
-    const L = label('23,4°', 420, 895, 54, { key: 'c6l23', reveal: ev(VW('r2', 'của') + 0.2, 0.4) });
-    highlight(L[0], L[1], 878, 40, ev(VW('r2', 'Trái') + 0.15, 0.35), { key: 'c6hi' });
-    checkMark(560, 610, 0.85, ev(VW('r2', 'Đất') + 0.05, 0.3), SK.green, 'c6k1');
+    if (ak > 0) { const A = arcPts(420, 665, 108, -Math.PI / 2 - TILT * DEG * ak, -Math.PI / 2, 12); gline(A, { w: 3.5, key: 'c6a2', second: false }); }
+    const L = label('≈ 23,5°', 420, 835, 54, { key: 'c6l23', reveal: ev(VW('r2', 'của') + 0.2, 0.4) });
+    highlight(L[0], L[1], 818, 40, ev(VW('r2', 'Trái') + 0.15, 0.35), { key: 'c6hi' });
+    checkMark(560, 550, 0.85, ev(VW('r2', 'Đất') + 0.05, 0.3), SK.ink, 'c6k1');
   }
   // (b) the torch: straight (small bright spot) and slanted (long, paler)
   const gk = ev(VW('r2', 'nắng') - 0.2, 0.4);
-  if (gk > 0) gpencil([[800, 832], [800 + 340 * gk, 832]], { w: 3, key: 'c6gr', passes: 1 });
-  c6_torch([872, 655], [872, 830], 0.6, ev(VW('r2', 'chiếu'), 0.55), 26, 'c6t1');
-  c6_torch([985, 672], [1098, 830], 0.6, ev(VW('r2', 'hay') - 0.05, 0.55), 58, 'c6t2');
-  labelAt('thẳng', 872, 900, 46, VW('r2', 'thẳng') + 0.1, null, { key: 'c6lth' });
-  labelAt('xiên', 1098, 900, 46, VW('r2', 'xiên') + 0.1, null, { key: 'c6lxi' });
-  checkMark(1110, 610, 0.85, ev(VE('r2', 'xiên') - 0.05, 0.3), SK.green, 'c6k2');
+  if (gk > 0) gpencil([[800, 772], [800 + 340 * gk, 772]], { w: 3, key: 'c6gr', passes: 1 });
+  c6_torch([872, 595], [872, 770], 0.6, ev(VW('r2', 'chiếu'), 0.55), 26, 'c6t1');
+  c6_torch([985, 612], [1098, 770], 0.6, ev(VW('r2', 'hay') - 0.05, 0.55), 58, 'c6t2');
+  labelAt('thẳng', 872, 840, 46, VW('r2', 'thẳng') + 0.1, null, { key: 'c6lth' });
+  labelAt('xiên', 1098, 840, 46, VW('r2', 'xiên') + 0.1, null, { key: 'c6lxi' });
+  checkMark(1110, 550, 0.85, ev(VE('r2', 'xiên') - 0.05, 0.3), SK.ink, 'c6k2');
   // (c) the clock: day long, then short
   const ck = ev(VW('r2', 'ngày') - 0.15, 0.6);
-  const day = lerp(lerp(0.3, 0.64, EZ.io(ev(VW('r2', 'dài'), 0.5))), 0.36, EZ.io(ev(VW('r2', 'ngắn'), 0.5)));
-  c6_clock(1500, 718, 88, ck, day);
-  labelAt('dài', 1445, 900, 46, VW('r2', 'dài') + 0.05, null, { key: 'c6lda' });
-  labelAt('ngắn', 1568, 900, 46, VW('r2', 'ngắn') + 0.05, null, { key: 'c6lng' });
-  checkMark(1640, 610, 0.85, ev(VE('r2', 'ngắn') - 0.05, 0.3), SK.green, 'c6k3');
+  c6_clock(1395, 660, 64, ck, lerp(0.3, 0.64, EZ.io(ev(VW('r2', 'dài'), 0.5))));
+  c6_clock(1610, 660, 64, ev(VW('r2', 'hay', 2) - 0.1, 0.6), lerp(0.5, 0.34, EZ.io(ev(VW('r2', 'ngắn'), 0.5))));
+  labelAt('ngày dài', 1395, 820, 44, VW('r2', 'dài') + 0.05, null, { key: 'c6lda' });
+  labelAt('ngày ngắn', 1610, 820, 44, VW('r2', 'ngắn') + 0.05, null, { key: 'c6lng' });
+  checkMark(1725, 560, 0.85, ev(VE('r2', 'ngắn') - 0.05, 0.3), SK.ink, 'c6k3');
 
   // ---- r3: one small globe, two halves, opposite seasons
   const gb = ev(VW('r3', 'Hai') + 0.05, 0.8);
@@ -275,10 +275,10 @@ const C6L = (x) => x + C6_DX;
 const C6K = [
   [0.0, 1.0, C6L(960), 540], [0.45, 1.0, C6L(960), 540],
   [1.6, 1.4, C6L(590), 380], [3.5, 1.4, C6L(610), 392],                             // r1: the ruler
-  [4.6, 1.34, C6L(640), 700], [6.4, 1.34, C6L(720), 705],                           // r2: (a) tilt
-  [7.3, 1.34, C6L(990), 705], [8.6, 1.34, C6L(1060), 705],                          //     (b) torch
-  [9.4, 1.34, C6L(1320), 705], [10.75, 1.34, C6L(1360), 700],                       //     (c) clock
-  [11.7, 1.45, C6L(1390), 400], [13.5, 1.45, C6L(1370), 392],                       // r3: the globe
+  [4.6, 1.24, C6L(640), 650], [6.4, 1.24, C6L(720), 652],                           // r2: (a) tilt
+  [7.3, 1.24, C6L(960), 652], [8.6, 1.24, C6L(1000), 652],                          //     (b) torch
+  [9.6, 1.12, C6L(990), 600], [10.75, 1.12, C6L(1000), 596],                       //     (c) clock
+  [11.7, 1.15, C6L(1272), 560], [13.5, 1.15, C6L(1262), 555],                       // r3: the globe
   [14.7, 1.0, C6L(960), 540], [C6_PAN[0], 1.0, C6L(960), 540],                      // the whole left page
   [C6_PAN[1], 1.0, 960, 540],                                                       // r4: across the gutter
   [VW('r4', 'lúc'), 1.04, 920, 545],                                                //     lean on the street
@@ -297,7 +297,7 @@ function c6_cam(t) {
 }
 
 TITLES.r1 = 'Trang trái: Mặt Trời — thước "khoảng cách" — Trái Đất; thước bị gạch chéo đỏ';
-TITLES.r2 = 'Ba doodle: trục nghiêng 23,4° · đèn pin thẳng / xiên · đồng hồ ngày dài / ngắn, mỗi cái một dấu tích';
+TITLES.r2 = 'Ba doodle: trục nghiêng ≈ 23,5° · đèn pin thẳng / xiên · đồng hồ ngày dài / ngắn, mỗi cái một dấu tích';
 TITLES.r3 = 'Quả cầu nhỏ nghiêng: "hè" trên, "đông" dưới, mũi tên hai chiều; lùi ra cả trang trái';
 TITLES.r4 = 'Camera qua gáy sổ sang hình mở đầu: lịch Tháng 7, hero đổ mồ hôi, Trái Đất ở điểm xa — trục ngả về Mặt Trời tô đậm';
 TITLES.r5 = 'Gôm sơ đồ bên phải (để trống cho end screen); hero quạt tay, cục điều hoà + "?" ở trái giữa trang';

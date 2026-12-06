@@ -18,12 +18,12 @@
 //                            rays, long shadow).
 //    c9                       pull back to the whole page: "½" big over the hero, the page corner curls.
 //  Colour: terracotta = hero only · yellow = Sun / beams / lit patch · grey-blue = sea · red = chTag underline only.
-//  Highlight (one at a time): "23,4°" (c2, fades with the big globe in c3) → "gấp đôi" (c7).
+//  Highlight (one at a time): "≈ 23,5°" (c2, fades with the big globe in c3) → "gấp đôi" (c7).
 // =====================================================================
 TITLES.c1 = 'Quả cầu lớn đang quay (lục địa trượt, mũi tên quay); trục chì thẳng đứng rồi nghiêng dần';
-TITLES.c2 = 'Đường thẳng đứng chấm chấm + cung góc với trục, nhãn "23,4°" (dạ quang)';
+TITLES.c2 = 'Đường thẳng đứng chấm chấm + cung góc với trục, nhãn "≈ 23,5°" (dạ quang)';
 TITLES.c3 = 'Lùi ra: quả cầu thu nhỏ vào quỹ đạo quanh Mặt Trời, đi một vòng để lại 4 vị trí; 4 trục song song chỉ "sao Bắc Cực"';
-TITLES.c4 = 'Tia nắng tới vị trí phải (Bắc ngả về) rồi vị trí trái (ngả ra xa); hai vị trí giữa mờ đi';
+TITLES.c4 = 'Tia nắng tới vị trí phải (Bắc ngả về) rồi vị trí trái (Bắc ngả ra xa); hai vị trí giữa mờ đi';
 TITLES.c4b = 'Camera tới gần: "hạ chí 21/6" trên Trái Đất phải, trượt sang trái: "đông chí 22/12"';
 TITLES.c5 = 'Camera trượt sang vùng mới: hero "?", sàn kẻ ô, đèn pin trong tay';
 TITLES.c6 = 'Đèn chiếu thẳng: vệt vàng đậm nhỏ, viền chì chấm, nhãn "4 ô"';
@@ -34,7 +34,7 @@ TITLES.c9 = 'Lùi ra cả trang: hero giơ một ngón tay, "½" lớn, góc tra
 // ---------------------------------------------------------------------------------------------------------------
 //  geometry of the page
 // ---------------------------------------------------------------------------------------------------------------
-const c3_SUN = [670, 430], c3_ORB = { rx: 380, ry: 140 };
+const c3_SUN = [670, 430], c3_ORB = { rx: 380, ry: 185 };
 const c3_pos = (th) => [c3_SUN[0] + c3_ORB.rx * Math.cos(th), c3_SUN[1] - c3_ORB.ry * Math.sin(th)];   // th 0 = right (Jun)
 const c3_rad = (th) => 50 * (1 - 0.1 * Math.sin(th));                                                    // back smaller
 const c3_sunAng = (p) => Math.atan2(c3_SUN[1] - p[1], c3_SUN[0] - p[0]);                                 // earth → sun
@@ -96,7 +96,7 @@ function c3_globe(x, y, r, o = {}) {
     const S = [a, [lerp(a[0], b[0], ax), lerp(a[1], b[1], ax)]], ink = o.axisInk ?? 1;
     if (ink < 1) gpencil(S, { w: Math.max(3, r * 0.02), key: key + 'axp', a: 0.9 });
     if (ink > 0) alphaDo(ink, () => gline(S, { w: Math.max(3.5, r * 0.022), key: key + 'ax', col: SK.ink, second: false }));
-    if (ax > 0.95) { const ls = clamp(r * 0.55, 26, 44); label('B', b[0] - G.px * ls * 0.85 + G.ux * 4, b[1] - G.py * ls * 0.85 + G.uy * 4 + ls * 0.4, ls, { key: key + 'N' }); }
+    if (ax > 0.95) { const ls = clamp(r * 0.82, 40, 44); label('B', b[0] - G.px * ls * 0.85 + G.ux * 4, b[1] - G.py * ls * 0.85 + G.uy * 4 + ls * 0.4, ls, { key: key + 'N' }); }
   }
   return G;
 }
@@ -104,9 +104,9 @@ function c3_globe(x, y, r, o = {}) {
 const c3_spin = () => TT * 0.42;
 
 // a graphite arrow that carries an axis on past the north pole (toward the pole star)
-function c3_axisArrow(G, r, part, key) {
+function c3_axisArrow(G, r, part, key, L = 64) {
   if (part <= 0) return;
-  const t = [G.pole[0] + G.ux * r * 0.36, G.pole[1] + G.uy * r * 0.36], L = 64;
+  const t = [G.pole[0] + G.ux * r * 0.36, G.pole[1] + G.uy * r * 0.36];
   ctx.save(); ctx.setLineDash([10, 9]);
   arrowPencil([t, [t[0] + G.ux * L, t[1] + G.uy * L]], part, { key, w: 3 });
   ctx.restore();
@@ -146,7 +146,7 @@ function c3_regionA() {
     const part = k === 0 ? (TT >= 11.2 ? 1 : 0) : ev(tk(k), 0.55), a = (k % 2) ? dimMid : 1;
     if (part > 0) items.push({ y: p[1] - (k === 1 ? 1 : 0), f: () => alphaDo(a, () => {
       const G = c3_globe(p[0], p[1], r, { tilt: -TILT, spin: spin + k, sunAng: c3_sunAng(p), part, key: 'c3e' + k });
-      c3_axisArrow(G, r, ev((k === 0 ? 11.75 : tk(k) + 0.35), 0.45), 'c3ea' + k);
+      c3_axisArrow(G, r, ev((k === 0 ? 11.75 : tk(k) + 0.35), 0.45), 'c3ea' + k, k === 3 ? 30 : 64);
     }) });
   }
   // the traveler (c3): leaves June at T0, once round, merges back at T1
@@ -170,7 +170,7 @@ function c3_regionA() {
     const G = c3_globe(gx, gy, gr, { tilt, spin, part, axis, axisInk, night: seg(TT, 10.2, 11.0), sunAng: Math.PI, key: 'c3big' });
     // spin arrow (c1 "quay"), fades as the globe shrinks
     alphaDo(1 - seg(TT, 9.9, 10.3), () => c3_spinArrow(G, gr, ev(VW('c1', 'quay') - 0.15, 0.55), 'c3spin'));
-    // c2: the vertical reference, the angle arc, "23,4°"
+    // c2: the vertical reference, the angle arc, "≈ 23,5°"
     if (ref > 0 && TT > 6.3) alphaDo(ref, () => {
       const [x, y, r] = [gx, gy, gr];
       ctx.save(); ctx.setLineDash([14, 12]);
@@ -181,9 +181,9 @@ function c3_regionA() {
         if (ap > 0.9) { const e = [x + Math.cos(a1) * r * 1.18, y + Math.sin(a1) * r * 1.18], tg = a1 - Math.PI / 2;
           for (const sg of [-1, 1]) gline([e, [e[0] - Math.cos(tg + sg * 0.5) * 18, e[1] - Math.sin(tg + sg * 0.5) * 18]], { w: 4, key: 'c3arch' + sg, second: false }); } }
       const lx = x + r * 0.1, ly = y - r * 1.13, sz = 34;
-      const [x0, x1] = label('23,4°', lx, ly, sz, { align: 'left', reveal: ev(VW('c2', 'hai') - 0.05, 0.6), key: 'c3deg' });
+      const [x0, x1] = label('≈ 23,5°', lx, ly, sz, { align: 'left', reveal: ev(VW('c2', 'hai') - 0.05, 0.6), key: 'c3deg' });
       highlight(x0, x1, ly - sz * 0.3, sz * 0.75, ev(VW('c2', 'rưỡi'), 0.4), { key: 'c3degh' });
-      label('23,4°', lx, ly, sz, { align: 'left', reveal: ev(VW('c2', 'hai') - 0.05, 0.6), key: 'c3deg' });   // ink over the swipe
+      label('≈ 23,5°', lx, ly, sz, { align: 'left', reveal: ev(VW('c2', 'hai') - 0.05, 0.6), key: 'c3deg' });   // ink over the swipe
     });
   }
 
@@ -195,7 +195,7 @@ function c3_regionA() {
   }
   // ---- c4 / c4b labels above-right of the solstice Earths
   labelAt('Bắc ngả về', 1135, 312, 34, VW('c4', 'ngả', 1) - 0.05, null, { d: 0.5 });
-  labelAt('ngả ra xa', 378, 312, 34, VW('c4', 'ngả', 2) - 0.05, null, { d: 0.5 });
+  labelAt('Bắc ngả ra xa', 378, 312, 34, VW('c4', 'ngả', 2) - 0.05, null, { d: 0.5 });
   const hc = 'hạ chí 21/6', dc = 'đông chí 22/12';
   if (TT > VW('c4b', 'hạ')) label(hc, 1140, 262, 38, { reveal: (7 / 11) * ev(VW('c4b', 'hạ') - 0.05, 0.45) + (4 / 11) * ev(VW('c4b', 'hai') - 0.05, 0.6), key: 'c3hc' });
   if (TT > VW('c4b', 'đông')) label(dc, 392, 262, 38, { reveal: (9 / 14) * ev(VW('c4b', 'đông') - 0.05, 0.45) + (5 / 14) * ev(VW('c4b', 'cuối') - 0.05, 0.6), key: 'c3dc' });
@@ -295,7 +295,7 @@ function c3_heroB() {
 //  C — summer / winter panels (c8)
 // ---------------------------------------------------------------------------------------------------------------
 function c3_panel(o) {
-  const { x, w, t0, tLab, tSun, tRay, tHero, tSh, sun, rayAng, lab, labX, hx, sh, key } = o, y = 665, h = 285, gy = 905;
+  const { x, w, t0, tLab, tSun, tRay, tHero, tSh, sun, rayAng, lab, labX, hx, sh, key } = o, y = 675, h = 280, gy = 910;
   if (TT < t0) return;
   const bx = sketchBox(x, y, w, h, 14);
   gfill(bx, SK.sheet, { key: key + 'bf', a: 0.55 * ev(t0, 0.3) });
@@ -307,8 +307,8 @@ function c3_panel(o) {
   if (rp > 0) {
     const d = [Math.cos(rayAng), Math.sin(rayAng)];
     ctx.save(); gclip(sketchBox(x + 4, y + 4, w - 8, gy - y - 2, 10));
-    for (let i = -1; i <= 1; i++) { const n = [-d[1], d[0]], o0 = [sun[0] + n[0] * i * 42 + d[0] * 40, sun[1] + n[1] * i * 42 + d[1] * 40];
-      const len = (gy - o0[1]) / d[1]; beam(o0, [o0[0] + d[0] * len, o0[1] + d[1] * len], 9, { part: seg(rp, i * 0.12 + 0.12, 1), key: key + 'ray' + i, a: 0.8 }); }
+    for (let i = -1; i <= 1; i++) { const n = [-d[1], d[0]], o0 = [sun[0] + n[0] * i * 18 + d[0] * 30, sun[1] + n[1] * i * 18 + d[1] * 30];
+      const len = (gy - o0[1]) / d[1]; beam(o0, [o0[0] + d[0] * len, o0[1] + d[1] * len], 6, { part: seg(rp, i * 0.12 + 0.12, 1), key: key + 'ray' + i, a: 0.8 }); }
     ctx.restore();
   }
   drawSun(sun[0], sun[1], 26, { part: ev(tSun, 0.6), key: key + 'sun' });
@@ -317,14 +317,14 @@ function c3_panel(o) {
     alphaDo(sa, () => { gfill(E, '#4a443e', { key: key + 'shf', a: 0.5, off: [0, 0] }); ctx.save(); gclip(E); ghatch(c - L / 2 - 12, gy - 10, c + L / 2 + 12, gy + 12, { ang: -0.8, gap: 7, col: SK.ink, w: 2, a: 0.6, key: key + 'shh' }); ctx.restore(); }); }
   const hk = EZ.back(seg(TT, tHero, tHero + 0.4));
   if (hk > 0) hero(hx, gy - 36 * 1.42, 36 * hk, { mood: o.mood, look: o.look, legs: true, key: key + 'hero' });
-  labelAt(lab, labX, 728, 40, tLab, null, { d: 0.4 });
+  labelAt(lab, labX, 740, 40, tLab, null, { d: 0.4 });
   return true;
 }
 function c3_regionC() {
   c3_panel({ key: 'c3ph', x: 200, w: 450, t0: VW('c8', 'mùa', 1) + 0.55, tLab: VW('c8', 'hè') - 0.05, tSun: VW('c8', 'hè') + 0.25, tRay: VW('c8', 'nắng', 1) - 0.05,
-    tHero: VW('c8', 'gần') - 0.1, tSh: VW('c8', 'đứng') - 0.05, sun: [485, 712], rayAng: Math.PI / 2 + 0.17, lab: 'hè', labX: 262, hx: 420, sh: [404, 18], mood: 'happy', look: [0.2, -0.6] });
+    tHero: VW('c8', 'gần') - 0.1, tSh: VW('c8', 'đứng') - 0.05, sun: [485, 722], rayAng: Math.PI / 2 + 0.17, lab: 'hè', labX: 262, hx: 420, sh: [404, 18], mood: 'happy', look: [0.2, -0.6] });
   c3_panel({ key: 'c3pd', x: 730, w: 450, t0: VW('c8', 'mùa', 2) - 0.15, tLab: VW('c8', 'đông') - 0.05, tSun: VW('c8', 'đông') + 0.3, tRay: VW('c8', 'nắng', 2) - 0.05,
-    tHero: VW('c8', 'đông') + 0.1, tSh: VW('c8', 'xiên') - 0.05, sun: [1122, 800], rayAng: Math.PI - 0.5, lab: 'đông', labX: 800, hx: 958, sh: [872, 88], mood: 'calm', look: [0.7, -0.2] });
+    tHero: VW('c8', 'đông') + 0.1, tSh: VW('c8', 'xiên') - 0.05, sun: [1122, 808], rayAng: Math.PI - 0.5, lab: 'đông', labX: 800, hx: 958, sh: [872, 88], mood: 'calm', look: [0.7, -0.2] });
 }
 
 // ---------------------------------------------------------------------------------------------------------------

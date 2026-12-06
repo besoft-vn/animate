@@ -34,7 +34,7 @@ const c1_T = {
   cal: 0.25, orb: VW('h1', 'Trái') - 0.35, earth: VW('h1', 'Trái'), sun: VW('h1', 'Mặt') - 0.15, dist: VW('h1', 'xa') + 0.1,
   xa: VW('h1', 'nhất') - 0.05, hi: VW('h1', 'năm') - 0.2,
   house: ET('h2') + 0.05, ink: VW('h2', 'đúng'), hero: VW('h2', 'lúc') - 0.1, heat: VW('h2', 'ấy'), hn: VW('h2', 'Hà'), hot: VW('h2', 'nóng') - 0.15,
-  flip: VW('h3', 'tháng'), cool: VW('h3', 'một'), slide: VW('h3', 'Trái') - 0.1, near: VW('h3', 'nhất'), scarf: VW('h3', 'Hà') - 0.2, ret: VW('h3', 'rét') - 0.25,
+  flip: VW('h3', 'tháng'), cool: VW('h3', 'một'), slide: VW('h3', 'tháng'), near: VW('h3', 'nhất'), scarf: VW('h3', 'Hà') - 0.2, ret: VW('h3', 'rét') - 0.25,
   run: ET('h4') + 0.1, land: ET('h4') + 1.55, q: VW('h4', 'điều'), he: VW('h4', 'mùa', 1) - 0.25, dong: VW('h4', 'mùa', 2) - 0.3,
   walk: ET('h5') + 0.05, title: VW('h5', 'video') + 0.1, map: VW('h5', 'và') - 0.1, hnD: VW('h5', 'biết'), sg: VW('h5', 'Sài'), sgSun: VW('h5', 'Gòn'),
   snow: VW('h5', 'mùa'), cross: VW('h5', 'đông'),
@@ -48,7 +48,7 @@ function c1_label(str, x, y, size, t0, o = {}) {
 }
 
 // ---- the page: the kit page for x ≤ 1920, the same paper running on to x = 3840, a desk around it (seen only in the
-//  last-second pull-back). The extension is built once and cached; it fades in over x 1560–2080 so there is no seam.
+//  ). The extension is built once and cached; it fades in over x 1560–2080 so there is no seam.
 let c1_EXT = null;
 function c1_extTex() {
   if (c1_EXT) return c1_EXT;
@@ -93,8 +93,8 @@ const c1_CK = [   // [t, z, world x at screen centre, world y at screen centre]
   [ET('h4') + 1.8, 1.0, 2372, 540],
   [ET('h5'), 1.0, 2362, 528],
   [ET('h5') + 1.9, 1.0, 2860, 540],
-  [24.7, 1.04, 2872, 530],
-  [DURATION, 0.48, 1840, 560],
+  [23.0, 1.04, 2872, 530],
+  [DURATION, 0.9, 2760, 540],    // gentle pull-back that stays on paper (page turn into ch2)
 ];
 function c1_cam(t) {
   const K = c1_CK, n = K.length; if (t <= K[0][0]) return K[0].slice(1); if (t >= K[n - 1][0]) return K[n - 1].slice(1);
@@ -203,8 +203,8 @@ function c1_scene() {
   // distance: July (far)
   const dA = 1 - seg(TT, T.slide - 0.3, T.slide);
   if (dA > 0) alphaDo(dA, () => c1_dist(1350, 1598, 470, ev(T.dist, 0.5), 'c1d7'));
-  const xa = c1_label('xa nhất', 1640, 612, 54, T.xa);
-  if (xa) highlight(xa[0], xa[1], 596, 40, ev(T.hi, 0.4), { key: 'c1hi' });
+  const xaT1 = T.slide + 0.7, xa = c1_label('xa nhất', 1640, 612, 54, T.xa, { t1: xaT1 });   // fades as the Earth leaves
+  if (xa) { const hf = 1 - seg(TT, xaT1 - 0.3, xaT1); if (hf > 0.01) highlight(xa[0], xa[1], 596, 40, ev(T.hi, 0.4), { key: 'c1hi', a: 0.8 * hf }); }
   // distance: January (near)
   c1_dist(945, 1140, 470, ev(T.near - 0.1, 0.45), 'c1d1');
   c1_label('gần nhất', 870, 612, 54, T.near);
@@ -250,17 +250,17 @@ function c1_scene() {
   if (mp > 0) {
     const M = vnMap(c1_MAP[0], c1_MAP[1], c1_MAP[2], { part: mp });
     if (mp < 1) { const e = writeEnd(closeP(M.P), mp); pencilTool(e[0], e[1], -0.6, 0.55); }
-    if (TT >= T.hnD) city(M.HN, 'Hà Nội', { dx: 84, dy: 16, size: 48, reveal: ev(T.hnD, 0.4) });
-    if (TT >= T.sg) city(M.SG, 'Sài Gòn', { dx: 72, dy: 18, size: 48, reveal: ev(T.sg, 0.4) });
+    if (TT >= T.hnD) city(M.HN, 'Hà Nội', { dx: 100, dy: 16, size: 48, reveal: ev(T.hnD, 0.4) });
+    if (TT >= T.sg) city(M.SG, 'Sài Gòn', { dx: 132, dy: 18, size: 48, reveal: ev(T.sg, 0.4) });
     // Hà Nội: sun / snow, taking turns
     const t0 = T.hnD + 0.4;
-    if (TT >= t0) { const k = Math.floor((TT - t0) / 0.9), pk = EZ.back(clamp((TT - t0 - k * 0.9) / 0.25)), px = 3590, py = 286;
+    if (TT >= t0) { const k = Math.floor((TT - t0) / 0.9), pk = EZ.back(clamp((TT - t0 - k * 0.9) / 0.25)), px = 3612, py = 286;
       if (k % 2 === 0) drawSun(px, py, 26 * (0.6 + 0.4 * pk), { key: 'c1hns', rays: 1 }); else c1_flake(px, py, 30 * (0.6 + 0.4 * pk), 1, 'c1hnf'); }
     // Sài Gòn: always sunny; a winter flake tried and crossed out
-    if (TT >= T.sgSun) drawSun(3530, 762, 28, { part: ev(T.sgSun, 0.5), key: 'c1sgs' });
-    if (TT >= T.snow) { c1_flake(3622, 770, 24, ev(T.snow, 0.3), 'c1sgf');
-      gline([[3596, 744], [3648, 796]], { w: 5, key: 'c1x1', part: ev(T.cross, 0.15), second: false });
-      gline([[3648, 744], [3596, 796]], { w: 5, key: 'c1x2', part: ev(T.cross + 0.15, 0.15), second: false }); }
+    if (TT >= T.sgSun) drawSun(3600, 762, 28, { part: ev(T.sgSun, 0.5), key: 'c1sgs' });
+    if (TT >= T.snow) { c1_flake(3692, 770, 24, ev(T.snow, 0.3), 'c1sgf');
+      gline([[3666, 744], [3718, 796]], { w: 5, key: 'c1x1', part: ev(T.cross, 0.15), second: false });
+      gline([[3718, 744], [3666, 796]], { w: 5, key: 'c1x2', part: ev(T.cross + 0.15, 0.15), second: false }); }
   }
 }
 

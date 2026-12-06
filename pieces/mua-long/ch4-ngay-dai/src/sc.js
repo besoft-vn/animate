@@ -35,6 +35,7 @@ const c4_ERASE = {
   right: [c4_T.d7 + 0.05, 1.2, 1080, 170, 1760, 950],
   beach: [c4_T.d9 + 0.05, 0.8, 1095, 705, 1755, 950],
   globe: [c4_T.d10 - 0.1, 1.0, 470, 190, 1050, 850],
+  orbit: [c4_T.d10 - 0.1, 1.0, 1080, 300, 1760, 850],
 };
 
 // ---- helpers --------------------------------------------------------
@@ -110,6 +111,14 @@ function c4_hat(x, y, r, k) {
     ctx.fillStyle = SK.red; ctx.beginPath(); ctx.arc(cone[3][0], cone[3][1], r * 0.2, 0, TAU); ctx.fill();
     gline(loopPts(cone[3][0], cone[3][1], r * 0.22, r * 0.22, 0.1), { w: 3, key: 'c4hp' });
   });
+}
+// a tiny graphite Christmas tree (three stacked tiers + trunk + a star outline), base at (x, y)
+function c4_xtree(x, y, k) {
+  if (k <= 0) return;
+  gline([[x, y], [x, y - 16]], { w: 5, key: 'c4xt', second: false, part: seg(k, 0, 0.2) });
+  [[y - 16, 34], [y - 40, 27], [y - 62, 20]].forEach(([b, w], i) => { const P = [[x - w, b], [x + w, b], [x, b - 34]], kk = seg(k, 0.15 + i * 0.2, 0.45 + i * 0.2);
+    if (kk <= 0) return; gfill(P, '#cfc8bb', { key: 'c4xf' + i, a: kk }); gline(closeP(P), { w: 3, key: 'c4xo' + i, part: kk }); });
+  if (k > 0.8) doodleStar(x, y - 104, 12, 'c4xs', { col: SK.ink, w: 2.6, part: seg(k, 0.8, 1) });
 }
 function c4_palm(x, y, k) {
   if (k <= 0) return;
@@ -193,6 +202,8 @@ function c4_page() {
       gline(P, { w: 4, key: 'c4arc', second: false }); }
     labelAt('98°', 486, 290, 62, T.chin, null, { d: 0.4 });
     labelAt('21 năm đêm', 1000, 832, 56, T.hai - 0.1, null, { d: 0.6 });
+    labelAt('sao Thiên Vương', 1040, 318, 58, T.d10 + 0.9, null, { align: 'left', d: 0.7 });
+    if (TT > T.d10 + 1.2) gpencil([[1030, 310], [985, 340], [935, 372]], { w: 3, key: 'c4uvl', part: ev(T.d10 + 1.2, 0.3) });
     if (TT > T.hai) gpencil([[930, 790], [890, 700]], { w: 3, key: 'c4unl', part: ev(T.hai + 0.4, 0.3) });
   }
   // ======== right column, part 1: clock (d1) ========
@@ -232,9 +243,9 @@ function c4_page() {
     c4_polar();
   });
   // ======== equation (d6), bottom-left ========
-  c4_equation();
+  if (TT < T.d7 + 0.6) alphaDo(1 - seg(TT, T.d7 + 0.2, T.d7 + 0.6), c4_equation);
   // ======== mini orbit (d7–d10), right column ========
-  c4_orbit();
+  c4_erased(c4_ERASE.orbit, c4_orbit);
   // ======== the beach (d8), rubbed out at d9 ========
   c4_erased(c4_ERASE.beach, c4_beach);
   // ======== hero, wow, under the orbit (d10) ========
@@ -245,7 +256,7 @@ function c4_page() {
     sparkle(hx + 92, hy - 84, 30, seg(TT, T.dem - 0.2, T.dem + 0.6), 'c4spk2');
   }
   // erasers go on top of everything
-  for (const k of ['bars', 'right', 'beach', 'globe']) c4_eraserOn(c4_ERASE[k]);
+  for (const k of ['bars', 'right', 'beach', 'globe', 'orbit']) c4_eraserOn(c4_ERASE[k]);
   chTag();
 }
 function c4_polar() {
@@ -259,7 +270,7 @@ function c4_polar() {
   ctx.save(); gclip(box);
   // night sky
   if (nightK > 0) { gfill([[bx, by], [bx + bw, by], [bx + bw, hz], [bx, hz]], '#2f2b33', { key: 'c4sky', a: 0.82 * nightK, off: [0, 0] });
-    [[1150, 610], [1250, 660], [1390, 600], [1500, 690], [1620, 620], [1700, 700], [1180, 760]].forEach(([x, y], i) => {
+    [[1120, 700], [1250, 662], [1390, 600], [1500, 690], [1620, 620], [1700, 700], [1180, 760]].forEach(([x, y], i) => {
       const tw = 0.75 + 0.25 * Math.sin(TT * 3 + i * 1.7); doodleStar(x, y, 18 * tw, 'c4st' + i, { col: SK.sheet, a: nightK * 0.95, w: 3, part: seg(TT, T.bien + 0.3 + i * 0.08, T.bien + 0.6 + i * 0.08) }); }); }
   // ice: a horizon and two floes
   gfill([[bx, hz], [bx + bw, hz], [bx + bw, by + bh], [bx, by + bh]], '#e6eef3', { key: 'c4ice', a: bp, off: [0, 0] });
@@ -277,6 +288,8 @@ function c4_polar() {
   if (!back) alphaDo(sunK, () => drawSun(sp[0], sp[1], 26, { key: 'c4ps', rays: 0.7 }));
   ctx.restore();
   gline(box, { w: 4, key: 'c4pbo', part: bp });
+  { const bk = ev(T.bacCuc - 0.1, 0.5), nk = EZ.io(seg(TT, T.bien - 0.1, T.bien + 0.8));
+    if (bk > 0) { alphaDo(1 - nk, () => label('Bắc Cực', 1114, 614, 50, { align: 'left', reveal: bk, key: 'c4bc' })); alphaDo(nk, () => label('Bắc Cực', 1114, 614, 50, { align: 'left', col: SK.sheet, key: 'c4bcn' })); } }
   labelAt('6 tháng ngày', 1560, 640, 52, T.sau1 - 0.1, T.bien + 0.3, { d: 0.5 });
   labelAt('6 tháng đêm', 1560, 640, 52, T.bien + 0.6, null, { d: 0.5, col: SK.sheet });
 }
@@ -312,7 +325,7 @@ function c4_orbit() {
   // hè / đông, labels follow the hemisphere: at A north = hè; at B north = đông
   const lA = 1 - seg(TT, T.sau7 - 0.1, T.sau7 + 0.2), lB = seg(TT, T.sau7 + 1.8, T.sau7 + 2.1) * (1 - seg(TT, T.nghieng9 - 0.3, T.nghieng9));
   const A = at(0), Bp = at(Math.PI);
-  if (lA > 0) alphaDo(lA, () => { label('hè', A[0], A[1] - 96, 52, { reveal: ev(T.d7 + 1.4, 0.4), key: 'c4lhA' }); label('đông', A[0], A[1] + 134, 52, { reveal: ev(T.dong7 - 0.2, 0.5), key: 'c4ldA' }); });
+  if (lA > 0) alphaDo(lA, () => { label('hè', A[0], A[1] - 96, 52, { reveal: ev(T.d7 + 1.4, 0.4), key: 'c4lhA' }); label('đông', A[0], A[1] + 134, 52, { reveal: ev(T.nam7, 0.5), key: 'c4ldA' }); });
   if (lB > 0) alphaDo(lB, () => { label('đông', Bp[0], Bp[1] - 96, 52, { key: 'c4ldB' }); label('hè', Bp[0], Bp[1] + 134, 52, { key: 'c4lhB' }); });
   // a pencil arrow along the orbit while the Earth travels ("six months later")
   if (TT > T.sau7) { const k = ev(T.sau7, 1.9), P = []; for (let i = 0; i <= 24; i++) { const ph = 0.25 + i / 24 * (Math.PI - 0.5); P.push([sx + (c4_ORX + 34) * Math.cos(ph), sy + (c4_ORY + 30) * Math.sin(ph)]); }
@@ -341,8 +354,9 @@ function c4_beach() {
   const hk = ev(T.uc - 0.2, 0.4);
   if (hk > 0) { const hx = 1290, hy = 838, hr = 52, hop = Math.max(0, Math.sin((TT - T.mua8) * 7)) * 10 * seg(TT, T.mua8, T.mua8 + 0.2) * (1 - seg(TT, T.mua8 + 1.6, T.mua8 + 2.0));
     alphaDo(hk, () => hero(hx, hy - hop, hr, { legs: true, mood: 'happy', arms: [0.9 + 0.3 * Math.sin(TT * 6), -0.4], step: 0 }));
-    c4_hat(hx, hy - hop, hr, ev(T.giang - 0.1, 0.4));
+    c4_hat(hx, hy - hop + 6, hr * 1.3, ev(T.giang - 0.1, 0.4));
     sparkle(hx + 84, hy - 72, 28, seg(TT, T.mua8, T.mua8 + 0.8), 'c4spk0'); }
+  c4_xtree(1172, 908, ev(T.giang, 0.6));
   labelAt('Úc', 1392, 842, 52, T.uc - 0.1, null, { align: 'left' });
   // from "hè" under December's southern half down to the beach
   if (TT > T.uc) alphaDo(1 - seg(TT, T.d9 - 0.2, T.d9 + 0.1), () => arrowPencil([[1150, 672], [1196, 712], [1238, 760]], ev(T.uc + 0.2, 0.5), { key: 'c4ba' }));
