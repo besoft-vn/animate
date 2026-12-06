@@ -117,9 +117,9 @@ function c4_palm(x, y, k) {
   gline(writeOn(resample(T, false, 10), seg(k, 0, 0.5)) ?? [T[0], T[0]], { w: 7, key: 'c4pt', second: false });
   for (let i = 1; i < 6; i++) { const p = c4_P(T[0], T[3], i / 6.5); gpencil([[p[0] - 9, p[1] + 4], [p[0] + 9, p[1] - 2]], { w: 2.5, key: 'c4pr' + i, a: 0.8, part: seg(k, 0.3, 0.6) }); }
   const top = T[3], sway = 0.06 * Math.sin(TT * 1.3);
-  [[-2.6, 95], [-1.9, 105], [-1.0, 100], [-0.25, 90], [0.5, 80]].forEach(([a, L], i) => {
-    const aa = a + sway, e = [top[0] + Math.cos(aa) * L, top[1] + Math.sin(aa) * L * 0.8 + 40], m = [top[0] + Math.cos(aa) * L * 0.5, top[1] + Math.sin(aa) * L * 0.5 - 14];
-    gline([top, m, e], { w: 4, key: 'c4pl' + i, second: false, part: seg(k, 0.5 + i * 0.08, 0.8 + i * 0.04) });
+  [[-2.9, 100], [-2.3, 110], [-1.6, 70], [-0.9, 108], [-0.3, 98]].forEach(([a, L], i) => {
+    const aa = a + sway, d = [Math.cos(aa), Math.sin(aa)], e = [top[0] + d[0] * L, top[1] + d[1] * L * 0.5 + 48], m = [top[0] + d[0] * L * 0.55, top[1] + d[1] * L * 0.5 - 22];
+    gline(resample([top, m, e], false, 8), { w: 4, key: 'c4pl' + i, second: false, part: seg(k, 0.5 + i * 0.08, 0.8 + i * 0.04) });
   });
 }
 // Uranus: grey-blue planet, ring edge-on along its equator, night half (right) hatched, axis tilt in degrees
@@ -177,8 +177,8 @@ function c4_page() {
     // labels on the globe
     labelAt('Hà Nội', 1060, 352, 52, T.haNoi - 0.1, T.d5 + 0.4, { d: 0.4 });
     if (TT > T.haNoi - 0.1 && TT < T.d5 + 0.4) alphaDo(1 - seg(TT, T.d5 + 0.1, T.d5 + 0.4), () => gpencil([[985, 346], [952, 343]], { w: 3, key: 'c4hnl', part: ev(T.haNoi + 0.2, 0.3) }));
-    labelAt('Oslo · gần 19 giờ', 172, 196, 52, T.naUy - 0.2, T.nghieng9 + 0.3, { align: 'left', d: 0.6 });
-    if (TT > T.naUy && TT < T.nghieng9 + 0.3) alphaDo(1 - seg(TT, T.nghieng9, T.nghieng9 + 0.3), () => gpencil([[470, 214], [560, 270], [604, 318]], { w: 3, key: 'c4osl', part: ev(T.naUy + 0.4, 0.4) }));
+    labelAt('Oslo · gần 19 giờ', 172, 196, 52, T.naUy - 0.2, T.d7 + 0.4, { align: 'left', d: 0.6 });
+    if (TT > T.naUy && TT < T.d7 + 0.4) alphaDo(1 - seg(TT, T.d7 + 0.1, T.d7 + 0.4), () => gpencil([[470, 214], [560, 270], [604, 318]], { w: 3, key: 'c4osl', part: ev(T.naUy + 0.4, 0.4) }));
   });
   // Uranus in the same place (d10)
   if (TT > T.d10 + 0.6) {
@@ -187,11 +187,11 @@ function c4_page() {
     c4_uranus(c4_G[0], c4_G[1], 230, ut, up, { axis: ev(T.vuong + 0.4, 0.4), night: nightK });
     // upright reference (dashed) + the 98° arc
     const rk = ev(T.nghieng10 + 0.2, 0.4);
-    if (rk > 0) { ctx.save(); ctx.setLineDash([12, 12]); gpencil([[760, 520], [760, lerp(520, 196, rk)]], { w: 3, key: 'c4ref', a: 0.9, passes: 1 }); ctx.restore(); }
+    if (rk > 0) { ctx.save(); ctx.setLineDash([12, 12]); gpencil([[760, 520], [760, lerp(520, 190, rk)]], { w: 3, key: 'c4ref', a: 0.9, passes: 1 }); ctx.restore(); }
     const ak = ev(T.chin - 0.2, 0.6);
-    if (ak > 0 && fall > 0.5) { const P = []; for (let i = 0; i <= 30; i++) { const a = -Math.PI / 2 - i / 30 * 98 * DEG * ak; P.push([760 + Math.cos(a) * 262, 520 + Math.sin(a) * 262]); }
+    if (ak > 0 && fall > 0.5) { const P = []; for (let i = 0; i <= 30; i++) { const a = -Math.PI / 2 - i / 30 * 98 * DEG * ak; P.push([760 + Math.cos(a) * 300, 520 + Math.sin(a) * 300]); }
       gline(P, { w: 4, key: 'c4arc', second: false }); }
-    labelAt('98°', 506, 300, 62, T.chin, null, { d: 0.4 });
+    labelAt('98°', 486, 290, 62, T.chin, null, { d: 0.4 });
     labelAt('21 năm đêm', 1000, 832, 56, T.hai - 0.1, null, { d: 0.6 });
     if (TT > T.hai) gpencil([[930, 790], [890, 700]], { w: 3, key: 'c4unl', part: ev(T.hai + 0.4, 0.3) });
   }
