@@ -110,8 +110,7 @@
       return s;
     }
     function windows(inA, exA) {
-      return `<polygon points="${P(INWIN)}" fill="${rgb(FRESH, 0.18 + 0.4 * inA)}" stroke="#a9c3df" stroke-width="3" stroke-dasharray="10 7"/>` +
-        `<polygon points="${P(EXWIN)}" fill="${rgb(EXH, 0.18 + 0.4 * exA)}" stroke="#b8aea2" stroke-width="3" stroke-dasharray="10 7"/>`;
+      return `<polygon points="${P(INWIN)}" fill="${rgb(FRESH, 0.18 + 0.4 * inA)}" stroke="#a9c3df" stroke-width="3" stroke-dasharray="10 7"/>` ;
     }
     function plugs(fL, fT = fL) {
       let s = '';
@@ -129,7 +128,7 @@
     }
     // apex oil film (0..1): rises when an apex passes under an MOP nozzle, fades over the next part of the turn
     function film(t, phi, k) {
-      if (!D.MOPON(t)) return 0; if (t > T.real) return 0.8;
+      if (!D.MOPON(t) || D.NOMOP(t)) return 0; if (t > T.real) return 0.8;
       let best = 0; for (const th of NZA) { const d = mod(phi / 3 + 120 * k - th, 360); best = Math.max(best, Math.exp(-d / 140)); }
       return best * sm(seg(t, T.drop - 0.4, T.drop + 0.2));
     }
@@ -147,7 +146,8 @@
         let q = `<polygon points="${P(pts)}" fill="url(#cutR)" ${ST2}/>`;
         if (heat > 0.01) q += `<polygon points="${P(pts)}" fill="${rgb([255, 100, 30], 0.32 * heat * heat)}"/>`;
         q += `<polygon points="${P(inn)}" fill="#171b22" stroke="#0d121c" stroke-width="2"/>`;
-        if ((o.jet || 0) > 0.01) q += `<polygon points="${P(inn)}" fill="${rgb(mix(OILA, OILHOT, heat), 0.28 * o.jet)}"/>`;
+        if ((o.jet || 0) > 0.01) q += `<polygon points="${P(inn)}" fill="${rgb(OILA, 0.1 * o.jet)}"/>`;
+        if (heat > 0.05) q += `<polygon points="${P(inn)}" fill="none" stroke="#ff7a2a" stroke-width="10" opacity="${(0.6 * heat).toFixed(2)}" filter="url(#glow2)"/>`;
         for (let k = 0; k < 3; k++) { const a = W(apex(phi, k)), dx = a[0] - c[0], dy = a[1] - c[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, nx = -uy * 12, ny = ux * 12, r0 = rg + 10, r1 = l * 0.885 + 4;
           q += `<polygon points="${P([[c[0] + ux * r0 + nx, c[1] + uy * r0 + ny], [c[0] + ux * r1 + nx * 1.6, c[1] + uy * r1 + ny * 1.6], [c[0] + ux * r1 - nx * 1.6, c[1] + uy * r1 - ny * 1.6], [c[0] + ux * r0 - nx, c[1] + uy * r0 - ny]])}" fill="url(#cutR)" ${ST2}/>`; }
         s += op(cut, q);
@@ -170,17 +170,19 @@
       }
       // --- apex seals (cast iron); amber glint when coated with MOP oil
       for (let k = 0; k < 3; k++) { const a = W(apex(phi, k)), dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, fm = o.film ? o.film[k] : 0;
-        const p0 = [a[0] + ux * 1, a[1] + uy * 1], p1 = [a[0] + ux * 22, a[1] + uy * 22];
+        const wn = o.worn || 0, p0 = [a[0] + ux * (1 + 7 * wn), a[1] + uy * (1 + 7 * wn)], p1 = [a[0] + ux * 22, a[1] + uy * 22];
+        if (wn > 0.01) s += `<circle cx="${f1(a[0])}" cy="${f1(a[1])}" r="20" fill="#c87a7a" opacity="${(0.85 * wn * o.flash).toFixed(2)}" filter="url(#glow2)"/>`;
         if (o.hlApex) s += `<circle cx="${f1(a[0])}" cy="${f1(a[1])}" r="22" fill="#ffffff" opacity="${(0.35 * o.hlApex).toFixed(2)}" filter="url(#glow2)"/>`;
         if (fm > 0.05) s += `<circle cx="${f1(a[0])}" cy="${f1(a[1])}" r="${f1(14 + 10 * fm)}" fill="${OILC}" opacity="${(0.55 * fm).toFixed(2)}" filter="url(#glow2)"/>`;
-        s += `<line x1="${f1(p0[0])}" y1="${f1(p0[1])}" x2="${f1(p1[0])}" y2="${f1(p1[1])}" stroke="#0d121c" stroke-width="12" stroke-linecap="round"/><line x1="${f1(p0[0])}" y1="${f1(p0[1])}" x2="${f1(p1[0])}" y2="${f1(p1[1])}" stroke="${fm > 0.05 ? rgb(mix([226, 232, 240], OILA, fm), 1) : '#e2e8f0'}" stroke-width="7" stroke-linecap="round"/>`; }
+        s += `<line x1="${f1(p0[0])}" y1="${f1(p0[1])}" x2="${f1(p1[0])}" y2="${f1(p1[1])}" stroke="#0d121c" stroke-width="12" stroke-linecap="round"/><line x1="${f1(p0[0])}" y1="${f1(p0[1])}" x2="${f1(p1[0])}" y2="${f1(p1[1])}" stroke="${fm > 0.05 ? rgb(mix([226, 232, 240], OILA, fm), 1) : (o.worn || 0) > 0.01 ? rgb(mix([226, 232, 240], [176, 120, 120], o.worn * o.flash), 1) : '#e2e8f0'}" stroke-width="7" stroke-linecap="round"/>`; }
       // --- internal gear (30 teeth), eccentric lobe + rotor bearing, fixed gear (20 teeth) + main bearing, shaft
       const rotAng = ps + 90 + 6;
       s += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(rg + 16)}" fill="#7d8695" ${ST}/><circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(rg)}" fill="#2a3240"/>` + gearTeeth(c[0], c[1], rg, 30, rotAng, false, '#7d8695');
       s += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(EE + 42)}" fill="${(o.oilRot || 0) > 0.02 ? rgb(mix([90, 98, 112], OILA, o.oilRot), 1) : '#5a6270'}" ${ST}/>`;
       s += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(EE + 32)}" fill="url(#steelD)" ${ST}/>`;
       s += `<circle cx="${HC[0]}" cy="${HC[1]}" r="${f1(sg)}" fill="#c9a24a" ${ST}/>` + gearTeeth(HC[0], HC[1], sg, 20, 90, true, '#c9a24a') + `<circle cx="${HC[0]}" cy="${HC[1]}" r="${f1(sg - 22)}" fill="#8f7230" ${ST2}/>`;
-      s += `<circle cx="${HC[0]}" cy="${HC[1]}" r="40" fill="${(o.oilMain || 0) > 0.02 ? rgb(mix([90, 98, 112], OILA, o.oilMain), 1) : '#5a6270'}" ${ST}/>`;
+      s += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(EE + 37)}" fill="none" stroke="#0d121c" stroke-width="12"/><circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(EE + 37)}" fill="none" stroke="${(o.oilRot || 0) > 0.02 ? rgb(mix([110, 118, 132], OILA, o.oilRot), 1) : '#6a7280'}" stroke-width="7"/>`;
+      s += `<circle cx="${HC[0]}" cy="${HC[1]}" r="40" fill=""${(o.oilMain || 0) > 0.02 ? rgb(mix([90, 98, 112], OILA, o.oilMain), 1) : '#5a6270'}" ${ST}/>`;
       s += `<circle cx="${HC[0]}" cy="${HC[1]}" r="30" fill="#dfe4eb" ${ST}/>`;
       // drilling in the eccentric shaft: main journal -> lobe surface (rotor bearing / jet)
       const dx = c[0] - HC[0], dy = c[1] - HC[1], dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, de = [c[0] + ux * (EE + 30), c[1] + uy * (EE + 30)];
@@ -195,7 +197,7 @@
       const c = W(rotorC(phi)); let s = '';
       for (let k = 0; k < 3; k++) { const a0 = (phi / 3 + 60 + 120 * k + 90) * DEG;
         for (let i = 0; i < 9; i++) { const u = mod(t * 1.7 + i / 9 + k * 0.29, 1), sp = ((i % 3) - 1) * 0.2 + 0.05 * Math.sin(i * 1.7), a = a0 + sp, r = 78 + u * 84;
-          const col = rgb(mix(OILA, OILHOT, u * (0.4 + 0.6 * heat)), 1);
+          const col = rgb(mix(OILA, [206, 140, 40], u), 1);
           s += `<circle cx="${f1(c[0] + Math.cos(a) * r)}" cy="${f1(c[1] + Math.sin(a) * r)}" r="${f1(4 + 2 * (1 - u))}" fill="${col}" opacity="${(al * (u > 0.85 ? (1 - u) / 0.15 : 1)).toFixed(2)}"/>`; } }
       return s;
     }
@@ -217,10 +219,12 @@
     const MOPB = { x: 800, y: 596, w: 120, h: 94 };
     const PAN_O = [[286, 1394], [794, 1394], [794, 1410], [756, 1684], [324, 1684], [286, 1410]];
     const PAN_I = [[300, 1410], [780, 1410], [743, 1670], [337, 1670]], OILY = 1530;
-    const MAIN = mk([[470, 1650], [610, 1650], [690, 1600], [690, 1518], [690, 1404], [905, 1404], [905, 1600], [905, 1745], [135, 1745], [135, 1690], [135, 1392], [135, 1372], [540, 1372], [540, 1000]]);
+    const MAIN = mk([[470, 1650], [610, 1650], [690, 1600], [690, 1518], [690, 1404], [905, 1404], [905, 1600], [905, 1745], [135, 1745], [135, 1690], [135, 1392], [135, 1372], [540, 1372], [540, 1350]]);
+    const GAL = mk([[540, 1350], [540, HC[1] + 42]]);
     const FEED = mk([[905, 1745], [965, 1745], [965, 642], [920, 642]]);
     const NOZL = [mk([[800, 606], [756, 540], [NZ[0].o[0], 540], NZ[0].o]), mk([[800, 628], [744, 572], [NZ[1].o[0], 572], NZ[1].o])];
-    const DRAIN = mk([[604, 1120], [604, 1330], [604, OILY + 4]]);
+    const DRAIN = mk([[588, 1050], [588, 1392], [520, 1446], [520, OILY + 22]]);
+    const EXS = mk([EXC, W(Hd(48, 112)), [128, W(Hd(48, 112))[1]]]);
     function frontD(t) {
       const A = D.ARR; if (t < A[0][1]) return -1; if (t >= A[A.length - 1][1]) return MAIN.len + 1;
       let j = 0; while (t >= A[j + 1][1]) j++; const u = (t - A[j][1]) / (A[j + 1][1] - A[j][1]); return lerp(MAIN.L[A[j][0]], MAIN.L[A[j + 1][0]], u);
@@ -304,7 +308,7 @@
             const u = u0 + (j - 1) * 0.03 + (n ? 0.01 : -0.01), fE = [0.18, 0.34, 0.52][j], f = lerp(1, fE, sm(clamp(age / 0.45)));
             let p = facePoint(phi, k, u, f), r = 7, col = OILC, a = al;
             if (rd >= toS && rd < toS + 26) { const v = (rd - toS) / 26; col = rgb(mix([255, 220, 120], [255, 120, 40], v), 1); r = 6 + 9 * v; a = al * (1 - v * 0.6); }
-            else if (rd >= toS + 26) { const ex = (bn < 200 ? bn : -1); col = '#a59c90'; r = 4.5; a = al * 0.85; if (ex >= 0) { const v = sm(seg(ex, 15, 70)); p = L2(p, EXC, v); a *= 1 - sm(seg(ex, 55, 85)); } else a *= 0.9; }
+            else if (rd >= toS + 26) { const ex = (bn < 200 ? bn : -1); col = '#a59c90'; r = 4.5; a = al * 0.85; if (ex >= 0) { const v = sm(seg(ex, 12, 45)); p = L2(p, EXC, v); if (ex > 45) { p = at(EXS, seg(ex, 45, 88) * EXS.len); } a *= 1 - sm(seg(ex, 80, 90)); } else a *= 0.9; }
             if (a > 0.02) s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(r)}" fill="${col}" opacity="${a.toFixed(2)}" ${col === OILC ? 'stroke="#5a3c0c" stroke-width="1.5"' : ''}/>`;
           }
         });
@@ -318,12 +322,48 @@
       s += pipe(MAIN, 18, '#2a2014') + pipe(MAIN, 10, fr > 0 ? '#5a4320' : '#3a3428');
       if (o.feed > 0.01) s += op(o.feed, pipe(FEED, 12, '#2a2014') + pipe(FEED, 6, '#5a4320') + NOZL.map((pl) => pipe(pl, 10, '#2a2014') + pipe(pl, 5, '#5a4320')).join(''));
       if (fr > 0) s += dots(MAIN, OPH(t), 34, 7, OILC, fr);
-      if (o.feed > 0.01 && D.MOPON(t)) s += dots(FEED, OPH(t) * 0.5, 40, 5, OILC, 1e9, o.feed);
+      if (o.feed > 0.01 && D.MOPON(t) && !D.NOMOP(t)) s += dots(FEED, OPH(t) * 0.5, 40, 5, OILC, 1e9, o.feed);
       // MOP pulses down the two nozzle lines after each stroke
       if (o.feed > 0.01) for (const [tb] of D.STROKES) { if (tb > t) break; const age = t - tb, per = t < T.real ? 0.55 : 0.2; if (age > per) continue;
         for (const pl of NOZL) for (let j = 0; j < 3; j++) { const d = (age / per) * pl.len - j * 22; if (d < 0 || d > pl.len) continue; const p = at(pl, d); s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="5" fill="${OILC}" opacity="${o.feed.toFixed(2)}"/>`; } }
-      if (o.drain > 0.01) s += pipe(DRAIN, 14, '#2a2014', `opacity="${o.drain.toFixed(2)}"`) + dots(DRAIN, OPH(t) * 0.8, 30, 6, (d) => rgb(mix(OILHOT, OILA, d / DRAIN.len), 1), 1e9, o.drain);
       return s;
+    }
+    // dashed oil lines that run inside the side housing (behind the rotor and the chambers)
+    function dashLine(pl, u, t, al, col = OILC, down = false) {
+      if (al < 0.01) return '';
+      let s = `<g opacity="${al.toFixed(2)}">` + pipe(pl, 11, '#0d121c', 'opacity="0.7"') + pipe(pl, 5, col, 'stroke-dasharray="14 10" opacity="0.9"');
+      const len = pl.len * u;
+      for (let d = mod(t * 60, 46); d < len; d += 46) { const p = at(pl, d); s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="6" fill="${col}" stroke="#0d121c" stroke-width="1.5"/>`; }
+      if (down) for (const f of [0.3, 0.62, 0.92]) { const p = at(pl, pl.len * f), q = at(pl, pl.len * f + 2), a = Math.atan2(q[1] - p[1], q[0] - p[0]); s += `<polygon points="${P([[p[0] + Math.cos(a) * 12, p[1] + Math.sin(a) * 12], [p[0] + Math.cos(a + 2.4) * 11, p[1] + Math.sin(a + 2.4) * 11], [p[0] + Math.cos(a - 2.4) * 11, p[1] + Math.sin(a - 2.4) * 11]])}" fill="${col}" stroke="#0d121c" stroke-width="2"/>`; }
+      return s + '</g>';
+    }
+    // RENESIS side exhaust port (dark window in the side housing) + short exhaust stub; grey gas leaves through it
+    function exhaust(t, exA) {
+      let s = `<polygon points="${P(EXWIN)}" fill="#1f1c1a" stroke="#b8aea2" stroke-width="3"/>`;
+      s += pipe(EXS, 44, '#0d121c') + pipe(EXS, 36, '#4d4842') + pipe(EXS, 22, '#2a2622');
+      const e = EXS.pts[2]; s += `<rect x="${f1(e[0] - 10)}" y="${f1(e[1] - 30)}" width="16" height="60" rx="4" fill="#6b645c" ${ST2}/>`;
+      if (exA > 0.02) for (let d = mod(t * 90, 34); d < EXS.len; d += 34) { const p = at(EXS, d); s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="6" fill="#a59c90" opacity="${(0.8 * exA).toFixed(2)}"/>`; }
+      return s;
+    }
+    // result: glow along one oil circuit at a time
+    function circuitGlow(t, phi, h) {
+      let s = '';
+      const g = (pl, a, w = 22) => (a > 0.02 ? pipe(pl, w, OILC, `opacity="${(0.45 * a).toFixed(2)}" filter="url(#glow2)"`) : '');
+      const c = W(rotorC(phi));
+      if (h[0] > 0.02) s += g(MAIN, h[0]) + g(GAL, h[0]) + `<circle cx="${HC[0]}" cy="${HC[1]}" r="44" fill="none" stroke="${OILC}" stroke-width="16" opacity="${(0.6 * h[0]).toFixed(2)}" filter="url(#glow2)"/><circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(EE + 37)}" fill="none" stroke="${OILC}" stroke-width="16" opacity="${(0.6 * h[0]).toFixed(2)}" filter="url(#glow2)"/>`;
+      if (h[1] > 0.02) s += g(DRAIN, h[1]) + `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="150" fill="none" stroke="${OILC}" stroke-width="26" opacity="${(0.4 * h[1]).toFixed(2)}" filter="url(#glow2)"/>`;
+      if (h[2] > 0.02) s += g(FEED, h[2], 16) + NOZL.map((pl) => g(pl, h[2], 16)).join('') + NZ.map((n) => `<circle cx="${f1(n.i[0])}" cy="${f1(n.i[1])}" r="20" fill="${OILC}" opacity="${(0.6 * h[2]).toFixed(2)}" filter="url(#glow2)"/>`).join('') + [0, 1, 2].map((k) => { const a = W(apex(phi, k)); return `<circle cx="${f1(a[0])}" cy="${f1(a[1])}" r="22" fill="${OILC}" opacity="${(0.55 * h[2]).toFixed(2)}" filter="url(#glow2)"/>`; }).join('');
+      return s;
+    }
+    // no-MOP contrast: compressed mixture leaks back past the worn trailing apex seal of the compressing face
+    function leakFace(phi) { for (let k = 0; k < 3; k++) { const b = beta(phi, k); if (b >= 175 && b < 295) return k; } return 0; }
+    function leak(t, phi, al) {
+      if (al < 0.01) return { s: '', mid: [0, 0], ap: [0, 0] };
+      const k = leakFace(phi), pa = phi / 3 + 120 * k, A = W(Hd(pa + 22, -26)), B = W(Hd(pa, 22)), C = W(Hd(pa - 22, -26));
+      const v = mod(t * 1.4, 1);
+      let s = `<g opacity="${al.toFixed(2)}"><path d="M${f1(A[0])},${f1(A[1])} Q${f1(B[0])},${f1(B[1])} ${f1(C[0])},${f1(C[1])}" fill="none" stroke="#0d121c" stroke-width="13" stroke-linecap="round"/><path d="M${f1(A[0])},${f1(A[1])} Q${f1(B[0])},${f1(B[1])} ${f1(C[0])},${f1(C[1])}" fill="none" stroke="#9fb8d4" stroke-width="9" stroke-linecap="round" marker-end="url(#ahF)"/>`;
+      for (let j = 0; j < 3; j++) { const u = mod(v + j / 3, 1), q = [(1 - u) * (1 - u) * A[0] + 2 * u * (1 - u) * B[0] + u * u * C[0], (1 - u) * (1 - u) * A[1] + 2 * u * (1 - u) * B[1] + u * u * C[1]]; s += `<circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="6" fill="#cfe0f2" opacity="${Math.sin(Math.PI * u).toFixed(2)}"/>`; }
+      return { s: s + '</g>', mid: B, ap: W(apex(phi, k)) };
     }
     // relief valve on the pump outlet (closed at 350 kPa: opens at 441–490 kPa)
     function relief() {
@@ -389,8 +429,8 @@
         const p = D.PRESS(t);
         s += `<text x="144" y="642" fill="#9aa5b6" font-size="24" font-weight="600">áp suất dầu</text><text x="144" y="678" fill="${YEL}" font-size="36" font-weight="800">${fmtK(p)}<tspan font-size="26" fill="#9aa5b6" font-weight="600"> kPa</tspan></text>`;
         const bx = 400, bw = 300, pv = clamp(p / 520), rv0 = 441 / 520, rv1 = 490 / 520;
-        s += `<rect x="${bx}" y="650" width="${bw}" height="10" rx="5" fill="#2c3a52"/><rect x="${bx}" y="650" width="${f1(bw * pv)}" height="10" rx="5" fill="${YEL}"/><rect x="${f1(bx + bw * rv0)}" y="644" width="${f1(bw * (rv1 - rv0))}" height="22" rx="3" fill="none" stroke="${RED}" stroke-width="2.5"/>`;
-        s += `<text x="${bx}" y="636" fill="#9aa5b6" font-size="21" font-weight="600">ở 3.000 vòng/phút, dầu nóng</text><text x="${f1(bx + bw * rv0 - 6)}" y="686" fill="#e78a8c" font-size="20" font-weight="600">van xả mở 441–490</text>`;
+        s += `<rect x="${bx}" y="650" width="${bw}" height="10" rx="5" fill="#2c3a52"/><rect x="${bx}" y="650" width="${f1(bw * pv)}" height="10" rx="5" fill="${YEL}"/><rect x="${f1(bx + bw * rv0)}" y="644" width="${f1(bw * (rv1 - rv0))}" height="22" rx="3" fill="none" stroke="#cfd8e3" stroke-width="2.5"/>`;
+        s += `<text x="${bx}" y="636" fill="#9aa5b6" font-size="21" font-weight="600">ở 3.000 vòng/phút, dầu nóng</text><text x="${f1(bx + bw * rv0 - 6)}" y="686" fill="#b6c0cf" font-size="20" font-weight="600">van xả mở 441–490 kPa</text>`;
       } else if (mode === 'burn') {
         s += `<text x="144" y="642" fill="#9aa5b6" font-size="24" font-weight="600">dầu bị đốt theo thiết kế</text><text x="144" y="678" fill="${OILC}" font-size="36" font-weight="800">≈155 ml<tspan font-size="26" fill="#9aa5b6" font-weight="600"> / 1.000 km</tspan></text>`;
         s += `<text x="864" y="642" fill="#9aa5b6" font-size="24" font-weight="600" text-anchor="end">mức Mazda dự kiến</text><text x="864" y="674" fill="#cfd8e3" font-size="28" font-weight="700" text-anchor="end">cho RX-8 mới</text>`;
@@ -404,7 +444,7 @@
     // magnified check ball in the shaft jet (screen space)
     function ballInset(t, al, tgt) {
       if (al < 0.01) return '';
-      const cx = 790, cy = 790, r = 86, op_ = D.JET(t), lift = 16 * op_;
+      const cx = 800, cy = 950, r = 86, op_ = D.JET(t), lift = 16 * op_;
       let s = `<g opacity="${al.toFixed(2)}"><line x1="${f1(cx - r * 0.72)}" y1="${f1(cy + r * 0.72)}" x2="${f1(tgt[0])}" y2="${f1(tgt[1])}" stroke="#eef2f7" stroke-width="2.5" stroke-dasharray="7 6"/><circle cx="${f1(tgt[0])}" cy="${f1(tgt[1])}" r="12" fill="none" stroke="#eef2f7" stroke-width="2.5"/>`;
       s += `<clipPath id="bic"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath><circle cx="${cx}" cy="${cy}" r="${r + 4}" fill="#0d121c" stroke="#eef2f7" stroke-width="3"/><g clip-path="url(#bic)">`;
       s += `<rect x="${cx - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" fill="url(#cutR)"/>`;
@@ -418,36 +458,18 @@
       s += `<polyline points="${zz}" fill="none" stroke="#d6dbe2" stroke-width="3.5"/>`;
       if (op_ > 0.05) for (let j = 0; j < 4; j++) { const u = mod(t * 1.6 + j / 4, 1); s += `<circle cx="${f1(cx + 30 + u * 60)}" cy="${cy - 43}" r="5" fill="${OILC}"/>`; }
       s += `<line x1="${cx - 2}" y1="${cy + 70}" x2="${cx - 2}" y2="${cy + 30}" stroke="${YEL}" stroke-width="5" marker-end="url(#ahY)" opacity="${(0.4 + 0.6 * op_).toFixed(2)}"/></g>`;
-      s += `<rect x="560" y="884" width="236" height="74" rx="10" fill="#0d121c" opacity="0.9"/><text x="780" y="914" fill="#eef2f7" font-size="28" font-weight="700" text-anchor="end">bi một chiều</text><text x="780" y="946" fill="${op_ > 0.5 ? OILC : '#9aa5b6'}" font-size="24" font-weight="700" text-anchor="end">${op_ > 0.5 ? 'đủ áp suất → mở' : 'đang đóng'}</text></g>`;
+      s += `<rect x="556" y="1056" width="236" height="74" rx="10" fill="#0d121c" opacity="0.9"/><text x="780" y="1086" fill="#eef2f7" font-size="28" font-weight="700" text-anchor="end">bi một chiều</text><text x="780" y="1118" fill="${op_ > 0.5 ? OILC : '#9aa5b6'}" font-size="24" font-weight="700" text-anchor="end">${op_ > 0.5 ? 'đủ áp suất → mở' : 'đang đóng'}</text></g>`;
       return s;
     }
     function checklist(t, al) {
       if (al < 0.01) return '';
       const items = ['ổ trục có màng dầu', 'rotor mát', 'phớt đỉnh trơn, kín hơi'];
       let s = `<g opacity="${al.toFixed(2)}">`;
-      items.forEach((w, k) => { const on = sm(seg(t, T.real + 0.7 + 0.7 * k, T.real + 1.0 + 0.7 * k)), y = 716 + k * 78;
-        s += `<rect x="120" y="${y}" width="${f1(110 + w.length * 17)}" height="62" rx="14" fill="#0d121c" opacity="0.92" stroke="${OILC}" stroke-width="2.5" stroke-opacity="${f1(0.25 + 0.75 * on)}"/>`;
-        s += `<circle cx="152" cy="${y + 31}" r="17" fill="${on > 0.5 ? OILC : 'none'}" stroke="${OILC}" stroke-width="3" opacity="${f1(0.4 + 0.6 * on)}"/>`;
-        if (on > 0.05) s += `<polyline points="143,${y + 31} 150,${y + 39} 162,${y + 23}" fill="none" stroke="#0d121c" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="${on.toFixed(2)}"/>`;
-        s += `<text x="186" y="${y + 42}" fill="#eef2f7" fill-opacity="${f1(0.35 + 0.65 * on)}" font-size="31" font-weight="700">${esc(w)}</text>`; });
-      return s + '</g>';
-    }
-    function noMop(t, al) {
-      if (al < 0.01) return '';
-      const u = sm(seg(t, T.nomop + 0.3, T.nomop + 1.6));
-      let s = `<g opacity="${al.toFixed(2)}"><rect x="120" y="704" width="768" height="250" rx="16" fill="#140d10" opacity="0.94" stroke="${RED}" stroke-width="2.5"/>`;
-      s += `<text x="144" y="750" fill="${RED}" font-size="31" font-weight="800">Nếu không có bơm định lượng?</text>`;
-      // mini section: housing wall (hatched) above one rotor apex; the worn seal leaves a gap and compressed mixture leaks past
-      const wx = 146, wy = 780, ww = 280, sx = wx + 133, gap = 2 + 16 * u, wb = wy + 30;
-      s += `<rect x="${wx}" y="${wy}" width="${ww}" height="30" fill="url(#cut)" ${ST2}/>`;
-      for (let i = 0; i < 6; i++) s += `<line x1="${wx + 20 + i * 44}" y1="${wb - 1}" x2="${wx + 36 + i * 44}" y2="${wb - 1}" stroke="${RED}" stroke-width="3" opacity="${u.toFixed(2)}"/>`;
-      s += `<polygon points="${sx - 110},932 ${sx + 7},${wb + 26} ${sx + 124},932" fill="url(#steel)" ${ST2}/>`;
-      s += `<rect x="${sx}" y="${f1(wb + gap)}" width="14" height="${f1(56 - gap)}" fill="#e2e8f0" ${ST2}/>`;
-      s += `<text x="${wx}" y="900" fill="#9fb8d4" font-size="20" font-weight="700">nén</text><text x="${wx + ww}" y="900" fill="#9fb8d4" font-size="20" font-weight="700" text-anchor="end">nạp</text>`;
-      for (let j = 0; j < 4; j++) { const v = mod(t * 1.2 + j / 4, 1); s += `<circle cx="${f1(sx - 60 + v * 134)}" cy="${f1(wb + gap * 0.5)}" r="${f1(2 + 3 * u)}" fill="#9fb8d4" opacity="${(u * Math.sin(Math.PI * v)).toFixed(2)}"/>`; }
-      s += `<line x1="${sx - 70}" y1="${wb + 40}" x2="${sx - 14}" y2="${wb + 40}" stroke="#9fb8d4" stroke-width="4" marker-end="url(#ahF)" opacity="${u.toFixed(2)}"/><line x1="${sx + 30}" y1="${wb + 40}" x2="${sx + 86}" y2="${wb + 40}" stroke="#9fb8d4" stroke-width="4" marker-end="url(#ahF)" opacity="${u.toFixed(2)}"/>`;
-      const lines = [['phớt đỉnh mòn, vỏ xước', '#eef2f7', T.nomop + 0.3], ['→ mất nén', RED, T.nomop + 0.7], ['→ máy yếu, khó nổ', '#eef2f7', T.nomop + 1.1]];
-      lines.forEach(([w, col, t0], k) => { s += `<text x="450" y="${808 + k * 48}" fill="${col}" font-size="28" font-weight="700" opacity="${sm(seg(t, t0, t0 + 0.3)).toFixed(2)}">${esc(w)}</text>`; });
+      items.forEach((w, k) => { const on = sm(seg(t, T.real + 0.7 + 0.7 * k, T.real + 1.0 + 0.7 * k)), y = 704 + k * 60;
+        s += `<rect x="120" y="${y}" width="${f1(110 + w.length * 17)}" height="52" rx="14" fill="#0d121c" opacity="0.92" stroke="${OILC}" stroke-width="2.5" stroke-opacity="${f1(0.25 + 0.75 * on)}"/>`;
+        s += `<circle cx="152" cy="${y + 26}" r="16" fill="${on > 0.5 ? OILC : 'none'}" stroke="${OILC}" stroke-width="3" opacity="${f1(0.4 + 0.6 * on)}"/>`;
+        if (on > 0.05) s += `<polyline points="143,${y + 26} 150,${y + 34} 162,${y + 18}" fill="none" stroke="#0d121c" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="${on.toFixed(2)}"/>`;
+        s += `<text x="186" y="${y + 37}" fill="#eef2f7" fill-opacity="${f1(0.35 + 0.65 * on)}" font-size="31" font-weight="700">${esc(w)}</text>`; });
       return s + '</g>';
     }
     function badge(t, slow, real) {
@@ -458,23 +480,21 @@
     }
 
     // =============================== CAMERA ===============================
+    // two zoom levels only: WIDE (whole system, nothing cropped) for every explained scene, END (larger engine) for the result
     const V = {
-      OUT: [0.86, [520, 1150], [540, 1180]], OUTb: [0.9, [520, 1150], [540, 1180]],
-      PROB: [1.18, [540, 960], [540, 1150]], PROBb: [1.24, [540, 960], [540, 1150]],
-      J1: [0.88, [520, 1160], [540, 1250]], J1b: [0.9, [520, 1160], [540, 1250]],
-      J1Z: [1.5, [540, 980], [540, 1130]], J1Zb: [1.55, [540, 980], [540, 1130]],
-      J2: [1.25, [540, 985], [540, 1200]], J2b: [1.31, [540, 985], [540, 1200]],
-      J3: [1.0, [580, 1000], [540, 1170]], J3b: [1.04, [580, 1000], [540, 1170]],
-      REAL: [0.74, [520, 1150], [540, 1440]], REALb: [0.8, [520, 1150], [540, 1410]],
+      OUT: [0.93, [520, 1150], [540, 1262]], OUTb: [0.96, [520, 1150], [540, 1280]],
+      WIDE: [0.98, [520, 1150], [540, 1290]], WIDEb: [1.0, [520, 1150], [540, 1302]],
+      END: [0.9, [520, 1150], [540, 1390]], ENDb: [0.92, [520, 1150], [540, 1392]],
     };
-    const CAMK = [[0, 'OUT'], [4.4, 'OUTb'], [5.6, 'PROB'], [12.0, 'PROBb'], [12.9, 'J1'], [19.2, 'J1b'], [20.0, 'J1Z'], [22.0, 'J1Zb'], [22.8, 'J2'], [31.0, 'J2b'], [31.8, 'J3'], [40.8, 'J3b'], [41.8, 'REAL'], [DUR, 'REALb']];
+    const CAMK = [[0, 'OUT'], [4.4, 'OUTb'], [5.6, 'WIDE'], [40.9, 'WIDEb'], [41.8, 'END'], [DUR, 'ENDb']];
     function camAt(t) { let i = 0; while (i < CAMK.length - 2 && t > CAMK[i + 1][0]) i++; const a = CAMK[i], b = CAMK[i + 1], A = V[a[1]], B = V[b[1]], uu = seg(t, a[0], b[0]), u = a[1].replace('b', '') === b[1].replace('b', '') ? uu : io(uu); return { z: lerp(A[0], B[0], u), w: L2(A[1], B[1], u), sc: L2(A[2], B[2], u) }; }
     const toS = (c, x, y) => [c.sc[0] + c.z * (x - c.w[0]), c.sc[1] + c.z * (y - c.w[1])];
 
     // =============================== RENDER ===============================
+    let LK = { mid: [0, 0], ap: [0, 0] };
     function render(t) {
       const c = camAt(t), phi = PHI(t), sp = SPEED(t), at2 = (x, y) => toS(c, x, y);
-      const fast = sp > 3000, N = fast ? 7 : 1, sweep = Math.min(sp / 60, 240);
+      const fast = sp > 3000, N = fast ? 5 : 1, sweep = Math.min(sp / 120, 70);
       let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.6"/>`;
       const oa = t < T.prob ? 1 - sm(seg(t, T.open, T.open + 1.2)) : 0;     // outside cover
       const lift = sm(seg(t, T.open, T.open + 1.2)) * 70;
@@ -482,10 +502,14 @@
       const cut = win(t, T.j2 + 0.1, T.seal + 0.2, 0.7, 0.5), face = Math.max(win(t, T.prob, T.j1, 0.5, 0.6), win(t, T.seal, T.j3 + 0.3, 0.5, 0.5), sm(seg(t, T.j3 + 2.0, T.j3 + 2.8)));
       const heat = D.HEAT(t);
       const front = frontD(t), oilOn = t > T.j1;
-      const oilMain = oilOn ? sm(seg(t, D.ARR[D.ARR.length - 1][1] - 0.2, D.ARR[D.ARR.length - 1][1] + 0.3)) : 0;
+      const oilMain = oilOn ? sm(seg(t, D.GALT[1] - 0.1, D.GALT[1] + 0.3)) : 0;
       const drill = oilOn ? seg(t, D.DRILL[0], D.DRILL[1]) : 0, oilRot = oilOn ? sm(seg(t, D.DRILL[1] - 0.1, D.DRILL[1] + 0.3)) : 0;
       const feed = t > T.j3 ? sm(seg(t, T.j3, T.j3 + 0.8)) : 0;
       const drain = Math.max(win(t, T.ball + 0.8, T.seal + 0.4, 0.5, 0.5), t > T.real ? 1 : 0);
+      const ghost = 1 - 0.65 * Math.max(win(t, 16.8, T.j2 + 0.3, 0.5, 0.5), win(t, T.ball + 0.6, T.seal + 0.3, 0.5, 0.5));
+      const galU = oilOn ? seg(t, D.GALT[0], D.GALT[1]) : 0;
+      const nm = D.NOMOP(t) ? win(t, T.nomop, T.note, 0.4, 0.4) : 0;
+      const hc = t < T.real + 0.4 ? [0, 0, 0] : t < T.card ? [win(t, 41.6, 42.6, 0.25, 0.3), win(t, 42.3, 43.3, 0.25, 0.3), win(t, 43.0, 44.2, 0.25, 0.3)] : [0, 1, 2].map((k) => win(mod(t - T.card - 0.6, 3), k, k + 1.1, 0.25, 0.3));
       const jetA = t > T.j2 && t < T.seal + 0.4 ? D.JET(t) * (1 - sm(seg(t, T.seal - 0.2, T.seal + 0.4))) : 0;
       // ---- world
       const xf = `translate(${f1(c.sc[0])},${f1(c.sc[1])}) scale(${c.z.toFixed(4)}) translate(${f1(-c.w[0])},${f1(-c.w[1])})`;
@@ -499,19 +523,21 @@
         if (g.kind === 'in' && b < 172) inA = Math.max(inA, sm(seg(b, 92, 104)) * (1 - sm(seg(b, 160, 172))));
         if (g.kind === 'ex' && b > 8) exA = Math.max(exA, sm(seg(b, 8, 20)) * (1 - sm(seg(b, 76, 88))));
         if (b > D.SPARKB - 4 && b < D.SPARKB + 12) { fire = Math.max(fire, clamp(1 - Math.abs(b - D.SPARKB - 2) / 6)); fT = Math.max(fT, clamp(1 - Math.abs(b - D.SPARKB - 6) / 6)); }
-        if (!fast) { ch += `<polygon points="${P(poly)}" fill="${rgb(g.col, g.a)}"/>`;
-          if (g.kind === 'burn') { clips += `<clipPath id="cc${k}"><polygon points="${P(poly)}"/></clipPath>`; const pc = [PLUGW[1][0] - 10, PLUGW[1][1]]; ch += `<g clip-path="url(#cc${k})"><circle cx="${f1(pc[0])}" cy="${f1(pc[1])}" r="${f1(20 + 420 * g.u)}" fill="url(#flame)"/></g>`; } }
-        else ch += `<polygon points="${P(poly)}" fill="${rgb(mix(FRESH, HOTC, 0.5), 0.35)}"/>`;
+        { ch += `<polygon points="${P(poly)}" fill="${rgb(g.col, g.a * ghost)}"/>`;
+          if (g.kind === 'burn' && !fast) { clips += `<clipPath id="cc${k}"><polygon points="${P(poly)}"/></clipPath>`; const pc = [PLUGW[1][0] - 10, PLUGW[1][1]]; ch += `<g clip-path="url(#cc${k})"><circle cx="${f1(pc[0])}" cy="${f1(pc[1])}" r="${f1(20 + 420 * g.u)}" fill="url(#flame)"/></g>`; } }
       }
       if (oa < 0.995) {
-        wv += `<defs>${clips}</defs>` + housing(t) + ch + windows(fast ? 0.7 : inA, fast ? 0.7 : exA);
+        wv += `<defs>${clips}</defs>` + housing(t) + ch + windows(fast ? 0.7 : inA, fast ? 0.7 : exA) + exhaust(t, fast ? 0.8 : exA);
         wv += panSec(t) + relief() + oilNet(t, phi, { front: oilOn ? front : -1, feed, drain }) + gerotor(phi, fast) + filterDraw(1) + coolerDraw(front > MAIN.L[9] ? 1 : 0) + mopDraw(t, phi, 1);
         const fl = [0, 1, 2].map((k) => film(t, phi, k));
-        wv += nozzles(t, Math.max(...fl) * (t < T.real ? 1 : 0.6));
-        const o = { cut, face, heat, hot, film: fl, oilMain, oilRot, drill, dph: t * 1.2, jet: jetA,
+        wv += nozzles(t, Math.max(...fl) * (t < T.real ? 1 : 0.6) * (1 - nm));
+        const o = { worn: nm, flash: 0.55 + 0.45 * Math.sin(t * 9), cut, face, heat, hot, film: fl, oilMain, oilRot, drill, dph: t * 1.2, jet: jetA,
           hlApex: win(t, T.prob + 0.5, T.heat, 0.4, 0.4), hlSide: win(t, T.prob + 1.2, T.heat, 0.3, 0.3) > 0.5, ring: win(t, T.seal + 0.5, T.j3, 0.5, 0.4), rings: win(t, T.seal - 0.2, T.j3 + 0.3, 0.5, 0.5) };
-        const PH = N > 1 ? Array.from({ length: N }, (_, i) => phi - sweep * (i / (N - 1)) + sweep / 2) : [phi];
-        for (let i = 0; i < N; i++) wv += rotorDraw(PH[i], o, N > 1 ? (i === Math.floor(N / 2) ? 0.6 : 0.16) : 1, N === 1 || i === Math.floor(N / 2));
+        const PH = N > 1 ? Array.from({ length: N }, (_, i) => phi - sweep * (i / (N - 1))) : [phi];
+        for (let i = 0; i < N; i++) if (i !== Math.floor(N / 2)) wv += rotorDraw(PH[i], o, 0.13, false);
+        wv += rotorDraw(phi, o, 1, true);
+        wv += dashLine(GAL, galU, t, oilOn ? 1 : 0) + dashLine(DRAIN, 1, t, drain, '#c58a2c', true) + circuitGlow(t, phi, hc);
+        LK = leak(t, phi, nm); wv += LK.s;
         wv += jets(t, phi, jetA, heat) + ringOil(t, phi, win(t, T.seal + 0.4, T.j3, 0.5, 0.4));
         wv += droplets(t, phi, win(t, T.j3 + 1.0, T.real + 0.2, 0.3, 0.3));
         wv += fast ? plugs(0.5 + 0.5 * Math.sin(t * 90), 0.5 + 0.5 * Math.cos(t * 90)) : plugs(fire, fT);
@@ -527,50 +553,54 @@
       const cw = (p) => at2(...W(p));
       // scene 1: outside
       { const A = (a) => L(a, T.open + 0.2);
-        O.push(label('Két dầu', 120, 1180, ...at2(COOL.x + 60, COOL.y + 60), A(1.2), OILC));
-        O.push(label('Cacte dầu', 340, 1236, ...at2(470, 1600), A(1.7), OILC));
-        O.push(label('Lọc dầu', 780, 1180, ...at2(FIL.x + 30, FIL.y + 60), A(2.2), OILC, 'end'));
-        O.push(label('Trục lệch tâm', 600, 760, ...at2(HC[0] + 40, HC[1] - 50), A(2.7), '#dfe4eb')); }
+        O.push(label('Két dầu', 120, 1180, ...at2(COOL.x + 60, COOL.y + 60), A(1.0), OILC));
+        O.push(label('Cacte dầu', 340, 1236, ...at2(470, 1600), A(1.5), OILC));
+        O.push(label('Lọc dầu', 780, 1180, ...at2(FIL.x + 30, FIL.y + 60), A(2.0), OILC, 'end'));
+        O.push(label('Bơm định lượng', 888, 664, ...at2(MOPB.x + 60, MOPB.y - 50), A(2.5), OILC, 'end')); }
       // scene 2: the problem
       { const A = (a, b) => L(a, b);
         O.push(label('Phớt đỉnh', 120, 790, ...cw(apex(phi, KAP)), A(T.prob + 0.6, T.heat), '#ffffff', 'start', 32, 'trượt trên vỏ', '#cfd8e3'));
-        const fk = (KAP + 1) % 3, fp = flank(phi, fk, 30), fpi = (() => { const p = fp[15], pc = rotorC(phi), dx = pc[0] - p[0], dy = pc[1] - p[1], l = Math.hypot(dx, dy); return [p[0] + dx / l * 11, p[1] + dy / l * 11]; })();
-        O.push(label('Phớt cạnh', 888, 790, ...cw(fpi), A(T.prob + 1.2, T.heat), '#dfe6ef', 'end', 32, 'trên mặt bên rotor', '#cfd8e3'));
+        const fp = flank(phi, KSF, 30), fpi = (() => { const p = fp[15], pc = rotorC(phi), dx = pc[0] - p[0], dy = pc[1] - p[1], l = Math.hypot(dx, dy); return [p[0] + dx / l * 11, p[1] + dy / l * 11]; })();
+        O.push(label('Phớt cạnh', 120, 1180, ...cw(fpi), A(T.prob + 1.2, T.heat), '#dfe6ef', 'start', 32, 'trên mặt bên rotor', '#cfd8e3'));
         let hk = 0; for (let k = 0; k < 3; k++) if (mod(beta(phi, k) - D.SPARKB, 360) < 120) hk = k;
         const hf = flank(phi, hk, 30)[15];
-        O.push(label('Mặt rotor hứng lửa', 120, 790, ...cw(hf), A(T.heat + 0.2, T.three + 0.2), HOT2)); }
+        O.push(label('Mặt rotor hứng lửa', 780, 1236, ...cw(hf), A(T.heat + 0.2, T.three + 0.2), HOT2, 'end')); }
       // job 1
       { const A = (a, b) => L(a, b);
-        O.push(label('Cacte', 120, 1236, ...at2(440, 1600), A(12.5, 15.0), OILC));
+        O.push(label('Cacte', 120, 1236, ...at2(372, 1600), A(12.5, 15.0), OILC));
         O.push(label('Lưới lọc', 300, 1236, ...at2(470, 1652), A(12.7, 15.0), OILC));
         O.push(label('Bơm trochoid', 440, 1110, ...at2(OPC[0] + OPR + 6, OPC[1]), A(13.2, 16.0), OILC, 'start', 32, 'trục lệch tâm dẫn động'));
-        O.push(label('Lọc dầu', 780, 1010, ...at2(FIL.x + 20, FIL.y + 90), A(13.9, 16.8), OILC, 'end'));
+        O.push(label('Lọc dầu', 780, 1236, ...at2(FIL.x + 20, FIL.y + 90), A(13.9, 16.8), OILC, 'end'));
         O.push(label('Két dầu', 120, 1110, ...at2(COOL.x + 100, COOL.y + 140), A(15.4, 18.0), OILC));
-        O.push(label('Mạch dầu chính', 300, 1236, ...at2(300, 1372), A(16.7, 19.3), OILC));
+        O.push(label('Mạch dầu chính', 300, 1206, ...at2(540, 1300), A(16.7, 19.3), OILC, 'start', 32, 'trong vỏ bên, lên tâm trục'));
         const cc = W(rotorC(phi)), dx = cc[0] - HC[0], dy = cc[1] - HC[1], dl = Math.hypot(dx, dy) || 1;
-        O.push(label('Ổ trục chính', 120, 820, ...at2(HC[0] - dx / dl * 35 - dy / dl * 0, HC[1] - dy / dl * 35), A(17.5, T.j2), OILC));
-        O.push(label('Ổ rotor', 888, 820, ...at2(cc[0] + dx / dl * (EE + 37), cc[1] + dy / dl * (EE + 37)), A(18.2, T.j2), OILC, 'end'));
-        O.push(label('Lỗ dầu trong trục', 120, 1236, ...at2(HC[0] + dx / dl * 70, HC[1] + dy / dl * 70), A(19.8, T.j2), OILC)); }
+        let ra = Math.atan2(dy, dx); ra = clamp(ra, -1.05, 1.05);
+        O.push(label('Ổ trục chính', 120, 880, ...at2(HC[0] - 35, HC[1]), A(17.5, T.j2), OILC));
+        O.push(label('Ổ rotor', 780, 880, ...at2(cc[0] + Math.cos(ra) * (EE + 37), cc[1] + Math.sin(ra) * (EE + 37)), A(18.2, T.j2), OILC, 'end'));
+        O.push(label('Lỗ dầu trong trục', 120, 1236, ...at2(HC[0] + dx / dl * 70, HC[1] + dy / dl * 70), A(19.6, T.j2), OILC)); }
       // job 2
       { const A = (a, b) => L(a, b), cc = W(rotorC(phi));
         const ja = (phi / 3 + 60 + 120 * KJ + 90) * DEG, jp = [cc[0] + Math.cos(ja) * (EE + 34), cc[1] + Math.sin(ja) * (EE + 34)];
         O.push(label('Vòi phun dầu', 120, 1090, ...at2(...jp), A(T.ball + 0.3, T.seal), OILC, 'start', 32, 'trong trục lệch tâm'));
         const pa = (phi / 3 + 60 + 120 * ((KJ + 1) % 3) + 90) * DEG, pp = [cc[0] + Math.cos(pa) * 150, cc[1] + Math.sin(pa) * 150];
         O.push(label('Ruột rotor rỗng', 120, 790, ...at2(...pp), A(T.j2 + 0.6, T.seal), '#dfe4eb'));
-        O.push(label('Dầu nóng về cacte', 120, 1236, ...at2(604, 1420), A(T.ball + 1.6, T.seal + 0.2), HOT2));
+        O.push(label('Dầu về cacte', 120, 1206, ...at2(...at(DRAIN, DRAIN.len * 0.78)), A(T.ball + 1.6, T.seal + 0.2), OILC, 'start', 32, 'trong vỏ bên', '#cfd8e3'));
         O.push(ballInset(t, A(T.j2 + 0.9, T.ball + 3.4), at2(...jp)));
-        const ra = (phi / 3 + 200 + 90) * DEG, rp = [cc[0] + Math.cos(ra) * 157, cc[1] + Math.sin(ra) * 157];
         O.push(label('Phớt dầu', 120, 790, ...at2(cc[0] - 157 * 0.707, cc[1] - 157 * 0.707), A(T.seal + 0.5, T.j3), OILC, 'start', 32, '2 vòng mỗi mặt rotor', '#cfd8e3'));
-        O.push(label('Chặn dầu lại', 888, 790, ...at2(cc[0] + 132 * 0.707, cc[1] - 132 * 0.707), A(T.seal + 1.3, T.j3), '#eef2f7', 'end', 32, 'không cho vào buồng đốt', '#cfd8e3')); }
+        O.push(label('Chặn dầu lại', 780, 1236, ...at2(cc[0] + 132 * 0.707, cc[1] + 132 * 0.707), A(T.seal + 1.3, T.j3), '#eef2f7', 'end', 30, 'không vào buồng đốt', '#cfd8e3')); }
       // job 3
       { const A = (a, b) => L(a, b);
         O.push(label('Bơm định lượng', 888, 664, ...at2(MOPB.x + 70, MOPB.y - 50), A(T.j3 + 0.5, T.drop + 0.4), OILC, 'end', 30, 'động cơ bước · ECU điều khiển'));
         O.push(label('Vòi châm dầu', 120, 664, ...at2(...NZ[0].m), A(T.drop + 0.2, T.burn), OILC, 'start', 30, '2 vòi mỗi rotor'));
-        const kf = KF; O.push(label('Dầu bám phớt đỉnh', 120, 1000, ...cw(apex(phi, kf)), A(T.drop + 1.0, T.burn), OILC, 'start', 30, 'và phớt cạnh', '#cfd8e3'));
+        O.push(label('Dầu bám phớt đỉnh', 120, 1000, ...cw(apex(phi, KF)), A(T.drop + 1.0, T.burn), OILC, 'start', 30, 'và phớt cạnh', '#cfd8e3'));
         let bk = -1; for (let k = 0; k < 3; k++) { const b = beta(phi, k); if (b >= D.SPARKB && b < 340) bk = k; }
         const bf = flank(phi, bk < 0 ? 0 : bk, 30)[15], bh = Hs(phi / 3 + 120 * (bk < 0 ? 0 : bk) + 60), bp = L2(bf, bh, 0.4);
         O.push(label('Cháy cùng xăng', 780, 1236, ...cw(bp), A(T.burn + 0.3, T.real - 0.2) * (bk < 0 ? 0 : 1), HOT2, 'end'));
-        O.push(label('Ra ống xả', 120, 1236, ...at2(...EXC), A(T.burn + 1.0, T.real - 0.2), '#c9bfb2')); }
+        O.push(label('Ra ống xả', 120, 1206, ...at2(EXS.pts[2][0] + 20, EXS.pts[2][1]), A(T.burn + 1.0, T.real - 0.2), '#c9bfb2', 'start', 30, 'cửa xả bên', '#b8aea2')); }
+      // no-MOP contrast on the main engine
+      { const A = win(t, T.nomop + 0.4, T.note, 0.3, 0.3);
+        O.push(label('Phớt đỉnh khô, mòn', 120, 700, ...at2(...LK.ap), A, '#e2c4c4'));
+        O.push(label('Hở hơi → mất nén', 888, 790, ...at2(...LK.mid), win(t, T.nomop + 0.8, T.note, 0.3, 0.3), '#9fb8d4', 'end')); }
       s += O.join('');
       // ---- chips + readouts
       const active = t < T.j1 ? -1 : t < T.j2 ? 0 : t < T.j3 ? 1 : 2;
@@ -578,11 +608,10 @@
       s += readout(t, win(t, T.prob + 0.8, T.heat + 0.1, 0.4, 0.3), 'slide');
       s += readout(t, win(t, T.j1 + 0.3, T.seal, 0.4, 0.3), 'press');
       s += readout(t, win(t, T.burn + 0.6, T.real, 0.4, 0.3), 'burn');
-      s += readout(t, win(t, T.real + 0.5, T.card, 0.4, 0.4), 'real');
+      s += readout(t, Math.max(win(t, T.real + 0.5, T.nomop, 0.4, 0.3), win(t, T.note, T.card, 0.3, 0.4)), 'real');
       s += checklist(t, win(t, T.real + 0.4, T.nomop, 0.4, 0.3));
-      s += noMop(t, win(t, T.nomop, T.note + 0.2, 0.3, 0.3));
-      { const na = win(t, T.note, DUR, 0.4, 0.01), y = t < T.card ? 716 : 640;
-        if (na > 0.01) s += `<g opacity="${na.toFixed(2)}"><rect x="120" y="${y}" width="640" height="112" rx="16" fill="#0d121c" opacity="0.94" stroke="${OILC}" stroke-width="2.5"/><text x="146" y="${y + 46}" fill="#eef2f7" font-size="31" font-weight="800">Kiểm tra dầu thường xuyên</text><text x="146" y="${y + 88}" fill="${OILC}" font-size="28" font-weight="700">dầu khoáng 5W-20 (RX-8)</text></g>`; }
+      { const na = win(t, T.note, DUR, 0.4, 0.01), y = lerp(716, 590, sm(seg(t, T.card, T.card + 0.5)));
+        if (na > 0.01) s += `<g opacity="${na.toFixed(2)}"><rect x="120" y="${f1(y)}" width="660" height="112" rx="16" fill="#0d121c" opacity="0.94" stroke="${OILC}" stroke-width="2.5"/><text x="146" y="${f1(y + 46)}" fill="#eef2f7" font-size="31" font-weight="800">Kiểm tra dầu thường xuyên</text><text x="146" y="${f1(y + 88)}" fill="${OILC}" font-size="25" font-weight="700">dầu theo sổ tay xe (RX-8 đời sau: 5W-20 khoáng)</text></g>`; }
       // ---- titles
       let tt = '';
       tt += title('Bôi trơn rotary', OILC, win(t, 0, T.prob, 0.01, 0.4), 0, t, 'ĐỘNG CƠ ROTARY', 'Mazda RX-8 · RENESIS 13B');
@@ -595,13 +624,13 @@
       tt += title('Bơm định lượng', OILC, win(t, T.j3, T.burn), T.j3, t, 'VIỆC 3 · CHÂM DẦU', 'nhỏ từng giọt dầu vào buồng đốt');
       tt += title('Rotary "ăn dầu"', HOT2, win(t, T.burn, T.real), T.burn, t, 'VIỆC 3 · DẦU BỊ ĐỐT', 'bôi trơn phớt xong, dầu cháy theo xăng');
       tt += title('Máy chạy êm', OILC, win(t, T.real, T.nomop), T.real, t, 'KẾT QUẢ', 'ba mạch dầu cùng làm việc');
-      tt += title('Mất nén', RED, win(t, T.nomop, T.note), T.nomop, t, 'NẾU THIẾU DẦU', 'phớt đỉnh khô thì mòn rất nhanh');
-      tt += title('Châm dầu đều', OILC, win(t, T.note, T.card), T.note, t, 'KẾT QUẢ', 'dầu bị đốt dần nên phải bù');
+      tt += title('Mất nén', '#eef2f7', win(t, T.nomop, T.note), T.nomop, t, 'KHÔNG CHÂM DẦU', 'phớt đỉnh khô, mòn nhanh, hở hơi');
+      tt += title('Châm dầu đều', OILC, win(t, T.note, T.card), T.note, t, 'NÊN', 'dầu bị đốt dần nên phải bù');
       { const ca = win(t, T.card, DUR, 0.45, 0.01), k = sm(seg(t, T.card, T.card + 0.45)), dy = (1 - k) * 30;
-        if (ca > 0.01) tt += `<g opacity="${ca.toFixed(2)}" transform="translate(0,${f1(dy)})"><text x="120" y="446" fill="#eef2f7" font-size="66" font-weight="800" letter-spacing="-2">Rotary: dầu vừa</text><text x="120" y="516" fill="#eef2f7" font-size="50" font-weight="800" letter-spacing="-1.5">bôi trơn, làm mát, bị đốt</text><text x="122" y="572" fill="${OILC}" font-size="32" font-weight="600">nên phải châm dầu thường xuyên</text></g>`; }
+        if (ca > 0.01) tt += `<g opacity="${ca.toFixed(2)}" transform="translate(0,${f1(dy)})"><text x="120" y="452" fill="#eef2f7" font-size="78" font-weight="800" letter-spacing="-2">Rotary ăn dầu</text><text x="122" y="508" fill="#b6c0cf" font-size="31" font-weight="500">dầu vừa bôi trơn, làm mát, vừa bị đốt</text></g>`; }
       s += tt;
       if (t > T.card + 1.0) s += `<text x="120" y="374" fill="${HOT2}" font-size="34" font-weight="700" opacity="${win(t, T.card + 1.0, DUR, 0.4, 0.01).toFixed(2)}">Vạn vật vận hành như thế nào</text>`;
-      s += badge(t, win(t, T.prob + 0.3, T.real, 0.3, 0.3) * (t > T.card ? 0 : 1), Math.max(win(t, 0.3, T.open, 0.3, 0.3), win(t, T.real + 0.3, T.card + 1.0, 0.3, 0.3)));
+      s += badge(t, Math.max(win(t, T.prob + 0.3, T.real, 0.3, 0.3), win(t, T.nomop + 0.5, T.note, 0.3, 0.3)), Math.max(win(t, T.real + 0.3, T.nomop + 0.3, 0.3, 0.3), win(t, T.note + 0.1, T.card + 1.0, 0.3, 0.3)));
       document.getElementById('stage').innerHTML = s;
     }
     // which apex / face the labels follow in each scene (chosen once, deterministic)
@@ -609,6 +638,7 @@
     const KAP = pickApex(T.prob + 0.6, 300, 800);          // apex near the upper left when the label appears
     const KF = (() => { const p = PHI(T.drop + 1.0); let kb = 0, bv = -1; for (let k = 0; k < 3; k++) { const v = mod(p / 3 + 120 * k - NZA[0], 360) < 90 ? 1 - mod(p / 3 + 120 * k - NZA[0], 360) / 90 : 0; if (v > bv) { bv = v; kb = k; } } return kb; })();
     const KJ = 0;
+    const KSF = (() => { const p = PHI(T.prob + 1.2); let kb = 0, bd = 1e9; for (let k = 0; k < 3; k++) { const m = W(flank(p, k, 30)[15]), d = Math.hypot(m[0] - 330, m[1] - 1180); if (d < bd) { bd = d; kb = k; } } return kb; })();
 
     window.__timelines = window.__timelines || {};
     const tl = gsap.timeline({ paused: true });

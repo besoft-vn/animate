@@ -19,9 +19,12 @@ Hình rotor/vỏ/trục lệch tâm chép từ `pieces/rotary-hyperframes` (R = 
   - ≈155 ml / 1.000 km ([C] từ mức Mazda dự kiến 250 ml / 1.000 dặm cho RX-8 mới).
 - 41–48,2 s, kết quả (tốc độ thật 3.000 vòng/phút, có vệt nhoè):
   - Danh sách: ổ trục có màng dầu · rotor mát · phớt đỉnh trơn, kín hơi.
-  - Thẻ "Nếu không có bơm định lượng?": phớt mòn → mất nén → máy yếu, khó nổ.
-  - Ghi chú: kiểm tra dầu thường xuyên · dầu khoáng 5W-20 (RX-8).
-- 48,2–52 s, thẻ cuối: "Rotary: dầu vừa bôi trơn, làm mát, bị đốt · nên phải châm dầu thường xuyên".
+  - 44,6–46,6 s "KHÔNG CHÂM DẦU · Mất nén" (quay chậm, ngay trên máy chính): tắt giọt dầu bơm định lượng, phớt đỉnh nháy, mũi tên xanh xám cho hơi nén lọt qua phớt đỉnh sang khoang sau; ẩn hàng số liệu.
+  - Ghi chú: "Kiểm tra dầu thường xuyên · dầu theo sổ tay xe (RX-8 đời sau: 5W-20 khoáng)".
+  - Ba mạch dầu lần lượt sáng lên theo danh sách, và lặp lại trong thẻ cuối.
+- 48,2–52 s, thẻ cuối: "Rotary ăn dầu" + "dầu vừa bôi trơn, làm mát, vừa bị đốt", khung ghi chú dầu.
+- Chỉ dùng 2 mức zoom: toàn hệ thống (mọi cảnh giải thích; không cắt cacte, két dầu) và máy to hơn ≈1,15 lần cho phần kết. Vệt nhoè ở tốc độ thật nhẹ, rotor chính vẫn nét.
+- Mạch dầu chính đoạn từ mép vỏ lên ổ trục chính và đường dầu hồi về cacte vẽ nét đứt ("trong vỏ bên"), các khoang cháy mờ đi trong lúc dầu chạy qua. Cửa xả bên RENESIS vẽ đặc kèm ống xả ngắn; hạt khói xám đi ra theo ống.
 - Màu: hổ phách = dầu · cam/đỏ = nhiệt cháy · xanh xám = hòa khí nạp · vàng = áp suất.
 
 Những chỗ đơn giản hoá:

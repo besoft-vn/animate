@@ -13,7 +13,7 @@
   // keyframes [t, phi, slope]; positions by the trapezoid rule => the Hermite derivative stays > 0 (no reversing)
   const K = []; const A0 = 1080 * 40 + 25;
   function key(t, m) { if (!K.length) { K.push([t, A0, m]); return; } const [t0, p0, m0] = K[K.length - 1]; K.push([t, p0 + (m0 + m) / 2 * (t - t0), m]); }
-  key(0, REAL); key(T.open, REAL); key(5.8, SLOW1); key(12.0, SLOW); key(40.4, SLOW); key(42.0, REAL); key(DUR, REAL);
+  key(0, REAL); key(T.open, REAL); key(5.8, SLOW1); key(12.0, SLOW); key(40.4, SLOW); key(42.0, REAL); key(44.3, REAL); key(45.1, SLOW1); key(46.6, SLOW1); key(47.4, REAL); key(DUR, REAL);
   function herm(KK, t) {
     if (t <= KK[0][0]) return KK[0][1] + KK[0][2] * (t - KK[0][0]);
     if (t >= KK[KK.length - 1][0]) { const k = KK[KK.length - 1]; return k[1] + k[2] * (t - k[0]); }
@@ -29,8 +29,11 @@
   const sm = (u) => u * u * (3 - 2 * u);
 
   // ---- oil circuit 1 (pressure feed): time the oil front reaches each node of the main path (index -> time)
-  const ARR = [[0, 12.55], [3, 13.15], [4, 13.45], [5, 13.85], [6, 14.45], [8, 15.35], [9, 15.6], [10, 16.2], [12, 17.0], [13, 17.6]];
-  const DRILL = [17.6, 18.25];                         // shaft drilling: main bearing -> rotor bearing
+  const ARR = [[0, 12.55], [3, 13.15], [4, 13.45], [5, 13.85], [6, 14.45], [8, 15.35], [9, 15.6], [10, 16.2], [12, 16.95], [13, 17.05]];
+  const GALT = [17.05, 17.6];                          // dashed gallery inside the side housing: housing edge -> main bearing
+  const DRILL = [17.6, 18.25];
+  // no-MOP contrast (slowed, on the main engine): metering pump off, worn apex seals leak
+  const NOMOP = (t) => (t > T.nomop - 0.1 && t < T.note + 0.1 ? 1 : 0);                         // shaft drilling: main bearing -> rotor bearing
   // oil pressure (kPa) shown in the readout: 350 kPa at 3,000 rpm, oil 100 °C [V]; ramps while the circuit fills
   const PRESS = (t) => (t < T.j1 ? 0 : t < T.real ? 350 * sm(seg(t, 13.2, 18.4)) : 350);
   // ---- circuit 2 (rotor cooling): check ball in the shaft jet lifts at T.ball
@@ -45,7 +48,7 @@
   // ---- circuit 3 (metering oil pump): one plunger stroke per shaft turn in the slowed scene (exaggerated rate),
   //      one per 20 shaft turns at real speed (stroke rate not published: [E] ≈2.5 strokes/s at 3,000 rpm)
   const STROKES = [];
-  { let p = PHI(T.j3 + 0.6); for (let t = T.j3 + 0.6; t < DUR; t += 0.002) { const q = PHI(t), per = t < T.real ? 360 : 7200; if (Math.floor(q / per) !== Math.floor(p / per)) STROKES.push([t, q]); p = q; } }
+  { let p = PHI(T.j3 + 0.6); for (let t = T.j3 + 0.6; t < DUR; t += 0.002) { const q = PHI(t), per = t < T.real ? 360 : 7200; if (Math.floor(q / per) !== Math.floor(p / per) && !(t > T.nomop - 0.3 && t < T.note + 0.2)) STROKES.push([t, q]); p = q; } }
   const MOPON = (t) => t > T.j3 + 0.5;
-  G.BT = { DUR, RPM, REAL, SLOW, T, K, PHI, SPEED, SPARKB, R: 105, e: 15, ARR, DRILL, PRESS, JET, HEAT, STROKES, MOPON };
+  G.BT = { DUR, RPM, REAL, SLOW, T, K, PHI, SPEED, SPARKB, R: 105, e: 15, ARR, GALT, NOMOP, DRILL, PRESS, JET, HEAT, STROKES, MOPON };
 })(typeof window !== 'undefined' ? window : globalThis);
