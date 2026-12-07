@@ -11,3 +11,14 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  // ch6 word sfx (soft, under the voice)
+  blip(VW('t1', 'bật') + 0.05, 1400, 1800, 0.06, 0.02, 0.2);                 // remote beep
+  chime(VW('t1', 'không', 2), [nz('E5'), nz('B5')], 0.022, 0.1);            // "Không!"
+  chime(VW('t2', 'tối'), [nz('G#5')], 0.018, 0.3);                           // both needles at max
+  blip(VW('t4', 'hai') + 0.05, 1400, 1800, 0.06, 0.02, -0.2);                // beep: 26°C
+  sweep(19.3, 20.3, 0.006, 900, 2400, 0.3);                                   // eraser rub
+  sweep(27.6, 28.5, 0.006, 900, 2400, 0);
+  chime(VW('r3', 'điện'), [nz('E5')], 0.016, 0.3);
+  sweep(VW('r4b', 'luồng') + 0.3, VW('r4b', 'phòng'), 0.004, 500, 1600, 0.2); // the heat's trip
+  sweep(52.0, 53.2, 0.006, 900, 2400, 0);
+  chime(VW('r5', 'vẫn'), [nz('B4'), nz('E5'), nz('G#5')], 0.02, -0.2);        // the plane climbs
