@@ -76,8 +76,8 @@ function c3_bub(x, y, r, a, key) { if (a <= 0.01) return; gpencil(loopPts(x, y, 
 function c3_heroState() {
   const [ax, ay, ar] = c3_HA, [cx, cy, cr] = c3_HC;
   const w = EZ.io(seg(TT, c3_T.walk0, c3_T.walk1));
-  const wy = seg(w, 0.82, 1);   // it keeps low (out of the coil close-up) until the camera pulls back
-  let x = lerp(ax, cx, w), r = lerp(ar, cr, wy), y = lerp(ay + ar * 1.42, cy + cr * 1.42, wy) - r * 1.42 + 80 * seg(w, 0, 0.1) * (1 - seg(w, 0.72, 0.9));
+  const wy = EZ.io(seg(TT, 39.75, 40.45));   // it keeps low (out of the coil close-up) until the camera pulls back
+  let x = lerp(ax, cx, w), r = lerp(ar, cr, wy), y = lerp(ay + ar * 1.42, cy + cr * 1.42, wy) - r * 1.42 + 90 * seg(w, 0, 0.1) * (1 - seg(TT, 39.75, 40.45));
   let mood = 'calm', look = [0.4, -0.3], step = 0, sx = 1, sy = 1, arms = [-0.5, 0.55];
   const jog = seg(TT, VW('b4', 'mồ') + 0.1, VW('b4', 'mồ') + 0.4) * (1 - seg(TT, EE('b4') - 0.5, EE('b4') - 0.1));
   if (TT < VW('b2', 'mát')) { mood = TT > VW('b2', 'cồn') ? 'wow' : 'calm'; look = TT > ET('b2') ? [0.5, -0.8] : [0.6, -0.2]; }

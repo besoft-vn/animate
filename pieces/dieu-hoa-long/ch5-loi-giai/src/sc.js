@@ -323,8 +323,8 @@ function c5_page() {
 
   // ============ v9b: 1902, Willis Carrier, the machine over the printing press ============
   const tNam = VW('v9b', 'năm'), tKy = VW('v9b', 'kỹ'), tChe = VW('v9b', 'chế'), tNha = VW('v9b', 'nhà');
-  c5_lab('1902', 1252, 210, 64, tNam + 0.1, null, { d: 1.0 });
-  c5_lab('Willis Carrier', 1545, 210, 52, tKy + 0.2, null, { d: 0.9 });
+  c5_lab('1902', 1252, 230, 60, tNam + 0.1, null, { d: 1.0 });
+  c5_lab('Willis Carrier', 1545, 230, 52, tKy + 0.2, null, { d: 0.9 });
   const spin = t * 2.4;
   c5_carrier(ev(tChe - 0.05, 0.9), t * 6);
   alphaDo(ev(tChe + 0.9, 0.4), () => airArrow([1220, 430], [1214, 536], { part: ev(tChe + 0.9, 0.5), key: 'c5dry', waves: 1, amp: 6, w: 4.5, head: 14 }));
