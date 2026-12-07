@@ -39,3 +39,13 @@ Những chỗ đơn giản hoá:
 - Nhạc nền Mi thứ, 92 BPM.
 
 Số liệu và nguồn: `research.md`. Bài Facebook: `facebook.md`.
+
+## Review 2 fixes
+- The gallery and drain lines (dashed, in the side housing) now show only while their own circuit is explained or glows; the chambers dim at those moments. They never cross a full-colour chamber.
+- Labels on moving parts hand their leader over to whichever apex, side seal, jet or pocket is on the label's side, so no leader crosses the rotor.
+- Bearings get one label at a time with a white ring highlight: "Ổ trục chính" at 17.5–19.1 s, then "Ổ rotor" at 19.1–20.8 s (sub "dầu qua lỗ trong trục"). The separate drilling label is gone.
+- **Ending:**
+  - The chips light with each circuit glow.
+  - The result scene shows chips plus the checklist. The stats row appears only in the "Châm dầu đều" scene.
+  - The engine is lifted 20 px.
+- The Job 3 title is now "Dầu cháy cùng xăng". Title crossfades overlap.

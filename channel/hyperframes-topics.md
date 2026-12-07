@@ -22,9 +22,9 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 - [x] Động cơ rotary (Wankel) — rotor tam giác trong vỏ epitrochoid, trục lệch tâm 3:1, bánh răng 3:2, 4 kỳ trong một vòng rotor, 2 bugi / tiếng nổ mỗi vòng trục (anh yêu cầu; mẫu Mazda 13B) — `pieces/rotary-hyperframes/` (06/12/2026)
 - [x] Hệ thống khởi động — máy đề, rơ le gài (cuộn hút/cuộn giữ), càng gạt, khớp một chiều con lăn, giảm tốc hành tinh / "cạch" rơ le, tiếng rít theo ăn khớp (CN11; NGHỀ ô tô MĐ19; mẫu Toyota 1NZ-FE) — `pieces/khoi-dong-hyperframes/` (07/12/2026)
 - [x] Ly hợp (côn) — bánh đà, đĩa ma sát, đĩa ép, lò xo đĩa (đòn bẩy quanh điểm tựa), bi tì, càng cắt, thuỷ lực; đóng – cắt – nửa côn, xe lăn bánh, nối cứng thì chết máy, đổi số 1→2 / hai âm hoà vào nhau khi bám chặt (CN11 KNTT B22; mẫu Toyota Vios 1NZ-FE 5MT) — `pieces/ly-hop-hyperframes/` (07/12/2026)
+- [x] Bôi trơn động cơ rotary — bơm trochoid, lọc, két dầu, mạch dầu trong vỏ bên tới ổ trục/ổ rotor; vòi phun dầu làm mát lòng rotor (bi một chiều), phớt dầu mặt bên; bơm định lượng 2 vòi/rotor, dầu cháy ra cửa xả bên, ≈155 ml/1.000 km; không châm dầu → mất nén (anh yêu cầu; mẫu Mazda RX-8 RENESIS 13B) — `pieces/boi-tron-rotary-hyperframes/` (07/12/2026)
 
 ## Đang làm
-- [~] Bôi trơn động cơ rotary — bơm dầu, bơm định lượng (MOP) phun dầu cho phớt đỉnh, dầu làm mát rotor, vì sao rotary "ăn dầu" (anh yêu cầu; mẫu Mazda 13B) — `pieces/boi-tron-rotary-hyperframes/`
 
 ## Chờ — xếp theo chương trình (đánh giá lại 04/12/2026)
 Ưu tiên thiết bị, máy móc có trong **môn Công nghệ GDPT 2018 (lớp 3–12)**, rồi tới **chương trình dạy nghề** kỹ thuật, cơ khí, chế tạo, sửa chữa.
