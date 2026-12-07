@@ -41,7 +41,7 @@ pad(M, DUR - 2.2, DUR - 0.3, [n('A2'), n('C3'), n('E3'), n('A3')], 0.045, 0.5, 0
 { let p = 0; for (let i = 1; i < N; i += 12) { const t = i / SR, q = K.stroke(t);
     if (p < K.CLOSE && q >= K.CLOSE) clack(t, K.REAL(t) ? 1.1 : 1);
     if (p > 0.02 && q <= 0.02 && t > 30) clunk(t, K.REAL(t) ? 0.9 : 1);
-    if (p < 0.2 && q >= 0.2 && !K.REAL(t)) click(t, 2200, 0.08, 0.8);          // pinion tooth meets the ring gear
+    if (p < K.MEET && q >= K.MEET && !K.REAL(t)) click(t, 2200, 0.08, 0.8);          // pinion tooth meets the ring gear
     p = q; } }
 // step 1: coils energised — soft hum (blue), rising with the plunger pull
 { let ph = 0; const a0 = Math.round(T.key * SR), a1 = Math.round(20.6 * SR); for (let i = a0; i < a1; i++) { const t = i / SR, u = K.stroke(t), f = 120 + 120 * u; ph += TAU * f / SR; S[i] += (Math.sin(ph) + 0.3 * Math.sin(2 * ph)) * (0.012 + 0.03 * u) * Math.min(1, (t - T.key) / 0.3) * Math.min(1, (20.6 - t) / 0.1); } }

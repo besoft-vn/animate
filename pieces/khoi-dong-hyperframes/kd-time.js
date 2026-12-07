@@ -34,7 +34,8 @@
   }
   const CLOSE = 0.94;                                              // contact plate reaches 30/C at 94 % stroke
   const contacts = (t) => stroke(t) >= CLOSE;
-  const meshAmt = (t) => clamp((stroke(t) - 0.2) / 0.5);           // pinion tooth overlap with the ring gear
+  const MEET = 0.5;                                                // stroke at which the pinion reaches the ring gear (rest gap ≈ half the travel)
+  const meshAmt = (t) => clamp((stroke(t) - MEET) / 0.4);          // pinion tooth overlap with the ring gear
   // solenoid currents (0..1; pull-in reverses for an instant after the key is released while 30–C is still closed)
   const i50 = (t) => ((t >= T.key && t < T.s5) || REAL(t)) && keyPos(t) > 2.5 ? 1 : 0;
   const relPulse = (t) => !i50(t) && contacts(t) && ((t > T.rel && t < T.s5) || t > T.rrel);
@@ -77,6 +78,9 @@
   const look = (arr) => (t) => { const x = Math.max(0, t) / DT, i = Math.min(N - 1, Math.floor(x)), u = x - i; return arr[i] + (arr[i + 1] - arr[i]) * u; };
   const ang = { ARM: look(A.ARM), CAR: look(A.CAR), PIN: look(A.PIN), ENG: look(A.ENG) };
   // battery voltage (12.6 V rest, ≈10 V cranking [E: spec ≥ 9.6 V], less load once the clutch overruns)
-  const volt = (t) => { if (!contacts(t)) return 12.6; const f = REAL(t) ? T.rfire : T.fire; return t < f ? 10.0 : 10.0 + 1.6 * sm(seg(t, f, f + (REAL(t) ? 0.3 : 1))); };
-  G.KD = { DUR, T, ZR, ZP, ZS, ZRI, ZPL, IPL, IR, ITOT, KSLOW, CRANK, IDLE, CLOSE, keyPos, stroke, contacts, meshAmt, i50, iPull, iHold, iMain, rpm, armSpeed, engSpeed, carSpeed, pinSpeed, ang, volt, REAL };
+  // after firing (still engaged) the motor overruns unloaded: ≤ 50 A at ≈ 11 V (Toyota no-load test); key released: alternator charges ≈ 14 V [E]
+  const firedAt = (t) => (REAL(t) ? T.rfire : T.fire);
+  const openAt = (t) => (REAL(t) ? T.rrel + 0.04 : T.ret0 + 1.0);
+  const volt = (t) => { const f = firedAt(t); if (!contacts(t)) return t > f && rpm(t) > 0 ? 12.6 + 1.4 * sm(seg(t, openAt(t), openAt(t) + (REAL(t) ? 0.3 : 0.8))) : 12.6; return t < f ? 10.0 : 10.0 + 1.0 * sm(seg(t, f, f + (REAL(t) ? 0.3 : 1))); };
+  G.KD = { DUR, T, ZR, ZP, ZS, ZRI, ZPL, IPL, IR, ITOT, KSLOW, CRANK, IDLE, CLOSE, MEET, keyPos, stroke, contacts, meshAmt, i50, iPull, iHold, iMain, rpm, armSpeed, engSpeed, carSpeed, pinSpeed, ang, volt, REAL };
 })(typeof window !== 'undefined' ? window : globalThis);
