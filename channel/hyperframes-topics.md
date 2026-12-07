@@ -24,6 +24,7 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 - [x] Ly hợp (côn) — bánh đà, đĩa ma sát, đĩa ép, lò xo đĩa (đòn bẩy quanh điểm tựa), bi tì, càng cắt, thuỷ lực; đóng – cắt – nửa côn, xe lăn bánh, nối cứng thì chết máy, đổi số 1→2 / hai âm hoà vào nhau khi bám chặt (CN11 KNTT B22; mẫu Toyota Vios 1NZ-FE 5MT) — `pieces/ly-hop-hyperframes/` (07/12/2026)
 
 ## Đang làm
+- [~] Bôi trơn động cơ rotary — bơm dầu, bơm định lượng (MOP) phun dầu cho phớt đỉnh, dầu làm mát rotor, vì sao rotary "ăn dầu" (anh yêu cầu; mẫu Mazda 13B) — `pieces/boi-tron-rotary-hyperframes/`
 
 ## Chờ — xếp theo chương trình (đánh giá lại 04/12/2026)
 Ưu tiên thiết bị, máy móc có trong **môn Công nghệ GDPT 2018 (lớp 3–12)**, rồi tới **chương trình dạy nghề** kỹ thuật, cơ khí, chế tạo, sửa chữa.
