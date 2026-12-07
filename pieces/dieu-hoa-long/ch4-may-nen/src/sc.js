@@ -53,6 +53,14 @@ function c4_dots(P, n, col, a = 1, r = c4_DR) {
 const c4_col = (st) => (st === 'hot' ? COL.heat : st === 'warm' ? COL.heatL : COL.cold);
 const c4_mix = (a, b, u) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], u))).join(',')})`; };
 
+// a label's alpha from its distance to the frame edge (screen space): text never shows half cut while the camera travels
+function c4_edge(x0, x1, y0, y1) {
+  const a = toScreen(x0, y0), b = toScreen(x1, y1), m = 30;
+  return clamp(Math.min(a[0] - 10, W - 10 - b[0], a[1] - 10, 950 - b[1]) / m);
+}
+function c4_label(str, x, y, size, t0, key) {
+  const w = letterW(str, size) / 2; labelAt(str, x, y, size, t0, null, { key, a: c4_edge(x - w, x + w, y - size * 0.85, y + size * 0.3) });
+}
 // ---- the hot coil (rows from the top right, snaking down, out at the bottom left); hot 0..1 orange wash,
 //  warm 0..1 lower rows turn light orange (the gas cools and liquefies)
 function c4_coilPts() {
@@ -203,11 +211,11 @@ function c4_draw() {
     heatBlob(1405 + k * 60 + (k ? 18 : -18) * u, 600 - 90 * EZ.o2(u), 20, { key: 'c4puff' + k, a: Math.min(1, u * 5) * (1 - seg(u, 0.6, 1)) }); }
 
   // ---------- labels on the diagram
-  labelAt('máy nén', 1402, 470, 44, tMayNen, null, { key: 'c4lb1' });
-  labelAt('dàn nóng', C4.COIL[0], 862, 52, tDan, null, { key: 'c4lb2' });
-  if (TT >= tVan) { const [x0, x1] = [690 - letterW('van tiết lưu', 54) / 2, 690 + letterW('van tiết lưu', 54) / 2];
+  c4_label('máy nén', 1402, 470, 44, tMayNen, 'c4lb1');
+  c4_label('dàn nóng', C4.COIL[0], 862, 52, tDan, 'c4lb2');
+  if (TT >= tVan) alphaDo(c4_edge(690 - 160, 690 + 160, 805 - 46, 805 + 16), () => { const [x0, x1] = [690 - letterW('van tiết lưu', 54) / 2, 690 + letterW('van tiết lưu', 54) / 2];
     highlight(x0, x1, 788, 46, ev(V('n6', 'lưu') + 0.2, 0.5), { key: 'c4hl' });
-    label('van tiết lưu', 690, 805, 54, { reveal: ev(tVan, 0.7), key: 'c4lb3' }); }
+    label('van tiết lưu', 690, 805, 54, { reveal: ev(tVan, 0.7), key: 'c4lb3' }); });
   // the valve's throat singled out (n6 "rất hẹp"), the pressure falling (n7 "tụt mạnh")
   const thr = ev(tHep6 - 0.1, 0.5) * (1 - seg(TT, tVan - 0.3, tVan + 0.1));
   if (thr > 0) gpencil(loopPts(690, 870, 52, 42, 0.1), { w: 3.5, key: 'c4thr', part: thr });
@@ -234,8 +242,8 @@ function c4_draw() {
     const tg = ev(tGas4 - 0.1, 0.5), to = ev(tTroi - 0.1, 0.5);
     if (tg > 0) alphaDo(tg, () => thermo(1600, 580, 140, lerp(0.35, 0.95, EZ.o2(ev(tGas4 + 0.2, 0.8)))));
     if (to > 0) alphaDo(to, () => thermo(1852, 800, 110, lerp(0.3, 0.6, EZ.o2(ev(tTroi + 0.2, 0.6)))));
-    labelAt('gas nóng', 1705, 500, 44, V('n4', 'nóng'), null, { key: 'c4lb4' });
-    labelAt('40°C', 1752, 700, 46, V('n4', 'bốn'), null, { key: 'c4lb5' });
+    c4_label('gas nóng', 1705, 500, 44, V('n4', 'nóng'), 'c4lb4');
+    c4_label('40°C', 1752, 700, 46, V('n4', 'bốn'), 'c4lb5');
     for (let k = 0; k < 3; k++) { const t0 = V('n4', 'nhiệt') + k * 0.5, s = seg(TT, t0, t0 + 1.6) * 1.35; if (s <= 0 || s >= 1.35) continue;
       const r = 20, p = s <= 1 ? f(EZ.i2(s)) : [1885 + (s - 1) / 0.35 * 120, 905];
       heatBlob(p[0], p[1] - r - 4, r, { key: 'c4roll' + k, a: Math.min(1, s * 6) * (1 - seg(p[0], 1840, 1920)) }); }
@@ -266,7 +274,7 @@ function c4_draw() {
   const lk = ev(tVong - 0.1, 1.2);
   if (lk > 0) { const P = []; for (let i = 0; i <= 40; i++) { const a = -2.6 + i / 40 * TAU * 0.86; P.push([640 + Math.cos(a) * 170, 600 + Math.sin(a) * 70]); }
     arrowPencil(P, lk, { key: 'c4loop', w: 3.5 }); }
-  labelAt('vòng kín', 640, 618, 56, V('n9', 'vòng'), null, { key: 'c4lb6' });
+  c4_label('vòng kín', 640, 618, 56, V('n9', 'vòng'), 'c4lb6');
 
   // ---------- the hero
   const pumping = TT >= V('n2', 'bơm') + 0.2 && TT < V('n3', 'như') + 0.1;
