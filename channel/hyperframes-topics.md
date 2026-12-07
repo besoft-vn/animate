@@ -21,6 +21,7 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 - [x] Hệ thống đánh lửa — bô bin cắt dọc (sơ cấp/thứ cấp, từ trường sụp), tia lửa qua khe bugi ~1 mm, cảm biến trục khuỷu 36−2, góc đánh lửa sớm theo vòng tua / tiếng nạp bô bin, "tách" tia lửa, tick răng (CN11; mẫu Toyota 1NZ-FE) — `pieces/danh-lua-hyperframes/` (05/12/2026)
 - [x] Động cơ rotary (Wankel) — rotor tam giác trong vỏ epitrochoid, trục lệch tâm 3:1, bánh răng 3:2, 4 kỳ trong một vòng rotor, 2 bugi / tiếng nổ mỗi vòng trục (anh yêu cầu; mẫu Mazda 13B) — `pieces/rotary-hyperframes/` (06/12/2026)
 - [x] Hệ thống khởi động — máy đề, rơ le gài (cuộn hút/cuộn giữ), càng gạt, khớp một chiều con lăn, giảm tốc hành tinh / "cạch" rơ le, tiếng rít theo ăn khớp (CN11; NGHỀ ô tô MĐ19; mẫu Toyota 1NZ-FE) — `pieces/khoi-dong-hyperframes/` (07/12/2026)
+- [x] Ly hợp (côn) — bánh đà, đĩa ma sát, đĩa ép, lò xo đĩa (đòn bẩy quanh điểm tựa), bi tì, càng cắt, thuỷ lực; đóng – cắt – nửa côn, xe lăn bánh, nối cứng thì chết máy, đổi số 1→2 / hai âm hoà vào nhau khi bám chặt (CN11 KNTT B22; mẫu Toyota Vios 1NZ-FE 5MT) — `pieces/ly-hop-hyperframes/` (07/12/2026)
 
 ## Đang làm
 
@@ -28,8 +29,7 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 Ưu tiên thiết bị, máy móc có trong **môn Công nghệ GDPT 2018 (lớp 3–12)**, rồi tới **chương trình dạy nghề** kỹ thuật, cơ khí, chế tạo, sửa chữa.
 Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.md`. Nhãn: CN11 = Công nghệ 11…, NGHỀ = dạy nghề. **Bỏ Công nghệ 8** (anh nhận xét quá đơn giản, 05/12/2026). Dòng nhỏ mở đầu chỉ ghi tên chủ đề (không ghi lớp/môn) — xem `channel/HYPERFRAMES.md` mục 6.
 
-### Ưu tiên 1 — Công nghệ 11: động cơ đốt trong và ô tô (đã có: 4 kỳ, 2 kỳ, diesel, phun xăng, phân phối khí, pô 2 thì, bôi trơn/làm mát, đánh lửa, rotary, khởi động)
-- [ ] Ly hợp (côn) — đĩa ma sát, lò xo, tách/nối truyền lực (CN11 KNTT B22)
+### Ưu tiên 1 — Công nghệ 11: động cơ đốt trong và ô tô (đã có: 4 kỳ, 2 kỳ, diesel, phun xăng, phân phối khí, pô 2 thì, bôi trơn/làm mát, đánh lửa, rotary, khởi động, ly hợp)
 - [ ] Hộp số tay — bánh răng, càng gạt, đồng tốc / "cạch" khi vào số (CN11; NGHỀ ô tô MĐ20)
 - [ ] Truyền lực chính và vi sai — vì sao hai bánh quay khác nhau khi vào cua (CN11; NGHỀ ô tô MĐ20)
 - [ ] Phanh dầu và ABS — xi lanh chính, áp suất Pascal, má phanh (CN11; NGHỀ ô tô MĐ22)
