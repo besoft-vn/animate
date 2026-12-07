@@ -58,18 +58,18 @@ pad(M, DUR - 2.2, DUR - 0.3, [n('A2'), n('C3'), n('E3'), n('A3')], 0.045, 0.5, 0
     // whine: pinion ↔ ring gear mesh
     const fw = K.ZR * rpm / 60; pw += TAU * fw / SR;
     const am = crank ? 0.55 + 0.45 * Math.sin(TAU * comp * t) : 1;
-    const wA = (mesh > 0.3 ? 1 : 0) * (crank ? 0.05 : 0.026) * Math.min(1, (rpm - 0) / 60);
+    const wA = (mesh > 0.3 ? 1 : 0) * (crank ? 0.05 : K.REAL(t) ? 0.05 * Math.max(0, 1 - (t - fire) / 0.06) : 0.026) * Math.min(1, (rpm - 0) / 60);   // ending: whine stops when the engine fires
     S[i] += (Math.sin(pw) + 0.35 * Math.sin(2 * pw + 0.4) + 0.12 * Math.sin(3 * pw)) * wA * am * fade;
     // armature hum (real armature speed while the motor is fed)
     if (K.iMain(t)) { const fa = rpm * K.ITOT / 60 * (crank ? 1 : 1.15); pa += TAU * fa / SR; pp += TAU * fa / K.IPL * K.ZRI / 60 * 60 / SR * (1 / 1); S[i] += (Math.sin(pa) * 0.022 + Math.sin(pp) * 0.006) * am * fade; }
     // idle note after firing
-    if (!crank) { const fe = comp; pe += TAU * fe / SR; let v = 0; for (let h = 1; h <= 10; h++) v += Math.sin(h * pe + h * 0.9) / Math.pow(h, 0.7) * (h % 2 ? 1 : 0.7); S[i] += v * 0.028 * Math.min(1, (t - fire) / 0.15) * fade; }
+    if (!crank) { const fe = comp; pe += TAU * fe / SR; let v = 0; for (let h = 1; h <= 10; h++) v += Math.sin(h * pe + h * 0.9) / Math.pow(h, 0.7) * (h % 2 ? 1 : 0.7); S[i] += v * (K.REAL(t) ? 0.05 : 0.028) * Math.min(1, (t - fire) / 0.15) * fade; }   // idle: firing rate 2 × rpm / 60 ≈ 23 Hz + harmonics
   } }
 // firing thumps
 for (const t of [T.fire, T.fire + 0.15, T.fire + 0.27]) thump(t, 60, 0.2, 6);
 { let p = K.ang.ENG(T.rfire); for (let i = Math.round(T.rfire * SR); i < Math.round((T.rfire + 0.35) * SR); i += 12) { const t = i / SR, q = K.ang.ENG(t); if (Math.floor(q / 180) !== Math.floor(p / 180)) thump(t, 58, 0.14, 10); p = q; } }
 // scene glides
-for (const t of [T.open, T.parts, T.gB, T.gC, T.ex, T.s1, T.s3, T.s4 + 0.1, 42.6]) glide(t - 0.3, t + 0.25, 480, 960, 0.025);
+for (const t of [T.open, T.parts, T.gB, T.gC, T.ex, T.s1, T.s3, T.s4 + 0.1, 42.6, T.slow1 + 0.2, T.card]) glide(t - 0.3, t + 0.25, 480, 960, 0.025);
 glide(13.5, 14.1, 900, 600, 0.02); glide(14.5, 15.1, 600, 900, 0.02);
 
 // ---- mix + write
