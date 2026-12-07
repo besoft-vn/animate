@@ -11,3 +11,12 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  // ---- chapter 3 word sfx (small, under the voice)
+  chime(VW('b2', 'mát'), [nz('B5'), nz('E6')], 0.009, -0.3);              // cool on the skin
+  blip(VW('b3', 'lấy', 1), 900, 1300, 0.07, 0.010, -0.2);                  // heat leaves with the vapour
+  chime(VW('b5', 'gas'), [nz('G#5')], 0.008, 0.1);                         // "gas"
+  blip(VW('b6', 'âm'), 1300, 520, 0.35, 0.008, 0.1);                       // the thermometer drops to −52
+  sweep(VW('b7', 'dàn', 1) - 0.1, VW('b7', 'dàn', 1) + 0.5, 0.004, 900, 2400, 0.3);   // the cover opens
+  chime(VW('b9', 'mát'), [nz('E5'), nz('B5')], 0.009, 0.3);               // cool air out
+  blip(VW('b10', 'vấn'), 520, 380, 0.12, 0.010, 0);                        // "a problem"
+  blip(VW('b11', 'hơn'), 620, 900, 0.14, 0.008, 0.3);                      // the question

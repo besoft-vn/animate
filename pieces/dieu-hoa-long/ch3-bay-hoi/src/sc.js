@@ -33,7 +33,7 @@ TITLES.b11 = 'Tường + hai ống ra ngoài; hạt nhiệt dừng ở tường;
 //  geometry
 // ---------------------------------------------------------------------------------------------------------------
 const c3_HA = [320, 770, 74];                  // the hero in region A
-const c3_HC = [1430, 722, 62];                 // the hero under the indoor unit (region C)
+const c3_HC = [1490, 722, 62];                 // the hero under the indoor unit (region C)
 const c3_BU = [470, 420, 170];                 // the magnifier bubble
 const c3_IU = [1290, 290, 1.1];                // the indoor unit
 const c3_CV = [1290, 290 - 165 * 0.06, 520 * 1.1 * 0.84, 150 * 1.1 * 0.52];   // its coil box (as indoorUnit computes it)
@@ -93,6 +93,8 @@ function c3_heroState() {
   if (TT >= c3_T.walk1) arms = TT > VW('b9', 'gió') ? [0.9 + 0.08 * Math.sin(TT * 3), 0.9 - 0.08 * Math.sin(TT * 3)] : [-0.4, -0.4];
   if (TT >= ET('b10')) arms = [-0.5, -0.5];
   if (TT >= ET('b4') && TT < c3_T.walk0 && jog <= 0) arms = [-0.4, -0.4];
+  // b1: it lifts the bottle to show it ("bạn đã biết"), and lowers it as the bubble opens
+  if (TT < ET('b4')) { const up = EZ.io(seg(TT, VW('b1', 'bạn') - 0.1, VW('b1', 'biết') + 0.1)) * (1 - EZ.io(seg(TT, ET('b2') + 0.2, ET('b2') + 0.8))); arms = [arms[0], arms[1] + 0.6 * up]; }
   // breathing so it never freezes
   sy *= 1 + 0.015 * Math.sin(TT * 2.3); sx *= 1 - 0.01 * Math.sin(TT * 2.3);
   return { x, y, r, mood, look, step, sx, sy, arms, jog };
@@ -106,7 +108,8 @@ function c3_hero() {
   const k = popS(t0 + 0.55); if (k <= 0) return;
   hero(x, y, r * k, { mood: S.mood, look: S.look, legs: true, step: S.step, sx: S.sx, sy: S.sy, arms: S.arms, key: 'c3hero' });
   // b1–b3: the bottle in its right hand
-  if (TT < ET('b4')) { const hd = c3_hand(S); c3_bottle(hd[0] + 6, hd[1] - 22, 1, ev(t0 + 0.9, 0.6)); }
+  { const hd = c3_hand(S), m = EZ.io(seg(TT, ET('b4') - 0.15, ET('b4') + 0.35)), lift = Math.sin(Math.PI * m) * 40;
+    c3_bottle(lerp(hd[0] + 6, 520, m), lerp(hd[1] - 22, 846, m) - lift, 1, ev(t0 + 0.9, 0.6)); }
   // b2: a shiver sparkle at "mát lạnh"
   const tm = VW('b2', 'mát'); sparkle(x - r * 1.05, y - r * 0.9, 34, seg(TT, tm, tm + 0.7), 'c3spk1');
   sparkle(x + r * 0.2, y - r * 1.35, 28, seg(TT, tm + 0.3, tm + 1.0), 'c3spk2');
@@ -220,7 +223,6 @@ function c3_sweat(S) {
 // A: the floor under the hero, and the bottle set down on it in b4
 function c3_floorA() {
   gpencil([[175, 878], [lerp(175, 610, ev(0.25, 0.6)), 879]], { w: 3, key: 'c3flA', a: 0.8 });
-  if (TT >= ET('b4')) c3_bottle(520, 846, 1, 1);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -255,7 +257,7 @@ function c3_thermos() {
   labelAt('−52°C', c3_TG[0] + 34, c3_lvY(c3_TG, 0.08) + 18, 52, VW('b6', 'năm') - 0.1, null, { align: 'left', d: 0.5 });
   const t1 = VW('b6', 'ngăn') - 0.25; if (TT < t1) return;
   alphaDo(ev(t1, 0.4), () => thermo(c3_TF[0], c3_TF[1], c3_TF[2], 0.33 * EZ.o3(seg(TT, t1, t1 + 0.6)), { cold: true }));
-  labelAt('ngăn đá', c3_TF[0], 632, 48, t1 + 0.1, null, { d: 0.4 });
+  labelAt('ngăn đá', c3_TF[0] + 34, 712, 46, t1 + 0.1, null, { align: 'left', d: 0.4 });
   labelAt('−18°C', c3_TF[0] + 34, c3_lvY(c3_TF, 0.33) + 18, 46, t1 + 0.45, null, { align: 'left', d: 0.4 });
   // a dashed pencil line across from the freezer level: the gas goes far lower
   const dl = ev(t1 + 0.8, 0.5);
@@ -358,7 +360,7 @@ function c3_outside() {
   if (qk > 0) { ctx.save(); ctx.translate(1732, 715); ctx.scale(qk, qk); handLetter('?', 0, 0, 150, { face: 'hand', key: 'c3bigq', rot: 0.08 * Math.sin(TT * 2.2) }); ctx.restore(); }
 }
 // C: the floor under the hero once it has arrived
-function c3_floorC() { const t = c3_T.walk1 - 0.6; if (TT < t) return; gpencil([[1310, 812], [lerp(1310, 1560, ev(t, 0.6)), 813]], { w: 3, key: 'c3flC', a: 0.8 }); }
+function c3_floorC() { const t = c3_T.walk1 - 0.6; if (TT < t) return; gpencil([[1390, 812], [lerp(1390, 1600, ev(t, 0.6)), 813]], { w: 3, key: 'c3flC', a: 0.8 }); }
 
 // ---------------------------------------------------------------------------------------------------------------
 //  THE PAGE — every era draws it all, at its own time

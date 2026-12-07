@@ -140,17 +140,17 @@ function c6_actA() {
   // --- t5: two graphs where the dials were
   if (T > 20.3) {
     const tInv = VW('t5', 'khéo'), tNear = VW('t5', 'gần'), tSlow = VW('t5', 'máy'), tLai = VE('t5', 'lại'), tChu = VW('t5', 'chứ');
-    labelAt('inverter', 1070, 268, 58, tInv, null, { align: 'left', d: 0.4 });
-    arrow([1060, 525], [1060, 300], { part: ev(tInv + 0.3, 0.5), key: 'c6ax1y', head: 18 });
+    labelAt('inverter', 1070, 292, 58, tInv, null, { align: 'left', d: 0.4 });
+    arrow([1060, 525], [1060, 325], { part: ev(tInv + 0.3, 0.5), key: 'c6ax1y', head: 18 });
     arrow([1050, 520], [1720, 520], { part: ev(tInv + 0.5, 0.6), key: 'c6ax1x', head: 18 });
-    const inv = []; for (let i = 0; i <= 40; i++) { const x = 1066 + i * 15.5, v = seg(x, 1066, 1420); inv.push([x, lerp(335, 455, v * v * (3 - 2 * v)) + (x > 1420 ? 4 * Math.sin(x * 0.05) : 0)]); }
+    const inv = []; for (let i = 0; i <= 40; i++) { const x = 1066 + i * 15.5, v = seg(x, 1066, 1420); inv.push([x, lerp(352, 470, v * v * (3 - 2 * v)) + (x > 1420 ? 4 * Math.sin(x * 0.05) : 0)]); }
     const pInv = 0.45 * seg(T, tNear, tSlow) + 0.55 * seg(T, tSlow, tLai);
     if (pInv > 0) gline(writeOn(inv, pInv) ?? inv, { w: 6, key: 'c6inv', second: false });
-    labelAt('bật – tắt', 1070, 604, 54, tChu, null, { align: 'left', d: 0.4 });
-    arrow([1060, 845], [1060, 630], { part: ev(tInv + 0.4, 0.5), key: 'c6ax2y', head: 18 });
-    arrow([1050, 840], [1720, 840], { part: ev(tInv + 0.6, 0.6), key: 'c6ax2x', head: 18 });
-    const sq = [[1066, 655]]; let x = 1066, on = true; const st = [190, 70, 80, 70, 80, 70, 80];
-    for (const d of st) { x += d; sq.push([x, on ? 655 : 828]); on = !on; sq.push([x, on ? 655 : 828]); } sq.push([1700, sq[sq.length - 1][1]]);
+    labelAt('bật – tắt', 1070, 612, 54, tChu, null, { align: 'left', d: 0.4 });
+    arrow([1060, 820], [1060, 640], { part: ev(tInv + 0.4, 0.5), key: 'c6ax2y', head: 18 });
+    arrow([1050, 815], [1720, 815], { part: ev(tInv + 0.6, 0.6), key: 'c6ax2x', head: 18 });
+    const sq = [[1066, 662]]; let x = 1066, on = true; const st = [190, 70, 80, 70, 80, 70, 80];
+    for (const d of st) { x += d; sq.push([x, on ? 662 : 805]); on = !on; sq.push([x, on ? 662 : 805]); } sq.push([1700, sq[sq.length - 1][1]]);
     const pSq = seg(T, tChu + 0.2, VE('t5', 'tục') + 0.2);
     if (pSq > 0) gline(writeOn(resample(sq, false, 8), pSq) ?? sq, { w: 6, key: 'c6sq', second: false });
   }
@@ -250,13 +250,13 @@ function c6_actC() {
   // r5 teaser: clouds, a pencil plane (with "tấn" hanging under it) that climbs — all in the LEFT half (x < 1000)
   if (T > 52.8) {
     const tSee = VW('r5', 'xem'), tPlane = VW('r5', 'chiếc'), tHeavy = VW('r5', 'nặng');
-    c6_cloud(530, 175, 150, ev(tSee - 0.4, 0.8), 'c6cl1'); c6_cloud(190, 300, 120, ev(tSee, 0.8), 'c6cl2');
-    const fly = Math.pow(seg(T, tUp, DURATION), 1.4), px = lerp(300, 820, fly), py = lerp(440, 245, fly), ang = -0.3;
+    const dr = (T - 53) * 9; c6_cloud(560 - dr, 175, 150, ev(tSee - 0.4, 0.8), 'c6cl1'); c6_cloud(240 - dr * 0.7, 300, 120, ev(tSee, 0.8), 'c6cl2');
+    const fly = 0.22 * seg(T, tPlane + 0.6, tUp) + 0.78 * seg(T, tUp, DURATION), px = lerp(300, 820, fly), py = lerp(440, 245, fly), ang = -0.3;
     // the dashed trail behind it
     if (fly > 0.02) for (let i = 0; i < 8; i++) { const u = i / 8 * fly; if (u + 0.04 > fly) break; const a = [lerp(300, 820, u) - 150, lerp(440, 245, u) + 40], b = [lerp(300, 820, u + 0.035) - 150, lerp(440, 245, u + 0.035) + 40]; gpencil([a, b], { w: 3, key: 'c6tr' + i, a: 0.6 }); }
     // the weight hangs under the plane: "tấn", with a gravity arrow; a lift arrow once it climbs
     const wk = ev(tHeavy, 0.35); if (wk > 0) {
-      const ax = px - Math.sin(ang) * 20, ay = py + Math.cos(ang) * 20, wx = ax, wy = ay + 108;
+      const ax = px - Math.sin(ang) * 20, ay = py + Math.cos(ang) * 20, sw = 0.14 * Math.sin((T - tHeavy) * 3.2), wx = ax + Math.sin(sw) * 108, wy = ay + Math.cos(sw) * 108;
       gpencil([[ax, ay], [wx, wy - 36]], { w: 2.6, key: 'c6wst', a: 0.8, part: wk });
       c6_pop(wx, wy, wk, () => { const P = [[wx - 34, wy - 36], [wx + 34, wy - 36], [wx + 48, wy + 34], [wx - 48, wy + 34]];
         gfill(closeP(P), '#ddd6c8', { key: 'c6wf' }); gpencil(closeP(P), { w: 3.5, key: 'c6wo' }); label('tấn', wx, wy + 16, 44, { key: 'c6tan' }); });

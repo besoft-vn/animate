@@ -31,17 +31,22 @@ function c5_stream(P, n, per, t0, t1, key, r = 22, o = {}) {
     (o.drop ? waterDrop : heatBlob)(p[0], p[1], r, { key: key + k, a });
   }
 }
+// a label written on at t0 (over o.d), faded over [t1 - 0.3, t1]; o.a multiplies (handLetter sets alpha itself, so pass it)
+function c5_lab(str, x, y, size, t0, t1, o = {}) {
+  const f = (t1 == null ? 1 : 1 - seg(TT, t1 - 0.3, t1)) * (o.a ?? 1); if (TT < t0 || f <= 0.005) return null;
+  return handLetter(str, x, y, size, { face: 'hand', align: o.align ?? 'center', col: o.col ?? SK.ink, reveal: ev(t0, o.d ?? 0.4), key: 'c5lb' + str, a: f });
+}
 function c5_clipX(x0, x1, f) { ctx.save(); ctx.beginPath(); ctx.rect(x0, -400, x1 - x0, H + 800); ctx.clip(); f(); ctx.restore(); }
 // ---- camera: one global path (continuous across every era boundary); centre clamped so the frame stays on the page
 const c5_KEYS = [
   [0, 960, 540, 1.0], [1.3, 960, 540, 1.0], [3.0, 1234, 560, 1.4],            // v1: the whole layout, then into the balcony
   [8.7, 1250, 562, 1.44],                                                        // v2: slow push on the outdoor unit
   [10.2, 1272, 392, 1.5], [12.95, 1282, 382, 1.55],                              // v3: up to the sum
-  [14.4, 880, 640, 1.6], [18.7, 862, 650, 1.65],                                 // v3b: the fridge in the room
-  [20.2, 1000, 522, 1.45], [26.2, 950, 560, 1.5],                                // v4: drain, coil, iced tea
+  [14.4, 925, 640, 1.6], [18.7, 935, 650, 1.65],                                 // v3b: the fridge in the room
+  [20.2, 1080, 565, 1.3], [26.2, 1068, 572, 1.25],                                // v4: drain, coil, iced tea
   [28.2, 1060, 600, 1.3], [30.0, 1090, 590, 1.33],                               // v9: back a little: rub-out + the gift box
   [32.0, 1256, 432, 1.46], [36.2, 1240, 440, 1.48],                              // v9b: 1902, Carrier, the press
-  [37.6, 1280, 560, 1.5], [41.6, 1290, 572, 1.53], [45.4, 960, 540, 1.0], [99, 960, 540, 1.0], // v10, back to the page
+  [37.6, 1182, 470, 1.3], [41.6, 1170, 478, 1.32], [45.4, 960, 540, 1.0], [99, 960, 540, 1.0], // v10, back to the page
 ];
 function c5_cam(t) {
   let i = 0; while (i < c5_KEYS.length - 2 && c5_KEYS[i + 1][0] <= t) i++;
@@ -113,9 +118,9 @@ function c5_gift(part, open, a) {
     gline(body, { w: 4.5, key: 'c5gbi', part: seg(part, 0, 0.6) });
     alphaDo(seg(part, 0.4, 0.8), () => { ctx.save(); gclip(body); ghatch(x - 86, y - 42, x + 86, y + 68, { ang: -0.8, gap: 14, col: SK.graphL, w: 2, a: 0.45, key: 'c5gh' }); ctx.restore(); });
     gline([[x, y - 42], [x, y + 68]], { w: 9, key: 'c5grb', part: seg(part, 0.5, 0.8), col: SK.graph, second: false });
-    label('1902', x, y + 32, 50, { key: 'c5gb1902', reveal: seg(part, 0.6, 1) });
+    handLetter('1902', x, y + 32, 50, { face: 'hand', key: 'c5gb1902', reveal: seg(part, 0.6, 1), a });
     // the lid (+ its ribbon and bow) swings open around its left end
-    ctx.save(); ctx.translate(x - 96, y - 38); ctx.rotate(-1.15 * EZ.back(open)); ctx.translate(-(x - 96), -(y - 38) + 0);
+    ctx.save(); ctx.translate(x - 96, y - 38); ctx.rotate(-0.95 * EZ.back(open)); ctx.translate(-(x - 96), -(y - 38) + 0);
     const lid = sketchBox(x - 96, y - 70, 192, 32, 6);
     gfill(lid, SK.sheet, { key: 'c5glf', a: seg(part, 0.2, 0.6) });
     gline(lid, { w: 4.5, key: 'c5gli', part: seg(part, 0.1, 0.6) });
@@ -182,7 +187,7 @@ function c5_page() {
   // ============ the room (stays all chapter) ============
   roomBox(180, 220, 1060, 860, { part: ev(0.0, 0.6) });
   alphaDo(ev(0.35, 0.4), () => thermo(250, 820, 200, 0.35, { cold: true }));
-  labelAt('mát', 250, 590, 52, 0.95, null, { d: 0.35, col: COL.coldD });
+  c5_lab('mát', 250, 590, 52, 0.95, null, { d: 0.35, col: COL.coldD });
   c5_stool(ev(0.25, 0.4));
   // the indoor unit: opens at v4 ("Dàn lạnh") to show the cold coil, closes again at v9
   const iuOpen = EZ.io(seg(t, VW('v4', 'dàn'), VW('v4', 'dàn') + 0.5)) * (1 - EZ.io(seg(t, 26.4, 27.0)));
@@ -217,13 +222,13 @@ function c5_page() {
       airArrow(a, b, { part: bl, hot: true, key: 'c5hot' + i, waves: 2, amp: 9, phase: t * 4 + i, w: 5, head: 16 }));
     drawSun(1640, 230, 62, { part: ev(0.5, 0.7) });
     alphaDo(ev(0.55, 0.4), () => thermo(1720, 880, 240, 0.9));
-    labelAt('40°C', 1612, 800, 58, 1.0, null, { d: 0.35, col: COL.heatD });
+    c5_lab('40°C', 1612, 800, 58, 1.0, null, { d: 0.35, col: COL.heatD, a: outA });
 
     // ---- v2: heat from the room (along the pipe) + heat from electricity (the bolt) leave in the hot air
     const tPh = VW('v2', 'phòng'), tDien = VW('v2', 'điện'), fadeV2 = 1 - seg(t, 12.9, 13.4);
     const RP = [[690, 478], [790, 410], [870, 328], [1000, 346], [1342, 348], [1342, 482], [1395, 560], [1612, 525], [1745, 462]];
     c5_stream(RP, 3, 3.3, VW('v2', 'nhiệt') - 0.1, 11.4, 'c5rb', 22);
-    labelAt('phòng', 1180, 432, 50, tPh, 9.0, { d: 0.4 });
+    c5_lab('phòng', 1180, 432, 50, tPh, 9.0, { d: 0.4, a: outA });
     alphaDo(fadeV2, () => {
       const bk = popS(tDien - 0.15); if (bk > 0) {
         gpencil([[1100, 600], [1135, 600]], { w: 3, key: 'c5wire0' });
@@ -231,14 +236,14 @@ function c5_page() {
         ctx.save(); ctx.translate(1168, 600); ctx.scale(bk, bk); bolt(0, 0, 36 + 3 * Math.sin(t * 6), { key: 'c5bolt' }); ctx.restore();
       }
     });
-    labelAt('điện', 1168, 692, 50, tDien + 0.1, 9.0, { d: 0.35 });
+    c5_lab('điện', 1168, 692, 50, tDien + 0.1, 9.0, { d: 0.35, a: outA });
     const BP = [[1168, 600], [1245, 640], [1380, 650], [1612, 658], [1692, 630]];
     c5_stream(BP, 1, 1.7, tDien + 0.3, 11.6, 'c5eb', 20, { a: fadeV2 });
 
     // ---- v3: the sum: 1 bolt → 3–4 heat blobs, label + the page's one highlight
     const tD3 = VW('v3', 'điện'), tBe = VW('v3', 'bê'), tBa = VW('v3', 'ba'), tBon = VW('v3', 'bốn'), tNh = VW('v3', 'nhiệt');
     const b3 = popS(tD3 - 0.1); if (b3 > 0) { ctx.save(); ctx.translate(1170, 205); ctx.scale(b3, b3); bolt(0, 0, 38, { key: 'c5bolt3' }); ctx.restore(); }
-    labelAt('1 điện', 1170, 302, 48, tD3 + 0.15, null, { d: 0.4 });
+    c5_lab('1 điện', 1170, 302, 48, tD3 + 0.15, null, { d: 0.4, a: outA });
     arrow([1218, 205], [1294, 205], { part: ev(tBe, 0.45), key: 'c5ar3', w: 4.5, head: 18 });
     [[1330, tBa - 0.55], [1384, tBa - 0.3], [1438, tBa], [1492, tBon]].forEach(([x, t0], i) => {
       const s = popS(t0); if (s <= 0) return;
@@ -247,8 +252,8 @@ function c5_page() {
       else heatBlob(x, 205 + bob, 22 * s, { key: 'c5eq' + i });
     });
     const sz = 48, str = '3–4 nhiệt', wl = letterW(str, sz, 'hand'), lx = 1412;
-    const hk = ev(tNh + 0.25, 0.45); if (hk > 0) highlight(lx - wl / 2, lx + wl / 2, 302 - sz * 0.32, sz * 0.8, hk, { key: 'c5hi' });
-    labelAt(str, lx, 302, sz, tBa - 0.1, null, { d: 0.6 });
+    const hk = ev(tNh + 0.25, 0.45); if (hk > 0) highlight(lx - wl / 2, lx + wl / 2, 302 - sz * 0.32, sz * 0.8, hk, { key: 'c5hi', a: 0.8 * outA });
+    c5_lab(str, lx, 302, sz, tBa - 0.1, null, { d: 0.6, a: outA });
 
     // ---- v4: drips out of the drain, onto the balcony floor
     const tGiot = VW('v4', 'giọt');
@@ -263,7 +268,7 @@ function c5_page() {
   const frA = 1 - seg(t, 18.85, 19.45);
   const frHeat = seg(t, tSau - 0.4, tSau + 0.4);
   c5_fridge(ev(tTu, 1.1), frHeat, frA);
-  labelAt('tủ lạnh', 880, 496, 50, tTu + 0.4, 19.3, { d: 0.4 });
+  c5_lab('tủ lạnh', 880, 496, 50, tTu + 0.4, 19.3, { d: 0.4 });
   if (t > tVong - 0.1 && frA > 0) alphaDo(frA, () => arrowPencil(arcPts(880, 700, 150, 0.15 * Math.PI, -1.25 * Math.PI, 26), ev(tVong - 0.1, 0.9), { key: 'c5loop', w: 3.2 }));
   if (frA > 0) {
     // two heat blobs: inside the fridge → through the back → up the coil → out as warm air over the top
@@ -305,12 +310,12 @@ function c5_page() {
     if (t < 36.6) waterDrop(x, y, r, { key: 'c5hd' });
     else { const k = EZ.io(seg(t, 36.6, 37.6)); waterDrop(lerp(x, 1250, k), lerp(y, 372, k), r * (1 - 0.4 * k), { key: 'c5hd', a: dropA }); }
   }
-  labelAt('hơi ẩm', c5_GIFT[0], 532, 50, tNgo + 0.5, 30.4, { d: 0.35, col: COL.coldD });
+  c5_lab('hơi ẩm', c5_GIFT[0], 532, 50, tNgo + 0.5, 30.4, { d: 0.35, col: COL.coldD });
 
   // ============ v9b: 1902, Willis Carrier, the machine over the printing press ============
   const tNam = VW('v9b', 'năm'), tKy = VW('v9b', 'kỹ'), tChe = VW('v9b', 'chế'), tNha = VW('v9b', 'nhà');
-  labelAt('1902', 1252, 210, 64, tNam + 0.1, null, { d: 1.0 });
-  labelAt('Willis Carrier', 1545, 210, 52, tKy + 0.2, null, { d: 0.9 });
+  c5_lab('1902', 1252, 210, 64, tNam + 0.1, null, { d: 1.0 });
+  c5_lab('Willis Carrier', 1545, 210, 52, tKy + 0.2, null, { d: 0.9 });
   const spin = t * 2.4;
   c5_carrier(ev(tChe - 0.05, 0.9), t * 6);
   alphaDo(ev(tChe + 0.9, 0.4), () => airArrow([1220, 430], [1214, 536], { part: ev(tChe + 0.9, 0.5), key: 'c5dry', waves: 1, amp: 6, w: 4.5, head: 14 }));

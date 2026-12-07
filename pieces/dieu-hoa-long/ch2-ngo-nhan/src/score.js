@@ -11,3 +11,12 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  // ch2 word sfx (small, under the voice)
+  chime(VW('m1', 'lạnh') + 0.05, [nz('B5'), nz('E6')], 0.01, 0.2);              // the snowflakes
+  blip(VW('m2', 'nạp') + 0.1, 700, 1100, 0.08, 0.012, -0.2);                      // refill
+  sweep(VW('m4', 'lạnh') - 0.05, VW('m4', 'lạnh') + 0.3, 0.005, 1800, 900, -0.2); // red X stroke
+  chime(VE('m4', 'nhiệt') - 0.05, [nz('E5'), nz('G#5'), nz('B5')], 0.012, 0.2);  // highlight "thiếu nhiệt"
+  each(VW('m5', 'nóng') + 0.3, VE('m5', 'lạnh'), E8, (t, k) => blip(t, 900 - k * 80, 700 - k * 80, 0.04, 0.008, -0.1)); // roll down
+  sweep(VW('m6', 'đẩy') + 0.2, VE('m6', 'dốc'), 0.004, 300, 700, 0);              // the uphill push
+  sweep(VW('m7', 'phả') - 0.05, VW('m7', 'phả') + 0.6, 0.006, 900, 400, 0.3);     // hot air
+  chime(VW('m8', 'phòng') + 0.1, [nz('G#5'), nz('E6')], 0.01, -0.2);             // back in your room

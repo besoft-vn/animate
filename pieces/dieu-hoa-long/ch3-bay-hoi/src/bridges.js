@@ -17,7 +17,7 @@ STYLE.post = () => grain({ n: 300, dark: 'rgba(60,56,52,0.07)', light: 'rgba(255
 const c3_KEYS = [
   [0.0, 960, 540, 1.0],
   [0.5, 960, 540, 1.0],
-  [4.3, 600, 610, 1.34],       // b1: push onto the hero with its bottle
+  [5.0, 600, 600, 1.36],       // b1: push onto the hero with its bottle
   [7.6, 600, 560, 1.40],       // b2: the bubble on the hand
   [13.4, 700, 470, 1.58],      // b3: in on the hand, the vapour and the label
   [14.4, 640, 600, 1.46],      // b4: down to the jogging hero

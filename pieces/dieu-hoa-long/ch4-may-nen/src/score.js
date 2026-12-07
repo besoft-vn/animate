@@ -11,3 +11,9 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  // ch4 small word sfx (soft, under the voice)
+  chime(VW('n1', 'nén'), [nz('E5'), nz('B5')], 0.016, 0.3);
+  sweep(VW('n3', 'ép'), VW('n3', 'ép') + 0.35, 0.006, 500, 1800, 0.2);
+  chime(VW('n6', 'van'), [nz('G#5'), nz('E6')], 0.014, -0.2);
+  blip(VW('n7', 'tụt'), 900, 320, 0.45, 0.014, -0.3);
+  chime(VW('n9', 'kín'), [nz('E5'), nz('G#5'), nz('B5')], 0.016, 0);

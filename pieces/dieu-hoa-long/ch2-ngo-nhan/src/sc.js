@@ -15,7 +15,7 @@ const C2 = {
   floorY: 818,
   b1: [850, 300, 220, 140], b2: [850, 705, 220, 160],   // thought bubbles cx, cy, rx, ry
   hill: [1060, 450, 560, 815],           // top (right, hot) → foot (left, cold), joins the floor
-  boxC: [1180, 215, 230, 180], boxH: [1490, 215, 240, 180],  // "lạnh" box (left), "nóng" box (right)
+  boxC: [1300, 215, 205, 180], boxH: [1545, 215, 210, 180],  // "lạnh" box (left), "nóng" box (right)
   wallX: 1150, ou: [1420, 762, 0.68], hb: [1700, 790], hbr: 56,
 };
 // timing
@@ -183,8 +183,8 @@ function c2_page() {
     lv = lerp(lv, 0.9, EZ.o3(seg(T, tp + 0.1, tp + 0.6)));
     c2_canister(745, 735, lv, seg(T, tg2 - 0.2, tg2 + 0.5));
     labelAt('gas', 745, 625, 46, tg2 + 0.1, null, { d: 0.3, key: 'c2l_gas' });
-    c2_calendar(950, 690, seg(T, tn - 0.3, tn + 0.4));
-    labelAt('mỗi năm', 950, 812, 46, tn, null, { d: 0.4, key: 'c2l_nam' });
+    c2_calendar(935, 690, seg(T, tn - 0.3, tn + 0.4));
+    labelAt('mỗi năm', 930, 808, 46, tn, null, { d: 0.4, key: 'c2l_nam' });
     arrowPencil([[880, 660], [835, 615], [800, 650]], seg(T, tp - 0.3, tp + 0.25), { key: 'c2refill', w: 3.5 });
     // m4: ONE red mark for the page: a big red X over both ideas
     const tx = VW('m4', 'lạnh'), tz2 = VW('m4', 'không');
@@ -203,16 +203,16 @@ function c2_page() {
   { const [x, y, w, h] = C2.boxH, pk = seg(T, tb, tb + 0.6);
     if (pk > 0) { const P = sketchBox(x, y, w, h, 10); gfill(P, COL.heatL, { key: 'c2bhf', a: 0.35 * seg(pk, 0.4, 1) }); gline(P, { w: 4.5, key: 'c2bho', part: pk });
       labelAt('nóng', x + w / 2, y - 26, 52, tb + 0.3, null, { d: 0.3, key: 'c2l_bh' });
-      const pos = [[x + 52, y + 55], [x + 128, y + 48], [x + 196, y + 64], [x + 88, y + 128], [x + 168, y + 134]];
+      const pos = [[x + 46, y + 55], [x + 112, y + 48], [x + 172, y + 66], [x + 76, y + 128], [x + 148, y + 134]];
       pos.forEach(([px, py], i) => { const k = popS(tb + 0.5 + i * 0.12); if (k > 0) heatBlob(px + 3 * Math.sin(T * 5 + i * 2), py + 3 * Math.cos(T * 4 + i), 24 * k, { key: 'c2bh' + i }); }); } }
   { const [x, y, w, h] = C2.boxC, pk = seg(T, tbc, tbc + 0.6);
     if (pk > 0) { const P = sketchBox(x, y, w, h, 10); gfill(P, COL.coldL, { key: 'c2bcf', a: 0.5 * seg(pk, 0.4, 1) }); gline(P, { w: 4.5, key: 'c2bco', part: pk });
       labelAt('lạnh', x + w / 2, y - 26, 52, tbc + 0.3, null, { d: 0.3, key: 'c2l_bc' });
-      const k = popS(tbc + 0.6); if (k > 0) heatBlob(x + 80 + 2 * Math.sin(T * 2), y + 110, 24 * k, { key: 'c2bc0' });
-      c2_ghost(x + 160, y + 70, 24, seg(T, tbc + 0.8, tbc + 1.1), 'c2gh1');
+      const k = popS(tbc + 0.6); if (k > 0) heatBlob(x + 70 + 2 * Math.sin(T * 2), y + 110, 24 * k, { key: 'c2bc0' });
+      c2_ghost(x + 145, y + 70, 24, seg(T, tbc + 0.8, tbc + 1.1), 'c2gh1');
       const tt = VW('m4', 'thiếu'), [x0, x1] = [x + w / 2 - letterW('thiếu nhiệt', 54) / 2, x + w / 2 + letterW('thiếu nhiệt', 54) / 2];
-      if (T > tt) highlight(x0, x1, y + h + 62, 50, seg(T, VE('m4', 'nhiệt') - 0.1, VE('m4', 'nhiệt') + 0.35), { key: 'c2hi' });
-      labelAt('thiếu nhiệt', x + w / 2, y + h + 78, 54, tt, null, { d: 0.45, key: 'c2l_thieu' }); } }
+      if (T > tt) highlight(x0, x1, y + h + 54, 42, seg(T, VE('m4', 'nhiệt') - 0.1, VE('m4', 'nhiệt') + 0.35), { key: 'c2hi' });
+      labelAt('thiếu nhiệt', x + w / 2, y + h + 68, 54, tt, null, { d: 0.45, key: 'c2l_thieu' }); } }
 
   // ---- m5/m6: the hill (foot = the room, top = outside)
   const th0 = VW('m5', 'chảy') - 0.5;
