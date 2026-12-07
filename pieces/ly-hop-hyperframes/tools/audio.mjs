@@ -36,7 +36,7 @@ pad(M, DUR - 2.4, DUR - 0.3, [n('D3'), n('F3'), n('A3'), n('D4')], 0.045, 0.5, 0
 // is chosen (pass 1) so that the two notes meet in phase → clean unison.
 const fe = (t) => 8 * K.ne(t) / 60, fsh = (t) => 8 * K.ni(t) / 60;
 const PE = new Float64Array(N); { let p = 0; for (let i = 0; i < N; i++) { p += TAU * fe(i / SR) / SR; PE[i] = p; } }
-const slipSeg = [[T.bite, T.lock], [T.ebite, T.elock]];
+const slipSeg = [[T.bite, T.lock], [T.ebite, T.elock], [T.sbite, T.slock]];
 const startPh = slipSeg.map(([a, b]) => { const i0 = Math.round(a * SR), i1 = Math.round(b * SR); let p = 0; for (let i = i0; i < i1; i++) p += TAU * fsh(i / SR) / SR; return PE[i1] - p; });
 {
   let ps = 0, pe2 = 0;
@@ -62,12 +62,13 @@ const startPh = slipSeg.map(([a, b]) => { const i0 = Math.round(a * SR), i1 = Ma
     if (pp < 0.98 && p >= 0.98 && t > 20 && t < 30) { click(t, 360, 0.16, 2.2); thump(t, 90, 0.07, 14); }   // pedal on the floor
     pg = g; pp = p; } }
 glide(T.pd0, T.pd1, 300, 520, 0.03);                                  // fluid pushed to the slave cylinder
-glide(T.up0, T.bite, 520, 330, 0.02); glide(T.eup0, T.ebite, 520, 330, 0.018);
-for (const t of [T.lock, T.elock]) { pluck(S, t, n('A5'), 0.06, 0.5); pluck(S, t + 0.09, n('D6'), 0.045, 0.6); }
+glide(T.up0, T.bite, 520, 330, 0.02); glide(T.eup0, T.ebite, 520, 330, 0.018); glide(T.sp0, T.sp1, 300, 520, 0.02); glide(T.sup0, T.sbite, 520, 330, 0.016);
+click(T.gsw, 1200, 0.09, 1.2); thump(T.gsw, 110, 0.06, 18);       // gear lever: 1st → 2nd, sleeve clicks in
+for (const t of [T.lock, T.elock, T.slock]) { pluck(S, t, n('A5'), 0.06, 0.5); pluck(S, t + 0.09, n('D6'), 0.045, 0.6); }
 // stall card: the "what if" engine note dives and dies
 { const t0 = T.stall + 0.6, L = Math.round(0.75 * SR); let ph = 0; for (let k = 0; k < L; k++) { const u = k / L, f = 133 * Math.pow(0.25, u * u); ph += TAU * f / SR; add(S, Math.round(t0 * SR) + k, (Math.sin(ph) + 0.4 * Math.sin(2 * ph)) * 0.05 * (1 - u)); } thump(T.stall + 1.3, 60, 0.12, 8); }
 // scene glides
-for (const t of [T.open, T.s1, T.s2, T.s3, T.s4, T.stall, T.shift, T.card]) glide(t - 0.3, t + 0.25, 480, 960, 0.022);
+for (const t of [T.open, T.s1, T.s2, T.s3, T.s4, T.launch, T.shift, T.card]) glide(t - 0.3, t + 0.25, 480, 960, 0.022);
 glide(T.ex0, T.ex1, 600, 900, 0.02); glide(T.asm0, T.asm1, 900, 600, 0.02); glide(T.face0, T.face0 + 0.45, 700, 1050, 0.016); glide(T.face1 - 0.45, T.face1, 1050, 700, 0.016);
 
 // ---- mix + write

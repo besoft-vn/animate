@@ -11,9 +11,12 @@
 (function (G) {
   const DUR = 52;
   const T = { open: 5.0, tour: 6.2, ex0: 8.2, ex1: 9.0, face0: 10.9, face1: 12.7, asm0: 12.7, asm1: 13.7, s1: 14.0, s2: 21.0, pd0: 21.5, pd1: 22.5,
-    s3: 30.0, thr0: 30.3, thr1: 31.0, up0: 30.5, bite: 31.5, lock: 35.4, up1: 36.0, s4: 38.0, ethr0: 39.0, ethr1: 39.4, eup0: 39.4, ebite: 39.7, elock: 41.0, eup1: 41.3,
-    stall: 44.2, shift: 46.6, card: 48.0, end: 52 };
+    s3: 30.0, thr0: 30.3, thr1: 31.0, up0: 30.5, bite: 31.5, lock: 35.4, up1: 36.0, s4: 38.0, stall: 38.3, launch: 40.6, ethr0: 40.9, ethr1: 41.3, eup0: 41.3, ebite: 41.6, elock: 42.9, eup1: 43.2,
+    acc0: 43.3, acc1: 44.5, shift: 44.6, sp0: 44.65, sp1: 44.95, sy0: 45.05, sy1: 45.5, gsw: 45.3, sup0: 45.6, sbite: 45.9, slock: 46.7, sup1: 47.0,
+    card: 48.0, end: 52 };
   const IDLE = 700, RUN = 1000, REV = 1150, KS = 1 / 24, KMH = 0.00743, ITOT = 3.545 * 4.312;
+  // gear change 1 → 2 (i2 = 1.904 [V]): shift at 1 900 rpm in 1st (≈14 km/h); in 2nd the same road speed is 1 900·1.904/3.545 ≈ 1 020 rpm
+  const NSH = 1900, KMH2 = KMH * 3.545 / 1.904, VSH = NSH * KMH, N2 = VSH / KMH2, NOFF = 1250, SCUT = 44.76;
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const seg = (t, a, b) => clamp((t - a) / (b - a));
   const sm = (u) => u * u * (3 - 2 * u);
@@ -33,6 +36,11 @@
     if (t < T.ebite) return 1 + (PBITE - 1) * sm(seg(t, T.eup0, T.ebite));
     if (t < T.elock) return PBITE + (PB - PBITE) * seg(t, T.ebite, T.elock);
     if (t < T.eup1) return PB * (1 - sm(seg(t, T.elock, T.eup1)));
+    if (t < T.sp0) return 0;
+    if (t < T.sup0) return sm(seg(t, T.sp0, T.sp1));                 // gear change: pedal down
+    if (t < T.sbite) return 1 + (PBITE - 1) * sm(seg(t, T.sup0, T.sbite));
+    if (t < T.slock) return PBITE + (PB - PBITE) * seg(t, T.sbite, T.slock);
+    if (t < T.sup1) return PB * (1 - sm(seg(t, T.slock, T.sup1)));
     return 0;
   }
   function geo(t) {
@@ -55,7 +63,11 @@
     if (t < T.s4) return REV + (RUN - REV) * sm(seg(t, T.bite, T.lock));
     if (t < T.ethr0) return IDLE;
     if (t < T.ebite) return IDLE + (REV - IDLE) * sm(seg(t, T.ethr0, T.ethr1));
-    return REV + (RUN - REV) * sm(seg(t, T.ebite, T.elock));
+    if (t < T.acc0) return REV + (RUN - REV) * sm(seg(t, T.ebite, T.elock));
+    if (t < SCUT) return RUN + (NSH - RUN) * sm(seg(t, T.acc0, T.acc1));
+    if (t < T.sbite) return NSH + (NOFF - NSH) * sm(seg(t, SCUT, T.sy1));   // foot off the throttle
+    if (t < T.slock) return NOFF + (N2 - NOFF) * sm(seg(t, T.sbite, T.slock)); // clutch drags the engine down to the shaft
+    return N2 + (REV - N2) * sm(seg(t, T.slock, DUR));
   }
   const CUT = 21.85;                                                   // plate lets go of the disc (clamp force → 0)
   function ni(t) {
@@ -64,11 +76,16 @@
     if (t < T.bite) return 0;                                          // 1st gear selected: shaft held by the stationary car
     if (t < T.s4) return ne(t) * sm(seg(t, T.bite, T.lock));
     if (t < T.ebite) return 0;
-    return ne(t) * sm(seg(t, T.ebite, T.elock));
+    if (t < T.acc0) return ne(t) * sm(seg(t, T.ebite, T.elock));
+    if (t < SCUT) return ne(t);
+    if (t < T.sy0) return NSH - 40 * seg(t, SCUT, T.sy0);               // free, coasting
+    if (t < T.slock) return (NSH - 40) + (N2 - NSH + 40) * sm(seg(t, T.sy0, T.sy1)); // synchro brings the shaft to 2nd-gear speed
+    return ne(t);
   }
-  const locked = (t) => Math.abs(ne(t) - ni(t)) < 0.5;
+  const gear = (t) => (t < T.gsw ? 1 : 2);
+  const locked = (t) => Math.abs(ne(t) - ni(t)) < 0.5 && geo(t).c > 0.5;
   const kdisp = (t) => (t < T.s4 ? KS : 1);
-  const kmh = (t) => (t < T.s4 ? 0 : ni(t) * KMH);
+  const kmh = (t) => (t < T.s4 ? 0 : t < SCUT ? ni(t) * KMH : t < T.slock ? VSH : ni(t) * KMH2);
   // integrals on a fine grid: display angles (deg), heat (slip power, decays), car travel (m), wheel angle (deg)
   const DTS = 1 / 1200, N = Math.ceil((DUR + 1) / DTS);
   const AE = new Float64Array(N + 1), AI = new Float64Array(N + 1), HT = new Float64Array(N + 1), CX = new Float64Array(N + 1), AW = new Float64Array(N + 1);
@@ -77,10 +94,10 @@
     AE[i] = AE[i - 1] + e * 6 * k * DTS; AI[i] = AI[i - 1] + s * 6 * k * DTS;
     const P = g.c * Math.max(0, e - s) / 1150;                         // slip power (normalised)
     HT[i] = HT[i - 1] + (P * 1.2 - HT[i - 1] / 1.4) * DTS;
-    CX[i] = CX[i - 1] + kmh(tm) / 3.6 * DTS; AW[i] = AW[i - 1] + (tm < T.s4 ? 0 : s / ITOT * 6) * DTS;
+    CX[i] = CX[i - 1] + kmh(tm) / 3.6 * DTS; AW[i] = AW[i - 1] + kmh(tm) / (KMH * ITOT) * 6 * DTS;
   }
   const look = (arr) => (t) => { const x = Math.max(0, t) / DTS, i = Math.min(N - 1, Math.floor(x)), u = x - i; return arr[i] + (arr[i + 1] - arr[i]) * u; };
   const angE = look(AE), angI = look(AI), heatRaw = look(HT), carX = look(CX), angW = look(AW);
   const heat = (t) => clamp(heatRaw(t) / 0.45);
-  G.LY = { DUR, T, IDLE, RUN, REV, KS, KMH, ITOT, RF, ZF, DT, DR, TIPMAX, CUSH, PB, PBITE, CUT, pedal, geo, ne, ni, locked, kdisp, kmh, angE, angI, heat, carX, angW };
+  G.LY = { DUR, T, IDLE, RUN, REV, KS, KMH, ITOT, RF, ZF, DT, DR, TIPMAX, CUSH, PB, PBITE, CUT, pedal, geo, ne, ni, locked, kdisp, kmh, gear, N2, VSH, angE, angI, heat, carX, angW };
 })(typeof window !== 'undefined' ? window : globalThis);
