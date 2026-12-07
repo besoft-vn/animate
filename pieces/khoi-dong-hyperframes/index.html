@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="kd-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="48" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-start="0" data-duration="48" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="48" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Máy đề hoạt động thế nào?" — Toyota 1NZ-FE starter (12 V 0.8 kW, planetary reduction), no voice.
+    //  World drawing = side section along the starter axis (AY). Solenoid on top (YS) with pull-in / hold-in coils,
+    //  plunger, contact plate, terminals 30 / 50 / C; drive lever pivoting in the drive housing; helical-spline output
+    //  shaft carrying the roller clutch + 9-tooth pinion; ring gear edge-on below the pinion (crank axis at CRY).
+    //  Colour = meaning: orange/red = high current (30 → C → motor), blue = control current + magnetic field.
+    // =====================================================================================================
+    const K = window.KD, T = K.T, DUR = K.DUR, DEG = Math.PI / 180, TAU = Math.PI * 2;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const L2 = (p, q, u) => [lerp(p[0], q[0], u), lerp(p[1], q[1], u)];
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const io = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+    const mod = (a, n) => ((a % n) + n) % n;
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const win = (t, a, b, fi = 0.4, fo = 0.4) => Math.min(sm(seg(t, a, a + fi)), 1 - sm(seg(t, b - fo, b)));
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const ST = 'stroke="#0d121c" stroke-width="3" stroke-linejoin="round"';
+    const ST2 = 'stroke="#0d121c" stroke-width="2" stroke-linejoin="round"';
+    const HOT = '#ff8a3c', HOT2 = '#ffb347', BLU = '#5cb8ff', BLU2 = '#9fd6ff';
+    const R = (x, y, w, h, fill, extra = ST) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${fill}" ${extra}/>`;
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#1b2536" stroke-width="1.5"/></pattern>
+      <pattern id="cut" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#8d96a5"/><line x1="0" y1="0" x2="0" y2="12" stroke="#5f6878" stroke-width="3"/></pattern>
+      <pattern id="cutA" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="14" height="14" fill="#b9c0cc"/><line x1="0" y1="0" x2="0" y2="14" stroke="#8a93a2" stroke-width="2.5"/></pattern>
+      <pattern id="cutI" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="9" height="9" fill="#9aa2af"/><line x1="0" y1="0" x2="0" y2="9" stroke="#5a6372" stroke-width="2.5"/></pattern>
+      <pattern id="cutCu" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#c98a4a"/><line x1="0" y1="0" x2="0" y2="8" stroke="#8a5222" stroke-width="2"/></pattern>
+      <pattern id="cutCu2" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="8" height="8" fill="#a8703a"/><line x1="0" y1="0" x2="0" y2="8" stroke="#6e4018" stroke-width="2"/></pattern>
+      <pattern id="cutB" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#3a3f4a"/><line x1="0" y1="0" x2="0" y2="12" stroke="#262a32" stroke-width="3"/></pattern>
+      <linearGradient id="steelV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f7887"/><stop offset="0.3" stop-color="#eef1f5"/><stop offset="0.6" stop-color="#b3bbc7"/><stop offset="1" stop-color="#5a6372"/></linearGradient>
+      <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6eaf0"/><stop offset="0.55" stop-color="#a9b1be"/><stop offset="1" stop-color="#6f7887"/></linearGradient>
+      <linearGradient id="iron" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c5361"/><stop offset="0.3" stop-color="#a7b0bd"/><stop offset="1" stop-color="#3b414d"/></linearGradient>
+      <linearGradient id="can" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5c6472"/><stop offset="0.22" stop-color="#e3e8ef"/><stop offset="0.45" stop-color="#aab2be"/><stop offset="0.85" stop-color="#626b7a"/><stop offset="1" stop-color="#454c58"/></linearGradient>
+      <linearGradient id="alu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5dae1"/><stop offset="0.5" stop-color="#aeb5c0"/><stop offset="1" stop-color="#7d8592"/></linearGradient>
+      <linearGradient id="aluE" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c3c9d2"/><stop offset="1" stop-color="#7f8794"/></linearGradient>
+      <linearGradient id="cu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a4a1e"/><stop offset="0.35" stop-color="#f6bb7f"/><stop offset="1" stop-color="#7a3f17"/></linearGradient>
+      <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d27a"/><stop offset="1" stop-color="#a87b25"/></linearGradient>
+      <linearGradient id="carbon" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2b2d33"/><stop offset="0.5" stop-color="#555962"/><stop offset="1" stop-color="#25272c"/></linearGradient>
+      <linearGradient id="bake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f48"/><stop offset="0.3" stop-color="#5a606b"/><stop offset="1" stop-color="#1e2128"/></linearGradient>
+      <linearGradient id="batt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1c2027"/><stop offset="0.4" stop-color="#3a404b"/><stop offset="1" stop-color="#16191f"/></linearGradient>
+      <radialGradient id="roll" cx="0.35" cy="0.35" r="0.7"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#b9c0cc"/><stop offset="1" stop-color="#5a6372"/></radialGradient>
+      <radialGradient id="flame"><stop offset="0" stop-color="#fff6c8"/><stop offset="0.45" stop-color="#ffd25c"/><stop offset="1" stop-color="#ff8a24" stop-opacity="0"/></radialGradient>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.88" stop-color="#0d121c" stop-opacity="0.92"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+      <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
+      <marker id="ahW" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#eef2f7"/></marker>
+      <marker id="ahB" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${BLU}"/></marker>
+    </defs>`;
+
+    // =============================== WORLD GEOMETRY (side section, px ≈ 3.4 per mm) ===============================
+    const AY = 1000, YS = 780, CRY = 1551, RING_R = 511, RING_TIP = 520, RX0 = 816, RX1 = 856, PV = [659, 872];
+    const lev = (u) => { const sa = 40 * u / 92, ca = Math.sqrt(1 - sa * sa); return { top: [PV[0] - 92 * sa, PV[1] - 92 * ca], bot: [PV[0] + 94 * sa, PV[1] + 94 * ca], p: 94 * sa }; };
+
+    // stripes on a cylinder seen from the side (axis along x): angle a, y = cy + r sin a, front when cos a > 0
+    function teethBands(x0, x1, cy, r, n, a0, fill, hw = 0.42, minz = 0.05) {
+      let s = '';
+      for (let k = 0; k < n; k++) { const a = a0 + k * TAU / n; const za = Math.cos(a); if (za < minz) continue;
+        const y1 = cy + r * Math.sin(a - hw * Math.PI / n), y2 = cy + r * Math.sin(a + hw * Math.PI / n);
+        s += `<rect x="${f1(x0)}" y="${f1(Math.min(y1, y2))}" width="${f1(x1 - x0)}" height="${f1(Math.max(0.8, Math.abs(y2 - y1)))}" fill="${fill}" opacity="${clamp(0.35 + 0.65 * za).toFixed(2)}"/>`; }
+      return s;
+    }
+    function lines(x0, x1, cy, r, n, a0, col, w) {
+      let s = '';
+      for (let k = 0; k < n; k++) { const a = a0 + k * TAU / n, z = Math.cos(a); if (z < 0.08) continue; const y = cy + r * Math.sin(a);
+        s += `<line x1="${f1(x0)}" y1="${f1(y)}" x2="${f1(x1)}" y2="${f1(y)}" stroke="${col}" stroke-width="${f1(w * (0.4 + 0.6 * z))}" opacity="${(0.4 + 0.6 * z).toFixed(2)}"/>`; }
+      return s;
+    }
+    function zig(x0, x1, y, amp, n, col, w = 3) { const p = []; for (let i = 0; i <= n * 2; i++) p.push([lerp(x0, x1, i / (n * 2)), y + (i === 0 || i === n * 2 ? 0 : i % 2 ? -amp : amp)]); return `<polyline points="${P(p)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>`; }
+
+    // ---- motor (rear frame, brushes, commutator, armature, yoke + field coils)
+    function motorSec(t, o) {
+      const e = o.ex, dRear = -170 * e, dArm = -110 * e, dYoke = -55 * e, a = K.ang.ARM(t) * DEG, gl = o.main;
+      let s = '';
+      // yoke (cut) + poles + field coils
+      s += `<g transform="translate(${f1(dYoke)},0)">`;
+      s += R(205, AY - 128, 355, 12, 'url(#cut)') + R(205, AY + 116, 355, 12, 'url(#cut)');
+      for (const sg of [-1, 1]) {
+        const yb = AY + sg * 116, yp = AY + sg * 86;
+        s += `<polygon points="${P([[340, yb], [440, yb], [452, yp], [328, yp]])}" fill="url(#cutI)" ${ST2}/>`;
+        for (const x of [304, 452]) { const y = sg < 0 ? AY - 114 : AY + 88; s += R(x, y, 24, 26, 'url(#cutCu)', ST2); if (gl > 0.01) s += R(x, y, 24, 26, HOT, `opacity="${(0.55 * gl).toFixed(2)}"`); }
+      }
+      s += '</g>';
+      // armature + commutator + shaft (exterior, rotating)
+      s += `<g transform="translate(${f1(dArm)},0)">`;
+      s += R(175, AY - 10, 393, 20, 'url(#steelV)', ST2);
+      s += R(300, AY - 80, 180, 160, 'url(#iron)');
+      s += lines(302, 478, AY, 78, 22, a, '#1a1f28', 8) + lines(302, 478, AY, 78, 22, a, gl > 0.3 ? HOT2 : '#c98a4a', 4);
+      for (let x = 312; x < 478; x += 12) s += `<line x1="${x}" y1="${AY - 78}" x2="${x}" y2="${AY + 78}" stroke="#0d121c" stroke-width="1.2" opacity="0.35"/>`;
+      for (const [xa, xb] of [[284, 300], [480, 496]]) { s += R(xa, AY - 70, xb - xa, 140, 'url(#cu)', ST2); s += lines(xa + 1, xb - 1, AY, 66, 22, a + 0.15, '#6e3a14', 2.5); }
+      s += R(272, AY - 30, 12, 60, '#b0612a', ST2);
+      s += R(220, AY - 36, 52, 72, 'url(#cu)') + lines(221, 271, AY, 35, 22, a, '#2a1708', 3);
+      if (gl > 0.01) s += R(300, AY - 80, 180, 160, HOT, `opacity="${(0.12 * gl).toFixed(2)}"`);
+      s += '</g>';
+      // rear frame + brushes
+      s += `<g transform="translate(${f1(dRear)},0)">`;
+      s += `<path d="M165,${AY - 120} L205,${AY - 120} L205,${AY - 14} L190,${AY - 14} L190,${AY + 14} L205,${AY + 14} L205,${AY + 120} L165,${AY + 120} Z" fill="url(#cutA)" ${ST}/>`;
+      s += R(178, AY - 14, 12, 28, 'url(#brass)', ST2);
+      s += R(205, AY - 112, 10, 70, 'url(#cutB)', ST2) + R(205, AY + 42, 10, 70, 'url(#cutB)', ST2);
+      for (const sg of [-1, 1]) {
+        const y0 = sg < 0 ? AY - 92 : AY + 36;
+        s += `<rect x="227" y="${y0}" width="34" height="56" fill="none" stroke="url(#brass)" stroke-width="4"/>`;
+        const cy0 = sg < 0 ? AY - 64 : AY + 36;
+        s += R(232, cy0, 24, 28, 'url(#carbon)', ST2);
+        const ys0 = sg < 0 ? AY - 90 : AY + 64, ys1 = sg < 0 ? AY - 64 : AY + 90;
+        const sp = []; for (let i = 0; i <= 8; i++) sp.push([i % 2 ? 236 : 252, lerp(ys0, ys1, i / 8)]);
+        s += `<polyline points="${P(sp)}" fill="none" stroke="#c7ced8" stroke-width="3"/>`;
+        if (gl > 0.01) s += `<circle cx="244" cy="${AY + sg * 37}" r="${f1(9 + 3 * Math.sin(t * 37))}" fill="${HOT2}" opacity="${(0.7 * gl).toFixed(2)}" filter="url(#glow)"/>`;
+      }
+      // pigtails: + brush to field coil, − brush to the frame
+      s += `<path d="M244,${AY - 64} C244,${AY - 104} 280,${AY - 104} ${306 - dRear + dYoke},${AY - 104}" fill="none" stroke="${gl > 0.3 ? HOT2 : '#c98a4a'}" stroke-width="4"/>`;
+      s += `<path d="M244,${AY + 64} C244,${AY + 100} 222,${AY + 104} 210,${AY + 104}" fill="none" stroke="#c98a4a" stroke-width="4"/>`;
+      s += '</g>';
+      return s;
+    }
+    // planetary gear set (side section): fixed internal gear (cut), two planets + sun (exterior, turning), carrier
+    function planetSec(t, o) {
+      const d = -25 * o.ex, aS = K.ang.ARM(t) * DEG, aC = K.ang.CAR(t) * DEG, aP = aC - (K.ZS / K.ZPL) * (aS - aC);
+      let s = `<g transform="translate(${f1(d)},0)">`;
+      s += R(560, AY - 128, 65, 36, 'url(#cutA)') + R(560, AY + 92, 65, 36, 'url(#cutA)');
+      s += R(564, AY - 92, 56, 20, 'url(#cut)') + R(564, AY + 72, 56, 20, 'url(#cut)');
+      s += R(566, AY - 21, 40, 42, '#4d5562', ST2) + teethBands(566, 606, AY, 21, K.ZS, aS, 'url(#steelV)');
+      for (const sg of [-1, 1]) { const cy = AY + sg * 45; s += R(566, cy - 30, 40, 60, '#4d5562', ST2) + teethBands(566, 606, cy, 30, K.ZPL, aP, 'url(#steelV)') + `<line x1="562" y1="${cy}" x2="616" y2="${cy}" stroke="#2b313c" stroke-width="10"/>`; }
+      s += R(606, AY - 62, 14, 124, 'url(#steelV)', ST2);
+      return s + '</g>';
+    }
+    // drive housing (aluminium, cut), output shaft with helical splines, roller clutch + pinion
+    function driveSec(t, o, u) {
+      const L = lev(u), p = L.p, aC = K.ang.CAR(t) * DEG, aP = K.ang.PIN(t) * DEG;
+      let s = '';
+      s += `<polygon points="${P([[560, 846], [700, 846], [812, 872], [905, 925], [905, 986], [872, 986], [872, 942], [800, 892], [700, 872], [560, 872]])}" fill="url(#cutA)" ${ST}/>`;
+      s += R(643, 845, 32, 28, '#151c29', 'stroke="none"');
+      s += `<polygon points="${P([[560, 1128], [700, 1128], [790, 1094], [790, 1120], [700, 1154], [560, 1154]])}" fill="url(#cutA)" ${ST}/>`;
+      s += R(872, 1014, 33, 16, 'url(#cutA)') + R(872, 986, 33, 28, 'url(#brass)', ST2);
+      s += R(788, 850, 16, 22, 'url(#cutA)', ST2) + R(788, 1096, 16, 74, 'url(#cutA)', ST2);
+      // output shaft + helical splines (turn with the carrier)
+      s += R(620, AY - 14, 285, 28, 'url(#steelV)', ST2);
+      { let q = ''; for (let k = 0; k < 10; k++) { const pts = []; for (let i = 0; i <= 8; i++) { const x = lerp(622, 770, i / 8), a = aC + k * TAU / 10 + (x - 622) * 0.045, z = Math.cos(a); if (z < 0.1) { if (pts.length > 1) q += `<polyline points="${P(pts)}" fill="none" stroke="#3b414d" stroke-width="2.4"/>`; pts.length = 0; continue; } pts.push([x, AY + 13 * Math.sin(a)]); } if (pts.length > 1) q += `<polyline points="${P(pts)}" fill="none" stroke="#3b414d" stroke-width="2.4"/>`; } s += q; }
+      // clutch (section) + collar
+      s += `<g transform="translate(${f1(p)},0)">`;
+      s += R(646, AY - 42, 26, 28, 'url(#cut)') + R(646, AY + 14, 26, 28, 'url(#cut)');
+      s += R(655, AY - 43, 8, 9, '#151c29', 'stroke="none"') + R(655, AY + 34, 8, 9, '#151c29', 'stroke="none"');
+      s += R(672, AY - 70, 78, 26, 'url(#cut)') + R(672, AY + 44, 78, 26, 'url(#cut)') + R(672, AY - 44, 10, 28, 'url(#cut)') + R(672, AY + 16, 10, 28, 'url(#cut)');
+      s += R(684, AY - 30, 86, 14, 'url(#cutI)') + R(684, AY + 16, 86, 14, 'url(#cutI)');
+      for (const sg of [-1, 1]) s += `<rect x="694" y="${sg < 0 ? AY - 44 : AY + 30}" width="40" height="14" rx="6" fill="url(#steelV)" ${ST2}/>`;
+      // pinion (exterior, 9 teeth)
+      s += R(770, AY - 46, 38, 92, '#3b414d', ST2) + teethBands(770, 808, AY, 46, K.ZP, aP, 'url(#steelV)', 0.5);
+      s += '</g>';
+      return s;
+    }
+    // ring gear edge-on (spur teeth parallel to the axis), flywheel and bellhousing wall
+    function ringSide(t, blurOut) {
+      const psi = -K.ang.ENG(t) * DEG, rate = Math.abs(K.engSpeed(t)) / 360 * K.ZR;
+      let s = R(856, CRY - 480, 30, 1000, 'url(#steelV)', ST2);
+      s += R(RX0, CRY - RING_TIP, RX1 - RX0, 1000, '#3b414d', ST2);
+      if (rate > 24) s += R(RX0, CRY - RING_TIP, RX1 - RX0, 1000, 'url(#steel)', 'opacity="0.55"');
+      else for (let k = 0; k < K.ZR; k++) { const q = mod(psi + k * TAU / K.ZR, TAU); if (q > 2.7) continue; const hw = 0.42 * Math.PI / K.ZR;
+        const y1 = CRY - RING_TIP * Math.cos(Math.max(0, q - hw)), y2 = CRY - RING_TIP * Math.cos(q + hw), z = Math.sin(q);
+        s += `<rect x="${RX0}" y="${f1(y1)}" width="${RX1 - RX0}" height="${f1(Math.max(0.8, y2 - y1))}" fill="url(#steelV)" opacity="${clamp(0.35 + 0.65 * z).toFixed(2)}"/>`; }
+      if (!blurOut) s += R(912, 860, 18, 1100, 'url(#cutA)');
+      return s;
+    }
+    // solenoid ("rơ le gài") in section
+    function solenoidSec(t, o, u) {
+      const dy = -80 * o.ex, d = -40 * u, y = YS, pl = Math.max(380, 380 + 37.6 + d);
+      const ip = K.iPull(t), ih = K.iHold(t), im = o.main;
+      let s = `<g transform="translate(0,${f1(dy)})">`;
+      // can, front wall, stationary core
+      s += R(384, y - 64, 266, 9, 'url(#cut)') + R(384, y + 55, 266, 9, 'url(#cut)') + R(640, y - 55, 10, 31, 'url(#cut)') + R(640, y + 24, 10, 31, 'url(#cut)');
+      s += R(420, y - 55, 20, 49, 'url(#cutI)') + R(420, y + 6, 20, 49, 'url(#cutI)');
+      // coils: pull-in inner, hold-in outer
+      for (const sg of [-1, 1]) {
+        const yp = sg < 0 ? y - 38 : y + 24, yh = sg < 0 ? y - 54 : y + 39;
+        s += R(444, yh, 194, 15, 'url(#cutCu2)', ST2) + R(444, yp, 194, 14, 'url(#cutCu)', ST2);
+        if (ih > 0) s += R(444, yh, 194, 15, BLU, `opacity="0.6"`);
+        if (ip !== 0) s += R(444, yp, 194, 14, BLU, `opacity="${ip > 0 ? 0.6 : (0.35 + 0.25 * Math.sin(t * 40)).toFixed(2)}"`);
+      }
+      // magnetic field loops (blue): through plunger, around the coil, back through the can
+      const fb = Math.max(ih, Math.abs(ip)) * (ip < 0 ? 0.25 : 1);
+      if (fb > 0.01) for (let k = 0; k < 3; k++) s += `<ellipse cx="545" cy="${y}" rx="${118 + k * 10}" ry="${30 + k * 12}" fill="none" stroke="${BLU2}" stroke-width="2.5" stroke-dasharray="9 7" stroke-dashoffset="${f1(-t * 26)}" opacity="${(0.75 * fb).toFixed(2)}"/>`;
+      // return spring, plunger, push rod
+      s += zig(440, 490 + d, y, 11, 7, '#c7ced8', 3);
+      s += `<rect x="${f1(490 + d)}" y="${y - 22}" width="182" height="44" rx="4" fill="url(#steelV)" ${ST2}/>`;
+      s += R(653 + d, y - 6, 12, 22, '#151c29', 'stroke="none"');
+      s += R(pl + 8, y - 5, Math.max(0, 490 + d - pl - 8), 10, 'url(#steelV)', ST2);
+      // rear cap (bakelite), contact bolts 30 (top) and C (bottom), contact plate
+      s += `<path d="M330,${y - 62} L384,${y - 62} L384,${y - 50} L340,${y - 50} L340,${y + 50} L384,${y + 50} L384,${y + 62} L330,${y + 62} Z" fill="url(#cutB)" ${ST}/>`;
+      for (const [yy, hot] of [[y - 36, im], [y + 36, im]]) {
+        s += R(296, yy - 7, 84, 14, hot > 0.01 ? HOT : 'url(#brass)', ST2) + R(368, yy - 12, 12, 24, 'url(#brass)', ST2) + R(312, yy - 13, 14, 26, '#9aa2af', ST2);
+      }
+      s += R(pl, y - 48, 8, 96, im > 0.01 ? HOT2 : 'url(#cu)', ST2);
+      if (im > 0.01 && pl <= 380.5) s += `<circle cx="380" cy="${y - 36}" r="10" fill="${HOT2}" opacity="0.7" filter="url(#glow)"/><circle cx="380" cy="${y + 36}" r="10" fill="${HOT2}" opacity="0.7" filter="url(#glow)"/>`;
+      // terminal 50 spade on the can
+      s += R(515, y - 92, 10, 30, 'url(#brass)', ST2);
+      // terminal tags
+      s += `<text data-layout-allow-overlap x="292" y="${y - 47}" fill="#ffd25c" font-size="26" font-weight="800" text-anchor="end">30</text><text data-layout-allow-overlap x="292" y="${y + 66}" fill="#ffd25c" font-size="26" font-weight="800" text-anchor="end">C</text><text data-layout-allow-overlap x="533" y="${y - 70}" fill="#ffd25c" font-size="26" font-weight="800">50</text>`;
+      return s + '</g>';
+    }
+    function leverDraw(u, o) {
+      const L = lev(u), a = L.top, b = L.bot, dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), nx = -dy / l * 7, ny = dx / l * 7;
+      return `<polygon points="${P([[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]])}" fill="url(#steel)" ${ST2}/><circle cx="${PV[0]}" cy="${PV[1]}" r="8" fill="#dfe4eb" ${ST2}/><circle cx="${f1(a[0])}" cy="${f1(a[1])}" r="5" fill="#dfe4eb" ${ST2}/>`;
+    }
+    // C strap: from the C bolt over to the field coil grommet on the yoke
+    function strapC(o) { const dy = -80 * o.ex, c = o.main > 0.01 ? HOT : '#c98a4a'; return `<path d="M300,${f1(YS + 36 + dy)} C304,${f1(YS + 70 + dy)} 316,846 316,${AY - 128 + 2}" fill="none" stroke="#0d121c" stroke-width="12"/><path d="M300,${f1(YS + 36 + dy)} C304,${f1(YS + 70 + dy)} 316,846 316,${AY - 128 + 2}" fill="none" stroke="${c}" stroke-width="7"/>`; }
+
+    // current markers along a polyline
+    function mk(pts) { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { pts, L, len: L[L.length - 1] }; }
+    function at(pl, d) { d = clamp(d, 0, pl.len); let i = 1; while (i < pl.L.length - 1 && pl.L[i] < d) i++; const u = (d - pl.L[i - 1]) / Math.max(1e-6, pl.L[i] - pl.L[i - 1]); return L2(pl.pts[i - 1], pl.pts[i], u); }
+    function flowDots(pts, phase, al, col, r = 5, sp = 34) { if (al <= 0.01) return ''; const pl = mk(pts); let s = ''; for (let d = mod(phase, sp); d < pl.len; d += sp) { const p = at(pl, d); s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="${col}" opacity="${al.toFixed(2)}"/>`; } return s; }
+    function wire(pts, col, w = 6) { return `<polyline points="${P(pts)}" fill="none" stroke="#0d121c" stroke-width="${w + 5}" stroke-linejoin="round"/><polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>`; }
+
+    function starterSection(t, o) {
+      const u = K.stroke(t);
+      const g = (a, x) => (a > 0.995 ? x : `<g opacity="${a.toFixed(3)}">${x}</g>`), dS = o.dS ?? 1, dM = o.dM ?? 1, dD = o.dD ?? 1;
+      let s = g(dD, ringSide(t, false));
+      s += g(dM, planetSec(t, o) + motorSec(t, o)) + g(dD, driveSec(t, o, u)) + g(dS, strapC(o) + solenoidSec(t, o, u)) + g(dD, leverDraw(u, o));
+      if (o.main > 0.01) {
+        const pl = Math.max(380, 380 + 37.6 - 40 * u);
+        s += flowDots([[290, YS - 36], [380, YS - 36], [pl + 4, YS - 36], [pl + 4, YS + 36], [380, YS + 36], [300, YS + 36], [306, YS + 66], [314, 846], [316, AY - 126]], t * 70, o.main, '#fff1c2', 5, 26);
+      }
+      return s;
+    }
+    // ---------------- exterior (shell) of the starter ----------------
+    function starterOuter(t) {
+      const y = YS;
+      let s = '';
+      s += `<polygon points="${P([[560, 846], [700, 846], [812, 872], [905, 925], [905, 1032], [872, 1032], [790, 1100], [700, 1154], [560, 1154]])}" fill="url(#alu)" ${ST}/>`;
+      s += R(786, 846, 20, 330, 'url(#aluE)') + `<circle cx="796" cy="870" r="7" fill="#59606d"/><circle cx="796" cy="1150" r="7" fill="#59606d"/>`;
+      s += `<rect x="205" y="${AY - 128}" width="355" height="256" rx="10" fill="url(#can)" stroke="#2c3442" stroke-width="4"/>`;
+      s += `<line x1="230" y1="${AY - 100}" x2="540" y2="${AY - 100}" stroke="#ffffff" stroke-width="3" opacity="0.25"/>`;
+      s += `<path d="M165,${AY - 112} Q165,${AY - 120} 175,${AY - 120} L205,${AY - 120} L205,${AY + 120} L175,${AY + 120} Q165,${AY + 120} 165,${AY + 112} Z" fill="url(#alu)" ${ST}/>`;
+      for (const yy of [AY - 70, AY + 70]) s += `<line x1="150" y1="${yy}" x2="560" y2="${yy}" stroke="#59606d" stroke-width="5" opacity="0.5"/><circle cx="158" cy="${yy}" r="8" fill="#9aa2af" ${ST2}/>`;
+      s += `<rect x="384" y="${y - 64}" width="266" height="128" rx="8" fill="url(#can)" stroke="#2c3442" stroke-width="4"/>`;
+      s += `<path d="M330,${y - 62} L384,${y - 62} L384,${y + 62} L330,${y + 62} Q322,${y + 62} 322,${y + 54} L322,${y - 54} Q322,${y - 62} 330,${y - 62} Z" fill="url(#bake)" ${ST}/>`;
+      for (const yy of [y - 36, y + 36]) s += R(296, yy - 7, 30, 14, 'url(#brass)', ST2) + R(306, yy - 13, 14, 26, '#9aa2af', ST2);
+      s += R(515, y - 92, 10, 30, 'url(#brass)', ST2) + `<rect x="506" y="${y - 112}" width="28" height="26" rx="5" fill="#2a2e36" ${ST2}/>`;
+      s += `<path d="M300,${YS + 36} C304,${YS + 70} 316,846 316,${AY - 126}" fill="none" stroke="#0d121c" stroke-width="12"/><path d="M300,${YS + 36} C304,${YS + 70} 316,846 316,${AY - 126}" fill="none" stroke="#c98a4a" stroke-width="7"/>`;
+      return s;
+    }
+
+    // =============================== ENGINE (outside view, same world coords) ===============================
+    const BAT = { x0: 1000, x1: 1440, y0: 300, y1: 1070 };
+    const CAB_P = [[1080, 292], [1000, 380], [700, 600], [400, 700], [300, 744]];
+    const CAB_N = [[1360, 292], [1470, 340], [1480, 900], [1400, 1180]];
+    const W50 = [[520, YS - 110], [520, 600], [300, 470], [-200, 380]];
+    function engineOut(t, sh) {
+      let s = `<g transform="translate(0,${f1(sh)})">`;
+      // transaxle + bellhousing
+      s += `<path d="M900,1000 Q1100,980 1180,1150 L1520,1170 L1560,1700 L1180,1760 Q1080,2080 900,2080 Z" fill="url(#aluE)" ${ST}/>`;
+      s += `<path d="M900,1000 Q1100,980 1180,1150 Q1260,1560 1180,1760 Q1080,2080 900,2080" fill="none" stroke="#6d7686" stroke-width="5"/>`;
+      for (let k = 0; k < 7; k++) { const a = -70 + k * 24; s += `<circle cx="${f1(900 + 300 * Math.cos(a * DEG) * 0.3 + 10)}" cy="${f1(CRY + 520 * Math.sin(a * DEG))}" r="9" fill="#59606d"/>`; }
+      // oil pan, block, head, cam cover
+      s += `<path d="M-380,1640 L700,1640 L680,1940 Q670,1965 640,1965 L-330,1965 Q-360,1965 -362,1935 Z" fill="#5a6270" ${ST}/>`;
+      s += `<rect x="-470" y="860" width="1290" height="790" rx="14" fill="url(#aluE)" ${ST}/>`;
+      for (let x = -400; x < 800; x += 160) s += `<line x1="${x}" y1="880" x2="${x}" y2="1630" stroke="#8a929f" stroke-width="10" opacity="0.55"/>`;
+      s += `<rect x="-490" y="600" width="1310" height="262" rx="10" fill="url(#alu)" ${ST}/>`;
+      s += `<rect x="-470" y="470" width="1270" height="140" rx="30" fill="#2c3340" ${ST}/>`;
+      for (let k = 0; k < 4; k++) { const x = -330 + k * 280; s += `<rect x="${x}" y="410" width="80" height="72" rx="8" fill="#1a1d23" ${ST2}/><rect x="${x + 80}" y="428" width="34" height="26" rx="4" fill="#2a2e36" ${ST2}/>`; }
+      s += `<rect x="560" y="420" width="70" height="50" rx="20" fill="#d9a520" ${ST2}/>`;
+      // oil filter, dipstick, crank pulley + belt + alternator (front end, edge-on)
+      s += `<rect x="-200" y="1380" width="150" height="200" rx="16" fill="#3d6fb3" ${ST}/><rect x="-200" y="1380" width="150" height="40" fill="#2c5590"/>`;
+      s += `<rect x="620" y="760" width="16" height="140" fill="#9aa2af" ${ST2}/><circle cx="628" cy="752" r="18" fill="#f2c14e" ${ST2}/>`;
+      s += `<rect x="-560" y="${CRY - 170}" width="70" height="340" rx="10" fill="url(#steel)" ${ST}/>`;
+      s += `<rect x="-560" y="740" width="70" height="260" rx="10" fill="url(#steel)" ${ST}/><rect x="-540" y="740" width="30" height="${CRY - 740}" fill="#1a1d23" opacity="0.9"/>`;
+      s += `<rect x="-470" y="700" width="200" height="300" rx="40" fill="url(#aluE)" ${ST}/>`;
+      // battery over the transaxle
+      s += `<rect x="${BAT.x0}" y="${BAT.y0}" width="${BAT.x1 - BAT.x0}" height="${BAT.y1 - BAT.y0}" rx="16" fill="url(#batt)" ${ST}/><rect x="${BAT.x0}" y="${BAT.y0}" width="${BAT.x1 - BAT.x0}" height="60" rx="14" fill="#3a404b" ${ST}/>`;
+      s += `<rect x="1050" y="262" width="60" height="40" fill="#c0392b" ${ST2}/><rect x="1330" y="262" width="60" height="40" fill="#59606d" ${ST2}/>`;
+      s += `<text data-layout-allow-safe-zone x="${(BAT.x0 + BAT.x1) / 2}" y="760" fill="#eef2f7" font-size="110" font-weight="800" text-anchor="middle">12 V</text>`;
+      return s + '</g>';
+    }
+    // window cut in the bellhousing: ring gear + pinion
+    function bellWindow(t) {
+      const u = K.stroke(t), p = lev(u).p, aP = K.ang.PIN(t) * DEG, rate = Math.abs(K.pinSpeed(t)) / 360 * K.ZP;
+      let s = `<clipPath id="bw"><rect x="806" y="930" width="124" height="380" rx="10"/></clipPath><g clip-path="url(#bw)"><rect x="806" y="930" width="124" height="380" fill="#151c29"/>`;
+      s += ringSide(t, true);
+      s += R(770 + p, AY - 46, 38, 92, '#3b414d', ST2) + (rate > 20 ? R(770 + p, AY - 46, 38, 92, 'url(#steelV)', 'opacity="0.6"') : teethBands(770 + p, 808 + p, AY, 46, K.ZP, aP, 'url(#steelV)', 0.5));
+      s += R(806, AY - 14, 124, 28, 'url(#steelV)', ST2);
+      s += `</g><rect x="806" y="930" width="124" height="380" rx="10" fill="none" stroke="#c3c9d2" stroke-width="10"/>`;
+      return s;
+    }
+
+    // =============================== SCREEN-SPACE PANELS ===============================
+    function title(word, col, al, t0, t, kicker = '', sub = '') {
+      if (al <= 0.01) return '';
+      const k = sm(seg(t, t0, t0 + 0.45)), dy = (1 - k) * 30;
+      return `<g opacity="${al.toFixed(2)}" transform="translate(0,${f1(dy)})">${kicker ? `<text x="120" y="360" fill="${col}" font-size="36" font-weight="700" letter-spacing="3">${esc(kicker)}</text>` : ''}
+        <text x="120" y="452" fill="#eef2f7" font-size="${word.length > 12 ? 64 : 78}" font-weight="800" letter-spacing="-2">${esc(word)}</text>${sub ? `<text x="122" y="508" fill="#b6c0cf" font-size="${sub.length > 30 ? 31 : 35}" font-weight="500">${esc(sub)}</text>` : ''}</g>`;
+    }
+    function label(str, x, y, px, py, al, col = '#eef2f7', anchor = 'start', size = 32) {
+      if (al <= 0.01) return '';
+      const wd = str.length * size * 0.56, bx = anchor === 'end' ? x - wd - 12 : x - 12, lx = anchor === 'end' ? x - wd / 2 - 6 : x + wd / 2;
+      const ly = py > y ? y + 12 : y - size - 2;
+      return `<g opacity="${al.toFixed(2)}"><line x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${col}" stroke-width="3"/><circle cx="${f1(px)}" cy="${f1(py)}" r="6" fill="${col}"/><rect x="${f1(bx)}" y="${f1(y - size - 2)}" width="${f1(wd + 24)}" height="${size + 14}" rx="10" fill="#0d121c" opacity="0.86"/><text x="${x}" y="${y}" fill="${col}" font-size="${size}" font-weight="700" text-anchor="${anchor}">${esc(str)}</text></g>`;
+    }
+    const KEYC = [812, 390];
+    function keyAngle(kp) { return kp >= 2 ? -30 + 60 * (kp - 2) : -30 - 30 * (2 - kp); }
+    function keyDial(t, al) {
+      if (al <= 0.01) return '';
+      const [cx, cy] = KEYC, a = keyAngle(K.keyPos(t)) * DEG, c50 = K.i50(t);
+      let s = `<g opacity="${al.toFixed(2)}"><circle cx="${cx}" cy="${cy}" r="64" fill="#1b2230" stroke="#3a4a62" stroke-width="4"/>`;
+      for (const kp of [0, 1, 2, 3]) { const b = keyAngle(kp) * DEG; s += `<line x1="${f1(cx + Math.sin(b) * 52)}" y1="${f1(cy - Math.cos(b) * 52)}" x2="${f1(cx + Math.sin(b) * 62)}" y2="${f1(cy - Math.cos(b) * 62)}" stroke="${kp === 3 ? '#ffd25c' : '#8b97aa'}" stroke-width="4"/>`; }
+      s += `<text x="786" y="352" fill="#8b97aa" font-size="17" font-weight="700" text-anchor="middle">ON</text><text x="840" y="352" fill="#ffd25c" font-size="17" font-weight="800" text-anchor="middle">START</text>`;
+      const ca = Math.cos(a), sa = Math.sin(a), q = (l, w) => [cx + sa * l + ca * w, cy - ca * l + sa * w];
+      s += `<polygon points="${P([q(-30, -7), q(40, -7), q(48, 0), q(40, 7), q(-30, 7)])}" fill="url(#steel)" ${ST2}/>`;
+      s += `<polygon points="${P([q(-30, -22), q(-12, -22), q(-12, 22), q(-30, 22), q(-46, 12), q(-46, -12)])}" fill="#2a2e36" ${ST2}/>`;
+      s += `<circle cx="${cx}" cy="${cy}" r="9" fill="#0d121c"/>`;
+      if (c50) s += `<circle cx="${cx + 46}" cy="${cy + 44}" r="8" fill="${BLU}"/>`;
+      return s + '</g>';
+    }
+    // gauges row: voltmeter, current, engine speed
+    function gauges(t, al, fireFlash) {
+      if (al <= 0.01) return '';
+      const v = K.volt(t), im = K.iMain(t), rp = K.rpm(t), fire = K.REAL(t) ? T.rfire : T.fire;
+      let s = `<g opacity="${al.toFixed(2)}"><rect x="120" y="548" width="768" height="88" rx="16" fill="#0d121c" opacity="0.9" stroke="#2c3a52" stroke-width="2"/>`;
+      const cx = 172, cy = 604, r = 36, va = (vv) => (-120 + 240 * clamp((vv - 8) / 6)) * DEG;
+      const arc = []; for (let k = 0; k <= 24; k++) { const b = va(8 + 6 * k / 24); arc.push([cx + Math.sin(b) * r, cy - Math.cos(b) * r]); }
+      s += `<polyline points="${P(arc)}" fill="none" stroke="#3a4a62" stroke-width="6"/>`;
+      const b = va(v); s += `<line x1="${cx}" y1="${cy}" x2="${f1(cx + Math.sin(b) * (r - 4))}" y2="${f1(cy - Math.cos(b) * (r - 4))}" stroke="#eef2f7" stroke-width="4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="5" fill="#eef2f7"/>`;
+      const vt = t > fire && rp > 0 ? '' : !im ? '12,6 V' : '≈10 V';
+      if (vt) s += `<text x="222" y="604" fill="#eef2f7" font-size="30" font-weight="800">${vt}</text>`;
+      s += `<text x="222" y="626" fill="#8b97aa" font-size="18" font-weight="600">ắc quy</text>`;
+      if (im && t < fire + 0.3) s += `<text x="400" y="604" fill="${HOT}" font-size="30" font-weight="800">≈150 A</text><text x="400" y="626" fill="#8b97aa" font-size="18" font-weight="600">dòng đề</text>`;
+      const rt = rp < 5 ? '0' : t < fire ? '≈200' : rp > 760 ? '' : '≈700';
+      s += `<text x="590" y="604" fill="#eef2f7" font-size="30" font-weight="800">${rt}${rt ? '<tspan font-size="22" fill="#8b97aa" font-weight="600"> vòng/phút</tspan>' : ''}</text><text x="590" y="626" fill="#8b97aa" font-size="18" font-weight="600">động cơ</text>`;
+      const bw = 270 * clamp(rp / 1100); s += `<rect x="590" y="574" width="270" height="6" rx="3" fill="#2c3a52"/><rect x="590" y="574" width="${f1(bw)}" height="6" rx="3" fill="${rp > 400 ? HOT2 : '#eef2f7'}"/>`;
+      if (fireFlash > 0.01) s += `<circle cx="700" cy="592" r="${f1(30 + 50 * fireFlash)}" fill="url(#flame)" opacity="${fireFlash.toFixed(2)}"/>`;
+      return s + '</g>';
+    }
+    // battery icon + wiring (screen space, to the starter terminals through the camera transform)
+    function wiring(t, c, al) {
+      if (al <= 0.01) return '';
+      const S30 = toS(c, 296, YS - 36), S50 = toS(c, 520, YS - 92), im = K.iMain(t), c50 = K.i50(t);
+      let s = `<g opacity="${al.toFixed(2)}">`;
+      const main = [[70, 724], [70, S30[1]], [S30[0], S30[1]]];
+      const feed = [[96, 648], [900, 648], [900, 410], [878, 410]];
+      const ctl = [[874, 372], [924, 372], [924, 700], [S50[0], 700], [S50[0], S50[1]]];
+      s += wire(feed, c50 ? BLU : '#5d6676', 3) + wire(ctl, c50 ? BLU : '#5d6676', 3) + wire(main, im ? HOT : '#a3342a', 9);
+      s += flowDots(feed, t * 60, c50, BLU2, 4, 30) + flowDots(ctl, t * 60, c50, BLU2, 4, 30) + flowDots(main, t * 90, im, '#fff1c2', 5, 26);
+      s += `<rect x="30" y="662" width="80" height="62" rx="8" fill="url(#batt)" ${ST2}/><rect x="76" y="652" width="18" height="10" fill="#c0392b"/><rect x="40" y="652" width="18" height="10" fill="#59606d"/><text data-layout-allow-safe-zone x="85" y="702" fill="#eef2f7" font-size="22" font-weight="800" text-anchor="middle">+</text><text data-layout-allow-safe-zone x="50" y="702" fill="#eef2f7" font-size="22" font-weight="800" text-anchor="middle">−</text>`;
+      return s + '</g>';
+    }
+    // insets (end views): planetary 12/18/48 and pinion 9 T meshing with the ring gear
+    function gearPath(cx, cy, rp, z, th, m, internal) {
+      let d = ''; const hw = Math.PI / z;
+      for (let k = 0; k < z; k++) { const a = th + k * TAU / z, ro = internal ? rp - m : rp + m, ri = internal ? rp + 1.25 * m : rp - 1.25 * m;
+        const pts = [[ri, a - hw], [rp, a - hw * 0.62], [ro, a - hw * 0.32], [ro, a + hw * 0.32], [rp, a + hw * 0.62], [ri, a + hw]];
+        for (let j = 0; j < pts.length; j++) { const [r, b] = pts[j]; d += (k === 0 && j === 0 ? 'M' : 'L') + f1(cx + Math.cos(b) * r) + ',' + f1(cy + Math.sin(b) * r); } }
+      return d + 'Z';
+    }
+    function planetInset(t, al) {
+      if (al <= 0.01) return '';
+      const cx = 260, cy = 1362, sc = 1.25, m = 3 * sc, rs = 18 * sc, rpl = 27 * sc, rr = 72 * sc;
+      const thS = K.ang.ARM(t), thC = K.ang.CAR(t);
+      let s = `<g opacity="${al.toFixed(2)}"><clipPath id="ci1"><circle cx="${cx}" cy="${cy}" r="110"/></clipPath><circle cx="${cx}" cy="${cy}" r="112" fill="#151c29" stroke="#2c3a52" stroke-width="4"/><g clip-path="url(#ci1)">`;
+      s += `<path d="M${cx - 130},${cy - 130} h260 v260 h-260 Z ${gearPath(cx, cy, rr, K.ZRI, 0, m, true)}" fill="url(#cut)" fill-rule="evenodd" stroke="#0d121c" stroke-width="1.5"/>`;
+      s += `<path d="${gearPath(cx, cy, rs, K.ZS, thS * DEG, m, false)}" fill="url(#steel)" stroke="#0d121c" stroke-width="1.5"/><circle cx="${cx}" cy="${cy}" r="6" fill="#0d121c"/>`;
+      const arm = []; for (let i = 0; i < 3; i++) { const b = thC + i * 120; arm.push([cx + Math.cos(b * DEG) * (rs + rpl), cy + Math.sin(b * DEG) * (rs + rpl)]); }
+      s += `<polygon points="${P(arm)}" fill="none" stroke="#ffd25c" stroke-width="5" opacity="0.8"/>`;
+      for (let i = 0; i < 3; i++) { const b = thC + i * 120, sig = (b - thS) * K.ZS / 360, pp = 0.5 - sig, thP = b + 180 - 360 / K.ZPL * pp, px = cx + Math.cos(b * DEG) * (rs + rpl), py = cy + Math.sin(b * DEG) * (rs + rpl);
+        s += `<path d="${gearPath(px, py, rpl, K.ZPL, thP * DEG, m, false)}" fill="url(#steel)" stroke="#0d121c" stroke-width="1.5"/><circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="#ffd25c" ${ST2}/>`; }
+      return s + '</g></g>';
+    }
+    function meshInset(t, al) {
+      if (al <= 0.01) return '';
+      const cx = 600, cy = 1362, pc = [cx, cy - 30], m = 8.9, rp = 40, rR = RING_R, rc = [cx, cy - 30 + rp + rR];
+      const thP = K.ang.PIN(t), sig = (90 - thP) * K.ZP / 360, rho = 0.5 - sig, thR = 270 - 360 / K.ZR * rho;
+      let s = `<g opacity="${al.toFixed(2)}"><clipPath id="ci2"><circle cx="${cx}" cy="${cy}" r="110"/></clipPath><circle cx="${cx}" cy="${cy}" r="112" fill="#151c29" stroke="#2c3a52" stroke-width="4"/><g clip-path="url(#ci2)">`;
+      // ring gear: only the teeth near the top (draw a local arc)
+      let d = ''; const hw = Math.PI / K.ZR;
+      for (let k = -9; k <= 9; k++) { const a = (thR + 360 / K.ZR * Math.round((270 - thR) / (360 / K.ZR)) + k * 360 / K.ZR) * DEG, ro = rR + m, ri = rR - 1.25 * m;
+        const pts = [[ri, a - hw], [rR, a - hw * 0.62], [ro, a - hw * 0.32], [ro, a + hw * 0.32], [rR, a + hw * 0.62], [ri, a + hw]];
+        for (let j = 0; j < pts.length; j++) { const [r, b] = pts[j]; d += (k === -9 && j === 0 ? 'M' : 'L') + f1(rc[0] + Math.cos(b) * r) + ',' + f1(rc[1] + Math.sin(b) * r); } }
+      d += `L${cx + 140},${cy + 200} L${cx - 140},${cy + 200} Z`;
+      s += `<path d="${d}" fill="url(#steelV)" stroke="#0d121c" stroke-width="1.5"/>`;
+      s += `<path d="${gearPath(pc[0], pc[1], rp, K.ZP, thP * DEG, m, false)}" fill="url(#steel)" stroke="#0d121c" stroke-width="1.5"/><circle cx="${pc[0]}" cy="${pc[1]}" r="14" fill="#3b414d" ${ST2}/>`;
+      const mk2 = thP * DEG; s += `<line x1="${pc[0]}" y1="${pc[1]}" x2="${f1(pc[0] + Math.cos(mk2) * 14)}" y2="${f1(pc[1] + Math.sin(mk2) * 14)}" stroke="#ffd25c" stroke-width="4"/>`;
+      return s + '</g></g>';
+    }
+    // roller one-way clutch, end view
+    const CL = { cx: 580, cy: 912, Ro: 240, ri: 125, rr: 22, land: 130, narrow: 167, wide: 184, span: 46 };
+    function rampR(f) { return lerp(CL.narrow, CL.wide, f / CL.span); }
+    function clutchView(t, al) {
+      if (al <= 0.01) return '';
+      const { cx, cy } = CL, aO = K.ang.CAR(t), aI = K.ang.PIN(t), wo = K.carSpeed(t), wi = K.pinSpeed(t);
+      const free = sm(clamp(((wi - wo) / Math.max(1, wo)) / 0.8)), rel0 = K.ang.PIN(T.fire) - K.ang.CAR(T.fire), rel = Math.max(0, (aI - aO) - rel0);
+      const pt = (r, a) => [cx + Math.cos(a * DEG) * r, cy + Math.sin(a * DEG) * r];
+      let s = `<g opacity="${al.toFixed(2)}">`;
+      // outer race with tapered pockets
+      let inner = '';
+      for (let k = 0; k < 5; k++) { const a0 = aO + k * 72; const pts = [pt(CL.land, a0 - 4), pt(CL.narrow, a0)]; for (let i = 1; i <= 10; i++) { const f = CL.span * i / 10; pts.push(pt(rampR(f), a0 + f)); } pts.push(pt(CL.land, a0 + CL.span + 3)); for (let i = 1; i <= 4; i++) pts.push(pt(CL.land, lerp(a0 + CL.span + 3, a0 + 68, i / 4)));
+        inner += (k === 0 ? 'M' : 'L') + pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' L'); }
+      s += `<path d="M${cx - CL.Ro},${cy} a${CL.Ro},${CL.Ro} 0 1,0 ${2 * CL.Ro},0 a${CL.Ro},${CL.Ro} 0 1,0 ${-2 * CL.Ro},0 Z ${inner} Z" fill="url(#cut)" fill-rule="evenodd" ${ST}/>`;
+      s += `<circle cx="${cx}" cy="${cy}" r="${CL.Ro - 12}" fill="none" stroke="#0d121c" stroke-width="1.5" opacity="0.5"/>`;
+      // inner race (part of the pinion), bushing, shaft with splines
+      s += `<circle cx="${cx}" cy="${cy}" r="${CL.ri}" fill="url(#cutI)" ${ST}/><circle cx="${cx}" cy="${cy}" r="72" fill="url(#brass)" ${ST2}/><circle cx="${cx}" cy="${cy}" r="66" fill="url(#steel)" ${ST2}/>`;
+      for (let k = 0; k < 8; k++) { const p = pt(57, aO + k * 45); s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="5" fill="#59606d"/>`; }
+      { const p0 = pt(84, aI), p1 = pt(118, aI); s += `<line x1="${f1(p0[0])}" y1="${f1(p0[1])}" x2="${f1(p1[0])}" y2="${f1(p1[1])}" stroke="#ffd25c" stroke-width="7" stroke-linecap="round"/>`; }
+      // rollers + springs
+      const rollers = [], springs = [];
+      for (let k = 0; k < 5; k++) {
+        const a0 = aO + k * 72, ph = lerp(6.6, 30, free), ra = a0 + ph, rc = pt(CL.ri + CL.rr, ra), dA = CL.rr / (CL.ri + CL.rr) / DEG;
+        const sp = []; const s0 = a0 + CL.span - 1, s1 = ra + dA + 1; for (let i = 0; i <= 12; i++) { const a = lerp(s0, s1, i / 12), r = CL.ri + CL.rr + 2 + (i === 0 || i === 12 ? 0 : i % 2 ? 11 : -11); sp.push(pt(r, a)); }
+        s += `<polyline points="${P(sp)}" fill="none" stroke="#e9d27a" stroke-width="4.5" stroke-linejoin="round"/>`;
+        const spin = (aO - rel * CL.ri / CL.rr) * DEG, m0 = [rc[0] + Math.cos(spin) * CL.rr * 0.8, rc[1] + Math.sin(spin) * CL.rr * 0.8];
+        s += `<circle cx="${f1(rc[0])}" cy="${f1(rc[1])}" r="${CL.rr}" fill="url(#roll)" ${ST2}/><line x1="${f1(rc[0])}" y1="${f1(rc[1])}" x2="${f1(m0[0])}" y2="${f1(m0[1])}" stroke="#3b414d" stroke-width="3"/>`;
+        if (free < 0.5) { const w = pt(CL.narrow + 5, a0 + ph - 1); s += `<circle cx="${f1(w[0])}" cy="${f1(w[1])}" r="5" fill="#ffd25c" opacity="${(1 - 2 * free).toFixed(2)}"/>`; }
+        rollers.push({ a: mod(ra, 360), p: rc }); springs.push({ a: mod((s0 + s1) / 2, 360), p: pt(CL.ri + CL.rr, (s0 + s1) / 2) });
+      }
+      // rotation arrows: outer (from motor) and inner (from flywheel after firing)
+      const arcA = (r, a0, a1, col, w, op) => { const p = []; for (let i = 0; i <= 16; i++) p.push(pt(r, lerp(a0, a1, i / 16))); return `<polyline points="${P(p)}" fill="none" stroke="${col}" stroke-width="${w}" marker-end="url(#ahW)" opacity="${op}"/>`; };
+      s += arcA(CL.Ro + 22, -60, -15, '#eef2f7', 6, 0.9);
+      if (free > 0.05) s += arcA(98, 20, 20 + 70 * free, '#ffd25c', 5, free.toFixed(2));
+      return { s: s + '</g>', rollers, springs, free };
+    }
+
+    // ---------------- camera (world → screen) ----------------
+    const V = {
+      OUT: [0.40, [480, 1170], [540, 1010]], OUT2: [0.43, [480, 1170], [540, 1010]],
+      FULL: [1.05, [545, 960], [540, 1040]], FULLb: [1.08, [545, 960], [540, 1040]],
+      SOL: [1.55, [490, 790], [540, 900]], SOLb: [1.62, [490, 790], [540, 900]],
+      DRV: [1.6, [735, 985], [540, 1060]], DRVb: [1.66, [735, 985], [540, 1060]],
+      MOT: [1.45, [390, 1000], [540, 975]], MOTb: [1.5, [390, 1000], [540, 975]],
+      EXV: [0.9, [430, 960], [560, 1020]], EXVb: [0.93, [430, 960], [560, 1020]],
+      FULLc: [1.0, [545, 960], [540, 985]], STP: [1.05, [545, 960], [540, 1040]], STPb: [1.15, [580, 940], [540, 1040]], FULLcb: [1.02, [545, 960], [540, 985]],
+      SOL2: [1.3, [470, 790], [520, 960]], SOL2b: [1.36, [470, 790], [520, 960]],
+      REAL: [0.72, [640, 1000], [540, 1090]], REALb: [0.77, [640, 1000], [540, 1090]],
+    };
+    const CAMK = [[0, 'OUT'], [4.3, 'OUT2'], [6.2, 'FULL'], [6.7, 'FULL'], [7.3, 'SOL'], [8.8, 'SOLb'], [9.4, 'DRV'], [11.0, 'DRVb'], [11.6, 'MOT'], [13.2, 'MOTb'], [13.7, 'EXV'], [14.6, 'EXVb'], [15.3, 'STP'], [20.6, 'STPb'], [21.2, 'SOL2'], [24.8, 'SOL2b'], [25.5, 'FULLc'], [30.0, 'FULLcb'], [38.0, 'FULL'], [42.6, 'FULLb'], [42.61, 'REAL'], [48, 'REALb']];
+    function camAt(t) { let i = 0; while (i < CAMK.length - 2 && t > CAMK[i + 1][0]) i++; const a = CAMK[i], b = CAMK[i + 1], A = V[a[1]], B = V[b[1]], uu = seg(t, a[0], b[0]), u = a[1].replace('b', '') === b[1].replace('b', '') ? uu : io(uu); return { z: lerp(A[0], B[0], u), w: L2(A[1], B[1], u), sc: L2(A[2], B[2], u) }; }
+    const toS = (c, x, y) => [c.sc[0] + c.z * (x - c.w[0]), c.sc[1] + c.z * (y - c.w[1])];
+
+    function render(t) {
+      const c = camAt(t), REALS = t >= T.s5;
+      let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.6"/>`;
+      // which views are on
+      const outA = t < 7 ? 1 - sm(seg(t, 5.0, 6.0)) : sm(seg(t, 42.6, 43.3));
+      const secA = t < 20 ? sm(seg(t, 5.0, 6.4)) : 1 - sm(seg(t, 42.2, 42.6));
+      const cut = t < 20 ? sm(seg(t, 5.2, 6.4)) : 1 - sm(seg(t, 42.2, 42.6));
+      const ex = sm(seg(t, 13.5, 14.1)) * (1 - sm(seg(t, 14.5, 15.1)));
+      let sx = 1; if (t > 30.0 && t < 30.25) sx = 1 - io(seg(t, 30.0, 30.25)); else if (t >= 30.25 && t <= 37.95) sx = 0; else if (t > 37.95 && t < 38.2) sx = io(seg(t, 37.95, 38.2));
+      let ex2 = 0; if (t > 30.25 && t < 30.5) ex2 = io(seg(t, 30.25, 30.5)); else if (t >= 30.5 && t <= 37.7) ex2 = 1; else if (t > 37.7 && t < 37.95) ex2 = 1 - io(seg(t, 37.7, 37.95));
+      const main = K.iMain(t), o = { ex, main: REALS ? 0 : main };
+      { const fA = win(t, 6.9, 9.25, 0.4, 0.3), fB = win(t, 9.3, 11.45, 0.3, 0.3), fC = win(t, 11.5, 13.5, 0.3, 0.3), dm = (f) => 1 - 0.68 * f;
+        o.dS = dm(Math.max(fB, fC)); o.dM = dm(Math.max(fA, fB)); o.dD = dm(Math.max(fA, fC)); }
+      const shake = REALS && K.rpm(t) > 0 ? 2.5 * Math.sin(K.ang.ENG(t) * 2 * DEG) * (K.rpm(t) < 400 ? 1 : 0.5) : 0;
+      const xf = `translate(540,0) scale(${sx.toFixed(4)},1) translate(-540,0) translate(${f1(c.sc[0])},${f1(c.sc[1])}) scale(${c.z.toFixed(4)}) translate(${f1(-c.w[0])},${f1(-c.w[1])})`;
+      if (sx > 0.002) {
+        s += `<g transform="${xf}">`;
+        if (outA > 0.005) {
+          s += `<g opacity="${outA.toFixed(3)}">` + engineOut(t, shake) + `<g transform="translate(0,${f1(shake)})">`;
+          s += wire(CAB_N, '#20242b', 22) + wire(CAB_P, K.iMain(t) && REALS ? HOT : '#a3342a', 22) + wire(W50, K.i50(t) && REALS ? BLU : '#3b414d', 7);
+          if (REALS) s += flowDots(CAB_P, t * 900, main, '#fff1c2', 9, 60) + flowDots(W50.slice().reverse(), t * 500, K.i50(t), BLU2, 6, 50);
+          s += '</g></g>';
+        }
+        if (secA > 0.005 && cut > 0.005) s += `<g opacity="${(secA * cut).toFixed(3)}">${starterSection(t, o)}</g>`;
+        if (cut < 0.995) s += `<g opacity="${(1 - cut).toFixed(3)}" transform="translate(0,${f1(outA > 0.5 ? shake : 0)})">${starterOuter(t)}</g>`;
+        if (outA > 0.005) s += `<g opacity="${outA.toFixed(3)}" transform="translate(0,${f1(shake)})">${bellWindow(t)}</g>`;
+        s += '</g>';
+      }
+      const O = [`<rect x="0" y="0" width="1080" height="540" fill="url(#tb)"/>`];
+      const k = sx > 0.98 ? 1 : 0, Lw = (a, b, fi = 0.3, fo = 0.3) => win(t, a, b, fi, fo) * k, S = (x, y) => toS(c, x, y);
+      // ---- clutch end view (step 3)
+      let CV = null;
+      if (ex2 > 0.002) { CV = clutchView(t, 1); const cz = 0.9 + 0.1 * sm(seg(t, 30.3, 33.6)); s += `<g transform="translate(540,0) scale(${ex2.toFixed(4)},1) translate(-540,0) translate(${CL.cx},${CL.cy}) scale(${cz.toFixed(4)}) translate(${-CL.cx},${-CL.cy})">${CV.s}</g>`; }
+      // ---- wiring + insets
+      const wA = Math.max(win(t, 15.0, 30.0, 0.4, 0.25), win(t, 38.2, 42.4, 0.3, 0.3)) * k;
+      s += wiring(t, c, wA);
+      const inA = win(t, 25.6, 30.0, 0.5, 0.25) * k;
+      s += planetInset(t, inA) + meshInset(t, inA);
+      if (inA > 0.01) O.push(`<g opacity="${inA.toFixed(2)}"><text x="260" y="1230" fill="#ffd25c" font-size="30" font-weight="800" text-anchor="middle">≈ 5 : 1</text><text x="600" y="1230" fill="#ffd25c" font-size="30" font-weight="800" text-anchor="middle">≈ 12,8 : 1</text></g>`);
+      // ---- labels: opening
+      O.push(label('Máy đề', 120, 690, ...S(380, AY - 128), Lw(1.0, 5.0), '#eef2f7'));
+      O.push(label('Ắc quy', 888, 600, ...S(1220, 300), Lw(1.5, 5.0), '#ff8a7a', 'end'));
+      O.push(label('Động cơ 1NZ-FE', 120, 1220, ...S(-100, 1300), Lw(2.0, 5.0), '#cfd8e3'));
+      // parts tour A: solenoid
+      O.push(label('Cuộn giữ', 120, 690, ...S(520, YS - 47), Lw(7.6, 9.1), BLU2));
+      O.push(label('Rơ le gài', 888, 690, ...S(600, YS - 64), Lw(7.4, 9.1), '#eef2f7', 'end'));
+      O.push(label('Đĩa tiếp điện', 120, 1090, ...S(421, YS + 46), Lw(8.0, 9.1), HOT2));
+      O.push(label('Cuộn hút', 450, 1090, ...S(560, YS + 31), Lw(7.8, 9.1), BLU2));
+      O.push(label('Lõi thép', 780, 1160, ...S(600, YS + 20), Lw(8.2, 9.1), '#eef2f7', 'end'));
+      // B: drive end
+      const lb = lev(0);
+      O.push(label('Càng gạt', 120, 800, ...S(lb.bot[0] - 5, 840), Lw(9.7, 11.3), '#eef2f7'));
+      O.push(label('Bánh răng đề', 888, 760, ...S(789, AY - 46), Lw(9.9, 11.3), '#eef2f7', 'end'));
+      O.push(label('9 răng', 888, 820, ...S(800, AY - 20), Lw(10.1, 11.3), '#ffd25c', 'end', 26));
+      O.push(label('Khớp một chiều', 120, 1236, ...S(711, AY + 66), Lw(10.1, 11.3), '#eef2f7'));
+      O.push(label('Vành răng bánh đà', 780, 1236, ...S(836, 1180), Lw(10.3, 11.3), '#eef2f7', 'end'));
+      // C: motor
+      O.push(label('Chổi than', 120, 690, ...S(244, AY - 60), Lw(11.9, 13.4), '#eef2f7'));
+      O.push(label('Cuộn kích từ', 888, 690, ...S(464, AY - 102), Lw(12.1, 13.4), '#ffc46e', 'end'));
+      O.push(label('Cổ góp', 120, 1236, ...S(246, AY + 26), Lw(12.0, 13.4), '#f6bb7f'));
+      O.push(label('Phần ứng', 380, 1236, ...S(420, AY + 60), Lw(12.2, 13.4), '#eef2f7'));
+      O.push(label('Bộ hành tinh', 780, 1170, ...S(586, AY + 62), Lw(12.4, 13.4), '#eef2f7', 'end'));
+      // step 2: only the hold-in coil left
+      O.push(label('Cuộn giữ', 120, 790, ...S(470, YS - 47), Lw(21.5, 24.9), BLU2));
+      O.push(label('Cuộn hút: 0 A', 888, 790, ...S(630, YS - 31), Lw(22.0, 24.9), '#aab4c4', 'end'));
+      // step 3 labels on the end view
+      if (CV && ex2 > 0.98) {
+        const la = win(t, 30.6, 37.7, 0.3, 0.2), near = (arr, a) => arr.reduce((b, r) => (Math.abs(mod(r.a - a + 180, 360) - 180) < Math.abs(mod(b.a - a + 180, 360) - 180) ? r : b));
+        O.push(label('Vành ngoài', 120, 780, ...[CL.cx + Math.cos(215 * DEG) * 222, CL.cy + Math.sin(215 * DEG) * 222], la * win(t, 30.6, 33.6, 0.3, 0.3), '#eef2f7'));
+        O.push(label('Con lăn', 120, 900, ...near(CV.rollers, 205).p, la, '#eef2f7'));
+        O.push(label('Lò xo', 120, 1010, ...near(CV.springs, 150).p, la * win(t, 31.0, 37.7, 0.3, 0.2), '#e9d27a'));
+        O.push(label('Vành trong', 120, 1100, ...[CL.cx + Math.cos(125 * DEG) * 100, CL.cy + Math.sin(125 * DEG) * 100], la * win(t, 31.4, 37.7, 0.3, 0.2), '#ffd25c'));
+        const st = CV.free < 0.5 ? 'KHOÁ' : 'QUAY TRƠN', sc = CV.free < 0.5 ? '#ffd25c' : '#7fe0b0', w = st.length * 30 * 0.62 + 30;
+        O.push(`<g opacity="${la.toFixed(2)}"><rect x="120" y="662" width="${f1(w)}" height="46" rx="12" fill="#0d121c" stroke="${sc}" stroke-width="3"/><text x="${f1(120 + w / 2)}" y="696" fill="${sc}" font-size="28" font-weight="800" text-anchor="middle">${st}</text></g>`);
+        const ca = win(t, 34.4, 37.7, 0.4, 0.25);
+        if (ca > 0.01) O.push(`<g opacity="${ca.toFixed(2)}"><rect x="120" y="1164" width="660" height="84" rx="16" fill="#0d121c" stroke="${HOT}" stroke-width="3"/><text x="140" y="1194" fill="#b6c0cf" font-size="24" font-weight="600">không có khớp một chiều, phần ứng bị kéo tới</text><text x="140" y="1236" fill="${HOT}" font-size="38" font-weight="800">≈ 45.000 vòng/phút</text></g>`);
+      }
+      // ---- step-1 arrows (plunger pulled, pinion pushed)
+      const ar1 = Lw(16.2, 20.4);
+      if (ar1 > 0.01) { const u = K.stroke(t), a0 = S(700 - 40 * u, YS - 40), a1 = S(640 - 40 * u, YS - 40), L = lev(u), b0 = S(L.bot[0] + 90, AY - 92), b1 = S(L.bot[0] + 150, AY - 92);
+        O.push(`<g opacity="${ar1.toFixed(2)}"><line x1="${f1(a0[0])}" y1="${f1(a0[1] - 50)}" x2="${f1(a1[0])}" y2="${f1(a1[1] - 50)}" stroke="${BLU}" stroke-width="7" marker-end="url(#ahB)"/><line x1="${f1(b0[0])}" y1="${f1(b0[1])}" x2="${f1(b1[0])}" y2="${f1(b1[1])}" stroke="#eef2f7" stroke-width="7" marker-end="url(#ahW)"/></g>`); }
+      const ar4 = Lw(39.2, 41.2);
+      if (ar4 > 0.01) { const u = K.stroke(t), a0 = S(640 - 40 * u, YS - 40), a1 = S(700 - 40 * u, YS - 40), L = lev(u), b0 = S(L.bot[0] + 150, AY - 92), b1 = S(L.bot[0] + 90, AY - 92);
+        O.push(`<g opacity="${ar4.toFixed(2)}"><line x1="${f1(a0[0])}" y1="${f1(a0[1] - 50)}" x2="${f1(a1[0])}" y2="${f1(a1[1] - 50)}" stroke="#c7ced8" stroke-width="7" marker-end="url(#ahW)"/><line x1="${f1(b0[0])}" y1="${f1(b0[1])}" x2="${f1(b1[0])}" y2="${f1(b1[1])}" stroke="#eef2f7" stroke-width="7" marker-end="url(#ahW)"/></g>`); }
+      // ---- gauges + key
+      const fireF = Math.max(clamp(1 - Math.abs(t - T.fire - 0.3) / 0.6), clamp(1 - Math.abs(t - T.rfire - 0.15) / 0.35));
+      s += O.join('');
+      s += gauges(t, Math.max(win(t, 15.2, 42.4, 0.4, 0.3), win(t, 43.2, DUR, 0.4, 0.01)), fireF);
+      s += keyDial(t, Math.max(win(t, 0.6, 5.6, 0.4, 0.4), win(t, 15.2, 30.0, 0.4, 0.25), win(t, 38.2, 42.4, 0.3, 0.3), win(t, 43.2, DUR, 0.4, 0.01)));
+      // ---- titles
+      let tt = '';
+      tt += title('Máy đề', '#ffb347', win(t, 0, 5.2, 0.01, 0.4), 0, t, 'HỆ THỐNG KHỞI ĐỘNG', 'mô-tơ nhỏ quay cả động cơ');
+      tt += title('Cắt đôi máy đề', '#ffb347', win(t, 6.4, 15.0), 6.4, t, 'BÊN TRONG', 'giảm tốc hành tinh, 12 V 0,8 kW');
+      tt += title('Gài bánh răng', BLU2, win(t, 15.0, 20.6), 15.0, t, 'BƯỚC 1', 'nam châm điện kéo càng gạt');
+      tt += title('Quay máy', HOT2, win(t, 20.6, 30.0), 20.6, t, 'BƯỚC 2', 'đĩa nối 30–C: dòng ≈150 A vào mô-tơ');
+      tt += title('Khớp một chiều', '#ffd25c', win(t, 30.0, 33.2), 30.0, t, 'BƯỚC 3', 'khi đề: con lăn kẹt, kéo máy quay');
+      tt += title('Máy nổ', HOT2, win(t, 33.2, 38.0), 33.2, t, 'BƯỚC 3', 'vành trong quay nhanh: con lăn nhả');
+      tt += title('Nhả chìa khoá', '#c7ced8', win(t, 38.0, 42.6), 38.0, t, 'BƯỚC 4', 'lò xo đẩy lõi về, bánh răng rút ra');
+      tt += title('Một lần đề', '#ffb347', win(t, 42.8, DUR, 0.4, 0.01), 42.8, t, 'HỆ THỐNG KHỞI ĐỘNG', 'đề ≤ 10 giây/lần, nghỉ 1 phút');
+      s += tt;
+      if (t > 46.2) s += `<rect x="108" y="1196" width="560" height="52" rx="12" fill="#0d121c" opacity="${(0.85 * win(t, 46.2, DUR, 0.4, 0.01)).toFixed(2)}"/><text x="122" y="1236" fill="#ffb347" font-size="34" font-weight="700" opacity="${win(t, 46.2, DUR, 0.4, 0.01).toFixed(2)}">Vạn vật vận hành như thế nào</text>`;
+      // speed badge
+      const slow = win(t, 15.3, 42.4, 0.3, 0.3), real = win(t, 43.3, DUR, 0.3, 0.01);
+      if (slow > 0.01) s += `<g opacity="${slow.toFixed(2)}"><rect x="120" y="290" width="150" height="38" rx="10" fill="#0d121c" stroke="#3a4a62" stroke-width="2"/><text x="195" y="317" fill="#aab4c4" font-size="24" font-weight="700" text-anchor="middle">chậm lại</text></g>`;
+      if (real > 0.01) s += `<g opacity="${real.toFixed(2)}"><rect x="120" y="290" width="170" height="38" rx="10" fill="#0d121c" stroke="${HOT2}" stroke-width="2"/><text x="205" y="317" fill="${HOT2}" font-size="24" font-weight="700" text-anchor="middle">tốc độ thật</text></g>`;
+      document.getElementById('stage').innerHTML = s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
