@@ -23,7 +23,7 @@ TITLES.b3 = 'Hơi chì lượn bay lên, mỗi sợi mang một hạt nhiệt ca
 TITLES.b4 = 'Hero chạy bộ tại chỗ, giọt mồ hôi xanh, hơi từ đầu mang hạt nhiệt đi';
 TITLES.b5 = 'Camera sang bình thuỷ tinh chứa chất lỏng xanh; nhãn "môi chất lạnh (gas)"';
 TITLES.b6 = 'Bình sôi lăn tăn; nhiệt kế xanh tụt sâu "−52°C" cạnh nhiệt kế "ngăn đá −18°C"';
-TITLES.b7 = 'Camera lên cục lạnh treo tường, vỏ mở ra lộ dàn ống; nhãn "dàn lạnh"';
+TITLES.b7 = 'Cụm bình/nhiệt kế được gôm (vệt chì + mờ); camera lên cục lạnh treo tường, vỏ mở ra lộ dàn ống; nhãn "dàn lạnh"';
 TITLES.b8 = 'Chấm gas xanh chạy trong dàn; hạt nhiệt từ không khí bị hút vào ống; bong bóng sôi';
 TITLES.b9 = 'Gió ấm (cam nhạt) vào từ trên, qua dàn, ra dưới thành gió xanh; hero đứng dưới gió, vui';
 TITLES.b10 = 'Camera khựng rồi lùi ra: dàn lạnh đầy hạt nhiệt, chấm gas chuyển cam nhạt; hero nhíu mày';
@@ -37,13 +37,14 @@ const c3_HC = [1490, 722, 62];                 // the hero under the indoor unit
 const c3_BU = [470, 420, 170];                 // the magnifier bubble
 const c3_IU = [1290, 290, 1.1];                // the indoor unit
 const c3_CV = [1290, 290 - 165 * 0.06, 520 * 1.1 * 0.84, 150 * 1.1 * 0.52];   // its coil box (as indoorUnit computes it)
-const c3_WALL = [1620, 1660, 130, 900];        // the outer wall in b11
+const c3_WALL = [1598, 1632, 130, 900];        // the outer wall in b11
 const c3_FL = [800, 900];                      // the flask: centre x, base y
 const c3_TG = [1010, 890, 230], c3_TF = [1210, 890, 230];   // the thermometers: gas / freezer
 const c3_lvY = (T, lv) => T[1] - 20 - lv * (T[2] - 40);
 // time marks
 const c3_T = {
-  walk0: 34.1, walk1: 39.3,
+  walk0: 34.1, walk1: 40.2,
+  erase: 29.35,                 // the lab bench (flask, thermometers) is rubbed out before the camera goes up to the unit
 };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -75,7 +76,8 @@ function c3_bub(x, y, r, a, key) { if (a <= 0.01) return; gpencil(loopPts(x, y, 
 function c3_heroState() {
   const [ax, ay, ar] = c3_HA, [cx, cy, cr] = c3_HC;
   const w = EZ.io(seg(TT, c3_T.walk0, c3_T.walk1));
-  let x = lerp(ax, cx, w), r = lerp(ar, cr, w), y = lerp(ay + ar * 1.42, cy + cr * 1.42, w) - r * 1.42;
+  const wy = seg(w, 0.82, 1);   // it keeps low (out of the coil close-up) until the camera pulls back
+  let x = lerp(ax, cx, w), r = lerp(ar, cr, wy), y = lerp(ay + ar * 1.42, cy + cr * 1.42, wy) - r * 1.42 + 80 * seg(w, 0, 0.1) * (1 - seg(w, 0.72, 0.9));
   let mood = 'calm', look = [0.4, -0.3], step = 0, sx = 1, sy = 1, arms = [-0.5, 0.55];
   const jog = seg(TT, VW('b4', 'mồ') + 0.1, VW('b4', 'mồ') + 0.4) * (1 - seg(TT, EE('b4') - 0.5, EE('b4') - 0.1));
   if (TT < VW('b2', 'mát')) { mood = TT > VW('b2', 'cồn') ? 'wow' : 'calm'; look = TT > ET('b2') ? [0.5, -0.8] : [0.6, -0.2]; }
@@ -100,7 +102,7 @@ function c3_heroState() {
   return { x, y, r, mood, look, step, sx, sy, arms, jog };
 }
 function c3_hero() {
-  const t0 = 0.35, S = c3_heroState(), { x, y, r } = S;
+  const t0 = -0.3, S = c3_heroState(), { x, y, r } = S;
   if (TT < t0) return;
   // pencil circle first, then the hero hops in
   const pc = ev(t0, 0.5);
@@ -109,7 +111,7 @@ function c3_hero() {
   hero(x, y, r * k, { mood: S.mood, look: S.look, legs: true, step: S.step, sx: S.sx, sy: S.sy, arms: S.arms, key: 'c3hero' });
   // b1–b3: the bottle in its right hand
   { const hd = c3_hand(S), m = EZ.io(seg(TT, ET('b4') - 0.15, ET('b4') + 0.35)), lift = Math.sin(Math.PI * m) * 40;
-    c3_bottle(lerp(hd[0] + 6, 520, m), lerp(hd[1] - 22, 846, m) - lift, 1, ev(t0 + 0.9, 0.6)); }
+    alphaDo(c3_benchA(), () => c3_bottle(lerp(hd[0] + 6, 520, m), lerp(hd[1] - 22, 846, m) - lift, 1, ev(t0 + 0.9, 0.6))); }
   // b2: a shiver sparkle at "mát lạnh"
   const tm = VW('b2', 'mát'); sparkle(x - r * 1.05, y - r * 0.9, 34, seg(TT, tm, tm + 0.7), 'c3spk1');
   sparkle(x + r * 0.2, y - r * 1.35, 28, seg(TT, tm + 0.3, tm + 1.0), 'c3spk2');
@@ -222,7 +224,7 @@ function c3_sweat(S) {
 }
 // A: the floor under the hero, and the bottle set down on it in b4
 function c3_floorA() {
-  gpencil([[175, 878], [lerp(175, 610, ev(0.25, 0.6)), 879]], { w: 3, key: 'c3flA', a: 0.8 });
+  gpencil([[175, 878], [lerp(175, 610, ev(-0.25, 0.6)), 879]], { w: 3, key: 'c3flA', a: 0.8 });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -333,7 +335,7 @@ function c3_pipes() {
 // heat blob j (0..2) moving out of the coil along the pipe to the wall, then bouncing back off it
 function c3_pipeRun(j) {
   const t = VW('b11', 'làm') + 0.1 + j * 0.3; if (TT < t) return null;
-  const from = c3_coilAt(c3_FULL[j + 2]), mid = [1560, 306], stop = [c3_WALL[0] - 22 - j * 40, 306];
+  const from = c3_coilAt(c3_FULL[j + 2]), mid = [1540, 306], stop = [c3_WALL[0] - 20 - j * 38, 306];
   const u = seg(TT, t, t + 1.0);
   if (u < 0.5) { const e = EZ.io(u * 2); return [lerp(from[0], mid[0], e), lerp(from[1], mid[1], e)]; }
   const e = EZ.io((u - 0.5) * 2), x = lerp(mid[0], stop[0], e);
@@ -351,13 +353,23 @@ function c3_outside() {
   // outside
   const ts = VW('b11', 'ngoài') - 0.2;
   drawSun(1812, 205, 46, { part: ev(ts, 0.8), key: 'c3sun' });
-  labelAt('40°C', 1714, 440, 50, VW('b11', 'nóng') - 0.25, null, { d: 0.4 });
+  labelAt('40°C', 1700, 440, 50, VW('b11', 'nóng') - 0.25, null, { d: 0.4 });
   // heat off the hot outside air (two orange wisps near the label) — it is hotter out there
   const ha = ev(VW('b11', 'trời') - 0.1, 0.5);
   if (ha > 0) for (let i = 0; i < 2; i++) { const u = c3_cyc(VW('b11', 'trời') - 0.1, 1.6, i, 2); heatBlob(1695 + i * 80, lerp(590, 500, u), 18, { key: 'c3hbO' + i, a: ha * seg(u, 0, 0.2) * (1 - seg(u, 0.75, 1)) }); }
   // the big question mark over the wall
   const tq = VW('b11', 'sao') - 0.05, qk = popS(tq);
   if (qk > 0) { ctx.save(); ctx.translate(1732, 715); ctx.scale(qk, qk); handLetter('?', 0, 0, 150, { face: 'hand', key: 'c3bigq', rot: 0.08 * Math.sin(TT * 2.2) }); ctx.restore(); }
+}
+// B is rubbed out on purpose before the camera climbs to the unit (an invisible eraser: graphite rub marks + fade)
+const c3_benchA = () => 1 - EZ.io(seg(TT, c3_T.erase + 0.15, c3_T.erase + 0.75));
+function c3_bench() {
+  const tE = c3_T.erase, g = c3_benchA();
+  if (g > 0) alphaDo(g, () => { c3_flask(); c3_thermos(); });
+  const rb = seg(TT, tE, tE + 0.3) * (1 - seg(TT, tE + 0.7, tE + 1.1));
+  if (rb > 0) for (let i = 0; i < 3; i++) { const P = [], y0 = 640 + i * 95;
+    for (let k = 0; k <= 12; k++) P.push([470 + k * 62 + (k % 2) * 18, y0 + (k % 2 ? 48 : 0)]);
+    gpencil(P, { w: 7, key: 'c3rub' + i, a: 0.35 * rb, col: SK.graphL, part: seg(TT, tE + i * 0.08, tE + 0.45 + i * 0.08) }); }
 }
 // C: the floor under the hero once it has arrived
 function c3_floorC() { const t = c3_T.walk1 - 0.6; if (TT < t) return; gpencil([[1390, 812], [lerp(1390, 1600, ev(t, 0.6)), 813]], { w: 3, key: 'c3flC', a: 0.8 }); }
@@ -367,10 +379,9 @@ function c3_floorC() { const t = c3_T.walk1 - 0.6; if (TT < t) return; gpencil([
 // ---------------------------------------------------------------------------------------------------------------
 function c3_page() {
   sketchPage({ grid: 'dots' });
-  chTag();
+  chTag({ now: true });
   c3_floorA();
-  c3_flask();
-  c3_thermos();
+  c3_bench();
   c3_outside();
   c3_pipes();
   c3_unit();

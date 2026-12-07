@@ -10,7 +10,7 @@
 //  m8: a dashed path from a heat blob in the hot air back over the wall, down the hill, into the room.
 // =====================================================================
 const C2 = {
-  unit: [380, 250, 0.7],                 // indoor unit
+  unit: [380, 275, 0.7],                 // indoor unit
   hero0: [380, 700], hr: 80,             // hero home in the room (feet ≈ 814)
   floorY: 818,
   b1: [850, 300, 220, 140], b2: [850, 705, 220, 160],   // thought bubbles cx, cy, rx, ry
@@ -155,13 +155,13 @@ function c2_heroState() {
 // ---------------------------------------------------------------------
 function c2_page() {
   sketchPage({ grid: 'dots' });
-  chTag();
+  chTag({ now: true });
   const T = TT;
   // ---- the room: floor line, indoor unit, cool wind (always on, written on early)
   const [ux, uy, us] = C2.unit;
-  gpencil([[180, C2.floorY], [C2.hill[2] + 4, C2.floorY]], { w: 3, key: 'c2floor', part: seg(T, 0.3, 1.0), a: 0.9 });
-  indoorUnit(ux, uy, us, { part: seg(T, 0.2, 1.3), flap: 0.7 });
-  const windP = seg(T, 1.0, 1.9), windW = 5 + 2 * seg(T, VW('m3', 'gió') - 0.2, VW('m3', 'gió') + 0.3) * (1 - seg(T, C2T.m4, C2T.m4 + 0.6));
+  gpencil([[180, C2.floorY], [C2.hill[2] + 4, C2.floorY]], { w: 3, key: 'c2floor', a: 0.9 });
+  indoorUnit(ux, uy, us, { flap: 0.7 });
+  const windP = seg(T, 0.2, 1.0), windW = 5 + 2 * seg(T, VW('m3', 'gió') - 0.2, VW('m3', 'gió') + 0.3) * (1 - seg(T, C2T.m4, C2T.m4 + 0.6));
   for (let i = -1; i <= 1; i++) airArrow([ux + i * 95, uy + 64], [ux + i * 128, uy + 285], { part: windP, key: 'c2wind' + i, waves: 2, amp: 9, phase: T * 4 + i, w: windW, head: 18 });
 
   // ---- m1/m2 thought bubbles (crossed in m4, rubbed out at the start of m5)
@@ -193,7 +193,7 @@ function c2_page() {
   });
   // the eraser that rubs the bubbles out (m5 start)
   if (T > erase0 && T < erase1 + 0.2) { const k = seg(T, erase0, erase1), zz = Math.sin(k * Math.PI * 7);
-    eraserTool(lerp(700, 1000, k) + zz * 40, lerp(220, 780, k), -0.5 + zz * 0.1, 0.9); }
+    alphaDo(0.55, () => eraserTool(lerp(700, 1000, k) + zz * 40, lerp(220, 780, k), -0.5 + zz * 0.1, 0.9)); }
   // the hero's "?" in m4
   { const tq = VW('m4', 'lạnh'); const qa = seg(T, tq, tq + 0.3) * (1 - seg(T, VW('m4', 'lạnh', 2) - 0.2, VW('m4', 'lạnh', 2) + 0.2));
     if (qa > 0) alphaDo(qa, () => label('?', 500, 602, 64, { key: 'c2q' })); }
@@ -210,9 +210,9 @@ function c2_page() {
       labelAt('lạnh', x + w / 2, y - 26, 52, tbc + 0.3, null, { d: 0.3, key: 'c2l_bc' });
       const k = popS(tbc + 0.6); if (k > 0) heatBlob(x + 70 + 2 * Math.sin(T * 2), y + 110, 24 * k, { key: 'c2bc0' });
       c2_ghost(x + 145, y + 70, 24, seg(T, tbc + 0.8, tbc + 1.1), 'c2gh1');
-      const tt = VW('m4', 'thiếu'), [x0, x1] = [x + w / 2 - letterW('thiếu nhiệt', 54) / 2, x + w / 2 + letterW('thiếu nhiệt', 54) / 2];
+      const tt = VW('m4', 'thiếu'), lx = x + w / 2 + 20, [x0, x1] = [lx - letterW('thiếu nhiệt', 50) / 2, lx + letterW('thiếu nhiệt', 50) / 2];
       if (T > tt) highlight(x0, x1, y + h + 54, 42, seg(T, VE('m4', 'nhiệt') - 0.1, VE('m4', 'nhiệt') + 0.35), { key: 'c2hi' });
-      labelAt('thiếu nhiệt', x + w / 2, y + h + 68, 54, tt, null, { d: 0.45, key: 'c2l_thieu' }); } }
+      labelAt('thiếu nhiệt', lx, y + h + 66, 50, tt, null, { d: 0.45, key: 'c2l_thieu' }); } }
 
   // ---- m5/m6: the hill (foot = the room, top = outside)
   const th0 = VW('m5', 'chảy') - 0.5;
@@ -225,7 +225,7 @@ function c2_page() {
     const tN = VW('m5', 'nóng'), tL = VW('m5', 'lạnh'), tP = VW('m6', 'phòng'), tO = VW('m6', 'ngoài');
     labelAt('nóng', 1010, 400, 52, tN - 0.1, tO + 0.1, { d: 0.3, key: 'c2l_hn' });
     labelAt('lạnh', 612, 738, 50, tL - 0.1, tP + 0.25, { d: 0.3, key: 'c2l_hl' });
-    labelAt('phòng mát', 380, 884, 54, tP + 0.2, null, { d: 0.5, key: 'c2l_pm' });
+    labelAt('phòng mát', 380, 866, 54, tP + 0.2, null, { d: 0.5, key: 'c2l_pm' });
     labelAt('ngoài trời nóng', 920, 392, 54, tO + 0.1, null, { d: 0.6, key: 'c2l_ntn' });
     // the heat blob rolling down (m5), pushed up (m6), rolling back (m7)
     const u = c2_blobU(); if (u != null) { const k = popS(VW('m5', 'chảy') - 0.1), [bx, by] = c2_blobP(u); heatBlob(bx, by, 24 * k, { key: 'c2hb' }); }
@@ -271,8 +271,8 @@ function c2_page() {
   }
 
   // ---- the hero (last, on top)
-  const S = c2_heroState(); if (T > 0.5) {
-    const k = popS(0.5);
+  const S = c2_heroState(); {
+    const k = 1;
     alphaDo(S.a, () => hero(S.x, S.y, S.r, { mood: S.mood, look: S.look, arms: S.arms, legs: S.legs, step: S.step, sx: S.sx * (0.3 + 0.7 * k), sy: S.sy * (0.3 + 0.7 * k), rot: S.rot }));
     // m6: sweat while pushing
     const p0 = VW('m6', 'đẩy');

@@ -32,14 +32,14 @@ const c1_PIPE_M = [[860, 339], [1000, 359], [1330, 360], [1330, 466]];
 
 // ---- times (from the voice)
 const c1_T = {
-  sun: 0.1, ou: VW('h1', 'ngoài') - 0.3, blobs: VW('h1', 'trời'), oth: VW('h1', 'trời') + 0.1, rise: VW('h1', 'gần'),
-  c40: VW('h1', 'bốn'), hi: VW('h1', 'độ') + 0.05,
+  sun: -0.5, ou: -0.6, blobs: VW('h1', 'tháng'), oth: -0.25, rise: VW('h1', 'ngoài'),
+  c40: VW('h1', 'bốn'), hi: VW('h1', 'mươi') + 0.05,
   room: ET('h2') + 0.05, iu: VW('h2', 'chiếc'), hero: VW('h2', 'điều') + 0.1, blow: VW('h2', 'thổi'), ith: VW('h2', 'làn'), mat: VW('h2', 'mát'),
   pipe: ET('h3') + 0.2, lasso: VW('h3', 'chiếc'), stop: VW('h3', 'không'), q: VW('h3', 'không') + 0.2, tao: VW('h3', 'tạo'), x: VW('h3', 'lạnh'),
   bring: VW('h4', 'bê'), hot: VW('h4', 'nóng'), trong: VW('h4', 'trong'), suck: VW('h4', 'phòng') - 0.1, blow2: VW('h4', 'rồi') - 0.3,
   nem: VW('h4', 'ném'), ngoai: VW('h4', 'ngoài'),
-  ride: VW('h5', 'bạn'), bq: VW('h5', 'bê'), cach: VW('h5', 'bằng'),
-  gift: VW('h6', 'bất') - 0.4, giftInk: VW('h6', 'cỗ'), y1902: VW('h6', 'thời'), gq: VW('h6', 'không'), mat6: VW('h6', 'mát'),
+  ride: VW('h5', 'bạn'), bq: VW('h5', 'bê'), cach: VW('h5', 'bằng') - 0.25,
+  gift: VW('h6', 'bất') - 0.4, giftInk: VW('h6', 'bất') + 0.3, y1902: VW('h6', 'cỗ'), gq: VW('h6', 'không'), mat6: VW('h6', 'mát'),
 };
 
 // ---- a label with real alpha (handLetter sets globalAlpha itself, so alphaDo cannot fade it)
@@ -58,9 +58,8 @@ function c1_at(P, u) {
 // ---- camera: keyframes in GLOBAL time (continuous across every era boundary), monotone cubic between them.
 //  Every keyframe keeps the frame inside the 1920×1080 page (z ≥ 1).
 const c1_CK = [   // [t, z, world x at screen centre, world y at screen centre]
-  [0.0, 1.6, 1320, 400],            // h1: on the Sun
-  [1.7, 1.45, 1255, 452],           //     down to the outdoor unit
-  [2.9, 1.2, 1118, 580],            //     the thermometer + "40°C"
+  [0.0, 1.22, 1133, 556],           // h1: the whole outside (Sun, outdoor unit, thermometer) from frame 0
+  [2.9, 1.25, 1150, 562],            //     slow push in toward the thermometer + "40°C"
   [ET('h2'), 1.2, 1080, 575],
   [ET('h2') + 1.7, 1.3, 760, 560],  // h2: slide left into the room
   [ET('h3'), 1.32, 745, 560],
@@ -70,8 +69,8 @@ const c1_CK = [   // [t, z, world x at screen centre, world y at screen centre]
   [ET('h5') + 0.7, 1.12, 1040, 465], //     (rise first, so "40°C" leaves upward of the caption band quickly)
   [ET('h5') + 1.75, 1.5, 1150, 400],// h5: in on the pipe through the wall
   [EE('h5'), 1.56, 1150, 395],
-  [ET('h6') + 1.65, 1.45, 860, 660],// h6: across to the gift box
-  [VW('h6', 'người') - 0.1, 1.5, 870, 678],
+  [ET('h6') + 1.65, 1.56, 915, 660],// h6: across to the gift box (frame x 300–1530: "mát" and "40°C" both fully out)
+  [VW('h6', 'người') - 0.1, 1.58, 915, 678],
   [DURATION - 0.5, 1.0, 960, 540],  // pull back: the whole page for the last 0.5 s
   [DURATION, 1.0, 960, 540],
 ];
@@ -167,8 +166,8 @@ function c1_scene() {
   const sp = ev(T.sun, 0.95);
   drawSun(...c1_SUN, { part: sp, key: 'c1sun' });
   if (TT > T.sun && sp < 0.5) { const e = writeEnd(loopPts(c1_SUN[0], c1_SUN[1], c1_SUN[2], c1_SUN[2], 0.06), sp / 0.5); pencilTool(e[0], e[1], -0.6, 0.6); }
-  if (TT >= T.oth) alphaDo(ev(T.oth, 0.4), () => thermo(1720, 880, 240, lerp(0.3, 0.9, EZ.o2(ev(T.rise, 0.9)))));
-  const c40 = c1_label('40°C', 1612, 800, 58, T.c40, { col: COL.heatD });
+  if (TT >= T.oth) alphaDo(ev(T.oth, 0.4), () => thermo(1720, 880, 240, lerp(0.3, 0.9, EZ.o2(ev(T.rise, 1.4)))));
+  const c40 = c1_label('40°C', 1612, 800, 58, T.c40, { col: COL.heatD, d: 0.3 });
   if (c40) highlight(c40[0], c40[1], 800 - 58 * 0.3, 58 * 0.6, ev(T.hi, 0.4), { key: 'c1hi' });
 
   // ---------------- h1 · heat blobs hanging in the hot air outside ----------------
@@ -199,8 +198,9 @@ function c1_scene() {
     const u = 0.48 * EZ.io(seg(TT, T.ride, T.bq + 0.1)), p = c1_at(c1_PIPE_M, u), stuck = seg(TT, T.bq + 0.1, T.bq + 0.3);
     heatBlob(p[0] + stuck * 3 * Math.sin(TT * 9), p[1] - 2, 22 * popS(T.ride), { key: 'c1rb', a: rideA });
   }
-  c1_label('?', 1200, 302, 150, T.bq, { d: 0.35, col: SK.ink });
-  c1_label('bằng cách nào?', 1000, 190, 54, T.cach, { d: 0.6 });
+  const h6out = ET('h6') + 0.4;
+  c1_label('?', 1200, 302, 150, T.bq, { d: 0.35, col: SK.ink, t1: h6out });
+  c1_label('bằng cách nào?', 1000, 190, 54, T.cach, { d: 0.4, t1: h6out });
 
   // ---------------- h6 · the gift box "1902" ----------------
   const gw = T.gq + 0.6, wob = 0.05 * Math.sin(TT * 14) * (seg(TT, gw, gw + 0.15) - seg(TT, gw + 0.5, gw + 0.7) + seg(TT, gw + 1.3, gw + 1.45) - seg(TT, gw + 1.8, gw + 2.0));

@@ -13,11 +13,19 @@
 const c6_A = ['t1', 't2', 't3', 't4', 't5'], c6_B = ['r1', 'r2', 'r3'];
 // scale-pop a drawing about (x, y)
 function c6_pop(x, y, k, fn) { if (k <= 0.001) return; const s = EZ.back(k); ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(-x, -y); alphaDo(clamp(k * 3), fn); ctx.restore(); }
-// an eraser rubbing zig-zag over a region during [t0, t1] (it leaves the frame / fades right after)
+// an eraser rubbing zig-zag over a region during [t0, t1] (it leaves the frame / fades right after).
+//  A cream, graphite-hatched eraser (no hot pink: off palette) with a faint graphite smear behind it.
 function c6_eraser(t0, t1, xa, xb, y0, y1, zig = 3.5) {
   if (TT < t0 - 0.05 || TT > t1 + 0.35) return;
   const u = seg(TT, t0, t1), x = lerp(xa, xb, u), y = lerp(y0, y1, 0.5 + 0.5 * Math.sin(u * TAU * zig));
-  alphaDo(seg(TT, t0 - 0.05, t0 + 0.1) * (1 - seg(TT, t1, t1 + 0.3)), () => eraserTool(x, y, -0.45 + 0.15 * Math.sin(u * TAU * zig), 1.1));
+  const a = seg(TT, t0 - 0.05, t0 + 0.1) * (1 - seg(TT, t1, t1 + 0.3)), an = -0.45 + 0.15 * Math.sin(u * TAU * zig);
+  if (a <= 0) return;
+  for (let k = 1; k <= 3; k++) { const v = Math.max(0, u - k * 0.03); smudge(lerp(xa, xb, v), lerp(y0, y1, 0.5 + 0.5 * Math.sin(v * TAU * zig)), 70, 34, 0.05 * a, an); }
+  alphaDo(a * 0.9, () => { ctx.save(); ctx.translate(x, y); ctx.rotate(an);
+    const P = sketchBox(-75, -38, 150, 76, 16, 0);
+    gfill(P, '#efe7d6', { key: 'c6erf', off: [3, 2] }); ctx.save(); gclip(P); ghatch(-75, -38, 75, 38, { ang: 0.9, gap: 11, col: SK.graph, w: 1.8, a: 0.35, key: 'c6erh' }); ctx.restore();
+    gpencil(P, { w: 3.5, key: 'c6ero', a: 0.95 }); gpencil([[10, -38], [10, 38]], { w: 2.5, key: 'c6erl', a: 0.7 });
+    ctx.restore(); });
 }
 // a standing fan (graphite), head centre (x, y), r; spin radians; part writes it on
 function c6_fan(x, y, r, spin, part) {
@@ -100,12 +108,12 @@ function c6_actA() {
   const [hx, hy] = c6_HERO_A, bob = 3 * Math.sin(T * 2.6);
   const mood = T > tFan + 0.2 ? 'happy' : T > tK - 0.05 && T < tK + 1.4 ? 'wow' : T > 2.0 && T < tK ? 'puzzled' : 'calm';
   const look = T < 5.2 ? [1, 0.2] : T < 13.8 ? [1, -0.6] : T < 19.0 ? [1, 0] : [1, -0.4];
-  const draw = ev(0.15, 0.6);
+  const draw = 1;   // the page opens with the hero already there (no blank first frames)
   c6_pop(hx, hy, draw, () => hero(hx, hy + bob, 80, { mood, look, legs: true, arms: [null, 0.6] }));
   if (T < tFan) for (let i = 0; i < 2; i++) { const k = ((T * 0.7 + i * 0.5) % 1); if (T < 5.0) sweat(hx - 58 + i * 110, hy - 62, k, 'c6sw' + i); }
   labelAt('?', 470, 528, 84, VW('t1', 'không'), 5.4, { col: SK.graph, d: 0.25 });
   // --- the remote (18°C, then 26°C)
-  const rk = ev(0.8, 0.35), rx = 700, ry = 580;
+  const rk = 1, rx = 700, ry = 580;
   c6_pop(rx, ry, rk, () => remote(rx, ry, 0.75, T < t26 ? '18°C' : '26°C', { key: 'c6rm' }));
   sparkle(rx, ry - 86, 70, seg(T, 1.0, 1.5), 'c6spk1');
   sparkle(rx, ry - 86, 70, seg(T, t26 - 0.05, t26 + 0.5), 'c6spk2');
@@ -116,7 +124,7 @@ function c6_actA() {
     const w = letterW('≥26°C', 60, 'hand'); highlight(720 - w / 2 - 6, 720 + w / 2 + 6, 744, 40, ev(t26 + 0.9, 0.35), { key: 'c6hl' });
     label('≥26°C', 720, 762, 60, { reveal: k, key: 'c6ge26' }); }
   // --- the right half: dials (t2) and bars (t3), rubbed out at the start of t5
-  const wipe = 1 - seg(T, 19.4, 20.4);
+  const wipe = 1 - seg(T, 13.85, 14.75);   // rubbed out as the advice starts (t4): no half-cut dials/bars on the left shot
   if (wipe > 0) alphaDo(wipe, () => {
     const tUp = VW('t2', 'máy'), tMax = VW('t2', 'tối'), u = EZ.io(seg(T, tUp, tMax + 0.2)) * 0.98 + (T > tMax ? 0.015 * Math.sin(T * 14) : 0);
     [[1110, '18°C'], [1530, '26°C']].forEach(([cx, s], i) => {
@@ -136,7 +144,7 @@ function c6_actA() {
       for (let b = 0; b < nb; b++) c6_pop(1150 + b * 140, y - 64, ev(tPow + b * 0.16 + i * 0.1, 0.3), () => bolt(1150 + b * 140, y - 64, 26, { key: 'c6bo' + i + b }));
     });
   });
-  c6_eraser(19.3, 20.4, 960, 1720, 300, 860, 4);
+  c6_eraser(13.8, 14.75, 960, 1720, 300, 860, 4);
   // --- t5: two graphs where the dials were
   if (T > 20.3) {
     const tInv = VW('t5', 'khéo'), tNear = VW('t5', 'gần'), tSlow = VW('t5', 'máy'), tLai = VE('t5', 'lại'), tChu = VW('t5', 'chứ');
@@ -169,6 +177,8 @@ function c6_actB() {
     gline(P, { w: 4.5, key: 'c6bxo' + i, part: seg(p, 0.35, 1) });
     gpencil([[x0 + 30, y0 + 120], [x1 - 30, y0 + 120]], { w: 2.2, key: 'c6bxl' + i, a: 0.45 * seg(p, 0.6, 1) });
   });
+  // r1: the one-line summary over the empty boxes (gone as the camera leans into box 1)
+  labelAt('không tạo lạnh — bê nhiệt', 960, 178, 56, VW('r1', 'điều'), 31.3, { d: 0.6 });
   // box 1 — in the room: the cold coil, heat blobs drawn into it
   const tIn = VW('r2', 'trong'), tGas = VW('r2', 'gas'), tHut = VW('r2', 'hút');
   coil(420, 575, 300, 180, { rows: 5, state: 'cold', k: ev(tGas, 0.6), part: ev(tIn + 0.2, 1.0), key: 'c6b1c' });
@@ -280,7 +290,7 @@ function c6_page(id) {
     c6_eraser(27.55, 28.6, 300, 1650, 260, 860, 3);
     c6_actB();
   } else c6_actC();
-  chTag();
+  chTag({ now: true });
 }
 for (const id of IDS) SCENES[id] = () => c6_page(id);
 Object.assign(TITLES, {

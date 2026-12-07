@@ -33,8 +33,8 @@ const c3_KEYS = [
   [45.2, 1170, 540, 1.27],
   [45.65, 1170, 540, 1.27],    // b10: the camera stops for a beat ("khựng") …
   [47.5, 1190, 520, 1.16],     // … then pulls back
-  [50.0, 1500, 390, 1.38],     // b11: over to the wall and the outside
-  [53.5, 1520, 385, 1.40],
+  [50.0, 1500, 430, 1.38],     // b11: over to the wall and the outside
+  [53.5, 1520, 430, 1.40],
   [54.25, 960, 540, 1.0],      // last beat: the whole page
 ];
 function c3_cam(t) {
