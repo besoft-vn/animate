@@ -38,7 +38,7 @@ const c1_T = {
   pipe: ET('h3') + 0.2, lasso: VW('h3', 'chiếc'), stop: VW('h3', 'không'), q: VW('h3', 'không') + 0.2, tao: VW('h3', 'tạo'), x: VW('h3', 'lạnh'),
   bring: VW('h4', 'bê'), hot: VW('h4', 'nóng'), trong: VW('h4', 'trong'), suck: VW('h4', 'phòng') - 0.1, blow2: VW('h4', 'rồi') - 0.3,
   nem: VW('h4', 'ném'), ngoai: VW('h4', 'ngoài'),
-  ride: VW('h5', 'bạn'), bq: VW('h5', 'bê'), cach: VW('h5', 'bằng') - 0.25,
+  ride: VW('h5', 'bạn'), bq: VW('h5', 'bê'), cach: VW('h5', 'biết'),
   gift: VW('h6', 'bất') - 0.4, giftInk: VW('h6', 'bất') + 0.3, y1902: VW('h6', 'cỗ'), gq: VW('h6', 'không'), mat6: VW('h6', 'mát'),
 };
 
@@ -47,6 +47,11 @@ function c1_label(str, x, y, size, t0, o = {}) {
   if (TT < t0) return null;
   const a = (o.a ?? 1) * (o.t1 == null ? 1 : 1 - seg(TT, o.t1, o.t1 + 0.35)); if (a <= 0.01) return null;
   return handLetter(str, x, y, size, { face: 'hand', align: o.align ?? 'center', col: o.col ?? SK.ink, reveal: ev(t0, o.d ?? 0.45), key: 'c1lb' + str, a });
+}
+// 0..1: a world label's visibility on SCREEN — fades out as it nears the caption band (screen y > 930) or a frame edge
+function c1_screenFade(x, y, w, size) {
+  const tf = ctx.getTransform(), sx0 = tf.a * (x - w / 2) + tf.e, sx1 = tf.a * (x + w / 2) + tf.e, sy0 = tf.d * (y - size * 0.8) + tf.f, sy1 = tf.d * y + tf.f;
+  return clamp((930 - sy1) / 50) * clamp((1880 - sx1) / 60) * clamp((sx0 - 40) / 60) * clamp((sy0 - 40) / 60);
 }
 // a point at fraction u (by length) along a polyline
 function c1_at(P, u) {
@@ -66,11 +71,10 @@ const c1_CK = [   // [t, z, world x at screen centre, world y at screen centre]
   [ET('h3') + 1.85, 1.0, 960, 540], // h3: pull back to the whole opening layout
   [ET('h4'), 1.03, 955, 543],
   [EE('h4'), 1.05, 985, 540],       // h4: drift with the heat, room → outside
-  [ET('h5') + 0.7, 1.12, 1040, 465], //     (rise first, so "40°C" leaves upward of the caption band quickly)
-  [ET('h5') + 1.75, 1.5, 1150, 400],// h5: in on the pipe through the wall
+  [ET('h5') + 1.1, 1.5, 1150, 400], // (a quick move: the hero leaves the frame fast; "40°C" fades by screen position)// h5: in on the pipe through the wall
   [EE('h5'), 1.56, 1150, 395],
-  [ET('h6') + 1.65, 1.56, 915, 660],// h6: across to the gift box (frame x 300–1530: "mát" and "40°C" both fully out)
-  [VW('h6', 'người') - 0.1, 1.58, 915, 678],
+  [ET('h6') + 1.65, 1.66, 1085, 680],// h6: tilt down to the gift box (frame x ≥ 520: the hero never half-enters; "40°C" fades at the edge)
+  [VW('h6', 'người') - 0.1, 1.7, 1085, 690],
   [DURATION - 0.5, 1.0, 960, 540],  // pull back: the whole page for the last 0.5 s
   [DURATION, 1.0, 960, 540],
 ];
@@ -167,8 +171,9 @@ function c1_scene() {
   drawSun(...c1_SUN, { part: sp, key: 'c1sun' });
   if (TT > T.sun && sp < 0.5) { const e = writeEnd(loopPts(c1_SUN[0], c1_SUN[1], c1_SUN[2], c1_SUN[2], 0.06), sp / 0.5); pencilTool(e[0], e[1], -0.6, 0.6); }
   if (TT >= T.oth) alphaDo(ev(T.oth, 0.4), () => thermo(1720, 880, 240, lerp(0.3, 0.9, EZ.o2(ev(T.rise, 1.4)))));
-  const c40 = c1_label('40°C', 1612, 800, 58, T.c40, { col: COL.heatD, d: 0.3 });
-  if (c40) highlight(c40[0], c40[1], 800 - 58 * 0.3, 58 * 0.6, ev(T.hi, 0.4), { key: 'c1hi' });
+  const a40 = c1_screenFade(1612, 800, letterW('40°C', 58, 'hand'), 58);
+  const c40 = c1_label('40°C', 1612, 800, 58, T.c40, { col: COL.heatD, d: 0.3, a: a40 });
+  if (c40) highlight(c40[0], c40[1], 800 - 58 * 0.3, 58 * 0.6, ev(T.hi, 0.4), { key: 'c1hi', a: 0.8 * a40 });
 
   // ---------------- h1 · heat blobs hanging in the hot air outside ----------------
   [[1330, 262], [1505, 395], [1790, 440]].forEach(([x, y], i) => {
@@ -200,7 +205,7 @@ function c1_scene() {
   }
   const h6out = ET('h6') + 0.4;
   c1_label('?', 1200, 302, 150, T.bq, { d: 0.35, col: SK.ink, t1: h6out });
-  c1_label('bằng cách nào?', 1000, 190, 54, T.cach, { d: 0.4, t1: h6out });
+  c1_label('bằng cách nào?', 1000, 190, 54, T.cach, { d: 0.5, t1: h6out });
 
   // ---------------- h6 · the gift box "1902" ----------------
   const gw = T.gq + 0.6, wob = 0.05 * Math.sin(TT * 14) * (seg(TT, gw, gw + 0.15) - seg(TT, gw + 0.5, gw + 0.7) + seg(TT, gw + 1.3, gw + 1.45) - seg(TT, gw + 1.8, gw + 2.0));
