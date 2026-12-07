@@ -9,6 +9,7 @@ Quy tắc chung của kênh vẫn áp dụng: `channel/DAILY.md` (nghiên cứu 
 - **Mỗi chi tiết phải giống thật, mỗi chuyển động phải đúng vật lý** (góp ý "chi tiết thật – chuyển động thật"): dùng kích thước thật của một mẫu cụ thể (vd. Honda Wave 110: 50 × 55,6 mm, l/r 3,5), thời điểm thật (xu páp, đánh lửa, phun), tỉ lệ thật (bước sóng 12,2 cm, tốc độ sóng P/S 6 : 3,5…). Ghi rõ chỗ nào phóng đại hay làm chậm.
 - **Nghiên cứu trước** (agent): `research.md` gắn nhãn [V] có nguồn / [C] tự tính (ghi phép tính) / [E] ước lượng. Không đưa con số [E] lên màn hình như sự thật.
 - **Bố cục câu chuyện:** bắt đầu bằng HÌNH BÊN NGOÀI của vật thật → phóng to → mở vỏ/cắt lớp → tháo rời rồi lắp lại để thấy rõ từng bộ phận → nguyên lý (góc nhìn rõ nhất) → quay lại bên ngoài ở tốc độ thật.
+- **Phần kết phải trả lời "dùng để làm gì, ra kết quả gì"** (góp ý 07/12, video máy đề): đừng chỉ cho máy dừng lại; cho thấy chuỗi truyền tới đầu ra (vd. máy đề → bánh đà → trục khuỷu → piston) và KẾT QUẢ cuối (động cơ tự chạy, xe lăn bánh…), rồi thẻ kết một câu tóm vai trò.
 - **Video trả lời câu hỏi người xem:** mở đầu bằng khung bình luận nguyên văn câu hỏi, có một cảnh "Câu trả lời" với con số so sánh dễ hình dung (vd. "1/16 giọt nước").
 
 ## 2. Chữ trên hình
