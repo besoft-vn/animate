@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPS biết bạn đang ở đâu?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #050506; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  VẠN VẬT VẬN HÀNH — "GPS biết bạn đang ở đâu?" — 9:16, math (manim look), voiced (vi), 24fps, 120 BPM.
+//  Format F5 (fixed-hero journey): the pi creature (piHero) watches from a fixed spot low right (HOME) and reacts.
+//  hook: a phone under 3 satellites; an arrow UP from the phone is crossed out (red): it sends nothing; the blue arcs
+//  come DOWN: it only listens. sats: Earth + one orbit ring, 6 satellites (stand-ins for ~31), "≈ 20 200 km".
+//  clock: one satellite close up, a yellow atomic clock, its message Written: time + "tôi ở đây".
+//  ACT DIAGRAM (one picture, beats continue with no bridge): travel: a blue pulse runs S1 → you, Δt counts to 0,07 s.
+//  dist: d = c × Δt Written. sphere: the teal circle (slice of the sphere) of radius d around S1. three: S2, S3 and
+//  their circles cross NEAR one point. err: the phone's clock is off by 1 µs → all circles red-offset, they miss by
+//  300 m (a small gap triangle) ... pause ... SLAM four: S4 + its circle; one "clock fix" slider moves and all four
+//  circles meet at one point: the gold pin. end: the hook's phone again, changed: the map pin on its screen.
+//  KHUNG HÌNH GỌN: one subject per frame, flat stage, ≤ 12 small objects, no fields of dots or stars.
+//  Colour (one colour = one meaning): see COL in props.js.
+//  The voice is the clock: era i starts on the 8th after line i-1 ends (+0.3s). The payoff era "four" starts on the
+//  SLAM: a hard cut inside the 1.4s pause after "err". Shared file: owned by the director; agents never edit it.
+// =====================================================================
+const HAND = 'Cambria, "Cambria Math", "Latin Modern Roman", "CMU Serif", "STIX Two Text", "Times New Roman", Georgia, serif';
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const snap8 = (t) => Math.round(t / E8) * E8;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const CX = 500;
+
+// ---- the voice: VOICE is injected by tools/build.mjs from voice.json
+const VL = (id) => VOICE.lines.find((l) => l.id === id);
+const _vn = (w) => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// VW(id, word, n): when the n-th (1-based) occurrence of `word` in line `id` starts (falls back to the line start)
+function VW(id, word, n = 1) { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t0; return L.t0; }
+const VE = (id, word, n = 1) => { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t1; return L.t1; };
+
+const IDS = ['hook', 'sats', 'clock', 'travel', 'dist', 'sphere', 'three', 'err', 'four', 'end'];
+const SLAM_ID = 'four';
+const SLAM = snap8(VL('err').t1 + 0.85);
+const ERA_T = IDS.map((id, i) => (i === 0 ? 0 : id === SLAM_ID ? SLAM : snap8(VL(IDS[i - 1]).t1 + 0.3)));
+const DURATION = Math.ceil(VOICE.duration / E8) * E8;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const ET = (id) => ERA_T[IDS.indexOf(id)];                       // era start
+const EE = (id) => (IDS.indexOf(id) + 1 < IDS.length ? ERA_T[IDS.indexOf(id) + 1] : DURATION);   // era end
+const SIL = snap8(VL('err').t1);                                  // the quiet beat before the payoff: [SIL, SLAM)
+
+// ---- the bridges' contract: where the hero (heroAt / STYLE.hero: centre x, y, size r) MUST be at each boundary.
+// Scenes keep it exactly there during [tc - 0.5, tc + 0.5] (still, calm or happy mood allowed). Cameras: identity within
+// 0.5 s of a boundary. Between boundaries the hero may move, hop, look — but return in time.
+// The diagram act (travel → dist → sphere → three → err) is ONE picture: no bridge between those beats; every scene
+// draws the shared layout from GEO (props.js) exactly, so the next beat's file takes over seamlessly.
+const HOME = [860, 1130, 80];
+const BR = {
+  hookSats:    { a: HOME, b: HOME },   // morph: phone scene → Earth + orbit
+  satsClock:   { a: HOME, b: HOME },   // morph: orbit → one satellite close up
+  clockTravel: { a: HOME, b: HOME },   // morph: close up → the diagram
+  // travel → dist → sphere → three → err: continuous (no bridge). err → four: SLAM (hard cut, same camera zoom), four is
+  // complete on its first frame (same diagram + S4). four → end: morph back to the phone scene.
+  fourEnd:     { a: HOME, b: HOME },
+};
+const ERA_LIST = IDS.map((id, i) => [ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, () => SCENES[id]()]);
+const SCENES = {};                                               // each scene file registers SCENES.<id> = function () {...}
+const TITLES = {
+  hook: 'chỉ lắng nghe', sats: 'bay quanh Trái Đất', clock: 'đồng hồ nguyên tử', travel: 'bay 0,07 giây',
+  dist: 'khoảng cách = c × Δt', sphere: 'một mặt cầu', three: 'thêm mặt cầu', err: 'đồng hồ lệch...',
+  four: 'vệ tinh thứ tư!', end: 'biết mình ở đâu',
+};
+const SHOTS = IDS.map((id, i) => [id, i, ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, TITLES[id]]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'fixed-hero journey (morph-joined, one slam)',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: [ET('dist'), ET('sphere'), ET('three'), ET('err'), SLAM],   // same diagram: continuous joins + the slam
+  morphs: [ET('sats'), ET('clock'), ET('travel'), ET('end')],      // the only real changes of screen
+  cues: { slam: SLAM, bloom: SLAM },
+  acts: [
+    { name: '1 Chỉ lắng nghe',   role: 'build',   t0: 0,               t1: ET('travel') },
+    { name: '2 Đo khoảng cách',  role: 'journey', t0: ET('travel'),    t1: ET('err') },
+    { name: '3 Sai số',          role: 'peak',    t0: ET('err'),       t1: SIL },
+    { name: '4 Lặng',            role: 'silence', t0: SIL,             t1: SLAM - 0.125 },
+    { name: '5 Vệ tinh thứ tư!', role: 'gift',    t0: SLAM,            t1: SLAM + 2.25 },
+    { name: '6 Biết mình ở đâu', role: 'goodbye', t0: SLAM + 2.25,     t1: DURATION },
+  ],
+  board: IDS.map((id, i) => ({ t: +(ERA_T[i] + ((i + 1 < IDS.length ? ERA_T[i + 1] : DURATION) - ERA_T[i]) * 0.6).toFixed(2), title: TITLES[id], sound: '', next: i + 1 < IDS.length ? TITLES[IDS[i + 1]] : 'hết' })),
+  narration: VOICE.lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.text })),
+};
+window.TIMELINE = TIMELINE;
