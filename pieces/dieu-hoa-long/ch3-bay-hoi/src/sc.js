@@ -352,10 +352,10 @@ function c3_outside() {
   labelAt('40°C', 1714, 440, 50, VW('b11', 'nóng') - 0.25, null, { d: 0.4 });
   // heat off the hot outside air (two orange wisps near the label) — it is hotter out there
   const ha = ev(VW('b11', 'trời') - 0.1, 0.5);
-  if (ha > 0) for (let i = 0; i < 2; i++) { const u = c3_cyc(VW('b11', 'trời') - 0.1, 1.6, i, 2); heatBlob(1700 + i * 70, lerp(620, 520, u), 18, { key: 'c3hbO' + i, a: ha * seg(u, 0, 0.2) * (1 - seg(u, 0.75, 1)) }); }
+  if (ha > 0) for (let i = 0; i < 2; i++) { const u = c3_cyc(VW('b11', 'trời') - 0.1, 1.6, i, 2); heatBlob(1695 + i * 80, lerp(590, 500, u), 18, { key: 'c3hbO' + i, a: ha * seg(u, 0, 0.2) * (1 - seg(u, 0.75, 1)) }); }
   // the big question mark over the wall
   const tq = VW('b11', 'sao') - 0.05, qk = popS(tq);
-  if (qk > 0) { ctx.save(); ctx.translate(1700, 790); ctx.scale(qk, qk); handLetter('?', 0, 0, 150, { face: 'hand', key: 'c3bigq', rot: 0.08 * Math.sin(TT * 2.2) }); ctx.restore(); }
+  if (qk > 0) { ctx.save(); ctx.translate(1732, 715); ctx.scale(qk, qk); handLetter('?', 0, 0, 150, { face: 'hand', key: 'c3bigq', rot: 0.08 * Math.sin(TT * 2.2) }); ctx.restore(); }
 }
 // C: the floor under the hero once it has arrived
 function c3_floorC() { const t = c3_T.walk1 - 0.6; if (TT < t) return; gpencil([[1310, 812], [lerp(1310, 1560, ev(t, 0.6)), 813]], { w: 3, key: 'c3flC', a: 0.8 }); }

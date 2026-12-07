@@ -22,19 +22,19 @@ const c3_KEYS = [
   [13.4, 700, 470, 1.58],      // b3: in on the hand, the vapour and the label
   [14.4, 640, 600, 1.46],      // b4: down to the jogging hero
   [17.3, 620, 620, 1.50],
-  [19.2, 880, 730, 1.58, 0.1], // b5: travel to the flask
-  [23.3, 900, 735, 1.62],
-  [26.4, 1020, 745, 1.58],     // b6: slide right to the thermometers
-  [29.1, 1050, 745, 1.60],
-  [31.0, 1290, 330, 1.72, 0.12], // b7: up to the indoor unit
-  [33.6, 1290, 320, 1.76],
-  [39.6, 1300, 310, 1.84],     // b8: slow push onto the coil
-  [41.4, 1290, 470, 1.36],     // b9: pull back to see the air go through and the hero below
-  [45.2, 1290, 480, 1.40],
-  [45.65, 1290, 480, 1.40],    // b10: the camera stops for a beat ("khựng") …
+  [19.2, 880, 700, 1.40, 0.06], // b5: travel to the flask
+  [23.3, 900, 700, 1.44],
+  [26.4, 1000, 700, 1.42],     // b6: slide right to the thermometers
+  [29.1, 1020, 700, 1.44],
+  [31.0, 1170, 340, 1.58, 0.08], // b7: up to the indoor unit
+  [33.6, 1185, 340, 1.60],
+  [39.6, 1200, 340, 1.64],     // b8: slow push onto the coil
+  [41.4, 1170, 540, 1.25],     // b9: pull back to see the air go through and the hero below
+  [45.2, 1170, 540, 1.27],
+  [45.65, 1170, 540, 1.27],    // b10: the camera stops for a beat ("khựng") …
   [47.5, 1190, 520, 1.16],     // … then pulls back
-  [50.0, 1500, 430, 1.38],     // b11: over to the wall and the outside
-  [53.5, 1520, 440, 1.42],
+  [50.0, 1500, 390, 1.38],     // b11: over to the wall and the outside
+  [53.5, 1520, 385, 1.40],
   [54.25, 960, 540, 1.0],      // last beat: the whole page
 ];
 function c3_cam(t) {

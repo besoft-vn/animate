@@ -11,8 +11,9 @@ const c5_T = {
   ouOut0: 26.3, ouOut1: 27.15,           // rub-out of the balcony
 };
 // ---- opening layout (shared with ch1 / ch6 — exact coordinates)
-const c5_PIPE1 = [[860, 342], [1302, 342], [1302, 462]];
-const c5_PIPE2 = [[860, 374], [1270, 374], [1270, 462]];
+const c5_PIPE1 = [[860, 326], [1000, 346], [1342, 348], [1342, 466]];   // = ch1 c1_PIPE_A / c1_PIPE_B
+const c5_PIPE2 = [[860, 352], [1000, 372], [1318, 372], [1318, 466]];
+const c5_GIFT = [900, 790];                                              // = ch1 c1_GIFT (the box on the room floor)
 const c5_DRAIN = [[822, 412], [822, 440], [1140, 440], [1140, 492]];
 // ---- path helpers
 function c5_at(P, u) {
@@ -38,7 +39,7 @@ const c5_KEYS = [
   [10.2, 1272, 392, 1.5], [12.95, 1282, 382, 1.55],                              // v3: up to the sum
   [14.4, 880, 640, 1.6], [18.7, 862, 650, 1.65],                                 // v3b: the fridge in the room
   [20.2, 1000, 522, 1.45], [26.2, 950, 560, 1.5],                                // v4: drain, coil, iced tea
-  [27.9, 1258, 520, 1.45], [30.0, 1258, 480, 1.45],                              // v9: to the balcony, now the gift box
+  [28.2, 1060, 600, 1.3], [30.0, 1090, 590, 1.33],                               // v9: back a little: rub-out + the gift box
   [32.0, 1256, 432, 1.46], [36.2, 1240, 440, 1.48],                              // v9b: 1902, Carrier, the press
   [37.6, 1280, 560, 1.5], [41.6, 1290, 572, 1.53], [45.4, 960, 540, 1.0], [99, 960, 540, 1.0], // v10, back to the page
 ];
@@ -49,7 +50,7 @@ function c5_cam(t) {
   const cx = clamp(lerp(a[1], b[1], u), hw, W - hw), cy = clamp(lerp(a[2], b[2], u), hh, H - hh);
   return camOf({ z, p: [cx, cy], to: [960, 540] });
 }
-for (const id of IDS) CAMS[id] = c5_cam;
+// (CAMS[id] = c5_cam is set in bridges.js, which loads after this file)
 
 // ---- the fridge in cross-section (v3b): body x0..x0+w, y0..y0+h, back coil on the right
 function c5_fridge(part, heat, a) {
@@ -96,22 +97,30 @@ function c5_glass(part, drops, a) {
     });
   });
 }
-// ---- the gift box from ch1 ("1902"): o.open lifts the lid around its left hinge
-function c5_gift(x, y, part, open, a) {
+// ---- the pencil stool the hero sits on (= ch1 c1_stool)
+function c5_stool(part) {
+  if (part <= 0) return;
+  gline([[372, 792], [488, 792]], { w: 5, key: 'c5st', part, second: false });
+  for (const [p, q] of [[[384, 794], [370, 858]], [[476, 794], [490, 858]]]) gline([p, q], { w: 4, key: 'c5stl' + p[0], part: seg(part, 0.3, 1), second: false });
+}
+// ---- the gift box from ch1 ("1902", same drawing at the same spot on the room floor); open lifts the lid off its left hinge
+function c5_gift(part, open, a) {
   if (part <= 0 || a <= 0) return;
+  const [x, y] = c5_GIFT;
   alphaDo(a, () => {
-    const body = sketchBox(x - 130, y - 64, 260, 168, 10);
-    gfill(body, SK.sheet, { key: 'c5gbf', a: seg(part, 0.2, 0.5) });
-    alphaDo(seg(part, 0.3, 0.7), () => { ctx.save(); gclip(body); ghatch(x - 92, y - 70, x - 56, y + 110, { ang: 1.2, gap: 8, col: SK.graph, w: 2, a: 0.7, key: 'c5gbr' }); ctx.restore(); });
-    gline(body, { w: 4.5, key: 'c5gbo', part: seg(part, 0, 0.5) });
-    label('1902', x + 36, y + 52, 58, { key: 'c5gb1902', reveal: seg(part, 0.6, 1) });
-    // the lid
-    ctx.save(); ctx.translate(x - 144, y - 64); ctx.rotate(-1.05 * EZ.back(open)); ctx.translate(0, -20 * open);
-    const lid = sketchBox(0, -42, 288, 44, 8);
-    gfill(lid, SK.sheet, { key: 'c5glidf', a: seg(part, 0.3, 0.6) });
-    alphaDo(seg(part, 0.3, 0.7), () => { ctx.save(); gclip(lid); ghatch(42, -46, 80, 4, { ang: 1.2, gap: 8, col: SK.graph, w: 2, a: 0.7, key: 'c5glr' }); ctx.restore(); });
-    gline(lid, { w: 4.5, key: 'c5glido', part: seg(part, 0.2, 0.6) });
-    alphaDo(seg(part, 0.6, 1), () => { gpencil(loopPts(46, -62, 30, 18, 0.1), { w: 3.5, key: 'c5bow1' }); gpencil(loopPts(84, -62, 30, 18, 0.1), { w: 3.5, key: 'c5bow2' }); });
+    const body = sketchBox(x - 86, y - 42, 172, 110, 6);
+    gfill(body, SK.sheet, { key: 'c5gbf', a: seg(part, 0.2, 0.6) });
+    gline(body, { w: 4.5, key: 'c5gbi', part: seg(part, 0, 0.6) });
+    alphaDo(seg(part, 0.4, 0.8), () => { ctx.save(); gclip(body); ghatch(x - 86, y - 42, x + 86, y + 68, { ang: -0.8, gap: 14, col: SK.graphL, w: 2, a: 0.45, key: 'c5gh' }); ctx.restore(); });
+    gline([[x, y - 42], [x, y + 68]], { w: 9, key: 'c5grb', part: seg(part, 0.5, 0.8), col: SK.graph, second: false });
+    label('1902', x, y + 32, 50, { key: 'c5gb1902', reveal: seg(part, 0.6, 1) });
+    // the lid (+ its ribbon and bow) swings open around its left end
+    ctx.save(); ctx.translate(x - 96, y - 38); ctx.rotate(-1.15 * EZ.back(open)); ctx.translate(-(x - 96), -(y - 38) + 0);
+    const lid = sketchBox(x - 96, y - 70, 192, 32, 6);
+    gfill(lid, SK.sheet, { key: 'c5glf', a: seg(part, 0.2, 0.6) });
+    gline(lid, { w: 4.5, key: 'c5gli', part: seg(part, 0.1, 0.6) });
+    gline([[x, y - 70], [x, y - 38]], { w: 9, key: 'c5grl', part: seg(part, 0.5, 0.8), col: SK.graph, second: false });
+    if (part > 0.6) for (const sx of [-1, 1]) gline(loopPts(x + sx * 30, y - 92, 30, 18, 0.05), { w: 4, key: 'c5gbow' + sx, part: seg(part, 0.6, 1) });
     ctx.restore();
   });
 }
@@ -173,7 +182,8 @@ function c5_page() {
   // ============ the room (stays all chapter) ============
   roomBox(180, 220, 1060, 860, { part: ev(0.0, 0.6) });
   alphaDo(ev(0.35, 0.4), () => thermo(250, 820, 200, 0.35, { cold: true }));
-  labelAt('mát', 250, 590, 50, 0.95, null, { d: 0.35 });
+  labelAt('mát', 250, 590, 52, 0.95, null, { d: 0.35, col: COL.coldD });
+  c5_stool(ev(0.25, 0.4));
   // the indoor unit: opens at v4 ("Dàn lạnh") to show the cold coil, closes again at v9
   const iuOpen = EZ.io(seg(t, VW('v4', 'dàn'), VW('v4', 'dàn') + 0.5)) * (1 - EZ.io(seg(t, 26.4, 27.0)));
   const endK = seg(t, VW('v10', 'làm') - 0.2, VW('v10', 'làm') + 0.4);
@@ -187,19 +197,19 @@ function c5_page() {
   }
   // pipes: the room side always, the balcony side fades with it
   const ppP = ev(0.45, 0.6);
-  c5_clipX(0, 1100, () => { pipe(c5_PIPE1, { part: ppP, key: 'c5p1', w: 14 }); pipe(c5_PIPE2, { part: ppP, key: 'c5p2', w: 14 }); });
+  c5_clipX(0, 1100, () => { pipe(c5_PIPE1, { part: ppP, key: 'c5p1', w: 12 }); pipe(c5_PIPE2, { part: ppP, key: 'c5p2', w: 12 }); });
   // the hero: cool under the indoor unit's breeze; looks where the story goes; arms up at the end ("mát cho người")
   const look = t < 13 ? [1, -0.3] : t < 26.3 ? [0.8, 0] : [1, -0.2];
   const bounce = endK * Math.abs(Math.sin((t - 42.3) * 5)) * 10;
-  alphaDo(ev(0.3, 0.3), () => hero(430, 700 - bounce, 80, { mood: 'happy', legs: true, look, arms: endK > 0 ? [lerp(-0.6, 1.1, endK), lerp(-0.6, 1.1, endK)] : null }));
+  alphaDo(ev(0.3, 0.3), () => hero(430, 700 - bounce, 80, { mood: 'happy', legs: false, look, arms: endK > 0 ? [lerp(-0.6, 1.1, endK), lerp(-0.6, 1.1, endK)] : null }));
   if (endK > 0) { sparkle(330, 590, 34, seg(t, 42.9, 43.7), 'c5sp1'); sparkle(540, 575, 30, seg(t, 43.3, 44.1), 'c5sp2'); }
 
   // ============ the balcony (v1–v4) — rubbed out at v9 ============
   alphaDo(outA, () => {
-    c5_clipX(1100, W + 200, () => { pipe(c5_PIPE1, { part: ppP, key: 'c5p1', w: 14 }); pipe(c5_PIPE2, { part: ppP, key: 'c5p2', w: 14 }); });
+    c5_clipX(1100, W + 200, () => { pipe(c5_PIPE1, { part: ppP, key: 'c5p1', w: 12 }); pipe(c5_PIPE2, { part: ppP, key: 'c5p2', w: 12 }); });
     // a pencil bracket fixed into the wall
-    gpencil([[1100, 757], [1612, 757]], { w: 3.5, key: 'c5brk1', part: ev(0.6, 0.4) });
-    gpencil([[1100, 850], [1330, 757]], { w: 3.5, key: 'c5brk2', part: ev(0.7, 0.4) });
+    gline([[1100, 758], [1596, 758]], { w: 4.5, key: 'c5brk1', part: ev(0.6, 0.4), second: false });
+    gline([[1100, 858], [1236, 760]], { w: 4, key: 'c5brk2', part: ev(0.7, 0.4), second: false });
     const ou = outdoorUnit(1420, 600, 0.85, { part: ev(0.3, 0.6), spin: t * 5 });
     // hot air out to the right (custom arrows: they stop short of the outdoor thermometer)
     const bl = ev(0.95, 0.6);
@@ -207,11 +217,11 @@ function c5_page() {
       airArrow(a, b, { part: bl, hot: true, key: 'c5hot' + i, waves: 2, amp: 9, phase: t * 4 + i, w: 5, head: 16 }));
     drawSun(1640, 230, 62, { part: ev(0.5, 0.7) });
     alphaDo(ev(0.55, 0.4), () => thermo(1720, 880, 240, 0.9));
-    labelAt('40°C', 1692, 815, 54, 1.0, null, { d: 0.35, align: 'right' });
+    labelAt('40°C', 1612, 800, 58, 1.0, null, { d: 0.35, col: COL.heatD });
 
     // ---- v2: heat from the room (along the pipe) + heat from electricity (the bolt) leave in the hot air
     const tPh = VW('v2', 'phòng'), tDien = VW('v2', 'điện'), fadeV2 = 1 - seg(t, 12.9, 13.4);
-    const RP = [[690, 478], [790, 410], [870, 342], [1302, 342], [1302, 478], [1385, 560], [1612, 525], [1745, 462]];
+    const RP = [[690, 478], [790, 410], [870, 328], [1000, 346], [1342, 348], [1342, 482], [1395, 560], [1612, 525], [1745, 462]];
     c5_stream(RP, 3, 3.3, VW('v2', 'nhiệt') - 0.1, 11.4, 'c5rb', 22);
     labelAt('phòng', 1180, 432, 50, tPh, 9.0, { d: 0.4 });
     alphaDo(fadeV2, () => {
@@ -283,19 +293,19 @@ function c5_page() {
   // ============ v9: rubbing out the balcony, the gift box opens, the humidity drop pops out ============
   const tVa = VW('v9', 'và'), tNgo = VW('v9', 'ngờ'), tAm = VW('v9', 'ẩm');
   if (t > c5_T.ouOut0 - 0.1 && t < c5_T.ouOut1 + 1) smudge(1420, 560, 300 * seg(t, c5_T.ouOut0, c5_T.ouOut1), 230, 0.05 * (1 - seg(t, c5_T.ouOut1 + 0.3, c5_T.ouOut1 + 1)));
-  const gbA = 1 - seg(t, 30.0, 30.6), gbP = ev(c5_T.ouOut1 - 0.1, 0.7), gbO = ev(tNgo - 0.25, 0.55);
-  c5_gift(1450, 610, gbP, gbO, gbA);
-  if (t > tNgo && t < 31.5) sparkle(1450, 470, 60, seg(t, tNgo + 0.15, tNgo + 0.9), 'c5gsp');
+  const gbA = 1 - seg(t, 30.0, 30.6), gbP = ev(26.9, 0.8), gbO = ev(tNgo - 0.25, 0.55);
+  c5_gift(gbP, gbO, gbA);
+  if (t > tNgo && t < 31.5) sparkle(c5_GIFT[0], 680, 60, seg(t, tNgo + 0.15, tNgo + 0.9), 'c5gsp');
   // the drop of humidity: out of the box, hovers, then lands on the printed sheet (v9b)
   const tIn = VW('v9b', 'in'), tSheet = tIn - 0.4;
   if (t > tNgo + 0.1) {
     const up = EZ.o3(seg(t, tNgo + 0.1, tNgo + 0.9)), go = EZ.io(seg(t, 30.1, 31.3)), land = EZ.i2(seg(t, tSheet + 0.6, tSheet + 1.1));
-    let x = 1450, y = lerp(600, 420, up); x = lerp(x, 1660, go); y = lerp(y, 450, go) + Math.sin(t * 2.6) * 6 * (1 - land); y = lerp(y, 560, land);
+    let x = c5_GIFT[0], y = lerp(740, 600, up); x = lerp(x, 1660, go); y = lerp(y, 450, go) + Math.sin(t * 2.6) * 6 * (1 - land); y = lerp(y, 560, land);
     const r = lerp(lerp(18, 34, up), 20, Math.max(go * 0.5, land)), dropA = 1 - seg(t, 36.6, 37.6);
     if (t < 36.6) waterDrop(x, y, r, { key: 'c5hd' });
     else { const k = EZ.io(seg(t, 36.6, 37.6)); waterDrop(lerp(x, 1250, k), lerp(y, 372, k), r * (1 - 0.4 * k), { key: 'c5hd', a: dropA }); }
   }
-  labelAt('hơi ẩm', 1660, 380, 48, tNgo + 0.5, 31.0, { d: 0.35 });
+  labelAt('hơi ẩm', c5_GIFT[0], 532, 50, tNgo + 0.5, 30.4, { d: 0.35, col: COL.coldD });
 
   // ============ v9b: 1902, Willis Carrier, the machine over the printing press ============
   const tNam = VW('v9b', 'năm'), tKy = VW('v9b', 'kỹ'), tChe = VW('v9b', 'chế'), tNha = VW('v9b', 'nhà');
