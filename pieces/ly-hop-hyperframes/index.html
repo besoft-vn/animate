@@ -323,7 +323,7 @@
     const pedalTravel = (t) => K.pedal(t);
 
     // =============================== FACE VIEW OF THE DISC (screen space) ===============================
-    const FV = { cx: 540, cy: 990, k: 2.3 };
+    const FV = { cx: 540, cy: 958, k: 2.12 };
     function faceDisc(t, al, sx) {
       if (al < 0.005) return { s: '', pts: {} };
       const { cx, cy, k } = FV, a = aI(t) * DEG, pt = (r, b) => [cx + Math.cos(b) * r * k, cy + Math.sin(b) * r * k];
@@ -429,7 +429,7 @@
     const EC = [270, 1078], EK = 0.8, ER = 42.35 * EK, EL = 147.5 * EK, EB = 75 * EK, EPIN = 26 * EK, ESK = 46 * EK;
     const EDECK = EC[1] - ER - EL - EPIN - 10, EHT = EDECK - 52, FWR = 145 * EK;
     const DC = [490, 1078], DCR = 106 * 0.8;
-    const G1 = [636, 1078], G1R = 30, G2R = G1R * 39 / 11, G2 = [636 + G1R + G2R, 1078], GM = 2 * G1R / 11;
+    const G1 = [652, 1078], G1R = 30, G2R = G1R * 39 / 11, G2 = [652 + G1R + G2R, 1078], GM = 2 * G1R / 11;
     function gearPath(cx, cy, rp, z, th, m) {
       let d = ''; const hw = Math.PI / z;
       for (let k = 0; k < z; k++) { const a = th + k * TAU / z, ro = rp + m, ri = rp - 1.25 * m;
@@ -485,7 +485,8 @@
     // gear pair seen face-on: 1st 11/39 (= 3.545), 2nd 21/40 (= 1.905 ≈ i2 1.904), same centre distance
     const GSUM = G1R + G2R;
     function gearGeo(t) { const u = sm(seg(t, T.gsw - 0.2, T.gsw + 0.12)); return { u, r1: lerp(G1R, GSUM * 21 / 61, u), r2: lerp(G2R, GSUM * 40 / 61, u) }; }
-    const gapShift = (t) => (t < T.s4 ? 0 : 14 * (1 - K.geo(t).c) * (1 - win(t, T.stall, T.launch, 0.3, 0.3)));
+    const GMAX = K.geo(T.sp1 + 0.2).gap;
+    const gapShift = (t) => (t < T.s4 ? 0 : 14 * clamp(K.geo(t).gap / GMAX) * (1 - win(t, 37.7, T.launch, 0.3, 0.4)));
     function gearPair(t, hl) {
       const a1 = K.angI(t), rate = K.ni(t) * 6 * K.kdisp(t), u = sm(seg(t, T.gsw - 0.2, T.gsw + 0.12));
       let s = '';
@@ -532,20 +533,25 @@
     }
     function endScene(t, al) {
       if (al < 0.005) return '';
-      const sw = win(t, T.stall, T.launch, 0.3, 0.4), z = 1 + 0.04 * sm(seg(t, T.s4, DUR)) + 0.07 * sm(seg(t, T.stall, T.launch - 0.3)) * sw, H = (a) => win(t, a, a + 1.2, 0.2, 0.5);
-      const slip = K.geo(t).c * Math.max(0, K.ne(t) - K.ni(t)) / 400;
+      const sw = win(t, 37.7, T.launch, 0.3, 0.4), z = 1 + 0.04 * sm(seg(t, T.s4, DUR)) + 0.07 * sm(seg(t, T.stall, T.launch - 0.3)) * sw, H = (a) => win(t, a, a + 1.2, 0.2, 0.5);
+      const dsl = Math.abs(K.ne(t) - K.ni(t)), slip = K.geo(t).c > 0.03 && dsl > 3 ? 0.45 + dsl / 700 : 0;
       const dimA = 1 - 0.55 * sw, gs = gapShift(t), gop = gs / 14;
       let s = `<g opacity="${al.toFixed(3)}">`;
       const lurch = 46 * (sm(seg(t, T.stall + 0.6, T.stall + 0.95)) - 0.35 * sm(seg(t, T.stall + 0.95, T.stall + 1.3))) * sw;   // hard-coupled: the car lurches, then the engine dies
       s += road(t) + `<g transform="translate(${f1(lurch)},0)">` + car(t, H(41.7)) + '</g>';
       s += `<g transform="translate(540,1080) scale(${z.toFixed(4)}) translate(-540,-1080)"><g opacity="${dimA.toFixed(2)}">`;
-      s += engineEnd(t, { fw: H(40.8) }) + `<g transform="translate(${f1(gs)},0)">` + discFace(t, H(41.1), clamp(slip)) + '</g>' + gearPair(t, H(41.4));
+      s += engineEnd(t, { fw: H(40.8) }) + `<g opacity="${(1 - sw).toFixed(2)}" transform="translate(${f1(gs)},0)">` + discFace(t, H(41.1), clamp(slip)) + '</g>' + gearPair(t, H(41.4));
+      if (sw > 0.01) { const x0 = EC[0] + FWR - 6, x1 = G1[0] - G1R - 4;
+        s += `<g opacity="${sw.toFixed(2)}"><rect x="${x0}" y="${EC[1] - 20}" width="${f1(x1 - x0)}" height="40" fill="url(#steel)" ${ST2}/><rect x="${DC[0] - 14}" y="${EC[1] - 58}" width="28" height="116" rx="6" fill="#8d96a5" ${ST2}/>`;
+        for (const dy of [-40, 40]) s += `<circle cx="${DC[0]}" cy="${EC[1] + dy}" r="6" fill="#3b414d"/>`;
+        s += `<rect x="${DC[0] - 68}" y="${EC[1] - 114}" width="136" height="40" rx="10" fill="#0d121c" opacity="0.9"/><text x="${DC[0]}" y="${EC[1] - 84}" fill="#eef2f7" font-size="28" font-weight="800" text-anchor="middle">nối cứng</text></g>`; }
       if (gop > 0.05) { const x0 = EC[0] + FWR + 6, x1 = DC[0] - DCR + gs - 4;
-        s += `<g opacity="${clamp(gop * 1.5).toFixed(2)}"><rect x="${f1(x0)}" y="${EC[1] - 46}" width="${f1(Math.max(2, x1 - x0))}" height="92" fill="#0d121c" fill-opacity="0.6" stroke="${YEL}" stroke-width="3" stroke-dasharray="6 4"/><text x="${f1((x0 + x1) / 2)}" y="${EC[1] - 58}" fill="${YEL}" font-size="26" font-weight="800" text-anchor="middle">hở</text></g>`; }
+        s += `<g opacity="${clamp(gop * 1.5).toFixed(2)}"><rect x="${f1(x0)}" y="${EC[1] - 46}" width="${f1(Math.max(2, x1 - x0))}" height="92" fill="#0d121c" fill-opacity="0.6" stroke="#cfd8e3" stroke-width="3" stroke-dasharray="6 4"/><rect x="${f1((x0 + x1) / 2 - 26)}" y="${EC[1] - 92}" width="52" height="40" rx="10" fill="#0d121c" opacity="0.9"/><text x="${f1((x0 + x1) / 2)}" y="${EC[1] - 62}" fill="#ffffff" font-size="30" font-weight="800" text-anchor="middle">hở</text></g>`; }
       // torque connectors (orange when transmitting)
       const tqOn = K.geo(t).c;
       const conn = (x0, x1) => `<line x1="${x0}" y1="${EC[1]}" x2="${x1}" y2="${EC[1]}" stroke="${tqOn > 0.05 ? HOT : '#3a4a62'}" stroke-width="8" marker-end="url(#${tqOn > 0.05 ? 'ahO' : 'ahW'})" opacity="${(0.4 + 0.6 * tqOn).toFixed(2)}"/>`;
-      const GP = gearGeo(t); s += (gop > 0.05 ? '' : conn(FWR + EC[0] - 4, DC[0] - DCR - 6)) + conn(DC[0] + DCR + 2 + gs, G1[0] - GP.r1 - 12);
+      const GP = gearGeo(t), cx0 = DC[0] + DCR + 2 + gs, cx1 = G1[0] - GP.r1 - 6;
+      s += `<g opacity="${(1 - sw).toFixed(2)}">` + (gop > 0.05 ? '' : conn(FWR + EC[0] - 4, DC[0] - DCR - 6)) + (cx1 - cx0 > 12 ? conn(cx0, cx1) : '') + '</g>';
       s += `<path d="M${f1(G2[0])},${f1(G2[1] + G2R + 14)} L${f1(G2[0])},1520 L${CAR.fw[0]},1580" fill="none" stroke="${tqOn > 0.05 ? HOT : '#3a4a62'}" stroke-width="5" stroke-dasharray="12 9" stroke-dashoffset="${f1(-t * 60)}" opacity="${(0.35 + 0.5 * tqOn).toFixed(2)}"/>`;
       s += '</g></g>';
       return s + '</g>';
@@ -627,13 +633,13 @@
         if (la > 0.01) {
           O.push(arrowL(S2(g.tip[0] + 22, 32), S2(g.tip[0] + 6, 32), YEL, 8, 'ahY', la));
           O.push(arrowL(S2(g.zp + 1, 90), S2(g.zp + 14, 90), YEL, 8, 'ahY', la));
-          const f = S2(K.ZF + 4, K.RF); O.push(`<polygon points="${P([[f[0] + 4, f[1]], [f[0] + 26, f[1] - 12], [f[0] + 26, f[1] + 12]])}" fill="${YEL}" opacity="${la.toFixed(2)}"/>`);
+          const f = S2(K.ZF + 4, K.RF); O.push(`<polygon points="${P([[f[0] + 4, f[1]], [f[0] + 26, f[1] - 12], [f[0] + 26, f[1] + 12]])}" fill="#eef2f7" opacity="${la.toFixed(2)}"/>`);
           // gaps
-          if (g.gap > 0.5) { for (const [z0, z1] of [[0, g.d0], [g.d0 + g.th, g.zp]]) { const p0 = S2(z0, 106), p1 = S2(z1, 70); O.push(`<rect x="${f1(p0[0])}" y="${f1(p0[1] - 6)}" width="${f1(p1[0] - p0[0])}" height="${f1(p1[1] - p0[1] + 12)}" fill="#0d121c" fill-opacity="0.6" stroke="${YEL}" stroke-width="3" stroke-dasharray="6 4" opacity="${la.toFixed(2)}"/>`); } }
+          if (g.gap > 0.5) { for (const [z0, z1] of [[0, g.d0], [g.d0 + g.th, g.zp]]) { const p0 = S2(z0, 106), p1 = S2(z1, 70); O.push(`<rect x="${f1(p0[0])}" y="${f1(p0[1] - 6)}" width="${f1(p1[0] - p0[0])}" height="${f1(p1[1] - p0[1] + 12)}" fill="#0d121c" fill-opacity="0.6" stroke="#cfd8e3" stroke-width="3" stroke-dasharray="6 4" opacity="${la.toFixed(2)}"/>`); } }
         }
         // step 2: release-direction arrows on the slave push rod and the bearing (while the pedal goes down)
         const ra = Lw(21.5, 23.4, 0.2, 0.4);
-        if (ra > 0.01) { O.push(arrowL(E2(g.piston + 8, 199), E2(g.piston + 26, 199), BLU2, 7, 'ahW', ra)); O.push(arrowL(S2(g.bz + 36, 30), S2(g.bz + 16, 30), YEL, 8, 'ahY', ra)); O.push(arrowL(E2(g.bz + 42, 31), E2(g.bz + 29, 31), YEL, 7, 'ahY', ra)); }
+        if (ra > 0.01) { O.push(arrowL(E2(g.piston + 10, 176), E2(g.piston + 30, 176 + 30 * (g.fout[1] - 176) / Math.max(1, g.fout[0] - g.piston)), '#ffffff', 6, 'ahW', ra)); O.push(arrowL(S2(g.bz + 36, 30), S2(g.bz + 16, 30), YEL, 8, 'ahY', ra)); O.push(arrowL(E2(g.bz + 42, 31), E2(g.bz + 29, 31), YEL, 7, 'ahY', ra)); }
       }
       // ---- labels: outside view
       O.push(label('Động cơ', 120, 720, ...toS(c, -320, 900), Lw(1.0, 5.0), '#cfd8e3'));
@@ -660,34 +666,34 @@
         const fa = (F - 0.6) / 0.4;
         O.push(label('Tấm bố', 120, 720, ...FD.pts.facing, fa * Lw(11.2, 12.5), '#e9c49a'));
         O.push(label('Lò xo giảm chấn', 120, 1236, ...FD.pts.spring, fa * Lw(11.4, 12.5)));
-        O.push(label('Then hoa', 780, 1206, ...FD.pts.hub, fa * Lw(11.6, 12.5), '#eef2f7', 'end', 30, '21 răng'));
+        O.push(label('Then hoa 21 răng', 780, 1236, ...FD.pts.hub, fa * Lw(11.6, 12.5), '#eef2f7', 'end', 28));
       }
       // step 1: torque path, one part after the other
-      O.push(label('Bánh đà', 120, 700, ...S2(-12, 126), Lw(14.8, 17.4), HOT2, 'start', 32, '141 N·m', '#ffb347'));
+      O.push(label('Bánh đà', 120, 700, ...S2(-12, 126), Lw(14.8, 17.4), HOT2, 'start', 32, 'tối đa 141 N·m', '#ffb347'));
       O.push(label('Đĩa ma sát', 120, 860, ...S2(g.d0 + g.th / 2, 96), Lw(15.4, 17.4), HOT2));
       O.push(label('Trục sơ cấp', 780, 1000, ...S2(172, 6), Lw(16.0, 17.4), HOT2, 'end'));
       O.push(label('Lò xo đĩa', 888, 700, ...S2(K.ZF + 3, 66), Lw(18.0, 20.9), '#eef2f7', 'end', 32, 'ép đĩa ép'));
       { const a0 = S2(g.rim[0] + 4 + 18, 101); O.push(label('≈4 kN', a0[0] + 26, a0[1] + 52, a0[0] + 4, a0[1], Lw(18.4, 20.9) * (t < 21 ? 1 : 0), YEL, 'start', 32)); }
-      O.push(label('Đĩa ép', 120, 1236, ...S2(g.zp + 7, 75), Lw(18.8, 20.9)));
+      O.push(label('Đĩa ép', 470, 1000, ...S2(g.zp + 7, 75), Lw(18.8, 20.9)));
       // step 2
       O.push(label('Xi lanh chính', 770, 790, ...PD.mc, Lw(21.2, 23.4) * pA, BLU2, 'end', 28));
       O.push(label('Bàn đạp côn', 770, 960, ...PD.pad, Lw(21.2, 23.4) * pA, '#eef2f7', 'end', 28));
       O.push(label('Xi lanh con', 120, 1236, ...E2(28, 174), Lw(21.8, 23.4), BLU2, 'start', 28));
       O.push(label('Càng cắt', 655, 1236, ...E2(76 - 16 * g.sphi, 90 - 16 * g.cphi), Lw(22.1, 23.4), '#eef2f7', 'start', 28));
       O.push(label('Bi tì', 610, 1010, ...S2(g.bz + 8, 30), Lw(22.4, 23.4), '#eef2f7', 'start', 28));
-      O.push(label('Lò xo đĩa', 888, 795, ...S2(g.tip[0] + 3, 44), Lw(24.0, 26.8), YEL, 'end', 32, 'đòn bẩy'));
-      O.push(label('Điểm tựa', 888, 692, ...S2(K.ZF + 6, K.RF), Lw(24.3, 26.8), YEL, 'end', 28));
-      O.push(label('Khe hở', 120, 700, ...S2(g.d0 + g.th + 1, 106), Lw(24.6, 26.8), YEL, 'start', 32, 'phóng đại', '#b6c0cf'));
+      O.push(label('Lò xo đĩa', 888, 795, ...S2(g.tip[0] + 3, 44), Lw(24.0, 26.8), '#eef2f7', 'end', 32, 'đòn bẩy', '#b6c0cf'));
+      O.push(label('Điểm tựa', 888, 692, ...S2(K.ZF + 6, K.RF), Lw(24.3, 26.8), '#eef2f7', 'end', 28));
+      O.push(label('Khe hở', 120, 700, ...S2(g.d0 + g.th + 1, 106), Lw(24.6, 26.8), '#eef2f7', 'start', 32, 'phóng đại', '#b6c0cf'));
       O.push(label('Bánh đà', 120, 700, ...S2(-12, 140), Lw(27.4, 29.9), HOT2, 'start', 30, 'vẫn quay', '#b6c0cf'));
       O.push(label('Đĩa ma sát', 120, 820, ...S2(g.d0 + g.th / 2, 96), Lw(27.6, 29.9), '#eef2f7', 'start', 30, 'dừng dần', '#b6c0cf'));
       O.push(label('Xi lanh chính', 770, 790, ...PD.mc, Lw(27.3, 29.9) * pA, BLU2, 'end', 28));
       // step 3
       const ha = Lw(32.4, 35.5, 0.3, 0.3);
       O.push(label('Bàn đạp côn', 770, 940, ...PD.pad, Lw(30.4, 32.2) * pA, '#eef2f7', 'end', 28, 'nhả từ từ', '#b6c0cf'));
-      O.push(label('ma sát → nóng', 120, 760, ...S2(g.d0 + 2, 100), ha, HOT2));
+      O.push(label('ma sát → nóng', 888, 768, ...S2(g.d0 + g.th, 98), ha, HOT2, 'end'));
       if (t > 30.6 && t < 37.9) {
         const st = t < 31.5 ? 'CHƯA CHẠM' : t < T.lock ? 'TRƯỢT' : 'BÁM CHẶT', sc = t < 31.5 ? '#8b97aa' : t < T.lock ? HOT2 : '#7fe0b0', w = st.length * 28 * 0.66 + 34, a = win(t, 30.6, 37.9, 0.3, 0.3);
-        O.push(`<g opacity="${a.toFixed(2)}"><rect x="${f1(888 - w)}" y="652" width="${f1(w)}" height="46" rx="12" fill="#0d121c" stroke="${sc}" stroke-width="3"/><text x="${f1(888 - w / 2)}" y="685" fill="${sc}" font-size="28" font-weight="800" text-anchor="middle">${st}</text></g>`);
+        O.push(`<g opacity="${a.toFixed(2)}"><rect x="${f1(888 - w)}" y="646" width="${f1(w)}" height="46" rx="12" fill="#0d121c" stroke="${sc}" stroke-width="3"/><text x="${f1(888 - w / 2)}" y="679" fill="${sc}" font-size="28" font-weight="800" text-anchor="middle">${st}</text></g>`);
       }
       // ---- ending
       s += endScene(t, sm(seg(t, 37.8, 38.4)));
@@ -695,19 +701,23 @@
         const EA = (a) => win(t, a, T.card, 0.35, 0.3), gr = K.gear(t), GP = gearGeo(t);
         O.push(label('Động cơ', 120, 760, ...EZ(t, EC[0], EHT), EA(40.8)));
         O.push(label('Ly hợp', 400, 900, ...EZ(t, DC[0] + gapShift(t), DC[1] - DCR), EA(41.1), HOT2));
-        O.push(label('Số ' + gr, 888, 760, ...EZ(t, G2[0], G2[1] - GP.r2 - 6), EA(41.4), gr === 2 ? YEL : '#eef2f7', 'end', 32, gr === 1 ? '3,545 : 1 × vi sai ≈4,31' : '1,904 : 1 × vi sai ≈4,31', gr === 2 ? YEL : YEL));
+        O.push(label('Số ' + gr, 888, 760, ...EZ(t, G2[0], G2[1] - GP.r2 - 6), EA(41.4), '#eef2f7', 'end', 32, gr === 1 ? '3,545 : 1 × vi sai ≈4,31' : '1,904 : 1 × vi sai ≈4,31', '#b6c0cf'));
         O.push(label('Bánh xe', 780, 1236, ...EZ(t, CAR.fw[0] - 20, CAR.fw[1] - 50), EA(41.7), '#eef2f7', 'end'));
         O.push(stallCard(t, win(t, T.stall, T.launch, 0.3, 0.3)));
-        const ma = win(t, T.elock, T.shift, 0.3, 0.3);
-        if (ma > 0.01) O.push(`<g opacity="${ma.toFixed(2)}"><rect x="120" y="1150" width="470" height="50" rx="12" fill="#0d121c" opacity="0.9" stroke="#7fe0b0" stroke-width="2"/><text x="140" y="1185" fill="#7fe0b0" font-size="28" font-weight="700">không chết máy · không giật</text></g>`);
-        const sa = win(t, T.shift + 0.05, T.card + 0.2, 0.3, 0.3);
+        const ma = win(t, T.elock - 0.3, T.shift + 0.3, 0.3, 0.3);
+        if (ma > 0.01) O.push(`<g opacity="${ma.toFixed(2)}"><rect x="120" y="1172" width="470" height="50" rx="12" fill="#0d121c" opacity="0.9" stroke="#7fe0b0" stroke-width="2"/><text x="140" y="1207" fill="#7fe0b0" font-size="28" font-weight="700">không chết máy · không giật</text></g>`);
+        { const segs = [[T.ebite, T.elock], [T.sbite, T.slock]];
+          for (const [a, b] of segs) { const al = win(t, a, b + 0.8, 0.15, 0.3); if (al < 0.01) continue;
+            const lk = t >= b, st = lk ? 'BÁM CHẶT' : 'TRƯỢT', sc = lk ? '#7fe0b0' : HOT2, w = st.length * 26 * 0.66 + 30;
+            O.push(`<g opacity="${al.toFixed(2)}"><rect x="530" y="872" width="${f1(w)}" height="42" rx="11" fill="#0d121c" stroke="${sc}" stroke-width="3"/><text x="${f1(530 + w / 2)}" y="902" fill="${sc}" font-size="26" font-weight="800" text-anchor="middle">${st}</text></g>`); } }
+        const sa = win(t, T.shift + 0.35, T.card + 0.2, 0.3, 0.3);
         if (sa > 0.01) {
-          const steps = [['cắt côn', '#eef2f7', T.sp0], ['đổi số', YEL, T.gsw - 0.15], ['nhả côn', HOT2, T.sup0]];
+          const steps = [['cắt côn', '#eef2f7', T.sp0], ['đổi số', '#eef2f7', T.gsw - 0.15], ['nhả côn', HOT2, T.sup0]];
           let q = `<g opacity="${sa.toFixed(2)}">`;
           steps.forEach(([w, col, t0], k) => {
             const x0 = 120 + k * 172, on = sm(seg(t, t0, t0 + 0.2));
-            q += `<rect x="${x0}" y="1150" width="150" height="50" rx="12" fill="#0d121c" opacity="0.9" stroke="${col}" stroke-width="${f1(2 + 2 * on)}" stroke-opacity="${f1(0.35 + 0.65 * on)}"/><text x="${x0 + 75}" y="1185" fill="${col}" fill-opacity="${f1(0.4 + 0.6 * on)}" font-size="28" font-weight="700" text-anchor="middle">${w}</text>`;
-            if (k < 2) q += `<text x="${x0 + 161}" y="1184" fill="#8b97aa" font-size="24" font-weight="700" text-anchor="middle">→</text>`;
+            q += `<rect x="${x0}" y="1166" width="150" height="50" rx="12" fill="#0d121c" opacity="0.9" stroke="${col}" stroke-width="${f1(2 + 2 * on)}" stroke-opacity="${f1(0.35 + 0.65 * on)}"/><text x="${x0 + 75}" y="1201" fill="${col}" fill-opacity="${f1(0.4 + 0.6 * on)}" font-size="28" font-weight="700" text-anchor="middle">${w}</text>`;
+            if (k < 2) q += `<text x="${x0 + 161}" y="1200" fill="#8b97aa" font-size="24" font-weight="700" text-anchor="middle">→</text>`;
           });
           O.push(q + '</g>');
         }
@@ -731,7 +741,7 @@
       s += tt;
       if (t > 49.4) s += `<text x="120" y="374" fill="#ffb347" font-size="34" font-weight="700" opacity="${win(t, 49.4, DUR, 0.4, 0.01).toFixed(2)}">Vạn vật vận hành như thế nào</text>`;
       // speed badge
-      const slow = win(t, 6.0, 38.0, 0.3, 0.3), real = win(t, 38.2, DUR, 0.3, 0.01);
+      const slow = win(t, 13.6, 38.0, 0.3, 0.3), real = win(t, 38.2, DUR, 0.3, 0.01);
       if (slow > 0.01) s += `<g opacity="${slow.toFixed(2)}"><rect x="120" y="290" width="184" height="40" rx="10" fill="#0d121c" stroke="#3a4a62" stroke-width="2"/><text x="212" y="319" fill="#c3ccd8" font-size="27" font-weight="700" text-anchor="middle">quay chậm</text></g>`;
       if (real > 0.01) s += `<g opacity="${real.toFixed(2)}"><rect x="120" y="290" width="190" height="40" rx="10" fill="#0d121c" stroke="${HOT2}" stroke-width="2"/><text x="215" y="319" fill="${HOT2}" font-size="27" font-weight="700" text-anchor="middle">tốc độ thật</text></g>`;
       document.getElementById('stage').innerHTML = s;
