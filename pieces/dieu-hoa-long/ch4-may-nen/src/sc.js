@@ -105,7 +105,7 @@ function c4_pump(hy, heat, a) {
 }
 // ---- the hero (terracotta), always in the room; pumping in n2
 function c4_hero(o) {
-  const [x, y, r] = C4.HERO, s = popS(0.35);
+  const [x, y, r] = C4.HERO, s = 1;
   if (s <= 0) return;
   const hop = 26 * (Math.sin(Math.PI * seg(TT, VW('n9', 'không'), VW('n9', 'không') + 0.4)) + Math.sin(Math.PI * seg(TT, VW('n9', 'rò'), VW('n9', 'rò') + 0.4)));
   const br = 1 + 0.025 * Math.sin(TT * 2.2);
@@ -131,7 +131,7 @@ function c4_draw() {
   const tVong = V('n9', 'vòng');
 
   // ---------- the wall between room and outside
-  const [w0, w1, wy0, wy1] = C4.WALL, wp = ev(0.1, 0.8);
+  const [w0, w1, wy0, wy1] = C4.WALL, wp = 1;
   if (wp > 0) {
     const WP = [[w0, wy0], [w1, wy0], [w1, wy1], [w0, wy1]];
     alphaDo(seg(wp, 0.4, 1), () => { gfill(WP, COL.wall, { key: 'c4wf' }); ctx.save(); gclip(WP); ghatch(w0, wy0, w1, wy1, { ang: 0.8, gap: 13, col: SK.graph, w: 2, a: 0.55, key: 'c4wh' }); ctx.restore(); });
@@ -142,10 +142,10 @@ function c4_draw() {
 
   // ---------- indoor unit (callback): closed, opens when the cold gas comes back (n7), blows cool air (n9)
   const iuOpen = ev(tQuay + 0.3, 0.8), iuBlow = ev(tVong, 0.9);
-  indoorUnit(...C4.IU, { part: ev(0.2, 0.9), open: iuOpen, coil: 1, blow: iuBlow, key: 'c4iu' });
+  indoorUnit(...C4.IU, { part: 1, open: iuOpen, coil: 1, blow: iuBlow, key: 'c4iu' });
 
   // ---------- outdoor unit: body, inside
-  const [ux, uy, uw, uh] = C4.U, upart = ev(0.7, 1.3), op = EZ.io(ev(tOpen, 0.9));
+  const [ux, uy, uw, uh] = C4.U, upart = ev(0.15, 1.3), op = EZ.io(ev(tOpen, 0.9));
   const sq = TT < tEp ? 0 : (0.5 - 0.5 * Math.cos(TAU * (TT - tEp) / 0.6)) * (TT < ET('n4') ? 1 : 0.45);
   const cHot = seg(TT, V('n3', 'tới'), tHung + 0.2);
   const coilHot = ev(tDan, 0.7), coilWarm = ev(tNguoi, 1.2);
@@ -190,7 +190,7 @@ function c4_draw() {
     for (const sx of [-1, 1]) gline([[ux + sx * uw * 0.36, uy + uh / 2], [ux + sx * uw * 0.36, uy + uh / 2 + 20]], { w: 5, key: 'c4ft' + sx, second: false, part: seg(upart, 0.6, 1) });
   }
   // hot air out to the right (the outdoor unit's breath); stronger with the fan line; steps aside for the sponge (n8)
-  const airA = 1 - seg(TT, tPhong8 + 0.5, tPhong8 + 1.0) + seg(TT, ET('n9') + 0.1, ET('n9') + 0.7);
+  const airA = 1 - seg(TT, ET('n4') + 0.1, ET('n4') + 0.6) + seg(TT, ET('n5') + 0.6, ET('n5') + 1.2) - seg(TT, ET('n7') + 0.4, ET('n7') + 1.0) + seg(TT, ET('n9') + 0.1, ET('n9') + 0.7);
   if (airA > 0.005) alphaDo(clamp(airA), () => {
     const amp = 10 + 6 * ev(tQuat, 0.8);
     for (let i = -1; i <= 1; i++) airArrow([1562, uy + i * 95], [1742, uy + i * 95 + i * 22], { part: ev(1.9 + 0.15 * (i + 1), 0.8), hot: true, key: 'c4air' + i, waves: 2, amp, phase: TT * 4 + i, w: 6, head: 22 });
@@ -225,20 +225,20 @@ function c4_draw() {
   for (let k = 0; k < 2; k++) { const t0 = tHot2 - 0.1 + k * 0.35, u = seg(TT, t0, t0 + 1.0); if (u <= 0 || u >= 1) continue;
     heatBlob(470 + k * 46, 820 - 110 * EZ.o2(u), 20, { key: 'c4pb' + k, a: Math.min(1, u * 5) * (1 - seg(u, 0.6, 1)) }); }
   { const t0 = V('n3', 'như') + 0.1, t1 = V('n3', 'tới') + 0.3, u = seg(TT, t0, t1);
-    if (u > 0 && u < 1) eraserTool(lerp(440, 720, u), 800 + 26 * Math.sin(u * 14), -0.3, 0.6); }
+    if (u > 0 && u < 1) alphaDo(0.5, () => eraserTool(lerp(440, 720, u), 800 + 26 * Math.sin(u * 14), -0.3, 0.6)); }
 
   // ---------- n4 the hill: gas hotter than outside → heat rolls downhill, out
   const hillA = 1 - seg(TT, ET('n5') + 0.4, ET('n5') + 1.0);
   if (hillA > 0 && TT >= tGas4 - 0.1) alphaDo(hillA, () => {
-    const f = hill(450, 545, 800, 790, { part: ev(V('n4', 'nên') - 0.1, 1.0), key: 'c4hill' });
+    const f = hill(1575, 610, 1885, 905, { part: ev(V('n4', 'nên') - 0.1, 1.0), key: 'c4hill' });
     const tg = ev(tGas4 - 0.1, 0.5), to = ev(tTroi - 0.1, 0.5);
-    if (tg > 0) alphaDo(tg, () => thermo(482, 528, 140, lerp(0.35, 0.95, EZ.o2(ev(tGas4 + 0.2, 0.8)))));
-    if (to > 0) alphaDo(to, () => thermo(770, 712, 140, lerp(0.3, 0.6, EZ.o2(ev(tTroi + 0.2, 0.6)))));
-    labelAt('gas nóng', 610, 440, 50, V('n4', 'nóng'), null, { key: 'c4lb4' });
-    labelAt('40°C', 728, 552, 50, V('n4', 'bốn'), null, { key: 'c4lb5' });
+    if (tg > 0) alphaDo(tg, () => thermo(1600, 580, 140, lerp(0.35, 0.95, EZ.o2(ev(tGas4 + 0.2, 0.8)))));
+    if (to > 0) alphaDo(to, () => thermo(1852, 800, 110, lerp(0.3, 0.6, EZ.o2(ev(tTroi + 0.2, 0.6)))));
+    labelAt('gas nóng', 1705, 500, 44, V('n4', 'nóng'), null, { key: 'c4lb4' });
+    labelAt('40°C', 1752, 700, 46, V('n4', 'bốn'), null, { key: 'c4lb5' });
     for (let k = 0; k < 3; k++) { const t0 = V('n4', 'nhiệt') + k * 0.5, s = seg(TT, t0, t0 + 1.6) * 1.35; if (s <= 0 || s >= 1.35) continue;
-      const r = 20, p = s <= 1 ? f(EZ.i2(s)) : [800 + (s - 1) / 0.35 * 160, 790];
-      heatBlob(p[0], p[1] - r - 4, r, { key: 'c4roll' + k, a: Math.min(1, s * 6) * (1 - seg(p[0], 860, 960)) }); }
+      const r = 20, p = s <= 1 ? f(EZ.i2(s)) : [1885 + (s - 1) / 0.35 * 120, 905];
+      heatBlob(p[0], p[1] - r - 4, r, { key: 'c4roll' + k, a: Math.min(1, s * 6) * (1 - seg(p[0], 1840, 1920)) }); }
   });
 
   // ---------- n8 the sponges: soak in the room, wrung out outside
@@ -275,7 +275,7 @@ function c4_draw() {
   const mood = TT >= tVong ? 'happy' : (TT >= tHot2 && TT < ET('n3') + 0.5) ? 'wow' : (TT >= V('n4', 'nhiệt') && TT < ET('n5')) ? 'wow' : 'calm';
   let look = [1, -0.4];
   if (pumping) look = [1, 0.6];
-  else if (TT >= ET('n4') && TT < ET('n5')) look = [1, -0.1];
+  else if (TT >= ET('n4') && TT < ET('n5')) look = [1, 0.2];
   else if (TT >= ET('n7') + 3 && TT < ET('n9')) look = [1, -0.6];
   else if (TT >= ET('n9')) look = [0.3, -1];
   c4_hero({ mood, look, arms });

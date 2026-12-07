@@ -153,14 +153,14 @@ function c6_actA() {
     arrow([1050, 520], [1720, 520], { part: ev(tInv + 0.5, 0.6), key: 'c6ax1x', head: 18 });
     const inv = []; for (let i = 0; i <= 40; i++) { const x = 1066 + i * 15.5, v = seg(x, 1066, 1420); inv.push([x, lerp(352, 470, v * v * (3 - 2 * v)) + (x > 1420 ? 4 * Math.sin(x * 0.05) : 0)]); }
     const pInv = 0.45 * seg(T, tNear, tSlow) + 0.55 * seg(T, tSlow, tLai);
-    if (pInv > 0) gline(writeOn(inv, pInv) ?? inv, { w: 6, key: 'c6inv', second: false });
+    if (pInv > 0) gline(writeOn(inv, pInv) ?? inv, { w: 8, key: 'c6inv', second: false });
     labelAt('bật – tắt', 1070, 612, 54, tChu, null, { align: 'left', d: 0.4 });
     arrow([1060, 820], [1060, 640], { part: ev(tInv + 0.4, 0.5), key: 'c6ax2y', head: 18 });
     arrow([1050, 815], [1720, 815], { part: ev(tInv + 0.6, 0.6), key: 'c6ax2x', head: 18 });
     const sq = [[1066, 662]]; let x = 1066, on = true; const st = [190, 70, 80, 70, 80, 70, 80];
     for (const d of st) { x += d; sq.push([x, on ? 662 : 805]); on = !on; sq.push([x, on ? 662 : 805]); } sq.push([1700, sq[sq.length - 1][1]]);
     const pSq = seg(T, tChu + 0.2, VE('t5', 'tục') + 0.2);
-    if (pSq > 0) gline(writeOn(resample(sq, false, 8), pSq) ?? sq, { w: 6, key: 'c6sq', second: false });
+    if (pSq > 0) gline(writeOn(resample(sq, false, 8), pSq) ?? sq, { w: 8, key: 'c6sq', second: false });
   }
 }
 

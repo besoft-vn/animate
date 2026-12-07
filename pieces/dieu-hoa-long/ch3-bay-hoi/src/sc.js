@@ -44,7 +44,7 @@ const c3_lvY = (T, lv) => T[1] - 20 - lv * (T[2] - 40);
 // time marks
 const c3_T = {
   walk0: 34.1, walk1: 40.2,
-  erase: 29.35,                 // the lab bench (flask, thermometers) is rubbed out before the camera goes up to the unit
+  erase: 29.15,                 // the lab bench (flask, thermometers) is rubbed out before the camera goes up to the unit
 };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -110,7 +110,7 @@ function c3_hero() {
   const k = popS(t0 + 0.55); if (k <= 0) return;
   hero(x, y, r * k, { mood: S.mood, look: S.look, legs: true, step: S.step, sx: S.sx, sy: S.sy, arms: S.arms, key: 'c3hero' });
   // b1–b3: the bottle in its right hand
-  { const hd = c3_hand(S), m = EZ.io(seg(TT, ET('b4') - 0.15, ET('b4') + 0.35)), lift = Math.sin(Math.PI * m) * 40;
+  { const hd = c3_hand(S), m = EZ.io(seg(TT, ET('b4') + 0.3, ET('b4') + 0.8)), lift = Math.sin(Math.PI * m) * 40;
     alphaDo(c3_benchA(), () => c3_bottle(lerp(hd[0] + 6, 520, m), lerp(hd[1] - 22, 846, m) - lift, 1, ev(t0 + 0.9, 0.6))); }
   // b2: a shiver sparkle at "mát lạnh"
   const tm = VW('b2', 'mát'); sparkle(x - r * 1.05, y - r * 0.9, 34, seg(TT, tm, tm + 0.7), 'c3spk1');

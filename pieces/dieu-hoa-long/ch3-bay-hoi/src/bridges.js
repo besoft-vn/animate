@@ -19,8 +19,8 @@ const c3_KEYS = [
   [0.5, 960, 540, 1.0],
   [5.0, 600, 600, 1.36],       // b1: push onto the hero with its bottle
   [7.6, 600, 560, 1.40],       // b2: the bubble on the hand
-  [13.4, 700, 470, 1.58],      // b3: in on the hand, the vapour and the label
-  [14.4, 640, 600, 1.46],      // b4: down to the jogging hero
+  [13.2, 700, 505, 1.58],      // b3: in on the hand, the vapour and the label
+  [13.95, 640, 600, 1.46],      // b4: down to the jogging hero
   [17.3, 620, 620, 1.50],
   [19.2, 880, 700, 1.40, 0.06], // b5: travel to the flask
   [23.3, 900, 700, 1.44],

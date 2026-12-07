@@ -15,14 +15,14 @@ STYLE.post = () => grain({ n: 300, dark: 'rgba(60,56,52,0.07)', light: 'rgba(255
 // ---- ch4 camera: ONE path in global time (so every era boundary is continuous). Keys [t, cx, cy, z]: the world point
 //  (cx, cy) sits at the screen centre; eased between keys; z ≥ 1 and the frame is clamped inside the 1920×1080 page.
 const C4_KEYS = [
-  [0, 960, 540, 1.0], [0.9, 960, 540, 1.0],
-  [4.8, 1234, 560, 1.4], [5.5, 1234, 565, 1.42],          // n1 push into the outdoor unit
+  [0, 960, 540, 1.0], [0.6, 960, 540, 1.0],
+  [5.5, 1031, 560, 1.08], [6.0, 1031, 560, 1.09],         // n1 a gentle push toward the outdoor unit (the tag sits on blank paper)
   [8.2, 640, 575, 1.6], [10.75, 645, 578, 1.63],          // n2 the bike pump in the room corner
   [13.0, 1260, 570, 1.55], [14.75, 1262, 574, 1.57],       // n3 the compressor
-  [16.4, 630, 560, 1.55], [20.75, 635, 564, 1.58],        // n4 the hill
+  [16.0, 1182, 600, 1.3], [20.75, 1182, 596, 1.33],       // n4 outside: the hill right of the unit
   [23.2, 1200, 590, 1.4], [26.5, 1205, 595, 1.42],        // n5 the hot coil + fan
   [29.0, 700, 762, 1.7], [32.0, 705, 760, 1.72],          // n6 the valve
-  [35.6, 711, 600, 1.35], [37.75, 715, 600, 1.37],        // n7 back into the room
+  [35.6, 800, 600, 1.2], [37.75, 800, 598, 1.22],         // n7 back into the room (whole unit in frame)
   [40.2, 1047, 560, 1.1], [43.75, 1040, 560, 1.12],       // n8 both sponges
   [47.8, 960, 540, 1.05], [50.25, 960, 540, 1.0], [60, 960, 540, 1.0],   // n9 pull back to the whole page
 ];
