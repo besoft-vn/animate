@@ -13,7 +13,12 @@
 
 Điều hoà không hề tạo ra cái lạnh. Nó là một chiếc bơm nhiệt: gas bay hơi trong phòng để hút nhiệt, máy nén ép gas nóng lên để xả nhiệt ra ngoài trời. Vì sao cục nóng phả hơi nóng, vì sao điều hoà nhỏ nước, bật 18 độ có mát nhanh hơn không, và vì sao cỗ máy điều hoà thời đầu lại được làm cho… một nhà in?
 
-@@CHAPTERS@@
+0:00 Mở đầu
+0:30 Ai cũng nghĩ thế
+1:14 Bay hơi thì lấy nhiệt
+2:09 Bơm nhiệt lên dốc
+2:59 Lời giải
+3:45 Bật mấy độ thì đúng?
 
 Nguồn tham khảo:
 - HyperPhysics — Heat pump: https://hyperphysics.gsu.edu/hbase/thermo/heatpump.html
