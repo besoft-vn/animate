@@ -11,3 +11,12 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  // ch1 word sfx (small, under the voice)
+  blip(VW('h1', 'bốn'), 500, 1300, 0.4, 0.010, 0.4);                                       // outside thermometer climbs
+  chime(VW('h1', 'độ') + 0.1, [nz('E6')], 0.012, 0.4);                                     // "40°C" highlight
+  sweep(VW('h2', 'thổi'), VW('h2', 'thổi') + 0.6, 0.004, 2400, 900, -0.3);                 // cool air
+  blip(VW('h3', 'không'), 900, 380, 0.3, 0.010, -0.2);                                      // the air stops
+  chime(VW('h3', 'lạnh'), [nz('B4')], 0.012, -0.2);                                         // red cross
+  sweep(VW('h4', 'ném'), VW('h4', 'ném') + 0.7, 0.005, 700, 2200, 0.4);                    // thrown out
+  chime(VW('h5', 'bê'), [nz('G#5')], 0.011, 0.2);                                           // the big "?"
+  chime(VW('h6', 'thời'), [nz('E5'), nz('B5')], 0.010, 0);                                  // "1902"

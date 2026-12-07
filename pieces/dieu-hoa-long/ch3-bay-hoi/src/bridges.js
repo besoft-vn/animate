@@ -12,4 +12,41 @@ const CAMS = {};
 function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
 const BRIDGES = [];
 STYLE.post = () => grain({ n: 300, dark: 'rgba(60,56,52,0.07)', light: 'rgba(255,253,245,0.09)' });
-for (const id of IDS) if (!CAMS[id]) CAMS[id] = () => breathe(id);
+// ---- chapter 3: ONE camera on global time (keyframes + eased interpolation), clamped so the frame never leaves the page.
+//  [t, cx, cy, z, dip] — dip pulls the zoom back a little mid-move (a travel reads as "lift and set down")
+const c3_KEYS = [
+  [0.0, 960, 540, 1.0],
+  [0.5, 960, 540, 1.0],
+  [4.3, 600, 610, 1.34],       // b1: push onto the hero with its bottle
+  [7.6, 600, 560, 1.40],       // b2: the bubble on the hand
+  [13.4, 700, 470, 1.58],      // b3: in on the hand, the vapour and the label
+  [14.4, 640, 600, 1.46],      // b4: down to the jogging hero
+  [17.3, 620, 620, 1.50],
+  [19.2, 880, 730, 1.58, 0.1], // b5: travel to the flask
+  [23.3, 900, 735, 1.62],
+  [26.4, 1020, 745, 1.58],     // b6: slide right to the thermometers
+  [29.1, 1050, 745, 1.60],
+  [31.0, 1290, 330, 1.72, 0.12], // b7: up to the indoor unit
+  [33.6, 1290, 320, 1.76],
+  [39.6, 1300, 310, 1.84],     // b8: slow push onto the coil
+  [41.4, 1290, 470, 1.36],     // b9: pull back to see the air go through and the hero below
+  [45.2, 1290, 480, 1.40],
+  [45.65, 1290, 480, 1.40],    // b10: the camera stops for a beat ("khựng") …
+  [47.5, 1190, 520, 1.16],     // … then pulls back
+  [50.0, 1500, 430, 1.38],     // b11: over to the wall and the outside
+  [53.5, 1520, 440, 1.42],
+  [54.25, 960, 540, 1.0],      // last beat: the whole page
+];
+function c3_cam(t) {
+  let k = 0; while (k < c3_KEYS.length - 2 && t > c3_KEYS[k + 1][0]) k++;
+  const A = c3_KEYS[k], Bk = c3_KEYS[k + 1], u = EZ.io(seg(t, A[0], Bk[0]));
+  let cx = lerp(A[1], Bk[1], u), cy = lerp(A[2], Bk[2], u), z = lerp(A[3], Bk[3], u) - (Bk[4] || 0) * Math.sin(Math.PI * u);
+  // a slow drift on top so the frame never freezes (off at the very start, the khựng beat, and the final pull-back)
+  const dr = seg(t, 0.3, 1.2) * (1 - seg(t, 53.2, 53.6)) * (1 - 0.8 * (seg(t, 45.25, 45.35) - seg(t, 45.6, 45.8)));
+  cx += dr * 14 * Math.sin(t * 0.9); cy += dr * 9 * Math.sin(t * 0.67 + 1); z *= 1 + dr * 0.012 * Math.sin(t * 0.57 + 2);
+  z = Math.max(1, z);
+  const hx = 960 / z, hy = 540 / z;
+  cx = clamp(cx, hx, 1920 - hx); cy = clamp(cy, hy, 1080 - hy);
+  return camOf({ z, p: [cx, cy], to: [960, 540] });
+}
+for (const id of IDS) CAMS[id] = (t) => c3_cam(t);
