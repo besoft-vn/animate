@@ -1,7 +1,7 @@
 # YouTube — Điều hoà đẩy cái nóng ra ngoài thế nào?
 
 **Tiêu đề** (≤ 60 ký tự):
-Điều hoà không tạo ra lạnh? Nó "bê" cái nóng đi đâu
+Điều hoà không tạo ra lạnh? Nó bê cái nóng đi đâu
 
 **Tiêu đề A/B dự phòng:**
 - Vì sao cục nóng điều hoà phả hơi nóng hầm hập?
