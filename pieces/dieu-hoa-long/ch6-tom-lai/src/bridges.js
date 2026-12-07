@@ -27,9 +27,9 @@ const c6_CAM_K = [
   [39.3, 1180, 520, 1.30], [42.3, 1185, 525, 1.32],       // r3: box 3
   [43.1, 960, 540, 1.0], [44.6, 990, 548, 1.03],          // whole page across the dissolve; r4
   [46.0, 1270, 570, 1.50], [48.2, 1275, 575, 1.53],       // r4: in on the outdoor unit
-  [50.3, 960, 540, 1.0], [52.0, 960, 540, 1.0], [56.0, 947, 540, 1.03],           // r4b: back out along the heat's trip; r5 wipe
-  [61.0, 934, 545, 1.06],     // r5: a breath about the left half (x > 1100 stays empty)
-  [61.5, 960, 540, 1.0], [99, 960, 540, 1.0],
+  [50.3, 960, 540, 1.0], [52.0, 960, 540, 1.0],           // r4b: back out along the heat's trip; r5 wipe
+  [61.3, 920, 548, 1.09],     // r5: a breath about the left half (x > 1100 stays empty)
+  [61.85, 960, 540, 1.0], [99, 960, 540, 1.0],
 ];
 function c6_cam(t) {
   const K = c6_CAM_K; let i = 0; while (i + 2 < K.length && K[i + 1][0] <= t) i++;

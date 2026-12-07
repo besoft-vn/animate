@@ -259,7 +259,7 @@ function c6_actC() {
       const ax = px - Math.sin(ang) * 20, ay = py + Math.cos(ang) * 20, sw = 0.14 * Math.sin((T - tHeavy) * 3.2), wx = ax + Math.sin(sw) * 108, wy = ay + Math.cos(sw) * 108;
       gpencil([[ax, ay], [wx, wy - 36]], { w: 2.6, key: 'c6wst', a: 0.8, part: wk });
       c6_pop(wx, wy, wk, () => { const P = [[wx - 34, wy - 36], [wx + 34, wy - 36], [wx + 48, wy + 34], [wx - 48, wy + 34]];
-        gfill(closeP(P), '#ddd6c8', { key: 'c6wf' }); gpencil(closeP(P), { w: 3.5, key: 'c6wo' }); label('tấn', wx, wy + 16, 44, { key: 'c6tan' }); });
+        gfill(closeP(P), '#c9c1b2', { key: 'c6wf' }); gpencil(closeP(P), { w: 3.5, key: 'c6wo' }); label('tấn', wx, wy + 16, 44, { key: 'c6tan' }); });
       arrowPencil([[wx, wy + 44], [wx, wy + 130]], ev(tHeavy + 0.3, 0.45), { key: 'c6gdn', w: 4 });
     }
     arrowPencil([[px - 10, py - 46], [px - 10, py - 150]], ev(tUp + 0.6, 0.45), { key: 'c6lift', w: 4 });
