@@ -1,0 +1,38 @@
+# Rotary bôi trơn thế nào? (HyperFrames)
+
+Video dọc 1080×1920, 52 giây, không lời, chữ tiếng Việt. Động cơ mẫu: Mazda 13B-MSP RENESIS (RX-8 đời 1, 2003–08).
+Hình rotor/vỏ/trục lệch tâm chép từ `pieces/rotary-hyperframes` (R = 105 mm, e = 15 mm, 1 mm = 2,6 px, rotor quay cùng chiều trục, bằng 1/3 tốc độ).
+
+- 0–5,6 s, bên ngoài (tốc độ thật): vỏ trước, puli, cacte, lọc dầu, két dầu, bơm định lượng. Nắp trước nhấc ra.
+- 5,6–12,2 s, vấn đề:
+  - Phớt đỉnh trượt trên vỏ ≈11,5 m/s (trung bình ở 3.000 vòng/phút, [C] trong research.md). Có phớt cạnh.
+  - Mặt rotor hứng lửa nên nóng lên.
+  - Ba chip: Ổ trục · Làm mát rotor · Phớt đỉnh.
+- 12,2–22 s, việc 1: dầu chạy theo thứ tự cacte → lưới lọc → bơm trochoid → lọc dầu → két dầu → mạch dầu chính → ổ trục chính → lỗ khoan trong trục → ổ rotor.
+  - Áp suất tăng tới 350 kPa ở 3.000 vòng/phút [V]. Van xả 441–490 kPa luôn đóng.
+- 22–31 s, việc 2:
+  - Bi một chiều trong vòi phun ở trục lệch tâm mở khi đủ áp, dầu phun vào ruột rotor rỗng. Hạt dầu đổi từ hổ phách sang cam, rotor nguội dần, dầu nóng chảy về cacte.
+  - 27,4 s: mặt bên rotor có 2 vòng phớt dầu chặn dầu lại.
+- 31–41 s, việc 3:
+  - Bơm định lượng do trục lệch tâm dẫn động, động cơ bước/ECU chỉnh hành trình, lấy dầu sau lọc. Mỗi nhịp đưa dầu tới 2 vòi trên vỏ rotor.
+  - Giọt dầu đi theo mặt rotor, bám phớt đỉnh và phớt cạnh, cháy ở kỳ nổ, ra cửa xả bên.
+  - ≈155 ml / 1.000 km ([C] từ mức Mazda dự kiến 250 ml / 1.000 dặm cho RX-8 mới).
+- 41–48,2 s, kết quả (tốc độ thật 3.000 vòng/phút, có vệt nhoè):
+  - Danh sách: ổ trục có màng dầu · rotor mát · phớt đỉnh trơn, kín hơi.
+  - Thẻ "Nếu không có bơm định lượng?": phớt mòn → mất nén → máy yếu, khó nổ.
+  - Ghi chú: kiểm tra dầu thường xuyên · dầu khoáng 5W-20 (RX-8).
+- 48,2–52 s, thẻ cuối: "Rotary: dầu vừa bôi trơn, làm mát, bị đốt · nên phải châm dầu thường xuyên".
+- Màu: hổ phách = dầu · cam/đỏ = nhiệt cháy · xanh xám = hòa khí nạp · vàng = áp suất.
+
+Những chỗ đơn giản hoá:
+- Cảnh quay chậm có trục quay 180–240°/s, chậm hơn 3.000 vòng/phút khoảng 75–100 lần.
+- Nhịp bơm định lượng trong cảnh chậm là 1 nhịp mỗi vòng trục, phóng đại để thấy được. Ở tốc độ thật là 1 nhịp mỗi 20 vòng (≈2,5 nhịp/s), đây là ước lượng [E]; Mazda không công bố.
+- Vị trí 2 vòi ở đỉnh vỏ và đường ống dầu là sơ đồ [E]. Mạch dầu chính (nằm trong vỏ bên, phía sau rotor) vẽ như một đường ống.
+- Chiều chạy lọc → két theo thứ tự trong research.md [E].
+- Tỉ số truyền bơm trochoid không rõ; bơm vẽ quay theo trục.
+
+Đồng hồ chung: `bt-time.js`. Âm thanh: `node tools/audio.mjs` → `audio-raw.wav`, rồi `ffmpeg -i audio-raw.wav -af "volume=3dB,alimiter=limit=0.89:level=false" audio.wav` → −14,7 LUFS.
+- Chỉ dùng âm có cao độ: nốt máy 100 Hz ở 3.000 vòng/phút, tiếng thụp mỗi lần rotor nổ trong cảnh chậm, tông bơm theo áp suất, tiếng gảy khi dầu tới từng bộ phận, tiếng "tách" của bi một chiều, tiếng tích mỗi nhịp bơm định lượng.
+- Nhạc nền Mi thứ, 92 BPM.
+
+Số liệu và nguồn: `research.md`. Bài Facebook: `facebook.md`.
