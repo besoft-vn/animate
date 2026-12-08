@@ -7,14 +7,15 @@
 // Slowed scenes (t < T.s6): parts turn on screen at KS = 1/90 of the real speed (3 000 rpm → 200°/s). Readouts show real rpm.
 // Real-speed ending (t ≥ T.s6): real speeds, motion blur.
 (function (G) {
-  const DUR = 52;
+  const DUR = 54;
   const T = {
     open: 5.0, s3: 14.0, s4: 20.0,
     cut1: 20.3, sel1a: 20.75, sel1b: 21.05, lev1a: 21.1, lev1b: 21.55, sy1a: 22.4, sy1b: 24.4, sl1a: 24.55, sl1b: 25.1,
     eng1a: 26.0, eng1b: 27.2, acc1a: 27.3, acc1b: 29.6,
-    s5: 30.0, cut2: 30.2, out1a: 30.6, out1b: 31.1, lev2a: 31.2, lev2b: 31.6, sy2a: 31.8, sy2b: 33.4, sl2a: 33.5, sl2b: 34.0,
-    eng2a: 34.3, eng2b: 35.1, clash0: 35.5, clashHit: 36.55, clash1: 37.85,
-    s6: 38.0, g2: 40.8, g3: 41.7, g4: 42.6, g5: 43.5, rev: 44.5, revGo: 45.4, fwd: 47.7, card: 48.0, end: 52,
+    s5: 30.0, cut2: 30.2, out1a: 30.6, out1b: 31.1, lev2a: 31.2, lev2b: 31.6, sy2a: 31.8, sy2b: 33.4, sl2a: 36.2, sl2b: 36.7,
+    eng2a: 37.0, eng2b: 37.7,
+    clash0: 33.7, clashHit: 34.75, clash1: 36.0,
+    s6: 39.0, g2: 41.2, g3: 42.3, g4: 43.4, g5: 44.5, stop: 46.5, rev: 47.4, revGo: 48.0, card: 49.8, end: 54,
   };
   const I = [0, 3.545, 1.904, 1.310, 0.969, 0.815], IR = 3.25, I0 = 4.312;
   const Z = [null, [11, 39], [21, 40], [29, 38], [32, 31], [27, 22]], ZR = [12, 18, 39], ZF = [16, 69];
@@ -59,7 +60,16 @@
     if (t < T.acc1a) return 1000 * sm(seg(t, T.eng1a, T.eng1b));             // clutch takes up, car moves off in 1st
     if (t < T.sy2a) return 1000 + (N1 - 1000) * sm(seg(t, T.acc1a, T.acc1b));
     if (t < T.s6) return N1 + (N2 - N1) * sm(seg(t, T.sy2a, T.sy2b));         // synchro brakes input 3 000 → 1 611
-    return t < T.rev ? N1 : 1500;
+    if (t < T.stop) return N1;                                                // ending: engine rpm
+    if (t < T.rev) return lerp(N1, 800, sm(seg(t, T.stop, T.stop + 0.6)));   // clutch down, braking: engine to idle
+    return lerp(800, 1500, sm(seg(t, T.rev, T.rev + 0.3)));                  // reverse selected, 1 500 rpm
+  }
+  // gearbox input shaft rpm (= engine while the clutch is engaged)
+  function nG(t) {
+    if (t < T.s6) return nIn(t);
+    if (t < T.stop) return N1;
+    if (t < T.rev) return N1 * (1 - sm(seg(t, T.stop, T.stop + 0.8)));       // car brakes to a stop, still in 5th
+    return 1500 * revGo(t);                                                   // clutch takes up in reverse
   }
   // output shaft rpm, signed (forward = −)
   function nOut(t) {
@@ -67,7 +77,7 @@
     if (t < T.cut2) return -nIn(t) / I[1];
     if (t < T.s6) return -NOUT;                                               // car coasting while the clutch is out
     const g = gearEnd(t);
-    return g === 'R' ? nIn(t) / IR * revGo(t) * (1 - sm(seg(t, T.fwd - 0.5, T.fwd))) : -nIn(t) / I[g] * (t > T.fwd ? sm(seg(t, T.fwd + 0.1, T.fwd + 1.2)) : 1);
+    return g === 'R' ? nG(t) / IR : -nG(t) / I[g];
   }
   // engine rpm (sound only)
   function ne(t) {
@@ -79,33 +89,31 @@
     return nIn(t);
   }
   // ---------- ending: gear shown, car speed (km/h, signed), wheel torque
-  function gearEnd(t) { return t < T.g2 ? 1 : t < T.g3 ? 2 : t < T.g4 ? 3 : t < T.g5 ? 4 : t < T.rev ? 5 : t < T.fwd ? 'R' : 1; }
-  const revGo = (t) => sm(seg(t, T.revGo - 0.6, T.revGo + 0.4));
+  function gearEnd(t) { return t < T.g2 ? 1 : t < T.g3 ? 2 : t < T.g4 ? 3 : t < T.g5 ? 4 : t < T.rev ? 5 : 'R'; }
+  function revGo(t) { return sm(seg(t, T.revGo, T.revGo + 0.8)); }
   const VT = [0, 22, 42, 60, 82, 97], TQ = [0, 2050, 1100, 760, 560, 470];   // [C] at 3 000 rpm, i0 4.312 [E] → shown with ≈
   function vEnd(t) {                                                          // smoothed so the road does not jump
     if (t < T.s6) return 0;
     let v = kmhAt(N1, I[1]) * sm(seg(t, T.s6, T.s6 + 0.5));
     for (const [tg, g] of [[T.g2, 2], [T.g3, 3], [T.g4, 4], [T.g5, 5]]) v = lerp(v, kmhAt(N1, I[g]), sm(seg(t, tg - 0.1, tg + 0.35)));
-    v = lerp(v, 0, sm(seg(t, T.rev - 0.2, T.rev + 0.5)));
-    v = lerp(v, -kmhAt(1500, IR), revGo(t));
-    v = lerp(v, 0, sm(seg(t, T.fwd - 0.5, T.fwd)));
-    return lerp(v, kmhAt(1500, I[1]), sm(seg(t, T.fwd + 0.1, T.fwd + 1.2)));
+    v = lerp(v, 0, sm(seg(t, T.stop, T.stop + 0.8)));
+    return lerp(v, -kmhAt(1500, IR), revGo(t));
   }
   const kdisp = (t) => (t < T.s6 ? KS : 1);
   // ---------- integrated display angles (deg) on a fine grid
   const DTS = 1 / 1200, N = Math.ceil((DUR + 1) / DTS);
-  const AI = new Float64Array(N + 1), AO = new Float64Array(N + 1), CX = new Float64Array(N + 1);
+  const AI = new Float64Array(N + 1), AG = new Float64Array(N + 1), AO = new Float64Array(N + 1), CX = new Float64Array(N + 1);
   for (let i = 1; i <= N; i++) {
     const tm = (i - 0.5) * DTS, k = kdisp(tm);
-    AI[i] = AI[i - 1] + nIn(tm) * 6 * k * DTS; AO[i] = AO[i - 1] + nOut(tm) * 6 * k * DTS;
+    AI[i] = AI[i - 1] + nIn(tm) * 6 * k * DTS; AG[i] = AG[i - 1] + nG(tm) * 6 * k * DTS; AO[i] = AO[i - 1] + nOut(tm) * 6 * k * DTS;
     CX[i] = CX[i - 1] + vEnd(tm) / 3.6 * DTS;
   }
   const look = (arr) => (t) => { const x = clamp(t, 0, DUR) / DTS, i = Math.min(N - 1, Math.floor(x)), u = x - i; return arr[i] + (arr[i + 1] - arr[i]) * u; };
-  const angIn = look(AI), angOut = look(AO), carX = look(CX);
+  const angIn = look(AI), angG = look(AG), angOut = look(AO), carX = look(CX);
   // speed of the gear being synchronised and of the sleeve (= output shaft), real rpm, unsigned
   function syncPair(t) {
     if (t < T.s5) return { gear: nIn(t) / I[1], sleeve: Math.abs(nOut(t)), g: 1 };
     return { gear: nIn(t) / I[2], sleeve: Math.abs(nOut(t)), g: 2 };
   }
-  G.HS = { DUR, T, I, IR, I0, Z, ZR, ZF, KS, N1, N2, NOUT, VT, TQ, SC, SL, s12, locked, clutch, nIn, nOut, ne, gearEnd, revGo, vEnd, kmhAt, kdisp, angIn, angOut, carX, syncPair };
+  G.HS = { DUR, T, I, IR, I0, Z, ZR, ZF, KS, N1, N2, NOUT, VT, TQ, SC, SL, s12, locked, clutch, nIn, nG, nOut, ne, gearEnd, revGo, vEnd, kmhAt, kdisp, angIn, angG, angOut, carX, syncPair };
 })(typeof window !== 'undefined' ? window : globalThis);

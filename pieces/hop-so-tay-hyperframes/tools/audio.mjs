@@ -39,7 +39,7 @@ pad(M, DUR - 2.4, DUR - 0.3, [n('A2'), n('C3'), n('E3'), n('A3')], 0.045, 0.5, 0
   let pe = 0, p1 = 0, pg = 0, pr = 0;
   const zIn = [0, 11, 21, 29, 32, 27];
   for (let i = 0; i < N; i++) {
-    const t = i / SR, e = K.ne(t), ni = K.nIn(t), fade = Math.min(1, t / 0.8) * Math.min(1, (DUR - t) / 1.2), real = t >= T.s6;
+    const t = i / SR, e = K.ne(t), ni = K.nG(t), fade = Math.min(1, t / 0.8) * Math.min(1, (DUR - t) / 1.2), real = t >= T.s6;
     pe += TAU * 8 * e / 60 / SR;
     let v = 0; for (let h = 1; h <= 4; h++) v += Math.sin(h * pe + h * 0.7) / Math.pow(h, 1.2);
     S[i] += v * (real ? 0.035 : 0.026) * fade * (t < 5 ? 0.7 : 1);
@@ -52,8 +52,9 @@ pad(M, DUR - 2.4, DUR - 0.3, [n('A2'), n('C3'), n('E3'), n('A3')], 0.045, 0.5, 0
     // ending: active gear whine at real speed
     if (real) {
       const g = K.gearEnd(t);
-      if (g === 'R') { pr += TAU * 12 * ni / 60 / SR; const a = 0.05 * K.revGo(t) * (1 - seg(t, T.fwd - 0.5, T.fwd)) + 0.012; S[i] += (Math.sin(pr) + 0.5 * Math.sin(2 * pr + 0.4) + 0.3 * Math.sin(3 * pr + 1.1)) * a * fade; }
-      else { pg += TAU * zIn[g] * ni / 60 / SR; S[i] += Math.sin(pg) * 0.014 * fade; }
+      const cf = 1 - seg(t, T.card, T.card + 0.6);
+      if (g === 'R') { pr += TAU * 12 * ni / 60 / SR; const a = (0.05 * K.revGo(t)) * cf; S[i] += (Math.sin(pr) + 0.5 * Math.sin(2 * pr + 0.4) + 0.3 * Math.sin(3 * pr + 1.1)) * a * fade; }
+      else { pg += TAU * zIn[g] * ni / 60 / SR; S[i] += Math.sin(pg) * 0.014 * fade * clamp(ni / 1500); }
     }
   }
 }
@@ -74,10 +75,12 @@ glide(T.eng1a, T.eng1b, 520, 330, 0.02); glide(T.eng2a, T.eng2b, 520, 330, 0.02)
 { const t0 = T.clashHit; for (let k = 0; k < 4; k++) click(t0 + k * 0.016, 1200 - k * 60, 0.13 * Math.pow(0.7, k), 0.9); thump(t0, 140, 0.06, 16); }
 // gear changes in the ending
 for (const t of [T.g2, T.g3, T.g4, T.g5]) { click(t - 0.05, 1600, 0.05, 0.8); glide(t - 0.15, t + 0.2, 700, 1050, 0.015); }
-click(T.rev + 0.05, 1300, 0.06, 1.0); click(T.fwd, 1500, 0.05, 0.9);
+glide(T.stop, T.stop + 0.8, 900, 600, 0.012);                               // braking
+click(T.rev + 0.05, 1300, 0.06, 1.0);                                        // lever into reverse
 // scene glides
 for (const t of [T.open, T.s3, T.s4, T.s5, T.s6, T.rev, T.card]) glide(t - 0.3, t + 0.25, 480, 960, 0.022);
-glide(22.0, 22.45, 700, 1050, 0.016); glide(25.2, 25.7, 1050, 700, 0.016); glide(31.6, 32.0, 700, 1050, 0.016); glide(34.1, 34.6, 1050, 700, 0.016);
+glide(22.0, 22.45, 700, 1050, 0.016); glide(25.2, 25.7, 1050, 700, 0.016); glide(31.6, 32.0, 700, 1050, 0.016); glide(36.9, 37.4, 1050, 700, 0.016);
+glide(T.clash0 - 0.1, T.clash0 + 0.3, 520, 780, 0.014); glide(T.clash1 - 0.3, T.clash1 + 0.1, 780, 520, 0.012);   // aside opens / closes
 
 // ---- mix + write
 const out = new Float32Array(N * 2);
