@@ -12,7 +12,7 @@
 (function (G) {
   const DUR = 56.5;
   const T = {
-    s2: 6.0, s3: 13.0, s3b: 17.5, s4: 22.5, s4b: 28.5, s5: 31.0, s6: 37.0, s7: 46.0, card: 51.5, end: 56.5,
+    s2: 6.0, s3: 13.0, s3b: 17.5, s4: 22.5, s4b: 28.5, s5: 31.0, s6: 37.0, s7: 46.0, card: 51.7, end: 56.5,
     b1: 2.4,                    // hook: foot hits the pedal
     p2a: 7.0, p2b: 11.0,        // pedal → master: 4 s on screen = 0,2 s real
     p3a: 13.5, p3b: 15.0,       // Pascal: lines fill with pressure
@@ -21,7 +21,7 @@
     p4ba: 29.0, p4bb: 29.9,     // drum shoes
     b5: 31.9,                   // no ABS: brake (wheels lock)
     abs0: 38.4,                 // ABS starts cycling (slow motion)
-    b7: 47.4,                   // ABS on: brake + steer
+    b7: 47.0,                   // ABS on: brake + steer
   };
   const KS = 1 / 20, V0 = 100 / 3.6, AB = 0.9 * 9.81, AL = 0.75 * 9.81, PMAX = 62, N100 = 880, RW = 0.3015, OBS = 35;
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);

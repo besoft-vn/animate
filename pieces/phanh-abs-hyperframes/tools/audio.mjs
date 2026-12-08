@@ -74,7 +74,7 @@ click(24.0, 1700, 0.07, 1.0); click(25.2, 1600, 0.07, 1.0); click(T.p4ba + 0.5 *
 click(T.b5, 2200, 0.05, 0.8); click(T.b7, 2200, 0.05, 0.8);
 thud(K.TIMP, 0.22); click(K.TIMP, 900, 0.08, 1.4); click(K.TIMP + 0.05, 640, 0.06, 1.4);     // impact
 for (const t of [T.s2, T.s3, T.s3b, T.s4, T.s4b, T.s5, T.s6, T.s7, T.card]) glide(t - 0.3, t + 0.25, 480, 960, 0.022);
-for (let k = 0; k < 5; k++) pluck(S, T.s7 + 0.15 + k * 0.2, n(['A4', 'C5', 'E5', 'G5', 'A5'][k]), 0.03, 0.4);    // chain chips light up (engine drives)
+for (let k = 0; k < 5; k++) pluck(S, T.s7 + 0.15 + k * 0.15, n(['A4', 'C5', 'E5', 'G5', 'A5'][k]), 0.03, 0.4);    // chain chips light up (engine drives)
 pluck(S, T.b7 + 0.05, n('E5'), 0.03, 0.5); pluck(S, T.b7 + 0.2, n('A5'), 0.03, 0.5);                     // brake + ABS takes over
 pluck(S, T.card + 0.1, n('A5'), 0.035, 0.6); pluck(S, T.card + 0.25, n('E6'), 0.025, 0.7);
 
