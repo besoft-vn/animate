@@ -149,3 +149,24 @@ Safe numbers: "≈ 60 lần/phút" (HI) · "≈ 40 lần/phút" (LO) · "≈ 90�
 
 ## Update 08/12: brand confirmed
 The user confirmed the product is **Mita MS2** (Shopee listing 899029960/19193587050; the page needs JavaScript, so its content was not extracted). On screen: "Gạt mưa Mita MS2 · lưỡi silicone · hiệu ứng nano". Only the generic silicone advantages are shown; the unverified seller claims (250 °C, "2 năm", "99%") stay out.
+
+## Update 08/12: real-scale wiper and glass model (used by every view in the video)
+The coordinator supplied these values after user feedback on the wiper-to-glass proportions. They are estimates [E] for a Vios-class sedan, except the blade lengths [V].
+
+| Item | Value used | Tag |
+|---|---|---|
+| Glass bottom edge width | 1.40 m | [E] |
+| Glass top edge width | 1.15 m | [E] |
+| Glass slant height | 0.80 m (top and bottom edges bowed by 0.03 m) | [E] |
+| Driver blade | 0.61 m (24") | [V] |
+| Passenger blade | 0.36 m (14") | [V] |
+| Arm, pivot → blade middle (blade clips at its middle) | driver 0.55 m, passenger 0.45 m | [E] |
+| Wiped radius (blade span) | driver 0.245 → 0.855 m, passenger 0.27 → 0.63 m | derived |
+| Pivots | 0.06 m below the glass corners; x = +0.14 m and +0.74 m from the glass centre (seen from inside); 0.60 m apart | [E] |
+| Sweep | driver 90°, passenger 85° | [E] |
+| Park angle (seen from inside, measured from pointing right, counter-clockwise) | driver 172°, passenger 188° (passenger rests just below the visible glass edge) | chosen to fit |
+| Wiped share of the glass | ≈70 % (computed on a grid) | derived |
+
+**Convention (LHD, tandem).** Seen from inside, both blades park along the bottom with their tips toward the LEFT (driver's) A-pillar, and they sweep up clockwise. Views from outside (under the cowl, final card) are mirrored: the tips park toward the image right and sweep counter-clockwise.
+
+**Fitting note.** With a 1.40 m glass and pivots 0.60 m apart, a 0.55 m driver arm only keeps the driver blade on the glass if the driver pivot sits about 0.14 m right of the glass centre. The passenger pivot (0.74 m) then lies under the right corner. The passenger arm therefore parks about 8° below horizontal and ends its 85° sweep leaning about 13° left, along the A-pillar. During the first ≈25° of the sweep, the outer 1–2 cm of the driver blade tip passes under the left A-pillar trim. The wiped share comes out at ≈70 %, a little below the 75–80 % target.
