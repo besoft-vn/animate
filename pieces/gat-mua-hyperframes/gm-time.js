@@ -11,7 +11,7 @@
 // (at LO speed) until the crank reaches the rest angle, then the motor is shorted (dynamic brake) and stops there.
 (function (G) {
   const DUR = 57;
-  const T = { s2: 5.0, s3: 14.0, s4: 24.0, s4b: 28.0, s4c: 31.8, s5: 34.0, wipe5: 37.3, s6: 42.0, m1: 43.2, m2: 45.8, m3: 48.3, m4: 50.8, card: 53.0, end: 57 };
+  const T = { s2: 5.0, s3: 14.0, s4: 24.0, s4b: 28.0, s4c: 31.8, s5: 34.0, wipe5: 37.8, s6: 42.0, m1: 43.2, m2: 45.8, m3: 48.3, m4: 50.8, card: 53.0, end: 57 };
   const LO = 40 / 60, HI = 60 / 60, RATIO = 60;
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -79,7 +79,7 @@
   const INT3 = INT3S.map(unwarpC);
   const SC = simulate(13.0, 25.5, (t) => { const m = mode3s(t); return { w: m === 'LO' ? LO : m === 'HI' ? HI : 0, pulse: m === 'INT' && INT3S.some((p) => t >= p && t < p + 0.3) }; });
   // S5: heavy rain, wipers off, then HI
-  const SE = simulate(33.0, 43.5, (t) => ({ w: t >= T.wipe5 ? HI : 0, pulse: false }));
+  const SE = simulate(33.0, 43.5, (t) => ({ w: t >= T.wipe5 && t < 41.7 ? HI : 0, pulse: false }));   // off on the last stroke: parks clear of the pedestrian
   // S2: slowed. smooth speed profile scaled so the crank makes exactly 2 turns from 5.0 to 13.8 (starts and ends at rest)
   const B0 = 5.0, B1 = 13.8, NB = Math.ceil((B1 - B0) / DT);
   const wB = (t) => 0.06 * sm(seg(t, B0, B0 + 0.6)) + 0.30 * sm(seg(t, 8.9, 10.0)) - 0.36 * sm(seg(t, 13.0, B1));

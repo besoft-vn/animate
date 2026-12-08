@@ -72,7 +72,7 @@ for (const p of [1.3, ...K.INT3]) { click(p, 1200, 0.07, 0.9); click(p + 0.3, 11
 // S4 blade settles on the glass
 thump(25.2, 220, 0.05, 12); click(25.2, 1800, 0.04, 1.0);
 // S5: the brakes come on (soft falling tone)
-glide(37.9, 40.3, 700, 420, 0.012);
+glide(38.4, 40.9, 700, 420, 0.012);
 // MS2 points: bright plucks
 for (const [t, f] of [[T.m1, 'D6'], [T.m2, 'E6'], [T.m3, 'F#6'], [T.m4, 'A6']]) { pluck(S, t, n(f), 0.05, 0.5); pluck(S, t + 0.09, n(f) * 1.5, 0.03, 0.5); }
 // ================= RAIN PLINKS (pitched) =================

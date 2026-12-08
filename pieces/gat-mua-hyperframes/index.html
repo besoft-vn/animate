@@ -133,11 +133,13 @@
     const gp = (X, Z) => [VX + FPX * X / Z, HZ + FPX * CAMH / Z];
     const sc = (Z) => FPX / Z;
     // travelled distance per scene (m)
+    const BRAKE5 = 38.4;   // S5: brakes on (stops 2.5 s later, ≈40.9 s)
+    const speed5 = (t) => (t < BRAKE5 ? 5 : Math.max(0, 5 - 2 * (t - BRAKE5)));
     function travel(t, scene) {
       if (scene === 1) return 6 * t;
       if (scene === 3) return 6 * (t - 13);
       // S5: 5 m/s, driver brakes after the wipers clear the view (≈2 m/s², stops at ≈40.3 s)
-      const tb = 37.9, v0 = 5, a = 2, ts = tb + v0 / a, u = t - 33;
+      const tb = BRAKE5, v0 = 5, a = 2, ts = tb + v0 / a, u = t - 33;
       if (t < tb) return v0 * u;
       const d0 = v0 * (tb - 33);
       if (t < ts) { const w = t - tb; return d0 + v0 * w - a * w * w / 2; }
@@ -162,7 +164,7 @@
         const a = gp(-1.75, z0), b = gp(-1.75, z1), w0 = sc(z0) * 0.12, w1 = sc(z1) * 0.12;
         q += poly([[a[0] - w0, a[1]], [a[0] + w0, a[1]], [b[0] + w1, b[1]], [b[0] - w1, b[1]]], '#e6e9ee', 'opacity="0.75" stroke="none"'); }
       // zebra crossing (S5)
-      if (o.ped) { const zc = 37 - s; if (zc > 3.5) for (let k = 0; k < 7; k++) { const X0 = -1.6 + k * 0.55, X1 = X0 + 0.3, za = zc, zb = zc + 2.4;
+      if (o.ped) { const zc = 39.4 - s; if (zc > 3.5) for (let k = 0; k < 7; k++) { const X0 = -1.6 + k * 0.55, X1 = X0 + 0.3, za = zc, zb = zc + 2.4;
         q += poly([gp(X0, za), gp(X1, za), gp(X1, zb), gp(X0, zb)], '#e6e9ee', 'opacity="0.7" stroke="none"'); } }
       // street lamps on the right (25 m spacing)
       for (let k = 0; k < 6; k++) { const z = 4 + mod(k * 25 - s, 150); if (z > 140) continue; const [x, y] = gp(5.0, z), hpx = sc(z) * 6.5;
@@ -179,12 +181,18 @@
         for (const sd of [-1, 1]) q += R(x + sd * w * 0.36 - w * 0.08, y - h * 0.5, w * 0.16, h * 0.1, '#ff4436', 'stroke="none"') + `<circle cx="${f1(x + sd * w * 0.36)}" cy="${f1(y - h * 0.45)}" r="${f1(u * 0.5)}" fill="url(#lampR)"/>`;
         q += R(x - w * 0.5, y - 4, w, 8, '#000', 'opacity="0.35" stroke="none"'); }
       // pedestrian with umbrella (S5), crossing from the right
-      if (o.ped) { const zc = 37 - s + 1.2, X = lerp(3.4, 0.9, seg(t, 33.5, 41.0)), [x, y] = gp(X, zc), u = sc(zc), step = Math.sin(t * 7.5) * (t < 41 ? 1 : 0.2);
-        const body = '#d8dde6', coat = '#9aa3b1';
-        q += `<g>` + ln([x, y - u * 0.9], [x - u * 0.16 * step, y], '#2a2f38', u * 0.13, 'stroke-linecap="round"') + ln([x, y - u * 0.9], [x + u * 0.16 * step, y], '#2a2f38', u * 0.13, 'stroke-linecap="round"');
-        q += `<rect x="${f1(x - u * 0.2)}" y="${f1(y - u * 1.5)}" width="${f1(u * 0.4)}" height="${f1(u * 0.7)}" rx="${f1(u * 0.1)}" fill="${coat}"/>` + R(x - u * 0.2, y - u * 1.18, u * 0.4, u * 0.07, '#f4f6f9', 'stroke="none"') + circ([x, y - u * 1.64], u * 0.13, body, 'stroke="none"');
-        q += ln([x + u * 0.1, y - u * 1.3], [x + u * 0.1, y - u * 2.0], '#20242b', u * 0.04);
-        q += `<path d="M${f1(x + u * 0.1 - u * 0.6)},${f1(y - u * 1.95)} Q${f1(x + u * 0.1)},${f1(y - u * 2.45)} ${f1(x + u * 0.1 + u * 0.6)},${f1(y - u * 1.95)} Z" fill="#5c6574" stroke="#c3cad5" stroke-width="${f1(Math.max(1, u * 0.02))}"/></g>`; }
+      if (o.ped) { const zc = 39.4 - s + 1.2, X = lerp(3.4, -0.2, seg(t, 33.5, 41.0)), [x, y] = gp(X, zc), u = sc(zc), step = Math.sin(t * 7.5) * (t < 41 ? 1 : 0.2);
+        const k = u * 1.15, sw = Math.sin(t * 7.5) * (t < 41 ? 0.32 : 0) + (t < 41 ? 0 : 0.18), oc = 'stroke="#0d121c" stroke-width="' + f1(Math.max(1.5, k * 0.02)) + '"';
+        const hip = [x, y - k * 0.86], neck = [x, y - k * 1.42], hd = [x, y - k * 1.6];
+        let g = '';
+        for (const sg of [-1, 1]) { const a = sg * sw, foot = [hip[0] + Math.sin(a) * k * 0.86, y]; g += ln(hip, foot, '#0d121c', k * 0.13, 'stroke-linecap="round"') + ln(hip, foot, '#3d4554', k * 0.09, 'stroke-linecap="round"'); }
+        g += `<path d="M${f1(x - k * 0.19)},${f1(neck[1])} L${f1(x + k * 0.19)},${f1(neck[1])} L${f1(x + k * 0.22)},${f1(hip[1] + k * 0.06)} L${f1(x - k * 0.22)},${f1(hip[1] + k * 0.06)} Z" fill="#59616f" ${oc}/>`;
+        g += R(x - k * 0.21, y - k * 1.1, k * 0.42, k * 0.06, '#f4f6f9', 'stroke="none"') + R(x - k * 0.22, y - k * 0.94, k * 0.44, k * 0.05, '#f4f6f9', 'stroke="none"');
+        g += ln([x + k * 0.16, neck[1] + k * 0.08], [x + k * 0.3, neck[1] - k * 0.12], '#59616f', k * 0.08, 'stroke-linecap="round"');
+        g += circ(hd, k * 0.15, '#e9e2d8', oc);
+        g += ln([x + k * 0.3, neck[1] - k * 0.1], [x + k * 0.2, y - k * 1.9], '#c3cad5', Math.max(1.5, k * 0.025));
+        g += `<path d="M${f1(x + k * 0.2 - k * 0.6)},${f1(y - k * 1.84)} Q${f1(x + k * 0.2)},${f1(y - k * 2.32)} ${f1(x + k * 0.2 + k * 0.6)},${f1(y - k * 1.84)} Z" fill="#2c323c" stroke="#d3d9e2" stroke-width="${f1(Math.max(1.5, k * 0.025))}"/>`;
+        q += `<g>${g}</g>`; }
       // falling rain in the air (blue streaks)
       const nR = Math.round(70 * o.rain);
       for (let i = 0; i < nR; i++) { const x = hsh(i, 21) * 1140 - 30, sp = 1300 + 500 * hsh(i, 22), y = 380 + mod(hsh(i, 23) * 1100 + t * sp, 1100), L = 28 + 26 * hsh(i, 24);
@@ -257,7 +265,10 @@
       if (o.wheel) {
         s += `<path d="${arcPath([330, 1990], 420, 200, 340)}" fill="none" stroke="#050608" stroke-width="64" stroke-linecap="round"/><path d="${arcPath([330, 1990], 420, 204, 336)}" fill="none" stroke="#22262d" stroke-width="10" opacity="0.8"/>`;
         s += `<rect x="560" y="1560" width="380" height="150" rx="28" fill="#0d1014" stroke="#262b33" stroke-width="3"/>`;
-        for (const cx of [660, 840]) s += `<circle cx="${cx}" cy="1635" r="54" fill="#07090c" stroke="#2f353f" stroke-width="3"/>`; for (const cx of [660, 840]) { const na = (200 + (o.scene === 5 ? 60 * (1 - sm(seg(t, 37.9, 40.4))) : 60)) * DEG; s += ln([cx, 1635], [cx + 40 * Math.cos(na), 1635 + 40 * Math.sin(na)], '#ff8a5a', 4); }
+        for (const cx of [660, 840]) s += `<circle cx="${cx}" cy="1635" r="54" fill="#07090c" stroke="#2f353f" stroke-width="3"/>`; { const s5 = o.scene === 5, vs = s5 ? speed5(t) / 5 : 1, rp = s5 ? 1 - sm(seg(t, BRAKE5, BRAKE5 + 0.5)) : 1;
+          for (const [cx, f] of [[660, vs], [840, rp]]) { const na = (140 + 95 * f) * DEG; s += ln([cx, 1635], [cx + 42 * Math.cos(na), 1635 + 42 * Math.sin(na)], '#e6eaf0', 4, 'stroke-linecap="round"') + circ([cx, 1635], 6, '#e6eaf0', 'stroke="none"'); }
+          const br = s5 ? sm(seg(t, BRAKE5, BRAKE5 + 0.15)) : 0;
+          if (br > 0.01) s += `<g opacity="${br.toFixed(2)}"><ellipse cx="540" cy="${DV.DASH + 6}" rx="520" ry="34" fill="url(#lampR)" opacity="0.55"/><circle cx="750" cy="1600" r="17" fill="none" stroke="${RED}" stroke-width="4"/><path d="M736,1586 A20,20 0 0 0 736,1614 M764,1586 A20,20 0 0 1 764,1614" fill="none" stroke="${RED}" stroke-width="3"/>` + ln([750, 1591], [750, 1603], RED, 4, 'stroke-linecap="round"') + circ([750, 1609], 2.5, RED, 'stroke="none"') + '</g>'; }
       }
       return s;
     }
@@ -345,12 +356,17 @@
       s += circ(e, 22, '#3a4049', ST2) + circ(e, 10, '#59606d', 'stroke="none"');
       return { s: op(al, s), knob: e };
     }
-    const CAMC = [760, 1690], CAMR = 150, TRK = 98;
+    const CAMC = [760, 1690], CAMR = 150, TRK = 98, CGAP = 34;
+    // cam drawing phase: the notch edge reaches the contact when the arm is within ≈7° of rest (crank frac 0.93), so the
+    // contact opens as the blades visibly settle (the dead point makes the last few % of a turn invisible on the arm)
+    function camDisp(rev) { const n = Math.floor(rev), f = rev - n, h = CGAP / 2 / 360, F0 = 0.07, F1 = 0.93;
+      const g = f < F0 ? f / F0 * h : f > F1 ? 1 - h + (f - F1) / (1 - F1) * h : h + (f - F0) / (F1 - F0) * (1 - 2 * h);
+      return { rev: n + g, closed: g > h + 1e-4 && g < 1 - h - 1e-4 }; }
     function camInset(t, al, rev, pw, camClosed, om) {
       if (al < 0.01) return { s: '', notch: [0, 0] };
       const ang = TAU * rev, blur = Math.abs(om) > 0.3;
       let s = `<rect x="540" y="1500" width="440" height="380" rx="30" fill="#14181e" stroke="#2c3440" stroke-width="3"/>`;
-      const live = camClosed && pw, GAP = 34;
+      const live = camClosed && pw, GAP = CGAP;
       const draw = (aa, ghost) => { let q = `<path d="${gearPath(CAMC[0], CAMC[1], CAMR, 48, aa, 2 * CAMR / 48)}" fill="url(#steel)" stroke="#0d121c" stroke-width="1.2"/>` + circ(CAMC, CAMR - 20, '#5a6372');
         // copper park track with an insulated notch at the rest angle: the notch sits under the contact when the crank is at rest
         const c0 = -90 + aa / DEG, a0 = c0 + GAP / 2, a1 = c0 + 360 - GAP / 2;
@@ -465,26 +481,35 @@
       // force (yellow) on the beam, direction of motion (white) under the glass
       s += arrowL([540, top - 70], [540, top - 12], YEL, 8, 'ahY', 1);
       const va = clamp(Math.abs(L.v) / 25);
-      s += arrowL([540 - sgn * 70, 1205], [540 + sgn * 70, 1205], '#eef2f7', 6, 'ahW', va);
+      s += arrowL([540 - sgn * 70, 1140], [540 + sgn * 70, 1140], '#eef2f7', 6, 'ahW', va);
       return op(al, s);
+    }
+    // ---- top view of the glass under the cross-section (drawings only, below y 1248)
+    // tandem pair drawn small at the bottom (blade scenes and MS2): same geometry as the driver's view, scaled 0.82
+    const TI = { PV: [[262, 1882], [642, 1874]], la: DV.LA.map((v) => v * 0.82), lb: DV.LB.map((v) => v * 0.82) };
+    const tiSpan = (j) => [TI.la[j] - TI.lb[j] / 2, TI.la[j] + TI.lb[j] / 2];
+    function tiArms(ph, bladeCol) {
+      const [ux, uy] = armDir(ph), nx = -uy, ny = ux; let s = '';
+      for (let j = 1; j >= 0; j--) { const Pp = TI.PV[j], [r0, r1] = tiSpan(j), b0 = [Pp[0] + ux * r0 + nx * 6, Pp[1] + uy * r0 + ny * 6], b1 = [Pp[0] + ux * r1 + nx * 6, Pp[1] + uy * r1 + ny * 6], tip = [Pp[0] + ux * TI.la[j], Pp[1] + uy * TI.la[j]];
+        s += ln(b0, b1, '#07080a', 13, 'stroke-linecap="round"') + ln(b0, b1, bladeCol, 5, 'stroke-linecap="round"');
+        s += ln(Pp, tip, '#07080a', 14, 'stroke-linecap="round"') + ln(Pp, tip, '#30353e', 6, 'stroke-linecap="round"') + circ(Pp, 13, '#59606d'); }
+      return s;
     }
     // ---- top view of the glass under the cross-section (drawings only, below y 1248)
     function topView(t, al) {
       if (al < 0.01) return '';
-      const Pp = [300, 1880], r0 = 160, r1 = 560, ph = K.phi('D', t), worn = t >= T.s4c;
+      const ph = K.phi('D', t), worn = t >= T.s4c;
       let s = `<rect x="70" y="1290" width="940" height="600" rx="28" fill="#203247" stroke="#3a4a62" stroke-width="3"/>`;
-      const H = hist('D', t, 8);
-      // wet (blue) everywhere, wiped slices clear
       s += `<rect x="70" y="1290" width="940" height="600" rx="28" fill="${WAT}" opacity="0.22"/>`;
-      // wiped trail: clear right behind the blade, re-wetting within ≈2 s (sectors between successive past blade angles)
+      // wiped trail: clear right behind each blade (exactly its span), re-wetting within ≈2 s
       for (let k = 0; k < 10; k++) { const pa = K.phi('D', t - k * 0.22), pb = K.phi('D', t - (k + 1) * 0.22), a0 = Math.min(pa, pb), a1 = Math.max(pa, pb); if (a1 - a0 < 0.2) continue;
-        s += `<polygon points="${P(sector(Pp, r0, r1, -(DV.R0 + a1 + 0.3), -(DV.R0 + a0 - 0.3), 10))}" fill="#14202e" opacity="${(0.9 * Math.exp(-k * 0.22 / 1.4)).toFixed(2)}"/>`; }
-      if (worn) { const tp0 = T.s4c - 0.05, phMax = Math.max(0, ph); let q = ''; for (let k = 0; k < 7; k++) { const r = r0 + 30 + k * 55 + 10 * hsh(k, 5); q += `<path d="${arcPath(Pp, r, -(DV.R0 + phMax), -DV.R0)}" fill="none" stroke="${WAT2}" stroke-width="${3 + 3 * hsh(k, 6)}" opacity="0.8"/>`; } s += op(sm(seg(t, T.s4c, T.s4c + 0.3)), q); }
-      for (let i = 0; i < 70; i++) { const x = 100 + 880 * hsh(i, 101), y = 1320 + 540 * hsh(i, 102), dx = x - Pp[0], dy = Pp[1] - y, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx) / DEG - DV.R0;
-        { const pr = K.phi('D', t - 1.4), pn = K.phi('D', t); if (r > r0 && r < r1 && a >= Math.min(pr, pn) && a <= Math.max(pr, pn)) continue; } s += circ([x, y], 3 + 5 * hsh(i, 103), WAT2, 'fill-opacity="0.35" stroke="none"'); }
-      const [ux, uy] = armDir(ph);
-      const b0 = [Pp[0] + ux * r0, Pp[1] + uy * r0], b1 = [Pp[0] + ux * r1, Pp[1] + uy * r1];
-      s += ln(b0, b1, '#07080a', 12, 'stroke-linecap="round"') + ln(Pp, [Pp[0] + ux * 360, Pp[1] + uy * 360], '#07080a', 14, 'stroke-linecap="round"') + ln(Pp, [Pp[0] + ux * 360, Pp[1] + uy * 360], '#30353e', 6, 'stroke-linecap="round"');
+        for (let j = 0; j < 2; j++) { const [r0, r1] = tiSpan(j); s += `<polygon points="${P(sector(TI.PV[j], r0, r1, -(DV.R0 + a1 + 0.3), -(DV.R0 + a0 - 0.3), 10))}" fill="#14202e" opacity="${(0.9 * Math.exp(-k * 0.22 / 1.4)).toFixed(2)}"/>`; } }
+      if (worn) { const phMax = Math.max(0, ph); let q = ''; for (let j = 0; j < 2; j++) { const [r0, r1] = tiSpan(j), n = j ? 4 : 6; for (let k = 0; k < n; k++) { const r = r0 + (r1 - r0) * (k + 0.5) / n + 6 * (hsh(k + 7 * j, 5) - 0.5); q += `<path d="${arcPath(TI.PV[j], r, -(DV.R0 + phMax), -DV.R0)}" fill="none" stroke="${WAT2}" stroke-width="${3 + 3 * hsh(k + 7 * j, 6)}" opacity="0.8"/>`; } } s += op(sm(seg(t, T.s4c, T.s4c + 0.3)), q); }
+      const pr = K.phi('D', t - 1.4);
+      for (let i = 0; i < 70; i++) { const x = 100 + 880 * hsh(i, 101), y = 1320 + 540 * hsh(i, 102); let hit = false;
+        for (let j = 0; j < 2; j++) { const dx = x - TI.PV[j][0], dy = TI.PV[j][1] - y, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx) / DEG - DV.R0, [r0, r1] = tiSpan(j); if (r > r0 && r < r1 && a >= Math.min(pr, ph) && a <= Math.max(pr, ph)) hit = true; }
+        if (!hit) s += circ([x, y], 3 + 5 * hsh(i, 103), WAT2, 'fill-opacity="0.35" stroke="none"'); }
+      s += tiArms(ph, '#3b4049');
       return op(al, s);
     }
 
@@ -495,8 +520,7 @@
     }
     function ms2Glass(t, al) {       // bottom drawing: the same tandem pair, silicone blades; wiped band = blade span
       if (al < 0.01) return '';
-      const SCL = 0.82, PV = [[262, 1882], [642, 1874]], la = DV.LA.map((v) => v * SCL), lb = DV.LB.map((v) => v * SCL);
-      const span = (j) => [la[j] - lb[j] / 2, la[j] + lb[j] / 2], ph = K.phi('F', t), H = hist('F', t, 6);
+      const PV = TI.PV, span = tiSpan, ph = K.phi('F', t), H = hist('F', t, 6);
       let s = `<rect x="40" y="1270" width="1000" height="640" rx="30" fill="#18283a" stroke="#2c4a52" stroke-width="3"/>`;
       s += `<rect x="40" y="1270" width="1000" height="640" rx="30" fill="${WAT}" opacity="0.16"/>`;
       { const a0 = H.mn[0], a1 = H.mx[0]; if (a1 - a0 > 0.5) for (let j = 0; j < 2; j++) { const [r0, r1] = span(j), pts = sector(PV[j], r0, r1, -(DV.R0 + a1), -(DV.R0 + a0), 24); s += `<polygon points="${P(pts)}" fill="#10202a" opacity="0.8"/><polygon points="${P(pts)}" fill="${TEAL}" opacity="0.07"/>`; } }
@@ -513,10 +537,7 @@
         if (inside) s += circ([x + roll * 0.3, y - roll], rr * 0.8, WAT2, 'fill-opacity="0.55" stroke="#e2f3ff" stroke-width="1.5"');
         else s += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(rr * 1.5)}" ry="${f1(rr * 0.9)}" fill="${WAT}" fill-opacity="0.35"/>`;
       }
-      const [ux, uy] = armDir(ph), nx = -uy, ny = ux;
-      for (let j = 1; j >= 0; j--) { const Pp = PV[j], [r0, r1] = span(j), b0 = [Pp[0] + ux * r0 + nx * 6, Pp[1] + uy * r0 + ny * 6], b1 = [Pp[0] + ux * r1 + nx * 6, Pp[1] + uy * r1 + ny * 6], tip = [Pp[0] + ux * la[j], Pp[1] + uy * la[j]];
-        s += ln(b0, b1, '#07080a', 13, 'stroke-linecap="round"') + ln(b0, b1, TEAL, 5, 'stroke-linecap="round"');
-        s += ln(Pp, tip, '#07080a', 14, 'stroke-linecap="round"') + ln(Pp, tip, '#30353e', 6, 'stroke-linecap="round"') + circ(Pp, 13, '#59606d'); }
+      s += tiArms(ph, TEAL);
       return op(al, s);
     }
     function msHead(n, str, t0, t) { const k = sm(seg(t, t0, t0 + 0.35)); return `<g opacity="${k.toFixed(2)}"><circle cx="146" cy="606" r="26" fill="none" stroke="${TEAL}" stroke-width="3"/><text x="146" y="618" fill="${TEAL}" font-size="32" font-weight="800" text-anchor="middle">${n}</text><text x="192" y="621" fill="#eef2f7" font-size="46" font-weight="800">${esc(str)}</text></g>`; }
@@ -654,7 +675,7 @@
       let s = `<defs>${DEFS}</defs><rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.6"/>`;
       const O = [];
       // quick 0.3 s crossfades centred on each cut; the header changes in the same 0.3 s, so the text band is never empty
-      const A1 = 1 - sm(seg(t, 4.85, 5.15)), A2 = win(t, 4.85, 14.15, 0.3, 0.3), A3 = win(t, 13.85, 24.15, 0.3, 0.3), A4a = win(t, 23.85, 28.15, 0.3, 0.3), A4b = win(t, 27.85, 34.15, 0.3, 0.3), A5 = win(t, 33.85, 42.15, 0.3, 0.3), A6 = win(t, 41.85, 53.3, 0.3, 0.5);
+      const A1 = 1 - sm(seg(t, 4.85, 5.15)), A2 = win(t, 4.85, 14.15, 0.3, 0.3), A3 = win(t, 13.85, 24.15, 0.3, 0.3), A4a = win(t, 23.85, 28.15, 0.3, 0.3), A4b = win(t, 27.85, 34.15, 0.3, 0.3), A5 = win(t, 33.85, 42.15, 0.3, 0.3), A6 = win(t, 41.85, 52.95, 0.3, 0.35);
       // ---- S1: opening, driver's view, rain, one wipe
       if (A1 > 0.005) {
         const pk = 1 + 0.035 * seg(t, 0, 5.15);
@@ -662,6 +683,7 @@
         const ph = K.phi('A', t), [ux, uy] = armDir(ph), tp = [DV.P[0][0] + ux * 330, DV.P[0][1] + uy * 330 - 8];
         const q = (p) => [540 + pk * (p[0] - 540), 1100 + pk * (p[1] - 1100)];
         O.push(label('Cần gạt', 560, 1236, ...q(tp), win(t, 0.6, 4.85) * A1, '#eef2f7', 'start', 30));
+        O.push(op(A1, `<circle cx="${f1(q([930, 760])[0])}" cy="${f1(q([930, 760])[1])}" r="11" fill="${WAT2}" fill-opacity="0.3" stroke="#d6ecff" stroke-width="1.5" stroke-opacity="0.7"/>`));
         O.push(label('Mưa', 768, 900, ...q([930, 760]), win(t, 0.4, 1.6) * A1, WAT2, 'end', 30));
       }
       // ---- S2: under the cowl
@@ -680,12 +702,12 @@
         const Lw = (a, b) => win(t, a, b, 0.3, 0.3) * A2;
         O.push(label('Mô-tơ', 140, 1130, ...W(XM0 + 150, YW - RM + 4), Lw(5.8, 9.2), '#eef2f7', 'start', 32));
         O.push(label('Trục vít', 330, 1130, ...W(K.O[0] - 60, YW - RW + 2), Lw(6.3, 9.2), '#eef2f7', 'start', 32));
-        O.push(label('Bánh vít', 300, 860, ...W(K.O[0] - WR * 0.98, K.O[1] - WR * 0.2), Lw(6.8, 9.2), '#eef2f7', 'end', 32));
-        O.push(label('Tay quay', 780, 1010, ...W((K.O[0] + L.A[0]) / 2, (K.O[1] + L.A[1]) / 2), Lw(10.5, 13.85), HOT, 'end', 30));
+        O.push(label('Bánh vít', 300, 950, ...W(K.O[0] - WR * 0.98, K.O[1] - WR * 0.2), Lw(6.8, 9.2), '#eef2f7', 'end', 32));
+        O.push(label('Tay quay', 400, 1236, ...W((K.O[0] + L.A[0]) / 2, (K.O[1] + L.A[1]) / 2), Lw(10.5, 13.85), HOT, 'start', 30));
         { const B1 = [L.B[0] - (K.P2[0] - K.P1[0]), L.B[1]];
-          O.push(label('Thanh nối', 360, 1236, ...W((B1[0] + L.B[0]) / 2 - 60, L.B[1]), Lw(10.9, 13.85), '#eef2f7', 'start', 30));
+          O.push(label('Thanh nối', 200, 1236, ...W((B1[0] + L.B[0]) / 2 - 60, L.B[1]), Lw(10.9, 13.85), '#eef2f7', 'start', 30));
           const p2 = W((L.A[0] * 0.4 + L.B[0] * 0.6), (L.A[1] * 0.4 + L.B[1] * 0.6)), la2 = Lw(10.9, 13.85);   // second leader: the drive rod
-          O.splice(O.length - 1, 0, op(la2, ln([470, 1204], p2, '#eef2f7', 3) + circ(p2, 6, '#eef2f7'))); }
+          O.splice(O.length - 1, 0, op(la2, ln([300, 1204], p2, '#eef2f7', 3) + circ(p2, 6, '#eef2f7'))); }
         O.push(label('Trục gạt', 120, 880, ...W(K.P1[0], K.P1[1]), Lw(11.3, 13.85), '#eef2f7', 'start', 30));
         // readout: worm turns vs wheel turns
         const wt = rev * K.RATIO;
@@ -697,9 +719,9 @@
       }
       // ---- S3: speeds, intermittent, park
       if (A3 > 0.005) {
-        const tr = K.TR.C, rev = tr.th(t), om = tr.om(t), pw = tr.pw(t), cam = tr.cam(t), m = K.mode3(t);
+        const tr = K.TR.C, rev = tr.th(t), om = tr.om(t), pw = tr.pw(t), CD = camDisp(rev), cam = CD.closed ? 1 : 0, m = K.mode3(t);
         s += op(A3, driverView(t, { tr: 'C', scene: 3, rain: 0.55, blur: 8, haze: 0.14, tau: 4.5, lead: true, wheel: false }));
-        const SI = stalkInset(t, A3), CI = camInset(t, A3, rev, pw, cam, om);
+        const SI = stalkInset(t, A3), CI = camInset(t, A3, CD.rev, pw, cam, om);
         s += SI.s + CI.s;
         const Lw = (a, b) => win(t, a, b, 0.3, 0.3) * A3;
         O.push(label('Công tắc', 140, 1236, 150, 1652, Lw(14.6, 23.85), '#eef2f7', 'start', 30));
@@ -734,21 +756,21 @@
         const Ls = lipState(t), b = Ls.beta * DEG, H = Z4([540, 1100 - 135 * Math.cos(b)]), lipMid = Z4([540 - 135 * Math.cos(b) * 0 - 70 * Math.sin(b), 1100 - 135 * Math.cos(b) + 70 * Math.cos(b)]);
         const Lw = (a, b2) => win(t, a, b2, 0.3, 0.3) * A4b;
         O.push(label('Môi gạt', 768, 1000, ...lipMid, Lw(28.3, 33.85), '#eef2f7', 'end', 30));
-        O.push(label('Cổ mềm', 140, 860, H[0] - 6, H[1] - 12, Lw(28.6, 31.6), '#eef2f7', 'start', 30));
+        O.push(label('Cổ mềm', 140, 860, H[0] - 10, H[1] - 30, Lw(28.6, 31.6), '#eef2f7', 'start', 30));
         const sgn = Ls.sgn, fx = sgn > 0 ? 250 : 830;
-        O.push(label('Màng nước', sgn > 0 ? 140 : 760, 1200, fx, 1097, Lw(28.9, 31.5), WAT2, sgn > 0 ? 'start' : 'end', 30, '≈ 2,3 µm'));
+        O.push(label('Màng nước ≈ 2,3 µm', sgn > 0 ? 140 : 770, 1236, fx, 1097, Lw(28.9, 31.5), WAT2, sgn > 0 ? 'start' : 'end', 28));
         O.push(label('Vệt nước', 140, 1236, sgn > 0 ? 250 : 830, 1090, Lw(32.2, 33.85), WAT2, 'start', 30));
-        if (Math.abs(Ls.beta) > 30 && Ls.worn < 0.5) O.push(pill('≈ 45°', 540 + (Ls.beta > 0 ? 50 : -160), 960, Lw(28.2, 31.6) * clamp((Math.abs(Ls.beta) - 30) / 8), '#eef2f7', 28));
-        for (const tr of [29.165, 31.755]) O.push(pill('lật', 680, 760, win(t, tr - 0.15, tr + 0.7, 0.1, 0.25) * A4b, '#eef2f7', 30));
+        // angle tag beside the dashed arc, on the side away from the lip
+        if (Math.abs(Ls.beta) > 30 && Ls.worn < 0.5) { const Hs = Z4([540, 1100 - 135 * Math.cos(b)]); O.push(pill('≈ 45°', Hs[0] + (Ls.beta > 0 ? 22 : -22), Hs[1] + 92, Lw(28.2, 31.6) * clamp((Math.abs(Ls.beta) - 30) / 8), '#eef2f7', 28, Ls.beta > 0 ? 'start' : 'end')); }
       }
       // ---- S5: result in heavy rain
       if (A5 > 0.005) {
         s += op(A5, driverView(t, { tr: 'E', scene: 5, rain: 1.0, blur: 20, haze: 0.3, tau: 1.6, ped: true, night: true, wheel: true, look: 6, dropK: 1.2 }));
-        const s5 = travel(t, 5), zc = 37 - s5 + 1.2, X = lerp(3.4, 0.9, seg(t, 33.5, 41.0)), [x, y] = gp(X, zc), u = sc(zc);
-        O.push(label('Người đi bộ', 768, 820, x, y - u * 1.2, win(t, 38.2, 41.85, 0.3, 0.3) * A5, '#eef2f7', 'end', 30));
-        O.push(pill('không gạt: gần như không thấy gì', 120, 1232, win(t, 34.4, 37.4, 0.3, 0.2) * A5, '#eef2f7', 26));
-        O.push(pill('gạt nhanh ≈ 60 lần/phút', 120, 1232, win(t, 37.5, 39.6, 0.2, 0.2) * A5, '#eef2f7', 26));
-        O.push(pill('thấy sớm → kịp dừng xe', 120, 1232, win(t, 39.7, 41.85, 0.2, 0.3) * A5, '#eef2f7', 26));
+        const s5 = travel(t, 5), zc = 39.4 - s5 + 1.2, X = lerp(3.4, -0.2, seg(t, 33.5, 41.0)), [x, y] = gp(X, zc), u = sc(zc);
+        O.push(label('Người đi bộ', 768, 820, x, y - u * 1.15 * 1.15, win(t, 38.6, 41.85, 0.3, 0.3) * A5, '#eef2f7', 'end', 30));
+        O.push(pill('không gạt: gần như không thấy gì', 120, 1232, win(t, 34.4, 37.9, 0.3, 0.2) * A5, '#eef2f7', 26));
+        O.push(pill('gạt nhanh ≈ 60 lần/phút', 120, 1232, win(t, 38.0, 40.0, 0.2, 0.2) * A5, '#eef2f7', 26));
+        O.push(pill('thấy sớm → kịp dừng xe', 120, 1232, win(t, 40.1, 41.85, 0.2, 0.3) * A5, '#eef2f7', 26));
       }
       // ---- S6: Mita MS2
       if (A6 > 0.005) {
@@ -756,7 +778,7 @@
         const pa = (a, b) => win(t, a, b, 0.3, 0.3) * A6;
         s += ms1(t, pa(T.m1, T.m2)) + ms2(t, pa(T.m2, T.m3)) + ms3(t, pa(T.m3, T.m4)) + ms4(t, pa(T.m4, T.card - 0.1));
         O.push(op(pa(T.m1, T.m2), msHead(1, 'Nước vón giọt', T.m1, t) + foot('lớp chống bám nước hình thành sau nhiều lần gạt', 1)));
-        O.push(op(pa(T.m2, T.m3), msHead(2, 'Bền hơn cao su', T.m2, t) + foot('lưỡi silicone thường bền ≈2 lần cao su', 1)));
+        O.push(op(pa(T.m2, T.m3), msHead(2, 'Bền hơn cao su', T.m2, t) + foot('ước tính chung cho lưỡi silicone: bền ≈2 lần cao su', 1)));
         O.push(op(pa(T.m3, T.m4), msHead(3, 'Chịu nóng, lạnh', T.m3, t) + foot('silicone ít chai cứng, ít nứt hơn cao su', 1)));
         O.push(op(pa(T.m4, T.card - 0.1), msHead(4, 'Gạt êm', T.m4, t) + foot('hiệu quả tuỳ điều kiện sử dụng', 1)));
         const dots = A6 * win(t, T.m1, T.card - 0.1); let dq = ''; for (let i = 0; i < 4; i++) { const on = t >= [T.m1, T.m2, T.m3, T.m4][i]; dq += circ([770 + i * 30, 606], on ? 8 : 6, on ? TEAL : '#3a4558', 'stroke="none"'); } O.push(op(dots, dq));
