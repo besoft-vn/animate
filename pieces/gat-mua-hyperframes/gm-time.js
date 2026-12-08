@@ -50,7 +50,7 @@
       const t = t0 + (i - 0.5) * DT, s = sw(t), fr = x - Math.floor(x), camClosed = fr > 0.004 && fr < 0.996;
       const target = s.w > 0 ? s.w : s.pulse || camClosed ? LO : 0;
       w += (target - w) * Math.min(1, DT / 0.06);
-      if (target === 0 && !camClosed) w = 0;
+      if (target === 0 && !camClosed) { w = 0; x = Math.round(x); }
       const xn = x + w * DT;
       // park: switch off and the crank reaches the rest angle → brake, stop exactly there
       if (s.w === 0 && !s.pulse && Math.floor(xn) > Math.floor(x)) { x = Math.floor(xn); w = 0; }
@@ -65,10 +65,19 @@
   // S1: one pulse → one wipe at LO, the park cam finishes the cycle
   const SA = simulate(0, 6.5, (t) => ({ w: 0, pulse: t >= 1.3 && t < 1.6 }));
   // S3: switch sequence. OFF · LO · HI · OFF (mid-sweep → park) · INT pulses
-  const SW3 = [[14.8, 'LO'], [17.6, 'HI'], [19.3, 'OFF'], [20.6, 'INT']];
-  const INT3 = [20.8, 23.2];
-  function mode3(t) { let m = 'OFF'; for (const [a, k] of SW3) if (t >= a) m = k; return m; }
-  const SC = simulate(13.0, 25.5, (t) => { const m = mode3(t); return { w: m === 'LO' ? LO : m === 'HI' ? HI : 0, pulse: m === 'INT' && INT3.some((p) => t >= p && t < p + 0.3) }; });
+  // Sim times (real speed). The return-to-park after OFF is shown slowed (video 19.3–21.1 ↔ sim 19.3–20.1), then the
+  // video runs 1.0 s behind the sim. SW3 / INT3 exported below are in VIDEO time.
+  const SW3S = [[14.8, 'LO'], [17.6, 'HI'], [19.3, 'OFF'], [20.4, 'INT']];
+  const INT3S = [20.6];
+  const PK0 = 19.3, PK1 = 21.1, PKS = 20.1, PKK = (PKS - PK0) / (PK1 - PK0);
+  const warpC = (t) => (t < PK0 ? t : t < PK1 ? PK0 + (t - PK0) * PKK : t - (PK1 - PKS));
+  const unwarpC = (s) => (s < PK0 ? s : s < PKS ? PK0 + (s - PK0) / PKK : s + (PK1 - PKS));
+  const rateC = (t) => (t >= PK0 && t < PK1 ? PKK : 1);
+  function mode3s(t) { let m = 'OFF'; for (const [a, k] of SW3S) if (t >= a) m = k; return m; }
+  const mode3 = (t) => mode3s(warpC(t));
+  const SW3 = SW3S.map(([a, k]) => [unwarpC(a), k]);
+  const INT3 = INT3S.map(unwarpC);
+  const SC = simulate(13.0, 25.5, (t) => { const m = mode3s(t); return { w: m === 'LO' ? LO : m === 'HI' ? HI : 0, pulse: m === 'INT' && INT3S.some((p) => t >= p && t < p + 0.3) }; });
   // S5: heavy rain, wipers off, then HI
   const SE = simulate(33.0, 43.5, (t) => ({ w: t >= T.wipe5 ? HI : 0, pulse: false }));
   // S2: slowed. smooth speed profile scaled so the crank makes exactly 2 turns from 5.0 to 13.8 (starts and ends at rest)
@@ -88,7 +97,7 @@
   const TR = {
     A: { th: (t) => look(SA, SA.th, t), om: (t) => look(SA, SA.om, t), pw: (t) => lookI(SA, SA.pw, t), cam: (t) => lookI(SA, SA.cam, t), real: true },
     B: { th: thB, om: omB, pw: (t) => (omB(t) > 0.001 ? 1 : 0), cam: () => 1, real: false },
-    C: { th: (t) => look(SC, SC.th, t), om: (t) => look(SC, SC.om, t), pw: (t) => lookI(SC, SC.pw, t), cam: (t) => lookI(SC, SC.cam, t), real: true },
+    C: { th: (t) => look(SC, SC.th, warpC(t)), om: (t) => look(SC, SC.om, warpC(t)) * rateC(t), pw: (t) => lookI(SC, SC.pw, warpC(t)), cam: (t) => lookI(SC, SC.cam, warpC(t)), real: true },
     D: { th: thD, om: () => KS4, pw: () => 1, cam: () => 1, real: false },
     E: { th: (t) => look(SE, SE.th, t), om: (t) => look(SE, SE.om, t), pw: (t) => lookI(SE, SE.pw, t), cam: (t) => lookI(SE, SE.cam, t), real: true },
     F: { th: thF, om: () => LO, pw: () => 1, cam: () => 1, real: true },
@@ -98,5 +107,5 @@
   // arm angular speed (deg/s), signed (+ = out-stroke)
   const dphi = (tr, t, h = 1 / 240) => (phi(tr, t + h) - phi(tr, t - h)) / (2 * h);
 
-  G.GM = { DUR, T, LO, HI, RATIO, P1, P2, O, LA, LB, LC, link, phiOf, SWEEP, crankAng, TR, trackAt, phi, dphi, mode3, INT3, SW3, KS4, clamp, seg, sm };
+  G.GM = { DUR, T, LO, HI, RATIO, P1, P2, O, LA, LB, LC, link, phiOf, SWEEP, crankAng, TR, trackAt, phi, dphi, mode3, INT3, SW3, PARK: [PK0, PK1], KS4, clamp, seg, sm };
 })(typeof window !== 'undefined' ? window : globalThis);
