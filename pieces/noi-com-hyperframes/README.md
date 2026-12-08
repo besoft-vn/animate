@@ -9,22 +9,22 @@ Video dọc 1080×1920, 56,5 giây, không lời. Nồi cơ 1,8 L ~700 W (VD: Sh
   - Cần gạt quay quanh một trục cố định (giá tam giác). Mũi tên vàng "ấn" đè xuống phía nút bấm, bên phải trục, từ 12,6 s tới lúc thả tay 16,3 s.
   - 13,4–14,7 s: đầu trong cần gạt nâng, nam châm bị đẩy lên chạm ferit ("Hít!" cạnh mặt tiếp xúc, tiếng "tách").
   - Tiếp điểm đóng: lá đồng chuyển từ màu kim loại trung tính sang cam, dòng điện chạy, mâm nóng lên.
-  - Mũi tên vàng là lực hút và lực lò xo. Thanh lực trên thẻ số ghi "minh hoạ".
+  - Mũi tên vàng "hút" nằm ngay trên nam châm, chỉ lên qua khe vào ferit; mũi tên lò xo màu vàng ô liu, cùng màu thanh "lò xo" trên thẻ số ("lực minh hoạ").
   - 16,3 s: chú thích đổi thành "thả tay: lực hút vẫn giữ công tắc đóng".
-- **19–27 s · "Nước nóng, gạo nở"** (tua nhanh ×60): đồ thị nhiệt độ đáy nồi theo phút. Trục °C bị ngắt ở 90 (dấu ngắt trên trục, đường cong cũng hở đúng chỗ đó) để thấy rõ khoảng 100 → 103 °C. Đường nét đứt "ngưỡng ngắt ≈103 °C" hiện suốt video. Dải "hồ hoá 60–80 °C" sáng lên khi nhiệt độ đi qua. Mặt cắt có thước mực nước (xanh), gạo nở dần, mũi tên nhiệt màu cam. Nhãn "gạo + nước cao ≈2 cm": đúng tỉ lệ thật (2 cốc gạo + 480 g nước trong lòng nồi Ø20 cm ≈ 2,2 cm). Chuyển từ 25 lên 100 °C mất ≈8 phút.
+- **19–27 s · "Nước nóng, gạo nở"** (tua nhanh ×60): đồ thị nhiệt độ đáy nồi theo phút. Trục °C tuyến tính 20–110 °C (không ngắt trục). Từ cảnh sôi tới cảnh ngắt có ô "phóng to 98–104 °C" ở góc phải đồ thị: đoạn 100 °C nằm ngang, đoạn leo lên, vạch 103 °C và "cạch!" đọc rõ. Chấm con trỏ không còn vạch dọc (không cắt chữ). Đường nét đứt "ngưỡng ngắt ≈103 °C" hiện suốt video. Dải "hồ hoá 60–80 °C" sáng lên khi nhiệt độ đi qua. Mặt cắt có thước mực nước (xanh), gạo nở dần, mũi tên nhiệt màu cam. Nhãn "gạo + nước cao ≈2 cm": đúng tỉ lệ thật (2 cốc gạo + 480 g nước trong lòng nồi Ø20 cm ≈ 2,2 cm). Chuyển từ 25 lên 100 °C mất ≈8 phút.
 - **27–34,5 s · "Còn nước: kẹt ở 100 °C"** (tua nhanh ×40): đồ thị nằm ngang ở 100 °C trong ≈5 phút (đoạn xanh "còn nước"). Mực nước tự do giảm từ ≈360 g về 0, hơi nước (xanh) bay ra van thoát hơi. Chú thích: "≈410 g ngấm vào gạo · ≈70 g bay thành hơi".
-- **34,5–42,5 s · "Ferit mất từ tính"** (tua nhanh ×5, khung phóng to):
+- **34,5–42,5 s · "Ferit mất từ tính"** (tua nhanh ×5, khung "phóng to ≈×4" so với mặt cắt; cảnh lỗi cũng ≈×4):
   - 35,1 s: cạn nước ("cạn nước").
   - Đáy nồi lên dần ≈100 → ≈103 °C (số nguyên, có ≈). Ferit ửng cam vì nóng, thanh lực hút ngắn lại bằng lực lò xo.
-  - 39,9 s: nam châm rơi, tiếp điểm mở ("Cạch! ngắt"), đầu nút bấm của cần gạt bật LÊN (mũi tên vàng hướng lên). Ô nhỏ góc phải khung là mặt trước nồi: núm gạt bật lên, đèn NẤU tắt, đèn Ủ sáng. Đồ thị có dấu "cạch!", sau đó nhiệt độ nhích tới ≈104 °C rồi giảm (không có số nào trên ≈104).
+  - 39,9 s: nam châm rơi, tiếp điểm mở ("Cạch! ngắt"), đầu nút bấm của cần gạt bật LÊN (mũi tên vàng hướng lên). Ô nhỏ góc phải khung là mặt trước nồi: núm gạt bật lên, đèn NẤU tắt, đèn Ủ sáng. Đồ thị có dấu "cạch!", sau đó nhiệt độ giữ quanh ≈103–104 °C khoảng 1 s rồi giảm chậm về ≈100 °C (không có số nào trên ≈104).
   - Phụ đề: "hết nước → đáy nóng vượt 100 °C". Nhãn đường ngưỡng trên đồ thị: "nồi cơ phổ biến: ≈103 °C (sôi + vài độ)". Chú thích: "điểm Curie: nóng quá mức này, ferit hết hút nam châm".
-- **42,5–47 s · "Tự chuyển sang ủ"** (nén thời gian): lưỡng kim đóng/ngắt, ≈60 W khi đóng. Đường ủ trên đồ thị màu xanh bạc hà (cùng màu với đồ thị thẻ kết và đèn Ủ), dao động 60–80 °C; trục thời gian ghi "ủ (rút gọn)". Thẻ số: "≈.. °C", "trung bình ≈30 W". Thước nước đã ẩn.
-- **47–51 s · "Kẹt hạt cơm: ngắt sớm"** (minh hoạ, cảnh báo màu đỏ): hạt cơm kẹt dưới đáy tạo khe hở. Đồ thị vẽ lại từ đầu, chỉ có đường đỏ: mâm nóng hơn nước, đường đỏ trên đồ thị chạm 103 °C ở ≈9 phút khi nồi vẫn còn nước, 49,7 s ngắt sớm (núm bật lên trong ô mặt trước) → cơm sống. Chú thích: "Lau sạch mâm nhiệt · đặt lòng nồi khít".
+- **42,5–47 s · "Tự chuyển sang ủ"** (thẻ "rút gọn"): lưỡng kim đóng/ngắt, ≈60 W khi đóng. Đường ủ trên đồ thị màu xanh bạc hà (cùng màu với đồ thị thẻ kết và đèn Ủ), dao động 60–80 °C; trục thời gian ghi "ủ (rút gọn)". Thẻ số: "≈.. °C", "trung bình ≈30 W". Thước nước đã ẩn.
+- **47–51 s · "Kẹt hạt cơm: ngắt sớm"** (minh hoạ, cảnh báo màu đỏ): hạt cơm kẹt dưới đáy tạo khe hở. Đồ thị vẽ lại từ đầu, chỉ có đường đỏ ghi "nhiệt ở ferit / mâm (chỗ hở)": mâm nóng hơn nước, đường đỏ trên đồ thị chạm 103 °C đúng ở 9 phút khi nồi vẫn còn nước, 49,7 s ngắt sớm (núm bật lên trong ô mặt trước) → cơm sống. Chú thích: "Lau sạch mâm nhiệt · đặt lòng nồi khít".
 - **51–56,5 s · thẻ kết** (5,5 s): "Tự nấu – tự ngắt – tự ủ" / "không cần canh → cơm chín vừa, luôn ấm".
-  - Ba bước: Tự nấu (700 W, ≈15 phút) → Tự ngắt đúng lúc (vừa cạn nước) → Tự ủ (60–80 °C, tới 5 giờ).
+  - Ba bước: Tự nấu (700 W, ≈13 phút, khớp điểm ngắt trên đồ thị) → Tự ngắt đúng lúc (vừa cạn nước) → Tự ủ (60–80 °C · 5 giờ).
   - "Dùng để: nấu chín cơm, rồi tự giữ ấm".
-  - Đồ thị tóm tắt (dốc → 100 °C → chạm vạch 103 °C có chấm "cạch" → ủ màu bạc hà; chấm chạy một lần rồi đứng ở cuối ≈2 s) và câu SGK Công nghệ 6: "Khi cơm cạn, bộ phận điều khiển giảm nhiệt độ của bộ phận sinh nhiệt, nồi chuyển sang chế độ giữ ấm."
-  - Bên dưới là nồi đã nhấc nắp: cơm chín bốc hơi, đèn Ủ sáng.
+  - Đồ thị tóm tắt (dốc thẳng → 100 °C → chạm vạch 103 °C có chấm "cạch" → ủ màu bạc hà; chấm chạy một lần rồi đứng ở cuối ≈2 s) và câu SGK Công nghệ 6: "Khi cơm cạn, bộ phận điều khiển giảm nhiệt độ của bộ phận sinh nhiệt, nồi chuyển sang chế độ giữ ấm."
+  - Bên dưới: bên trái là nồi nhìn từ ngoài (núm gạt ở trên, đèn NẤU tắt, đèn Ủ sáng, hơi nhẹ từ van); bên phải là mặt cắt nhấc nắp, cơm chín bốc hơi.
 
 ## Màu
 - Cam: điện, dòng điện và nhiệt của thanh nhiệt (cả đoạn đồ thị khi đang cấp nhiệt).
@@ -38,8 +38,8 @@ Video dọc 1080×1920, 56,5 giây, không lời. Nồi cơ 1,8 L ~700 W (VD: Sh
 ## Bố cục, chuyển động
 - Chữ chỉ nằm trong y 288–1248, x 120–888; dưới y 840 chữ chỉ tới x 780.
 - Dưới y 1248 chỉ có hình vẽ. Ghi chú nằm ở hàng cuối trong thẻ số.
-- Tiêu đề, thẻ số, nhãn và đồ thị (có chữ) cắt gọn đúng mốc cảnh. Hình vẽ chuyển nối tiếp: cảnh cũ mờ đi 0,15 s rồi cảnh mới hiện 0,15 s (không bao giờ chồng hai cảnh).
-- Đường dẫn nhãn không cắt chữ của nhãn khác hay đường dẫn khác (kiểm bằng script hình học, 0 lỗi). Chữ nhỏ nhất 22 px.
+- Tiêu đề, thẻ số, nhãn và đồ thị (có chữ) cắt gọn đúng mốc cảnh. Hình vẽ chuyển: cảnh cũ mờ đi 0,2 s; cảnh mới bắt đầu hiện khi cảnh cũ còn dưới 25 %, nên sân khấu không bao giờ trống quá 0,3 s và không chồng hai cảnh rõ. Tiêu đề, thẻ số luôn hiện.
+- Đường dẫn nhãn không cắt chữ của nhãn khác hay đường dẫn khác (kiểm bằng script hình học, 0 lỗi). Chữ nhỏ nhất 22 px (chữ phụ trong thẻ số, nhãn phụ, số trên trục: 24 px).
 - Mỗi cảnh camera tiến chậm một chiều, không lắc lư. Cảnh phóng to thì chỉ phần trong khung tiến, khung đứng yên; cảnh ngắt tiến quanh trục cần gạt nên cần gạt không bao giờ bị khung cắt.
 - Luôn có chuyển động: dòng điện, mặt nước, hơi nước, con trỏ đồ thị.
 

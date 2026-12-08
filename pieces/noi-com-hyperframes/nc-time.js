@@ -37,8 +37,9 @@
     if (m < M_BOIL) return 100 - 75 * Math.pow(1 - m / M_BOIL, 1.15);
     if (m < M_DRY) return 100;
     if (m < M_TRIP) return 100 + 3 * Math.pow((m - M_DRY) / (M_TRIP - M_DRY), 1.3);
-    const d = m - M_TRIP, x = d / 0.04;                                              // plate's stored heat: tiny hump (< 104 °C), then it cools
-    return 103 + 0.9 * x * Math.exp(1 - x) - 3.5 * sm(clamp(d / 0.2));
+    const d = m - M_TRIP;                                                            // plate's stored heat: stays ≈103 °C (hump < 104) for ≈1 s on screen, then cools slowly
+    if (d < 0.09) return 103 + 0.6 * Math.sin(Math.PI * d / 0.09);
+    return 103 - 2.5 * sm(clamp((d - 0.09) / 0.127));
   }
   // keep-warm section (time compressed): u ∈ [0,1]; returns {T, on}
   const KW = [[0, 0.3, 'cool', 0, 60], [0.3, 0.45, 'heat', 60, 80], [0.45, 0.6, 'cool', 80, 60], [0.6, 0.75, 'heat', 60, 80], [0.75, 0.9, 'cool', 80, 60], [0.9, 1.0, 'heat', 60, 73]];
@@ -128,12 +129,14 @@
     return m < M_DRY ? 1 - 0.4 * seg(m, M_DRY - 1.5, M_DRY) : 0;
   }
   // illustrative bad-contact curve (plate/sensor side with a gap), minutes 0..10
+  // (temperature at the ferrite / plate side of the gap, not the water)
+  const M_BAD = 9.0;
   function tempBad(m) {
-    if (m < 6.6) return 100 - 75 * Math.pow(1 - m / 6.6, 1.1);
-    if (m < 9.4) return 100 + 3 * Math.pow((m - 6.6) / 2.8, 1.6);
-    return 103 + 2 * Math.exp(-(m - 9.4) / 0.6) * (1 - Math.exp(-(m - 9.4) / 0.15));
+    if (m < 6.3) return 100 - 75 * Math.pow(1 - m / 6.3, 1.1);
+    if (m < M_BAD) return 100 + 3 * Math.pow((m - 6.3) / (M_BAD - 6.3), 1.6);
+    return 103 + 0.6 * Math.exp(-(m - M_BAD) / 0.6) * (1 - Math.exp(-(m - M_BAD) / 0.15));
   }
-  const badMin = (t) => 10.4 * seg(t, T.s8 + 0.3, T.card - 0.4) ;
+  const badMin = (t) => 10 * seg(t, T.s8 + 0.3, T.trip8 + 0.2667);   // reaches M_BAD (9 min) exactly at the early trip
   G.NC = { DUR, T, SPD, M_BOIL, M_DRY, M_TRIP, T_TRIP, T_DRY, M_END6, SPRING, KW,
-    cookMin, tempM, temp, warmU, warmUt, waterM, riceM, water, rice, mag, lever1, cook, warmOn, warmLamp, power, glow, pullT, steam, boil, tempBad, badMin };
+    M_BAD, cookMin, tempM, temp, warmU, warmUt, waterM, riceM, water, rice, mag, lever1, cook, warmOn, warmLamp, power, glow, pullT, steam, boil, tempBad, badMin };
 })(typeof window !== 'undefined' ? window : globalThis);
