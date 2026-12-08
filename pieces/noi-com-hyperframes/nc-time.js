@@ -37,8 +37,8 @@
     if (m < M_BOIL) return 100 - 75 * Math.pow(1 - m / M_BOIL, 1.15);
     if (m < M_DRY) return 100;
     if (m < M_TRIP) return 100 + 3 * Math.pow((m - M_DRY) / (M_TRIP - M_DRY), 1.3);
-    const x = (m - M_TRIP) / 0.12;                                                   // plate's stored heat: small overshoot after the click
-    return 103 + 3 * x * Math.exp(1 - x);
+    const d = m - M_TRIP, x = d / 0.04;                                              // plate's stored heat: tiny hump (< 104 °C), then it cools
+    return 103 + 0.9 * x * Math.exp(1 - x) - 3.5 * sm(clamp(d / 0.2));
   }
   // keep-warm section (time compressed): u ∈ [0,1]; returns {T, on}
   const KW = [[0, 0.3, 'cool', 0, 60], [0.3, 0.45, 'heat', 60, 80], [0.45, 0.6, 'cool', 80, 60], [0.6, 0.75, 'heat', 60, 80], [0.75, 0.9, 'cool', 80, 60], [0.9, 1.0, 'heat', 60, 73]];

@@ -3,26 +3,27 @@
 Video dọc 1080×1920, 56,5 giây, không lời. Nồi cơ 1,8 L ~700 W (VD: Sharp KSH-218), vẽ đúng tỉ lệ thật: thân rộng 260 mm, cao 250 mm cả nắp; lòng nồi Ø200 × 140 mm; mâm nhiệt Ø180 × 20 mm; rơ le nhiệt Ø30 mm ở tâm mâm. Lượng gạo và nước (2 cốc gạo + ≈480 g nước) cũng vẽ đúng độ cao thật trong nồi: nước ≈22 mm, cơm chín ≈31 mm.
 
 ## Các cảnh
-- **0–5,5 s · "Nồi cơm điện"** (tốc độ thật): nồi nhìn từ phía trước, đặt trên mặt bếp, cắm vào ổ điện. Lúc 1,5 s ngón tay đến, lúc 2,75 s ấn cần gạt: đèn NẤU sáng, dòng điện màu cam chạy trên dây. Thẻ số: 0 → 700 W, 0 → ≈3,2 A, đèn NẤU/Ủ. Hàng chú thích: "nồi cơ 1,8 L ~700 W (VD: Sharp KSH-218)".
-- **5,5–12 s · "5 bộ phận chính"** (mặt cắt): nắp và lòng nồi tách ra rồi lắp lại. Năm nhãn theo SGK lần lượt hiện: Nắp nồi, Thân nồi, Nồi nấu, Mâm nhiệt, Điều khiển. Sơ đồ khối SGK (Nguồn điện → Điều khiển → Sinh nhiệt → Nồi nấu) sáng cam lần lượt từ 9,9 s.
+- **0–5,5 s · "Nồi cơm điện"** (tốc độ thật): nồi nhìn từ phía trước, đặt trên mặt bếp, cắm vào ổ điện. Lúc 1,5 s ngón tay đến, lúc 2,75 s ấn cần gạt: đèn NẤU sáng, dòng điện màu cam chạy trên dây. Thẻ số: 0 → 700 W, 0 → ≈3,2 A, đèn NẤU/Ủ. Hàng chú thích: "nồi cơ 1,8 L, 700 W (VD: Sharp KSH-218)".
+- **5,5–12 s · "5 bộ phận chính"** (mặt cắt): nắp và lòng nồi tách ra rồi lắp lại. Năm nhãn theo SGK lần lượt hiện: Nắp nồi, Thân nồi, Nồi nấu, Mâm nhiệt, Điều khiển. Sơ đồ khối SGK (Nguồn điện → Điều khiển → Sinh nhiệt → Nồi nấu) sáng cam lần lượt từ 9,9 s. Nhãn bên trái: Nắp nồi, Thân nồi, Mâm nhiệt (chỉ nửa trái mâm); bên phải: Điều khiển, Nồi nấu.
 - **12–19 s · "Nam châm hít ferit"** (khung phóng to ≈×7, có hình nhỏ chỉ vị trí bên dưới):
-  - 13,4–14,7 s: cần gạt hạ, nam châm bị đẩy lên chạm ferit ("Hít!", tiếng "tách").
-  - Tiếp điểm đóng, dòng điện màu cam chạy, mâm nóng lên.
+  - Cần gạt quay quanh một trục cố định (giá tam giác). Mũi tên vàng "ấn" đè xuống phía nút bấm, bên phải trục, từ 12,6 s tới lúc thả tay 16,3 s.
+  - 13,4–14,7 s: đầu trong cần gạt nâng, nam châm bị đẩy lên chạm ferit ("Hít!" cạnh mặt tiếp xúc, tiếng "tách").
+  - Tiếp điểm đóng: lá đồng chuyển từ màu kim loại trung tính sang cam, dòng điện chạy, mâm nóng lên.
   - Mũi tên vàng là lực hút và lực lò xo. Thanh lực trên thẻ số ghi "minh hoạ".
   - 16,3 s: chú thích đổi thành "thả tay: lực hút vẫn giữ công tắc đóng".
-- **19–27 s · "Nước nóng, gạo nở"** (tua nhanh ×60): đồ thị nhiệt độ đáy nồi theo phút. Trục °C bị ngắt ở 90 để thấy rõ khoảng 100 → 103 °C. Đường nét đứt "ngưỡng ngắt ≈103 °C" hiện suốt video. Dải "hồ hoá 60–80 °C" sáng lên khi nhiệt độ đi qua. Mặt cắt có thước mực nước (xanh), gạo nở dần, mũi tên nhiệt màu cam. Chuyển từ 25 lên 100 °C mất ≈8 phút.
+- **19–27 s · "Nước nóng, gạo nở"** (tua nhanh ×60): đồ thị nhiệt độ đáy nồi theo phút. Trục °C bị ngắt ở 90 (dấu ngắt trên trục, đường cong cũng hở đúng chỗ đó) để thấy rõ khoảng 100 → 103 °C. Đường nét đứt "ngưỡng ngắt ≈103 °C" hiện suốt video. Dải "hồ hoá 60–80 °C" sáng lên khi nhiệt độ đi qua. Mặt cắt có thước mực nước (xanh), gạo nở dần, mũi tên nhiệt màu cam. Nhãn "gạo + nước cao ≈2 cm": đúng tỉ lệ thật (2 cốc gạo + 480 g nước trong lòng nồi Ø20 cm ≈ 2,2 cm). Chuyển từ 25 lên 100 °C mất ≈8 phút.
 - **27–34,5 s · "Còn nước: kẹt ở 100 °C"** (tua nhanh ×40): đồ thị nằm ngang ở 100 °C trong ≈5 phút (đoạn xanh "còn nước"). Mực nước tự do giảm từ ≈360 g về 0, hơi nước (xanh) bay ra van thoát hơi. Chú thích: "≈410 g ngấm vào gạo · ≈70 g bay thành hơi".
 - **34,5–42,5 s · "Ferit mất từ tính"** (tua nhanh ×5, khung phóng to):
   - 35,1 s: cạn nước ("cạn nước").
-  - Đáy nồi lên dần 100,0 → 103 °C. Ferit ửng cam vì nóng, thanh lực hút ngắn lại bằng lực lò xo.
-  - 39,9 s: nam châm rơi, tiếp điểm mở ("Cạch! mạch nấu ngắt"). Đèn NẤU tắt, đèn Ủ sáng. Đồ thị có dấu "cạch!".
-  - Phụ đề: "nồi cơ phổ biến: ≈103 °C (sôi + vài độ)". Chú thích: "ferit nóng quá điểm Curie → hết hút nam châm".
-- **42,5–47 s · "Tự chuyển sang ủ"** (nén thời gian): lưỡng kim đóng/ngắt, đoạn cam là lúc có điện ≈60 W. Đồ thị dao động 60–80 °C. Thẻ số: "trung bình ≈30 W".
-- **47–51 s · "Kẹt hạt cơm: ngắt sớm"** (minh hoạ, cảnh báo màu đỏ): hạt cơm kẹt dưới đáy tạo khe hở. Mâm nóng hơn nước, đường đỏ trên đồ thị chạm 103 °C ở ≈9 phút khi nồi vẫn còn nước, 49,7 s ngắt sớm → cơm sống. Chú thích: "Lau sạch mâm nhiệt · đặt lòng nồi khít".
-- **51–56,5 s · thẻ kết** (5,5 s): "Tự nấu – tự ngắt – tự ủ" / "không cần canh, không cháy".
+  - Đáy nồi lên dần ≈100 → ≈103 °C (số nguyên, có ≈). Ferit ửng cam vì nóng, thanh lực hút ngắn lại bằng lực lò xo.
+  - 39,9 s: nam châm rơi, tiếp điểm mở ("Cạch! ngắt"), đầu nút bấm của cần gạt bật LÊN (mũi tên vàng hướng lên). Ô nhỏ góc phải khung là mặt trước nồi: núm gạt bật lên, đèn NẤU tắt, đèn Ủ sáng. Đồ thị có dấu "cạch!", sau đó nhiệt độ nhích tới ≈104 °C rồi giảm (không có số nào trên ≈104).
+  - Phụ đề: "hết nước → đáy nóng vượt 100 °C". Nhãn đường ngưỡng trên đồ thị: "nồi cơ phổ biến: ≈103 °C (sôi + vài độ)". Chú thích: "điểm Curie: nóng quá mức này, ferit hết hút nam châm".
+- **42,5–47 s · "Tự chuyển sang ủ"** (nén thời gian): lưỡng kim đóng/ngắt, ≈60 W khi đóng. Đường ủ trên đồ thị màu xanh bạc hà (cùng màu với đồ thị thẻ kết và đèn Ủ), dao động 60–80 °C; trục thời gian ghi "ủ (rút gọn)". Thẻ số: "≈.. °C", "trung bình ≈30 W". Thước nước đã ẩn.
+- **47–51 s · "Kẹt hạt cơm: ngắt sớm"** (minh hoạ, cảnh báo màu đỏ): hạt cơm kẹt dưới đáy tạo khe hở. Đồ thị vẽ lại từ đầu, chỉ có đường đỏ: mâm nóng hơn nước, đường đỏ trên đồ thị chạm 103 °C ở ≈9 phút khi nồi vẫn còn nước, 49,7 s ngắt sớm (núm bật lên trong ô mặt trước) → cơm sống. Chú thích: "Lau sạch mâm nhiệt · đặt lòng nồi khít".
+- **51–56,5 s · thẻ kết** (5,5 s): "Tự nấu – tự ngắt – tự ủ" / "không cần canh → cơm chín vừa, luôn ấm".
   - Ba bước: Tự nấu (700 W, ≈15 phút) → Tự ngắt đúng lúc (vừa cạn nước) → Tự ủ (60–80 °C, tới 5 giờ).
   - "Dùng để: nấu chín cơm, rồi tự giữ ấm".
-  - Đồ thị tóm tắt và câu SGK Công nghệ 6: "Khi cơm cạn, bộ phận điều khiển giảm nhiệt độ của bộ phận sinh nhiệt, nồi chuyển sang chế độ giữ ấm."
+  - Đồ thị tóm tắt (dốc → 100 °C → chạm vạch 103 °C có chấm "cạch" → ủ màu bạc hà; chấm chạy một lần rồi đứng ở cuối ≈2 s) và câu SGK Công nghệ 6: "Khi cơm cạn, bộ phận điều khiển giảm nhiệt độ của bộ phận sinh nhiệt, nồi chuyển sang chế độ giữ ấm."
   - Bên dưới là nồi đã nhấc nắp: cơm chín bốc hơi, đèn Ủ sáng.
 
 ## Màu
@@ -31,20 +32,22 @@ Video dọc 1080×1920, 56,5 giây, không lời. Nồi cơ 1,8 L ~700 W (VD: Sh
 - Xanh dương: nước và hơi nước.
 - Đỏ: chỉ dùng cho cảnh báo (hạt cơm kẹt, khe hở, ngắt sớm).
 - Nam châm xám đen, ferit nâu xám có hạt (hai màu trung tính, dễ phân biệt).
-- Xanh bạc hà: đèn Ủ.
+- Xanh bạc hà: ủ / giữ ấm (đèn Ủ, đường ủ trên cả hai đồ thị, chữ "Tự ủ", nhãn Lưỡng kim).
+- Tiếp điểm và lá đồng: màu kim loại trung tính khi hở, cam chỉ khi có dòng điện.
 
 ## Bố cục, chuyển động
 - Chữ chỉ nằm trong y 288–1248, x 120–888; dưới y 840 chữ chỉ tới x 780.
 - Dưới y 1248 chỉ có hình vẽ. Ghi chú nằm ở hàng cuối trong thẻ số.
-- Tiêu đề, thẻ số, nhãn và đồ thị (có chữ) cắt gọn đúng mốc cảnh. Hình vẽ hoà tan 0,3 s.
-- Mỗi cảnh camera tiến chậm một chiều, không lắc lư. Cảnh phóng to thì chỉ phần trong khung tiến, khung đứng yên.
+- Tiêu đề, thẻ số, nhãn và đồ thị (có chữ) cắt gọn đúng mốc cảnh. Hình vẽ chuyển nối tiếp: cảnh cũ mờ đi 0,15 s rồi cảnh mới hiện 0,15 s (không bao giờ chồng hai cảnh).
+- Đường dẫn nhãn không cắt chữ của nhãn khác hay đường dẫn khác (kiểm bằng script hình học, 0 lỗi). Chữ nhỏ nhất 22 px.
+- Mỗi cảnh camera tiến chậm một chiều, không lắc lư. Cảnh phóng to thì chỉ phần trong khung tiến, khung đứng yên; cảnh ngắt tiến quanh trục cần gạt nên cần gạt không bao giờ bị khung cắt.
 - Luôn có chuyển động: dòng điện, mặt nước, hơi nước, con trỏ đồ thị.
 
 ## Kỹ thuật
 - Đồng hồ chung `nc-time.js` gồm:
   - mốc cảnh;
   - phút nấu theo thời gian video (×60 / ×40 / ×5);
-  - nhiệt độ đáy nồi (dốc → 100 °C → 103 °C → quá đà nhẹ), chu kỳ ủ, nước tự do, độ nở của gạo;
+  - nhiệt độ đáy nồi (dốc → 100 °C → 103 °C → nhích nhẹ dưới 104 °C rồi nguội), chu kỳ ủ, nước tự do, độ nở của gạo;
   - vị trí nam châm, trạng thái tiếp điểm, đèn, công suất, độ sáng thanh nhiệt;
   - mô hình lực hút so với lò xo (bằng nhau đúng 103 °C);
   - đường "khe hở" minh hoạ.
