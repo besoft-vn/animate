@@ -146,3 +146,6 @@ Safe numbers: "≈ 60 lần/phút" (HI) · "≈ 40 lần/phút" (LO) · "≈ 90�
 - Worm ratio, sweep angle, LO/HI speeds, N/m blade load and the 45° lip trailing angle are **typical values [E]**, not Vios data.
 - The Vios 2013+ 24"/14" sizes come only from seller listings and a 3M chart that could not be opened; sources disagree for 2008–2012.
 - The "≈ 2×" silicone lifespan comes mostly from a manufacturer (PIAA) and the car press; no public independent test was found.
+
+## Update 08/12: brand confirmed
+The user confirmed the product is **Mita MS2** (Shopee listing 899029960/19193587050; the page needs JavaScript, so its content was not extracted). On screen: "Gạt mưa Mita MS2 · lưỡi silicone · hiệu ứng nano". Only the generic silicone advantages are shown; the unverified seller claims (250 °C, "2 năm", "99%") stay out.
