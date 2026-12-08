@@ -102,7 +102,7 @@
     // Bevel geometry (px): spider 10 t / side gear 14 t [E] → pitch half-angles 35,5° / 54,5° [C], cone distance 82…120,
     // all apexes at the centre. A tooth at azimuth φ on a cone seen side-on is a ray from the apex: x ∝ sin φ, visible when cos φ > 0.
     const DS = Math.atan(10 / 14), GX = Math.sin(DS), GY = Math.cos(DS), RA = 82, RB = 120;
-    const PA = [RA * GX, RA * GY], PB = [RB * GX, RB * GY], PC = [PB[0] + 12 * GY, PB[1] - 12 * GX], SC = [PB[1] + 12 * GX, PB[0] - 12 * GY];
+    const RAG = 55, PAG = [RAG * GX, RAG * GY], PA = [RA * GX, RA * GY], PB = [RB * GX, RB * GY], PC = [PB[0] + 12 * GY, PB[1] - 12 * GX], SC = [PB[1] + 12 * GX, PB[0] - 12 * GY];
     const RG = 215, RP = RG * 16 / 69, YP = RG + RP + 1, RX0 = -206, RX1 = -158;   // ring gear pitch r, pinion 16 t (≈4,31 : 1)
     // case section (upper half; mirrored for the lower half), x axial, r radial
     const CASE_O = [[-218, 27], [-218, 48], [-160, 48], [-160, 192], [-138, 192], [-138, 150], [-100, 152], [-50, 160], [0, 163], [50, 160], [100, 148], [132, 112], [150, 64], [152, 48], [218, 48], [218, 27]];
@@ -114,26 +114,31 @@
 
     // gaps between teeth on a bevel face. axisX: side gear (axis along x, sign sx) or spider (axis along y, sign sy).
     function bevelTeeth(axisX, sg, z, phiDeg, rate) {
-      const tg = axisX ? GY / GX : GX / GY, a0 = axisX ? PA[0] : PA[1], a1 = axisX ? PB[0] : PB[1], hw = 0.42 * Math.PI / z;
+      const tg = axisX ? GY / GX : GX / GY, a0 = axisX ? PAG[0] : PA[1], a1 = axisX ? PB[0] : PB[1], hw = 0.45 * Math.PI / z;
       const pf = Math.abs(rate) / 30, blur = pf > 0.3 * 360 / z, ns = blur ? 5 : 1, spread = Math.min(pf, 3 * 360 / z);
       let s = '';
       const pt = (a, q) => (axisX ? [sg * a, a * tg * Math.sin(q)] : [a * tg * Math.sin(q), sg * a]);
+      if (pf > 0.4 * 360 / z) {                     // faster than the eye (and the frame rate) can follow: streaks, no teeth
+        for (let k = 0; k < 9; k++) { const q = (-72 + k * 18) * DEG; s += `<line x1="${f1(pt(a0, q)[0])}" y1="${f1(pt(a0, q)[1])}" x2="${f1(pt(a1, q)[0])}" y2="${f1(pt(a1, q)[1])}" stroke="#59606d" stroke-width="${k % 2 ? 2 : 4}" opacity="${(0.25 + 0.2 * Math.cos(q)).toFixed(2)}"/>`; }
+        return s;
+      }
       for (let j = 0; j < ns; j++) {
         const ph = (phiDeg - Math.sign(rate) * spread * (ns > 1 ? j / (ns - 1) : 0)) * DEG, oj = ns > 1 ? 0.3 : 1;
         for (let k = 0; k < z; k++) {
           const q = ph + k * TAU / z, c = Math.cos(q);
           if (c < 0.04) continue;
-          s += `<polygon points="${P([pt(a0, q - hw), pt(a1, q - hw), pt(a1, q + hw), pt(a0, q + hw)])}" fill="#2f3540" opacity="${(oj * (0.3 + 0.65 * c)).toFixed(2)}"/>`;
+          s += `<polygon points="${P([pt(a0, q - hw), pt(a1, q - hw), pt(a1, q + hw), pt(a0, q + hw)])}" fill="#262b34" opacity="${(oj * (0.45 + 0.55 * c)).toFixed(2)}"/>`;
           if (k === 0 && !blur) { const qm = q + Math.PI / z; if (Math.cos(qm) > 0.1) s += `<polygon points="${P([pt(a0 + 4, qm - hw * 0.7), pt(a1 - 4, qm - hw * 0.7), pt(a1 - 4, qm + hw * 0.7), pt(a0 + 4, qm + hw * 0.7)])}" fill="#ffffff" opacity="${(0.9 * Math.cos(qm)).toFixed(2)}"/>`; }
         }
       }
       return s;
     }
     function sideGear(sx, phi, rate, tint, ti) {
-      const body = [[PA[0], -PA[1]], [PB[0], -PB[1]], [PC[0], -PC[1]], [PC[0], -28], [118, -28], [118, 28], [PC[0], 28], [PC[0], PC[1]], [PB[0], PB[1]], [PA[0], PA[1]]].map((p) => [sx * p[0], p[1]]);
-      const face = [[PA[0], -PA[1]], [PB[0], -PB[1]], [PB[0], PB[1]], [PA[0], PA[1]]].map((p) => [sx * p[0], p[1]]);
-      let s = poly(body, 'url(#steelV)') + poly(face, 'url(#steel)', 'stroke="#0d121c" stroke-width="1.5"') + bevelTeeth(true, sx, 14, phi, rate);
+      const body = [[PAG[0], -PAG[1]], [PB[0], -PB[1]], [PC[0], -PC[1]], [PC[0], -28], [118, -28], [118, 28], [PC[0], 28], [PC[0], PC[1]], [PB[0], PB[1]], [PAG[0], PAG[1]]].map((p) => [sx * p[0], p[1]]);
+      const face = [[PAG[0], -PAG[1]], [PB[0], -PB[1]], [PB[0], PB[1]], [PAG[0], PAG[1]]].map((p) => [sx * p[0], p[1]]);
+      let s = poly(body, 'url(#steelV)') + poly(face, 'url(#steel)', 'stroke="#0d121c" stroke-width="1.5"');
       if (ti > 0.01) s += poly(body, tint, `opacity="${(0.3 * ti).toFixed(2)}" stroke="none"`);
+      s += bevelTeeth(true, sx, 14, phi, rate);
       s += R(sx > 0 ? PC[0] + 1 : -PC[0] - 5, -64, 4, 128, '#8d96a5', 'stroke="none"');      // thrust washer
       return s;
     }
@@ -145,12 +150,12 @@
     }
     // spline teeth where the half shaft sits in the side gear
     function splined(sx) {
-      let s = R(sx > 0 ? 50 : -118, -20, 68, 40, '#1a1f28', 'stroke="none"');
+      let s = R(sx > 0 ? 66 : -118, -20, 52, 40, '#1a1f28', 'stroke="none"');
       return s;
     }
     function splineTeeth(sx) {
       let s = '';
-      for (let j = 0; j < 8; j++) { const x = sx * (56 + j * 7.5); s += R(x - 2, -20, 4, 4, '#aab2be', 'stroke="none"') + R(x - 2, 16, 4, 4, '#aab2be', 'stroke="none"'); }
+      for (let j = 0; j < 8; j++) { const x = sx * (74 + j * 6); s += R(x - 2, -20, 4, 4, '#aab2be', 'stroke="none"') + R(x - 2, 16, 4, 4, '#aab2be', 'stroke="none"'); }
       return s;
     }
     function diffView(t, o) {
@@ -176,16 +181,16 @@
       inner += R(-11, -142, 22, 284, 'url(#steelH)');
       inner += splined(-1) + splined(1);
       inner += sideGear(-1, -thL, rL, TEAL, ti) + sideGear(1, -thR, rR, SPD, ti);
-      inner += shaftX(-118, -50, 0, 16, thL, rL, TEAL, ti) + shaftX(50, 118, 0, 16, thR, rR, SPD, ti) + splineTeeth(-1) + splineTeeth(1);
+      inner += shaftX(-118, -70, 0, 16, thL, rL, TEAL, ti) + shaftX(70, 118, 0, 16, thR, rR, SPD, ti) + splineTeeth(-1) + splineTeeth(1);
       inner += spider(-1, thS, rS) + spider(1, -thS, -rS);
       inner += R(-11, -62, 22, 124, 'url(#steelH)');                                                // pin between the spiders
       s += op(gA, inner);
       // pitch cones: common apex at the centre
       if (o.cones > 0.01) {
         let q = '';
-        for (const sx of [1, -1]) for (const sy of [1, -1]) q += `<line x1="0" y1="0" x2="${f1(sx * 150 * GX)}" y2="${f1(sy * 150 * GY)}" stroke="#ffe7a8" stroke-width="2.5" stroke-dasharray="9 6"/>`;
-        q += `<line x1="-150" y1="0" x2="150" y2="0" stroke="#ffe7a8" stroke-width="1.5" stroke-dasharray="3 6" opacity="0.7"/><line x1="0" y1="-150" x2="0" y2="150" stroke="#ffe7a8" stroke-width="1.5" stroke-dasharray="3 6" opacity="0.7"/>`;
-        q += `<circle cx="0" cy="0" r="7" fill="#ffe7a8" stroke="#0d121c" stroke-width="2"/>`;
+        for (const sx of [1, -1]) for (const sy of [1, -1]) q += `<line x1="0" y1="0" x2="${f1(sx * 150 * GX)}" y2="${f1(sy * 150 * GY)}" stroke="#d5dbe4" stroke-width="2.5" stroke-dasharray="9 6"/>`;
+        q += `<line x1="-150" y1="0" x2="150" y2="0" stroke="#d5dbe4" stroke-width="1.5" stroke-dasharray="3 6" opacity="0.7"/><line x1="0" y1="-150" x2="0" y2="150" stroke="#d5dbe4" stroke-width="1.5" stroke-dasharray="3 6" opacity="0.7"/>`;
+        q += `<circle cx="0" cy="0" r="7" fill="#d5dbe4" stroke="#0d121c" stroke-width="2"/>`;
         s += op(o.cones * gA, q);
       }
       // spin arrows on both spiders (near half of each ellipse drawn below the axis line)
@@ -195,6 +200,13 @@
         for (const sy of [-1, 1]) {
           const cy = sy * 86, d = dir * -sy, pts = [];                                  // top spider near face → +x, bottom → −x (left wheel slower)
           for (let j = 0; j <= 20; j++) { const th = (d > 0 ? 165 - 150 * j / 20 : 15 + 150 * j / 20) * DEG; pts.push([86 * Math.cos(th), cy + 17 * Math.sin(th)]); }
+          const w = Math.abs(K.nSp(t)) > 60 ? 7 : 5;
+          q += `<polyline points="${P(pts)}" fill="none" stroke="#0d121c" stroke-width="${w + 5}" stroke-linecap="round"/><polyline points="${P(pts)}" fill="none" stroke="#eef2f7" stroke-width="${w}" marker-end="url(#ahW)"/>`;
+        }
+        for (const [sx, n] of [[-1, K.nL(t) - K.nCase(t)], [1, K.nR(t) - K.nCase(t)]]) {      // side gears relative to the case: forward = near face up
+          if (Math.abs(n) < 1) continue;
+          const pts = [], up = n > 0;
+          for (let j = 0; j <= 16; j++) { const th = (up ? 232 - 104 * j / 16 : 128 + 104 * j / 16) * DEG; pts.push([sx * 58 + 13 * Math.cos(th), -64 * Math.sin(th)]); }
           q += `<polyline points="${P(pts)}" fill="none" stroke="#0d121c" stroke-width="10" stroke-linecap="round"/><polyline points="${P(pts)}" fill="none" stroke="#eef2f7" stroke-width="5" marker-end="url(#ahW)"/>`;
         }
         s += op(o.spin * gA, q);
@@ -216,7 +228,7 @@
       }
       // torque on the stopped wheel (ice): yellow torque arrow round the left half shaft
       if (o.iceT > 0.01) {
-        const pts = []; for (let j = 0; j <= 24; j++) { const th = (125 + 110 * j / 24) * DEG; pts.push([-300 + 16 * Math.cos(th), -40 * Math.sin(th)]); }
+        const pts = []; for (let j = 0; j <= 24; j++) { const th = (235 - 110 * j / 24) * DEG; pts.push([-300 + 16 * Math.cos(th), -40 * Math.sin(th)]); }
         s += op(o.iceT, `<polyline points="${P(pts)}" fill="none" stroke="#0d121c" stroke-width="12"/><polyline points="${P(pts)}" fill="none" stroke="${YEL}" stroke-width="7" marker-end="url(#ahY)"/>`);
       }
       return s;
@@ -346,7 +358,7 @@
       return s + '</g>';
     }
     // current end of each front-wheel trail (screen)
-    const hookTip = (t, sx) => { const c = hookCar(Math.min(t, T.arc1)), p = carPt({ ...c, k: HK.k }, sx * TR, WBm); return W1(t, p[0], p[1]); };
+    const hookTip = (t, sx) => { const tm = (T.arc0 + T.arc1) / 2, ta = t <= T.arc1 ? t : T.arc1 - (T.arc1 - tm) * sm(seg(t, T.arc1, T.arc1 + 0.7)), c = hookCar(ta), p = carPt({ ...c, k: HK.k }, sx * TR, WBm); return W1(t, p[0], p[1]); };
 
     // ---------- straight road with the car (top view): inset under the differential and under the final drive
     function straightRoad(c, kb, top, d, col = true) {
@@ -356,7 +368,7 @@
       return q;
     }
     // ---------- inset under the differential (real speed)
-    const IN = { c: [540, 1760], cc: [540, 1722], k: 17, kb: 34, top: 1480 };
+    const IN = { c: [540, 1760], cc: [540, 1622], k: 17, kb: 34, top: 1480 };
     const insetCircleCar = (t) => { const { cc: c, k } = IN, al0 = -30 + (K.yaw(t) - K.yaw(T.s5)); return { x: c[0] + RRm * k * Math.cos(al0 * DEG), y: c[1] - RRm * k * Math.sin(al0 * DEG), hd: -al0, k, steer: STEER }; };
     function inset(t, al) {
       if (al < 0.01) return '';
@@ -472,7 +484,7 @@
     function readEq(t, al, mode) {
       if (al <= 0.01) return '';
       const k = K.kd(t), nl = K.nL(t), nr = K.nR(t), nc = K.nCase(t);
-      const sub = mode === 'corner' ? ['bánh trong · −7%', 'bánh ngoài · +7%'] : mode === 'solid' ? ['bánh trong', 'bánh ngoài'] : mode === 'ice' ? ['trái · bám đường', 'phải · trên băng'] : ['bánh trái', 'bánh phải'];
+      const sub = mode === 'corner' ? (K.corner(t) > 0.97 ? ['bánh trong · −7%', 'bánh ngoài · +7%'] : ['bánh trong', 'bánh ngoài']) : mode === 'solid' ? ['bánh trong', 'bánh ngoài'] : mode === 'ice' ? ['trái · bám đường', 'phải · trên băng'] : ['bánh trái', 'bánh phải'];
       let s = spinIcon(160, 586, K.angL(t), nl * 6 * k, TEAL) + `<text x="194" y="598" fill="${TEAL}" font-size="34" font-weight="800">${fmtN(nl)}</text>` + subT(136, sub[0]);
       s += `<text x="318" y="600" fill="#9aa5b6" font-size="40" font-weight="700">+</text>`;
       s += spinIcon(392, 586, K.angR(t), nr * 6 * k, SPD) + `<text x="426" y="598" fill="${SPD}" font-size="34" font-weight="800">${fmtN(nr)}</text>` + subT(368, sub[1]);
@@ -555,11 +567,11 @@
         s += `<text x="${x0 + 24}" y="806" fill="${TEAL}" font-size="32" font-weight="800">${Math.round(a * gS)} vòng/phút</text>`;
         s += `<text x="${x0 + 24}" y="852" fill="#9aa5b6" font-size="23" font-weight="600">bánh ngoài</text>` + R(x0 + 24, 864, 318, 14, '#2c3a52', 'stroke="none"') + R(x0 + 24, 864, 318 * b / 200 * gS, 14, SPD, 'stroke="none"');
         s += `<text x="${x0 + 24}" y="914" fill="${SPD}" font-size="32" font-weight="800">${Math.round(b * gS)} vòng/phút</text>`;
-        s += `<text x="${x0 + 24}" y="964" fill="#9aa5b6" font-size="23" font-weight="600">lết lốp mỗi góc 90°</text><text x="${x0 + 24}" y="1012" fill="${scr ? RED : GRN}" font-size="36" font-weight="800">${scr ? (gS < 0.02 ? '0' : '≈' + fmtD(1.15 * gS, 2) + ' m') : '0 m · lăn êm'}</text>`;
+        s += `<text x="${x0 + 24}" y="964" fill="#9aa5b6" font-size="23" font-weight="600">lết lốp mỗi góc 90°</text><text x="${x0 + 24}" y="1012" fill="${scr ? RED : '#eef2f7'}" font-size="36" font-weight="800">${scr ? (gS < 0.02 ? '0' : '≈' + fmtD(1.15 * gS, 2) + ' m') : '0 m · lăn êm'}</text>`;
         s += miniAxle(x0, t, !scr);
       }
       s += `</g></g>`;
-      s += cardCar(t, 303, 1640, 0, c2) + cardCar(t, 705, 1640, 1, c2);
+      s += cardCar(t, 303, 1490, 0, c2) + cardCar(t, 705, 1490, 1, c2);
       s += `<text x="120" y="1236" fill="#9aa5b6" font-size="32" font-weight="700" opacity="${sm(seg(t, T.card + 1.0, T.card + 1.5)).toFixed(2)}">Vạn vật vận hành như thế nào</text>`;
       return s + '</g>';
     }
@@ -572,7 +584,9 @@
       curT = t;
       let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.6"/>`;
       const O = [];
-      const Lw = (a, b, fi = 0.3, fo = 0.3) => win(t, a, b, fi, fo);
+      const BND = [T.s2, T.s3, T.s4, T.s5, T.s5b, T.s6, T.s7, T.card];
+      const Lw = (a, b, fi = 0.3, fo = 0.3) => { const bb = BND.find((q) => Math.abs(b - q) < 0.21); return bb !== undefined ? (t < bb ? win(t, a, bb + 1, fi, 0.01) : 0) : win(t, a, b, fi, fo); };   // text hard-cuts at scene boundaries
+      const HC = (a, b) => (t >= a && t < b ? 1 : 0);
       // ---- 1. hook
       const hA = scn(t, -1, T.s2);
       s += hookScene(t, hA);
@@ -595,8 +609,8 @@
         s += arrowL([FD.c[0] + 30, FD.c[1] + FD.r - 2], [FD.c[0] - 36, FD.c[1] + FD.r - 2], YEL, 9, 'ahY', fA * Lw(9.4, 14.55));
         O.push(label('Bánh răng chủ động', 400, 1196, px - 46, py - 46, Lw(7.0, 14.55) * fA, '#eef2f7', 'end', 28, 'trên trục thứ cấp'));
         O.push(label('Vành răng · bánh răng bị động', 888, 740, FD.c[0] + 0.574 * 228, FD.c[1] - 0.819 * 228, Lw(7.4, 14.55) * fA, '#eef2f7', 'end', 27));
-        O.push(label('114 N·m', 780, 1206, px + 58, py - 20, Lw(9.0, 14.55) * fA, HOT, 'end', 30, 'vào'));
-        O.push(label('≈492 N·m', 120, 800, FD.c[0] - 100, FD.c[1] - 150, Lw(9.6, 14.55) * fA, HOT, 'start', 34, 'ra · tổng 2 bánh'));
+        O.push(label('114 N·m', 780, 1206, px + 58, py - 20, Lw(9.0, 14.55), YEL, 'end', 30, 'vào'));
+        O.push(label('≈492 N·m', 120, 800, FD.c[0] - 100, FD.c[1] - 150, Lw(9.6, 14.55), YEL, 'start', 34, 'ra · tổng 2 bánh'));
         O.push(noteBar('số 5 · 100 km/h · động cơ ≈3.092 vòng/phút', Lw(7.6, 11.0) * fA));
         O.push(noteBar('cầu trước: bánh răng trụ · cầu sau: bánh răng côn', Lw(11.0, 14.55) * fA));
       }
@@ -605,7 +619,7 @@
       if (secA > 0.01) {
         const solid = Lw(35.5, 40.0, 0.4, 0.3), ice = Lw(40.0, 46.6, 0.3, 0.01);
         const ti = sm(seg(t, 21.8, 22.6));
-        s += `<g opacity="${secA.toFixed(3)}" transform="translate(${f1(secC(secZ(t))[0])},${secC(secZ(t))[1].toFixed(2)}) scale(${secZ(t).toFixed(4)})">${diffView(t, { tint: ti, cones: Lw(18.8, 22.1, 0.4, 0.3), spin: Lw(29.4, 35.5, 0.4, 0.3), solid, caseArrow: secA, iceT: ice })}</g>`;
+        s += `<g opacity="${secA.toFixed(3)}" transform="translate(${f1(secC(secZ(t))[0])},${secC(secZ(t))[1].toFixed(2)}) scale(${secZ(t).toFixed(4)})">${diffView(t, { tint: ti, cones: Lw(18.8, 22.1, 0.4, 0.3), spin: Math.max(win(t, 29.4, 35.5, 0.4, 0.3), win(t, 40.5, 46.3, 0.3, 0.2)), solid, caseArrow: secA, iceT: ice })}</g>`;
         // power path dots: pinion → ring → case → pin → bottom spider → both side gears → half shafts (ice: only to the spinning wheel)
         const ph = t * 110, tq = sm(seg(t, 14.6, 15.2)) * secA, gA = 1 - solid;
         const trunk = [Ws(-500, YP), Ws(-182, YP), Ws(-182, RG + 4), Ws(-182, 165), Ws(-120, 152), Ws(-40, 148), Ws(0, 128), Ws(0, 86)];
@@ -614,29 +628,29 @@
         if (solid > 0.01) s += flowDots([Ws(-500, YP), Ws(-182, YP), Ws(-182, 0), Ws(-600, 0)], ph, tq * solid) + flowDots([Ws(-182, 0), Ws(600, 0)], ph, tq * solid);
         // labels — opening (no readout card: two rows above the case)
         O.push(noteBar('vỏ quay cùng vành răng · 4 bánh răng côn bên trong', Lw(14.6, 18.7, 0.3, 0.3), '#eef2f7', 544));
-        O.push(noteBar('các bánh răng côn chung một đỉnh ở tâm', Lw(18.8, 22.15, 0.3, 0.3), '#ffe7a8', 544));
+        O.push(noteBar('các bánh răng côn chung một đỉnh ở tâm', Lw(18.8, 22.15, 0.3, 0.3), '#d5dbe4', 544));
         O.push(label('Vành răng', 120, 632, ...Ws(-182, -RG - 4), Lw(14.8, 22.15)));
         O.push(label('Vỏ vi sai', 888, 692, ...Ws(128, -112), Lw(15.2, 22.15), '#eef2f7', 'end'));
         O.push(label('Trục vi sai', 400, 692, ...Ws(0, -122), Lw(15.6, 22.15), '#eef2f7', 'start', 28));
         O.push(label('Bánh răng hành tinh', 888, 632, ...Ws(20, -92), Lw(16.0, 22.15), '#eef2f7', 'end', 28));
         O.push(label('Bán trục', 120, 950, ...Ws(-300, -16), Lw(16.4, 22.15)));
         O.push(label('Bánh răng', 120, 1110, ...Ws(-58, 48), Lw(16.8, 22.15), '#eef2f7', 'start', 28, 'bán trục'));
-        O.push(label('Bánh răng', 120, 1200, ...Ws(-182, YP - RP - 8), Lw(17.2, 22.15), '#eef2f7', 'start', 28, 'chủ động'));
+        O.push(label('Bánh răng', 120, 1200, ...Ws(-196, YP + 22), Lw(17.2, 22.15), '#eef2f7', 'start', 28, 'chủ động'));
         // straight
         O.push(label('Hành tinh không tự quay', 888, 745, ...Ws(36, -90), Lw(22.6, 28.65), '#eef2f7', 'end', 28));
         O.push(noteBar('đi thẳng 20 km/h · mô men chia đều 2 bánh', Lw(22.3, 28.65)));
         // corner
         O.push(label('Hành tinh tự quay ≈18 vòng/phút', 888, 745, ...Ws(36, -90), Lw(29.6, 35.65), '#eef2f7', 'end', 28));
         O.push(noteBar('vào cua bán kính 10 m: bánh ngoài lăn xa hơn', Lw(28.6, 32.0)));
-        O.push(noteBar('chênh ≈26 vòng/phút → hành tinh tự quay ≈18 vòng/phút', Lw(32.0, 35.65)));
+        O.push(noteBar('chênh ≈26 vòng/phút giữa hai bánh', Lw(32.0, 35.65)));
         // solid axle
         O.push(label('Trục liền', 120, 745, ...Ws(-300, -18), Lw(35.9, 40.15), RED, 'start', 32));
         const ic = insetCircleCar(t), ipt = carPt(ic, -TR, WBm);
         O.push(label('Lết lốp', 780, 1236, ...ipt, Lw(36.4, 40.0), RED, 'end', 30));
         O.push(noteBar('lốp bị kéo lết, khó đánh lái, trục bị xoắn', Lw(35.6, 40.15)));
         // ice
-        O.push(label('≈52 N·m', 120, 1110, ...Ws(-300, 40), Lw(40.6, 46.45), YEL, 'start', 32, 'trái · đứng yên', TEAL));
-        O.push(label('quay 2 × vỏ', 888, 728, ...Ws(300, -16), Lw(41.0, 46.45), SPD, 'end', 30, 'phải · trên băng', SPD));
+        O.push(label('≈52 N·m', 120, 1110, ...Ws(-300, 40), Lw(40.6, 46.45), YEL, 'start', 32, 'đứng yên', TEAL));
+        O.push(label('Hành tinh quay nhanh ≈183 vòng/phút', 888, 745, ...Ws(36, -90), Lw(41.0, 46.45), '#eef2f7', 'end', 26));
         const iceP = carPt({ x: IN.c[0], y: IN.c[1] + 50, hd: 0, k: IN.kb }, TR, WBm);
         O.push(label('Băng', 780, 1236, iceP[0] + 46, iceP[1] - 40, Lw(40.6, 46.3), '#eef2f7', 'end', 30));
         O.push(noteBar('mô men chia đều: chỉ ≈52 N·m mỗi bánh', Lw(40.2, 43.4)));
@@ -647,33 +661,32 @@
       // ---- 7. ending
       const eA = scn(t, T.s7, T.card);
       s += endScene(t, eA);
-      O.push(chain(t, eA));
-      { const ec = endCar(t), dp = endScreen(t, carPt(ec, 0.16, WBm)); O.push(label('Vi sai', 780, 880, ...dp, win(t, 47.0, T.card + 0.15, 0.4, 0.3), HOT, 'end', 32, '163 ↔ 189 vòng/phút', '#eef2f7')); }
+      O.push(chain(t, t < T.card ? eA : 0));
+      { const ec = endCar(t), dp = endScreen(t, carPt(ec, 0.16, WBm)); O.push(label('Vi sai', 780, 880, ...dp, (t < T.card ? win(t, 47.0, T.card + 1, 0.4, 0.01) : 0), '#eef2f7', 'end', 32, '163 ↔ 189 vòng/phút', '#eef2f7')); }
       s += `<rect x="0" y="0" width="1080" height="540" fill="url(#tb)"/>`;
       s += O.join('');
-      s += readFD(t, scn(t, T.s2 + 0.3, T.s3));
-      s += readEq(t, win(t, 22.0, 35.5 + XF, 0.4, 2 * XF), t < T.s5 + 0.4 ? 'straight' : 'corner');
-      s += readEq(t, win(t, 35.5 - XF, 40.0 + XF, 2 * XF, 2 * XF), 'solid');
-      s += readEq(t, win(t, 40.0 - XF, 46.3 + XF, 2 * XF, 2 * XF), 'ice');
+      s += readFD(t, HC(T.s2, T.s3) * sm(seg(t, T.s2 + 0.1, T.s2 + 0.4)));
+      s += readEq(t, HC(T.s4, T.s5) * sm(seg(t, T.s4, T.s4 + 0.3)), 'straight') + readEq(t, HC(T.s5, T.s5b), 'corner');   // readouts hard-cut on the beat
+      s += readEq(t, HC(T.s5b, T.s6), 'solid') + readEq(t, HC(T.s6, T.s7), 'ice');
       // ---- titles (each comes in on its cut)
       let tt = '';
-      if (t < T.s2 + XF) {
-        const al = win(t, -1, T.s2 + XF, 0.01, 2 * XF), kk = sm(seg(t, 0, 0.45)), dy = (1 - kk) * 30;
+      if (t < T.s2) {
+        const al = 1, kk = sm(seg(t, 0, 0.45)), dy = (1 - kk) * 30;
         tt += `<g opacity="${al.toFixed(2)}" transform="translate(0,${f1(dy)})"><text x="120" y="360" fill="${KCOL}" font-size="36" font-weight="700" letter-spacing="3">VI SAI</text>`;
         tt += `<text x="120" y="446" fill="#eef2f7" font-size="74" font-weight="800" letter-spacing="-2">Truyền lực chính</text><text x="120" y="524" fill="#eef2f7" font-size="74" font-weight="800" letter-spacing="-2">&amp; vi sai</text>`;
         tt += `<text x="122" y="580" fill="#b6c0cf" font-size="31" font-weight="500">vì sao hai bánh quay khác nhau khi vào cua</text></g>`;
       }
-      tt += title('Truyền lực chính', scn(t, T.s2, T.s3), T.s2, t, 'BƯỚC 1', 'giảm tốc lần 2 · mô men ×4,3');
-      tt += title('Bên trong bộ vi sai', scn(t, T.s3, T.s4), T.s3, t, 'BƯỚC 2', '4 bánh răng côn trong một vỏ');
-      tt += title('Đi thẳng', scn(t, T.s4, T.s5), T.s4, t, 'BƯỚC 3', 'cả bộ quay như một khối');
-      tt += title('Vào cua', scn(t, T.s5, T.s5b), T.s5, t, 'BƯỚC 4', 'hành tinh tự quay, bánh ngoài nhanh hơn');
-      tt += title('Không có vi sai?', scn(t, T.s5b, T.s6), T.s5b, t, 'SO SÁNH', 'trục liền: hai bánh buộc quay bằng nhau');
-      tt += title('Một bánh trên băng', scn(t, T.s6, T.s7), T.s6, t, 'NHƯỢC ĐIỂM', 'bánh trơn quay tít, xe đứng yên');
-      tt += title('Vào cua êm, lốp không bị lết', scn(t, T.s7, T.card), T.s7, t, 'KẾT QUẢ', 'lực máy tới cả hai bánh');
-      tt += cardScene(t, win(t, T.card - XF, DUR + 1, 2 * XF, 0.01));
+      tt += title('Truyền lực chính', HC(T.s2, T.s3), T.s2, t, 'BƯỚC 1', 'giảm tốc lần 2 · mô men ×4,3');
+      tt += title('Bên trong bộ vi sai', HC(T.s3, T.s4), T.s3, t, 'BƯỚC 2', '4 bánh răng côn trong một vỏ');
+      tt += title('Đi thẳng', HC(T.s4, T.s5), T.s4, t, 'BƯỚC 3', 'cả bộ quay như một khối');
+      tt += title('Vào cua', HC(T.s5, T.s5b), T.s5, t, 'BƯỚC 4', 'hành tinh tự quay, bánh ngoài nhanh hơn');
+      tt += title('Không có vi sai?', HC(T.s5b, T.s6), T.s5b, t, 'SO SÁNH', 'trục liền: hai bánh buộc quay bằng nhau');
+      tt += title('Một bánh trên băng', HC(T.s6, T.s7), T.s6, t, 'NHƯỢC ĐIỂM', 'bánh trơn quay tít, xe đứng yên');
+      tt += title('Vào cua êm, lốp không bị lết', HC(T.s7, T.card), T.s7, t, 'KẾT QUẢ', 'lực máy tới cả hai bánh');
+      tt += cardScene(t, t >= T.card ? 1 : 0);
       s += tt;
       // speed badge on the kicker line, right-aligned
-      const real1 = win(t, -1, T.s2 + XF, 0.01, 2 * XF), slow = scn(t, T.s2, T.s3), real2 = scn(t, T.s3, T.card);
+      const real1 = HC(-1, T.s2), slow = HC(T.s2, T.s3), real2 = HC(T.s3, T.card);
       const badge = (txt, a, w, stroke) => (a > 0.01 ? `<g opacity="${a.toFixed(2)}"><rect x="${888 - w}" y="326" width="${w}" height="42" rx="10" fill="#0d121c" stroke="${stroke}" stroke-width="2"/><text x="${888 - w / 2}" y="356" fill="#c3ccd8" font-size="27" font-weight="700" text-anchor="middle">${txt}</text></g>` : '');
       s += badge('tốc độ thật', Math.max(real1, real2), 190, '#5a6b86') + badge('quay chậm', slow, 184, '#3a4a62');
       document.getElementById('stage').innerHTML = s;

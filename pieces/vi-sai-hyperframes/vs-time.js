@@ -35,13 +35,13 @@
     if (t < T.s7) return 0;
     return 1;
   }
-  const solid = (t) => (t >= T.s5b && t < T.s6 ? sm(seg(t, T.s5b + 0.2, T.s5b + 0.8)) : 0);
+  const solid = (t) => (t >= T.s5b && t < T.s6 ? 1 : 0);                        // solid axle: equal speeds from the cut
   // real rpm of the differential case
   function nCase(t) {
     if (t < T.s2) return N20;
     if (t < T.s3) return N100;
     if (t < T.s6) return N20;
-    if (t < T.s7) return NICE * sm(seg(t, T.s6 + 0.3, T.s6 + 1.0));
+    if (t < T.s7) return NICE;                                 // ice: values set at the cut
     return N20;
   }
   function nL(t) {                                            // left wheel = inner wheel when turning left
