@@ -11,6 +11,7 @@ Quy tắc chung của kênh vẫn áp dụng: `channel/DAILY.md` (nghiên cứu 
 - **Bố cục câu chuyện:** bắt đầu bằng HÌNH BÊN NGOÀI của vật thật → phóng to → mở vỏ/cắt lớp → tháo rời rồi lắp lại để thấy rõ từng bộ phận → nguyên lý (góc nhìn rõ nhất) → quay lại bên ngoài ở tốc độ thật.
 - **Phần kết phải trả lời "dùng để làm gì, ra kết quả gì"** (góp ý 07/12, video máy đề): đừng chỉ cho máy dừng lại; cho thấy chuỗi truyền tới đầu ra (vd. máy đề → bánh đà → trục khuỷu → piston) và KẾT QUẢ cuối (động cơ tự chạy, xe lăn bánh…), rồi thẻ kết một câu tóm vai trò.
 - **Video trả lời câu hỏi người xem:** mở đầu bằng khung bình luận nguyên văn câu hỏi, có một cảnh "Câu trả lời" với con số so sánh dễ hình dung (vd. "1/16 giọt nước").
+- **Không ghi tên SGK lên video** (góp ý 08/12, video nồi cơm): không viết "SGK", "Công nghệ 6", tên bộ sách hay trích nguyên văn sách giáo khoa trên hình. Vẫn dùng đúng thuật ngữ trong sách, nhưng không nêu nguồn là SGK; thẻ kết dùng câu tóm tắt của mình.
 
 ## 2. Chữ trên hình
 - Mỗi phần: **tiêu đề ngắn 2–4 từ + đúng một dòng mô tả ngắn** (≤ ~36 ký tự) bên dưới. Không viết đoạn giải thích dài; để hình vẽ tự nói.
