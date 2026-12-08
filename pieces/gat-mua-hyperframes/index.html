@@ -124,15 +124,16 @@
 
     // =============================== DRIVER'S VIEW (S1, S3, S5) ===============================
     // ONE real-scale windscreen + wiper model (metres) used by every view. Model frame = seen from INSIDE the car:
-    // x → right, y ↑ along the glass, origin at the middle of the glass's lower corners. Left-hand drive, tandem: both blades
-    // park along the bottom with their tips toward the LEFT (driver's) A-pillar and sweep up clockwise (seen from inside).
-    // Outside views (under the cowl, final card) are the mirror image. Blade middle clips to the arm tip.
-    // Glass 1.40 / 1.15 m wide, 0.80 m tall [E]; blades 0.61 + 0.36 m (24" + 14") [V]; arms 0.55 / 0.45 m [E];
-    // pivots 0.06 m below the glass corners, 0.60 m apart [E]; sweep 90° / 85° [E]. Wiped ≈70 % of the glass.
-    const WM = { BW: 1.40, TW: 1.15, H: 0.80, SAG: 0.03, PIV: [[0.14, -0.06], [0.74, -0.06]], ARM: [0.55, 0.45], BL: [0.61, 0.36], PARK: [172, 188], SW: [90, 85] };
+    // x → right, y ↑ along the glass, origin at the middle of the glass's lower corners. Left-hand drive, tandem: both pivots
+    // sit on the LEFT of their wiped areas (driver pivot 0.30 m from the left corner, passenger pivot 0.60 m to its right, near
+    // the middle); parked, both blades lie along the bottom with their tips toward the RIGHT (passenger side) and sweep up
+    // COUNTER-clockwise (seen from inside). Outside views (under the cowl, final card) are the mirror image: tips to image-left.
+    // Glass 1.40 / 1.15 m wide, 0.80 m tall [E]; blades 0.61 + 0.36 m (24" + 14") [V]; arms 0.58 / 0.35 m [E, fitted];
+    // pivots 0.06 m below the glass bottom [E]; sweep 90° / 85° [E]; park 8° / 14° above horizontal. Wiped ≈62 % of the glass.
+    const WM = { BW: 1.40, TW: 1.15, H: 0.80, SAG: 0.03, PIV: [[-0.40, -0.06], [0.20, -0.06]], ARM: [0.58, 0.35], BL: [0.61, 0.36], PARK: [8, 14], SW: [90, 85] };
     const wmSpan = (j) => [WM.ARM[j] - WM.BL[j] / 2, WM.ARM[j] + WM.BL[j] / 2];
-    const wmAng = (j, ph) => WM.PARK[j] - ph * WM.SW[j] / K.SWEEP;          // blade direction (deg, y up) at arm phase ph
-    const wmPh = (j, a) => (WM.PARK[j] - a) * K.SWEEP / WM.SW[j];
+    const wmAng = (j, ph) => WM.PARK[j] + ph * WM.SW[j] / K.SWEEP;          // blade direction (deg, y up) at arm phase ph
+    const wmPh = (j, a) => (a - WM.PARK[j]) * K.SWEEP / WM.SW[j];
     const wmPt = (j, r, a) => [WM.PIV[j][0] + r * Math.cos(a * DEG), WM.PIV[j][1] + r * Math.sin(a * DEG)];
     const wmHalf = (y) => WM.BW / 2 - (WM.BW - WM.TW) / 2 * y / WM.H;
     const wmBot = (x) => -WM.SAG * (1 - Math.pow(x / (WM.BW / 2), 2)), wmTop = (x) => WM.H + WM.SAG * (1 - Math.pow(x / (WM.TW / 2), 2));
@@ -309,7 +310,7 @@
 
     // =============================== S2: UNDER THE COWL (world coordinates = gm-time S2 frame) ===============================
     const WR = 100, WZ = 60, RW = 18, YW = K.O[1] + WR + RW, XW0 = K.O[0] - 110, XW1 = K.O[0] + 110, XM0 = XW0 - 300, RM = 52;
-    const VS2 = View(753, 1080, 667, -1);   // S2 world: model seen from outside; driver pivot = K.P2, passenger pivot = K.P1
+    const VS2 = View(393, 1080, 667, -1);   // S2 world: model seen from outside; driver pivot = K.P2, passenger pivot = K.P1
     function cowl(t, rev, om, slow) {
       const L = K.link(rev), cA = K.crankAng(rev), pwr = om > 0.002 ? 1 : 0, B2 = L.B, B1 = [B2[0] - (K.P2[0] - K.P1[0]), B2[1]], A = L.A;
       const armA = (L.psi - (K.link(0).psi)) - K.SWEEP * 0 - 7 * DEG;   // arm screen angle (rad): rigid with the rocker
@@ -323,9 +324,10 @@
       for (const x of [120, 560, 1000]) s += R(x - 14, 1520, 28, 50, '#3b414d', ST2) + circ([x, 1530], 7, '#8d96a5');
       // module frame tube: P1 — P2 — motor bracket
       s += ln(K.P1, K.P2, '#59606d', 22, 'stroke-linecap="round"') + ln(K.P1, K.P2, '#8d96a5', 14, 'stroke-linecap="round"');
-      s += `<path d="M${K.P2[0]},${K.P2[1]} L${K.O[0] - 40},${K.O[1] - 40}" stroke="#59606d" stroke-width="22" stroke-linecap="round"/><path d="M${K.P2[0]},${K.P2[1]} L${K.O[0] - 40},${K.O[1] - 40}" stroke="#8d96a5" stroke-width="12" stroke-linecap="round"/>`;
+      s += `<path d="M${K.P2[0]},${K.P2[1]} L${K.O[0] + 40},${K.O[1] - 40}" stroke="#59606d" stroke-width="22" stroke-linecap="round"/><path d="M${K.P2[0]},${K.P2[1]} L${K.O[0] + 40},${K.O[1] - 40}" stroke="#8d96a5" stroke-width="12" stroke-linecap="round"/>`;
       // ---- motor + gearbox
       const wRev = rev * K.RATIO, wRps = om * K.RATIO, blurW = clamp((wRps - 5) / 6);
+      s += `<g transform="translate(${2 * K.O[0]},0) scale(-1,1)">`;   // motor sits right of the worm (mirrored drawing)
       // motor can (cut window shows the armature)
       s += `<rect x="${XM0}" y="${YW - RM}" width="${XW0 - XM0 - 20}" height="${2 * RM}" rx="14" fill="url(#can)" ${ST}/>`;
       s += R(XM0 - 26, YW - RM + 10, 30, 2 * RM - 20, '#3b414d', ST2);
@@ -337,6 +339,7 @@
       if (pwr) s += `<rect x="${XM0 - 4}" y="${YW - RM - 4}" width="${XW0 - XM0 - 12}" height="${2 * RM + 8}" rx="16" fill="none" stroke="${HOT}" stroke-width="4" opacity="0.8"/>`;
       // wires to the motor (orange when powered)
       s += `<path d="M${XM0 - 26},${YW - 20} C${XM0 - 90},${YW - 20} ${XM0 - 90},${YW + 120} ${XM0 - 180},${YW + 120}" fill="none" stroke="${pwr ? HOT : '#59606d'}" stroke-width="7"/>`;
+      s += '</g>';
       // gearbox housing (aluminium, cut open: hatched rim)
       s += `<path d="M${XW0 - 30},${YW + 40} L${XW1 + 30},${YW + 40} L${XW1 + 30},${YW - 30} L${K.O[0] + WR + 22},${K.O[1]} A${WR + 22},${WR + 22} 0 1 0 ${K.O[0] - WR - 22},${K.O[1]} L${XW0 - 30},${YW - 30} Z" fill="#1c2430" stroke="url(#cutI)" stroke-width="12"/>`;
       // worm wheel (face), turns with the crank (same shaft)
@@ -345,11 +348,11 @@
       s += circ(K.O, WR - 18, '#8d96a5') + circ(K.O, WR - 46, '#5a6372');
       for (let k = 0; k < 5; k++) { const b = wa + k * TAU / 5; s += circ([K.O[0] + Math.cos(b) * (WR - 32), K.O[1] + Math.sin(b) * (WR - 32)], 9, '#3b414d', 'stroke="none"'); }
       if (pwr) s += `<circle cx="${K.O[0]}" cy="${K.O[1]}" r="${WR + 6}" fill="none" stroke="${HOT}" stroke-width="5" opacity="0.7"/>`;
-      // worm (side view): one-start thread, pitch = wheel circular pitch; thread moves −x as the wheel turns clockwise
+      // worm (side view): one-start thread, pitch = wheel circular pitch; thread moves +x as the wheel turns counter-clockwise
       const pitch = TAU * WR / WZ;
       s += R(XW0 - 20, YW - 7, XW1 - XW0 + 40, 14, 'url(#steelV)');
       s += R(XW0, YW - RW, XW1 - XW0, 2 * RW, 'url(#steelV)');
-      { let q = ''; const off = -mod(wRev, 1) * pitch; for (let x = XW0 + mod(off, pitch) - pitch; x < XW1 + pitch; x += pitch) { const xa = clamp(x, XW0, XW1), xb = clamp(x - 7, XW0, XW1); if (xa - xb < 0.5 && x > XW1) continue; q += `<line x1="${f1(clamp(x, XW0, XW1))}" y1="${YW - RW}" x2="${f1(clamp(x - 7, XW0, XW1))}" y2="${YW + RW}" stroke="#3b414d" stroke-width="4"/>`; }
+      { let q = ''; const off = mod(wRev, 1) * pitch; for (let x = XW0 + mod(off, pitch) - pitch; x < XW1 + pitch; x += pitch) { const xa = clamp(x, XW0, XW1), xb = clamp(x - 7, XW0, XW1); if (xa - xb < 0.5 && x > XW1) continue; q += `<line x1="${f1(clamp(x, XW0, XW1))}" y1="${YW - RW}" x2="${f1(clamp(x - 7, XW0, XW1))}" y2="${YW + RW}" stroke="#3b414d" stroke-width="4"/>`; }
         s += op(1 - 0.8 * blurW, q); }
       if (pwr) s += R(XW0, YW - RW, XW1 - XW0, 2 * RW, HOT, 'opacity="0.28" stroke="none"');
       // ---- crank (on the wheel shaft, in front), drive rod, rockers, link rod
@@ -366,7 +369,7 @@
       return s;
     }
     // camera for S2 (world → screen)
-    const V2 = { GB: [1.75, [700, 1390], [560, 1260]], GBb: [1.80, [700, 1390], [560, 1260]], ALL: [1.15, [560, 1150], [540, 1110]], ALLb: [1.19, [560, 1150], [540, 1110]] };
+    const V2 = { GB: [1.75, [620, 1390], [560, 1260]], GBb: [1.80, [620, 1390], [560, 1260]], ALL: [1.15, [560, 1150], [540, 1110]], ALLb: [1.19, [560, 1150], [540, 1110]] };
     const CAM2 = [[5.0, 'GB'], [9.0, 'GBb'], [10.2, 'ALL'], [14.2, 'ALLb']];
     function cam2(t) { let i = 0; while (i < CAM2.length - 2 && t > CAM2[i + 1][0]) i++; const a = CAM2[i], b = CAM2[i + 1], A = V2[a[1]], B = V2[b[1]], uu = seg(t, a[0], b[0]), u = a[1].replace(/b$/, '') === b[1].replace(/b$/, '') ? uu : io(uu); return { z: lerp(A[0], B[0], u), w: [lerp(A[1][0], B[1][0], u), lerp(A[1][1], B[1][1], u)], sc: [lerp(A[2][0], B[2][0], u), lerp(A[2][1], B[2][1], u)] }; }
     const toS = (c, x, y) => [c.sc[0] + c.z * (x - c.w[0]), c.sc[1] + c.z * (y - c.w[1])];
@@ -663,7 +666,7 @@
       s += `<g transform="translate(0,${f1(dy)})"><text x="120" y="410" fill="#eef2f7" font-size="66" font-weight="800" letter-spacing="-2">Cần gạt mưa:</text><text x="120" y="482" fill="#eef2f7" font-size="56" font-weight="800" letter-spacing="-2">quay tròn → quét sạch</text>`;
       s += `<text x="122" y="536" fill="#cfd8e3" font-size="31" font-weight="600">giữ tầm nhìn rõ khi trời mưa</text></g>`;
       // mechanism (same four-bar, mapped from the S2 frame), drawings only
-      const c2 = sm(seg(t, T.card + 0.2, T.card + 0.8)), KC = 0.62, M = (p) => [540 + KC * (p[0] - 753), 970 + KC * (p[1] - 1120)], VC = View(540, 970 - KC * 40, 667 * KC, -1);
+      const c2 = sm(seg(t, T.card + 0.2, T.card + 0.8)), KC = 0.62, M = (p) => [540 + KC * (p[0] - 393), 970 + KC * (p[1] - 1120)], VC = View(540, 970 - KC * 40, 667 * KC, -1);
       let q = '';
       const P1 = M(K.P1), P2 = M(K.P2), O = M(K.O), A = M(L.A), B2 = M(L.B), B1 = [B2[0] - 400 * KC, B2[1]], phC = K.phiOf(rev);
       // the glass (same model, seen from outside), wiped fans = blade spans, drops elsewhere
@@ -678,8 +681,8 @@
         q += `<defs><clipPath id="gCD"><polygon points="${gl}"/></clipPath></defs><polygon points="${gl}" fill="#24384f" opacity="0.7"/><g clip-path="url(#gCD)">${g}</g><polygon points="${gl}" fill="none" stroke="#5a6b86" stroke-width="3"/>`; }
       const GR = WR * KC;
       q += `<path d="${gearPath(O[0], O[1], GR, 54, K.crankAng(rev), 2 * GR / 54)}" fill="#d9874e" stroke="#0d121c" stroke-width="1.2"/>` + circ(O, GR * 0.73, '#b86a38', 'stroke="none"') + circ(O, GR * 0.44, '#8f5530', 'stroke="none"');
-      q += `<path d="${arcPath(O, GR + 18, -150, -60)}" fill="none" stroke="${HOT}" stroke-width="5" marker-end="url(#ahO)"/>`;
-      { const wy = O[1] + GR + 2, x0 = O[0] - 80, x1 = O[0] + 80, pitch = TAU * GR / 54, off = mod(rev * K.RATIO, 1) * pitch; q += R(x0, wy, 160, 22, '#d9874e');
+      q += `<path d="${arcPath(O, GR + 18, -30, -120)}" fill="none" stroke="${HOT}" stroke-width="5" marker-end="url(#ahO)"/>`;
+      { const wy = O[1] + GR + 2, x0 = O[0] - 80, x1 = O[0] + 80, pitch = TAU * GR / 54, off = mod(-rev * K.RATIO, 1) * pitch; q += R(x0, wy, 160, 22, '#d9874e');
         for (let x = x0 - pitch + (pitch - off); x < x1 + pitch; x += pitch) { const xa = clamp(x, x0, x1), xb = clamp(x - 6, x0, x1); if (xa - xb > 0.5) q += `<line x1="${f1(xa)}" y1="${f1(wy)}" x2="${f1(xb)}" y2="${f1(wy + 22)}" stroke="#7a4524" stroke-width="3"/>`; } }
       q += `<rect x="${f1(O[0] + 80)}" y="${f1(O[1] + GR - 9)}" width="140" height="44" rx="10" fill="url(#can)" stroke="${HOT}" stroke-width="3"/>` + R(O[0] + 94, O[1] + GR - 9, 112, 44, HOT, 'stroke="none" opacity="0.35"');
       const rod = (p, r2) => ln(p, r2, '#0d121c', 12, 'stroke-linecap="round"') + ln(p, r2, '#d3d9e2', 7, 'stroke-linecap="round"');
@@ -733,15 +736,15 @@
         const L = K.link(rev);
         // rotation arrow on the wheel (orange) and the sweep arc (white dashed)
         const oc = W(...K.O);
-        O.push(op(A2 * clamp(om * 20), `<path d="${arcPath(oc, (WR + 34) * c.z, -160, -70)}" fill="none" stroke="${HOT}" stroke-width="7" marker-end="url(#ahO)"/>`));
+        O.push(op(A2 * clamp(om * 20), `<path d="${arcPath(oc, (WR + 34) * c.z, -20, -110)}" fill="none" stroke="${HOT}" stroke-width="7" marker-end="url(#ahO)"/>`));
         const sw = win(t, 10.4, 13.85);
         if (sw > 0.01) { const rr = 0.30, d = wmArcPath(VS2, 0, rr, 0, K.SWEEP).replace(/(-?\d+\.?\d*),(-?\d+\.?\d*)/g, (m0, a, b) => { const q = W(+a, +b); return f1(q[0]) + ',' + f1(q[1]); }), mid = vp(VS2, wmPt(0, rr, wmAng(0, 45)));
           O.push(op(A2 * sw, `<path d="${d}" fill="none" stroke="#eef2f7" stroke-width="3" stroke-dasharray="8 7" opacity="0.8"/>`) + label('≈ 90°', 780, 880, ...W(...mid), A2 * sw, '#eef2f7', 'end', 28)); }
         const Lw = (a, b) => win(t, a, b, 0.3, 0.3) * A2;
-        O.push(label('Mô-tơ', 140, 1130, ...W(XM0 + 150, YW - RM + 4), Lw(5.8, 9.2), '#eef2f7', 'start', 32));
+        O.push(label('Mô-tơ', 780, 1130, ...W(2 * K.O[0] - (XM0 + 150), YW - RM + 4), Lw(5.8, 9.2), '#eef2f7', 'start', 32));
         O.push(label('Trục vít', 330, 1130, ...W(K.O[0] - 60, YW - RW + 2), Lw(6.3, 9.2), '#eef2f7', 'start', 32));
         O.push(label('Bánh vít', 300, 950, ...W(K.O[0] - WR * 0.98, K.O[1] - WR * 0.2), Lw(6.8, 9.2), '#eef2f7', 'end', 32));
-        O.push(label('Tay quay', 400, 1236, ...W((K.O[0] + L.A[0]) / 2, (K.O[1] + L.A[1]) / 2), Lw(10.5, 13.85), HOT, 'start', 30));
+        O.push(label('Tay quay', 780, 1300, ...W((K.O[0] + L.A[0]) / 2, (K.O[1] + L.A[1]) / 2), Lw(10.5, 13.85), HOT, 'end', 30));
         { const B1 = [L.B[0] - (K.P2[0] - K.P1[0]), L.B[1]];
           O.push(label('Thanh nối', 200, 1236, ...W((B1[0] + L.B[0]) / 2 - 60, L.B[1]), Lw(10.9, 13.85), '#eef2f7', 'start', 30));
           const p2 = W((L.A[0] * 0.4 + L.B[0] * 0.6), (L.A[1] * 0.4 + L.B[1] * 0.6)), la2 = Lw(10.9, 13.85);   // second leader: the drive rod
@@ -764,8 +767,8 @@
         const Lw = (a, b) => win(t, a, b, 0.3, 0.3) * A3;
         O.push(label('Công tắc', 140, 1236, 150, 1652, Lw(14.6, 23.85), '#eef2f7', 'start', 30));
         O.push(label('Cam', 780, 880, CI.notch[0], CI.notch[1], Lw(15.2, 23.85), COP, 'end', 30));
-        const ph = K.phi('C', t), rp = vp(DVV, wmPt(0, 0.78, wmAng(0, ph)));
-        O.push(label('Vị trí nghỉ', 140, 1160, rp[0], rp[1] - 4, Math.max(win(t, 14.2, 14.8, 0.3, 0.2), win(t, 20.85, 21.6, 0.2, 0.2), win(t, 23.15, 23.85, 0.2, 0.15)) * A3, '#eef2f7', 'start', 30));
+        const ph = K.phi('C', t), rp = vp(DVV, wmPt(0, 0.65, wmAng(0, ph)));
+        O.push(label('Vị trí nghỉ', 540, 1160, rp[0], rp[1] - 4, Math.max(win(t, 14.2, 14.8, 0.3, 0.2), win(t, 20.85, 21.6, 0.2, 0.2), win(t, 23.15, 23.85, 0.2, 0.15)) * A3, '#eef2f7', 'start', 30));
         const name = { OFF: 'Tắt', INT: 'Ngắt quãng', LO: 'Chậm', HI: 'Nhanh' }[m];
         const rate = m === 'LO' ? '≈ 40' : m === 'HI' ? '≈ 60' : m === 'INT' ? '≈1 lần / 2–10 s' : '0';
         let inner = spinIcon(160, 588, K.crankAng(rev) / DEG, om * 360, pw ? HOT : '#cfd8e3') + `<text x="194" y="598" fill="#eef2f7" font-size="${m === 'INT' ? 26 : 32}" font-weight="800">${rate}</text><text x="136" y="630" fill="#9aa5b6" font-size="23" font-weight="600">${m === 'INT' ? 'nhịp gạt' : 'lần gạt/phút'}</text>`;

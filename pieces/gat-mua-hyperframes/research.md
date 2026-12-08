@@ -160,13 +160,13 @@ The coordinator supplied these values after user feedback on the wiper-to-glass 
 | Glass slant height | 0.80 m (top and bottom edges bowed by 0.03 m) | [E] |
 | Driver blade | 0.61 m (24") | [V] |
 | Passenger blade | 0.36 m (14") | [V] |
-| Arm, pivot → blade middle (blade clips at its middle) | driver 0.55 m, passenger 0.45 m | [E] |
-| Wiped radius (blade span) | driver 0.245 → 0.855 m, passenger 0.27 → 0.63 m | derived |
-| Pivots | 0.06 m below the glass corners; x = +0.14 m and +0.74 m from the glass centre (seen from inside); 0.60 m apart | [E] |
+| Arm, pivot → blade middle (blade clips at its middle) | driver 0.58 m, passenger 0.35 m (fitted; the brief's 0.55 / 0.45 m make the parked passenger blade overhang the right edge) | [E] |
+| Wiped radius (blade span) | driver 0.275 → 0.885 m, passenger 0.17 → 0.53 m | derived |
+| Pivots | 0.06 m below the glass bottom; x = −0.40 m (driver, 0.30 m from the left glass corner, in front of the wheel) and +0.20 m (passenger, near the middle), seen from inside; 0.60 m apart | [E] |
 | Sweep | driver 90°, passenger 85° | [E] |
-| Park angle (seen from inside, measured from pointing right, counter-clockwise) | driver 172°, passenger 188° (passenger rests just below the visible glass edge) | chosen to fit |
-| Wiped share of the glass | ≈70 % (computed on a grid) | derived |
+| Park angle (seen from inside, measured from pointing right, counter-clockwise) | driver 8°, passenger 14° (both blades partly above the dash line from the driver's seat) | chosen to fit |
+| Wiped share of the glass | ≈62 % (computed on a grid) | derived |
 
-**Convention (LHD, tandem).** Seen from inside, both blades park along the bottom with their tips toward the LEFT (driver's) A-pillar, and they sweep up clockwise. Views from outside (under the cowl, final card) are mirrored: the tips park toward the image right and sweep counter-clockwise.
+**Convention (LHD, tandem, corrected 08/12).** Seen from inside the car, both pivots sit on the LEFT of their wiped areas. Parked, both blades lie along the bottom with their tips toward the RIGHT (passenger side). They sweep up COUNTER-clockwise: at the end of the stroke the driver blade stands near the left A-pillar and the passenger blade ends near the middle-to-left of the glass. Views from outside (under the cowl, final card, car front) are the mirror image: tips park toward image-left and sweep up clockwise on screen. Under the cowl the worm wheel sits below-left of the driver pivot (image right), the crank turns counter-clockwise on screen, and the rockers turn the same way as the arms. The four-bar is the exact mirror of the earlier one, so the timing (phase vs crank turn) is unchanged.
 
-**Fitting note.** With a 1.40 m glass and pivots 0.60 m apart, a 0.55 m driver arm only keeps the driver blade on the glass if the driver pivot sits about 0.14 m right of the glass centre. The passenger pivot (0.74 m) then lies under the right corner. The passenger arm therefore parks about 8° below horizontal and ends its 85° sweep leaning about 13° left, along the A-pillar. During the first ≈25° of the sweep, the outer 1–2 cm of the driver blade tip passes under the left A-pillar trim. The wiped share comes out at ≈70 %, a little below the 75–80 % target.
+**Coverage note.** With these dimensions the wiped share tops out at about 62–65 % if both blades stay on the glass (≤2.5 cm overhang). A passenger pivot near the middle with any longer reach overhangs the right edge when parked, so the upper-right corner stays unwiped. The 75–80 % target is not reached; 62 % is the honest figure for this model.
