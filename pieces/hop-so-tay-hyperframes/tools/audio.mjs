@@ -75,11 +75,11 @@ glide(T.eng1a, T.eng1b, 520, 330, 0.02); glide(T.eng2a, T.eng2b, 520, 330, 0.02)
 { const t0 = T.clashHit; for (let k = 0; k < 4; k++) click(t0 + k * 0.016, 1200 - k * 60, 0.13 * Math.pow(0.7, k), 0.9); thump(t0, 140, 0.06, 16); }
 // gear changes in the ending
 for (const t of [T.g2, T.g3, T.g4, T.g5]) { click(t - 0.05, 1600, 0.05, 0.8); glide(t - 0.15, t + 0.2, 700, 1050, 0.015); }
-glide(T.stop, T.stop + 0.8, 900, 600, 0.012);                               // braking
+glide(T.stop, T.stop + T.brake, 900, 600, 0.012);                               // braking
 click(T.rev + 0.05, 1300, 0.06, 1.0);                                        // lever into reverse
 // scene glides
 for (const t of [T.open, T.s3, T.s4, T.s5, T.s6, T.rev, T.card]) glide(t - 0.3, t + 0.25, 480, 960, 0.022);
-glide(22.0, 22.45, 700, 1050, 0.016); glide(25.2, 25.7, 1050, 700, 0.016); glide(31.6, 32.0, 700, 1050, 0.016); glide(36.9, 37.4, 1050, 700, 0.016);
+glide(22.0, 22.45, 700, 1050, 0.016); glide(25.2, 25.7, 1050, 700, 0.016); glide(31.6, 32.0, 700, 1050, 0.016); glide(36.75, 37.3, 1050, 700, 0.016);
 glide(T.clash0 - 0.1, T.clash0 + 0.3, 520, 780, 0.014); glide(T.clash1 - 0.3, T.clash1 + 0.1, 780, 520, 0.012);   // aside opens / closes
 
 // ---- mix + write

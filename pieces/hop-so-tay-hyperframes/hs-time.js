@@ -7,15 +7,15 @@
 // Slowed scenes (t < T.s6): parts turn on screen at KS = 1/90 of the real speed (3 000 rpm → 200°/s). Readouts show real rpm.
 // Real-speed ending (t ≥ T.s6): real speeds, motion blur.
 (function (G) {
-  const DUR = 54;
+  const DUR = 55;
   const T = {
     open: 5.0, s3: 14.0, s4: 20.0,
     cut1: 20.3, sel1a: 20.75, sel1b: 21.05, lev1a: 21.1, lev1b: 21.55, sy1a: 22.4, sy1b: 24.4, sl1a: 24.55, sl1b: 25.1,
     eng1a: 26.0, eng1b: 27.2, acc1a: 27.3, acc1b: 29.6,
     s5: 30.0, cut2: 30.2, out1a: 30.6, out1b: 31.1, lev2a: 31.2, lev2b: 31.6, sy2a: 31.8, sy2b: 33.4, sl2a: 36.2, sl2b: 36.7,
-    eng2a: 37.0, eng2b: 37.7,
+    eng2a: 37.4, eng2b: 38.0,
     clash0: 33.7, clashHit: 34.75, clash1: 36.0,
-    s6: 39.0, g2: 41.2, g3: 42.3, g4: 43.4, g5: 44.5, stop: 46.5, rev: 47.4, revGo: 48.0, card: 49.8, end: 54,
+    s6: 39.0, g2: 41.2, g3: 42.3, g4: 43.4, g5: 44.5, stop: 46.9, brake: 2.3, rev: 49.3, revGo: 49.7, card: 51.3, end: 55,
   };
   const I = [0, 3.545, 1.904, 1.310, 0.969, 0.815], IR = 3.25, I0 = 4.312;
   const Z = [null, [11, 39], [21, 40], [29, 38], [32, 31], [27, 22]], ZR = [12, 18, 39], ZF = [16, 69];
@@ -68,7 +68,7 @@
   function nG(t) {
     if (t < T.s6) return nIn(t);
     if (t < T.stop) return N1;
-    if (t < T.rev) return N1 * (1 - sm(seg(t, T.stop, T.stop + 0.8)));       // car brakes to a stop, still in 5th
+    if (t < T.rev) return N1 * (1 - seg(t, T.stop, T.stop + T.brake));      // car brakes to a stop (≈1,2 g, constant), still in 5th
     return 1500 * revGo(t);                                                   // clutch takes up in reverse
   }
   // output shaft rpm, signed (forward = −)
@@ -96,7 +96,7 @@
     if (t < T.s6) return 0;
     let v = kmhAt(N1, I[1]) * sm(seg(t, T.s6, T.s6 + 0.5));
     for (const [tg, g] of [[T.g2, 2], [T.g3, 3], [T.g4, 4], [T.g5, 5]]) v = lerp(v, kmhAt(N1, I[g]), sm(seg(t, tg - 0.1, tg + 0.35)));
-    v = lerp(v, 0, sm(seg(t, T.stop, T.stop + 0.8)));
+    v = lerp(v, 0, seg(t, T.stop, T.stop + T.brake));
     return lerp(v, -kmhAt(1500, IR), revGo(t));
   }
   const kdisp = (t) => (t < T.s6 ? KS : 1);
