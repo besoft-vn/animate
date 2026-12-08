@@ -1,0 +1,20 @@
+# Truyền lực chính và vi sai — HyperFrames
+
+Video dọc 54 giây, không lời. Toyota Vios 1.5 MT, cầu trước: truyền lực chính và vi sai nằm trong vỏ hộp số. Video nối tiếp `../hop-so-tay-hyperframes/`.
+
+- 0–6,4 s, câu hỏi (tốc độ thật): nhìn từ trên, xe vào cua 90° bán kính 10 m ở 20 km/h (2,83 s). Vệt bánh trong (xanh ngọc) và bánh ngoài (xanh dương nhạt) đếm 14,6 m / 16,9 m; "bánh ngoài lăn xa hơn 2,3 m".
+- 6,4–14,4 s, BƯỚC 1 "Truyền lực chính" (quay chậm 1/90): nhìn dọc bán trục từ bên phải xe. Bánh răng chủ động 16 răng (trên trục thứ cấp, quay ngược chiều kim đồng hồ) ăn với vành răng 69 răng (theo chiều kim đồng hồ), vỏ vi sai có 2 cửa sổ, 10 bu lông. Bảng: ≈3.794 → 880 vòng/phút, ≈4,31 : 1. Nhãn 114 N·m vào / ≈492 N·m ra (tổng 2 bánh), mũi tên lực vàng ở chỗ ăn khớp. Dòng ghi chú: số 5 · 100 km/h · động cơ ≈3.092; cầu trước bánh răng trụ, cầu sau bánh răng côn.
+- 14,4–22 s, BƯỚC 2 "Bên trong bộ vi sai": chuyển "xoay" sang hình cắt nhìn từ sau xe. Vỏ vi sai cắt gạch chéo, bánh răng vẽ nguyên khối bằng phép chiếu 3D nhỏ: trục vi sai và 2 bánh răng hành tinh quay theo vỏ thật (lúc đứng thẳng, lúc quay mặt về phía người xem). Lắp ráp: hành tinh → trục vi sai → 2 bánh răng bán trục + bán trục. Côn chia: hành tinh 35,5°, bán trục 54,5°, chung đỉnh ở tâm (vạch vàng nhạt). Vỏ bò 30°/s, trục vi sai đứng thẳng đúng lúc 20,2 s.
+- 22–28,5 s, BƯỚC 3 "Đi thẳng" (quay chậm 1/8): 176 + 176 = 2 × 176 vòng/phút; hành tinh không tự quay; chấm cam = đường truyền mô men tách đều sang 2 bán trục. Hình nhỏ bên dưới: xe đi thẳng, 2 vệt bằng nhau.
+- 28,5–35,5 s, BƯỚC 4 "Vào cua": 163 + 189 = 2 × 176; hành tinh tự quay ≈18 vòng/phút (mũi tên trắng quanh hành tinh phía gần người xem); −7% / +7%. Hình nhỏ: xe trên vòng 10 m.
+- 35,5–40 s, SO SÁNH "Không có vi sai?": trục liền (thanh đỏ nét đứt), 176 / 176, lết lốp ≈1,15 m mỗi góc 90°, vệt lết đỏ và vòng xung đỏ ở bánh; tiếng rít có cao độ.
+- 40–46,3 s, NHƯỢC ĐIỂM "Một bánh trên băng" (tốc độ thật): động cơ 2.000 vòng/phút số 1, vỏ 131, bánh bám đường 0, bánh trên băng 262 vòng/phút (2 × vỏ); xe đứng yên; mô men chỉ ≈52 N·m mỗi bánh; khắc phục: LSD · kiểm soát lực kéo.
+- 46,3–50,6 s, KẾT QUẢ (tốc độ thật): chuỗi Động cơ → Li hợp → Hộp số → Truyền lực chính → Vi sai → Bánh xe sáng lần lượt; xe "nhìn xuyên" chạy qua cua, chấm cam từ động cơ qua hộp số tới vi sai rồi chia 2 bán trục, 2 mũi tên lực vàng bằng nhau ở 2 bánh trước, 2 vệt màu đồng tâm.
+- 50,6–54 s, thẻ cuối: "Vi sai: chia lực, cho hai bánh quay khác nhau", "vào cua êm, lốp không mòn · lực máy tới cả hai bánh"; 2 cột cùng vào cua 20 km/h, R 10 m: Có vi sai 163 / 189 vòng/phút, lết 0 m · Trục liền 176 / 176, lết ≈1,15 m; dưới y 1248 chỉ có hình (2 xe chạy vòng, một sạch, một có vệt lết). Dòng "Vạn vật vận hành như thế nào" riêng một hàng.
+- Chiều quay (theo research.md §3): bánh xe, vành răng, vỏ quay "tiến" (mặt gần người xem đi lên khi nhìn từ sau); bánh răng chủ động ngược chiều; khi vào cua trái/khi bánh trái đứng yên, 2 hành tinh quay cùng chiều nhìn từ đầu ngoài của mỗi chiếc (ω = +w theo trục hướng ra), tức ngược chiều nhau trong một khung nhìn cố định.
+- Màu: cam = mô men/đường truyền lực (vỏ, vành răng, bánh răng chủ động, chấm), vàng = lực, xanh ngọc = bánh trái/trong, xanh dương nhạt `#8ec5ff` = bánh phải/ngoài, đỏ = lết lốp. Xanh dương (thuỷ lực) không dùng.
+- Chính tả: dùng "Li hợp" theo SGK (research.md khuyên); hai video trước ghi "Ly hợp" — đổi có chủ ý, cần thống nhất cho các video sau.
+- Đồng hồ chung: `vs-time.js` (tốc độ vỏ, 2 bánh, hành tinh, bánh răng chủ động, hệ số quay chậm, góc tích phân, quãng đường, góc quay xe).
+- Âm thanh: `node tools/audio.mjs` → `audio-raw.wav`, rồi `ffmpeg -i audio-raw.wav -af "volume=-1.8dB,alimiter=limit=0.89" audio.wav` (≈ −14,1 LUFS). Chỉ âm có cao độ: động cơ 8·n/60, ăn khớp truyền lực chính 16·n/60 (1.012 Hz ở 100 km/h, 202 Hz ở 20 km/h, 151 Hz cảnh băng), tiếng tích 3 Hz theo răng hành tinh, rít 1,9 kHz có rung 6 Hz khi trục liền, nhạc nền Rê thứ 96 BPM.
+- Số liệu: `research.md`. i0 = 4,312 [V Yaris NCP91, E cho Vios] nên ghi "≈4,31", "≈3.794", "≈492", "≈3.092". Số răng 16/69, 10/14 chỉ để vẽ.
+- Bài Facebook: `facebook.md`.
