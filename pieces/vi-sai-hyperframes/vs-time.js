@@ -6,12 +6,12 @@
 //   20 km/h straight: case = both wheels = 176 rpm [C]; corner: inner 163.0, outer 188.9, case 176.0 [C]; spiders 18 rpm [C]
 //   ice: engine 2 000 rpm in 1st → case 131 rpm, dry wheel 0, ice wheel 262 rpm [C]
 // Sign convention for display angles: + = "forward" (the direction the wheels turn when the car drives forward).
-// Display speed factor kd(t): real speed (1) in the hook, the ice scene and the ending; slowed in between
-// (final drive 1/90, differential 1/8; the opening of the differential creeps at 1/176 so the parts can be read).
+// Display speed factor kd(t): real speed (1) everywhere except the final drive (1/90). The differential section is
+// drawn in the frame of the rotating case, so only the relative motion (side gears ±Δ, spiders 1,4·Δ) shows there.
 (function (G) {
-  const DUR = 54;
+  const DUR = 57;
   const T = {
-    s2: 6.4, s3: 14.4, xo: 14.1, asm0: 14.8, asm1: 17.3, s4: 22.0, s5: 28.5, s5b: 35.5, s6: 40.0, s7: 46.3, card: 50.6, end: 54,
+    s2: 6.4, s3: 14.4, xo: 14.1, asm0: 14.8, asm1: 17.3, s4: 22.0, s5: 28.5, s5b: 35.5, s6: 40.0, s7: 46.3, card: 51.8, end: 57,
     arc0: 1.6, arc1: 1.6 + Math.PI / 2 / (20 / 3.6 / 10),        // hook: 90° corner takes 2.83 s at 20 km/h, R 10 m [C]
   };
   const I0 = 4.312, ZF = [16, 69], ZS = 10, ZG = 14, TYRE = 1.894, TRACK = 1.47, RC = 10, WB = 2.55;
@@ -25,8 +25,7 @@
   function kd(t) {
     if (t < T.s2) return 1;
     if (t < T.s3) return KS2;
-    if (t < T.s6) return lerp(KS3, KS, sm(seg(t, T.s4 - 0.3, T.s4 + 0.6)));
-    return 1;
+    return 1;                                                // differential: real speed (drawn in the case's frame)
   }
   // corner amount 0..1 (inner wheel slows, outer speeds up)
   function corner(t) {

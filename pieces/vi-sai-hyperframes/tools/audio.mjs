@@ -39,7 +39,7 @@ pad(M, DUR - 2.4, DUR - 0.3, [n('D3'), n('F3'), n('A3'), n('D4')], 0.045, 0.5, 0
   let pe = 0, pm = 0, pq = 0, cum = 0, lastTooth = 0;
   for (let i = 0; i < N; i++) {
     const t = i / SR, e = K.ne(t), fade = Math.min(1, t / 0.6) * Math.min(1, (DUR - t) / 1.2);
-    const real = t < T.s2 || (t >= T.s6 && t < T.card), ice = t >= T.s6 && t < T.s7;
+    const real = t < T.s2 || (t >= T.s3 && t < T.card), ice = t >= T.s6 && t < T.s7;
     pe += TAU * 8 * e / 60 / SR;
     let v = 0; for (let h = 1; h <= 4; h++) v += Math.sin(h * pe + h * 0.7) / Math.pow(h, 1.2);
     S[i] += v * (ice ? 0.05 : real ? 0.03 : 0.018) * fade;
@@ -56,7 +56,7 @@ pad(M, DUR - 2.4, DUR - 0.3, [n('D3'), n('F3'), n('A3'), n('D4')], 0.045, 0.5, 0
   }
 }
 // ================= EVENTS =================
-for (const t of [16.0, 16.4, 17.2]) { click(t, 2600, 0.09, 0.7); pluck(S, t + 0.02, n('A5'), 0.035, 0.35); }   // parts seat ("tách")
+for (const t of [14.8, 15.6, 16.4, 17.2]) { click(t, 2600, 0.07, 0.7); pluck(S, t + 0.02, n('A5'), 0.03, 0.35); }   // part names appear ("tách")
 for (const t of [T.s2, T.s3, T.s4, T.s5, T.s5b, T.s6, T.s7, T.card]) glide(t - 0.3, t + 0.25, 480, 960, 0.022);
 glide(T.s5 + 0.3, T.s5 + 1.3, 520, 700, 0.012);                                  // into the corner
 glide(T.s6 + 0.25, T.s6 + 1.0, 300, 600, 0.02);                                   // ice wheel spins up
