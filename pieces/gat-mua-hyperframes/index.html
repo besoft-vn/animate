@@ -463,10 +463,12 @@
       const H = hist('D', t, 8);
       // wet (blue) everywhere, wiped slices clear
       s += `<rect x="70" y="1290" width="940" height="600" rx="28" fill="${WAT}" opacity="0.22"/>`;
-      { const a0 = H.mn[0], a1 = H.mx[0]; if (a1 - a0 > 0.5) s += `<polygon points="${P(sector(Pp, r0, r1, -(DV.R0 + a1), -(DV.R0 + a0), 24))}" fill="#14202e" opacity="0.85"/>`; }
+      // wiped trail: clear right behind the blade, re-wetting within ≈2 s (sectors between successive past blade angles)
+      for (let k = 0; k < 10; k++) { const pa = K.phi('D', t - k * 0.22), pb = K.phi('D', t - (k + 1) * 0.22), a0 = Math.min(pa, pb), a1 = Math.max(pa, pb); if (a1 - a0 < 0.2) continue;
+        s += `<polygon points="${P(sector(Pp, r0, r1, -(DV.R0 + a1 + 0.3), -(DV.R0 + a0 - 0.3), 10))}" fill="#14202e" opacity="${(0.9 * Math.exp(-k * 0.22 / 1.4)).toFixed(2)}"/>`; }
       if (worn) { const tp0 = T.s4c - 0.05, phMax = Math.max(0, ph); let q = ''; for (let k = 0; k < 7; k++) { const r = r0 + 30 + k * 55 + 10 * hsh(k, 5); q += `<path d="${arcPath(Pp, r, -(DV.R0 + phMax), -DV.R0)}" fill="none" stroke="${WAT2}" stroke-width="${3 + 3 * hsh(k, 6)}" opacity="0.8"/>`; } s += op(sm(seg(t, T.s4c, T.s4c + 0.3)), q); }
       for (let i = 0; i < 70; i++) { const x = 100 + 880 * hsh(i, 101), y = 1320 + 540 * hsh(i, 102), dx = x - Pp[0], dy = Pp[1] - y, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx) / DEG - DV.R0;
-        if (r > r0 && r < r1 && a >= H.mn[0] && a <= H.mx[0]) continue; s += circ([x, y], 3 + 5 * hsh(i, 103), WAT2, 'fill-opacity="0.35" stroke="none"'); }
+        { const pr = K.phi('D', t - 1.4), pn = K.phi('D', t); if (r > r0 && r < r1 && a >= Math.min(pr, pn) && a <= Math.max(pr, pn)) continue; } s += circ([x, y], 3 + 5 * hsh(i, 103), WAT2, 'fill-opacity="0.35" stroke="none"'); }
       const [ux, uy] = armDir(ph);
       const b0 = [Pp[0] + ux * r0, Pp[1] + uy * r0], b1 = [Pp[0] + ux * r1, Pp[1] + uy * r1];
       s += ln(b0, b1, '#07080a', 12, 'stroke-linecap="round"') + ln(Pp, [Pp[0] + ux * 360, Pp[1] + uy * 360], '#07080a', 14, 'stroke-linecap="round"') + ln(Pp, [Pp[0] + ux * 360, Pp[1] + uy * 360], '#30353e', 6, 'stroke-linecap="round"');
@@ -690,7 +692,7 @@
       }
       // ---- S4: blade
       if (A4a > 0.005) {
-        const pk = 1.22 + 0.04 * seg(t, 24, 28.3);
+        const pk = 1.18 + 0.14 * seg(t, 24, 28.3);
         s += `<g transform="translate(540,1000) scale(${pk.toFixed(4)}) translate(-540,-1100)">${bladeSide(t, A4a)}</g>` + topView(t, A4a * (1 - A4b));
         const q = (p) => [540 + pk * (p[0] - 540), 1000 + pk * (p[1] - 1100)], Lw = (a, b) => win(t, a, b, 0.3, 0.3) * A4a;
         O.push(label('Lò xo', 768, 860, ...q([860, 1040]), Lw(24.4, 28.0), '#eef2f7', 'end', 30));
@@ -699,8 +701,9 @@
         O.push(noteBar('lực ép ≈ 15–20 N/m, chia đều dọc lưỡi', Lw(25.6, 28.0), YEL));
       }
       if (A4b > 0.005) {
-        s += `<g transform="translate(540,1100) scale(1.35) translate(-540,-1100)">${bladeSection(t, A4b)}</g>` + topView(t, A4b);
-        const Z4 = (p) => [540 + 1.35 * (p[0] - 540), 1100 + 1.35 * (p[1] - 1100)];
+        const Z4k = 1.28 + 0.14 * seg(t, 28, 34.3);
+        s += `<g transform="translate(540,1100) scale(${Z4k.toFixed(4)}) translate(-540,-1100)">${bladeSection(t, A4b)}</g>` + topView(t, A4b);
+        const Z4 = (p) => [540 + Z4k * (p[0] - 540), 1100 + Z4k * (p[1] - 1100)];
         const Ls = lipState(t), b = Ls.beta * DEG, H = Z4([540, 1100 - 135 * Math.cos(b)]), lipMid = Z4([540 - 135 * Math.cos(b) * 0 - 70 * Math.sin(b), 1100 - 135 * Math.cos(b) + 70 * Math.cos(b)]);
         const Lw = (a, b2) => win(t, a, b2, 0.3, 0.3) * A4b;
         O.push(label('Môi gạt', 768, 1000, ...lipMid, Lw(28.3, 33.9), '#eef2f7', 'end', 30));
