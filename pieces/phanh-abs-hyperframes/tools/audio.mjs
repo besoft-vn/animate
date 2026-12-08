@@ -70,11 +70,12 @@ pad(M, DUR - 2.4, DUR - 0.3, [n('A2'), n('C3'), n('E3'), n('A3')], 0.045, 0.5, 0
 // ================= EVENTS =================
 click(T.b1, 2200, 0.05, 0.8);                                                                // foot on the pedal
 for (const t of [T.p2a, T.p3a, T.p3ba, T.p4a, T.p4ba]) click(t, 2400, 0.045, 0.8);           // each slow-motion press starts
-click(T.p4a + 0.5 * (T.p4b - T.p4a), 1700, 0.07, 1.0); click(T.p4ba + 0.5 * (T.p4bb - T.p4ba), 1500, 0.07, 1.0);   // pads / shoes touch
+click(24.0, 1700, 0.07, 1.0); click(25.2, 1600, 0.07, 1.0); click(T.p4ba + 0.5 * (T.p4bb - T.p4ba), 1500, 0.07, 1.0);   // pads / shoes touch
 click(T.b5, 2200, 0.05, 0.8); click(T.b7, 2200, 0.05, 0.8);
 thud(K.TIMP, 0.22); click(K.TIMP, 900, 0.08, 1.4); click(K.TIMP + 0.05, 640, 0.06, 1.4);     // impact
 for (const t of [T.s2, T.s3, T.s3b, T.s4, T.s4b, T.s5, T.s6, T.s7, T.card]) glide(t - 0.3, t + 0.25, 480, 960, 0.022);
-for (let k = 0; k < 6; k++) pluck(S, T.s7 + 0.6 + k * 0.35, n(['A4', 'C5', 'E5', 'G5', 'A5', 'C6'][k]), 0.03, 0.4);    // chain chips light up
+for (let k = 0; k < 5; k++) pluck(S, T.s7 + 0.15 + k * 0.2, n(['A4', 'C5', 'E5', 'G5', 'A5'][k]), 0.03, 0.4);    // chain chips light up (engine drives)
+pluck(S, T.b7 + 0.05, n('E5'), 0.03, 0.5); pluck(S, T.b7 + 0.2, n('A5'), 0.03, 0.5);                     // brake + ABS takes over
 pluck(S, T.card + 0.1, n('A5'), 0.035, 0.6); pluck(S, T.card + 0.25, n('E6'), 0.025, 0.7);
 
 // ---- mix + write
