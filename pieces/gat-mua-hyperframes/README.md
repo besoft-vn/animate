@@ -1,6 +1,8 @@
 # Cần gạt mưa ô tô hoạt động thế nào? — HyperFrames
 
-Video dọc 1080×1920, 57 giây, không lời, chỉ chữ tiếng Việt. Xe tham chiếu: Toyota Vios (2013+), lưỡi 24" + 14", kiểu tandem (hai cần cùng chiều). Không ghi tên xe trên hình; kích thước lưỡi chỉ dùng để vẽ đúng tỉ lệ (0,705 px/mm).
+Video dọc 1080×1920, 57 giây, không lời, chỉ chữ tiếng Việt. Xe tham chiếu: Toyota Vios (2013+), lưỡi 24" + 14", kiểu tandem (hai cần cùng chiều). Không ghi tên xe trên hình.
+
+**Một mô hình tỉ lệ thật (mét) cho mọi cảnh** (`WM` trong index.html, số liệu ở research.md mục "real-scale"): kính hình thang 1,40 / 1,15 × 0,80 m, cạnh trên/dưới hơi cong; lưỡi 0,61 + 0,36 m kẹp ở GIỮA vào đầu cần; cần 0,58 / 0,35 m; trục tài xế cách góc trái kính 0,30 m (trước vô-lăng), trục phụ cách 0,60 m về bên phải (gần giữa), thấp hơn mép kính 0,06 m; quét 90° / 85°; vùng gạt ≈62 % kính. Quy ước tay lái thuận (LHD), tandem: nhìn từ trong xe, trục nằm bên TRÁI vùng gạt, hai lưỡi nằm dọc mép dưới với đầu lưỡi chĩa sang PHẢI (phía ghế phụ), quét lên NGƯỢC chiều kim đồng hồ; cuối hành trình lưỡi tài xế đứng gần trụ A trái. Cảnh nhìn từ ngoài (dưới nắp ca-pô, thẻ cuối, đầu xe) là ảnh gương: đầu lưỡi chĩa sang trái ảnh. Tỉ lệ: nhìn từ ghế lái 760 px/m, hình nhỏ dưới (cảnh lưỡi gạt, MS2) 620 px/m, cảnh dưới nắp ca-pô 667 px/m, thẻ cuối 413 px/m, đầu xe 271 px/m (dọc rút ngắn).
 
 ## Cảnh
 - 0–5 s, mở đầu (tốc độ thật): nhìn từ ghế lái, mưa trên kính, cảnh đường mờ. Một xung điện → cần gạt quét 1 lần (≈1,5 s, mức chậm), vùng đã gạt hiện rõ đường và xe phía trước; giọt mưa đọng lại dần. "GẠT MƯA / Cần gạt mưa / biến quay tròn thành quét qua lại".
@@ -20,5 +22,5 @@ Video dọc 1080×1920, 57 giây, không lời, chỉ chữ tiếng Việt. Xe t
 - Chuyển cảnh: hình hoà 0,3 s, tiêu đề đổi tức thì (không khung nào trống tiêu đề hoặc chồng hai tiêu đề). Lớp chữ/nhãn nền đặc, giọt mưa không đè lên.
 - Âm thanh `node tools/audio.mjs` → `audio-raw.wav` → `volume=0.6dB,alimiter=limit=0.891` → `audio.wav` (−14,8 LUFS, đỉnh −1,0 dBFS). Chỉ âm có cao độ: tiếng mô-tơ 12 × vòng rô-to/s (≈480 Hz chậm, ≈720 Hz nhanh), tiếng lướt lưỡi theo tốc độ cần, "tích" khi đảo chiều/lật môi, "tách" khi cam ngắt và mô-tơ dừng, tiếng nấc công tắc, rơ le, giọt mưa = nốt ngũ cung ngắn 1,2–3,5 kHz; nhạc nền Rê trưởng 84 BPM.
 - Số liệu: `research.md`. Trên hình: ≈ 60 : 1, ≈ 60 răng, trục vít 1 mối, ≈ 90°, ≈ 40 / ≈ 60 lần/phút [E] (ghi ≈), FMVSS 104 nhanh ≥ 45 lần/phút [V], ≈ 15–20 N/m [E], ≈ 45° [E], ≈ 2,3 µm [V], ≈2 lần (chỉ ở chú thích), ngắt quãng 2–10 s.
-- Chế độ ngắt quãng chỉ chiếu 1 lần gạt rồi ≈0,8 s nghỉ trước khi hết cảnh (thực tế nghỉ 2–10 s, ghi trên bảng); cả hai cần quét 90° (nghiên cứu gợi ý cần phụ ≈85°) để giữ hình bình hành đúng động học.
+- Chế độ ngắt quãng chỉ chiếu 1 lần gạt rồi ≈0,8 s nghỉ trước khi hết cảnh (thực tế nghỉ 2–10 s, ghi trên bảng); cơ cấu dưới nắp ca-pô vẽ hình bình hành (hai đòn cùng góc) nhưng cần phụ trên kính quét 85° theo mô hình.
 - Bài Facebook: `facebook.md`.

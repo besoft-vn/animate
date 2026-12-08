@@ -123,11 +123,53 @@
     }
 
     // =============================== DRIVER'S VIEW (S1, S3, S5) ===============================
-    // Inside view, left-hand drive. Arms rest along the bottom pointing right and sweep up counter-clockwise (tandem).
-    // Driver blade 24" ↔ 430 px, passenger 14" ↔ 251 px (same scale, 0.705 px/mm). Sweep from the clock (≈90°).
-    const DV = { P: [[300, 1465], [740, 1455]], LA: [400, 270], LB: [430, 251], R0: 7, DASH: 1440 };
-    const bladeR = (j) => [DV.LA[j] - DV.LB[j] / 2, DV.LA[j] + DV.LB[j] / 2];
-    const armDir = (ph) => { const a = -(DV.R0 + ph) * DEG; return [Math.cos(a), Math.sin(a)]; };
+    // ONE real-scale windscreen + wiper model (metres) used by every view. Model frame = seen from INSIDE the car:
+    // x → right, y ↑ along the glass, origin at the middle of the glass's lower corners. Left-hand drive, tandem: both pivots
+    // sit on the LEFT of their wiped areas (driver pivot 0.30 m from the left corner, passenger pivot 0.60 m to its right, near
+    // the middle); parked, both blades lie along the bottom with their tips toward the RIGHT (passenger side) and sweep up
+    // COUNTER-clockwise (seen from inside). Outside views (under the cowl, final card) are the mirror image: tips to image-left.
+    // Glass 1.40 / 1.15 m wide, 0.80 m tall [E]; blades 0.61 + 0.36 m (24" + 14") [V]; arms 0.58 / 0.35 m [E, fitted];
+    // pivots 0.06 m below the glass bottom [E]; sweep 90° / 85° [E]; park 8° / 14° above horizontal. Wiped ≈62 % of the glass.
+    const WM = { BW: 1.40, TW: 1.15, H: 0.80, SAG: 0.03, PIV: [[-0.40, -0.06], [0.20, -0.06]], ARM: [0.58, 0.35], BL: [0.61, 0.36], PARK: [8, 14], SW: [90, 85] };
+    const wmSpan = (j) => [WM.ARM[j] - WM.BL[j] / 2, WM.ARM[j] + WM.BL[j] / 2];
+    const wmAng = (j, ph) => WM.PARK[j] + ph * WM.SW[j] / K.SWEEP;          // blade direction (deg, y up) at arm phase ph
+    const wmPh = (j, a) => (a - WM.PARK[j]) * K.SWEEP / WM.SW[j];
+    const wmPt = (j, r, a) => [WM.PIV[j][0] + r * Math.cos(a * DEG), WM.PIV[j][1] + r * Math.sin(a * DEG)];
+    const wmHalf = (y) => WM.BW / 2 - (WM.BW - WM.TW) / 2 * y / WM.H;
+    const wmBot = (x) => -WM.SAG * (1 - Math.pow(x / (WM.BW / 2), 2)), wmTop = (x) => WM.H + WM.SAG * (1 - Math.pow(x / (WM.TW / 2), 2));
+    const wmIn = (x, y) => y >= wmBot(x) && y <= wmTop(clamp(x, -WM.TW / 2, WM.TW / 2)) && Math.abs(x) <= wmHalf(clamp(y, 0, WM.H));
+    // a view: model → screen. mir = −1 for views from outside; sy ≠ s for a foreshortened glass
+    const View = (ox, oy, s, mir = 1, sy = s) => ({ ox, oy, s, sy, mir });
+    const vp = (v, q) => [v.ox + v.mir * v.s * q[0], v.oy - v.sy * q[1]];
+    const vinv = (v, X, Y) => [(X - v.ox) / (v.mir * v.s), (v.oy - Y) / v.sy];
+    function glassPts(v, n = 16) {
+      const pts = [];
+      for (let i = 0; i <= n; i++) { const x = lerp(-WM.BW / 2, WM.BW / 2, i / n); pts.push(vp(v, [x, wmBot(x)])); }
+      for (let i = n; i >= 0; i--) { const x = lerp(-WM.TW / 2, WM.TW / 2, i / n); pts.push(vp(v, [x, wmTop(x)])); }
+      return pts;
+    }
+    function fanPts(v, j, ph0, ph1, pad = 0, n = 10) {    // wiped annulus of blade j between two arm phases (pad in m)
+      const [r0, r1] = wmSpan(j), a0 = wmAng(j, ph0), a1 = wmAng(j, ph1), pts = [];
+      for (let i = 0; i <= n; i++) pts.push(vp(v, wmPt(j, r1 + pad, lerp(a0, a1, i / n))));
+      for (let i = n; i >= 0; i--) pts.push(vp(v, wmPt(j, Math.max(0, r0 - pad), lerp(a0, a1, i / n))));
+      return pts;
+    }
+    function wmArcPath(v, j, r, ph0, ph1, n = 16) { let d = ''; for (let i = 0; i <= n; i++) { const q = vp(v, wmPt(j, r, wmAng(j, lerp(ph0, ph1, i / n)))); d += (i ? 'L' : 'M') + f1(q[0]) + ',' + f1(q[1]); } return d; }
+    // screen point → { j, r, ph } tests for each blade
+    function wmPolar(v, X, Y, j) { const [x, y] = vinv(v, X, Y), dx = x - WM.PIV[j][0], dy = y - WM.PIV[j][1]; let a = Math.atan2(dy, dx) / DEG; if (a < -90) a += 360; return { x, y, r: Math.hypot(dx, dy), ph: wmPh(j, a) }; }
+    // arm + blade (blade middle clipped to the arm tip). w = width factor, cols = [blade, arm]
+    function wiperDraw(v, j, ph, al = 1, w = 1, bladeCol = '#3b4049') {
+      const a = wmAng(j, ph), [r0, r1] = wmSpan(j), k = v.s / 760 * w, nrm = 0.012, na = (a + 90) * DEG;
+      const off = (q) => [q[0] + Math.cos(na) * nrm, q[1] + Math.sin(na) * nrm];
+      const Pv = vp(v, WM.PIV[j]), tip = vp(v, wmPt(j, WM.ARM[j], a)), b0 = vp(v, off(wmPt(j, r0, a))), b1 = vp(v, off(wmPt(j, r1, a))), root = vp(v, wmPt(j, 0.16, a));
+      let s = ln(b0, b1, '#07080a', 13 * k, 'stroke-linecap="round"') + ln(b0, b1, bladeCol, 5 * k, 'stroke-linecap="round"');
+      for (let i = 0; i <= 4; i++) { const r = lerp(r0 + 0.04, r1 - 0.04, i / 4), c = vp(v, off(wmPt(j, r, a))), c2 = vp(v, wmPt(j, r, a)); s += ln(c, c2, '#1b1e24', 4 * k); }
+      s += ln(Pv, tip, '#07080a', 15 * k, 'stroke-linecap="round"') + ln(Pv, tip, '#2c3038', 7 * k, 'stroke-linecap="round"') + circ(tip, 6 * k, '#2c3038', 'stroke="#07080a" stroke-width="' + f1(2 * k) + '"');
+      s += ln(Pv, root, '#07080a', 24 * k, 'stroke-linecap="round"') + ln(Pv, root, '#30353e', 13 * k, 'stroke-linecap="round"');
+      return op(al, s);
+    }
+    // driver's view: glass 0.80 m tall, 1.40 m wide at the bottom = 1064 px (760 px/m), lower corners on the dash line
+    const DVV = View(540, 1446, 760), DV = { DASH: 1440 };
     // road perspective: horizon 1010, vanishing x 560, camera height 1.2 m, f = 1196 px
     const HZ = 1010, VX = 560, FPX = 1196, CAMH = 1.2;
     const gp = (X, Z) => [VX + FPX * X / Z, HZ + FPX * CAMH / Z];
@@ -208,26 +250,17 @@
       return { ph, mn, mx, n, dt, t0: t - (n - 1) * dt };
     }
     function lastPass(H, a) { for (let m = H.n - 1; m > 0; m--) if ((H.ph[m] - a) * (H.ph[m - 1] - a) <= 0 && H.ph[m] !== H.ph[m - 1]) return H.t0 + m * H.dt; return -1e9; }
-    function wiperArm(j, ph, al = 1, lw = 1) {
-      const [ux, uy] = armDir(ph), [px, py] = DV.P[j], la = DV.LA[j], [r0, r1] = bladeR(j), nx = -uy, ny = ux;
-      const tip = [px + ux * la, py + uy * la], b0 = [px + ux * r0 + nx * 7, py + uy * r0 + ny * 7], b1 = [px + ux * r1 + nx * 7, py + uy * r1 + ny * 7];
-      let s = ln(b0, b1, '#07080a', 12 * lw, 'stroke-linecap="round"') + ln(b0, b1, '#3b4049', 4 * lw, 'stroke-linecap="round"');
-      for (let k = 0; k <= 4; k++) { const r = lerp(r0 + 20, r1 - 20, k / 4), c = [px + ux * r + nx * 7, py + uy * r + ny * 7]; s += ln(c, [c[0] - nx * 9, c[1] - ny * 9], '#1b1e24', 5 * lw); }
-      s += ln([px, py], tip, '#07080a', 16 * lw, 'stroke-linecap="round"') + ln([px, py], tip, '#2c3038', 8 * lw, 'stroke-linecap="round"');
-      s += ln([px, py], [px + ux * 120, py + uy * 120], '#07080a', 26 * lw, 'stroke-linecap="round"') + ln([px, py], [px + ux * 120, py + uy * 120], '#30353e', 14 * lw, 'stroke-linecap="round"');
-      return op(al, s);
-    }
     const DROPN = 260;
     function driverView(t, o) {
       const tr = o.tr, H = hist(tr, t, o.look || 8), tau = o.tau;
       let defs = `<g id="wd">${world(t, o)}</g><filter id="bl" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${o.blur}"/></filter>`;
       let clips = '', uses = '';
       for (let j = 0; j < 2; j++) {
-        const [r0, r1] = bladeR(j), NS = 30, da = K.SWEEP / NS;
+        const NS = 30, da = K.SWEEP / NS;
         for (let k = 0; k < NS; k++) {
           const a = (k + 0.5) * da, tp = lastPass(H, a), cl = tp > -1e8 ? Math.exp(-(t - tp) / tau) : 0;
           if (cl < 0.02) continue;
-          const id = `c${j}_${k}`, pts = sector(DV.P[j], r0 - 6, r1 + 6, -(DV.R0 + k * da + da + 0.4), -(DV.R0 + k * da - 0.4), 3);
+          const id = `c${j}_${k}`, pts = fanPts(DVV, j, k * da - 0.4, k * da + da + 0.4, 0.01, 3);
           clips += `<clipPath id="${id}"><polygon points="${P(pts)}"/></clipPath>`;
           uses += `<use href="#wd" clip-path="url(#${id})" opacity="${cl.toFixed(3)}"/>`;
         }
@@ -240,12 +273,12 @@
       for (let i = 0; i < nd; i++) {
         const life = 2.2 + 2.0 * hsh(i, 1), per = life + 0.6 * hsh(i, 2), ph = hsh(i, 3) * per, kk = Math.floor((t + ph) / per), birth = kk * per - ph, age = t - birth;
         if (age < 0 || age > life) continue;
-        const x = 20 + hsh(i, kk * 7 + 11) * 1060, y = 560 + hsh(i, kk * 7 + 12) * (DV.DASH - 570);
+        const x = hsh(i, kk * 7 + 11) * 1080, y = 820 + hsh(i, kk * 7 + 12) * (DV.DASH - 830);
+        { const g = vinv(DVV, x, y); if (!wmIn(g[0], g[1])) continue; }
         let wiped = false;
         for (let j = 0; j < 2 && !wiped; j++) {
-          const dx = x - DV.P[j][0], dy = DV.P[j][1] - y, r = Math.hypot(dx, dy), [r0, r1] = bladeR(j);
-          if (r < r0 || r > r1) continue;
-          const a = Math.atan2(dy, dx) / DEG - DV.R0;
+          const W = wmPolar(DVV, x, y, j), [r0, r1] = wmSpan(j), a = W.ph;
+          if (W.r < r0 || W.r > r1) continue;
           if (a < -2 || a > K.SWEEP + 2) continue;
           const k0 = birth < H.t0 ? 0 : clamp(Math.ceil((birth - H.t0) / H.dt), 0, H.n - 1);
           wiped = H.mn[k0] <= a && H.mx[k0] >= a;
@@ -256,10 +289,12 @@
       }
       // wipers (motion blur at real speed: ghosts at earlier instants)
       const ph = K.phi(tr, t), w = K.dphi(tr, t);
-      if (Math.abs(w) > 40) for (let g = 3; g >= 1; g--) { const pg = K.phi(tr, t - g / 110); s += wiperArm(0, pg, 0.16) + wiperArm(1, pg, 0.16); }
-      s += wiperArm(1, ph) + wiperArm(0, ph);
-      // car interior: A-pillar, roof, dashboard, cowl line
-      s += `<path d="M-20,300 L60,300 L150,1445 L-20,1445 Z" fill="#0b0d11"/><path d="M60,300 L150,1445" stroke="#2a2f37" stroke-width="4"/>`;
+      if (Math.abs(w) > 40) for (let g = 3; g >= 1; g--) { const pg = K.phi(tr, t - g / 110); s += wiperDraw(DVV, 0, pg, 0.16) + wiperDraw(DVV, 1, pg, 0.16); }
+      s += wiperDraw(DVV, 1, ph) + wiperDraw(DVV, 0, ph);
+      // car interior around the glass: roof liner and both A-pillars (everything outside the glass outline)
+      const gl = glassPts(DVV);
+      s += `<path d="M-20,280 L1100,280 L1100,1460 L-20,1460 Z M${P(gl).replace(/ /g, ' L')} Z" fill="#0b0d11" fill-rule="evenodd"/>`;
+      s += `<polyline points="${P([...gl.slice(16), gl[0]])}" fill="none" stroke="#2a2f37" stroke-width="5"/>`;
       s += `<path d="M-20,${DV.DASH} Q540,${DV.DASH - 26} 1100,${DV.DASH} L1100,1920 L-20,1920 Z" fill="url(#dash)"/>`;
       s += `<path d="M-20,${DV.DASH} Q540,${DV.DASH - 26} 1100,${DV.DASH}" fill="none" stroke="#3a414c" stroke-width="3"/>`;
       if (o.wheel) {
@@ -275,23 +310,24 @@
 
     // =============================== S2: UNDER THE COWL (world coordinates = gm-time S2 frame) ===============================
     const WR = 100, WZ = 60, RW = 18, YW = K.O[1] + WR + RW, XW0 = K.O[0] - 110, XW1 = K.O[0] + 110, XM0 = XW0 - 300, RM = 52;
-    const S2ARM = [[360, 300], [250, 190]];
+    const VS2 = View(393, 1080, 667, -1);   // S2 world: model seen from outside; driver pivot = K.P2, passenger pivot = K.P1
     function cowl(t, rev, om, slow) {
       const L = K.link(rev), cA = K.crankAng(rev), pwr = om > 0.002 ? 1 : 0, B2 = L.B, B1 = [B2[0] - (K.P2[0] - K.P1[0]), B2[1]], A = L.A;
       const armA = (L.psi - (K.link(0).psi)) - K.SWEEP * 0 - 7 * DEG;   // arm screen angle (rad): rigid with the rocker
       let s = '';
       // glass + cowl panel (cut)
-      s += `<rect x="-200" y="500" width="1500" height="590" fill="url(#glassS)" opacity="0.22"/>`;
-      s += `<path d="M-200,1090 L1300,1090" stroke="#c9d3df" stroke-width="3" opacity="0.6"/>`;
+      s += `<rect x="-200" y="420" width="1600" height="680" fill="#1d2633"/>`;
+      { const gl = P(glassPts(VS2)); s += `<polygon points="${gl}" fill="url(#glassS)" opacity="0.32"/><polygon points="${gl}" fill="none" stroke="#c9d3df" stroke-width="3" opacity="0.6"/>`; }
       s += `<rect x="-200" y="1090" width="1500" height="700" fill="#121821"/>`;
       s += `<path d="M-200,1100 L1300,1100" stroke="url(#cutI)" stroke-width="14"/>`;
       s += `<path d="M-200,1560 L300,1560 Q360,1560 380,1600 L420,1680 L1300,1680 L1300,1900 L-200,1900 Z" fill="url(#cutI)" opacity="0.55" ${ST2}/>`;
       for (const x of [120, 560, 1000]) s += R(x - 14, 1520, 28, 50, '#3b414d', ST2) + circ([x, 1530], 7, '#8d96a5');
       // module frame tube: P1 — P2 — motor bracket
       s += ln(K.P1, K.P2, '#59606d', 22, 'stroke-linecap="round"') + ln(K.P1, K.P2, '#8d96a5', 14, 'stroke-linecap="round"');
-      s += `<path d="M${K.P2[0]},${K.P2[1]} L${K.O[0] - 40},${K.O[1] - 40}" stroke="#59606d" stroke-width="22" stroke-linecap="round"/><path d="M${K.P2[0]},${K.P2[1]} L${K.O[0] - 40},${K.O[1] - 40}" stroke="#8d96a5" stroke-width="12" stroke-linecap="round"/>`;
+      s += `<path d="M${K.P2[0]},${K.P2[1]} L${K.O[0] + 40},${K.O[1] - 40}" stroke="#59606d" stroke-width="22" stroke-linecap="round"/><path d="M${K.P2[0]},${K.P2[1]} L${K.O[0] + 40},${K.O[1] - 40}" stroke="#8d96a5" stroke-width="12" stroke-linecap="round"/>`;
       // ---- motor + gearbox
       const wRev = rev * K.RATIO, wRps = om * K.RATIO, blurW = clamp((wRps - 5) / 6);
+      s += `<g transform="translate(${2 * K.O[0]},0) scale(-1,1)">`;   // motor sits right of the worm (mirrored drawing)
       // motor can (cut window shows the armature)
       s += `<rect x="${XM0}" y="${YW - RM}" width="${XW0 - XM0 - 20}" height="${2 * RM}" rx="14" fill="url(#can)" ${ST}/>`;
       s += R(XM0 - 26, YW - RM + 10, 30, 2 * RM - 20, '#3b414d', ST2);
@@ -303,6 +339,7 @@
       if (pwr) s += `<rect x="${XM0 - 4}" y="${YW - RM - 4}" width="${XW0 - XM0 - 12}" height="${2 * RM + 8}" rx="16" fill="none" stroke="${HOT}" stroke-width="4" opacity="0.8"/>`;
       // wires to the motor (orange when powered)
       s += `<path d="M${XM0 - 26},${YW - 20} C${XM0 - 90},${YW - 20} ${XM0 - 90},${YW + 120} ${XM0 - 180},${YW + 120}" fill="none" stroke="${pwr ? HOT : '#59606d'}" stroke-width="7"/>`;
+      s += '</g>';
       // gearbox housing (aluminium, cut open: hatched rim)
       s += `<path d="M${XW0 - 30},${YW + 40} L${XW1 + 30},${YW + 40} L${XW1 + 30},${YW - 30} L${K.O[0] + WR + 22},${K.O[1]} A${WR + 22},${WR + 22} 0 1 0 ${K.O[0] - WR - 22},${K.O[1]} L${XW0 - 30},${YW - 30} Z" fill="#1c2430" stroke="url(#cutI)" stroke-width="12"/>`;
       // worm wheel (face), turns with the crank (same shaft)
@@ -311,11 +348,11 @@
       s += circ(K.O, WR - 18, '#8d96a5') + circ(K.O, WR - 46, '#5a6372');
       for (let k = 0; k < 5; k++) { const b = wa + k * TAU / 5; s += circ([K.O[0] + Math.cos(b) * (WR - 32), K.O[1] + Math.sin(b) * (WR - 32)], 9, '#3b414d', 'stroke="none"'); }
       if (pwr) s += `<circle cx="${K.O[0]}" cy="${K.O[1]}" r="${WR + 6}" fill="none" stroke="${HOT}" stroke-width="5" opacity="0.7"/>`;
-      // worm (side view): one-start thread, pitch = wheel circular pitch; thread moves −x as the wheel turns clockwise
+      // worm (side view): one-start thread, pitch = wheel circular pitch; thread moves +x as the wheel turns counter-clockwise
       const pitch = TAU * WR / WZ;
       s += R(XW0 - 20, YW - 7, XW1 - XW0 + 40, 14, 'url(#steelV)');
       s += R(XW0, YW - RW, XW1 - XW0, 2 * RW, 'url(#steelV)');
-      { let q = ''; const off = -mod(wRev, 1) * pitch; for (let x = XW0 + mod(off, pitch) - pitch; x < XW1 + pitch; x += pitch) { const xa = clamp(x, XW0, XW1), xb = clamp(x - 7, XW0, XW1); if (xa - xb < 0.5 && x > XW1) continue; q += `<line x1="${f1(clamp(x, XW0, XW1))}" y1="${YW - RW}" x2="${f1(clamp(x - 7, XW0, XW1))}" y2="${YW + RW}" stroke="#3b414d" stroke-width="4"/>`; }
+      { let q = ''; const off = mod(wRev, 1) * pitch; for (let x = XW0 + mod(off, pitch) - pitch; x < XW1 + pitch; x += pitch) { const xa = clamp(x, XW0, XW1), xb = clamp(x - 7, XW0, XW1); if (xa - xb < 0.5 && x > XW1) continue; q += `<line x1="${f1(clamp(x, XW0, XW1))}" y1="${YW - RW}" x2="${f1(clamp(x - 7, XW0, XW1))}" y2="${YW + RW}" stroke="#3b414d" stroke-width="4"/>`; }
         s += op(1 - 0.8 * blurW, q); }
       if (pwr) s += R(XW0, YW - RW, XW1 - XW0, 2 * RW, HOT, 'opacity="0.28" stroke="none"');
       // ---- crank (on the wheel shaft, in front), drive rod, rockers, link rod
@@ -326,19 +363,13 @@
       s += ln(K.P2, B2, '#0d121c', 20, 'stroke-linecap="round"') + ln(K.P2, B2, '#c3cad5', 12, 'stroke-linecap="round"');
       s += rod(A, B2);
       for (const p of [A, B1, B2]) s += circ(p, 10, '#ffffff', ST2) + circ(p, 3.5, '#59606d', 'stroke="none"');
-      // pivot shafts + arms (rigid with the rockers)
-      for (let j = 0; j < 2; j++) {
-        const Pj = j ? K.P2 : K.P1, a = L.psi - K.link(0).psi - 7 * DEG, u = [Math.cos(a), Math.sin(a)], [la, lb] = S2ARM[j];
-        const tip = [Pj[0] + u[0] * la, Pj[1] + u[1] * la], b0 = [Pj[0] + u[0] * (la - lb / 2) - u[1] * 9, Pj[1] + u[1] * (la - lb / 2) + u[0] * 9], b1 = [Pj[0] + u[0] * (la + lb / 2) - u[1] * 9, Pj[1] + u[1] * (la + lb / 2) + u[0] * 9];
-        if (!slow && Math.abs(om) > 0.2) {}
-        s += ln(b0, b1, '#07080a', 11, 'stroke-linecap="round"') + ln(b0, b1, '#3b4049', 4, 'stroke-linecap="round"');
-        s += ln(Pj, tip, '#07080a', 15, 'stroke-linecap="round"') + ln(Pj, tip, '#30353e', 7, 'stroke-linecap="round"');
-        s += circ(Pj, 20, '#59606d', ST) + circ(Pj, 9, '#c3cad5');
-      }
+      // pivot shafts + arms (rigid with the rockers), blades from the real-scale model
+      const phA = K.phiOf(rev);
+      for (let j = 0; j < 2; j++) { s += wiperDraw(VS2, j, phA, 1, 1.0); const Pj = vp(VS2, WM.PIV[j]); s += circ(Pj, 20, '#59606d', ST) + circ(Pj, 9, '#c3cad5'); }
       return s;
     }
     // camera for S2 (world → screen)
-    const V2 = { GB: [1.75, [700, 1390], [560, 1260]], GBb: [1.80, [700, 1390], [560, 1260]], ALL: [1.15, [560, 1150], [540, 1110]], ALLb: [1.19, [560, 1150], [540, 1110]] };
+    const V2 = { GB: [1.75, [620, 1390], [560, 1260]], GBb: [1.80, [620, 1390], [560, 1260]], ALL: [1.15, [560, 1150], [540, 1110]], ALLb: [1.19, [560, 1150], [540, 1110]] };
     const CAM2 = [[5.0, 'GB'], [9.0, 'GBb'], [10.2, 'ALL'], [14.2, 'ALLb']];
     function cam2(t) { let i = 0; while (i < CAM2.length - 2 && t > CAM2[i + 1][0]) i++; const a = CAM2[i], b = CAM2[i + 1], A = V2[a[1]], B = V2[b[1]], uu = seg(t, a[0], b[0]), u = a[1].replace(/b$/, '') === b[1].replace(/b$/, '') ? uu : io(uu); return { z: lerp(A[0], B[0], u), w: [lerp(A[1][0], B[1][0], u), lerp(A[1][1], B[1][1], u)], sc: [lerp(A[2][0], B[2][0], u), lerp(A[2][1], B[2][1], u)] }; }
     const toS = (c, x, y) => [c.sc[0] + c.z * (x - c.w[0]), c.sc[1] + c.z * (y - c.w[1])];
@@ -485,30 +516,26 @@
       return op(al, s);
     }
     // ---- top view of the glass under the cross-section (drawings only, below y 1248)
-    // tandem pair drawn small at the bottom (blade scenes and MS2): same geometry as the driver's view, scaled 0.82
-    const TI = { PV: [[262, 1882], [642, 1874]], la: DV.LA.map((v) => v * 0.82), lb: DV.LB.map((v) => v * 0.82) };
-    const tiSpan = (j) => [TI.la[j] - TI.lb[j] / 2, TI.la[j] + TI.lb[j] / 2];
-    function tiArms(ph, bladeCol) {
-      const [ux, uy] = armDir(ph), nx = -uy, ny = ux; let s = '';
-      for (let j = 1; j >= 0; j--) { const Pp = TI.PV[j], [r0, r1] = tiSpan(j), b0 = [Pp[0] + ux * r0 + nx * 6, Pp[1] + uy * r0 + ny * 6], b1 = [Pp[0] + ux * r1 + nx * 6, Pp[1] + uy * r1 + ny * 6], tip = [Pp[0] + ux * TI.la[j], Pp[1] + uy * TI.la[j]];
-        s += ln(b0, b1, '#07080a', 13, 'stroke-linecap="round"') + ln(b0, b1, bladeCol, 5, 'stroke-linecap="round"');
-        s += ln(Pp, tip, '#07080a', 14, 'stroke-linecap="round"') + ln(Pp, tip, '#30353e', 6, 'stroke-linecap="round"') + circ(Pp, 13, '#59606d'); }
-      return s;
-    }
+    // tandem pair drawn small at the bottom (blade scenes and MS2): the same model, 620 px/m, seen from inside
+    const TVV = View(540, 1832, 620);
+    function insetGlass(id) { const gl = P(glassPts(TVV)); return { clip: `<clipPath id="${id}"><polygon points="${gl}"/></clipPath>`, poly: gl }; }
+    const tiArms = (ph, col) => wiperDraw(TVV, 1, ph, 1, 1.1, col) + wiperDraw(TVV, 0, ph, 1, 1.1, col);
     // ---- top view of the glass under the cross-section (drawings only, below y 1248)
     function topView(t, al) {
       if (al < 0.01) return '';
-      const ph = K.phi('D', t), worn = t >= T.s4c;
-      let s = `<rect x="70" y="1290" width="940" height="600" rx="28" fill="#203247" stroke="#3a4a62" stroke-width="3"/>`;
-      s += `<rect x="70" y="1290" width="940" height="600" rx="28" fill="${WAT}" opacity="0.22"/>`;
+      const ph = K.phi('D', t), worn = t >= T.s4c, G = insetGlass('gTV');
+      let s = `<defs>${G.clip}</defs><rect x="70" y="1290" width="940" height="600" rx="28" fill="#141a24" stroke="#3a4a62" stroke-width="3"/>`;
+      s += `<polygon points="${G.poly}" fill="#203247"/><polygon points="${G.poly}" fill="${WAT}" opacity="0.22"/>`;
+      let q = '';
       // wiped trail: clear right behind each blade (exactly its span), re-wetting within ≈2 s
       for (let k = 0; k < 10; k++) { const pa = K.phi('D', t - k * 0.22), pb = K.phi('D', t - (k + 1) * 0.22), a0 = Math.min(pa, pb), a1 = Math.max(pa, pb); if (a1 - a0 < 0.2) continue;
-        for (let j = 0; j < 2; j++) { const [r0, r1] = tiSpan(j); s += `<polygon points="${P(sector(TI.PV[j], r0, r1, -(DV.R0 + a1 + 0.3), -(DV.R0 + a0 - 0.3), 10))}" fill="#14202e" opacity="${(0.9 * Math.exp(-k * 0.22 / 1.4)).toFixed(2)}"/>`; } }
-      if (worn) { const phMax = Math.max(0, ph); let q = ''; for (let j = 0; j < 2; j++) { const [r0, r1] = tiSpan(j), n = j ? 4 : 6; for (let k = 0; k < n; k++) { const r = r0 + (r1 - r0) * (k + 0.5) / n + 6 * (hsh(k + 7 * j, 5) - 0.5); q += `<path d="${arcPath(TI.PV[j], r, -(DV.R0 + phMax), -DV.R0)}" fill="none" stroke="${WAT2}" stroke-width="${3 + 3 * hsh(k + 7 * j, 6)}" opacity="0.8"/>`; } } s += op(sm(seg(t, T.s4c, T.s4c + 0.3)), q); }
+        for (let j = 0; j < 2; j++) q += `<polygon points="${P(fanPts(TVV, j, a0 - 0.3, a1 + 0.3))}" fill="#14202e" opacity="${(0.9 * Math.exp(-k * 0.22 / 1.4)).toFixed(2)}"/>`; }
+      if (worn) { const phMax = Math.max(0, ph); let w = ''; for (let j = 0; j < 2; j++) { const [r0, r1] = wmSpan(j), n = j ? 4 : 6; for (let k = 0; k < n; k++) { const r = r0 + (r1 - r0) * (k + 0.5) / n + 0.01 * (hsh(k + 7 * j, 5) - 0.5); w += `<path d="${wmArcPath(TVV, j, r, 0, phMax)}" fill="none" stroke="${WAT2}" stroke-width="${3 + 3 * hsh(k + 7 * j, 6)}" opacity="0.8"/>`; } } q += op(sm(seg(t, T.s4c, T.s4c + 0.3)), w); }
       const pr = K.phi('D', t - 1.4);
-      for (let i = 0; i < 70; i++) { const x = 100 + 880 * hsh(i, 101), y = 1320 + 540 * hsh(i, 102); let hit = false;
-        for (let j = 0; j < 2; j++) { const dx = x - TI.PV[j][0], dy = TI.PV[j][1] - y, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx) / DEG - DV.R0, [r0, r1] = tiSpan(j); if (r > r0 && r < r1 && a >= Math.min(pr, ph) && a <= Math.max(pr, ph)) hit = true; }
-        if (!hit) s += circ([x, y], 3 + 5 * hsh(i, 103), WAT2, 'fill-opacity="0.35" stroke="none"'); }
+      for (let i = 0; i < 80; i++) { const x = 110 + 860 * hsh(i, 101), y = 1310 + 520 * hsh(i, 102); let hit = false;
+        for (let j = 0; j < 2; j++) { const W = wmPolar(TVV, x, y, j), [r0, r1] = wmSpan(j); if (W.r > r0 && W.r < r1 && W.ph >= Math.min(pr, ph) && W.ph <= Math.max(pr, ph)) hit = true; }
+        if (!hit) q += circ([x, y], 3 + 5 * hsh(i, 103), WAT2, 'fill-opacity="0.35" stroke="none"'); }
+      s += `<g clip-path="url(#gTV)">${q}</g><polygon points="${G.poly}" fill="none" stroke="#5a6b86" stroke-width="3"/>`;
       s += tiArms(ph, '#3b4049');
       return op(al, s);
     }
@@ -520,23 +547,25 @@
     }
     function ms2Glass(t, al) {       // bottom drawing: the same tandem pair, silicone blades; wiped band = blade span
       if (al < 0.01) return '';
-      const PV = TI.PV, span = tiSpan, ph = K.phi('F', t), H = hist('F', t, 6);
-      let s = `<rect x="40" y="1270" width="1000" height="640" rx="30" fill="#18283a" stroke="#2c4a52" stroke-width="3"/>`;
-      s += `<rect x="40" y="1270" width="1000" height="640" rx="30" fill="${WAT}" opacity="0.16"/>`;
-      { const a0 = H.mn[0], a1 = H.mx[0]; if (a1 - a0 > 0.5) for (let j = 0; j < 2; j++) { const [r0, r1] = span(j), pts = sector(PV[j], r0, r1, -(DV.R0 + a1), -(DV.R0 + a0), 24); s += `<polygon points="${P(pts)}" fill="#10202a" opacity="0.8"/><polygon points="${P(pts)}" fill="${TEAL}" opacity="0.07"/>`; } }
-      for (let i = 0; i < 90; i++) {
-        const life = 2.4 + 1.6 * hsh(i, 111), per = life + 0.5 * hsh(i, 112), p0 = hsh(i, 113) * per, kk = Math.floor((t + p0) / per), birth = kk * per - p0, age = t - birth;
+      const ph = K.phi('F', t), H = hist('F', t, 6), G = insetGlass('gMS');
+      let s = `<defs>${G.clip}</defs><rect x="40" y="1270" width="1000" height="640" rx="30" fill="#141a24" stroke="#2c4a52" stroke-width="3"/>`;
+      s += `<polygon points="${G.poly}" fill="#18283a"/><polygon points="${G.poly}" fill="${WAT}" opacity="0.16"/>`;
+      let q = '';
+      { const a0 = H.mn[0], a1 = H.mx[0]; if (a1 - a0 > 0.5) for (let j = 0; j < 2; j++) { const pts = P(fanPts(TVV, j, a0, a1, 0, 24)); q += `<polygon points="${pts}" fill="#10202a" opacity="0.8"/><polygon points="${pts}" fill="${TEAL}" opacity="0.07"/>`; } }
+      for (let i = 0; i < 170; i++) {
+        const life = 1.6 + 1.4 * hsh(i, 111), per = life + 0.5 * hsh(i, 112), p0 = hsh(i, 113) * per, kk = Math.floor((t + p0) / per), birth = kk * per - p0, age = t - birth;
         if (age < 0 || age > life) continue;
-        const x = 70 + 940 * hsh(i, kk * 5 + 114), y = 1300 + 580 * hsh(i, kk * 5 + 115);
+        const x = 90 + 900 * hsh(i, kk * 5 + 114), y = 1300 + 540 * hsh(i, kk * 5 + 115);
         let inside = false, wiped = false;
-        for (let j = 0; j < 2; j++) { const dx = x - PV[j][0], dy = PV[j][1] - y, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx) / DEG - DV.R0, [r0, r1] = span(j);
-          if (r > r0 && r < r1 && a > 0 && a < K.SWEEP) { inside = true; const k0 = birth < H.t0 ? 0 : clamp(Math.ceil((birth - H.t0) / H.dt), 0, H.n - 1); if (H.mn[k0] <= a && H.mx[k0] >= a) wiped = true; } }
+        for (let j = 0; j < 2; j++) { const W = wmPolar(TVV, x, y, j), [r0, r1] = wmSpan(j), a = W.ph;
+          if (W.r > r0 && W.r < r1 && a > 0 && a < K.SWEEP) { inside = true; const k0 = birth < H.t0 ? 0 : clamp(Math.ceil((birth - H.t0) / H.dt), 0, H.n - 1); if (H.mn[k0] <= a && H.mx[k0] >= a) wiped = true; } }
         if (wiped) continue;
         // on the coated (wiped) area drops bead up and roll; elsewhere they spread flat
-        const rr = (4 + 7 * hsh(i, kk * 5 + 116)) * sm(clamp(age / 0.2)), roll = inside ? age * 30 : 0;
-        if (inside) s += circ([x + roll * 0.3, y - roll], rr * 0.8, WAT2, 'fill-opacity="0.55" stroke="#e2f3ff" stroke-width="1.5"');
-        else s += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(rr * 1.5)}" ry="${f1(rr * 0.9)}" fill="${WAT}" fill-opacity="0.35"/>`;
+        const rr = (6 + 9 * hsh(i, kk * 5 + 116)) * sm(clamp(age / 0.2)), roll = inside ? age * 30 : 0;
+        if (inside) q += circ([x + roll * 0.3, y - roll], rr * 0.8, WAT2, 'fill-opacity="0.7" stroke="#e2f3ff" stroke-width="2"');
+        else q += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(rr * 1.5)}" ry="${f1(rr * 0.9)}" fill="${WAT2}" fill-opacity="0.5"/>`;
       }
+      s += `<g clip-path="url(#gMS)">${q}</g><polygon points="${G.poly}" fill="none" stroke="#2c6a62" stroke-width="3"/>`;
       s += tiArms(ph, TEAL);
       return op(al, s);
     }
@@ -637,35 +666,45 @@
       s += `<g transform="translate(0,${f1(dy)})"><text x="120" y="410" fill="#eef2f7" font-size="66" font-weight="800" letter-spacing="-2">Cần gạt mưa:</text><text x="120" y="482" fill="#eef2f7" font-size="56" font-weight="800" letter-spacing="-2">quay tròn → quét sạch</text>`;
       s += `<text x="122" y="536" fill="#cfd8e3" font-size="31" font-weight="600">giữ tầm nhìn rõ khi trời mưa</text></g>`;
       // mechanism (same four-bar, mapped from the S2 frame), drawings only
-      const c2 = sm(seg(t, T.card + 0.2, T.card + 0.8)), M = (p) => [p[0] - 660 + 560, p[1] - 1120 + 880];
+      const c2 = sm(seg(t, T.card + 0.2, T.card + 0.8)), KC = 0.62, M = (p) => [540 + KC * (p[0] - 393), 970 + KC * (p[1] - 1120)], VC = View(540, 970 - KC * 40, 667 * KC, -1);
       let q = '';
-      const P1 = M(K.P1), P2 = M(K.P2), O = M(K.O), A = M(L.A), B2 = M(L.B), B1 = [B2[0] - 400, B2[1]], a = L.psi - K.link(0).psi - 7 * DEG, u = [Math.cos(a), Math.sin(a)];
-      // wiped areas (clear) with drops outside
-      for (const [Pj, la] of [[P1, 280], [P2, 210]]) { const pts = sector(Pj, la * 0.35, la * 1.08, -(7 + K.SWEEP), -7, 12); q += `<polygon points="${P(pts)}" fill="#1a2a3c" opacity="0.8"/>`; }
-      for (let i = 0; i < 36; i++) { const x = 60 + 960 * hsh(i, 131), y = 590 + 400 * hsh(i, 132); let inn = false; for (const [Pj, la] of [[P1, 280], [P2, 210]]) { const dx = x - Pj[0], dyy = Pj[1] - y, r = Math.hypot(dx, dyy), aa = Math.atan2(dyy, dx) / DEG - 7; if (r > la * 0.35 && r < la * 1.08 && aa > 0 && aa < K.SWEEP) inn = true; } if (inn) continue; q += circ([x, y], 4 + 5 * hsh(i, 133), WAT2, 'fill-opacity="0.4" stroke="none"'); }
-      q += `<path d="${gearPath(O[0], O[1], 90, 54, K.crankAng(rev), 180 / 54)}" fill="#d9874e" stroke="#0d121c" stroke-width="1.2"/>` + circ(O, 66, '#b86a38', 'stroke="none"') + circ(O, 40, '#8f5530', 'stroke="none"');
-      q += `<path d="${arcPath(O, 112, -150, -60)}" fill="none" stroke="${HOT}" stroke-width="6" marker-end="url(#ahO)"/>`;
-      { const wy = O[1] + 92, x0 = O[0] - 110, x1 = O[0] + 110, pitch = TAU * 90 / 54, off = mod(rev * K.RATIO, 1) * pitch; q += R(x0, wy, 220, 30, '#d9874e');
-        for (let x = x0 - pitch + (pitch - off); x < x1 + pitch; x += pitch) { const xa = clamp(x, x0, x1), xb = clamp(x - 8, x0, x1); if (xa - xb > 0.5) q += `<line x1="${f1(xa)}" y1="${wy}" x2="${f1(xb)}" y2="${wy + 30}" stroke="#7a4524" stroke-width="4"/>`; } }
-      q += `<rect x="${O[0] + 110}" y="${O[1] + 77}" width="200" height="60" rx="12" fill="url(#can)" stroke="${HOT}" stroke-width="3"/>` + R(O[0] + 130, O[1] + 77, 160, 60, HOT, 'stroke="none" opacity="0.35"');
-      const rod = (p, r2) => ln(p, r2, '#0d121c', 14, 'stroke-linecap="round"') + ln(p, r2, '#d3d9e2', 8, 'stroke-linecap="round"');
-      q += ln(O, A, '#0d121c', 22, 'stroke-linecap="round"') + ln(O, A, '#e08a4c', 14, 'stroke-linecap="round"');
-      q += rod(B1, B2) + rod(A, B2) + ln(P1, B1, '#c3cad5', 10) + ln(P2, B2, '#c3cad5', 10);
-      for (const pp of [A, B1, B2]) q += circ(pp, 8, '#ffffff', ST2) + circ(pp, 3, '#59606d', 'stroke="none"');
-      for (const [Pj, la] of [[P1, 280], [P2, 210]]) { const tip = [Pj[0] + u[0] * la, Pj[1] + u[1] * la]; q += ln(Pj, tip, '#07080a', 14, 'stroke-linecap="round"') + ln(Pj, tip, '#30353e', 6, 'stroke-linecap="round"') + ln([Pj[0] + u[0] * la * 0.4 - u[1] * 8, Pj[1] + u[1] * la * 0.4 + u[0] * 8], [Pj[0] + u[0] * la * 1.06 - u[1] * 8, Pj[1] + u[1] * la * 1.06 + u[0] * 8], '#07080a', 10, 'stroke-linecap="round"') + circ(Pj, 14, '#59606d'); }
-      s += op(c2, q);
-      s += label('Thanh nối', 140, 1080, (B1[0] + B2[0]) / 2 - 40, B2[1], c2 * sm(seg(t, T.card + 0.8, T.card + 1.2)), '#eef2f7', 'start', 28);
+      const P1 = M(K.P1), P2 = M(K.P2), O = M(K.O), A = M(L.A), B2 = M(L.B), B1 = [B2[0] - 400 * KC, B2[1]], phC = K.phiOf(rev);
+      // the glass (same model, seen from outside), wiped fans = blade spans, drops elsewhere
+      { const gl = P(glassPts(VC)); let g = '';
+        for (let j = 0; j < 2; j++) g += `<polygon points="${P(fanPts(VC, j, 0, K.SWEEP, 0, 16))}" fill="#16222f" opacity="0.9"/>`;
+        const HC = hist('F', t, 4);
+        for (let i = 0; i < 140; i++) { const life = 1.4 + 1.4 * hsh(i, 134), per = life + 0.4 * hsh(i, 135), p0 = hsh(i, 136) * per, kk = Math.floor((t + p0) / per), birth = kk * per - p0, age = t - birth; if (age < 0 || age > life) continue;
+          const x = 240 + 600 * hsh(i, kk * 3 + 131), y = 590 + 380 * hsh(i, kk * 3 + 132); let wiped = false;
+          for (let j = 0; j < 2; j++) { const W2 = wmPolar(VC, x, y, j), [r0, r1] = wmSpan(j); if (W2.r > r0 && W2.r < r1 && W2.ph > -1 && W2.ph < K.SWEEP + 1) { const k0 = birth < HC.t0 ? 0 : clamp(Math.ceil((birth - HC.t0) / HC.dt), 0, HC.n - 1); if (HC.mn[k0] <= W2.ph && HC.mx[k0] >= W2.ph) wiped = true; } }
+          if (wiped) continue; g += circ([x, y], (4 + 6 * hsh(i, kk * 3 + 133)) * sm(clamp(age / 0.15)), WAT2, 'fill-opacity="0.55" stroke="#d6ecff" stroke-width="1.2"'); }
+        for (let i = 0; i < 30; i++) { const x = 200 + 700 * hsh(i, 137), y = 560 + mod(hsh(i, 138) * 460 + (t - T.card) * 800, 460); g += ln([x, y], [x - 3, y + 24], WAT2, 2, 'opacity="0.4"'); }
+        q += `<defs><clipPath id="gCD"><polygon points="${gl}"/></clipPath></defs><polygon points="${gl}" fill="#24384f" opacity="0.7"/><g clip-path="url(#gCD)">${g}</g><polygon points="${gl}" fill="none" stroke="#5a6b86" stroke-width="3"/>`; }
+      const GR = WR * KC;
+      q += `<path d="${gearPath(O[0], O[1], GR, 54, K.crankAng(rev), 2 * GR / 54)}" fill="#d9874e" stroke="#0d121c" stroke-width="1.2"/>` + circ(O, GR * 0.73, '#b86a38', 'stroke="none"') + circ(O, GR * 0.44, '#8f5530', 'stroke="none"');
+      q += `<path d="${arcPath(O, GR + 18, -30, -120)}" fill="none" stroke="${HOT}" stroke-width="5" marker-end="url(#ahO)"/>`;
+      { const wy = O[1] + GR + 2, x0 = O[0] - 80, x1 = O[0] + 80, pitch = TAU * GR / 54, off = mod(-rev * K.RATIO, 1) * pitch; q += R(x0, wy, 160, 22, '#d9874e');
+        for (let x = x0 - pitch + (pitch - off); x < x1 + pitch; x += pitch) { const xa = clamp(x, x0, x1), xb = clamp(x - 6, x0, x1); if (xa - xb > 0.5) q += `<line x1="${f1(xa)}" y1="${f1(wy)}" x2="${f1(xb)}" y2="${f1(wy + 22)}" stroke="#7a4524" stroke-width="3"/>`; } }
+      q += `<rect x="${f1(O[0] + 80)}" y="${f1(O[1] + GR - 9)}" width="140" height="44" rx="10" fill="url(#can)" stroke="${HOT}" stroke-width="3"/>` + R(O[0] + 94, O[1] + GR - 9, 112, 44, HOT, 'stroke="none" opacity="0.35"');
+      const rod = (p, r2) => ln(p, r2, '#0d121c', 12, 'stroke-linecap="round"') + ln(p, r2, '#d3d9e2', 7, 'stroke-linecap="round"');
+      q += ln(O, A, '#0d121c', 18, 'stroke-linecap="round"') + ln(O, A, '#e08a4c', 11, 'stroke-linecap="round"');
+      q += rod(B1, B2) + rod(A, B2) + ln(P1, B1, '#c3cad5', 8) + ln(P2, B2, '#c3cad5', 8);
+      for (const pp of [A, B1, B2]) q += circ(pp, 7, '#ffffff', ST2) + circ(pp, 2.5, '#59606d', 'stroke="none"');
+      for (let j = 0; j < 2; j++) { q += wiperDraw(VC, j, phC, 1, 1.2); q += circ(vp(VC, WM.PIV[j]), 11, '#59606d'); }
+      { const pk = 1 + 0.07 * seg(t, T.card, DUR); s += op(c2, `<g transform="translate(540,900) scale(${pk.toFixed(4)}) translate(-540,-900)">${q}</g>`); }
+      const pkL = 1 + 0.07 * seg(t, T.card, DUR), tgt = [540 + pkL * ((B1[0] + B2[0]) / 2 - 40 - 540), 900 + pkL * (B2[1] - 900)];
+      s += label('Thanh nối', 140, 1080, tgt[0], tgt[1], c2 * sm(seg(t, T.card + 0.8, T.card + 1.2)), '#eef2f7', 'start', 28);
       // car front in the rain (bottom, drawings only)
       const c3 = sm(seg(t, T.card + 0.4, T.card + 1.0)), ph = K.phi('F', t);
       let w = `<path d="M150,1880 L150,1700 Q160,1640 230,1620 L330,1500 Q350,1478 380,1478 L700,1478 Q730,1478 750,1500 L850,1620 Q920,1640 930,1700 L930,1880 Z" fill="url(#paint)" ${ST}/>`;
-      w += `<path d="M350,1610 L395,1505 L685,1505 L730,1610 Z" fill="#203247" ${ST2}/>`;
+      const VCar = View(540, 1606, 271, -1, 131);
+      w += `<polygon points="${P(glassPts(VCar))}" fill="#203247" ${ST2}/>`;
       for (const [cx, sgn] of [[250, 1], [830, -1]]) w += `<ellipse cx="${cx}" cy="1700" rx="58" ry="26" fill="#fff4cf" ${ST2}/>` + `<ellipse cx="${cx}" cy="1700" rx="110" ry="60" fill="url(#lampW)" opacity="0.6"/>`;
       w += R(400, 1720, 280, 60, '#2a2f37', ST2);
       for (let k = 0; k < 6; k++) w += ln([410 + k * 46, 1730], [410 + k * 46, 1770], '#4a515e', 4);
       // wipers seen from the front (mirror of the driver's view)
-      for (const [px, la] of [[640, 170], [470, 120]]) { const aa = -(180 - 7 - ph) * DEG, e = [px + Math.cos(aa) * la, 1608 + Math.sin(aa) * la]; w += ln([px, 1608], e, '#07080a', 7, 'stroke-linecap="round"'); }
+      w += wiperDraw(VCar, 1, ph, 1, 1.3) + wiperDraw(VCar, 0, ph, 1, 1.3);
       for (let i = 0; i < 40; i++) { const x = 60 + 960 * hsh(i, 141), y = 1290 + mod(hsh(i, 142) * 620 + (t - T.card) * 900, 620); w += ln([x, y], [x - 3, y + 26], WAT2, 2, 'opacity="0.45"'); }
-      s += op(c3, w);
+      { const pk = 1 + 0.06 * seg(t, T.card, DUR); s += op(c3, `<g transform="translate(540,1880) scale(${pk.toFixed(4)}) translate(-540,-1880)">${w}</g>`); }
       s += `<text x="120" y="1236" fill="#9aa5b6" font-size="32" font-weight="700" opacity="${sm(seg(t, T.card + 1.0, T.card + 1.5)).toFixed(2)}">Vạn vật vận hành như thế nào</text>`;
       return s + '</g>';
     }
@@ -680,11 +719,12 @@
       if (A1 > 0.005) {
         const pk = 1 + 0.035 * seg(t, 0, 5.15);
         s += op(A1, `<g transform="translate(540,1100) scale(${pk.toFixed(4)}) translate(-540,-1100)">${driverView(t, { tr: 'A', scene: 1, rain: 0.8, blur: 13, haze: 0.22, tau: 5, lead: true, wheel: true })}</g>`);
-        const ph = K.phi('A', t), [ux, uy] = armDir(ph), tp = [DV.P[0][0] + ux * 330, DV.P[0][1] + uy * 330 - 8];
+        const ph = K.phi('A', t), tp = vp(DVV, wmPt(0, WM.ARM[0] + 0.12, wmAng(0, ph)));
         const q = (p) => [540 + pk * (p[0] - 540), 1100 + pk * (p[1] - 1100)];
         O.push(label('Cần gạt', 560, 1236, ...q(tp), win(t, 0.6, 4.85) * A1, '#eef2f7', 'start', 30));
-        O.push(op(A1, `<circle cx="${f1(q([930, 760])[0])}" cy="${f1(q([930, 760])[1])}" r="11" fill="${WAT2}" fill-opacity="0.3" stroke="#d6ecff" stroke-width="1.5" stroke-opacity="0.7"/>`));
-        O.push(label('Mưa', 768, 900, ...q([930, 760]), win(t, 0.4, 1.6) * A1, WAT2, 'end', 30));
+        const mp = vp(DVV, [0.36, 0.62]);
+        O.push(op(A1, `<circle cx="${f1(q(mp)[0])}" cy="${f1(q(mp)[1])}" r="11" fill="${WAT2}" fill-opacity="0.3" stroke="#d6ecff" stroke-width="1.5" stroke-opacity="0.7"/>`));
+        O.push(label('Mưa', 768, 880, ...q(mp), win(t, 0.4, 1.6) * A1, WAT2, 'end', 30));
       }
       // ---- S2: under the cowl
       if (A2 > 0.005) {
@@ -696,14 +736,15 @@
         const L = K.link(rev);
         // rotation arrow on the wheel (orange) and the sweep arc (white dashed)
         const oc = W(...K.O);
-        O.push(op(A2 * clamp(om * 20), `<path d="${arcPath(oc, (WR + 34) * c.z, -160, -70)}" fill="none" stroke="${HOT}" stroke-width="7" marker-end="url(#ahO)"/>`));
+        O.push(op(A2 * clamp(om * 20), `<path d="${arcPath(oc, (WR + 34) * c.z, -20, -110)}" fill="none" stroke="${HOT}" stroke-width="7" marker-end="url(#ahO)"/>`));
         const sw = win(t, 10.4, 13.85);
-        if (sw > 0.01) { const p1 = W(...K.P1); O.push(op(A2 * sw, `<path d="${arcPath(p1, 300 * c.z, -(7 + K.SWEEP), -7)}" fill="none" stroke="#eef2f7" stroke-width="3" stroke-dasharray="8 7" opacity="0.8"/>`) + label('≈ 90°', 360, 760, ...W(K.P1[0] + 300 * Math.cos(-52 * DEG), K.P1[1] + 300 * Math.sin(-52 * DEG)), A2 * sw, '#eef2f7', 'start', 28)); }
+        if (sw > 0.01) { const rr = 0.30, d = wmArcPath(VS2, 0, rr, 0, K.SWEEP).replace(/(-?\d+\.?\d*),(-?\d+\.?\d*)/g, (m0, a, b) => { const q = W(+a, +b); return f1(q[0]) + ',' + f1(q[1]); }), mid = vp(VS2, wmPt(0, rr, wmAng(0, 45)));
+          O.push(op(A2 * sw, `<path d="${d}" fill="none" stroke="#eef2f7" stroke-width="3" stroke-dasharray="8 7" opacity="0.8"/>`) + label('≈ 90°', 780, 880, ...W(...mid), A2 * sw, '#eef2f7', 'end', 28)); }
         const Lw = (a, b) => win(t, a, b, 0.3, 0.3) * A2;
-        O.push(label('Mô-tơ', 140, 1130, ...W(XM0 + 150, YW - RM + 4), Lw(5.8, 9.2), '#eef2f7', 'start', 32));
+        O.push(label('Mô-tơ', 780, 1130, ...W(2 * K.O[0] - (XM0 + 150), YW - RM + 4), Lw(5.8, 9.2), '#eef2f7', 'start', 32));
         O.push(label('Trục vít', 330, 1130, ...W(K.O[0] - 60, YW - RW + 2), Lw(6.3, 9.2), '#eef2f7', 'start', 32));
         O.push(label('Bánh vít', 300, 950, ...W(K.O[0] - WR * 0.98, K.O[1] - WR * 0.2), Lw(6.8, 9.2), '#eef2f7', 'end', 32));
-        O.push(label('Tay quay', 400, 1236, ...W((K.O[0] + L.A[0]) / 2, (K.O[1] + L.A[1]) / 2), Lw(10.5, 13.85), HOT, 'start', 30));
+        O.push(label('Tay quay', 780, 1300, ...W((K.O[0] + L.A[0]) / 2, (K.O[1] + L.A[1]) / 2), Lw(10.5, 13.85), HOT, 'end', 30));
         { const B1 = [L.B[0] - (K.P2[0] - K.P1[0]), L.B[1]];
           O.push(label('Thanh nối', 200, 1236, ...W((B1[0] + L.B[0]) / 2 - 60, L.B[1]), Lw(10.9, 13.85), '#eef2f7', 'start', 30));
           const p2 = W((L.A[0] * 0.4 + L.B[0] * 0.6), (L.A[1] * 0.4 + L.B[1] * 0.6)), la2 = Lw(10.9, 13.85);   // second leader: the drive rod
@@ -726,8 +767,8 @@
         const Lw = (a, b) => win(t, a, b, 0.3, 0.3) * A3;
         O.push(label('Công tắc', 140, 1236, 150, 1652, Lw(14.6, 23.85), '#eef2f7', 'start', 30));
         O.push(label('Cam', 780, 880, CI.notch[0], CI.notch[1], Lw(15.2, 23.85), COP, 'end', 30));
-        const ph = K.phi('C', t), [ux, uy] = armDir(ph);
-        O.push(label('Vị trí nghỉ', 768, 1100, DV.P[0][0] + ux * 520, DV.P[0][1] + uy * 520 - 6, Math.max(win(t, 14.2, 14.8, 0.3, 0.2), win(t, 20.85, 21.6, 0.2, 0.2), win(t, 23.15, 23.85, 0.2, 0.15)) * A3, '#eef2f7', 'end', 30));
+        const ph = K.phi('C', t), rp = vp(DVV, wmPt(0, 0.65, wmAng(0, ph)));
+        O.push(label('Vị trí nghỉ', 540, 1160, rp[0], rp[1] - 4, Math.max(win(t, 14.2, 14.8, 0.3, 0.2), win(t, 20.85, 21.6, 0.2, 0.2), win(t, 23.15, 23.85, 0.2, 0.15)) * A3, '#eef2f7', 'start', 30));
         const name = { OFF: 'Tắt', INT: 'Ngắt quãng', LO: 'Chậm', HI: 'Nhanh' }[m];
         const rate = m === 'LO' ? '≈ 40' : m === 'HI' ? '≈ 60' : m === 'INT' ? '≈1 lần / 2–10 s' : '0';
         let inner = spinIcon(160, 588, K.crankAng(rev) / DEG, om * 360, pw ? HOT : '#cfd8e3') + `<text x="194" y="598" fill="#eef2f7" font-size="${m === 'INT' ? 26 : 32}" font-weight="800">${rate}</text><text x="136" y="630" fill="#9aa5b6" font-size="23" font-weight="600">${m === 'INT' ? 'nhịp gạt' : 'lần gạt/phút'}</text>`;

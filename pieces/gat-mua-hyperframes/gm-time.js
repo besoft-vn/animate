@@ -2,8 +2,10 @@
 // Reference car: Toyota Vios (2013+), blades 24" + 14", tandem [V, search-reported]. Mechanism numbers are typical [E]:
 // worm ratio ≈ 60 : 1, sweep ≈ 90°, LO ≈ 40 cycles/min (1.5 s per cycle), HI ≈ 60 cycles/min (1.0 s per cycle).
 //
-// Crank-rocker four-bar (S2 world px): crank a = 55 on the worm-wheel shaft O, coupler (drive rod) c = 247, rocker b = 80 on
-// the passenger pivot P2, ground |O P2| = 240 → Grashof (55 + 247 ≤ 80 + 240), swing 90.1°. A second rod joins the rocker pins
+// Crank-rocker four-bar (S2 world px = seen from OUTSIDE the car): crank a = 55 on the worm-wheel shaft O, coupler (drive rod)
+// c = 247, rocker b = 80 on the DRIVER pivot P2 (image right), ground |O P2| = 240 → Grashof (55 + 247 ≤ 80 + 240), swing 90.1°.
+// O sits below-LEFT of P2; the crank turns counter-clockwise on screen and the rockers/arms sweep up clockwise on screen
+// (= counter-clockwise seen from inside, LHD tandem). P1 = passenger pivot, near the middle of the glass. A second rod joins the rocker pins
 // of P2 and P1 as a parallelogram, so both arms turn by the same angle (tandem). One crank revolution = one wipe out and back.
 // The rest position is one dead point of the linkage (crank and drive rod in line).
 //
@@ -19,9 +21,11 @@
   const DEG = Math.PI / 180;
 
   // ---------------- four-bar geometry (S2 world coordinates, y down) ----------------
-  const P1 = [260, 1120], P2 = [660, 1120], O = [660 + 0.6 * 240, 1120 + 0.8 * 240], LA = 55, LB = 80, LC = 247;
-  function solve(th) {                                   // th = crank screen angle (rad)
-    const A = [O[0] + LA * Math.cos(th), O[1] + LA * Math.sin(th)];
+  const P1 = [260, 1120], P2 = [660, 1120], O = [660 - 0.6 * 240, 1120 + 0.8 * 240], LA = 55, LB = 80, LC = 247;
+  const OM = [2 * P2[0] - O[0], O[1]];                   // solved in the mirror frame (O right of P2), then mirrored about x = P2
+  const mx = (q) => [2 * P2[0] - q[0], q[1]];
+  function solve(th) {                                   // th = crank angle in the mirror frame (rad)
+    const A = [OM[0] + LA * Math.cos(th), OM[1] + LA * Math.sin(th)];
     const dx = A[0] - P2[0], dy = A[1] - P2[1], d = Math.hypot(dx, dy);
     const x = (LB * LB - LC * LC + d * d) / (2 * d), h = Math.sqrt(Math.max(0, LB * LB - x * x)), ux = dx / d, uy = dy / d;
     const B = [P2[0] + ux * x - uy * h, P2[1] + uy * x + ux * h];
@@ -30,10 +34,11 @@
   // find the rest dead point (rocker at max screen angle)
   let PSIMAX = -1e9, THREST = 0;
   for (let i = 0; i < 36000; i++) { const th = i / 36000 * 2 * Math.PI; let p = solve(th).psi; if (p < 0) p += 2 * Math.PI; if (p > PSIMAX) { PSIMAX = p; THREST = th; } }
-  const crankAng = (rev) => THREST + 2 * Math.PI * rev;  // crank turns clockwise on screen
+  const crankM = (rev) => THREST + 2 * Math.PI * rev;
+  const crankAng = (rev) => Math.PI - crankM(rev);      // screen angle: crank turns counter-clockwise on screen
   function link(rev) {
-    const s = solve(crankAng(rev)); let p = s.psi; if (p < 0) p += 2 * Math.PI;
-    return { A: s.A, B: s.B, psi: p, phi: (PSIMAX - p) / DEG };
+    const s = solve(crankM(rev)); let p = s.psi; if (p < 0) p += 2 * Math.PI;
+    return { A: mx(s.A), B: mx(s.B), psi: Math.PI - p, phi: (PSIMAX - p) / DEG };
   }
   const NPH = 7200, PHT = new Float64Array(NPH + 1);
   for (let i = 0; i <= NPH; i++) PHT[i] = Math.max(0, link(i / NPH).phi);

@@ -149,3 +149,24 @@ Safe numbers: "≈ 60 lần/phút" (HI) · "≈ 40 lần/phút" (LO) · "≈ 90�
 
 ## Update 08/12: brand confirmed
 The user confirmed the product is **Mita MS2** (Shopee listing 899029960/19193587050; the page needs JavaScript, so its content was not extracted). On screen: "Gạt mưa Mita MS2 · lưỡi silicone · hiệu ứng nano". Only the generic silicone advantages are shown; the unverified seller claims (250 °C, "2 năm", "99%") stay out.
+
+## Update 08/12: real-scale wiper and glass model (used by every view in the video)
+The coordinator supplied these values after user feedback on the wiper-to-glass proportions. They are estimates [E] for a Vios-class sedan, except the blade lengths [V].
+
+| Item | Value used | Tag |
+|---|---|---|
+| Glass bottom edge width | 1.40 m | [E] |
+| Glass top edge width | 1.15 m | [E] |
+| Glass slant height | 0.80 m (top and bottom edges bowed by 0.03 m) | [E] |
+| Driver blade | 0.61 m (24") | [V] |
+| Passenger blade | 0.36 m (14") | [V] |
+| Arm, pivot → blade middle (blade clips at its middle) | driver 0.58 m, passenger 0.35 m (fitted; the brief's 0.55 / 0.45 m make the parked passenger blade overhang the right edge) | [E] |
+| Wiped radius (blade span) | driver 0.275 → 0.885 m, passenger 0.17 → 0.53 m | derived |
+| Pivots | 0.06 m below the glass bottom; x = −0.40 m (driver, 0.30 m from the left glass corner, in front of the wheel) and +0.20 m (passenger, near the middle), seen from inside; 0.60 m apart | [E] |
+| Sweep | driver 90°, passenger 85° | [E] |
+| Park angle (seen from inside, measured from pointing right, counter-clockwise) | driver 8°, passenger 14° (both blades partly above the dash line from the driver's seat) | chosen to fit |
+| Wiped share of the glass | ≈62 % (computed on a grid) | derived |
+
+**Convention (LHD, tandem, corrected 08/12).** Seen from inside the car, both pivots sit on the LEFT of their wiped areas. Parked, both blades lie along the bottom with their tips toward the RIGHT (passenger side). They sweep up COUNTER-clockwise: at the end of the stroke the driver blade stands near the left A-pillar and the passenger blade ends near the middle-to-left of the glass. Views from outside (under the cowl, final card, car front) are the mirror image: tips park toward image-left and sweep up clockwise on screen. Under the cowl the worm wheel sits below-left of the driver pivot (image right), the crank turns counter-clockwise on screen, and the rockers turn the same way as the arms. The four-bar is the exact mirror of the earlier one, so the timing (phase vs crank turn) is unchanged.
+
+**Coverage note.** With these dimensions the wiped share tops out at about 62–65 % if both blades stay on the glass (≤2.5 cm overhang). A passenger pivot near the middle with any longer reach overhangs the right edge when parked, so the upper-right corner stays unwiped. The 75–80 % target is not reached; 62 % is the honest figure for this model.
