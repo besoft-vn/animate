@@ -37,7 +37,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [x] Phanh dầu và ABS — xi lanh chính, áp suất Pascal, má phanh (CN11; NGHỀ ô tô MĐ22)
 
 ### Ưu tiên 2 — Công nghệ 6: đồ dùng điện trong gia đình
-- [ ] Nồi cơm điện — mâm nhiệt, nam châm mất từ tính ở ~103 °C tự ngắt (CN6 KNTT B12)
+- [~] Nồi cơm điện — mâm nhiệt, nam châm mất từ tính ở ~103 °C tự ngắt (CN6 KNTT B12)
 - [ ] Quạt điện — động cơ 1 pha có tụ, cơ cấu tuốc năng quay đầu (CN6 CD; lớp 3)
 - [ ] Máy giặt — lồng giặt, đảo chiều, vắt ly tâm (CN6 CD)
 - [ ] Điều hoà / tủ lạnh — chu trình nén hơi: máy nén, dàn nóng, van tiết lưu, dàn lạnh (CN6 CD; NGHỀ máy lạnh và điều hoà)
