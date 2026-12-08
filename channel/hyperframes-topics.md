@@ -33,7 +33,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 ### Ưu tiên 1 — Công nghệ 11: động cơ đốt trong và ô tô (đã có: 4 kỳ, 2 kỳ, diesel, phun xăng, phân phối khí, pô 2 thì, bôi trơn/làm mát, đánh lửa, rotary, khởi động, ly hợp)
 - [x] Hộp số tay — bánh răng, càng gạt, đồng tốc / "cạch" khi vào số (CN11; NGHỀ ô tô MĐ20)
 - [x] Cần gạt mưa ô tô (+ ưu điểm lưỡi silicone Mita MS2) — làm theo yêu cầu 08/12
-- [ ] Truyền lực chính và vi sai — vì sao hai bánh quay khác nhau khi vào cua (CN11; NGHỀ ô tô MĐ20)
+- [~] Truyền lực chính và vi sai — vì sao hai bánh quay khác nhau khi vào cua (CN11; NGHỀ ô tô MĐ20)
 - [ ] Phanh dầu và ABS — xi lanh chính, áp suất Pascal, má phanh (CN11; NGHỀ ô tô MĐ22)
 
 ### Ưu tiên 2 — Công nghệ 6: đồ dùng điện trong gia đình
