@@ -14,9 +14,9 @@
     f1a: 0.6, f1b: 1.3, p1: 1.6, f1c: 2.0,          // hook: finger arrives, presses key 3 (motor on at p1), leaves
     ex0: 6.0, ex1: 7.2, ex2: 9.9, ex3: 10.8,         // parts: explode / put back
     cap: 17.0,                                       // rotating field: capacitor connected (aux current starts)
-    pushL: 29.7, off1: 31.0, try2: 31.3, pushR: 32.4, // dead capacitor, ONE motor: try 1 push forward (CCW) … unplug … try 2 push backward
+    pushL: 29.7, off1: 31.0, try2: 31.9, pushR: 32.6, // dead capacitor, ONE motor: try 1 push forward (CCW) … unplug 31,0–31,9 (no current, coasts to a stop) … try 2 push backward
     k1: 34.4, k2: 35.9, k3: 37.4,                    // speeds: key 1, key 2, key 3
-    cl0: 43.0, cl1: 44.8,                            // tuốc năng: knob pulled up (swing stops) … pushed down again
+    cl0: 43.0, cl1: 44.1,                            // tuốc năng: knob pulled up (swing stops) … pushed down again
   };
   const RPM = [0, 764, 960, 1172], SYNC = 1500, RATIO = 150, SLOW = 125;   // SLOW: electrical scenes drawn ×125 slower (50 Hz → 0,4 Hz)
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -77,7 +77,7 @@
     const up = (u) => 1 - Math.exp(-Math.max(0, u) / 0.45);
     if (t < T.pushL) return 0;
     if (t < T.off1) return W6 * up(t - T.pushL);
-    if (t < T.pushR) return W6 * up(T.off1 - T.pushL) * Math.exp(-(t - T.off1) / 0.12);     // unplugged: stops
+    if (t < T.pushR) return W6 * up(T.off1 - T.pushL) * Math.exp(-(t - T.off1) / 0.22);     // unplugged: coasts to a stop
     return -W6 * up(t - T.pushR);
   }
   const R6 = new Float64Array(NT);
@@ -86,6 +86,7 @@
   // rotor angle (screen rad; CCW = negative). Shudders at 2 × mains frequency while stalled.
   const rot6 = (t) => -2 * Math.PI * look(R6, t) + (stalled6(t) ? 0.035 * Math.sin(2 * elec(t)) : 0);
   const try6 = (t) => (t < T.try2 ? 1 : 2);
+  const unplug6 = (t) => t >= T.off1 && t < T.try2;                  // no current at all
   G.QD = { DUR, T, RPM, SYNC, RATIO, SLOW, FE, FB, MID, SLIPR, W6,
-    keyAt, rpm, clutch, bladeRev, crankRev, crankAngle, headAngle, theta, elec, capOn, capA, iMain, iAux, rotorAng, rot6, w6, stalled6, try6 };
+    keyAt, rpm, clutch, bladeRev, crankRev, crankAngle, headAngle, theta, elec, capOn, capA, iMain, iAux, rotorAng, rot6, w6, stalled6, try6, unplug6 };
 })(typeof window !== 'undefined' ? window : globalThis);

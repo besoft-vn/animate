@@ -62,7 +62,7 @@ const realFan = (t) => (t < T.s2 || t >= T.s7);                  // scenes with 
     let ft = 0, fpan = 0;
     if (t >= T.s3 && t < T.s4) ft = Math.abs(K.iMain(t));
     else if (t >= T.s4 && t < T.s6) { const iM = K.iMain(t), iA = K.iAux(t); ft = Math.hypot(iM, iA); fpan = 0.7 * iA; }
-    else if (t >= T.s6 && t < T.s7) ft = Math.abs(K.iMain(t));
+    else if (t >= T.s6 && t < T.s7) ft = K.unplug6(t) ? 0 : Math.abs(K.iMain(t));
     fl += (ft - fl) * 0.002;
     pf += TAU * n('E4') / SR;
     if (fl > 0.003) add2(i, (Math.sin(pf) + 0.3 * Math.sin(2 * pf)) * 0.018 * fl, fpan);
