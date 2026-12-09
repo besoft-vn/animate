@@ -280,8 +280,8 @@
           let x, y, r = 36 + 6 * hash(i);
           if (o.mode === 'loops') {
             const ph = o.phase + i * 0.17 + hash(i + 3) * 0.3, a = -Math.PI / 2 + TAU * ph;
-            x = side * (112 + 78 * Math.cos(a)) ; y = 480 + 100 * Math.sin(a);
-            x = side > 0 ? x : -(112 + 78 * Math.cos(a + 0.6));
+            x = side * (112 + 58 * Math.cos(a)) ; y = 478 + 72 * Math.sin(a);
+            x = side > 0 ? x : -(112 + 58 * Math.cos(a + 0.6));
           } else {
             const base = [[-120, 410], [110, 400], [-30, 405], [40, 450], [-90, 470], [130, 470]][i];
             const lift = o.mode === 'float' ? clamp((lv - 360) / 280) * (40 + 50 * hash(i + 9)) : 0;
@@ -318,7 +318,7 @@
       s += circ(C, 238 * k, '#1d2635', 'stroke="#aab3c0" stroke-width="' + f1(6 * k) + '"');
       if ((o.wet || 0) > 0.01) s += circ(C, 233 * k, 'none', `stroke="${BLU}" stroke-width="${f1(3 * k)}" opacity="${(0.4 * o.wet).toFixed(2)}"`);
       // basket
-      s += circ(C, 220 * k, '#222c3c', `stroke="url(#steelH)" stroke-width="${f1(6 * k)}"`);
+      s += circ(C, 220 * k, '#7d8696', `stroke="url(#steelH)" stroke-width="${f1(6 * k)}"`);   // basket floor: mid grey, so the pulsator never reads as shrinking inside a dark ring
       const ba = o.bAng || 0, rate = o.bRate || 0, spread = Math.abs(rate) * TAU / 30 * 0.5;
       { const nh = 72, ns = spread > 0.04 ? 3 : 1;
         for (let j = 0; j < ns; j++) for (let i = 0; i < nh; i++) s += circ(pr(219, ba + i * TAU / nh + (ns > 1 ? spread * (j / (ns - 1) - 0.5) : 0)), Math.max(1.6, 2.6 * k), '#0b0f16', ns > 1 ? 'opacity="0.5"' : ''); }
@@ -497,15 +497,23 @@
     const camAt = (z, pv) => ({ z, pv });
     const camG = (c, x) => (c && Math.abs(c.z - 1) > 1e-4 ? `<g transform="translate(${c.pv[0]},${c.pv[1]}) scale(${c.z.toFixed(4)}) translate(${-c.pv[0]},${-c.pv[1]})">${x}</g>` : x);
     // part label: text at (x, y) (baseline), leader to the target (px, py); lx0 = leader start x (default: near the text's inner end)
-    function label(str, x, y, px, py, al, col = WH, anchor = 'start', size = 28, sub = '', subCol = '#b6c0cf', lx0 = null) {
+    // via: optional elbow points (same space as px, py) so a leader can go round a drawing instead of across it
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', size = 28, sub = '', subCol = '#b6c0cf', lx0 = null, via = null) {
       if (al <= 0.01) return '';
-      if (CAM) { px = CAM.pv[0] + CAM.z * (px - CAM.pv[0]); py = CAM.pv[1] + CAM.z * (py - CAM.pv[1]); }
+      const cm = (p) => (CAM ? [CAM.pv[0] + CAM.z * (p[0] - CAM.pv[0]), CAM.pv[1] + CAM.z * (p[1] - CAM.pv[1])] : p);
+      [px, py] = cm([px, py]);
+      const V = via ? via.map(cm) : [];
       const id = ++LID, ss = Math.max(24, Math.round(size * 0.8)), wd = Math.max(str.length * size * 0.56, sub.length * ss * 0.54), h = size + 8 + (sub ? ss + 6 : 0);
       const bx = anchor === 'end' ? x - wd : x, lx = lx0 ?? (anchor === 'end' ? x - 20 : x + 20), top = y - size, bot = top + h;
-      let ly = py > bot ? bot : py < top ? top - 4 : y - size / 2, lx2 = lx;
-      if (py >= top && py <= bot) lx2 = px > lx ? bx + wd + 10 : bx - 10;
+      const fx = V.length ? V[0][0] : px, fy = V.length ? V[0][1] : py;
+      let ly = fy > bot ? bot : fy < top ? top - 4 : y - size / 2, lx2 = lx;
+      if (fy >= top && fy <= bot) lx2 = fx > lx ? bx + wd + 10 : bx - 10;
+      const pts = [[lx2, ly], ...V, [px, py]];
+      let segs = '';
+      for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = [pts[i], pts[i + 1]]; segs += `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="#0d121c" stroke-width="7" stroke-linecap="round"/>`; }
+      for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = [pts[i], pts[i + 1]]; segs += `<line class="ld" data-l="${id}" x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`; }
       const pill = PILL ? `<rect x="${f1(bx - 8)}" y="${f1(top - 4)}" width="${f1(wd + 16)}" height="${f1(h + 2)}" rx="8" fill="#0d121c" opacity="0.88"/>` : '';
-      return `<g opacity="${al.toFixed(2)}">${pill}<line x1="${f1(lx2)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="#0d121c" stroke-width="7"/><line class="ld" data-l="${id}" x1="${f1(lx2)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${col}" stroke-width="3"/><circle cx="${f1(px)}" cy="${f1(py)}" r="6" fill="${col}" stroke="#0d121c" stroke-width="2"/><text data-l="${id}" x="${x}" y="${y}" fill="${col}" font-size="${size}" font-weight="700" text-anchor="${anchor}" ${HALO}>${esc(str)}</text>${sub ? `<text data-l="${id}" x="${x}" y="${y + ss + 6}" fill="${subCol}" font-size="${ss}" font-weight="700" text-anchor="${anchor}" ${HALO}>${esc(sub)}</text>` : ''}</g>`;
+      return `<g opacity="${al.toFixed(2)}">${pill}${segs}<circle cx="${f1(px)}" cy="${f1(py)}" r="6" fill="${col}" stroke="#0d121c" stroke-width="2"/><text data-l="${id}" x="${x}" y="${y}" fill="${col}" font-size="${size}" font-weight="700" text-anchor="${anchor}" ${HALO}>${esc(str)}</text>${sub ? `<text data-l="${id}" x="${x}" y="${y + ss + 6}" fill="${subCol}" font-size="${ss}" font-weight="700" text-anchor="${anchor}" ${HALO}>${esc(sub)}</text>` : ''}</g>`;
     }
     const tag = (str, x, y, anchor = 'start', col = '#c3ccd8', fs = 24) => `<text x="${x}" y="${y}" fill="${col}" font-size="${fs}" font-weight="700" text-anchor="${anchor}" ${HALO}>${esc(str)}</text>`;
     const CARD = (inner, foot = '', footCol = '#cfd8e3') => `<rect x="120" y="544" width="768" height="162" rx="16" fill="#0d121c" opacity="0.94" stroke="#2c3a52" stroke-width="2"/>${inner}<line x1="136" y1="648" x2="872" y2="648" stroke="#2c3a52" stroke-width="2"/>${foot ? `<text x="140" y="687" fill="${footCol}" font-size="${foot.length > 52 ? 22 : 24}" font-weight="600">${esc(foot)}</text>` : ''}`;
@@ -570,11 +578,13 @@
             O.push(label('Mâm giặt', 120, 1060, X(-120), mc.pY(365), Lw(6.9, T.lab2), WH, 'start', 28, '', '', 240));
             O.push(label('Vành cân bằng', 120, 800, X(-210), mc.bY(815), Lw(7.2, T.lab2), WH, 'start', 28, '', '', 250));
           } else {
+            PILL = true;
             O.push(label('Thanh treo', 888, 800, X(249), Y(820), Lw(T.lab2, T.s3), WH, 'end'));
             O.push(label('Động cơ', 760, 1236, X(150), mc.lY(260), Lw(T.lab2 + 0.15, T.s3), WH, 'end', 28, '', '', 740));
             O.push(label('Ly hợp', 120, 1150, X(-30), mc.lY(250), Lw(T.lab2 + 0.3, T.s3), WH, 'start', 28, '', '', 200));
             O.push(label('Van xả', 120, 1236, X(-150), mc.lY(272), Lw(T.lab2 + 0.45, T.s3)));
             O.push(label('Dây curoa', 560, 1236, X(90), mc.lY(194), Lw(T.lab2 + 0.6, T.s3), WH, 'end', 28, '', '', 540));
+            PILL = false;
           }
         }
         CAM = null;
@@ -603,13 +613,13 @@
         const rpm = K.washRpm(t), on = Math.abs(rpm) / K.WASH_RPM, dir = K.washDir(t);
         CAM = camAt(1 + 0.05 * seg(t, T.s4, T.s5), [540, 1460]);
         const ph = 0.22 * flowPhase(t);
-        const mc = machineCut({ cx: 540, floor: 2100, k: 1.33, level: K.LEVEL_FULL, pAng, pRate: rpm / 60, clothes: clothesCut({ mode: 'loops', phase: ph, k: 1.45, rot: ph * 3 }), belt: -K.pulsRev(t) * 40, t });
+        const mc = machineCut({ cx: 540, floor: 2100, k: 1.33, level: K.LEVEL_FULL, pAng, pRate: rpm / 60, clothes: clothesCut({ mode: 'loops', phase: ph, k: 1.12, rot: ph * 3 }), belt: -K.pulsRev(t) * 40, t });
         let inner = mc.s;
         // toroidal flow: out along the bottom, up the wall, in at the top, down the centre (both halves)
         for (const sx of [-1, 1]) {
           const cxm = sx * 112, pts = [];
-          for (let i = 0; i <= 40; i++) { const a = -Math.PI / 2 + TAU * i / 40; pts.push([mc.X(cxm + sx * 82 * Math.cos(a)), mc.Y(482 + 108 * Math.sin(a))]); }
-          for (let j = 0; j < 4; j++) { const a0 = -Math.PI / 2 + TAU * (frac(flowPhase(t) * 0.35) + j / 4), a1 = a0 + 0.22, PT = (a) => [mc.X(cxm + sx * 82 * Math.cos(a)), mc.Y(482 + 108 * Math.sin(a))]; inner += farrow(PT(a0), PT(a1), 6, 0.3 + 0.7 * on, BLU); }
+          for (let i = 0; i <= 40; i++) { const a = -Math.PI / 2 + TAU * i / 40; pts.push([mc.X(cxm + sx * 92 * Math.cos(a)), mc.Y(486 + 130 * Math.sin(a))]); }
+          for (let j = 0; j < 4; j++) { const a0 = -Math.PI / 2 + TAU * (frac(flowPhase(t) * 0.35) + j / 4), a1 = a0 + 0.22, PT = (a) => [mc.X(cxm + sx * 92 * Math.cos(a)), mc.Y(486 + 130 * Math.sin(a))]; inner += farrow(PT(a0), PT(a1), 6, 0.3 + 0.7 * on, BLU); }
           inner += `<polyline points="${P(pts)}" fill="none" stroke="${BLU}" stroke-width="6" stroke-dasharray="30 22" stroke-dashoffset="${f1(-flowPhase(t) * 900)}" opacity="${(0.25 + 0.65 * on).toFixed(2)}"/>`;
           // swirl direction (in / out of the page) near each wall
           const mk = [mc.X(sx * 195), mc.Y(600)], into = dir * sx < 0, r = 15;
@@ -620,16 +630,16 @@
         q += rhythm(t);
         { const tv = topView({ c: [760, 880], k: 0.5, cab: false, pAng, pRate: rpm / 60, bAng: 0, clothes: 'pile', swirl: 0.35 * pAng });
           q += panel(632, 728, 888, 1012) + `<g>${tv.s}</g>`;
-          if (on > 0.3) q += carrow(tv.C, 128, dir > 0 ? -2.3 : -0.84, dir > 0 ? -0.84 : -2.3, WH, 5, 1); }
+          if (on > 0.3) q += carrow(tv.C, 114, dir > 0 ? -2.3 : -0.84, dir > 0 ? -0.84 : -2.3, WH, 5, 1); }
         D += op(a4, q);
         if (HC(T.s4, T.s5)) {
           q = '';
-          D += tag('nhìn từ trên', 760, 762, 'middle', KCOL);
+          D += tag('nhìn từ trên', 760, 752, 'middle', KCOL, 22);
           PILL = true;
           O.push(label('Mâm giặt', 476, 1180, mc.X(0), mc.pY(392), Lw(16.2, T.s5), WH, 'start', 28, '', '', 540));
           O.push(label('Lồng giặt', 760, 1200, mc.X(219), mc.bY(700), Lw(16.4, T.s5), WH, 'end'));
           PILL = false;
-          O.push(label('Dòng nước', 400, 1110, mc.X(-112), mc.Y(590), Lw(16.6, T.s5), BLU, 'start'));
+          O.push(label('Dòng nước', 400, 1110, mc.X(-112), mc.Y(616), Lw(16.6, T.s5), BLU, 'start'));
         }
         CAM = null;
       }
@@ -702,8 +712,8 @@
           O.push(label('Động cơ', 888, 830, dv.X(190), dv.Y(285), Lw(28.7, T.s7), WH, 'end', 28, '', '', 862));
           O.push(label('Dây curoa', 450, 1240, 600, dv.Y(196) + 30, Lw(28.9, T.s7), WH, 'start', 28, '', '', 470));
           O.push(label('Ly hợp', 760, 1240, dv.X(38), dv.Y(222), Lw(29.1, T.s7), WH, 'end', 28, '', '', 740));
-          O.push(label('Phanh', 120, 1124, dv.X(-58 - 11 * lev), dv.Y(291 + 5.5 * lev), Lw(29.3, T.s7), WH, 'start', 28, sp ? 'nhả ra' : 'giữ lồng', '#b6c0cf', 200));
-          O.push(label('Van xả', 120, 1046, dv.X(-170), dv.Y(286), Lw(29.5, T.s7), sp ? BLU : WH, 'start', 28, sp ? 'mở' : '', BLU, 190));
+          O.push(label('Phanh', 120, 1046, dv.X(-58 - 11 * lev), dv.Y(291 + 5.5 * lev), Lw(29.3, T.s7), WH, 'start', 28, sp ? 'nhả ra' : 'giữ lồng', '#b6c0cf', 150, [[175, 990], [dv.X(-58 - 11 * lev), 990]]));
+          O.push(label('Van xả', 120, 1128, dv.X(-158), dv.Y(268), Lw(29.5, T.s7), sp ? BLU : WH, 'start', 28, sp ? 'mở' : '', BLU, 248));
           O.push(label('Mô-tơ xả', 290, 1240, dv.X(-110), dv.Y(186), Lw(29.7, T.s7), WH, 'start', 28, '', '', 320));
         }
         CAM = null;
@@ -715,7 +725,7 @@
         const mc = machineCut({ cx: 600, floor: 1890, k: 0.9, level: lv, drain: t >= T.dr0 && t < T.dr1 + 0.1 ? 1 : 0, valveOpen: 1, clothes: clothesCut({ mode: 'float', level: lv, k: 0.9 }), t });
         D += op(a7a, mc.s);
         if (HC(T.s7, T.top7)) {
-          O.push(label('Van xả mở', 120, 1110, mc.X(-150), mc.lY(272), Lw(34.6, T.top7), WH, 'start', 28, '', '', 250));
+          O.push(label('Van xả mở', 120, 1110, mc.X(-150), mc.lY(272), Lw(34.6, T.top7), BLU, 'start', 28, '', '', 250));
           O.push(label('Nước ra', 120, 1236, mc.X(-200), mc.lY(96), Lw(34.8, T.top7), BLU));
         }
       }
@@ -730,7 +740,6 @@
         D += op(a7b, q);
         if (HC(T.top7 + 0.2, T.s8)) {
           D += panel(120, 728, 888, 860) + tag('a = ω²·r ≈ 1 180 m/s² ≈ 120 g', 140, 778, 'start', YEL, 30) + tag('ω = 73 rad/s (11,7 vòng/s) · r ≈ 0,22 m', 140, 830, 'start', '#c3ccd8', 26);
-          if (t < T.sp1) D += tag('tăng tốc: tua nhanh ×60', 760, 1120, 'end', KCOL);
           O.push(label('Lỗ thoát nước', 120, 920, ...tv.pr(219, -2.2), Lw(T.sp0, T.s8), WH, 'start', 28, '', '', 230));
           O.push(label('Thùng ngoài', 760, 920, ...tv.pr(238, -0.6), Lw(T.sp0 + 0.2, T.s8), WH, 'end', 28, 'hứng nước', '#b6c0cf', 740));
           O.push(label('Nước văng ra', 120, 1236, ...tv.pr(229, -2.75), Lw(T.sp1 - 0.2, T.s8), BLU, 'start', 28, '', '', 140));
@@ -743,15 +752,14 @@
         const rpm = K.rpm8(t), A = K.orbit8(t), la = bAng;
         const fixed = t >= T.fix0, u = sm(seg(t, T.fix0, T.fix1));
         const off = off8(t), swHit = t >= T.hit - 0.05 && t < T.hit + 0.6 ? 1 - seg(t, T.hit + 0.3, T.hit + 0.6) : 0;
+        const cam8 = camAt(1 + 0.1 * seg(t, T.s8, T.s9), [540, 1560]);   // slow push (keeps the frame alive while the machine is stopped on E3)
         const tv = topView({ c: [540, 1560], k: 1.28, cab: true, off, bAng, bRate: rpm / 60, pAng: bAng, pRate: rpm / 60, clothes: fixed ? 'spread' : 'lump', lumpA: la, spreadU: u, sw: true, swHit });
         let q = tv.s;
-        { const pts = []; for (let j = 0; j <= 30; j++) pts.push(tv.M(...off8(t - j * 0.02)));
-          if (A > 2) q += `<polyline points="${P(pts)}" fill="none" stroke="${RED}" stroke-width="4" stroke-linecap="round" opacity="0.9"/>` + circ(tv.C, 6, RED); }
         // the tub touches the cabinet wall (it never passes through it): flash at the contact point
         for (const [ax, sg] of [[0, 1], [0, -1], [1, 1], [1, -1]]) if (off[ax] * sg > WALL8 - 0.6 && t < T.hit + 0.2) { const pc = ax === 0 ? tv.M(sg * 255, off[1]) : tv.M(off[0], sg * 255); q += circ(pc, 22, 'url(#glowR)') + circ(pc, 7, RED, 'stroke="#0d121c" stroke-width="2"'); }
         if (!fixed && rpm > 10) { const tip = tv.pr(150 + 60 * clamp(rpm / 100), la); q += farrow(tv.C, tip, 12, clamp(rpm / 60)); }
-        if (fixed && t < T.fix1) { q += carrow(tv.C, 250 * 1.28, la - 0.2, la - 1.6, WH, 6, 1) + carrow(tv.C, 250 * 1.28, la + 0.2, la + 1.6, WH, 6, 1); }
         if (t >= T.u1 && rpm > 10) q += carrow(tv.C, 320 * 1.28 / 1.28, -2.5, -1.4, WH, 6, clamp(rpm / 60));
+        q = camG(cam8, q);
         // control panel display inset: "E3" after the switch trips
         const err = t >= T.beep && t < T.fix0, blink = err ? (Math.floor((t - T.beep) / 0.25) % 2 === 0 ? 1 : 0.35) : 1;
         q += panel(120, 728, 400, 900) + rect(160, 760, 360, 868, '#0b1018', 'stroke="#59606d" stroke-width="2"');
@@ -760,10 +768,14 @@
         if (HC(T.s8, T.s9)) {
           O.push(label('Màn hình', 420, 820, 360, 814, Lw(42.1, T.s9), WH, 'start', 28, err ? 'báo lỗi' : '', RED));
           D += tag(err ? 'mã lỗi' : 'phút còn lại', 260, 892, 'middle', err ? RED : KCOL);
-          D += tag('khi vắt 700 v/ph: ≈540 N', 420, 905, 'start', YEL, 24);
-          O.push(label('Công tắc chống rung', 760, 1000, ...tv.swMid, Lw(42.3, T.s9), WH, 'end', 26, '', '', 775));
+          if (!fixed && rpm > 10) D += tag('khi vắt 700 v/ph: ≈540 N', 120, 1100, 'start', YEL, 24);
+          CAM = cam8;
+          const inv = (p) => [cam8.pv[0] + (p[0] - cam8.pv[0]) / cam8.z, cam8.pv[1] + (p[1] - cam8.pv[1]) / cam8.z];
+          const swY = cam8.pv[1] + cam8.z * (tv.swMid[1] - cam8.pv[1]);
+          if (!fixed) O.push(label('Công tắc chống rung', 888, 830, ...tv.swMid, Lw(42.3, T.s9), WH, 'end', 26, '', '', 868, [inv([935, 846]), inv([935, swY])]));
           if (t < T.fix0) O.push(label('Đồ dồn một bên', 120, 1150, ...tv.pr(165, la), Lw(T.s8 + 0.15, T.fix0), RED, 'start', 28));
-          if (t >= T.u1) O.push(label('Trải đều', 120, 1150, ...tv.pr(196, Math.PI + 0.6), Lw(T.u1 - 0.3, T.s9), WH, 'start'));
+          else O.push(label('Trải đều', 120, 1150, ...tv.pr(196, Math.PI + 0.6), Lw(T.fix0, T.s9), WH, 'start'));
+          CAM = null;
         }
       }
       // ---- 9. PROGRAMME: 52 min fast-forwarded; motor runs in bursts
@@ -773,7 +785,7 @@
         let q = progChart(mn);
         // machine outside below (display counts down, shakes a little while spinning)
         const ph = phaseAt(mn), shake = (ph === 2 || ph === 5) ? 1.5 * Math.sin(t * 60) : 0;
-        const m = machineOut({ cx: 440, floor: 1905, k: 0.57, lid: 0, disp: String(Math.max(0, Math.ceil(52 - mn))).padStart(2, ' '), startLit: 1, shake });
+        const m = machineOut({ cx: 440, floor: 1905, k: 0.57, lid: 0, disp: String(Math.max(0, 52 - Math.round(mn))).padStart(2, ' '), startLit: 1, shake });
         q += `<g clip-path="url(#endc)">${camG(camAt(1 + 0.14 * seg(t, T.s9, T.card), [500, 1295]), m.s)}</g>`;
         D += op(a9, q);
       }
@@ -789,9 +801,9 @@
         const from = ((p) => [mz.pv[0] + mz.z * (p[0] - mz.pv[0]), mz.pv[1] + mz.z * (p[1] - mz.pv[1])])(m.S(0, 900, 205));
         LINE_ITEMS.forEach(([x], i) => {
           const u = seg(t, LINE_T(i), LINE_T(i) + 0.7); if (u <= 0 || u >= 1) return;
-          const to0 = [x, lineY(x) + 70], to = [lz.pv[0] + cz * (to0[0] - lz.pv[0]), lz.pv[1] + cz * (to0[1] - lz.pv[1])], c = [820, 1120], w = sm(u);
+          const to0 = [x, lineY(x) + 70], to = [lz.pv[0] + cz * (to0[0] - lz.pv[0]), lz.pv[1] + cz * (to0[1] - lz.pv[1])], c = [900, 1040], w = sm(u);
           const p = [(1 - w) ** 2 * from[0] + 2 * (1 - w) * w * c[0] + w * w * to[0], (1 - w) ** 2 * from[1] + 2 * (1 - w) * w * c[1] + w * w * to[1]];
-          q += op(1 - seg(u, 0.85, 1), blob(p, 34, LINE_ITEMS[i][2], i + 3 * u, 0.8));
+          q += op(1 - seg(u, 0.72, 1), blob(p, 34, LINE_ITEMS[i][2], i + 3 * u, 0.8));
         });
         D += op(aC, q);
       }
@@ -822,16 +834,16 @@
       } else if (HC(T.s6, T.s7)) {
         const spin = K.spin6(t);
         tt += title('TRUYỀN ĐỘNG', 'Ly hợp: giặt hay vắt', spin ? 'động cơ → dây curoa → ly hợp → cả lồng' : 'động cơ → dây curoa → ly hợp → mâm giặt', 'làm chậm ×20');
-        tt += CARD(big(136, '≈2 : 1') + subT(136, 'dây curoa') + big(340, spin ? 'khoá' : '≈5 : 1') + subT(340, spin ? 'ly hợp' : 'bánh răng') + big(560, spin ? '700' : '≈140') + subT(560, spin ? 'v/ph cả lồng' : 'v/ph mâm giặt'), spin ? 'VẮT: mô-tơ xả kéo 1 lần → mở van, nhả phanh, khoá trục' : 'GIẶT: phanh giữ lồng đứng yên, chỉ mâm giặt quay');
+        tt += CARD(big(136, '≈2 : 1') + subT(136, 'dây curoa') + big(340, spin ? 'khoá' : '≈5 : 1') + subT(340, spin ? 'ly hợp' : 'bánh răng') + big(560, spin ? fmtN(K.motor6(t) / 2) : '≈140') + subT(560, spin ? (t < T.m6on ? 'v/ph · đang xả' : 'v/ph cả lồng') : 'v/ph mâm giặt'), spin ? 'VẮT: mô-tơ xả kéo 1 lần → mở van, nhả phanh, khoá trục' : 'GIẶT: phanh giữ lồng đứng yên, chỉ mâm giặt quay');
       } else if (HC(T.s7, T.s8)) {
         const rpm = K.spinRpm(t), drain = t < T.top7 + 0.2;
-        tt += title('BƯỚC 3 · XẢ RỒI VẮT', 'Vắt ly tâm', drain ? 'xả nước trước, rồi mới quay nhanh' : 'vải bị giữ lại, nước văng qua lỗ', drain ? 'tua nhanh ×60' : 'làm chậm ×25');
-        tt += CARD(big(136, drain ? '0' : fmtN(rpm)) + subT(136, 'v/ph lồng') + big(330, drain ? '—' : '≈' + Math.round(120 * (rpm / 700) ** 2) + ' g', YEL) + subT(330, 'lực ly tâm') + big(560, drain ? '—' : '≈' + Math.round(58 * rpm / 700) + ' km/h') + subT(560, 'vành lồng'), drain ? 'Van xả mở: nước tự chảy ra ống xả' : 'Lỗ không giữ được nước → nước bay thẳng ra thùng ngoài');
+        tt += title('BƯỚC 3 · XẢ RỒI VẮT', 'Vắt ly tâm', drain ? 'xả nước trước, rồi mới quay nhanh' : 'vải bị giữ lại, nước văng qua lỗ', drain || t < T.sp1 ? 'tua nhanh ×60' : 'làm chậm ×25');
+        tt += CARD(big(136, drain ? '0' : fmtN(rpm)) + subT(136, 'v/ph lồng') + big(330, drain ? '—' : (rpm < 1 ? '0 g' : '≈' + Math.round(120 * (rpm / 700) ** 2) + ' g'), YEL) + subT(330, 'lực ly tâm') + big(560, drain ? '—' : (rpm < 1 ? '0 km/h' : '≈' + Math.round(58 * rpm / 700) + ' km/h')) + subT(560, 'vành lồng'), drain ? 'Van xả mở: nước tự chảy ra ống xả' : 'Lỗ không giữ được nước → nước bay thẳng ra thùng ngoài');
       } else if (HC(T.s8, T.s9)) {
         const fixed = t >= T.fix0, err = t >= T.beep;
         tt += title('LỖI THƯỜNG GẶP', 'Dồn một bên → rung', 'lệch tâm làm cả thùng lắc vòng', 'tốc độ thật');
-        tt += CARD(big(136, '0,5 kg', RED) + subT(136, 'dồn (minh hoạ)') + big(350, '≈100') + subT(350, 'v/ph lúc rung') + big(580, err && !fixed ? 'E3' : '—', err && !fixed ? RED : WH) + subT(580, 'mã lỗi (Toshiba)'),
-          fixed ? 'Cách sửa: dừng máy, trải đều quần áo, vắt lại' : err ? '⚠ Thùng chạm công tắc → máy dừng, báo lỗi' : '⚠ Lệch tâm → thùng lắc mạnh, va vào vỏ', fixed ? '#cfd8e3' : RED);
+        tt += CARD(big(136, '0,5 kg', RED) + subT(136, 'dồn (minh hoạ)') + (fixed ? big(350, 'êm') + subT(350, 'thùng không lắc') : big(350, '≈100') + subT(350, 'v/ph lúc rung')) + big(580, err && !fixed ? 'E3' : '—', err && !fixed ? RED : WH) + subT(580, 'mã lỗi (Toshiba)'),
+          fixed ? '✓ Dàn đều → vắt êm' : err ? '⚠ Thùng chạm công tắc → máy dừng, báo lỗi' : '⚠ Lệch tâm → thùng lắc mạnh, va vào vỏ', fixed ? '#cfd8e3' : RED);
       } else if (HC(T.s9, T.card)) {
         const mn = K.progMin(t);
         tt += title('CHƯƠNG TRÌNH CHUẨN', 'Cả mẻ ≈52 phút', 'giặt, xả, giũ 2 lần, vắt cuối', 'tua nhanh ×900');
@@ -923,7 +935,7 @@
       const pts = []; for (let x = 150; x <= 910; x += 20) pts.push([x, L(x)]);
       s += `<polyline points="${P(pts)}" fill="none" stroke="#c9cfd8" stroke-width="3"/>`;
       LINE_ITEMS.forEach(([x, kind, col], i) => {
-        const on = sm(seg(t, LINE_T(i) + 0.55, LINE_T(i) + 0.8)); if (on < 0.01) return;
+        const on = sm(seg(t, LINE_T(i) + 0.5, LINE_T(i) + 0.7)); if (on < 0.01) return;
         const y = L(x), sw = 0.03 * Math.sin(t * 1.3 + i);
         let g = '';
         if (kind === 'shirt') g = `<path d="M-60,0 L-25,-6 Q0,10 25,-6 L60,0 L80,40 L52,52 L48,30 L48,150 L-48,150 L-48,30 L-52,52 L-80,40 Z" fill="${col}" stroke="#0d121c" stroke-width="2.5"/>`;

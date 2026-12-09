@@ -21,11 +21,11 @@
     // 5 motor
     fw: 22.9, off5: 25.3, rv: 26.0,                      // relay "Thuận" on · both off (rotor coasts) · relay "Nghịch" on
     // 6 clutch
-    m6off: 31.2, lever: 31.5, m6on: 32.0,
+    m6off: 31.2, lever: 31.5, m6on: 32.2,
     // 7 drain + spin
     dr0: 34.7, dr1: 36.4, top7: 36.6, sp0: 37.0, sp1: 38.6,
     // 8 imbalance
-    u0: 42.2, hit: 44.0, beep: 44.15, fix0: 46.2, fix1: 46.85, u1: 46.95,
+    u0: 42.2, hit: 43.5, beep: 43.65, fix0: 45.65, fix1: 46.2, u1: 46.3,
   };
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -52,7 +52,7 @@
     if (t < T.s6) return 0;
     if (t < T.m6off) return 1400 * (1 - Math.exp(-(t - T.s6) / 0.25));
     if (t < T.m6on) return 1400 * Math.exp(-(t - T.m6off) / 0.12);
-    return 1400 * (1 - Math.exp(-(t - T.m6on) / 0.5));
+    return 1400 * sm(seg(t, T.m6on, T.m6on + 2.0));            // spin-up after the water has gone (gentle ramp)
   }
   const spin6 = (t) => t >= T.lever;                     // clutch locked (spin)
   // ---- spin (scene 7): real basket rpm; drawn ×25 slower
