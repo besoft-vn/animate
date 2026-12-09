@@ -67,8 +67,8 @@ pluck(X, S[4] + 1.5, n('A4'), 0.03, 0.5);
 
 // ================= SCENE 6: roll =================
 tone(S[5], S[6], (t) => 247 + K.roll6(t) * 12, (t) => 0.018 * clamp(K.roll6(t) / 1.5), 0.2);
-for (const R of [T.r6a, T.r6b]) { pluck(X, R[1], n('D5'), 0.035, 0.7); pluck(X, R[1] + 0.03, n('A5'), 0.03, 0.7); }   // resolved (double wishbone: wheel stays upright)
-pluck(X, T.r6c[1], n('F4'), 0.035, 0.6); pluck(X, T.r6c[1] + 0.02, n('F#4'), 0.03, 0.6);   // tense (MacPherson comparison: wheel tilts)
+for (const R of [T.r6a, T.r6b, T.r6c]) { pluck(X, R[1], n('D5'), 0.035, 0.7); pluck(X, R[1] + 0.03, n('A5'), 0.03, 0.7); }   // resolved (double wishbone: wheel stays upright)
+for (const R of [T.r6b, T.r6c]) { pluck(X, R[1] + 0.35, n('F4'), 0.03, 0.6); pluck(X, R[1] + 0.37, n('F#4'), 0.025, 0.6); }   // tense (MacPherson ghost tilts)
 pluck(X, S[3] + 0.4, n('A4'), 0.025, 0.5); pluck(X, T.turn3[0], n('E4'), 0.025, 0.5);
 
 // ================= SCENE 7: potholes at real speed, end chord =================

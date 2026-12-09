@@ -17,8 +17,8 @@
   const T = {
     // 1: wide shot at real speed, front wheel reaches the pothole at τ 1,3 s; zoom + rewind 2,6–3,4; replay ×10 from τ 1,18
     hit: 1.3, w1b: 2.6, z1b: 3.4, tau0: 1.18, slow: 10,
-    // 2: spring only (push 9,0–9,6, release 9,8) · damper slides in 12,7–13,2 · push 13,2–13,8, release 14,0
-    pA: 9.0, pA1: 9.8, rA: 9.8, dIn: 12.7, dIn1: 13.2, pB: 13.2, pB1: 14.0, rB: 14.0,
+    // 2: spring only (push 9,4–9,8 ≈ half a period, release 9,8) · damper slides in 12,7–13,2 · push 13,6–14,0, release 14,0
+    pA: 9.4, pA1: 9.8, rA: 9.8, dIn: 12.7, dIn1: 13.2, pB: 13.6, pB1: 14.0, rB: 14.0,
     // 3: side view of the leaf spring (axle bobs 16,9–17,5), turn to the rear view 17,5–18,1; bump under the left wheel ×2
     lf3: [16.9, 17.5], turn3: [17.5, 18.1],
     b3: [[18.4, 19.2, 20.1, 20.9], [21.6, 22.4, 23.2, 24.0]],
@@ -26,8 +26,8 @@
     b4: [[25.9, 27.0, 27.9, 28.8, 'L'], [29.3, 30.4, 30.9, 31.7, 'R']],
     // 5: strut takes a bump, then steering
     bump5: [33.0, 34.4], st5: 35.0,
-    // 6: cornering roll with the double wishbone ×2, swap, the same roll with MacPherson (comparison)
-    r6a: [40.9, 42.0, 42.4, 43.3], r6b: [43.5, 44.6, 44.9, 45.8], swap6: [45.9, 46.4], r6c: [46.5, 47.5, 47.9, 48.85],
+    // 6: cornering roll with the double wishbone alone, then two more rolls with a MacPherson ghost in the SAME roll (comparison from 43,4)
+    r6a: [40.8, 41.8, 42.6, 43.4], cmp6: [43.4, 43.9], r6b: [43.8, 44.7, 45.5, 46.3], r6c: [46.5, 47.4, 48.2, 48.95],
     // 7: Vios 49–52,6 then Ranger 52,6–57; labels staggered; result line from 52,6
     sw7: 52.6, lab7: [49.6, 50.6, 53.0, 54.0], res7: 52.6,
   };
@@ -133,7 +133,7 @@
     const r = (A) => (t < A[0] || t > A[3] ? 0 : t < A[1] ? sm(seg(t, A[0], A[1])) : t < A[2] ? 1 : 1 - sm(seg(t, A[2], A[3])));
     return ROLL * Math.max(r(T.r6a), r(T.r6b), r(T.r6c));
   }
-  const kind6 = (t) => sm(seg(t, T.swap6[0], T.swap6[1]));   // 0 = double wishbone, 1 = MacPherson
+  const cmp6 = (t) => sm(seg(t, T.cmp6[0], T.cmp6[1]));   // 0 = double wishbone alone, 1 = with the MacPherson ghost
 
   // sound events
   const EVENTS = [];
@@ -143,5 +143,5 @@
   for (const [a, b] of T.b3) EVENTS.push([b, 'clunk']);
   for (const [a, b] of T.b4) EVENTS.push([b, 'twist']);
   G.HT = { DUR, S, NS, T, V, XP, WB, POT_L, POT_D, P7L, P7D, H7V, H7R, D3, D4, ROLL, TRACK3, ARM4, PUSH, SPEED, EVENTS,
-    scene, tau1, car1, car7, body2, vel2, damper2, push2, heat2, free, bump3, tilt3, rise4, bump5, steer5, roll6, kind6 };
+    scene, tau1, car1, car7, body2, vel2, damper2, push2, heat2, free, bump3, tilt3, rise4, bump5, steer5, roll6, cmp6 };
 })(typeof window !== 'undefined' ? window : globalThis);
