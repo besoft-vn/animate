@@ -1,7 +1,7 @@
 // Geometry check of every frame (every 0,1 s): calls render(t) from index.html in Node and tests the SVG it writes.
 //   1. no leader line crosses the text of another label (or any other text), 2. no two leaders cross,
 //   2b. no two leaders closer than 24 px (task: ≥ 20) anywhere (no 'double lines'),
-//   3. text inside the safe area (x 120–888, y 288–1248; below y 840 only to x 760), 4. font size ≥ 22 px, 5. no text–text overlap.
+//   3. text inside the safe area (x 120–888, y 288–1248; below y 840 only to x 760), 4. font size ≥ 30 px (HYPERFRAMES.md §1b), 5. no text–text overlap.
 // usage: node tools/layoutcheck.mjs [step]
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -46,7 +46,7 @@ for (let i = 0; i * step <= DUR - 0.01; i++) {
   const t = +(i * step).toFixed(3); ctx.__render(t);
   const T = texts(out), L = leaders(out);
   for (const tx of T) {
-    if (tx.fs < 22) add(t, `font<22: "${tx.s}"`);
+    if (tx.fs < 30) add(t, `font<30: "${tx.s}"`);
     const bad = tx.x0 < 118 || tx.x1 > 890 || tx.y0 < 286 || tx.y1 > 1250 || (tx.y1 > 840 && tx.x1 > 762);
     if (bad) add(t, `safe area: "${tx.s}" x ${tx.x0.toFixed(0)}–${tx.x1.toFixed(0)} y ${tx.y0.toFixed(0)}–${tx.y1.toFixed(0)}`);
   }
