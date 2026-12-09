@@ -24,7 +24,8 @@
     //  Reference cars: Toyota Vios 1.5G (VN): MacPherson trước / dầm xoắn sau, lốp 185/60R15 (Ø 603 mm), cơ sở 2 550 mm;
     //  Ford Ranger / Toyota Hilux: tay đòn kép trước / cầu cứng + nhíp lá sau, lốp ≈ Ø 763 mm. Everything drawn in mm → px.
     //  Spotlight: parts in focus stay bright, the rest is drawn at ~35 %. Labels ≤ 3, only while relevant, leaders from the same geometry.
-    //  Colours: YELLOW = force · ORANGE = heat (damper oil) · BLUE = oil · RED = warning (wheel tilts) · MINT = good / settled.
+    //  Colours: YELLOW = force only · ORANGE = heat (damper oil) · BLUE = oil · RED = warning (wheel tilts) · MINT = good / settled.
+    //  Families (kicker of each type scene + ending labels): PHỤ THUỘC lavender · BÁN PHỤ THUỘC teal · ĐỘC LẬP rose.
     //  Text: titles 64 px, hero 88 px, labels 36 px (sub-lines 32 px); nothing under 30 px; text only in y 288–1248.
     // =====================================================================================================
     const K = window.HT, T = K.T, S = K.S, DUR = K.DUR, TAU = Math.PI * 2, DEG = Math.PI / 180;
@@ -38,6 +39,7 @@
     const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const OUT = '#0d121c';
     const ST2 = `stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"`;
+    const F_PT = '#b99cff', F_BPT = '#3fd0c9', F_DL = '#f59fc9';   // families: phụ thuộc (lavender) · bán phụ thuộc (teal) · độc lập (rose)
     const HOT = '#ff8a3c', YEL = '#ffd25c', RED = '#ff5a5f', BLU = '#5fb4ff', MINT = '#7fe0a0', KCOL = '#9aa5b6', WH = '#eef2f7', GREY = '#c3ccd8', STEEL = '#aeb8c6';
     const op = (a, x) => (a > 0.995 ? x : a < 0.005 ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
     const poly = (pts, fill, ex = ST2) => `<polygon points="${P(pts)}" fill="${fill}" ${ex}/>`;
@@ -80,9 +82,9 @@
       const r = R * k, rr = r * rimFrac;
       let s = dot(c, r, '#1d2026', `stroke="${OUT}" stroke-width="3"`) + `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r * 0.92)}" fill="none" stroke="#2c3038" stroke-width="${f1(Math.max(1.5, r * 0.06))}"/>`;
       s += dot(c, rr, 'url(#rim)', `stroke="${OUT}" stroke-width="2"`);
-      const n = blur > 0.5 ? 5 : 1;
+      const n = 1;   // one spoke design at every speed (continuity between the real-speed shot and the replay)
       for (let j = 0; j < n; j++) {
-        const a0 = spin + j * 0.25, al = n > 1 ? 0.28 : 1;
+        const a0 = spin, al = blur > 0.5 ? 0.75 : 1;
         let sp = '';
         for (let i = 0; i < 5; i++) { const a = a0 + i * TAU / 5, b1 = [c[0] + Math.cos(a) * rr * 0.22, c[1] + Math.sin(a) * rr * 0.22], b2 = [c[0] + Math.cos(a) * rr * 0.92, c[1] + Math.sin(a) * rr * 0.92]; sp += `<line x1="${f1(b1[0])}" y1="${f1(b1[1])}" x2="${f1(b2[0])}" y2="${f1(b2[1])}" stroke="#4e5663" stroke-width="${f1(Math.max(2, rr * 0.2))}" stroke-linecap="round"/>`; }
         s += op(al, sp);
@@ -204,14 +206,14 @@
       return { parts, bodyPt, pitch };
     }
     // road strip in side view, with potholes at world positions (mm) and small marks so the motion reads
-    function roadSide(g, xCam, holes, marks = true, blur = 0) {
+    function roadSide(g, xCam, holes, marks = true, blur = 0, PL = K.POT_L, PD = K.POT_D) {
       const y0 = g.Y(0);
       let s = `<rect x="-20" y="${f1(y0)}" width="1120" height="${f1(Math.max(0, 1940 - y0))}" fill="url(#road)"/>`;
       s += `<line x1="-20" y1="${f1(y0)}" x2="1100" y2="${f1(y0)}" stroke="#6b717c" stroke-width="3"/>`;
       for (const xh of holes) {
-        const a = g.X(xh - xCam), b = g.X(xh - xCam + K.POT_L), d = K.POT_D * g.k;
+        const a = g.X(xh - xCam), b = g.X(xh - xCam + PL), d = PD * g.k;
         if (b < -20 || a > 1100) continue;
-        s += poly([[a, y0 - 1], [a + 3, y0 + d], [b - 3, y0 + d], [b, y0 - 1]], '#15171b', `stroke="${RED}" stroke-width="${f1(Math.max(2, 10 * g.k))}" stroke-opacity="0.8"`);
+        s += poly([[a, y0 - 1], [a + 3, y0 + d], [b - 3, y0 + d], [b, y0 - 1]], '#07080b', `stroke="${RED}" stroke-width="${f1(Math.max(4, 10 * g.k))}" stroke-opacity="0.9"`);
       }
       if (marks) {
         const sp = 600, kk = g.k, first = Math.floor((xCam - 1200 / kk - g.ox / kk) / sp) - 2;
@@ -254,24 +256,30 @@
     // =============================== SCREEN TEXT ===============================
     const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
     const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
-    function title(lines, pillTxt, kicker, col = WH, ls = 3) {
+    function title(lines, pillTxt, kicker, col = WH, ls = 3, kcol = KCOL) {
       let s = '';
-      if (kicker) s += TX(120, 332, kicker, 32, KCOL, 700, 'start', `letter-spacing="${ls}"`);
+      if (kicker) s += TX(120, 332, kicker, 32, kcol, 800, 'start', `letter-spacing="${ls}"`);
       if (pillTxt) { const w = pillTxt.length * 32 * 0.57 + 36; s += `<rect x="${f1(880 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(880 - w / 2, 334, pillTxt, 32, GREY, 700, 'middle'); }
       lines.forEach((l, i) => { s += TX(120, 424 + i * 78, l, 64, col, 800, 'start', 'letter-spacing="-1"'); });
       return s;
     }
     let LID = 0;
     // label: text (36 px, optional 32 px sub-line) + leader that ends exactly on the part (px, py)
-    function label(str, x, y, px, py, al, col = WH, anchor = 'start', sub = '', lx0 = null) {
+    //   opt.via = elbow point (leader routed around a part), opt.subCol = colour of the sub-line
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', sub = '', lx0 = null, opt = {}) {
       if (al <= 0.01) return '';
       const id = ++LID, size = 36, ss = 32;
       const wd = Math.max(str.length * size * 0.57, sub.length * ss * 0.57), h = size + 8 + (sub ? ss + 8 : 0);
       const bx = anchor === 'end' ? x - wd : x, lx = lx0 ?? (anchor === 'end' ? x - 24 : x + 24), top = y - size, bot = top + h;
-      let ly = py > bot ? bot : py < top ? top - 6 : y - size / 2, lx2 = lx;
-      if (py >= top && py <= bot) lx2 = px > lx ? bx + wd + 10 : bx - 10;
-      return `<g opacity="${al.toFixed(2)}"><line class="ld" data-l="${id}" x1="${f1(lx2)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8"/><line x1="${f1(lx2)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${col}" stroke-width="3.5"/><circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` +
-        TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + (sub ? TX(x, y + ss + 10, sub, ss, GREY, 700, anchor, `data-l="${id}" ${HALO}`) : '') + '</g>';
+      const tgt = opt.via || [px, py];
+      let ly = tgt[1] > bot ? bot : tgt[1] < top ? top - 6 : y - size / 2, lx2 = lx;
+      if (tgt[1] >= top && tgt[1] <= bot) lx2 = tgt[0] > lx ? bx + wd + 10 : bx - 10;
+      const pts = [[lx2, ly], ...(opt.via ? [opt.via] : []), [px, py]];
+      let s = '';
+      for (let i = 0; i + 1 < pts.length; i++) s += `<line class="ld" data-l="${id}" x1="${f1(pts[i][0])}" y1="${f1(pts[i][1])}" x2="${f1(pts[i + 1][0])}" y2="${f1(pts[i + 1][1])}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>`;
+      s += pline(pts, col, 3.5);
+      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` +
+        TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + (sub ? TX(x, y + ss + 10, sub, ss, opt.subCol || GREY, 700, anchor, `data-l="${id}" ${HALO}`) : '') + '</g>';
     }
     // hero number (88 px) with an optional 32 px caption
     function hero(str, x, y, al, col, anchor = 'start', cap = '', size = 88) {
@@ -305,12 +313,27 @@
       const u = seg(t, S[0], S[1]), c = K.car1(t), g = view1(t, t > T.z1b ? seg(t, T.z1b, S[1]) : 0);
       const replay = t >= T.z1b, fast = t < T.w1b;
       const blur = fast ? 6 : 0;
-      let q = skyline(g, c.x, 1 - sm(seg(t, T.w1b, T.w1b + 0.5))) + op(1 - sm(seg(t, T.w1b, T.w1b + 0.5)), posts(g, c.x, blur * 4, 3000, 160, '#3a4458')) + roadSide(g, c.x, [K.XP], true, blur * 10);
+      const bgA = 1 - sm(seg(t, T.w1b, T.z1b));   // posts fade during the zoom; the city stays (dimmed with the car) so the background does not switch
+      let q = skyline(g, c.x, lerp(1, 0.45, 1 - bgA)) + op(bgA, posts(g, c.x, blur * 4, 3000, 160, '#3a4458')) + roadSide(g, c.x, [K.XP], true, blur * 10);
       const car = carSide(VIOS, g, { x: c.x, zsf: c.zsf, zsr: c.zsr, zuf: c.zuf, zur: c.zur, blur: fast ? 1 : 0 });
       const spot = replay ? sm(seg(t, T.z1b, T.z1b + 0.5)) : 0;
       q += compose(car.parts, 0.85 * spot, { wheelF: 1, shadow: 1, backing: 1 });
       // trails in the replay: hub path (white) and a point on the body (mint) over the last 1,4 s of screen time
       let O = '';
+      // real speed: the same two trails, short (the wheel dips in the ổ gà, the body line stays flat)
+      if (!replay) {
+        const aw = sm(seg(t, 0.4, 0.8)) * (1 - sm(seg(t, T.w1b - 0.1, T.w1b + 0.3)));
+        if (aw > 0.01) {
+          const hub = [], bod = [], bp = [-300, 975];
+          for (let tt = Math.max(0, t - 0.9); tt <= t + 1e-6; tt += 0.01) {
+            const cc = K.car1(tt), dx = cc.x - c.x, pitch = Math.atan2(cc.zsf - cc.zsr, VIOS.wb);
+            hub.push(g.M(dx, VIOS.R + cc.zuf)); bod.push(g.M(bp[0] + dx, bp[1] + cc.zsf + bp[0] * Math.tan(pitch)));
+          }
+          const xMin = g.X(VIOS.rear) - 40, clip = (A) => A.filter((p) => p[0] >= xMin);   // trails start just behind the car
+          hub.splice(0, hub.length, ...clip(hub)); bod.splice(0, bod.length, ...clip(bod));
+          if (hub.length > 1) q += op(aw, pline(hub, OUT, 8) + pline(hub, WH, 4) + pline(bod, OUT, 8) + pline(bod, MINT, 4));
+        }
+      }
       if (replay) {
         const ta = Math.max(T.z1b, t - 1.4), hub = [], bod = [], bp = [-300, 975];
         for (let tt = ta; tt <= t + 1e-6; tt += 0.02) {
@@ -326,7 +349,7 @@
         const tHit = T.z1b + (T.hit - T.tau0) * T.slow;
         O += label('Bánh xe', 120, 1228, hubNow[0] - 120, hubNow[1] - 40, sm(seg(t, tHit - 0.4, tHit - 0.1)), WH, 'start');
         O += label('Thân xe', 120, 940, bodNow[0], bodNow[1], sm(seg(t, tHit + 0.6, tHit + 0.9)), MINT, 'start');
-        O += hero('0,05 s', 400, 1050, sm(seg(t, tHit + 1.2, tHit + 1.5)), YEL, 'start', 'bánh qua ổ gà 40 cm');
+        O += hero('0,05 s', 400, 1050, sm(seg(t, tHit + 1.0, tHit + 1.3)), WH, 'start', 'ổ gà 40 cm, 30 km/h');
       }
       const tt = title(['Xe qua ổ gà, sao', 'người không bị xóc?'], t < T.w1b + 0.4 ? 'tốc độ thật' : 'làm chậm ×10', 'HỆ THỐNG TREO');
       return { D: q, O, tt };
@@ -334,16 +357,15 @@
 
     // =============================== SCENE 2: spring holds, damper calms (one corner, front view, k 1.0) ===============================
     // mm: x right (wheel outboard on the right), y up from the ground; body = chassis rail + wheel arch (moves by z)
-    const G2 = geo(560, 1890, 0.9);
-    const CH = { x0: 140, x1: 880, y0: 830, s: 2.0, T: 3.7 };     // chart: zero line y 830, 2 px per mm, 3,7 s wide
+    const G2 = geo(560, 1895, 0.85);
+    const CH = { x0: 140, x1: 880, y0: 900, s: 1.5, T: 3.7 };     // chart: zero line y 900, 1,5 px per mm, 3,7 s wide
     function corner2(g, z, dmp, vel, heat, t) {
       const parts = [];
       // road
       parts.push(['road', `<rect x="-20" y="${f1(g.Y(0))}" width="1120" height="80" fill="url(#road)"/><line x1="-20" y1="${f1(g.Y(0))}" x2="1100" y2="${f1(g.Y(0))}" stroke="#6b717c" stroke-width="3"/>`]);
       // body: chassis rail (hatched section) + arch over the tyre
       const B = (x, y) => g.M(x, y + z);
-      let b = poly([B(-430, 560), B(40, 560), B(40, 690), B(-430, 690)], 'url(#hatch)');
-      b += pline([B(40, 600), B(70, 720), B(200, 760), B(330, 720), B(350, 640)], OUT, 22) + pline([B(40, 600), B(70, 720), B(200, 760), B(330, 720), B(350, 640)], '#8d96a5', 16);
+      const b = poly([B(-430, 560), B(40, 560), B(40, 690), B(-430, 690)], 'url(#hatch)');   // body = one hatched block (no fender line: nothing crosses the labels)
       parts.push(['body', b]);
       // wheel: tyre (front view 185 × 603) + hub
       let w = `<rect x="${f1(g.X(110))}" y="${f1(g.Y(603))}" width="${f1(185 * g.k)}" height="${f1(603 * g.k)}" rx="${f1(40 * g.k)}" fill="url(#tyreF)" stroke="${OUT}" stroke-width="3"/>`;
@@ -375,12 +397,12 @@
         }
         d += `<rect x="${f1(xd - 26)}" y="${f1(pisY - 9)}" width="52" height="18" fill="url(#steelV)" stroke="${OUT}" stroke-width="2"/>`;
         for (const hx of [-12, 12]) d += `<rect x="${f1(xd + hx - 3)}" y="${f1(pisY - 9)}" width="6" height="18" fill="${oil}"/>`;
-        d += `<rect x="${f1(xd - 7)}" y="${f1(top[1] + off)}" width="14" height="${f1(pisY - top[1] - 9)}" fill="url(#steelH)" stroke="${OUT}" stroke-width="2"/>`;
+        d += `<rect x="${f1(xd - 7)}" y="${f1(top[1] + off)}" width="14" height="${f1(Math.max(0, pisY - top[1] - off - 9))}" fill="url(#steelH)" stroke="${OUT}" stroke-width="2"/>`;
         d += dot([xd, top[1] + off], 12, '#4e5663') + dot([xd, tb + off], 12, '#4e5663');
         parts.push(['damper', op(dmp, d)]);
-        return { parts, sMid: [sA[0] + 56 * g.k, lerp(sA[1], sTop[1], 0.5)], dMid: [xd + 34, lerp(tt, tb, 0.3) + off], hole: [xd + 12, pisY], top: B(200, 760) };
+        return { parts, sMid: [sA[0] - 56 * g.k, lerp(sA[1], sTop[1], 0.55)], dMid: [xd + 34, lerp(tt, tb, 0.45) + off], hole: [xd + 26, pisY + 14], top: B(-195, 690), blk: [B(-430, 560), B(40, 690)] };
       }
-      return { parts, sMid: [sA[0] + 56 * g.k, lerp(sA[1], sTop[1], 0.5)], top: B(200, 760) };
+      return { parts, sMid: [sA[0] - 56 * g.k, lerp(sA[1], sTop[1], 0.55)], top: B(-195, 690), blk: [B(-430, 560), B(40, 690)] };
     }
     function scene2(t) {
       const u = seg(t, S[1], S[2]), z = K.body2(t), dmp = K.damper2(t), g = geo(G2.ox, G2.oy, G2.k * (1 + 0.035 * u));
@@ -388,7 +410,7 @@
       const phaseB = t >= T.dIn;
       let q = compose(C.parts, sm(seg(t, S[1] + 0.4, S[1] + 0.8)), phaseB ? { damper: 1, spring: 0.5, body: 0.6 } : { spring: 1, body: 0.7 });
       // push arrow on the arch
-      q += farrow([C.top[0] + 120, C.top[1] - 150], [C.top[0] + 120, C.top[1] - 12], 22, K.push2(t));
+      q += farrow([C.top[0], C.top[1] - 140], [C.top[0], C.top[1] - 10], 22, K.push2(t));
       // chart: body height vs time (2 px per mm), trace A (spring only, grey) and B (with damper, mint)
       let O = '';
       const X = (tt) => CH.x0 + (tt / CH.T) * (CH.x1 - CH.x0), Y = (zz) => CH.y0 - zz * CH.s;
@@ -403,52 +425,91 @@
       if (t > T.pA) ch += trace(T.pA, endA, GREY, phaseB ? 0.4 : 1);
       if (t > T.pB) ch += trace(T.pB, Math.min(t, T.pB + CH.T - 0.4), MINT, 1);
       q += op(sm(seg(t, S[1] + 0.3, S[1] + 0.6)), ch);
-      O += op(sm(seg(t, T.rA + 1.0, T.rA + 1.3)) * (phaseB ? 0.45 : 1), TX(880, 650, 'chỉ lò xo: nhún mãi', 36, GREY, 800, 'end', HALO));
-      O += label('Lò xo', 120, 1170, C.sMid[0], C.sMid[1], sm(seg(t, S[1] + 0.7, S[1] + 1.0)) * (1 - seg(t, T.dIn - 0.2, T.dIn)), '#8fb3d9', 'start');
+      // the trace is the body: say so at its axis
+      O += op(sm(seg(t, S[1] + 0.5, S[1] + 0.8)), TX(160, 790, 'thân xe', 34, WH, 800, 'start', HALO));
+      O += op(sm(seg(t, T.rA + 1.0, T.rA + 1.3)) * (phaseB ? 0.45 : 1), TX(140, 660, 'chỉ lò xo: nhún mãi', 36, GREY, 800, 'start', HALO));
+      // leaders stay off the body block: 'Lò xo' bends round its left end, the damper labels come down on its right
+      const blkL = C.blk[0][0], blkB = C.blk[0][1];
+      O += label('Lò xo', 120, 1200, C.sMid[0], C.sMid[1], sm(seg(t, S[1] + 0.7, S[1] + 1.0)) * (1 - seg(t, T.dIn - 0.2, T.dIn)), '#8fb3d9', 'start', '', null, { via: [blkL - 40, blkB + 50] });
       if (C.dMid) {
-        O += label('Giảm chấn', 120, 1170, C.dMid[0], C.dMid[1], sm(seg(t, T.dIn1, T.dIn1 + 0.3)), WH, 'start');
-        O += label('Dầu qua lỗ nhỏ', 760, 1228, C.hole[0], C.hole[1], sm(seg(t, T.rB - 0.2, T.rB + 0.1)), BLU, 'end');
-        O += hero('≈1 lần nảy', 760, 1100, sm(seg(t, T.rB + 1.0, T.rB + 1.3)), MINT, 'end', 'rồi dừng hẳn');
+        // one label, one leader: 'Giảm chấn', then its sub-line 'ép dầu qua lỗ nhỏ' (blue = oil) once the oil flows
+        const oil = t > T.rB - 0.2;
+        O += label('Giảm chấn', 760, 1150, ...(oil ? C.hole : C.dMid), sm(seg(t, T.dIn1, T.dIn1 + 0.3)), WH, 'end', oil ? 'ép dầu qua lỗ nhỏ' : '', 772, { subCol: BLU });
+        O += hero('≈1 lần nảy', 880, 760, sm(seg(t, T.rB + 1.0, T.rB + 1.3)), MINT, 'end', 'rồi dừng hẳn');
       }
       const tt = title(['Lò xo đỡ, giảm chấn', 'dập dao động'], K.SPEED[1]);
       return { D: q, O, tt };
     }
 
-    // =============================== SCENE 3: rigid axle + leaf springs (pickup rear view, k 0.5) ===============================
-    function scene3(t) {
-      const u = seg(t, S[2], S[3]), g = geo(540, 1800, 0.5 * (1 + 0.04 * u));
-      const h = K.bump3(t), th = K.tilt3(t), TR = K.TRACK3 / 2;
-      const piv = [TR, 0];                                  // right tyre contact: the axle pivots about it
-      const U = (x, y) => g.M(...rot2([x, y], piv, th));   // unsprung (axle, wheels, leaf pack)
-      const bodyTh = th * 0.45, bodyLift = h * 0.25;
-      const Bd = (x, y) => g.M(...rot2([x, y + bodyLift], [TR, 0], bodyTh));
+    // =============================== SCENE 3: rigid axle + leaf springs (Ranger/Hilux rear) ===============================
+    // 16,5–18,1 side view of one leaf spring (what a "nhíp lá" is), then the rear view: the left wheel rides UP onto a bump,
+    // the whole axle rotates about the right tyre's contact patch (left end up), the right wheel leans out ≈3°.
+    const LF = { L: 650, yc: 330, ye: 560, n: 7, th: 14 };          // leaf: half length, centre / eye height, leaves, leaf pitch (mm)
+    function leafSide(g, h) {
+      // side view (mm, x forward): main leaf from the front eye to the rear shackle, the pack clamped under the axle
+      const c = (LF.ye - LF.yc - h) / (LF.L * LF.L), yAt = (x, j) => LF.yc + h - j * LF.th + c * x * x;
       const parts = [];
-      // road with the bump under the left tyre
-      let r = `<rect x="-20" y="${f1(g.Y(0))}" width="1120" height="200" fill="url(#road)"/><line x1="-20" y1="${f1(g.Y(0))}" x2="1100" y2="${f1(g.Y(0))}" stroke="#6b717c" stroke-width="3"/>`;
-      if (h > 0.5) { const pts = []; for (let i = 0; i <= 20; i++) { const x = -TR - 230 + i * 23; pts.push(g.M(x, h * Math.pow(Math.cos((x + TR) / 230 * Math.PI / 2), 0.6))); } r += poly([...pts, g.M(-TR + 230, 0), g.M(-TR - 230, 0)], '#555b66', `stroke="${YEL}" stroke-width="3"`); }
-      parts.push(['road', r]);
-      // body (ghost): frame rails, bumper, tailgate
-      let b = poly([Bd(-560, 560), Bd(-440, 560), Bd(-440, 740), Bd(-560, 740)], '#4a5260') + poly([Bd(440, 560), Bd(560, 560), Bd(560, 740), Bd(440, 740)], '#4a5260');
-      b += poly([Bd(-880, 620), Bd(880, 620), Bd(880, 800), Bd(-880, 800)], 'url(#paint2)');
-      parts.push(['body', b]);
-      // leaf springs: pack clamped on the axle (unsprung), main leaf rising to the shackle on the frame (sprung)
+      let fr = poly([g.M(-1150, 640), g.M(1150, 640), g.M(1150, 730), g.M(-1150, 730)], '#4a5260');
+      fr += poly([g.M(-LF.L - 40, 640), g.M(-LF.L + 40, 640), g.M(-LF.L + 20, LF.ye - 10), g.M(-LF.L - 20, LF.ye - 10)], '#4a5260');
+      parts.push(['frame', fr]);
+      parts.push(['wheel', wheelSide(g.M(0, 381 + h), 381, g.k, 0, 0, 0.53)]);
       let lf = '';
+      for (let j = LF.n - 1; j >= 0; j--) {
+        const half = LF.L * (1 - 0.13 * j), pts = []; for (let i = 0; i <= 40; i++) { const x = lerp(-half, half, i / 40); pts.push(g.M(x, yAt(x, j))); }
+        lf += pline(pts, OUT, 9 * g.k * 1.6 + 5) + pline(pts, j % 2 ? '#8fa4bd' : '#b4c4d8', 9 * g.k * 1.6);
+      }
+      const eF = g.M(-LF.L, yAt(-LF.L, 0)), eR = g.M(LF.L, yAt(LF.L, 0)), shTop = g.M(LF.L + 60, 640);
+      lf += bar(eR, shTop, 16, '#59606d', 2) + dot(eF, 13, '#59606d') + dot(eR, 11, '#59606d') + dot(shTop, 10, '#59606d');
+      // axle housing on the pack + U-bolts
+      const ac = g.M(0, 381 + h);
+      for (const ux of [-70, 70]) lf += pline([g.M(ux, 381 + h + 40), g.M(ux, yAt(0, LF.n - 1) - 30)], OUT, 9) + pline([g.M(ux, 381 + h + 40), g.M(ux, yAt(0, LF.n - 1) - 30)], '#c9cfd8', 4);
+      lf += dot(ac, 50 * g.k * 1.4, 'url(#steelH)', ST2);
+      parts.push(['leaf', lf]);
+      return { parts, pt: g.M(-420, yAt(-420, 2)) };
+    }
+    function scene3(t) {
+      const u = seg(t, S[2], S[3]), push = 1 + 0.05 * u, g = geo(540, 1800, 0.5 * push);
+      const turn = sm(seg(t, T.turn3[0], T.turn3[1]));
+      const spot = sm(seg(t, S[2] + 0.3, S[2] + 0.6));
+      let q = '', leafPt;
+      // ---- side view (fades out during the turn)
+      const hS = 40 * Math.sin(Math.PI * seg(t, T.lf3[0], T.lf3[1])) ** 2;
+      const SV = leafSide(geo(560, 1800, 0.5 * push), hS);
+      if (turn < 0.999) {
+        q += op(1 - turn, `<rect x="-20" y="${f1(g.Y(0))}" width="1120" height="200" fill="url(#road)"/>` + compose(SV.parts, spot, { leaf: 1 }));
+      }
+      // ---- rear view
+      const h = K.bump3(t), th = K.tilt3(t), TR = K.TRACK3 / 2;
+      const piv = [TR, 0];                                     // right tyre contact: the axle pivots about it
+      const U = (x, y) => g.M(...rot2([x, y], piv, -th));     // unsprung (axle, wheels, leaf packs): left end goes UP
+      const bodyTh = th * 0.45, bodyLift = h * 0.25;
+      const Bd = (x, y) => g.M(...rot2([x, y + bodyLift], piv, -bodyTh));
+      const parts = [];
+      let r = `<rect x="-20" y="${f1(g.Y(0))}" width="1120" height="200" fill="url(#road)"/><line x1="-20" y1="${f1(g.Y(0))}" x2="1100" y2="${f1(g.Y(0))}" stroke="#6b717c" stroke-width="3"/>`;
+      if (h > 0.5) { const pts = []; for (let i = 0; i <= 20; i++) { const x = -TR - 230 + i * 23; pts.push(g.M(x, h * Math.pow(Math.cos((x + TR) / 230 * Math.PI / 2), 0.6))); } r += poly([...pts, g.M(-TR + 230, 0), g.M(-TR - 230, 0)], '#555b66', `stroke="#9aa5b6" stroke-width="3"`); }
+      parts.push(['road', r]);
+      // body (sprung): two frame rails right above the leaf packs + one cross-member between them (nothing over the tyres)
       const LX = 500;
+      let b = '';
+      for (const sx of [-1, 1]) b += poly([Bd(sx * LX - 60, 590), Bd(sx * LX + 60, 590), Bd(sx * LX + 60, 730), Bd(sx * LX - 60, 730)], '#4a5260');
+      b += poly([Bd(-LX + 60, 630), Bd(LX - 60, 630), Bd(LX - 60, 700), Bd(-LX + 60, 700)], '#3d4452');
+      parts.push(['body', b]);
+      // leaf packs (end-on): 7 leaves under the axle tube, U-bolts, bottom plate; rubber bump stop above
+      let lf = '';
       for (const sx of [-1, 1]) {
-        const x = sx * LX;
-        const eye = Bd(x, 590), packTop = U(x, 485);
-        lf += poly([U(x - 26, 485), U(x + 26, 485), eye.map((v, i) => v + (i === 0 ? 14 : 0)), eye.map((v, i) => v - (i === 0 ? 14 : 0))], '#7f93ab', `stroke="${OUT}" stroke-width="2"`);
-        for (let i = 0; i < 6; i++) lf += poly([U(x - 40 + i * 2, 431 + i * 9), U(x + 40 - i * 2, 431 + i * 9), U(x + 40 - i * 2, 439 + i * 9), U(x - 40 + i * 2, 439 + i * 9)], i % 2 ? '#8fa4bd' : '#a9bbd0', `stroke="${OUT}" stroke-width="1.5"`);
-        for (const ux of [-48, 48]) lf += pline([U(x + ux, 485), U(x + ux, 340)], OUT, 10) + pline([U(x + ux, 485), U(x + ux, 340)], '#c9cfd8', 5);
-        lf += dot(eye, 12, '#59606d') + dot(packTop, 0.1, 'none', '');
+        const x = sx * LX, W = 55;
+        for (let i = 0; i < LF.n; i++) { const y1 = 358 - i * 10, y0 = y1 - 9; lf += poly([U(x - W, y0), U(x + W, y0), U(x + W, y1), U(x - W, y1)], i % 2 ? '#8fa4bd' : '#b4c4d8', `stroke="${OUT}" stroke-width="1.5"`); }
+        lf += poly([U(x - W - 8, 278), U(x + W + 8, 278), U(x + W + 8, 290), U(x - W - 8, 290)], '#59606d', `stroke="${OUT}" stroke-width="1.5"`);
+        for (const ux of [-W - 4, W + 4]) lf += pline([U(x + ux, 410), U(x + ux, 280)], OUT, 9) + pline([U(x + ux, 410), U(x + ux, 280)], '#c9cfd8', 4);
+        lf += poly([Bd(x - 30, 590), Bd(x + 30, 590), Bd(x + 22, 540), Bd(x - 22, 540)], '#2b2f36');
       }
       parts.push(['leaf', lf]);
-      // rigid axle: tube + differential + drums
+      // rigid axle: one tube + differential, left to right
       let ax = poly([U(-TR + 90, 360), U(TR - 90, 360), U(TR - 90, 402), U(-TR + 90, 402)], 'url(#steelV)');
-      ax += `<ellipse cx="${f1(U(0, 375)[0])}" cy="${f1(U(0, 375)[1])}" rx="${f1(150 * g.k)}" ry="${f1(140 * g.k)}" fill="url(#steelH)" ${ST2}/>`;
-      ax += `<ellipse cx="${f1(U(0, 375)[0])}" cy="${f1(U(0, 375)[1])}" rx="${f1(95 * g.k)}" ry="${f1(90 * g.k)}" fill="#8d96a5" ${ST2}/>`;
+      ax += `<ellipse cx="${f1(U(0, 381)[0])}" cy="${f1(U(0, 381)[1])}" rx="${f1(150 * g.k)}" ry="${f1(140 * g.k)}" fill="url(#steelH)" ${ST2}/>`;
+      ax += `<ellipse cx="${f1(U(0, 381)[0])}" cy="${f1(U(0, 381)[1])}" rx="${f1(95 * g.k)}" ry="${f1(90 * g.k)}" fill="#8d96a5" ${ST2}/>`;
       parts.push(['axle', ax]);
-      // tyres (rear view: 255 wide, Ø 763), drums
+      // tyres (rear view: 255 wide, Ø 763) + drums
       let wh = '';
       for (const sx of [-1, 1]) {
         const xc = sx * TR, c = [[xc - 127, 0], [xc + 127, 0], [xc + 127, 763], [xc - 127, 763]].map((p) => U(...p));
@@ -457,78 +518,109 @@
         wh += poly([[xc - sx * 127 - sx * 60, 300], [xc - sx * 127, 300], [xc - sx * 127, 462], [xc - sx * 127 - sx * 60, 462]].map((p) => U(...p)), '#59606d');
       }
       parts.push(['wheels', wh]);
-      const spot = sm(seg(t, S[2] + 0.5, S[2] + 0.9));
-      let q = compose(parts, spot, { axle: 1, wheels: 0.85, leaf: t > 19.2 ? 1 : 0.6, road: 0.8 });
-      // tilt mark on the right wheel
-      const cen = U(TR, 0), al = sm(seg(t, T.b3[0][0] + 0.3, T.b3[0][0] + 0.6));
-      q += angleMark(cen, 900 * g.k, -th, RED, al * (th > 0.002 ? 1 : 0.7));
+      const bumpOn = t > T.b3[0][0] - 0.3;
+      if (turn > 0.001) {
+        q += op(turn, compose(parts, spot, bumpOn ? { axle: 1, wheels: 0.9, leaf: 0.8, road: 0.8 } : { leaf: 1, axle: 0.6, road: 0.8 }));
+        // tilt mark on the right wheel: top leans OUT (to the right) by the axle angle
+        const cen = U(TR, 0), al = sm(seg(t, T.b3[0][0] + 0.3, T.b3[0][0] + 0.6));
+        q += angleMark(cen, 900 * g.k, th, RED, al * (th > 0.002 ? 1 : 0.7));
+      }
+      leafPt = SV.pt;
+      const rearLeaf = U(-LX + 30, 330);
+      const lp = [lerp(leafPt[0], rearLeaf[0], turn), lerp(leafPt[1], rearLeaf[1], turn)];
       let O = '';
-      O += label('Cầu cứng', 120, 1180, ...U(-650, 381), sm(seg(t, S[2] + 0.8, S[2] + 1.1)), WH, 'start');
-      O += label('Nhíp lá', 330, 1010, ...U(-LX, 470), sm(seg(t, 19.3, 19.6)), '#a9bbd0', 'start');
-      O += hero('≈3°', 760, 1180, sm(seg(t, T.b3[0][1] - 0.4, T.b3[0][1])), RED, 'end', 'bánh kia nghiêng theo');
-      const tt = title(['Phụ thuộc: một bánh', 'xóc, cả cầu nghiêng'], K.SPEED[2]);
+      O += label('Nhíp lá', 120, 1100, lp[0], lp[1], sm(seg(t, S[2] + 0.5, S[2] + 0.8)), '#b4c4d8', 'start', 'sau Ranger, Hilux');
+      O += label('Cầu cứng', 760, 1228, ...U(250, 381), sm(seg(t, T.turn3[1], T.turn3[1] + 0.3)), WH, 'end');
+      O += hero('≈3°', 760, 990, sm(clamp(h / K.D3 * 1.6)), RED, 'end', 'bánh kia nghiêng theo');   // only while the axle is tilted
+      const tt = title(['Cầu cứng: một bánh', 'xóc, cả cầu nghiêng'], K.SPEED[2], 'PHỤ THUỘC', WH, 3, F_PT);
       return { D: q, O, tt };
     }
 
-    // =============================== SCENE 4: twist beam (Vios rear), 3-D ===============================
+    // =============================== SCENE 4: twist beam (Vios rear), 3/4 view from behind ===============================
+    // mm: x right, y forward, z up. H shape: two trailing arms from body bushes AHEAD of the axle back to the hubs,
+    // the U-section cross beam joins them ahead of the hubs, springs sit on the arms behind the beam, dampers behind the hubs.
+    // One wheel rides up an 80 mm block → its arm turns asin(80/470) ≈ 10°, the other stays → the beam is twisted ≈10° end to end.
+    const B4 = { XA: 620, PY: 470, PZ: 340, XW: 735, YB: 180 };
     function scene4(t) {
-      const u = seg(t, S[3], S[4]), C = cam3(12 * DEG, 38 * DEG, 0.56 * (1 + 0.05 * u), 540, 1560);
-      const rz = K.rise4(t), ARM = K.ARM4, PIVY = 450, XA = 600, XW = 735;
-      const phi = { L: Math.asin(rz.L / ARM), R: Math.asin(rz.R / ARM) };
-      const piv = (sx) => [sx * XA, PIVY, 330];
-      const spindle = (sx, ph) => [sx * (XA + 20), PIVY - ARM * Math.cos(ph), 330 - 29 + ARM * Math.sin(ph)];
+      const u = seg(t, S[3], S[4]), C = cam3(-44 * DEG, 28 * DEG, 0.56 * (1 + 0.05 * u), 560, 1560);
+      const rz = K.rise4(t), ARM = K.ARM4;
+      const piv = (sx) => [sx * B4.XA, B4.PY, B4.PZ];
+      const L0 = Math.hypot(ARM, 301.5 - B4.PZ);
+      const armAng = (hh) => Math.asin((301.5 + hh - B4.PZ) / L0) - Math.asin((301.5 - B4.PZ) / L0);   // arm turn that lifts the hub by hh
+      const ang = { L: armAng(rz.L), R: armAng(rz.R) };
+      // exact: rotation about the x axis through the pivot; 'up' at the hub (which lies behind the pivot) = rotation by -a
+      const R4 = (sx, p) => { const a = -(sx < 0 ? ang.L : ang.R), P = piv(sx), dy = p[1] - P[1], dz = p[2] - P[2], c = Math.cos(a), s = Math.sin(a); return [p[0], P[1] + dy * c - dz * s, P[2] + dy * s + dz * c]; };
+      const hub = (sx) => R4(sx, [sx * (B4.XA + 20), B4.PY - ARM, 301.5]);
       const items = [];
-      // ground + bump
-      const gpt = (x, y) => C.pr([x, y, 0]);
-      items.push([1e9, `<ellipse cx="${f1(gpt(0, 150)[0])}" cy="${f1(gpt(0, 150)[1])}" rx="${f1(1050 * C.k)}" ry="${f1(420 * C.k)}" fill="#000" opacity="0.35"/>`]);
+      // ground shadow + the bump blocks right under the tyre contact (the tyre sits ON the block)
+      items.push([1e9, 'ground', `<ellipse cx="${f1(C.pr([0, 120, 0])[0])}" cy="${f1(C.pr([0, 120, 0])[1])}" rx="${f1(1100 * C.k)}" ry="${f1(480 * C.k)}" fill="#000" opacity="0.35"/>`]);
       for (const sx of [-1, 1]) {
         const hh = sx < 0 ? rz.L : rz.R; if (hh < 0.5) continue;
-        const x0 = sx * XW - 150, x1 = sx * XW + 150, y0 = -200, y1 = 200, top = [[x0, y0, hh], [x1, y0, hh], [x1, y1, hh], [x0, y1, hh]].map(C.pr);
-        items.push([9e8, poly([C.pr([x0, y0, 0]), C.pr([x1, y0, 0]), C.pr([x1, y0, hh]), C.pr([x0, y0, hh])], '#3d434f', `stroke="${YEL}" stroke-width="2.5"`) + poly(top, '#555b66', `stroke="${YEL}" stroke-width="2.5"`)]);
+        const yc = hub(sx)[1], x0 = sx * B4.XW - 150, x1 = sx * B4.XW + 150, y0 = yc - 230, y1 = yc + 230;
+        const top = [[x0, y0, hh], [x1, y0, hh], [x1, y1, hh], [x0, y1, hh]].map(C.pr);
+        items.push([9e8, 'block', poly([C.pr([x0, y0, 0]), C.pr([x1, y0, 0]), C.pr([x1, y0, hh]), C.pr([x0, y0, hh])], '#3d434f', `stroke="#9aa5b6" stroke-width="2.5"`) + poly([C.pr([x1, y0, 0]), C.pr([x1, y1, 0]), C.pr([x1, y1, hh]), C.pr([x1, y0, hh])], '#343a45', `stroke="#9aa5b6" stroke-width="2.5"`) + poly(top, '#555b66', `stroke="#9aa5b6" stroke-width="2.5"`)]);
       }
-      // body mounts (ghost) at the pivots and spring seats
-      for (const sx of [-1, 1]) { const p = piv(sx); items.push([C.dp(p) + 300, 'body', tube3(C, v3.add(p, [-sx * 60, 0, 0]), v3.add(p, [sx * 60, 0, 120]), 40, '#4a5260', false)]); }
-      // arms + beam
-      const fB = (PIVY - 230) / ARM;
-      const end = (sx) => v3.lerp(piv(sx), spindle(sx, sx < 0 ? phi.L : phi.R), fB);
-      let beam = '';
-      for (const sx of [-1, 1]) beam += tube3(C, piv(sx), spindle(sx, sx < 0 ? phi.L : phi.R), 42, '#8d96a5') + dot(C.pr(piv(sx)), 46 * C.k, '#3a3f48');
-      // twisted U-beam: strip of quads; profile (dy, dz) rotated by the local angle
-      const NS = 24, prof = [[-60, -40], [-60, 28], [60, 28], [60, -40]], twist = phi.L - phi.R;
-      const at = (s, j) => { const c = v3.lerp(end(-1), end(1), s), a = lerp(phi.L, phi.R, s), [dy, dz] = prof[j]; return [c[0], c[1] + dy * Math.cos(a) - dz * Math.sin(a), c[2] + dy * Math.sin(a) + dz * Math.cos(a)]; };
-      const shade = (a, base) => { const l = clamp(0.55 + 2.2 * a, 0.2, 1); return mixC([40, 46, 56], base, l); };
-      let strip = '';
-      for (let i = 0; i < NS; i++) {
-        const s0 = i / NS, s1 = (i + 1) / NS, a = lerp(phi.L, phi.R, (s0 + s1) / 2);
-        const tw = Math.abs(twist) * 4 * (s0 + 0.5 / NS) * (1 - s0 - 0.5 / NS);
-        const base = [Math.round(lerp(170, 255, clamp(tw * 6))), Math.round(lerp(180, 210, clamp(tw * 6))), Math.round(lerp(194, 92, clamp(tw * 6)))];
-        strip += poly([at(s0, 0), at(s1, 0), at(s1, 1), at(s0, 1)].map(C.pr), shade(-a, base.map((v) => v * 0.8)), `stroke="${OUT}" stroke-width="1"`);
-        strip += poly([at(s0, 1), at(s1, 1), at(s1, 2), at(s0, 2)].map(C.pr), shade(a * 0.5 + 0.1, base), `stroke="${OUT}" stroke-width="1"`);
-      }
-      // a painted centre stripe so the twist reads
-      const stripe = []; for (let i = 0; i <= NS; i++) { const s = i / NS, p = v3.lerp(at(s, 1), at(s, 2), 0.5); stripe.push(C.pr(p)); }
-      strip += pline(stripe, OUT, 7) + pline(stripe, '#e9edf2', 3);
-      for (const s of [0.08, 0.5, 0.92]) strip += pline([at(s, 1), at(s, 2)].map(C.pr), YEL, 4);
-      const midBeam = C.pr(v3.lerp(at(0.5, 1), at(0.5, 2), 0.5));
-      items.push([C.dp(end(0)) + 50, 'beam', beam + strip]);
-      // springs on the arms (to the body), and wheels
+      // body bushes (ghost brackets) at the pivots
+      for (const sx of [-1, 1]) { const p = piv(sx); items.push([C.dp(p) + 200, 'body', tube3(C, v3.add(p, [0, 0, 0]), v3.add(p, [0, 40, 260]), 45, '#4a5260', false)]); }
+      // trailing arms: pivot bush → hub, short tail behind the hub for the damper
+      let arms = '';
       for (const sx of [-1, 1]) {
-        const ph = sx < 0 ? phi.L : phi.R, a = v3.lerp(piv(sx), spindle(sx, ph), 0.8), top = [sx * (XA - 60), a[1], 600];
-        const sp = spring3(C, v3.add(v3.lerp(piv(sx), spindle(sx, ph), 0.82), [-sx * 60, 0, 30]), top, 55, 5, 11);
-        items.push([C.dp(a) - 10, 'spring', sp.back + sp.front]);
-        const sp2 = spindle(sx, ph), wc = v3.add(sp2, [sx * 95, 0, 0]);
-        items.push([C.dp(wc) - 400, 'wheel', wheel3(C, wc, [sx, 0, 0], 301.5, 185, 0)]);
+        const P = piv(sx), H = hub(sx), tail = R4(sx, [sx * (B4.XA + 10), B4.PY - ARM - 130, 330]);
+        arms += tube3(C, P, H, 45, '#c3ccd8') + tube3(C, H, tail, 32, '#c3ccd8');
+        arms += dot(C.pr(P), 52 * C.k, '#2b2f36') + dot(C.pr(P), 26 * C.k, '#59606d');
+      }
+      // U-section beam between the arms (ahead of the hubs): strip of quads, section turned by the local angle
+      const fB = (B4.PY - B4.YB) / ARM;
+      const bEnd = (sx) => v3.lerp(piv(sx), hub(sx), fB);
+      const aEnd = { L: -ang.L, R: -ang.R };
+      const NS = 20, sec = (s, dy, dz) => { const c = v3.lerp(bEnd(-1), bEnd(1), s), a = lerp(aEnd.L, aEnd.R, s), co = Math.cos(a), si = Math.sin(a); return [c[0], c[1] + dy * co - dz * si, c[2] + dy * si + dz * co]; };
+      let beam = '';
+      for (let i = 0; i < NS; i++) {
+        const s0 = i / NS, s1 = (i + 1) / NS;
+        beam += poly([sec(s0, -45, -40), sec(s1, -45, -40), sec(s1, -45, 30), sec(s0, -45, 30)].map(C.pr), '#6f7a8b', `stroke="${OUT}" stroke-width="1"`);   // rear wall (faces us)
+        beam += poly([sec(s0, -45, 30), sec(s1, -45, 30), sec(s1, 45, 30), sec(s0, 45, 30)].map(C.pr), '#9aa5b6', `stroke="${OUT}" stroke-width="1"`);    // top
+      }
+      // U profile drawn at both ends (open downward)
+      const U4 = [[-45, -40], [-45, 30], [45, 30], [45, -40], [30, -40], [30, 14], [-30, 14], [-30, -40]];
+      for (const s of [0.02, 0.98]) beam += poly(U4.map(([dy, dz]) => C.pr(sec(s, dy, dz))), '#5d6878', `stroke="${OUT}" stroke-width="2"`);
+      // twist markers: white "flags" standing on the beam; they fan out when the beam twists (neutral colour: geometry, not force)
+      let flags = '';
+      const FL = 300, aRest = Math.abs(aEnd.L) < Math.abs(aEnd.R) ? aEnd.L : aEnd.R;   // the end that did not move
+      for (const s of [0.08, 0.36, 0.64, 0.92]) {
+        // colour graded by how much this station is turned: grey-teal (0) → strong teal (full twist)
+        const f = clamp(Math.abs(lerp(aEnd.L, aEnd.R, s) - aRest) / 0.17), col = mixC([150, 172, 178], [63, 232, 222], f);
+        const base = C.pr(sec(s, 0, 30)), tip = C.pr(sec(s, 0, 30 + FL)); flags += bar(base, tip, 11, col, 3) + dot(tip, 10, col);
+      }
+      // left end: rest direction (dashed) + arc = the twist angle
+      const twist = Math.abs(ang.L - ang.R);
+      if (twist > 0.003) {
+        const s = rz.L >= rz.R ? 0.08 : 0.92, base = C.pr(sec(s, 0, 30)), c0 = v3.lerp(bEnd(-1), bEnd(1), s), rest = C.pr([c0[0], c0[1], c0[2] + 30 + FL]);
+        flags += `<line x1="${f1(base[0])}" y1="${f1(base[1])}" x2="${f1(rest[0])}" y2="${f1(rest[1])}" stroke="${WH}" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>`;
+        const aT = rz.L >= rz.R ? aEnd.L - aEnd.R : aEnd.R - aEnd.L, arc = []; for (let j = 0; j <= 10; j++) { const a = lerp(0, aT, j / 10), co = Math.cos(a), si = Math.sin(a); arc.push(C.pr([c0[0], c0[1] - (FL * 0.8) * si, c0[2] + 30 + FL * 0.8 * co])); }
+        flags += pline(arc, OUT, 10) + pline(arc, F_BPT, 5);
+      }
+      const beamMid = C.pr(sec(0.5, 0, 30));   // top of the beam, midway between two flags
+      items.push([C.dp(v3.lerp(bEnd(-1), bEnd(1), 0.5)) + 40, 'beam', arms + beam + flags]);
+      // springs on the arms behind the beam, dampers behind the hubs (to the body)
+      for (const sx of [-1, 1]) {
+        const seat = R4(sx, [sx * (B4.XA - 110), B4.PY - ARM + 70, 360]), top = [sx * (B4.XA - 110), B4.PY - ARM + 70, 720];
+        const sp = spring3(C, seat, top, 60, 4.5, 11);
+        items.push([C.dp(seat) - 5, 'spring', sp.back + sp.front]);
+        const dA = R4(sx, [sx * (B4.XA + 10), B4.PY - ARM - 120, 340]), dT = [sx * (B4.XA - 20), B4.PY - ARM - 60, 760];
+        items.push([C.dp(dA) - 5, 'spring', tube3(C, dA, v3.lerp(dA, dT, 0.55), 24, '#7d8696') + tube3(C, v3.lerp(dA, dT, 0.5), dT, 9, '#c9cfd8')]);
+        const H = hub(sx), wc = v3.add(H, [sx * 95, 0, 0]);
+        items.push([C.dp(wc), sx < 0 ? 'wheelL' : 'wheelR', wheel3(C, wc, [sx, 0, 0], 301.5, 185, 0)]);   // natural depth order: far wheel behind its arm
       }
       items.sort((a, b) => b[0] - a[0]);
-      const parts = items.map((it) => (it.length === 2 ? ['ground', it[1]] : [it[1], it[2]]));
-      const spot = sm(seg(t, S[3] + 0.5, S[3] + 0.9));
-      let q = compose(parts, spot, { beam: 1, ground: 1, wheel: 0.6, spring: 0.45 });
-      if (Math.abs(twist) > 0.01) q += `<circle cx="${f1(midBeam[0])}" cy="${f1(midBeam[1])}" r="${f1(90 + 400 * Math.abs(twist))}" fill="url(#glowY)" opacity="${clamp(Math.abs(twist) * 5).toFixed(2)}"/>`;
+      const parts = items.map((it) => [it[1], it[2]]);
+      const spot = sm(seg(t, S[3] + 0.4, S[3] + 0.7));
+      const bL = rz.L > 0.5, bR = rz.R > 0.5;   // the bumped wheel stays opaque (sits ON its block); the other wheel, springs, block dim to ≈35 %
+      let q = compose(parts, spot, { beam: 1, ground: 1, wheelL: bL ? 1 : bR ? 0 : 0.55, wheelR: bR ? 1 : bL ? 0 : 0.55, spring: 0, block: 0.3 });
       let O = '';
-      O += label('Dầm xoắn', 120, 1150, midBeam[0], midBeam[1], sm(seg(t, S[3] + 0.9, S[3] + 1.2)), YEL, 'start', 'sau Vios, Accent, Morning');
-      const deg = Math.round(Math.abs(twist) / DEG);
-      O += hero('xoắn ≈8°', 760, 1010, sm(seg(t, T.b4[0][1] - 0.5, T.b4[0][1] - 0.1)), YEL, 'end');
-      const tt = title(['Dầm xoắn: rẻ, gọn', 'cho xe nhỏ'], K.SPEED[3]);
+      O += label('Dầm xoắn', 120, 900, beamMid[0], beamMid[1], sm(seg(t, S[3] + 0.6, S[3] + 0.9)), F_BPT, 'start', 'sau Vios, Accent, Morning', null, { via: [beamMid[0], beamMid[1] - 330] });   // comes down from above, not across the tyre
+      // (no 'Tay đòn' label: one label keeps the frame calm; the two arms read from the H shape)
+      O += hero('xoắn ≈10°', 880, 760, sm(seg(t, T.b4[0][1] - 0.5, T.b4[0][1] - 0.1)), WH, 'end', 'bánh lên 8 cm (minh hoạ)');
+      const tt = title(['Dầm xoắn: một bánh', 'lên, dầm vặn xoắn'], K.SPEED[3], 'BÁN PHỤ THUỘC', WH, 3, F_BPT);
       return { D: q, O, tt };
     }
 
@@ -576,11 +668,8 @@
       const parts = items.map((it) => [it[1], it[2]]);
       const steerOn = t >= T.st5 - 0.2;
       const spot = sm(seg(t, S[4] + 0.5, S[4] + 0.9));
-      let q = compose(parts, spot, steerOn ? { strut: 1, wheel: 1, knuckle: 1, arm: 0.9, ground: 1, tie: 0.6 } : { strut: 1, ground: 1, wheel: 0.6 });
-      // load arrow on the top mount (≈300 kg), turning arrow around the strut while steering
-      const tmS = C.pr(M5.TM);
-      const loadA = sm(seg(t, S[4] + 1.2, S[4] + 1.5)) * (1 - seg(t, T.st5 - 0.4, T.st5));
-      q += farrow([tmS[0], tmS[1] - 170], [tmS[0], tmS[1] - 14], 24, loadA);
+      let q = compose(parts, spot, steerOn ? { strut: 1, wheel: 1, knuckle: 1, arm: 0.9, ground: 1 } : { strut: 1, ground: 1, wheel: 0.6, arm: 0.6 });   // tie rod stays dimmed
+      // turning arrow around the strut while steering (no load arrow: one idea = the strut is the steering pivot)
       if (steerOn) {
         const cc = onAx(760), e1 = v3.norm(v3.cross(ax, [1, 0, 0])), e2 = v3.cross(ax, e1), arc = [], r = 230, sa = 0.4 + dl * 0.6;
         for (let i = 0; i <= 18; i++) { const a = sa + i / 18 * 3.0; arc.push(C.pr(v3.add(cc, v3.add(v3.mul(e1, Math.cos(a) * r), v3.mul(e2, Math.sin(a) * r))))); }
@@ -588,12 +677,12 @@
         q += op(al, pline(arc, OUT, 14) + pline(arc, WH, 8) + farrow(pre, [endP[0] + (endP[0] - pre[0]) * 1.5, endP[1] + (endP[1] - pre[1]) * 1.5], 8, 1, WH));
       }
       let O = '';
-      const sMid = C.pr(v3.add(onAx(760), [-78, 0, 0]));
+      const sMid = C.pr(v3.add(onAx(855), [-78, 0, 0]));
       O += label('Lò xo + giảm chấn', 120, 1000, sMid[0], sMid[1], sm(seg(t, S[4] + 0.8, S[4] + 1.1)), '#8fb3d9', 'start');
-      const am = C.pr(v3.lerp(BJ, M5.FP, 0.55));
-      O += label('Càng dưới', 120, 1228, am[0], am[1], sm(seg(t, T.st5 + 0.3, T.st5 + 0.6)), WH, 'start');
-      O += hero('≈300 kg', 880, 680, sm(seg(t, S[4] + 1.5, S[4] + 1.8)) * (1 - 0.0 * seg(t, T.st5, T.st5 + 0.3)), YEL, 'end', 'mỗi trụ đỡ (Vios)');
-      const tt = title(['MacPherson: giảm chấn', 'làm luôn trụ lái'], K.SPEED[4]);
+      const am = C.pr(v3.lerp(BJ, M5.FP, 0.82));   // inner part of the arm: never under the steered tyre
+      O += label('Càng dưới', 120, 1228, am[0], am[1], sm(seg(t, S[4] + 1.4, S[4] + 1.7)), WH, 'start');
+      O += hero('xoay ≈25°', 880, 700, sm(seg(t, T.st5 + 0.8, T.st5 + 1.1)), WH, 'end', 'cả trụ xoay theo bánh (minh hoạ)');
+      const tt = title(['MacPherson: giảm chấn', 'làm luôn trụ lái'], K.SPEED[4], 'ĐỘC LẬP', WH, 3, F_DL);
       return { D: q, O, tt };
     }
 
@@ -602,7 +691,7 @@
     const R6 = 301.5, RC6 = [-735, 250];
     const L6 = {
       mac: { P: [-420, 190], B0: [-50, 150], TM: [-200, 900] },
-      dw: { P: [-420, 170], B0: [-40, 140], PU: [-250, 470], U0: [-90, 540] },
+      dw: { P: [-420, 170], B0: [-40, 140], PU: [-250, 450], U0: [-40, 540] },   // upright vertical; short upper arm; 4° roll → camber −0,04° [C]
     };
     const sub2 = (a, b) => [a[0] - b[0], a[1] - b[1]], add2 = (a, b) => [a[0] + b[0], a[1] + b[1]], mul2 = (a, k) => [a[0] * k, a[1] * k], len2 = (a) => Math.hypot(a[0], a[1]), nrm2 = (a) => mul2(a, 1 / len2(a));
     function circInt(c1, r1, c2, r2, near) {
@@ -632,8 +721,7 @@
       // body block (ghost): chassis + fender + tower
       let b = poly([W([-800, 200]), W([-330, 200]), W([-330, 330]), W([-800, 330])], 'url(#hatch)');
       b += poly([W([-800, 760]), W([-120, 760]), W([-120, 1000]), W([-800, 1000])], '#4a5260');
-      b += pline([W([-120, 860]), W([60, 860]), W([230, 830]), W([280, 700])], OUT, 24) + pline([W([-120, 860]), W([60, 860]), W([230, 830]), W([280, 700])], '#6d7f97', 18);
-      if (kind === 'dw') b += poly([W([-330, 380]), W([-200, 380]), W([-200, 560]), W([-330, 560])], '#4a5260');
+      if (kind === 'dw') b += poly([W([-340, 380]), W([-200, 380]), W([-200, 560]), W([-250, 760]), W([-340, 760])], '#4a5260');   // upper-arm bracket, part of the body
       parts.push(['body', b]);
       // wheel (front view, tilted)
       let w = poly([WP(-92, -301), WP(92, -301), WP(92, 301), WP(-92, 301)], 'url(#tyreF)', `stroke="${OUT}" stroke-width="3"`);
@@ -652,102 +740,128 @@
         lk += pline(pts, OUT, 13) + pline(pts, '#8fb3d9', 8);
         lk += bar(bot, WP(-92, -60), 18, '#7d8696');
       } else {
-        lk += bar(W(G.PU), W(p.H), 26, '#8d96a5') + dot(W(G.PU), 13, '#3a3f48') + dot(W(p.H), 11, '#59606d');
-        lk += bar(W(p.B), W(p.H), 26, '#7d8696') + bar(W(p.B), WP(-92, -40), 18, '#7d8696');
-        // coil-over from the lower arm to the body
-        const ca = W(add2(G.P, mul2(sub2(p.B, G.P), 0.62))), cb = W([-260, 780]);
+        // coil-over from the lower arm to the body, drawn BEHIND the arms and dimmed (so the upper arm reads)
+        const ca = W(add2(G.P, mul2(sub2(p.B, G.P), 0.36))), cb = W([-375, 760]);   // inboard of the upper-arm pivot: never crosses the upper arm
         const ux = cb[0] - ca[0], uy = cb[1] - ca[1], L = Math.hypot(ux, uy), e = [ux / L, uy / L], nn = [-e[1], e[0]], pts = [];
-        lk += bar(ca, cb, 22, '#9aa5b6');
-        for (let i = 0; i <= 100; i++) { const v = i / 100, a = v * 5 * TAU, s = lerp(0.12, 0.9, v) * L, o = Math.sin(a) * 50 * g.k; pts.push([ca[0] + e[0] * s + nn[0] * o, ca[1] + e[1] * s + nn[1] * o]); }
-        lk += pline(pts, OUT, 12) + pline(pts, '#8fb3d9', 7);
+        let co = bar(ca, cb, 20, '#9aa5b6');
+        for (let i = 0; i <= 100; i++) { const v = i / 100, a = v * 5 * TAU, s = lerp(0.12, 0.9, v) * L, o = Math.sin(a) * 45 * g.k; pts.push([ca[0] + e[0] * s + nn[0] * o, ca[1] + e[1] * s + nn[1] * o]); }
+        co += pline(pts, OUT, 13) + pline(pts, '#8fb3d9', 8);
+        parts.push(['coil', co]);
+        lk += bar(W(G.PU), W(p.H), 26, '#c3ccd8') + dot(W(G.PU), 13, '#3a3f48') + dot(W(p.H), 11, '#59606d');
+        lk += bar(W(p.B), W(p.H), 26, '#7d8696') + bar(W(p.B), WP(-92, -40), 18, '#7d8696');
       }
       parts.push(['link', lk]);
       return { parts, r, contact: g.M(wc[0] + Math.sin(ang) * -R6, 0), wc: g.M(...wc), ang, W, armMid: W(add2(G.P, mul2(sub2(p.B, G.P), 0.35))), upMid: kind === 'dw' ? W(add2(G.PU, mul2(sub2(p.H, G.PU), 0.4))) : null, strutMid: kind === 'mac' ? W(add2(p.B, mul2(sub2(G.TM, p.B), 0.75))) : null };
     }
     function scene6(t) {
       const u = seg(t, S[5], S[6]), g = geo(720, 1862, 0.8 * (1 + 0.1 * u));
-      const phi = K.roll6(t) * DEG, kd = K.kind6(t), kind = kd < 0.5 ? 'mac' : 'dw';
-      const C = corner6(g, kind, phi, t);
-      const fade = kd < 0.5 ? 1 - 2 * kd : 2 * kd - 1;
-      const spot = sm(seg(t, S[5] + 0.5, S[5] + 0.9));
-      let q = op(Math.max(0.25, fade), compose(C.parts, spot, { wheel: 1, link: 1, road: 1, body: 0.25 }));
-      // lateral force on the body (cornering): yellow arrow pushing outward
-      const fA = clamp(K.roll6(t) / K.ROLL * 1.4);
-      const fp = C.W([-700, 265]);
-      q += farrow([fp[0] - 40, fp[1]], [fp[0] + 120 + 80 * fA, fp[1]], 22, fA * fade);
-      // tilt of the wheel vs the road
-      const base = C.contact, colr = kind === 'mac' ? RED : MINT;
-      q += op(fade, angleMark(base, 900 * g.k, C.ang, colr, sm(seg(t, S[5] + 0.7, S[5] + 1.0))));
-      let O = '';
-      const dg = (C.ang / DEG);
-      if (kind === 'mac') {
-        O += label('MacPherson', 120, 1150, ...C.strutMid, sm(seg(t, S[5] + 0.6, S[5] + 0.9)) * fade, '#8fb3d9', 'start');
-        O += hero('≈3°', 880, 760, sm(seg(t, T.r6a[1] - 0.6, T.r6a[1] - 0.2)) * fade, RED, 'end', 'bánh nghiêng theo thân', 72);
-      } else {
-        O += label('Càng trên', 120, 1010, ...C.upMid, sm(seg(t, T.swap6[1], T.swap6[1] + 0.3)), WH, 'start');
-        O += label('Càng dưới', 120, 1228, ...C.armMid, sm(seg(t, T.swap6[1] + 0.3, T.swap6[1] + 0.6)), WH, 'start');
-        O += hero('≈0°', 880, 760, sm(seg(t, T.r6b[1] - 0.6, T.r6b[1] - 0.2)), MINT, 'end', 'đa liên kết (sau Civic): tương tự');
+      const phi = K.roll6(t) * DEG, cmp = K.cmp6(t), rl = clamp(K.roll6(t) / K.ROLL);
+      const C = corner6(g, 'dw', phi, t);
+      const spot = sm(seg(t, S[5] + 0.3, S[5] + 0.6));
+      let q = '';
+      // comparison in the SAME roll: a MacPherson ghost (35 %) under the double wishbone, from 43,4 s
+      let M = null;
+      if (cmp > 0.01) {
+        M = corner6(g, 'mac', phi, t);
+        q += op(0.4 * cmp, M.parts.filter((p) => p[0] === 'wheel' || p[0] === 'link').map((p) => p[1]).join(''));
       }
-      const tt = title(['Tay đòn kép:', 'bánh luôn đứng thẳng'], K.SPEED[5]);
+      q = op(sm(seg(t, S[5] + 0.05, S[5] + 0.3)), compose(C.parts.slice(0, 3), spot, { road: 1, body: 0.3, wheel: 1 }) + q + compose(C.parts.slice(3), spot, { link: 1, coil: 0.45 }));
+      // the cause of the roll: cornering force on the BODY, pushing outward (yellow = force)
+      const fA = clamp(rl * 1.4), fa = C.W([-700, 880]), fb = C.W([-330 + 120 * fA, 880]);
+      q += farrow(fa, fb, 24, fA);
+      // lean lines from the same contact: mint = double wishbone (stays vertical), red = MacPherson ghost (leans ≈3°)
+      q += angleMark(C.contact, 900 * g.k, C.ang, MINT, sm(seg(t, S[5] + 0.5, S[5] + 0.8)));
+      if (M) q += op(cmp, bar(M.contact, [M.contact[0] + Math.sin(M.ang) * 900 * g.k, M.contact[1] - Math.cos(M.ang) * 900 * g.k], 5, RED, 2.5));
+      let O = '';
+      O += op(sm(seg(t, T.r6a[0], T.r6a[0] + 0.3)), TX(150, fa[1] - 30, 'lực ly tâm khi vào cua', 34, YEL, 800, 'start', HALO));
+      O += hero('≈0°', 760, 720, sm(seg(t, T.r6a[1] - 0.6, T.r6a[1] - 0.2)), MINT, 'end', 'tay đòn kép (minh hoạ)');
+      const lab = 1 - sm(seg(t, T.cmp6[0] - 0.35, T.cmp6[0] - 0.05)), labM = sm(seg(t, T.cmp6[0] + 0.1, T.cmp6[0] + 0.4));
+      O += label('Càng trên', 760, 1000, ...C.upMid, sm(seg(t, S[5] + 0.5, S[5] + 0.8)) * lab, WH, 'end');
+      O += label('Càng dưới', 120, 1228, ...C.armMid, sm(seg(t, S[5] + 1.0, S[5] + 1.3)) * lab, WH, 'start');
+      if (M) {
+        O += label('MacPherson (mờ)', 760, 1000, ...M.strutMid, labM, '#8fb3d9', 'end');
+        O += hero('≈3°', 760, 850, cmp * sm(clamp(rl * 1.6)), RED, 'end', 'MacPherson (minh hoạ)', 64);   // only while the body is rolled
+      }
+      const tt = title(['Vào cua: tay đòn kép', 'giữ bánh gần thẳng'], K.SPEED[5], 'ĐỘC LẬP', WH, 3, F_DL);
       return { D: q, O, tt };
     }
 
-    // =============================== SCENE 7: the answer + where each type sits ===============================
-    // two ghost cars, suspension parts bright at the axles; both drive over potholes at real speed (wheels hop, bodies stay)
-    function suspIcon(type, g, axleX, hub, bodyY) {
-      const k = g.k, kw = Math.max(g.k, 0.3), H = (dx, dy) => [hub[0] + dx * k, hub[1] - dy * k];
-      let s = '';
-      if (type === 'mac') {           // tall coil-over from the hub up into the fender
-        const top = [hub[0] - 40 * k, bodyY], bot = H(-40, 80);
-        s += bar(bot, H(-40, 330), 34 * kw, '#9aa5b6', 2) + bar(H(-40, 330), top, 12 * kw, '#d6dce4', 2);
-        const pts = []; for (let i = 0; i <= 90; i++) { const v = i / 90; pts.push([hub[0] - 40 * k + Math.sin(v * 5 * TAU) * 60 * k, lerp(hub[1] - 300 * k, top[1] + 20, v)]); }
-        s += pline(pts, OUT, 9 * kw + 4) + pline(pts, '#8fb3d9', 9 * kw);
-      } else if (type === 'beam') {   // trailing arm from a pivot ahead of the wheel + beam section + spring
-        const pv = H(460, 60);
-        s += bar(pv, hub, 40 * kw, '#ffd25c', 2) + dot(pv, 26 * kw, '#3a3f48');
-        s += dot(H(230, 34), 55 * kw, YEL);
-        const pts = []; for (let i = 0; i <= 60; i++) { const v = i / 60; pts.push([hub[0] + 60 * k + Math.sin(v * 4 * TAU) * 45 * k, lerp(hub[1] - 20 * k, bodyY + 10, v)]); }
-        s += pline(pts, OUT, 9 * kw + 4) + pline(pts, '#8fb3d9', 9 * kw);
-      } else if (type === 'dw') {     // upper + lower arm (A-arms seen from the side) + coil-over
-        s += bar(H(-260, 190), H(30, 190), 30 * kw, WH, 2) + bar(H(-300, -90), H(30, -90), 34 * kw, WH, 2);
-        s += bar(H(30, -90), H(30, 190), 30 * kw, '#7d8696', 2);
-        const pts = []; for (let i = 0; i <= 70; i++) { const v = i / 70; pts.push([hub[0] - 120 * k + Math.sin(v * 5 * TAU) * 50 * k, lerp(hub[1] + 60 * k, bodyY + 10, v)]); }
-        s += pline(pts, OUT, 9 * kw + 4) + pline(pts, '#8fb3d9', 9 * kw);
-      } else if (type === 'leaf') {   // leaf pack arc under the frame, axle on top of it
-        for (let j = 0; j < 4; j++) { const pts = []; for (let i = 0; i <= 30; i++) { const v = i / 30, x = lerp(-700, 700, v); pts.push(H(x, 130 + j * 22 + 0.00018 * x * x * (1 - j * 0.15))); } s += pline(pts, OUT, 16 * kw + 4) + pline(pts, j % 2 ? '#8fa4bd' : '#a9bbd0', 16 * kw); }
-        s += dot(H(0, 0), 70 * kw, '#9aa5b6');
+    // =============================== SCENE 7: the answer — Vios, then Ranger, over a big ổ gà at real speed ===============================
+    // Wheels drop and hop (white trail), the body line stays almost flat (mint trail) = "bánh nảy, thân yên".
+    // Suspension parts drawn bright ON TOP of the ghosted car (body 40 %, wheels 45 %), each type its own shape, labels in family colours.
+    function suspSide(type, g, hub, bodyY) {
+      const k = g.k, H = (dx, dy) => [hub[0] + dx * k, hub[1] - dy * k], w = (mm) => Math.max(5, mm * k);
+      let s = '', tag = null;
+      const coil = (x0, y0, x1, y1, r, n, ww) => { const pts = []; for (let i = 0; i <= n * 18; i++) { const v = i / (n * 18), e = [x1 - x0, y1 - y0], L = Math.hypot(...e), nx = -e[1] / L, ny = e[0] / L, o = Math.sin(v * n * TAU) * r; pts.push([lerp(x0, x1, v) + nx * o, lerp(y0, y1, v) + ny * o]); } return pline(pts, OUT, ww + 5) + pline(pts, '#8fb3d9', ww); };
+      if (type === 'mac') {          // one tall strut from the knuckle up into the tower + a short lower arm
+        const bot = H(-30, -100), top = [hub[0] - 90 * k, bodyY];   // one tall strut from the lower arm up into the tower
+        s += bar(H(-380, -120), H(30, -120), w(70), WH, 2) + bar(bot, [lerp(bot[0], top[0], 0.45), lerp(bot[1], top[1], 0.45)], w(80), '#9aa5b6', 2) + bar([lerp(bot[0], top[0], 0.45), lerp(bot[1], top[1], 0.45)], top, w(30), '#d6dce4', 2);
+        const c0 = [lerp(bot[0], top[0], 0.5), lerp(bot[1], top[1], 0.5)], c1 = [lerp(bot[0], top[0], 0.95), lerp(bot[1], top[1], 0.95)];
+        s += coil(c0[0], c0[1], c1[0], c1[1], 85 * k, 5, w(26));
+        tag = [lerp(bot[0], top[0], 0.72) + 75 * k, lerp(bot[1], top[1], 0.72)];
+      } else if (type === 'beam') {  // trailing arm from a bush ahead of the wheel, beam section on it, spring to the body behind
+        const pv = H(470, 40);
+        s += bar(pv, H(0, 0), w(70), '#9aa5b6', 2) + dot(pv, 30 * k + 4, '#2b2f36');
+        const bc = H(290, 25);
+        s += `<rect x="${f1(bc[0] - 60 * k)}" y="${f1(bc[1] - 50 * k)}" width="${f1(120 * k)}" height="${f1(100 * k)}" rx="4" fill="#c3ccd8" ${ST2}/>`;
+        s += coil(hub[0] + 110 * k, hub[1] - 40 * k, hub[0] + 110 * k, bodyY + 6, 55 * k, 4, w(20));
+        tag = [bc[0], bc[1] - 50 * k];
+      } else if (type === 'dw') {    // two arms (upper short, lower long) + upright + coil-over above the upper arm
+        // side view: two separate horizontal arms (upper, lower) with a clear gap, joined by a short upright — no tall strut
+        s += bar(H(-420, -120), H(60, -120), w(80), WH, 2) + bar(H(-360, 260), H(60, 260), w(75), WH, 2) + bar(H(60, -120), H(60, 260), w(60), '#9aa5b6', 2);
+        s += dot(H(-420, -120), 30 * k + 4, '#2b2f36') + dot(H(-360, 260), 28 * k + 4, '#2b2f36');
+        tag = H(-150, 260);
+      } else if (type === 'leaf') {  // leaf arc under the frame, axle on it
+        for (let j = 0; j < 4; j++) { const pts = []; for (let i = 0; i <= 30; i++) { const v = i / 30, x = lerp(-650 + j * 90, 650 - j * 90, v); pts.push(H(x, -60 - j * 26 + 230 * (x * x) / (650 * 650))); } s += pline(pts, OUT, w(22) + 4) + pline(pts, j % 2 ? '#8fa4bd' : '#b4c4d8', w(22)); }
+        s += dot(H(0, 0), 60 * k + 3, '#9aa5b6');
+        tag = H(-420, -60 + 230 * (420 * 420) / (650 * 650));
       }
-      return s;
+      return { s, tag };
+    }
+    const CAR7 = {
+      v: { car: VIOS, g: [814, 1600, 0.205], icons: ['mac', 'beam'], bodyF: 720, bodyR: 760, bp: [-300, 900], name: 'Toyota Vios', t0: () => S[6], holes: K.H7V,
+        L: [['MacPherson', 'độc lập', F_DL, 'f'], ['Dầm xoắn', 'bán phụ thuộc', F_BPT, 'r']] },
+      r: { car: RANGER, g: [870, 1600, 0.165], icons: ['dw', 'leaf'], bodyF: 1080, bodyR: 1200, bp: [-300, 1150], name: 'Ford Ranger', t0: () => T.sw7, holes: K.H7R,
+        L: [['Tay đòn kép', 'độc lập', F_DL, 'f'], ['Nhíp lá', 'phụ thuộc', F_PT, 'r']] },
+    };
+    function car7draw(key, t, al, la) {
+      const D = CAR7[key], u = seg(t, S[6], S[7]), g = geo(D.g[0], D.g[1], D.g[2] * (1 + 0.04 * u));
+      const c = K.car7(t, key), holes = D.holes.map((h) => K.V * h);
+      const bg = skyline(g, c.x, 1) + roadSide(g, c.x, holes, true, 0, K.P7L, K.P7D);
+      let q = '';
+      const cs = carSide(D.car, g, { x: c.x, zsf: c.zsf, zsr: c.zsr, zuf: c.zuf, zur: c.zur, paint: key === 'v' ? 'url(#paint)' : 'url(#paint2)' });
+      const P = (id) => cs.parts.filter((p) => p[0] === id).map((p) => p[1]).join('');
+      q += P('shadow') + P('backing') + op(0.55, P('body')) + op(0.5, P('wheelR') + P('wheelF'));
+      const hubF = g.M(0, D.car.R + c.zuf), hubR = g.M(-D.car.wb, D.car.R + c.zur);
+      const sF = suspSide(D.icons[0], g, hubF, cs.bodyPt([0, D.bodyF])[1]), sR = suspSide(D.icons[1], g, hubR, cs.bodyPt([-D.car.wb, D.bodyR])[1]);
+      q += sR.s + sF.s;
+      // grip: a mint contact patch under each tyre, which follows the tyre down into the pothole (the tyre never leaves the road)
+      for (const [hb] of [[hubF], [hubR]]) { const y = hb[1] + D.car.R * g.k; q += `<rect x="${f1(hb[0] - 90 * g.k)}" y="${f1(y - 3)}" width="${f1(180 * g.k)}" height="7" rx="3" fill="${MINT}" stroke="${OUT}" stroke-width="2"/>`; }
+      // trails: front hub (white) and a body point above the front axle (mint), last 0,7 s
+      const t0 = D.t0(), hub = [], bod = [];
+      for (let tt = Math.max(t0, t - 0.7); tt <= t + 1e-6; tt += 0.01) {
+        const cc = K.car7(tt, key), dx = cc.x - c.x, pitch = Math.atan2(cc.zsf - cc.zsr, D.car.wb);
+        hub.push(g.M(dx, D.car.R + cc.zuf)); bod.push(g.M(D.bp[0] + dx, D.bp[1] + cc.zsf + D.bp[0] * Math.tan(pitch)));
+      }
+      const ta = sm(seg(t, t0 + 0.3, t0 + 0.6));
+      const xMin = g.X(D.car.rear) - 40, clip = (A) => A.filter((p) => p[0] >= xMin);   // trails start just behind the car
+      hub.splice(0, hub.length, ...clip(hub)); bod.splice(0, bod.length, ...clip(bod));
+      if (hub.length > 1) q += op(ta, pline(hub, OUT, 10) + pline(hub, WH, 5) + dot(hub[hub.length - 1], 8, WH) + pline(bod, OUT, 10) + pline(bod, MINT, 5) + dot(bod[bod.length - 1], 8, MINT));
+      let O = '';
+      O += op(la[0], TX(120, 690, D.name, 40, KCOL, 800, 'start', HALO));
+      const [Lf, Lr] = D.L;
+      O += label(Lf[0], 760, 1180, sF.tag[0], sF.tag[1], la[1], Lf[2], 'end', Lf[1], null, { subCol: Lf[2] });
+      O += label(Lr[0], 120, 1180, sR.tag[0], sR.tag[1], la[2], Lr[2], 'start', Lr[1], null, { subCol: Lr[2] });
+      return { bg, fg: q, O };
     }
     function scene7(t) {
-      const u = seg(t, S[6], S[7]), push = 1 + 0.12 * u;
-      const gV = geo(760, 1010, 0.18 * push), gR = geo(810, 1640, 0.18 * push);
-      const cV = K.car7(t, 'v'), cR = K.car7(t, 'r');
-      const holes = []; for (let i = 0; i < 6; i++) holes.push(K.V * (K.P7a + i * K.P7));
-      let q = posts(gV, cV.x, 0, 2400, 220, '#3a4458') + posts(gR, cR.x, 0, 2400, 220, '#3a4458') + roadSide(gR, cR.x, holes, true, 0);
-      // Vios lane (thin road line)
-      q += `<rect x="-20" y="${f1(gV.Y(0))}" width="1120" height="22" fill="#3a3e46"/>` ;
-      for (const xh of holes) { const a = gV.X(xh - cV.x), bb = gV.X(xh - cV.x + K.POT_L); if (bb > -20 && a < 1100) q += poly([[a, gV.Y(0)], [a + 1, gV.Y(0) + 10], [bb - 1, gV.Y(0) + 10], [bb, gV.Y(0)]], '#15171b', 'stroke="none"'); }
-      const ghost = (car, g, c, icons) => {
-        const cs = carSide(car, g, { x: c.x, zsf: c.zsf, zsr: c.zsr, zuf: c.zuf, zur: c.zur, paint: car === VIOS ? 'url(#paint)' : 'url(#paint2)' });
-        let s = cs.parts.filter((p) => p[0] === 'backing').map((p) => p[1]).join('') + op(0.35, cs.parts.filter((p) => p[0] === 'body' || p[0] === 'shadow').map((p) => p[1]).join(''));
-        const hubF = g.M(0, car.R + c.zuf), hubR = g.M(-car.wb, car.R + c.zur);
-        const bodyYF = cs.bodyPt([0, car === VIOS ? 700 : 1050])[1], bodyYR = cs.bodyPt([-car.wb, car === VIOS ? 760 : 1180])[1];
-        s += suspIcon(icons[1], g, -car.wb, hubR, bodyYR) + suspIcon(icons[0], g, 0, hubF, bodyYF);
-        s += cs.parts.filter((p) => p[0].startsWith('wheel')).map((p) => p[1]).join('');
-        return { s, hubF, hubR };
-      };
-      const V = ghost(VIOS, gV, cV, ['mac', 'beam']), R = ghost(RANGER, gR, cR, ['dw', 'leaf']);
-      q += V.s + R.s;
-      let O = '';
-      const a1 = sm(seg(t, S[6] + 0.6, S[6] + 0.9)), a2 = sm(seg(t, S[6] + 1.6, S[6] + 1.9));
-      O += op(a1, TX(120, 680, 'Vios', 36, KCOL, 800, 'start', HALO));
-      O += label('Dầm xoắn', 120, 750, V.hubR[0] + 20, V.hubR[1] - 40, a1, YEL, 'start');
-      O += label('MacPherson', 880, 750, V.hubF[0] - 8, V.hubF[1] - 60, a1, '#8fb3d9', 'end');
-      O += op(a2, TX(120, 1100, 'Ranger', 36, KCOL, 800, 'start', HALO));
-      O += label('Nhíp lá', 120, 1180, R.hubR[0], R.hubR[1] - 30, a2, '#a9bbd0', 'start');
-      O += label('Tay đòn kép', 760, 1180, R.hubF[0] - 30, R.hubF[1] - 40, a2, WH, 'end');
-      O += op(sm(seg(t, S[6] + 2.8, S[6] + 3.2)), TX(120, 600, 'Êm – bám đường – an toàn', 46, MINT, 800, 'start', HALO));
+      const sw = T.sw7, L = T.lab7;
+      // direct dissolve Vios → Ranger over the Ranger's (full) background: never a blank frame; texts swap without overlapping
+      const aV = 1 - sm(seg(t, sw - 0.2, sw + 0.2)), aR = 1 - aV, oV = 1 - sm(seg(t, sw - 0.5, sw - 0.25));
+      let q = '', O = '';
+      if (aR > 0.005) { const r = car7draw('r', t, 1, [sm(seg(t, sw + 0.25, sw + 0.5)), sm(seg(t, L[2], L[2] + 0.3)), sm(seg(t, L[3], L[3] + 0.3))]); q += r.bg + op(aR, r.fg); O += r.O; }
+      if (aV > 0.005) { const r = car7draw('v', t, 1, [1, sm(seg(t, L[0], L[0] + 0.3)), sm(seg(t, L[1], L[1] + 0.3))]); q += op(aV, r.bg + r.fg); O += op(oV, r.O); }
+      O += op(sm(seg(t, T.res7, T.res7 + 0.4)), TX(120, 600, 'Êm – bám đường – an toàn', 46, MINT, 800, 'start', HALO));
       const tt = title(['Bánh nảy, thân yên', '→ người không bị xóc'], K.SPEED[6], 'Vạn vật vận hành như thế nào', WH, 0);
       return { D: q, O, tt };
     }

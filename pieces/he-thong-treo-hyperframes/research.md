@@ -92,6 +92,15 @@ Uncertain: CR-V 2024 VN rear layout not confirmed by a fetched source (multi-lin
 
 **Best teaching pair:** **Ford Ranger / Hilux** = **độc lập (tay đòn kép) trước + phụ thuộc (nhíp lá) sau** in one car → perfect for the "phụ thuộc vs độc lập" scene. **Vios** = MacPherson + dầm xoắn → the "xe con phổ biến" scene.
 
+### 3b. Geometry numbers computed for the video [C] (added after review 1)
+All three are illustrative geometry, not measured on a real car; on screen they carry "≈" and, where the geometry itself is assumed, "minh hoạ".
+- **Twist-beam twist ≈ 10°** [C]: trailing arm length body bush → hub L ≈ 470 mm [E, illustrative], one wheel rises h = 80 mm, the other stays. Arm rotation = asin(h / L) = asin(80 / 470) ≈ 9,8° (exact solver with the bush 38 mm above the hub: 9,9°). The beam is welded to both arms, so its two ends are rotated 9,8° relative to each other → **"xoắn ≈ 10°"**, caption "bánh lên 8 cm (minh hoạ)".
+- **Camber in a 4° body roll, front view** [C, 2-D linkage solver in index.html (`linkage()`), illustrative geometry in mm, x outboard, y up, wheel centre (0; 301,5), roll centre (−735; 250), the arm angle is solved so the tyre still touches the road]:
+  - MacPherson: lower arm pivot (−420; 190) → ball joint (−50; 150), strut top fixed in the body at (−200; 900). Body rolls 4° → wheel camber vs road = **+3,06°** (leans with the body; the strut only recovers ≈ 1°) → **"≈ 3°"**.
+  - Double wishbone: lower arm (−420; 170) → (−40; 140), short upper arm (−250; 450) → (−40; 540) (upright vertical, upper arm 228 mm vs lower 381 mm). Body rolls 4° → camber vs road = **−0,04°** → **"≈ 0°"**, caption "bánh gần như thẳng" (not "luôn": it depends on the arm lengths; real cars keep a small change).
+- **Steering angle ±25°** shown on the MacPherson strut is illustrative (typical road-wheel lock is ≈ 30–38° [E]); caption "minh hoạ".
+- Ending (scene 7) pothole 80 cm × 12 cm at 30 km/h, same quarter-car model as §4: Vios front wheel −92…+37 mm, body point ≤ 27 mm; Ranger front wheel −85…+29 mm, body ≤ 26 mm [C, simulation in ht-time.js].
+
 ### Rigid axle tilt [C]
 Pickup rear track ≈ 1,55 m [E]. One wheel rises 80 mm → axle tilts atan(0,08 / 1,55) = **≈ 3°** → both wheels lean 3°; body rocks. Independent: the other wheel stays at 0°. On screen: **"≈ 3°"** (mark ≈; geometry, not a measured figure).
 

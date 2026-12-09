@@ -67,12 +67,15 @@ pluck(X, S[4] + 1.5, n('A4'), 0.03, 0.5);
 
 // ================= SCENE 6: roll =================
 tone(S[5], S[6], (t) => 247 + K.roll6(t) * 12, (t) => 0.018 * clamp(K.roll6(t) / 1.5), 0.2);
-pluck(X, T.r6a[1], n('F4'), 0.035, 0.6); pluck(X, T.r6a[1] + 0.02, n('F#4'), 0.03, 0.6);   // tense (wheel tilts)
-pluck(X, T.r6b[1], n('D5'), 0.035, 0.7); pluck(X, T.r6b[1] + 0.03, n('A5'), 0.03, 0.7);   // resolved (stays upright)
+for (const R of [T.r6a, T.r6b, T.r6c]) { pluck(X, R[1], n('D5'), 0.035, 0.7); pluck(X, R[1] + 0.03, n('A5'), 0.03, 0.7); }   // resolved (double wishbone: wheel stays upright)
+for (const R of [T.r6b, T.r6c]) { pluck(X, R[1] + 0.35, n('F4'), 0.03, 0.6); pluck(X, R[1] + 0.37, n('F#4'), 0.025, 0.6); }   // tense (MacPherson ghost tilts)
+pluck(X, S[3] + 0.4, n('A4'), 0.025, 0.5); pluck(X, T.turn3[0], n('E4'), 0.025, 0.5);
 
 // ================= SCENE 7: potholes at real speed, end chord =================
-for (let i = 0; i < 4; i++) { const t = S[6] + K.P7a + i * K.P7; if (t > DUR - 1) break; thump(t, 85, 0.12, 14); thump(t + K.WB / K.V, 80, 0.09, 14); }
-for (let k = 0; k < 3; k++) pluck(X, S[6] + 3.0 + k * 0.3, n(['D5', 'F#5', 'A5'][k]), 0.03, 0.8);
+for (const h of K.H7V) { const t = S[6] + h; thump(t, 85, 0.14, 14); thump(t + K.WB / K.V, 80, 0.1, 14); }
+for (const h of K.H7R) { const t = T.sw7 + h; thump(t, 70, 0.16, 12); thump(t + 3220 / K.V, 66, 0.12, 12); }
+for (const t of T.lab7) pluck(X, t, n('A5'), 0.02, 0.4);
+for (let k = 0; k < 3; k++) pluck(X, T.res7 + k * 0.3, n(['D5', 'F#5', 'A5'][k]), 0.03, 0.8);
 for (const t of S.slice(1, 7)) glide(t - 0.3, t + 0.25, 440, 880, 0.02);   // pitched swish at every cut
 
 // ---- mix + write
