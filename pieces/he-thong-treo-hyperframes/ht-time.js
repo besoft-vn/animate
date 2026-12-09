@@ -26,7 +26,7 @@
     // 5: strut takes a bump, then steering
     bump5: [33.0, 34.4], st5: 35.0,
     // 6: body roll with MacPherson, swap, roll with double wishbone
-    r6a: [40.8, 42.0, 42.9, 43.7], swap6: [43.7, 44.3], r6b: [44.6, 45.8, 47.5, 48.5],
+    r6a: [40.8, 42.0, 42.4, 43.4], swap6: [43.6, 44.2], r6b: [44.5, 45.7, 46.1, 47.0], r6c: [47.2, 48.0, 48.2, 48.95],
   };
   const D3 = 80, D4 = 60, ROLL = 4;   // bump heights (mm), body roll (deg)
   const SPEED = ['tốc độ thật', 'tốc độ thật', 'làm chậm ×5', 'làm chậm ×5', 'tốc độ thật', 'tốc độ thật', 'tốc độ thật'];
@@ -62,7 +62,7 @@
   const s1f = simulate({ ...VF, x0: 0 }, pothole(XP), 3.2);
   const s1r = simulate({ ...VR, x0: -WB }, pothole(XP), 3.2);
   // scene 7: both cars cross a pothole every 2,4 s (front wheel), starting 1,2 s into the scene
-  const P7 = 2.4, P7a = 1.0;
+  const P7 = 2.0, P7a = 1.0;
   const multi = (x) => { const k = Math.floor((x - V * P7a) / (V * P7)); const x0 = V * P7a + k * V * P7; return k >= 0 && x > x0 && x < x0 + POT_L ? -POT_D : 0; };
   const RF = { ms: 450, mu: 55, ks: 30, cs: 2.2, kt: 260, R: 381 };
   const RR = { ms: 280, mu: 80, ks: 32, cs: 1.6, kt: 260, R: 381 };
@@ -98,7 +98,7 @@
   const damper2 = (t) => (t < T.dIn ? 0 : sm(seg(t, T.dIn, T.dIn1)));
   const push2 = (t) => Math.max(sm(seg(t, T.pA - 0.25, T.pA)) * (1 - seg(t, T.rA, T.rA + 0.12)), sm(seg(t, T.pB - 0.25, T.pB)) * (1 - seg(t, T.rB, T.rB + 0.12)));
   // oil heat: grows with the energy the damper took (0..1)
-  const heat2 = (t) => (t < T.rB ? 0 : 0.8 * sm(seg(t, T.rB, T.rB + 1.6)) * (1 - 0.25 * seg(t, T.rB + 1.6, S[2])));
+  const heat2 = (t) => (t < T.rB ? 0 : 0.45 * sm(seg(t, T.rB, T.rB + 1.6)) * (1 - 0.25 * seg(t, T.rB + 1.6, S[2])));
 
   // ---------------- scene 3: bump under the left rear wheel (mm) ----------------
   function bump3(t) { for (const [a, b, c, d] of T.b3) if (t >= a && t <= d) return D3 * (t < b ? sm(seg(t, a, b)) : t < c ? 1 : 1 - sm(seg(t, c, d))); return 0; }
@@ -128,7 +128,7 @@
   // ---------------- scene 6: body roll (deg) and which linkage is shown (0 MacPherson → 1 double wishbone) ----------------
   function roll6(t) {
     const r = (A) => (t < A[0] || t > A[3] ? 0 : t < A[1] ? sm(seg(t, A[0], A[1])) : t < A[2] ? 1 : 1 - sm(seg(t, A[2], A[3])));
-    return ROLL * Math.max(r(T.r6a), r(T.r6b));
+    return ROLL * Math.max(r(T.r6a), r(T.r6b), r(T.r6c));
   }
   const kind6 = (t) => sm(seg(t, T.swap6[0], T.swap6[1]));
 
