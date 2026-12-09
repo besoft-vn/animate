@@ -13,6 +13,16 @@ Quy tắc chung của kênh vẫn áp dụng: `channel/DAILY.md` (nghiên cứu 
 - **Video trả lời câu hỏi người xem:** mở đầu bằng khung bình luận nguyên văn câu hỏi, có một cảnh "Câu trả lời" với con số so sánh dễ hình dung (vd. "1/16 giọt nước").
 - **Không ghi tên SGK lên video** (góp ý 08/12, video nồi cơm): không viết "SGK", "Công nghệ 6", tên bộ sách hay trích nguyên văn sách giáo khoa trên hình. Vẫn dùng đúng thuật ngữ trong sách, nhưng không nêu nguồn là SGK; thẻ kết dùng câu tóm tắt của mình.
 
+## 1b. Một cảnh – một ý – một điểm nhìn (góp ý người xem 09/12, video nồi cơm: "khá rối, không biết chú ý vào đâu")
+Nguyên nhân bản cũ: mỗi khung có 4–5 vùng cùng tranh chỗ (tiêu đề + thẻ 3 số + dòng ghi chú + biểu đồ + ô phóng to + hình với 4–6 nhãn), tất cả cùng chuyển động, chữ nhỏ 22 px, số nhảy liên tục.
+- **Mỗi cảnh chỉ nói MỘT ý**, viết thành câu ngắn làm tiêu đề (vd. "Còn nước → kẹt ở 100 °C"). Không còn dòng phụ + dòng ghi chú cùng lúc.
+- **Một số chính** mỗi cảnh, chữ to (≥ 64 px), đặt cạnh chỗ nó nói tới. Bỏ thẻ 3 số; số phụ chỉ khi thật cần và ≤ 1.
+- **Một hình chính** mỗi cảnh. Biểu đồ, ô phóng to là cảnh riêng hoặc thay chỗ hình chính, không đặt chồng thêm.
+- **Làm nổi chỗ cần nhìn:** phần đang nói sáng rõ, phần còn lại tối mờ (~35 %); chỉ chi tiết đó chuyển động/đổi màu. Tối đa 2–3 nhãn trên màn hình, nhãn chỉ hiện khi đang nói tới bộ phận đó.
+- **Hiện lần lượt theo thứ tự đọc:** tiêu đề → hình → điểm nhấn → số. Giữ mỗi ý ≥ 5 s; ít cảnh hơn (6–7 cảnh / 55 s).
+- **Chữ to hơn:** nhãn ≥ 30 px, tiêu đề ≥ 64 px; không còn chữ 22 px.
+- Tự kiểm tra: che tiêu đề đi, nhìn một khung bất kỳ trong 1 giây — phải chỉ ra được ngay chỗ cần nhìn.
+
 ## 2. Chữ trên hình
 - Mỗi phần: **tiêu đề ngắn 2–4 từ + đúng một dòng mô tả ngắn** (≤ ~36 ký tự) bên dưới. Không viết đoạn giải thích dài; để hình vẽ tự nói.
 - **Nhãn bộ phận** 1–2 từ, luôn có **đường chỉ trỏ đúng vào bộ phận**. Toạ độ đích phải đi qua đúng phép biến đổi camera (và lớp đẩy cảnh) — đừng đặt nhãn cố định trên màn hình khi camera đang zoom (lỗi "xu páp nạp nằm sai chỗ").
