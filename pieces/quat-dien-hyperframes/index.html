@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="qd-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="56.5" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-start="0" data-duration="56.5" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="56.5" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Quạt điện — động cơ 1 pha có tụ, tuốc năng quay đầu". Reference: 40 cm stand fan ≈50 W (e.g. Panasonic F-409K).
+    //  Real scale (mm): blades Ø400, guard Ø458, motor (stator) Ø110 in a Ø124 housing, head centre 990 mm above the floor, top ≈1,22 m.
+    //  Colours: ORANGE = main-winding current / electric power · AMBER = auxiliary (capacitor) current · YELLOW = forces
+    //  VIOLET = magnetic field · BLUE = air flow · RED = warnings only. Copper is neutral brown when no current flows.
+    //  Text only in y 288–1248 (x ≤ 770 below y 840); drawings: old fades out 0,2 s, then the new one fades in; all text hard-cuts.
+    // =====================================================================================================
+    const K = window.QD, T = K.T, DUR = K.DUR, DEG = Math.PI / 180, TAU = Math.PI * 2;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const frac = (x) => x - Math.floor(x);
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const ST2 = 'stroke="#0d121c" stroke-width="2" stroke-linejoin="round"';
+    const HOT = '#ff7a2a', AMB = '#e9a33a', YEL = '#fff36b', VIO = '#b48cff', BLU = '#6cc0ff', RED = '#e5484d', KCOL = '#9aa5b6', WH = '#eef2f7', CU = '#8a6a52', DIM = '#59606d';
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const poly = (pts, fill, ex = ST2) => `<polygon points="${P(pts)}" fill="${fill}" ${ex}/>`;
+    const fmtN = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    const mixC = (a, b, u) => `rgb(${Math.round(lerp(a[0], b[0], u))},${Math.round(lerp(a[1], b[1], u))},${Math.round(lerp(a[2], b[2], u))})`;
+    const ln = (a, b, col, w, ex = '') => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${w}" ${ex}/>`;
+    const circ = (c, r, fill, ex = '') => `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r)}" fill="${fill}" ${ex}/>`;
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#1b2536" stroke-width="1.5"/></pattern>
+      <pattern id="cutP" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#c9cfd8"/><line x1="0" y1="0" x2="0" y2="12" stroke="#98a1ae" stroke-width="3"/></pattern>
+      <pattern id="cutA" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#9aa2ae"/><line x1="0" y1="0" x2="0" y2="9" stroke="#6f7784" stroke-width="2"/></pattern>
+      <pattern id="lam" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#7b8596"/><line x1="0" y1="0" x2="6" y2="0" stroke="#5f6878" stroke-width="1.2"/></pattern>
+      <linearGradient id="steelH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a6372"/><stop offset="0.3" stop-color="#e6eaf0"/><stop offset="0.6" stop-color="#a9b1be"/><stop offset="1" stop-color="#3e4552"/></linearGradient>
+      <linearGradient id="steelV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6372"/><stop offset="0.3" stop-color="#e6eaf0"/><stop offset="0.6" stop-color="#a9b1be"/><stop offset="1" stop-color="#3e4552"/></linearGradient>
+      <linearGradient id="plasV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edf2"/><stop offset="0.5" stop-color="#c6cdd7"/><stop offset="1" stop-color="#8d96a5"/></linearGradient>
+      <linearGradient id="plasH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d96a5"/><stop offset="0.3" stop-color="#eef1f5"/><stop offset="0.7" stop-color="#c6cdd7"/><stop offset="1" stop-color="#7b8494"/></linearGradient>
+      <linearGradient id="baseG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5260"/><stop offset="1" stop-color="#1f242c"/></linearGradient>
+      <radialGradient id="disc" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#d9e0e8" stop-opacity="0"/><stop offset="0.2" stop-color="#d9e0e8" stop-opacity="0.08"/><stop offset="0.75" stop-color="#d9e0e8" stop-opacity="0.26"/><stop offset="1" stop-color="#d9e0e8" stop-opacity="0.12"/></radialGradient>
+      <radialGradient id="glowV" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#b48cff" stop-opacity="0.5"/><stop offset="1" stop-color="#b48cff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="floorG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232a36"/><stop offset="1" stop-color="#121720"/></linearGradient>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.88" stop-color="#0d121c" stop-opacity="0.92"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+      <clipPath id="sc"><rect x="0" y="716" width="1080" height="1204"/></clipPath>
+      <clipPath id="insM"><rect x="150" y="1150" width="780" height="745" rx="24"/></clipPath>
+      <clipPath id="insG"><rect x="150" y="1110" width="780" height="785" rx="24"/></clipPath>
+      <clipPath id="room"><rect x="130" y="736" width="750" height="380" rx="14"/></clipPath>
+      <marker id="ahB" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${BLU}"/></marker>
+      <marker id="ahW" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${WH}"/></marker>
+    </defs>`;
+
+    // ---------------- small drawings ----------------
+    function farrow(a, b, w, al = 1, col = YEL) {                    // filled arrow a → b (forces, field)
+      if (al < 0.01) return '';
+      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 2) return '';
+      const ux = dx / L, uy = dy / L, hl = Math.min(L * 0.55, 10 + w * 1.6), hw = w * 1.1 + 6;
+      const c = [b[0] - ux * hl, b[1] - uy * hl], nx = -uy, ny = ux;
+      const pts = [[a[0] + nx * w / 2, a[1] + ny * w / 2], [c[0] + nx * w / 2, c[1] + ny * w / 2], [c[0] + nx * hw, c[1] + ny * hw], b, [c[0] - nx * hw, c[1] - ny * hw], [c[0] - nx * w / 2, c[1] - ny * w / 2], [a[0] - nx * w / 2, a[1] - ny * w / 2]];
+      return op(al, poly(pts, col, 'stroke="#0d121c" stroke-width="2.5" stroke-linejoin="round"'));
+    }
+    function carrow(c, r, a0, a1, col, w, al = 1) {                  // curved arrow along a circle (screen angles, rad)
+      if (al < 0.01) return '';
+      const pts = []; const n = 24; for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n); pts.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]); }
+      const e = pts[n], d = Math.sign(a1 - a0), ta = a1 + d * Math.PI / 2, tx = Math.cos(ta), ty = Math.sin(ta), nx = Math.cos(a1), ny = Math.sin(a1), hl = 10 + w * 1.4, hw = 5 + w;
+      const head = [[e[0] + tx * hl, e[1] + ty * hl], [e[0] + nx * hw, e[1] + ny * hw], [e[0] - nx * hw, e[1] - ny * hw]];
+      return op(al, `<polyline points="${P(pts)}" fill="none" stroke="#0d121c" stroke-width="${w + 4}" stroke-linecap="round"/><polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>` + poly(head, col, 'stroke="#0d121c" stroke-width="2" stroke-linejoin="round"'));
+    }
+    function flow(pts, t, on, col = HOT, w = 4, speed = 60) {         // wire + current dashes running along it
+      let s = `<polyline points="${P(pts)}" fill="none" stroke="#2a2f38" stroke-width="${w + 3}" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${P(pts)}" fill="none" stroke="#6b7380" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+      if (on > 0.01) s += `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-dasharray="14 12" stroke-dashoffset="${f1(-t * speed)}" opacity="${on.toFixed(2)}"/>`;
+      return s;
+    }
+    function finger(tip, al, dir = 1) {                               // fingertip pressing down at tip, hand to the right (dir 1) or left
+      if (al < 0.01) return '';
+      const [x, y] = tip, X = (dx) => x + dir * dx;
+      let s = `<path d="M${f1(X(-4))},${f1(y - 6)} Q${f1(X(-6))},${f1(y - 40)} ${f1(X(24))},${f1(y - 44)} L${f1(X(330))},${f1(y - 70)} L${f1(X(330))},${f1(y - 10)} L${f1(X(30))},${f1(y)} Q${f1(X(2))},${f1(y + 2)} ${f1(X(-4))},${f1(y - 6)} Z" fill="#c9a588" stroke="#0d121c" stroke-width="3"/>`;
+      s += `<path d="M${f1(X(2))},${f1(y - 14)} Q${f1(X(2))},${f1(y - 34)} ${f1(X(22))},${f1(y - 36)} L${f1(X(40))},${f1(y - 37)} L${f1(X(40))},${f1(y - 12)} Z" fill="#e8d2c0" stroke="#8a6a55" stroke-width="2"/>`;
+      return op(al, s);
+    }
+    function gear(c, R, n, ang, fill, ex = 'stroke="#0d121c" stroke-width="1.5"', depth = null) {   // spur gear outline (screen px)
+      const d = depth ?? Math.max(2.5, R * 0.12), pts = [];
+      for (let i = 0; i < n; i++) {
+        const a = ang + i * TAU / n, h = TAU / n;
+        pts.push([c[0] + (R - d / 2) * Math.cos(a - h * 0.32), c[1] + (R - d / 2) * Math.sin(a - h * 0.32)], [c[0] + (R + d / 2) * Math.cos(a - h * 0.16), c[1] + (R + d / 2) * Math.sin(a - h * 0.16)],
+          [c[0] + (R + d / 2) * Math.cos(a + h * 0.16), c[1] + (R + d / 2) * Math.sin(a + h * 0.16)], [c[0] + (R - d / 2) * Math.cos(a + h * 0.32), c[1] + (R - d / 2) * Math.sin(a + h * 0.32)]);
+      }
+      return `<polygon points="${P(pts)}" fill="${fill}" ${ex}/>`;
+    }
+
+    // =============================== BLADES (front view, in the blade plane) ===============================
+    // blade outline in mm, polar: hub r 40 → tip r 200, swept forward
+    const BLADE = (() => {
+      const L = [], Tr = [];
+      for (let i = 0; i <= 14; i++) {
+        const r = 40 + 160 * i / 14, u = i / 14, w = 0.16 + 0.42 * Math.sin(Math.PI * Math.min(1, u * 0.95 + 0.05)) * (1 - 0.35 * u), s = 0.32 * u * u;
+        L.push([r, s + w * 0.55]); Tr.push([r, s - w * 0.45]);
+      }
+      return [...L, [203, 0.34], ...Tr.reverse()];
+    })();
+    // draws 3 blades + hub; map(bx, by) → screen; ang = blade angle (rad, CCW on screen negative); rpmEff for motion blur
+    function blades(map, ang, rpmEff, sc, col = '#cdd6e0') {
+      const w = TAU * rpmEff / 60, spread = w * (1 / 30) * 0.5;      // half-frame shutter
+      let s = '';
+      const one = (a0, alpha) => {
+        let q = '';
+        for (let b = 0; b < 3; b++) {
+          const pts = BLADE.map(([r, a]) => map(r * Math.cos(a0 + b * TAU / 3 + a), r * Math.sin(a0 + b * TAU / 3 + a)));
+          q += `<polygon points="${P(pts)}" fill="${col}" fill-opacity="${(0.62 * alpha).toFixed(3)}" stroke="#e8eef5" stroke-opacity="${(0.8 * alpha).toFixed(3)}" stroke-width="2"/>`;
+        }
+        return q;
+      };
+      if (spread > 1.5) {                                              // real speed: blades are a blurred disc
+        const ring = []; for (let i = 0; i <= 48; i++) { const a = i * TAU / 48; ring.push(map(200 * Math.cos(a), 200 * Math.sin(a))); }
+        const ring2 = []; for (let i = 0; i <= 48; i++) { const a = i * TAU / 48; ring2.push(map(120 * Math.cos(a), 120 * Math.sin(a))); }
+        s += `<polygon points="${P(ring)}" fill="${col}" fill-opacity="0.24" stroke="#e8eef5" stroke-opacity="0.35" stroke-width="2"/>`;
+        s += `<polygon points="${P(ring2)}" fill="${col}" fill-opacity="0.10" stroke="none"/>`;
+      } else if (spread > 0.03) {
+        const n = Math.min(10, Math.ceil(spread / 0.06) + 1);
+        for (let i = 0; i < n; i++) s += one(ang - spread * (i / (n - 1) - 0.5), Math.min(1, 1.7 / n));
+      } else s += one(ang, 1);
+      const hub = []; for (let i = 0; i <= 24; i++) { const a = i * TAU / 24; hub.push(map(42 * Math.cos(a), 42 * Math.sin(a))); }
+      s += `<polygon points="${P(hub)}" fill="#3a414d" stroke="#0d121c" stroke-width="2"/>`;
+      return s;
+    }
+
+    // =============================== FAN, FRONT VIEW (real scale) ===============================
+    // mm: y up from the floor; head frame (hx lateral, hz forward); head turns by th about the vertical pole axis
+    function fanFront(o) {
+      const k = o.k, cx = o.cx, fl = o.floor, th = o.th, ct = Math.cos(th), stn = Math.sin(th), HC = 990;
+      const S = (hx, y, hz = 0) => [cx + (hx * ct + hz * stn) * k, fl - y * k];
+      let s = `<ellipse cx="${f1(cx)}" cy="${f1(fl + 4)}" rx="${f1(200 * k)}" ry="${f1(14 * k)}" fill="#000" opacity="0.45"/>`;
+      // base (round, piano keys on the front)
+      s += `<path d="M${f1(cx - 180 * k)},${f1(fl)} L${f1(cx - 150 * k)},${f1(fl - 62 * k)} Q${f1(cx)},${f1(fl - 80 * k)} ${f1(cx + 150 * k)},${f1(fl - 62 * k)} L${f1(cx + 180 * k)},${f1(fl)} Z" fill="url(#baseG)" stroke="#0d121c" stroke-width="2.5"/>`;
+      for (let i = 0; i < 4; i++) {
+        const kx = cx + (-66 + 44 * i) * k, down = (o.keyDown === i ? 1 : 0) * 3 * k + (o.keyPress && i === 3 ? 0 : 0);
+        s += `<rect x="${f1(kx - 16 * k)}" y="${f1(fl - 46 * k + down)}" width="${f1(32 * k)}" height="${f1(18 * k)}" rx="${f1(3 * k)}" fill="${o.keyDown === i ? '#aeb6c2' : '#e2e7ee'}" stroke="#0d121c" stroke-width="2"/>`;
+      }
+      // pole (lower tube, collar, upper tube) and neck
+      s += `<rect x="${f1(cx - 16 * k)}" y="${f1(fl - 600 * k)}" width="${f1(32 * k)}" height="${f1(530 * k)}" fill="url(#steelH)" stroke="#0d121c" stroke-width="2"/>`;
+      s += `<rect x="${f1(cx - 11 * k)}" y="${f1(fl - 905 * k)}" width="${f1(22 * k)}" height="${f1(310 * k)}" fill="url(#steelH)" stroke="#0d121c" stroke-width="2"/>`;
+      s += `<rect x="${f1(cx - 22 * k)}" y="${f1(fl - 612 * k)}" width="${f1(44 * k)}" height="${f1(22 * k)}" rx="${f1(5 * k)}" fill="#3a414d" stroke="#0d121c" stroke-width="2"/>`;
+      s += `<rect x="${f1(cx - 26 * k)}" y="${f1(fl - 935 * k)}" width="${f1(52 * k)}" height="${f1(40 * k)}" rx="${f1(8 * k)}" fill="url(#plasH)" stroke="#0d121c" stroke-width="2"/>`;
+      // motor housing + gearbox (cylinders along the shaft), seen behind the guard
+      const cyl = (z0, z1, R, fill) => {
+        const a = S(0, HC, z0), b = S(0, HC, z1), rx = R * Math.abs(ct) * k + 0.1, ry = R * k;
+        return `<path d="M${f1(a[0])},${f1(a[1] - ry)} L${f1(b[0])},${f1(b[1] - ry)} A${f1(rx)},${f1(ry)} 0 0 ${stn > 0 ? 0 : 1} ${f1(b[0])},${f1(b[1] + ry)} L${f1(a[0])},${f1(a[1] + ry)} A${f1(rx)},${f1(ry)} 0 0 ${stn > 0 ? 1 : 0} ${f1(a[0])},${f1(a[1] - ry)} Z" fill="${fill}" stroke="#0d121c" stroke-width="2"/>` +
+          `<ellipse cx="${f1(b[0])}" cy="${f1(b[1])}" rx="${f1(rx)}" ry="${f1(ry)}" fill="${fill}" stroke="#0d121c" stroke-width="2"/>`;
+      };
+      s += cyl(-40, -95, 40, 'url(#plasV)');
+      const kn = S(0, HC + 40, -68), kt = S(0, HC + 40 + (o.knobUp ? 42 : 28), -68);
+      s += `<rect x="${f1(kn[0] - 7 * k)}" y="${f1(kt[1])}" width="${f1(14 * k)}" height="${f1(kn[1] - kt[1])}" rx="${f1(4 * k)}" fill="#3a414d" stroke="#0d121c" stroke-width="2"/>`;
+      s += cyl(60, -40, 62, 'url(#plasV)');
+      // rear guard (behind blades), blades, front guard
+      const gp = (hz, R, n = 64) => { const pts = []; for (let i = 0; i <= n; i++) { const a = i * TAU / n; pts.push(S(R * Math.cos(a), HC + R * Math.sin(a), hz)); } return pts; };
+      s += `<polygon points="${P(gp(95, 229))}" fill="#1a2130" fill-opacity="0.35" stroke="#7b8494" stroke-width="2"/>`;
+      for (let i = 0; i < 16; i++) { const a = i * TAU / 16; s += ln(S(62 * Math.cos(a), HC + 62 * Math.sin(a), 90), S(229 * Math.cos(a), HC + 229 * Math.sin(a), 95), '#5a6372', 1.5); }
+      const bmap = (bx, by) => S(bx, HC + by, 125);
+      s += blades(bmap, o.bang, o.rpm, k);
+      // front guard: rim, rings, spokes; plain centre badge (no logo)
+      for (const R of [229, 160, 95]) s += `<polygon points="${P(gp(150, R))}" fill="none" stroke="#c3cad5" stroke-width="${R === 229 ? 5 : 2}"/>`;
+      for (let i = 0; i < 24; i++) { const a = i * TAU / 24; s += ln(S(44 * Math.cos(a), HC + 44 * Math.sin(a), 158), S(229 * Math.cos(a), HC + 229 * Math.sin(a), 150), '#aeb6c2', 1.5); }
+      s += `<polygon points="${P(gp(160, 44, 32))}" fill="url(#plasV)" stroke="#0d121c" stroke-width="2"/>`;
+      // air leaving the guard (blue rings drifting forward and fading)
+      if ((o.wind || 0) > 0.01) for (let i = 0; i < 4; i++) {
+        const ph = frac(o.t * 0.6 + i / 4), hz = 170 + ph * 520, R = 205 + ph * 90;
+        s += `<polygon points="${P(gp(hz, R, 48))}" fill="none" stroke="${BLU}" stroke-width="${f1(3 + 3 * ph)}" stroke-dasharray="18 14" opacity="${(0.55 * o.wind * (1 - ph) * Math.min(1, ph * 6)).toFixed(3)}"/>`;
+      }
+      // air puffs drifting out in the direction the head faces (blue = air)
+      if ((o.puffs || 0) > 0.01) {
+        const g0 = S(0, HC, 150);
+        for (let i = 0; i < 6; i++) {
+          const ph = frac(o.t * 0.62 + i / 6), d = ph * 700 * k, r = (120 + 260 * ph) * k;
+          const px = g0[0] + stn * d + (i % 2 ? 1 : -1) * 40 * k * ph, py = g0[1] + (i % 3 - 1) * 60 * k * ph;
+          s += `<ellipse cx="${f1(px)}" cy="${f1(py)}" rx="${f1(r * (0.55 + 0.45 * Math.abs(ct)))}" ry="${f1(r)}" fill="${BLU}" opacity="${(0.26 * o.puffs * (1 - ph) * Math.min(1, ph * 5)).toFixed(3)}"/>`;
+        }
+      }
+      return { s, S, key3: [cx + 66 * k, fl - 46 * k], rim: (a) => S(229 * Math.cos(a), HC + 229 * Math.sin(a), 150), blade: (a) => S(170 * Math.cos(a), HC + 170 * Math.sin(a), 125) };
+    }
+
+    // =============================== HEAD, SIDE VIEW (cutaway, exploded) ===============================
+    // x = cx − hz·k (front to the left), y = yc − h·k. e = explode 0..1
+    function headSide(o) {
+      const k = o.k, e = o.e, X = (hz) => o.cx - hz * k, Y = (h) => o.yc - h * k;
+      const R = (z0, z1, h0, h1, fill, ex = ST2) => `<rect x="${f1(Math.min(X(z0), X(z1)))}" y="${f1(Y(Math.max(h0, h1)))}" width="${f1(Math.abs(z1 - z0) * k)}" height="${f1(Math.abs(h1 - h0) * k)}" fill="${fill}" ${ex}/>`;
+      const dG = 130 * e, dB = 70 * e, dR = 30 * e, dT = -55 * e;
+      let s = '';
+      // pole + neck (fixed)
+      s += `<rect x="${f1(X(18) - 11 * k)}" y="${f1(Y(-95))}" width="${f1(22 * k)}" height="${f1(2000)}" fill="url(#steelH)" stroke="#0d121c" stroke-width="2"/>`;
+      s += R(40, -10, -60, -100, 'url(#plasH)');
+      // shaft (front to the gearbox)
+      s += R(150 + dB, -90, -4, 4, 'url(#steelV)', 'stroke="#0d121c" stroke-width="1.5"');
+      // rear guard
+      const dome = (zr, zc, Rr, col, sw) => `<path d="M${f1(X(zr))},${f1(Y(Rr))} Q${f1(X(zc))},${f1(Y(Rr * 0.55))} ${f1(X(zc))},${f1(Y(0))} Q${f1(X(zc))},${f1(Y(-Rr * 0.55))} ${f1(X(zr))},${f1(Y(-Rr))}" fill="none" stroke="${col}" stroke-width="${sw}"/>`;
+      for (const f of [1, 0.7, 0.42]) s += dome(105 + dR, 105 + dR - (105 - 66) * f, 229 * f, '#7b8494', 2);
+      s += R(108 + dR, 102 + dR, -229, 229, '#c3cad5', 'stroke="#0d121c" stroke-width="1.5"');
+      // motor housing (section): shell, stator stack + windings, rotor, bearings
+      s += `<rect x="${f1(X(62))}" y="${f1(Y(62))}" width="${f1(102 * k)}" height="${f1(124 * k)}" rx="${f1(16 * k)}" fill="#1a2130" stroke="#0d121c" stroke-width="2"/>`;
+      s += `<path d="M${f1(X(62))},${f1(Y(46))} Q${f1(X(62))},${f1(Y(62))} ${f1(X(46))},${f1(Y(62))} L${f1(X(-24))},${f1(Y(62))} Q${f1(X(-40))},${f1(Y(62))} ${f1(X(-40))},${f1(Y(46))} L${f1(X(-40))},${f1(Y(-46))} Q${f1(X(-40))},${f1(Y(-62))} ${f1(X(-24))},${f1(Y(-62))} L${f1(X(46))},${f1(Y(-62))} Q${f1(X(62))},${f1(Y(-62))} ${f1(X(62))},${f1(Y(-46))} Z" fill="none" stroke="url(#plasH)" stroke-width="${f1(4 * k)}"/>`;
+      s += R(28, 0, 29, 55, 'url(#lam)') + R(28, 0, -29, -55, 'url(#lam)');
+      for (const sg of [1, -1]) {
+        s += `<path d="M${f1(X(28))},${f1(Y(sg * 31))} Q${f1(X(42))},${f1(Y(sg * 31))} ${f1(X(42))},${f1(Y(sg * 41))} Q${f1(X(42))},${f1(Y(sg * 51))} ${f1(X(28))},${f1(Y(sg * 51))} Z" fill="${CU}" stroke="#0d121c" stroke-width="1.5"/>`;
+        s += `<path d="M${f1(X(0))},${f1(Y(sg * 31))} Q${f1(X(-14))},${f1(Y(sg * 31))} ${f1(X(-14))},${f1(Y(sg * 41))} Q${f1(X(-14))},${f1(Y(sg * 51))} ${f1(X(0))},${f1(Y(sg * 51))} Z" fill="${CU}" stroke="#0d121c" stroke-width="1.5"/>`;
+      }
+      s += R(28, 0, -27.5, 27.5, 'url(#lam)');
+      for (let i = -3; i <= 3; i++) s += ln([X(28), Y(i * 8 + 3)], [X(0), Y(i * 8 - 3)], '#c9cfd8', 2);
+      s += R(30, 26, -29, 29, '#aeb6c2', 'stroke="#0d121c" stroke-width="1"') + R(2, -2, -29, 29, '#aeb6c2', 'stroke="#0d121c" stroke-width="1"');
+      for (const bz of [52, -30]) s += R(bz + 5, bz - 5, -9, 9, '#3a414d', 'stroke="#0d121c" stroke-width="1.5"');
+      // gearbox (tuốc năng) + knob, moved back when exploded
+      const gz = (z) => z + dT;
+      s += `<rect x="${f1(X(gz(-40)))}" y="${f1(Y(40))}" width="${f1(55 * k)}" height="${f1(76 * k)}" rx="${f1(8 * k)}" fill="url(#plasV)" stroke="#0d121c" stroke-width="2"/>`;
+      s += `<rect x="${f1(X(gz(-58)) - 7 * k)}" y="${f1(Y(72))}" width="${f1(14 * k)}" height="${f1(32 * k)}" rx="${f1(4 * k)}" fill="#3a414d" stroke="#0d121c" stroke-width="2"/>`;
+      s += `<ellipse cx="${f1(X(gz(-58)))}" cy="${f1(Y(72))}" rx="${f1(11 * k)}" ry="${f1(4 * k)}" fill="#59606d" stroke="#0d121c" stroke-width="2"/>`;
+      // worm on the rear end of the shaft (seen through the gearbox opening when exploded)
+      for (let i = 0; i < 6; i++) s += ln([X(-62 - i * 4), Y(5)], [X(-64 - i * 4), Y(-5)], '#c9cfd8', 2);
+      // blades (3, seen from the side, pitched), hub
+      const bz = 128 + dB;
+      for (let b = 0; b < 3; b++) {
+        const a = o.bang + b * TAU / 3, ca = Math.cos(a), sa = Math.sin(a), pts = [];
+        for (let i = 0; i <= 10; i++) { const r = 40 + 160 * i / 10, w = (10 + 26 * Math.sin(Math.PI * i / 11)) * Math.abs(sa) + 3; pts.push([X(bz + w / 2 + 6 * ca), Y(r * ca)]); }
+        for (let i = 10; i >= 0; i--) { const r = 40 + 160 * i / 10, w = (10 + 26 * Math.sin(Math.PI * i / 11)) * Math.abs(sa) + 3; pts.push([X(bz - w / 2 + 6 * ca), Y(r * ca)]); }
+        s += `<polygon points="${P(pts)}" fill="#cdd6e0" fill-opacity="0.6" stroke="#e8eef5" stroke-width="2"/>`;
+      }
+      s += R(bz + 14, bz - 14, -40, 40, '#3a414d', 'stroke="#0d121c" stroke-width="2"');
+      // front guard (dome)
+      for (const f of [1, 0.72, 0.45, 0.2]) s += dome(152 + dG, 152 + dG + 46 * f, 229 * f, '#c3cad5', 2.5);
+      s += R(155 + dG, 149 + dG, -229, 229, '#c3cad5', 'stroke="#0d121c" stroke-width="1.5"');
+      return { s, X, Y, gz, dG, dB };
+    }
+
+    // =============================== MOTOR CROSS-SECTION (simplified 2 poles) ===============================
+    // main poles top/bottom (vertical field axis), aux poles left/right. k px/mm. stator Ø110, rotor Ø57, 16 bars.
+    function motorSec(o) {
+      const k = o.k, c = [o.cx, o.cy], M = (r, a) => [c[0] + r * k * Math.cos(a), c[1] + r * k * Math.sin(a)];
+      let s = '';
+      // stator yoke + 4 salient poles (laminated steel)
+      const ring = []; for (let i = 0; i <= 64; i++) ring.push(M(55, i * TAU / 64));
+      const inner = []; for (let i = 64; i >= 0; i--) inner.push(M(43, i * TAU / 64));
+      s += `<path d="M${P(ring).replace(/ /g, ' L')} Z M${P(inner).replace(/ /g, ' L')} Z" fill="url(#lam)" fill-rule="evenodd" stroke="#0d121c" stroke-width="2"/>`;
+      for (let p = 0; p < 4; p++) {
+        const a = p * Math.PI / 2, nk = 8 / 43, pts = [M(43.5, a - nk), M(36, a - nk), M(35, a - 0.62), M(30, a - 0.6), ...Array.from({ length: 9 }, (_, i) => M(30, a - 0.6 + 1.2 * i / 8)), M(35, a + 0.62), M(36, a + nk), M(43.5, a + nk)];
+        s += `<polygon points="${P(pts)}" fill="url(#lam)" stroke="#0d121c" stroke-width="2"/>`;
+      }
+      // windings on each pole neck: colour shows current (orange main, amber aux), ⊙/⊗ shows its direction
+      const coil = (a, I, col, live) => {
+        let q = '';
+        for (const sd of [-1, 1]) {
+          const a0 = a + sd * 0.33, cc = M(39.5, a0), rot = (a0 * 180 / Math.PI + 90).toFixed(1);
+          const mag = live ? Math.abs(I) : 0, fill = mag > 0.02 ? mixC([138, 106, 82], col === HOT ? [255, 122, 42] : [233, 163, 58], Math.min(1, mag * 1.1)) : CU;
+          q += `<rect x="${f1(cc[0] - 5 * k)}" y="${f1(cc[1] - 3.6 * k)}" width="${f1(10 * k)}" height="${f1(7.2 * k)}" rx="${f1(1.5 * k)}" fill="${fill}" stroke="#0d121c" stroke-width="1.5" transform="rotate(${rot} ${f1(cc[0])} ${f1(cc[1])})"/>`;
+          if (mag > 0.15) {                                          // current direction mark
+            const into = (I * sd > 0), r = 2.2 * k;
+            q += circ(cc, r, '#0d121c', 'opacity="0.85"');
+            q += into ? ln([cc[0] - r * 0.6, cc[1] - r * 0.6], [cc[0] + r * 0.6, cc[1] + r * 0.6], WH, 2) + ln([cc[0] - r * 0.6, cc[1] + r * 0.6], [cc[0] + r * 0.6, cc[1] - r * 0.6], WH, 2) : circ(cc, r * 0.3, WH);
+          }
+        }
+        return q;
+      };
+      s += coil(-Math.PI / 2, o.iM, HOT, true) + coil(Math.PI / 2, -o.iM, HOT, true);
+      s += coil(0, o.iA, AMB, o.auxLive) + coil(Math.PI, -o.iA, AMB, o.auxLive);
+      // field: violet flux lines across the bore + arrow (vector sum)
+      const B = [o.B[0], o.B[1]], Bm = Math.hypot(B[0], B[1]);
+      if (o.trail === 'line') s += ln(M(26, -Math.PI / 2), M(26, Math.PI / 2), VIO, 2.5, 'stroke-dasharray="6 7" opacity="0.6"');
+      if (o.trail === 'circle') { const pts = []; for (let i = 0; i <= 64; i++) pts.push(M(26, i * TAU / 64)); s += `<polyline points="${P(pts)}" fill="none" stroke="${VIO}" stroke-width="2.5" stroke-dasharray="6 7" opacity="0.6"/>`; }
+      if (Bm > 0.02) s += circ(c, 30 * k, VIO, `opacity="${(0.22 * Bm).toFixed(3)}"`);
+      // rotor
+      if ((o.rotorA ?? 1) > 0.01) {
+        const ra = o.rotorA ?? 1, ang = o.rot;
+        let q = circ(c, 28.5 * k, 'url(#lam)', 'stroke="#0d121c" stroke-width="2"');
+        for (let i = 0; i < 16; i++) {
+          const a = ang + i * TAU / 16, bc = M(24, a);
+          let fill = '#c9cfd8', ex = '';
+          if (o.barI) { const I = o.barI(a), m = Math.abs(I); if (m > 0.05) fill = mixC([201, 207, 216], [255, 122, 42], Math.min(1, m)); }
+          q += circ(bc, 2.6 * k, fill, 'stroke="#0d121c" stroke-width="1.5"');
+          if (o.barI) { const I = o.barI(a); if (Math.abs(I) > 0.45) { const r = 1.3 * k; q += I > 0 ? circ(bc, r * 0.45, '#0d121c') : ln([bc[0] - r, bc[1] - r], [bc[0] + r, bc[1] + r], '#0d121c', 2) + ln([bc[0] - r, bc[1] + r], [bc[0] + r, bc[1] - r], '#0d121c', 2); } }
+        }
+        q += ln(M(9, ang), M(19, ang), WH, Math.max(3, 1.2 * k), 'stroke-linecap="round"');   // paint mark (shows rotation)
+        q += circ(c, 4.5 * k, 'url(#steelH)', 'stroke="#0d121c" stroke-width="2"');
+        // forces on the bars (yellow, tangential, in the field's direction of rotation)
+        if (o.barF) for (let i = 0; i < 16; i++) {
+          const a = ang + i * TAU / 16, f = o.barF(a);
+          if (f > 0.35) { const p0 = M(24, a), dir = -1, ta = a + dir * Math.PI / 2, L = (5 + 7 * f) * k; q += farrow([p0[0] + Math.cos(ta) * 2.8 * k, p0[1] + Math.sin(ta) * 2.8 * k], [p0[0] + Math.cos(ta) * (2.8 * k + L), p0[1] + Math.sin(ta) * (2.8 * k + L)], 6, clamp((f - 0.35) * 3)); }
+        }
+        s += op(ra, q);
+      }
+      if ((o.ghost || 0) > 0.01) s += circ(c, 28.5 * k, 'none', `stroke="#7b8494" stroke-width="2" stroke-dasharray="8 8" opacity="${o.ghost.toFixed(2)}"`);
+      if (Bm > 0.02) {
+        const u = [B[0] / Bm, B[1] / Bm], L = 26 * k * Bm;
+        for (const off of [-12, 0, 12]) { const n = [-u[1] * off * k, u[0] * off * k]; s += ln([c[0] - u[0] * 29 * k * Bm + n[0], c[1] - u[1] * 29 * k * Bm + n[1]], [c[0] + u[0] * 29 * k * Bm + n[0], c[1] + u[1] * 29 * k * Bm + n[1]], VIO, 2, `opacity="${(0.45 * Bm).toFixed(2)}"`); }
+        if (o.comps) {
+          if (Math.abs(B[1]) > 0.05) s += farrow(c, [c[0], c[1] + B[1] * 26 * k], 5, 0.55, VIO);
+          if (Math.abs(B[0]) > 0.05) s += farrow(c, [c[0] + B[0] * 26 * k, c[1]], 5, 0.55, VIO);
+        }
+        s += circ([c[0] + u[0] * L, c[1] + u[1] * L], 10 * k * 0.6, 'url(#glowV)');
+        s += farrow(c, [c[0] + u[0] * L, c[1] + u[1] * L], Math.max(6, 2.6 * k), 1, VIO);
+      }
+      return { s, M, c };
+    }
+    // capacitor (run capacitor can, CBB61) at (x, y), size s px; dead: red cross
+    function capIcon(x, y, w, dead, glowA = 0) {
+      let s = `<rect x="${f1(x - w / 2)}" y="${f1(y - w * 0.8)}" width="${f1(w)}" height="${f1(w * 1.6)}" rx="${f1(w * 0.18)}" fill="#e6e1d3" stroke="#0d121c" stroke-width="2.5"/>`;
+      s += `<rect x="${f1(x - w / 2)}" y="${f1(y - w * 0.15)}" width="${f1(w)}" height="${f1(w * 0.3)}" fill="#9aa5b6"/>`;
+      s += ln([x - w * 0.22, y - w * 0.8], [x - w * 0.22, y - w * 1.05], '#c9cfd8', 3) + ln([x + w * 0.22, y - w * 0.8], [x + w * 0.22, y - w * 1.05], '#c9cfd8', 3);
+      if (glowA > 0.01) s += `<rect x="${f1(x - w / 2 - 6)}" y="${f1(y - w * 0.8 - 6)}" width="${f1(w + 12)}" height="${f1(w * 1.6 + 12)}" rx="${f1(w * 0.25)}" fill="none" stroke="${AMB}" stroke-width="3" opacity="${glowA.toFixed(2)}"/>`;
+      if (dead) s += ln([x - w * 0.8, y - w], [x + w * 0.8, y + w], RED, 7, 'stroke-linecap="round"') + ln([x - w * 0.8, y + w], [x + w * 0.8, y - w], RED, 7, 'stroke-linecap="round"');
+      return s;
+    }
+
+    // =============================== TOP VIEW: tuốc năng (worm → wheel → spur → crank → link) ===============================
+    // head frame mm: x lateral, y rear (+). Drawn in the HEAD's frame (gearbox still on screen); the fixed neck lug A is
+    // turned by −th around the pivot P0. Screen: (px0 + x·k, py0 − y·k)
+    function gearTop(o) {
+      const k = o.k, th = 0, ct = 1, stn = 0;
+      const W2S = (x, y) => [o.px0 + x * k, o.py0 - y * k], H2S = (x, y) => W2S(x * ct - y * stn, x * stn + y * ct);
+      const hr = (x0, y0, x1, y1) => P([H2S(x0, y0), H2S(x1, y0), H2S(x1, y1), H2S(x0, y1)]);
+      const FB = K.FB, phi = o.phi, c0 = Math.cos(-o.th), s0 = Math.sin(-o.th), A = W2S(FB.A[0] * c0 - FB.A[1] * s0, FB.A[0] * s0 + FB.A[1] * c0), P0 = W2S(0, 0);
+      let s = '';
+      // moving head: motor housing (cut open) and gearbox casing
+      s += `<polygon points="${hr(-62, -60, 62, 38)}" fill="#1a2130" stroke="#c6cdd7" stroke-width="5" stroke-linejoin="round"/>`;
+      s += `<polygon points="${hr(-52, -50, 52, 10)}" fill="url(#lam)" stroke="#0d121c" stroke-width="1.5" opacity="0.55"/>`;
+      s += `<polygon points="${hr(-34, 30, 44, 98)}" fill="#202835" stroke="url(#cutA)" stroke-width="${f1(3.2 * k)}" stroke-linejoin="round"/>`;
+      // big gear (40 t) and crank arm, below the shaft level
+      const C = H2S(FB.C[0], FB.C[1]), Qh = [FB.C[0] + FB.r * Math.cos(phi), FB.C[1] + FB.r * Math.sin(phi)], Q = H2S(Qh[0], Qh[1]);
+      s += ln(C, Q, '#0d121c', 6.5 * k, 'stroke-linecap="round"') + ln(C, Q, '#8d96a5', 5 * k, 'stroke-linecap="round"');
+      s += gear(C, 16 * k, 40, phi + th, '#cfd5dd', 'stroke="#0d121c" stroke-width="1.5"', 1.2 * k);
+      s += circ(C, 3 * k, '#59606d', 'stroke="#0d121c" stroke-width="1.5"');
+      // worm wheel (44 t) + small spur (12 t) on the same axis; clutch: when the knob is up the spur stops
+      const Wc = H2S(17, 62);
+      s += gear(Wc, 13 * k, 44, o.wheelAng + th, '#eef1f5', 'stroke="#0d121c" stroke-width="1.5"', 0.9 * k);
+      s += gear(Wc, 4.8 * k, 12, o.spurAng + th, '#aeb6c2', 'stroke="#0d121c" stroke-width="1.5"', 1.1 * k);
+      for (let i = 0; i < 3; i++) { const a = o.wheelAng + th + i * TAU / 3; s += ln([Wc[0] + 6 * k * Math.cos(a), Wc[1] + 6 * k * Math.sin(a)], [Wc[0] + 11 * k * Math.cos(a), Wc[1] + 11 * k * Math.sin(a)], '#9aa5b6', 3); }
+      // knob on the wheel axis (top): ring shows "up" (pulled) vs "down"
+      s += circ(Wc, 4 * k, o.knobUp ? '#8d96a5' : '#3a414d', `stroke="${o.knobUp ? WH : '#0d121c'}" stroke-width="${o.knobUp ? 4 : 2}"`);
+      // motor shaft with the worm (real speed ≈19,5 rev/s → motion-blurred thread)
+      s += `<polygon points="${hr(-4, -60, 4, 96)}" fill="url(#steelH)" stroke="#0d121c" stroke-width="1.5"/>`;
+      s += `<polygon points="${hr(-5, 50, 5, 74)}" fill="#c9cfd8" stroke="#0d121c" stroke-width="1.5"/>`;
+      for (let i = 0; i < 8; i++) { const y = 51 + i * 3; s += `<line x1="${f1(H2S(-5, y)[0])}" y1="${f1(H2S(-5, y)[1])}" x2="${f1(H2S(5, y + 2.2)[0])}" y2="${f1(H2S(5, y + 2.2)[1])}" stroke="#6b7380" stroke-width="2" opacity="0.35"/>`; }
+      s += `<polygon points="${hr(-5, 50, 5, 74)}" fill="#eef1f5" opacity="0.28"/>`;
+      // link (thanh truyền) to the fixed lug on the neck
+      s += ln(Q, A, '#0d121c', 6 * k, 'stroke-linecap="round"') + ln(Q, A, '#d6dbe2', 4.4 * k, 'stroke-linecap="round"');
+      s += circ(Q, 3.2 * k, '#59606d', 'stroke="#0d121c" stroke-width="2"');
+      // fixed neck (cổ quạt): pivot + lug, hatched = fixed
+      s += `<path d="M${f1(P0[0])},${f1(P0[1])} L${f1(A[0])},${f1(A[1])}" stroke="#0d121c" stroke-width="${f1(9 * k)}" stroke-linecap="round"/><path d="M${f1(P0[0])},${f1(P0[1])} L${f1(A[0])},${f1(A[1])}" stroke="url(#cutP)" stroke-width="${f1(7.5 * k)}" stroke-linecap="round"/>`;
+      s += circ(P0, 7 * k, 'url(#cutP)', 'stroke="#0d121c" stroke-width="2.5"') + circ(P0, 2.4 * k, '#0d121c');
+      s += circ(A, 3 * k, '#59606d', 'stroke="#0d121c" stroke-width="2"');
+      return { s, H2S, W2S, C, Q, A, Wc, P0 };
+    }
+
+    // mini top view in the world frame: the whole head swinging between the ±46° limits (fixed neck at c)
+    function swingMini(c, th, sc) {
+      const W = (x, y) => [c[0] + x * sc, c[1] - y * sc], ct = Math.cos(th), st = Math.sin(th), H = (x, y) => W(x * ct - y * st, x * st + y * ct);
+      let s = '';
+      for (const lim of [-45.9, 45.9]) { const a = lim * DEG; s += ln(c, W(Math.sin(a) * 260, -Math.cos(a) * 260), '#5a6b86', 2, 'stroke-dasharray="6 6"'); }
+      { const pts = []; for (let i = 0; i <= 30; i++) { const a = lerp(-45.9, 45.9, i / 30) * DEG; pts.push(W(Math.sin(a) * 120, -Math.cos(a) * 120)); } s += `<polyline points="${P(pts)}" fill="none" stroke="#5a6b86" stroke-width="2"/>`; }
+      s += `<polygon points="${P([H(-150, -330), H(-22, -200), H(22, -200), H(150, -330)])}" fill="${BLU}" opacity="0.18"/>`;
+      s += `<polygon points="${P([H(-62, -60), H(62, -60), H(62, 98), H(-62, 98)])}" fill="url(#plasV)" stroke="#0d121c" stroke-width="1.5"/>`;
+      s += `<polyline points="${P([H(-229, -150), H(-120, -185), H(0, -195), H(120, -185), H(229, -150)])}" fill="none" stroke="#c3cad5" stroke-width="3"/>`;
+      s += circ(c, 4, '#0d121c', 'stroke="#c9cfd8" stroke-width="2"');
+      return s;
+    }
+    // =============================== ROOM, TOP VIEW (end card) ===============================
+    function roomTop(t, th) {
+      let s = `<rect x="130" y="736" width="750" height="380" rx="14" fill="#151c28" stroke="#2c3a52" stroke-width="2"/>`;
+      let q = '';
+      // furniture
+      q += `<rect x="640" y="760" width="200" height="120" rx="14" fill="#2a3242" stroke="#3a4a62" stroke-width="2"/><rect x="640" y="760" width="200" height="30" rx="10" fill="#334058"/>`;  // sofa
+      q += `<rect x="610" y="950" width="240" height="150" rx="10" fill="#24304a" stroke="#3a4a62" stroke-width="2"/><rect x="800" y="955" width="45" height="140" rx="8" fill="#3a4a62"/>`;   // bed
+      q += `<rect x="400" y="1040" width="120" height="60" rx="6" fill="#2a3242" stroke="#3a4a62" stroke-width="2"/>`;   // low table
+      // air wedge from the fan (fan at the left wall, blowing right; swings with th)
+      const F = [176, 926], dir = -th, half = 15 * DEG, Rw = 760;
+      const wp = [F]; for (let i = 0; i <= 16; i++) { const a = dir - half + 2 * half * i / 16; wp.push([F[0] + Rw * Math.cos(a), F[1] + Rw * Math.sin(a)]); }
+      q += `<polygon points="${P(wp)}" fill="${BLU}" opacity="0.2"/>`;
+      for (let i = 0; i < 7; i++) {
+        const ph = frac(t * 0.55 + i / 7), r = 40 + ph * 680;
+        { const a0 = dir - half * 0.9, a1 = dir + half * 0.9; q += `<path d="M${f1(F[0] + r * Math.cos(a0))},${f1(F[1] + r * Math.sin(a0))} A${f1(r)},${f1(r)} 0 0 1 ${f1(F[0] + r * Math.cos(a1))},${f1(F[1] + r * Math.sin(a1))}" fill="none" stroke="${BLU}" stroke-width="9" stroke-linecap="round" stroke-dasharray="26 18" opacity="${(0.85 * (1 - ph) * Math.min(1, ph * 5)).toFixed(3)}"/>`; }
+      }
+      // people (top view); a blue ring when the air reaches them
+      const ppl = [[740, 830, 0], [700, 1025, 1]];
+      for (const [x, y] of ppl) {
+        const a = Math.atan2(y - F[1], x - F[0]), hit = clamp(1 - Math.abs(((a - dir + Math.PI) % TAU + TAU) % TAU - Math.PI) / (half * 1.6));
+        q += `<ellipse cx="${x}" cy="${y}" rx="17" ry="34" fill="#5b6b86" stroke="#0d121c" stroke-width="2"/><circle cx="${x + 4}" cy="${y}" r="13" fill="#c9a588" stroke="#0d121c" stroke-width="2"/><path d="M${x + 4},${y - 13} a13,13 0 0 1 0,26 z" fill="#2a2420"/>`;
+        if (hit > 0.02) q += `<circle cx="${x}" cy="${y}" r="${f1(42 + 6 * hit)}" fill="none" stroke="${BLU}" stroke-width="4" opacity="${(0.9 * hit).toFixed(2)}"/>`;
+      }
+      // the fan (top view, small): guard + housing, turned by th
+      const ct = Math.cos(dir), st = Math.sin(dir), H = (x, y) => [F[0] + x * ct - y * st, F[1] + x * st + y * ct];
+      q += `<polygon points="${P([H(-26, -12), H(6, -12), H(6, 12), H(-26, 12)])}" fill="url(#plasV)" stroke="#0d121c" stroke-width="2"/>`;
+      q += `<polyline points="${P([H(16, -44), H(24, -22), H(26, 0), H(24, 22), H(16, 44)])}" fill="none" stroke="#c3cad5" stroke-width="5" stroke-linecap="round"/>`;
+      q += circ(F, 6, '#3a414d');
+      s += `<g clip-path="url(#room)">${q}</g>`;
+      return { s, F, ppl, dir };
+    }
+
+    // =============================== SCREEN-SPACE TEXT ===============================
+    const HALO = 'stroke="#0d121c" stroke-width="7" stroke-linejoin="round" paint-order="stroke"';
+    function title(kicker, word, sub, pillTxt) {
+      const fs = word.length > 17 ? Math.min(64, Math.floor(760 / (0.56 * word.length))) : 72;
+      let s = `<text x="120" y="360" fill="${KCOL}" font-size="34" font-weight="700" letter-spacing="3">${esc(kicker)}</text>`;
+      s += `<text x="120" y="452" fill="${WH}" font-size="${fs}" font-weight="800" letter-spacing="-2">${esc(word)}</text>`;
+      s += `<text x="122" y="508" fill="#b6c0cf" font-size="${sub.length > 34 ? 29 : 32}" font-weight="500">${esc(sub)}</text>`;
+      if (pillTxt) { const w = pillTxt.length * 15 + 34; s += `<rect x="${888 - w}" y="326" width="${w}" height="42" rx="10" fill="#0d121c" stroke="#5a6b86" stroke-width="2"/><text x="${888 - w / 2}" y="356" fill="#c3ccd8" font-size="26" font-weight="700" text-anchor="middle">${esc(pillTxt)}</text>`; }
+      return s;
+    }
+    let CAM = null, LID = 0;
+    const camAt = (z, pv) => ({ z, pv });
+    const camG = (c, x) => (c && Math.abs(c.z - 1) > 1e-4 ? `<g transform="translate(${c.pv[0]},${c.pv[1]}) scale(${c.z.toFixed(4)}) translate(${-c.pv[0]},${-c.pv[1]})">${x}</g>` : x);
+    // part label: text at (x, y) (baseline), leader to the target (px, py); lx0 = leader start x (default: near the text's inner end)
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', size = 28, sub = '', subCol = '#b6c0cf', lx0 = null) {
+      if (al <= 0.01) return '';
+      if (CAM) { px = CAM.pv[0] + CAM.z * (px - CAM.pv[0]); py = CAM.pv[1] + CAM.z * (py - CAM.pv[1]); }
+      const id = ++LID, ss = Math.max(24, Math.round(size * 0.8)), wd = Math.max(str.length * size * 0.56, sub.length * ss * 0.54), h = size + 8 + (sub ? ss + 6 : 0);
+      const bx = anchor === 'end' ? x - wd : x, lx = lx0 ?? (anchor === 'end' ? x - 20 : x + 20), top = y - size, bot = top + h;
+      let ly = py > bot ? bot : py < top ? top - 4 : y - size / 2, lx2 = lx;
+      if (py >= top && py <= bot) lx2 = px > lx ? bx + wd + 10 : bx - 10;
+      return `<g opacity="${al.toFixed(2)}"><line x1="${f1(lx2)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="#0d121c" stroke-width="7"/><line class="ld" data-l="${id}" x1="${f1(lx2)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${col}" stroke-width="3"/><circle cx="${f1(px)}" cy="${f1(py)}" r="6" fill="${col}" stroke="#0d121c" stroke-width="2"/><text data-l="${id}" x="${x}" y="${y}" fill="${col}" font-size="${size}" font-weight="700" text-anchor="${anchor}" ${HALO}>${esc(str)}</text>${sub ? `<text data-l="${id}" x="${x}" y="${y + ss + 6}" fill="${subCol}" font-size="${ss}" font-weight="700" text-anchor="${anchor}" ${HALO}>${esc(sub)}</text>` : ''}</g>`;
+    }
+    const tag = (str, x, y, anchor = 'start', col = '#c3ccd8') => `<text x="${x}" y="${y}" fill="${col}" font-size="24" font-weight="700" text-anchor="${anchor}" ${HALO}>${esc(str)}</text>`;
+    // readout card: values row + a footer row for notes (y 544–706)
+    const CARD = (inner, foot = '', footCol = '#cfd8e3') => `<rect x="120" y="544" width="768" height="162" rx="16" fill="#0d121c" opacity="0.94" stroke="#2c3a52" stroke-width="2"/>${inner}<line x1="136" y1="648" x2="872" y2="648" stroke="#2c3a52" stroke-width="2"/>${foot ? `<text x="140" y="687" fill="${footCol}" font-size="${foot.length > 52 ? 22 : 24}" font-weight="600">${esc(foot)}</text>` : ''}`;
+    const subT = (x, str, col = '#9aa5b6') => `<text x="${x}" y="634" fill="${col}" font-size="24" font-weight="600">${esc(str)}</text>`;
+    const big = (x, str, col = WH, fs = 36) => `<text x="${x}" y="598" fill="${col}" font-size="${fs}" font-weight="800">${esc(str)}</text>`;
+
+    // waves panel: main (orange) and aux (amber) currents scroll left; fixed cursor at x 800 = "now"
+    function waves(t, o) {
+      let s = `<rect x="120" y="724" width="768" height="210" rx="16" fill="#0f1622" stroke="#2c3a52" stroke-width="2"/>`;
+      const X0 = 330, XC = 800, V = 157, rows = [[797, HOT, 'cuộn chạy', K.iMain], [880, AMB, o.auxLbl, o.auxFn || K.iAux]];
+      for (const [yc, col, lbl, fn] of rows) {
+        s += ln([X0, yc], [XC + 50, yc], '#2c3a52', 2);
+        const pts = []; for (let x = X0; x <= XC; x += 5) { const tt = t - (XC - x) / V; pts.push([x, yc - 30 * fn(tt)]); }
+        const live = lbl.indexOf('0') < 0;
+        s += `<polyline points="${P(pts)}" fill="none" stroke="${live ? col : '#6b7686'}" stroke-width="4" stroke-linejoin="round"/>`;
+        s += `<text x="140" y="${yc + 9}" fill="${live ? col : '#8a94a6'}" font-size="26" font-weight="700">${esc(lbl)}</text>`;
+        s += circ([XC, yc - 30 * fn(t)], 8, live ? col : '#6b7686', 'stroke="#0d121c" stroke-width="2"');
+      }
+      s += ln([XC, 742], [XC, 920], WH, 2, 'stroke-dasharray="5 5" opacity="0.7"');
+      if (o.lead) s += `<text x="${XC - 14}" y="752" fill="${AMB}" font-size="22" font-weight="700" text-anchor="end">cuộn đề đi trước ¼ chu kỳ = 90°</text>`;
+      return s;
+    }
+
+    // =============================== RENDER ===============================
+    const DA = (t, a, b) => Math.min(clamp((t - a + 0.03) / 0.2), clamp((b - t) / 0.2));   // drawings: old fades out over 0,2 s, then the new one fades in
+    const CLIP = (x) => (x ? `<g clip-path="url(#sc)">${x}</g>` : '');
+    const bang = (t) => -TAU * K.bladeRev(t);                                        // blade angle (CCW seen from the front)
+    function render(t) {
+      LID = 0;
+      let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.6"/>`;
+      const O = [];
+      const HC = (a, b) => t >= a && t < b;
+      const Lw = (a, b) => (t >= a && t < b ? sm(seg(t, a, a + 0.25)) : 0);
+      let D = '';
+
+      // ---- 1. HOOK: the stand fan, a finger presses key 3, blades spin up, the head starts to swing (real speed)
+      const a1 = DA(t, -1, T.s2);
+      if (a1 > 0.01) {
+        CAM = camAt(1 + 0.06 * seg(t, 0, T.s2), [640, 1000]);
+        let q = `<rect x="0" y="1890" width="1080" height="40" fill="url(#floorG)"/>`;
+        const fan = fanFront({ cx: 640, floor: 1890, k: 0.9, th: K.theta(t), bang: bang(t), rpm: K.rpm(t), keyDown: t < T.p1 ? 0 : 3, wind: seg(t, 2.6, 4.0), t });
+        q += fan.s;
+        const kp = fan.key3, fa = seg(t, T.f1a, T.f1b), fl = seg(t, T.f1c, T.f1c + 0.7), push = t >= T.f1b && t < T.f1c ? 3 : 0;
+        q += finger([kp[0] + 90 * (1 - sm(fa)) + 260 * sm(fl), kp[1] - 4 - 60 * (1 - sm(fa)) - 70 * sm(fl) + push], t < T.f1c + 0.7 ? 1 : 0);
+        if (t >= T.p1 && t < T.p1 + 0.5) { const u = seg(t, T.p1, T.p1 + 0.5); q += circ(kp, 14 + 40 * u, 'none', `stroke="${WH}" stroke-width="3" opacity="${(1 - u).toFixed(2)}"`); }
+        D += op(a1, camG(CAM, q));
+        if (HC(-1, T.s2)) {
+          O.push(label('Lồng quạt', 120, 790, ...fan.rim(2.5), Lw(0.4, T.s2)));
+          O.push(label('Cánh quạt', 120, 1110, ...fan.blade(-2.8), Lw(0.7, T.s2)));
+          O.push(label('Phím số', 300, 1236, kp[0] - 30, kp[1] - 10, Lw(1.0, T.s2)));
+        }
+        CAM = null;
+      }
+      // ---- 2. PARTS: side view, guard and blades slide off, housing cut open
+      const a2 = DA(t, T.s2, T.s3);
+      if (a2 > 0.01) {
+        CAM = camAt(1 + 0.14 * seg(t, T.s2, T.s3), [600, 1330]);
+        const e = sm(seg(t, T.ex0, T.ex1)) * (1 - sm(seg(t, T.ex2, T.ex3)));
+        const hs = headSide({ cx: 600, yc: 1330, k: 1.6, e, bang: 0.35 + 0.25 * seg(t, T.s2, T.s3) });
+        D += op(a2, camG(CAM, hs.s));
+        if (HC(T.s2, T.s3)) {
+          const X = hs.X, Y = hs.Y;
+          O.push(label('Lồng quạt', 120, 800, X(170 + hs.dG), Y(200), Lw(6.3, T.s3)));
+          O.push(label('Cánh quạt', 300, 860, X(128 + hs.dB), Y(-150), Lw(6.6, T.s3)));
+          O.push(label('Động cơ', 385, 1236, X(14), Y(-50), Lw(6.9, T.s3)));
+          O.push(label('Tuốc năng', 770, 940, X(hs.gz(-95)), Y(-10), Lw(7.2, T.s3), WH, 'end', 28, '', '', 800));
+          O.push(label('Núm tuốc năng', 770, 1100, X(hs.gz(-58)), Y(102), Lw(7.5, T.s3), WH, 'end'));
+        }
+        CAM = null;
+      }
+      // ---- 3–5. MOTOR CROSS-SECTION (one continuous drawing, ×125 slower)
+      const aM = DA(t, T.s3, T.s6);
+      if (aM > 0.01) {
+        const iM = K.iMain(t), iA = K.iAux(t), cap = K.capA(t), B = [iA, -iM];
+        const sc5 = t >= T.s5, rA = t < T.s4 ? 1 : t < T.s5 ? 0 : sm(seg(t, T.s5, T.s5 + 0.4));
+        const fa = -Math.atan2(-B[1], B[0]);                                     // screen angle of the field
+        const fieldAng = Math.atan2(B[1], B[0]);
+        const barI = sc5 ? (a) => Math.cos(a - fieldAng) : null;
+        const barF = sc5 ? (a) => Math.cos(a - fieldAng) ** 2 : null;
+        let q = `<rect x="150" y="1150" width="780" height="745" rx="24" fill="#121a26"/>`;
+        CAM = camAt(1 + 0.12 * seg(t, T.s3, T.s4) + 0.08 * seg(t, T.s4, T.s6), [540, 1500]);
+        const ms = motorSec({ cx: 540, cy: 1500, k: 5, iM, iA, auxLive: t >= T.s4, B, trail: t < T.s4 ? 'line' : 'circle', comps: t >= T.s4 && t < T.s5, rot: K.rotorAng(t), rotorA: rA, ghost: t >= T.s4 && t < T.s5 + 0.4 ? 1 - rA : 0, barI, barF });
+        let inner = ms.s;
+        // capacitor + wires to the aux winding (scenes 4–5)
+        if (t >= T.s4) {
+          const ca = sm(seg(t, T.s4, T.s4 + 0.4)), cc = [862, 1755], yA = ms.M(39.5, 0.33)[1], yB = ms.M(39.5, -0.33)[1], on = cap * Math.abs(iA) > 0.05 ? 1 : 0.2, dsp = 50 * Math.sign(iA || 1);
+          let w = flow([[cc[0] - 9, cc[1] - 34], [cc[0] - 9, yA], [775, yA]], t, on, AMB, 5, dsp);
+          w += flow([[775, yB], [cc[0] + 9, yB], [cc[0] + 9, cc[1] - 34]], t, on, AMB, 5, dsp);
+          inner += op(ca, w + capIcon(cc[0], cc[1], 34, false, cap * Math.abs(iA)));
+        }
+        q += `<g clip-path="url(#insM)">${camG(CAM, inner)}</g><rect x="150" y="1150" width="780" height="745" rx="24" fill="none" stroke="#9aa5b6" stroke-width="3"/>`;
+        D += op(aM, q);
+        if (HC(T.s3, T.s6)) { D += tag('phóng to ≈×6', 170, 1186); D += waves(t, { auxLbl: t < T.s4 ? 'cuộn đề: 0' : 'cuộn đề', lead: t >= T.s4 && t < T.s5 }); }
+        if (HC(T.s3, T.s4)) {
+          O.push(label('Rôto lồng sóc', 330, 1090, ...ms.M(24, Math.PI + 0.25), Lw(11.2, T.s4), WH, 'start', 28, 'thanh nhôm'));
+          O.push(label('Cuộn chạy', 570, 1090, ...ms.M(39.5, -Math.PI / 2 - 0.33), Lw(11.5, T.s4), HOT));
+          O.push(label('Stato', 770, 990, ...ms.M(52, -0.3), Lw(11.8, T.s4), WH, 'end', 28, '', '', 790));
+        } else if (HC(T.s4, T.s5)) {
+          O.push(label('Cuộn đề', 330, 1100, ...ms.M(39.5, Math.PI + 0.33), Lw(16.7, T.s5), AMB));
+          O.push(label('Từ trường quay', 480, 1100, ...ms.M(26, Math.PI * 0.8), Lw(17.0, T.s5), VIO));
+          O.push(label('Tụ điện', 770, 990, 836, 1755, Lw(17.3, T.s5), AMB, 'end', 28, '', '', 790));
+        } else if (HC(T.s5, T.s6)) {
+          O.push(label('Dòng cảm ứng', 330, 1090, ...ms.M(25, Math.PI * 0.82), Lw(23.7, T.s6), HOT, 'start', 28, 'trong thanh nhôm'));
+          O.push(label('Rôto', 770, 990, ...ms.M(18, -0.8), Lw(24.0, T.s6), WH, 'end', 28, '', '', 790));
+        }
+        CAM = null;
+      }
+      // ---- 6. DEAD CAPACITOR: two motors, both hum; pushed by hand they run — in the direction of the push
+      const a6 = DA(t, T.s6, T.s7);
+      if (a6 > 0.01) {
+        CAM = camAt(1 + 0.1 * seg(t, T.s6, T.s7), [540, 1560]);
+        const iM = K.iMain(t), B = [0, -iM];
+        let q = `<rect x="150" y="1150" width="780" height="745" rx="24" fill="#121a26"/>`;
+        let inner = '';
+        const mot = [[345, 1590, T.pushL, 1], [735, 1590, T.pushR, -1]], ms6 = [];
+        for (const [cx, cy, tp, dir] of mot) {
+          const m = motorSec({ cx, cy, k: 3.3, iM, iA: 0, auxLive: false, B, trail: 'line', rot: K.rot6(t, tp, dir) * 1 + 0.4 });
+          inner += m.s; ms6.push(m);
+          // push: yellow arrow at the rim for 0,6 s, then a white curved arrow shows the direction it keeps turning
+          const pu = seg(t, tp - 0.35, tp) * (1 - seg(t, tp + 0.35, tp + 0.6));
+          if (pu > 0.01) { const a = -Math.PI / 2, p0 = m.M(62, a); inner += farrow([p0[0] - dir * 70, p0[1]], [p0[0] + dir * 30, p0[1]], 16, pu); }
+          if (t > tp + 0.3) inner += carrow([cx, cy], 63 * 3.3, dir > 0 ? -2.2 : -0.94, dir > 0 ? -0.94 : -2.2, WH, 5, sm(seg(t, tp + 0.3, tp + 0.7)));
+          // hum: small vibration ticks while it stands still
+          if (t < tp) for (const sd of [-1, 1]) inner += `<path d="M${f1(cx + sd * 196)},${cy - 30} q${sd * 10},15 0,30 q${-sd * 10},15 0,30" fill="none" stroke="#9aa5b6" stroke-width="3" opacity="${(0.4 + 0.4 * Math.abs(Math.sin(2 * K.elec(t)))).toFixed(2)}"/>`;
+        }
+        inner += capIcon(540, 1300, 38, true);
+        q += `<g clip-path="url(#insM)">${camG(CAM, inner)}</g><rect x="150" y="1150" width="780" height="745" rx="24" fill="none" stroke="#9aa5b6" stroke-width="3"/>`;
+        D += op(a6, q);
+        if (HC(T.s6, T.s7)) {
+          D += tag('phóng to ≈×4', 760, 1186, 'end');
+          D += waves(t, { auxLbl: 'cuộn đề: 0', auxFn: () => 0 });
+          O.push(label('Tụ hỏng', 330, 1000, 520, 1262, Lw(28.6, T.s7), RED));
+          O.push(label('Đẩy xuôi', 120, 1100, ms6[0].M(62, -Math.PI / 2)[0] - 40, ms6[0].M(62, -Math.PI / 2)[1] - 14, Lw(T.pushL - 0.3, T.s7), YEL));
+          O.push(label('Đẩy ngược', 770, 1100, ms6[1].M(62, -Math.PI / 2)[0] + 40, ms6[1].M(62, -Math.PI / 2)[1] - 14, Lw(T.pushR - 0.3, T.s7), YEL, 'end', 28, '', '', 790));
+        }
+        CAM = null;
+      }
+      // ---- 7. SPEEDS: keys 1/2/3 pick taps on the speed winding; blades slowed ×20
+      const a7 = DA(t, T.s7, T.s8);
+      if (a7 > 0.01) {
+        const key = K.keyAt(t), on = 1;
+        let q = '';
+        // circuit (y 760–1210)
+        const tapX = { 1: 300, 2: 420, 3: 540 };
+        const live = (k2) => (key === k2 ? 1 : 0);
+        q += `<circle cx="170" cy="990" r="30" fill="#151c28" stroke="#9aa5b6" stroke-width="3"/><path d="M152,990 q9,-16 18,0 q9,16 18,0" fill="none" stroke="#9aa5b6" stroke-width="3"/>`;
+        q += ln([170, 790], [540, 790], '#6b7380', 5) + flow([[170, 960], [170, 790], [tapX[key], 790]], t, on, HOT, 5);
+        for (const kk of [1, 2, 3]) {
+          const x = tapX[kk], cl = key === kk;
+          q += ln([x, 790], [x, 806], '#6b7380', 5) + ln([x, 846], [x, 862], '#6b7380', 5);
+          q += cl ? flow([[x, 790], [x, 862]], t, 1, HOT, 5) : ln([x, 806], [x + 18, 840], '#6b7380', 5, 'stroke-linecap="round"');
+          q += `<rect x="${x - 50}" y="${cl ? 812 : 806}" width="36" height="34" rx="6" fill="${cl ? '#aeb6c2' : '#e2e7ee'}" stroke="#0d121c" stroke-width="2"/><text x="${x - 32}" y="${cl ? 838 : 832}" fill="#0d121c" font-size="24" font-weight="800" text-anchor="middle">${kk}</text>`;
+        }
+        // speed winding: loops from tap 1 (x 300) to tap 3 (x 540); current runs through the part right of the chosen tap
+        const loops = (x0, x1, y, n) => { let d = `M${x0},${y}`; const w = (x1 - x0) / n; for (let i = 0; i < n; i++) d += ` a${f1(w / 2)},${f1(w / 2 * 0.9)} 0 0 1 ${f1(w)},0`; return d; };
+        q += `<path d="${loops(300, 540, 878, 8)}" fill="none" stroke="#2a2f38" stroke-width="9"/><path d="${loops(300, 540, 878, 8)}" fill="none" stroke="${CU}" stroke-width="5"/>`;
+        if (key < 3) { const x0 = tapX[key]; q += `<path d="${loops(x0, 540, 878, Math.round((540 - x0) / 30))}" fill="none" stroke="${HOT}" stroke-width="5" stroke-dasharray="14 10" stroke-dashoffset="${f1(-t * 60)}"/>`; }
+        for (const kk of [1, 2, 3]) q += circ([tapX[kk], 870], 6, '#c9cfd8', 'stroke="#0d121c" stroke-width="2"');
+        // main winding (vertical), aux + capacitor branch, neutral
+        const vloops = (x, y0, y1, n) => { let d = `M${x},${y0}`; const h = (y1 - y0) / n; for (let i = 0; i < n; i++) d += ` a${f1(h / 2 * 0.9)},${f1(h / 2)} 0 0 1 0,${f1(h)}`; return d; };
+        q += flow([[540, 870], [620, 870], [620, 940]], t, 1, HOT, 5);
+        q += `<path d="${vloops(620, 940, 1090, 6)}" fill="none" stroke="#2a2f38" stroke-width="9"/><path d="${vloops(620, 940, 1090, 6)}" fill="none" stroke="${HOT}" stroke-width="5"/>`;
+        q += flow([[620, 1090], [620, 1200], [170, 1200], [170, 1020]], t, 1, HOT, 5);
+        q += flow([[620, 900], [740, 900], [740, 936]], t, 1, AMB, 4);
+        q += ln([712, 936], [768, 936], '#c9cfd8', 5) + ln([712, 950], [768, 950], '#c9cfd8', 5);
+        q += flow([[740, 950], [740, 990]], t, 1, AMB, 4);
+        q += `<path d="${vloops(740, 990, 1120, 5)}" fill="none" stroke="#2a2f38" stroke-width="9"/><path d="${vloops(740, 990, 1120, 5)}" fill="none" stroke="${AMB}" stroke-width="5"/>`;
+        q += flow([[740, 1120], [740, 1200], [620, 1200]], t, 1, AMB, 4);
+        q += `<text x="150" y="945" fill="#c3ccd8" font-size="24" font-weight="700">220 V</text><text x="150" y="1052" fill="#c3ccd8" font-size="24" font-weight="700">50 Hz</text>`;
+        // slowed blades (front view) under the circuit: speed follows the key (×20 slower)
+        const bc = [540, 1590], kb = 1.45, bmap = (bx, by) => [bc[0] + bx * kb, bc[1] + by * kb];
+        let b = `<circle cx="${bc[0]}" cy="${bc[1]}" r="${f1(229 * kb)}" fill="#141b27" stroke="#c3cad5" stroke-width="5"/>`;
+        b += blades(bmap, -TAU * K.bladeRev(t) / 20, K.rpm(t) / 20, kb);
+        for (const R of [160, 95]) b += circ(bc, R * kb, 'none', 'stroke="#aeb6c2" stroke-width="2" opacity="0.6"');
+        for (let i = 0; i < 24; i++) { const a = i * TAU / 24; b += ln([bc[0] + 44 * kb * Math.cos(a), bc[1] + 44 * kb * Math.sin(a)], [bc[0] + 229 * kb * Math.cos(a), bc[1] + 229 * kb * Math.sin(a)], '#aeb6c2', 1.5, 'opacity="0.6"'); }
+        b += circ(bc, 44 * kb, 'url(#plasV)', 'stroke="#0d121c" stroke-width="2"');
+        q += b;
+        D += op(a7, q);
+        if (HC(T.s7, T.s8)) {
+          O.push(label('Cuộn số', 300, 960, 380, 890, Lw(34.2, T.s8), WH, 'start', 28, '', '', 320));
+          O.push(label('Cuộn chạy', 600, 1150, 608, 1040, Lw(34.5, T.s8), HOT, 'end', 28, '', '', 580));
+          O.push(label('Tụ', 770, 760, 768, 943, Lw(34.8, T.s8), AMB, 'end', 28, '', '', 790));
+          O.push(label('Cuộn đề', 770, 1236, 752, 1100, Lw(35.1, T.s8), AMB, 'end', 28, '', '', 790));
+        }
+      }
+      // ---- 8. TUỐC NĂNG: top view cutaway of the rear housing (real speed), drawn in the head's frame; mini view: the head swinging
+      const a8 = DA(t, T.s8, T.s9);
+      if (a8 > 0.01) {
+        CAM = camAt(1 + 0.22 * seg(t, T.s8, T.s9), [560, 1600]);
+        const th = K.theta(t), up = K.clutch(t) ? 0 : 1;
+        let q = `<rect x="150" y="1110" width="780" height="785" rx="24" fill="#121a26"/>`;
+        const gt = gearTop({ k: 5.5, px0: 540, py0: 1845, th, phi: K.crankAngle(t), wheelAng: -TAU * K.bladeRev(t) / 44, spurAng: K.crankAngle(t) * -40 / 12, knobUp: up > 0.5 });
+        q += `<g clip-path="url(#insG)">${camG(CAM, gt.s)}</g><rect x="150" y="1110" width="780" height="785" rx="24" fill="none" stroke="#9aa5b6" stroke-width="3"/>`;
+        // knob badge (side view): pushed down = swing; pulled up = stop
+        const bx = 416, by = 744, kup = sm(seg(t, T.cl0 - 0.25, T.cl0)) * (1 - sm(seg(t, T.cl1 - 0.25, T.cl1)));
+        q += `<rect x="${bx}" y="${by}" width="140" height="116" rx="12" fill="#1a2130" stroke="#9aa5b6" stroke-width="2"/>`;
+        q += `<rect x="${bx + 16}" y="${by + 74}" width="108" height="30" rx="6" fill="url(#plasV)" stroke="#0d121c" stroke-width="2"/>`;
+        q += `<rect x="${bx + 52}" y="${f1(by + 42 - 24 * kup)}" width="18" height="${f1(34 + 24 * kup)}" rx="4" fill="#3a414d" stroke="#0d121c" stroke-width="2"/>`;
+        q += `<ellipse cx="${bx + 61}" cy="${f1(by + 42 - 24 * kup)}" rx="16" ry="6" fill="#59606d" stroke="#0d121c" stroke-width="2"/>`;
+        const ar = t >= T.cl0 - 0.3 && t < T.cl0 + 0.5 ? 1 : t >= T.cl1 - 0.3 && t < T.cl1 + 0.5 ? -1 : 0;
+        if (ar) q += farrow([bx + 110, by + (ar > 0 ? 66 : 14)], [bx + 110, by + (ar > 0 ? 14 : 66)], 9, 1);
+        // mini world-frame view of the swing
+        q += `<rect x="120" y="728" width="280" height="176" rx="12" fill="#1a2130" stroke="#9aa5b6" stroke-width="2"/>` + swingMini([260, 762], th, 0.36) + `<text x="260" y="894" fill="#c3ccd8" font-size="22" font-weight="700" text-anchor="middle">nhìn từ trên: ≈90°</text>`;
+        D += op(a8, q);
+        if (HC(T.s8, T.s9)) {
+          D += tag('phóng to ≈×6', 510, 1148);
+          const cs = CAM; CAM = null;
+          O.push(label('Núm tuốc năng', 770, 800, bx + 70, by + 42 - 24 * kup, Lw(39.2, T.s9), WH, 'end'));
+          CAM = cs;
+          O.push(label('Trục vít', 440, 1000, ...gt.H2S(0, 71), Lw(39.4, T.s9), WH, 'start', 28, '', '', 460));
+          O.push(label('Bánh vít', 770, 1000, ...gt.H2S(30, 62), Lw(39.6, T.s9), WH, 'end', 28, '', '', 790));
+          const Cm = [lerp(gt.C[0], gt.Q[0], 0.6), lerp(gt.C[1], gt.Q[1], 0.6)], Qm = [lerp(gt.Q[0], gt.A[0], 0.5), lerp(gt.Q[1], gt.A[1], 0.5)];
+          O.push(label('Tay quay', 120, 1080, Cm[0], Cm[1], Lw(39.8, T.s9)));
+          O.push(label('Thanh truyền', 770, 1080, Qm[0], Qm[1], Lw(40.0, T.s9), WH, 'end'));
+        }
+        CAM = null;
+      }
+      // ---- 9. OUTSIDE AGAIN: real speed, air out, head swinging
+      const a9 = DA(t, T.s9, T.card);
+      if (a9 > 0.01) {
+        CAM = camAt(1.0 + 0.14 * seg(t, T.s9, T.card), [640, 1100]);
+        let q = `<rect x="0" y="1890" width="1080" height="40" fill="url(#floorG)"/>`;
+        const fan = fanFront({ cx: 640, floor: 1890, k: 0.9, th: K.theta(t), bang: bang(t), rpm: K.rpm(t), keyDown: 3, wind: 1, puffs: 1, t });
+        q += fan.s;
+        D += op(a9, camG(CAM, q));
+        if (HC(T.s9, T.card)) O.push(label('Gió', 120, 1000, ...fan.S(-120, 990 + 270, 400), Lw(46.7, T.card), BLU, 'start', 30, 'ra phía trước'));
+        CAM = null;
+      }
+      // ---- END CARD: room top view + the fan outside below
+      const aC = DA(t, T.card, DUR + 1);
+      if (aC > 0.01) {
+        const th = K.theta(t);
+        let q = `<rect x="0" y="1915" width="1080" height="20" fill="url(#floorG)"/>`;
+        const fan = fanFront({ cx: 540, floor: 1915, k: 0.55, th, bang: bang(t), rpm: K.rpm(t), keyDown: 3, wind: 1, puffs: 1, t });
+        q += fan.s;
+        D += op(aC, camG(camAt(1 + 0.3 * seg(t, T.card, DUR), [540, 1255]), q));
+      }
+      s += CLIP(D);
+      // ---- text zone background + titles + readouts (hard cuts)
+      s += `<rect x="0" y="0" width="1080" height="540" fill="url(#tb)"/>`;
+      let tt = '';
+      if (HC(-1, T.s2)) {
+        const r = K.rpm(t), on = t >= T.p1;
+        tt += title('ĐỒ DÙNG ĐIỆN', 'Quạt điện', 'bấm một nút, gió tới khắp phòng', 'tốc độ thật');
+        tt += CARD(big(136, (on ? '≈' : '') + fmtN(r)) + subT(136, 'vòng/phút') + big(370, on ? '≈50 W' : '0 W', HOT) + subT(370, 'công suất') + big(580, on ? 'Số 3' : 'Số 0') + subT(580, 'phím bấm'), 'VD: quạt đứng 40 cm ~50 W · 3 cánh', '#9aa5b6');
+      } else if (HC(T.s2, T.s3)) {
+        tt += title('CẤU TẠO', 'Mở quạt ra', 'động cơ, cánh và bộ quay đầu', 'phóng to ≈×1,8');
+        tt += CARD(big(136, '40 cm') + subT(136, 'sải cánh') + big(330, '≈11 cm') + subT(330, 'động cơ') + big(560, '≈1,2 m') + subT(560, 'quạt cao'), 'lồng ≈46 cm, rộng hơn cánh một chút');
+      } else if (HC(T.s3, T.s4)) {
+        tt += title('ĐỘNG CƠ 1 PHA', 'Chỉ 1 cuộn: không quay', 'từ trường chỉ đập mạch', 'làm chậm ×125');
+        tt += CARD(big(136, 'đập mạch', VIO) + subT(136, 'từ trường') + big(400, '0 vòng/phút') + subT(400, 'rôto chỉ kêu ù'), '1 cuộn: từ trường co giãn trên một đường → không tự quay');
+      } else if (HC(T.s4, T.s5)) {
+        tt += title('TỤ ĐIỆN', 'Tụ điện lệch pha 90°', 'hai dòng lệch nhau → từ trường quay', 'làm chậm ×125');
+        tt += CARD(big(136, 'lệch 90°', AMB) + subT(136, 'dòng cuộn đề') + big(360, '≈1,5 µF', AMB) + subT(360, 'tụ thường gặp') + big(590, '1 500', VIO) + subT(590, 'v/ph, từ trường'), 'hình đơn giản 2 cực; quạt thật 4 cực: 90° điện = 45° cơ');
+      } else if (HC(T.s5, T.s6)) {
+        tt += title('RÔTO LỒNG SÓC', 'Rôto đuổi theo', 'luôn chậm hơn từ trường một chút', 'làm chậm ×125');
+        tt += CARD(big(136, '1 500', VIO) + subT(136, 'từ trường, v/ph') + big(380, '≈1 170') + subT(380, 'rôto, v/ph') + big(620, '≈22 %') + subT(620, 'trượt'), 'dòng cảm ứng (cam) × từ trường → lực (vàng) kéo rôto');
+      } else if (HC(T.s6, T.s7)) {
+        const pushed = t >= T.pushL;
+        tt += title('LỖI THƯỜNG GẶP', 'Tụ chết: chỉ kêu ù', 'đẩy tay thì quay, chiều nào cũng được', 'làm chậm ×125');
+        tt += CARD(big(136, 'tụ hỏng', RED) + subT(136, 'mất cuộn đề') + big(360, 'kêu ù') + subT(360, 'không tự quay') + big(590, pushed ? 'quay' : '…') + subT(590, 'theo chiều đẩy'), 'Kêu ù, không quay → rút điện, thay tụ', WH);
+      } else if (HC(T.s7, T.s8)) {
+        const key = K.keyAt(t);
+        tt += title('TỐC ĐỘ', '3 nút, 3 tốc độ', 'nút chọn số vòng dây nối thêm', 'cánh: làm chậm ×20');
+        tt += CARD(big(136, 'Số ' + key) + subT(136, 'phím bấm') + big(330, '≈' + fmtN(K.rpm(t))) + subT(330, 'vòng/phút') + big(560, key === 1 ? 'nhiều vòng' : key === 2 ? 'vừa' : 'ít vòng', HOT, 32) + subT(560, 'cuộn số nối thêm'), 'Số 1: 764 · Số 2: ≈960 · Số 3: 1 172 vòng/phút');
+      } else if (HC(T.s8, T.s9)) {
+        const up = !K.clutch(t);
+        tt += title('TUỐC NĂNG', 'Tuốc năng quay đầu', 'trục vít giảm tốc, tay quay đẩy cổ', 'tốc độ thật');
+        tt += CARD(big(136, '≈147 : 1') + subT(136, 'giảm tốc') + big(360, '≈90°') + subT(360, 'góc quay đầu') + big(560, '≈8–12 s') + subT(560, 'mỗi lượt qua lại'), up ? 'Kéo núm lên: bánh răng nhả, đầu quạt đứng yên' : 'Ấn núm xuống: đầu quạt quay qua lại');
+      } else if (HC(T.s9, T.card)) {
+        tt += title('TỐC ĐỘ THẬT', 'Gió thổi, đầu quay', 'quay đầu qua lại ≈90°', 'tốc độ thật');
+        tt += CARD(big(136, '≈1 170') + subT(136, 'vòng/phút') + big(360, '3,8 m/s', BLU) + subT(360, 'tốc độ gió') + big(580, '63 m³', BLU) + subT(580, 'gió mỗi phút'), 'VD: quạt đứng 40 cm ~50 W · số 3', '#9aa5b6');
+      } else {
+        tt += cardText(t);
+      }
+      // ---- labels on top of everything in the stage
+      s += O.join('');
+      s += tt;
+      document.getElementById('stage').innerHTML = s;
+    }
+    function cardText(t) {
+      let s = title('KẾT QUẢ', 'Gió mát khắp phòng', 'làm mát người, không làm lạnh phòng', 'tốc độ thật');
+      s += CARD(big(136, '≈2–3 °C', BLU) + subT(136, 'cảm giác mát hơn') + big(380, '≈50 W', HOT) + subT(380, 'điện năng') + big(580, '≈100 đ', HOT) + subT(580, 'mỗi giờ chạy'), 'Quạt thêm ≈50 W nhiệt: không khí không lạnh đi', WH);
+      const rm = roomTop(t, K.theta(t));
+      s += rm.s;
+      s += `<text x="150" y="770" fill="${KCOL}" font-size="24" font-weight="700" letter-spacing="2">NHÌN TỪ TRÊN XUỐNG</text>`;
+      s += label('Người thấy mát', 400, 812, rm.ppl[0][0] - 20, rm.ppl[0][1], 1, BLU, 'start', 28, '', '', 420);
+      s += label('Gió quét ≈90°', 150, 1094, rm.F[0] + 175 * Math.cos(rm.dir), rm.F[1] + 175 * Math.sin(rm.dir), 1, BLU, 'start', 28, '', '', 170);
+      const L = ['Tụ điện tạo từ trường quay cho động cơ,', 'tuốc năng xoay đầu đưa gió tới mọi người.'];
+      L.forEach((l, i) => { s += `<text x="120" y="${1160 + i * 36}" fill="${WH}" font-size="27" font-weight="600">${esc(l)}</text>`; });
+      s += `<text x="120" y="1240" fill="#9aa5b6" font-size="26" font-weight="700" opacity="${sm(seg(t, T.card + 1.0, T.card + 1.5)).toFixed(2)}">Vạn vật vận hành như thế nào</text>`;
+      return s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
