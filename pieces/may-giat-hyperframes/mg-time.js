@@ -4,10 +4,10 @@
 //   wash: pulsator ≈140 v/ph (1 400 ÷ 2 ÷ ≈5; patents 120–150), quay ≈1 s · nghỉ ≈0,5 s, then the other way → one reversal every 1,5 s = ≈40 lần đảo/phút [C]
 //   motor 4-pole PSC ≈1 400 v/ph [C/E] · belt ≈2 : 1 [C] · planetary ≈5 : 1 [E] · spin 700 v/ph [V] → a ≈120 g at r 0,22 m [C]
 //   imbalance shown at ≈100 v/ph (tub resonance, real speed); E3 = Toshiba error code [V retailer]
-// Scenes (s): 1 question, clothes in, Start 0–7 · 2 pulsator turns and reverses 7–15 (real speed) · 3 capacitor switched → motor reverses 15–22,5 (×125 slower)
-//   4 clutch: wash or spin 22,5–31 (×20 slower) · 5 spin 700 v/ph 31–39 · 6 bunched → shakes, E3; spread → smooth 39–48 · 7 answer + clothes on the line 48–55
+// Scenes (s): 1 question, clothes in, Start 0–7 · 2 pulsator turns and reverses 7–15 (real speed) · 3 capacitor switched → motor reverses 15–22 (×125 slower)
+//   4 clutch: wash or spin 22–31 (×20 slower, drain fast-forwarded) · 5 spin 700 v/ph 31–39 · 6 bunched → shakes, E3; spread by hand → smooth 39–49,8 · 7 answer + clothes on the line 49,8–55
 (function (G) {
-  const S = [0, 7, 15, 22.5, 31, 39, 48, 55];
+  const S = [0, 7, 15, 22, 31, 39, 49.8, 55];
   const DUR = S[7], NS = 7;
   const T = {
     // 1 outside: clothes drop 0,7–2,3, lid closes 2,5–3,1, fingertip lands on Start at f1, presses (press), lets go f2, gone f3
@@ -15,15 +15,15 @@
     // 2 wash: first pulsator stroke
     w0: 7.6,
     // 3 motor: switch on "thuận" contact · switch open (rotor coasts) · switch on the other contact
-    fw: 15.8, off3: 18.3, rv: 19.0,
-    // 4 clutch: motor off · drain motor pulls once (valve opens, brake releases, shafts lock) · motor on, whole basket spins up
-    m4off: 25.6, lever: 26.1, m4on: 27.5,
+    fw: 15.7, off3: 17.9, rv: 18.6,
+    // 4 clutch: motor off · drain motor pulls once (brake releases, shafts lock) · valve open: drain (fast-forward beat) · drained · motor on, whole basket spins up
+    m4off: 25.0, lever: 25.4, dr0: 25.75, dr1: 27.4, m4on: 27.8,
     // 5 spin-up 0 → 700 v/ph (fast-forward ×60), then slowed ×25
     sp0: 31.6, sp1: 33.6,
-    // 6 imbalance: spin starts · tub hits the switch · beeps · clothes spread · spin again
-    u0: 40.6, hit: 42.6, beep: 42.75, fix0: 44.3, fix1: 44.9, u1: 45.0,
+    // 6 imbalance: spin starts · tub hits the switch · beeps · a hand spreads the clothes (fix0 → fix1) · spin again, smooth
+    u0: 40.9, hit: 42.7, beep: 42.85, fix0: 44.3, fix1: 45.5, u1: 45.7,
     // 7 end: lid opens, the clothes fly to the line, lid closes
-    lid7a: 48.3, lid7b: 48.7, lid7c: 50.6, lid7d: 51.0,
+    lid7a: 50.1, lid7b: 50.5, lid7c: 52.4, lid7d: 52.8,
   };
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -44,8 +44,8 @@
   const washOn = (t) => t >= T.w0 && t < S[2] && ((t - T.w0) % (ON + OFF)) < ON;
   const washDir = (t) => (((t - T.w0) % CYC) < ON + OFF ? 1 : -1);
 
-  // ---- 3. motor (electrical, drawn ×125 slower: 50 Hz → 0,4 Hz; simple 2-pole picture)
-  const SLOW = 125, FE = 50 / SLOW;
+  // ---- 3. motor drawn ×125 slower as a simple 2-pole picture whose field turns at the 4-pole motor's 1 500 v/ph (25 v/s → 0,2 v/s)
+  const SLOW = 125, FE = 25 / SLOW;
   const elec = (t) => 2 * Math.PI * FE * (t - S[2]);
   const relay = (t) => (t >= T.fw && t < T.off3 ? 1 : t >= T.rv && t < S[3] ? -1 : 0);   // +1 thuận, −1 nghịch, 0 open
   // thuận: coil A straight on the mains, coil B behind the capacitor (current leads 90°). nghịch: the other way round.
@@ -58,7 +58,7 @@
   const field = (t) => { const [a, b] = coilI(t); return [b, -a]; };   // coil A on the vertical axis, coil B horizontal
   // rotor (rev/s on screen, + = clockwise): thuận → field turns counter-clockwise on screen, rotor follows at ≈90 % (slip)
   function wRot(t) {
-    const full = 0.9 * FE;
+    const full = 0.933 * FE;                              // 1 400 / 1 500 v/ph → rotor ≈0,19 v/s ≈67°/s on screen
     if (t < T.fw || t >= S[3]) return 0;
     if (t < T.off3) return -full * (1 - Math.exp(-(t - T.fw) / 0.45));
     const v0 = -full * (1 - Math.exp(-(T.off3 - T.fw) / 0.45));

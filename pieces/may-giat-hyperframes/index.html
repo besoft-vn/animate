@@ -219,13 +219,14 @@
       return { parts, X, Y };
     }
     // clothes rolling in the toroidal flow (front section)
-    function clothesLoops(phase, r0) {
+    function clothesLoops(phase, r0, slide = 0) {
       return (X, Y) => {
         let q = '';
         for (let i = 0; i < 6; i++) {
           const side = i % 2 ? 1 : -1, ph = phase + i * 0.17 + hash(i + 3) * 0.3, a = -Math.PI / 2 + TAU * ph;
           const x = side > 0 ? 112 + 58 * Math.cos(a) : -(112 + 58 * Math.cos(a + 0.6)), y = 478 + 72 * Math.sin(a);
-          q += blob([X(x), Y(y)], (36 + 6 * hash(i)) * r0, CLOTH[i], i * 0.9 + phase * 3 * (i % 2 ? 1 : -1), 0.75);
+          const near = clamp((560 - y) / 120);                                     // the lowest clothes ride on the pulsator vanes
+          q += blob([X(x + slide * near), Y(y)], (36 + 6 * hash(i)) * r0, CLOTH[i], i * 0.9 + phase * 3 * (i % 2 ? 1 : -1), 0.75);
         }
         return q;
       };
@@ -319,8 +320,8 @@
       const hose = [[-148, 268], [-148, 120], [-170, 96], [-262, 96]].map(([x, y]) => [X(x), Y(y)]);
       s = `<polyline points="${P(hose)}" fill="none" stroke="#0d121c" stroke-width="${f1(11 * k)}" stroke-linejoin="round"/><polyline points="${P(hose)}" fill="none" stroke="#59606d" stroke-width="${f1(8.5 * k)}" stroke-linejoin="round"/>`;
       if (o.drain > 0.01) s += `<polyline points="${P(hose)}" fill="none" stroke="${BLU}" stroke-width="${f1(4.5 * k)}" stroke-linejoin="round" stroke-dasharray="16 10" stroke-dashoffset="${f1(-t * 220)}" opacity="${o.drain.toFixed(2)}"/>`;
-      s += R(-156, 300, -140, 292, '#59606d', 'stroke="#0d121c" stroke-width="1"') + `<rect x="${f1(X(-172))}" y="${f1(Y(292))}" width="${f1(50 * k)}" height="${f1(26 * k)}" rx="${f1(6 * k)}" fill="#c6cdd7" stroke="#0d121c" stroke-width="2"/>`;
-      { const fa = lerp(0, 1.2, lv), h0 = [X(-158), Y(268)]; s += ln(h0, [h0[0] + 20 * k * Math.cos(fa), h0[1] + 20 * k * Math.sin(fa)], '#0d121c', 6, 'stroke-linecap="round"') + ln(h0, [h0[0] + 20 * k * Math.cos(fa), h0[1] + 20 * k * Math.sin(fa)], o.drain > 0.01 ? BLU : '#59606d', 3, 'stroke-linecap="round"'); }
+      s += R(-156, 300, -140, 292, '#59606d', 'stroke="#0d121c" stroke-width="1"') + `<rect x="${f1(X(-172))}" y="${f1(Y(292))}" width="${f1(50 * k)}" height="${f1(26 * k)}" rx="${f1(6 * k)}" fill="${o.drain > 0.01 ? '#cfe9fb' : '#8d96a5'}" stroke="${o.drain > 0.01 ? BLU : '#0d121c'}" stroke-width="${o.drain > 0.01 ? 4 : 2}"/>`;
+      { const fa = lerp(0, 1.2, o.drain), h0 = [X(-158), Y(268)]; s += ln(h0, [h0[0] + 20 * k * Math.cos(fa), h0[1] + 20 * k * Math.sin(fa)], '#0d121c', 6, 'stroke-linecap="round"') + ln(h0, [h0[0] + 20 * k * Math.cos(fa), h0[1] + 20 * k * Math.sin(fa)], o.drain > 0.01 ? BLU : '#59606d', 3, 'stroke-linecap="round"'); }
       parts.push(['valve', s]);
       // drain motor: its rod is pulled down once → wire tugs the lever (and the valve wire)
       const rodTop = 256 - 22 * lv, rx = -98;
@@ -475,17 +476,19 @@
     function droplets(t, tv) {
       const rpm = K.spinRpm(t); if (rpm < 120) return '';
       let s = ''; const k = tv.M(1, 0)[0] - tv.M(0, 0)[0];
-      const life = 0.65, nh = 24;
-      for (let i = 0; i < nh; i++) for (let j = 0; j < 3; j++) {
-        const per = 0.42, t0 = Math.floor((t - hash(i * 7 + j) * per) / per) * per + hash(i * 7 + j) * per, age = t - t0;
-        if (age < 0 || age > life || K.spinRpm(t0) < 120) continue;
-        const a0 = TAU * K.baskRev(t0) + i * TAU / nh + j * 0.09, w0 = TAU * K.spinRpm(t0) / K.SLOW5 / 60, v = w0 * 219;
+      const nh = 10, per = 0.2, reach = Math.sqrt(238 * 238 - 219 * 219);
+      for (let i = 0; i < nh; i++) {
+        const ph = hash(i * 7 + 1) * per, t0 = Math.floor((t - ph) / per) * per + ph, age = t - t0;
+        if (K.spinRpm(t0) < 120) continue;
+        const a0 = TAU * K.baskRev(t0) + i * TAU / nh, v = TAU * K.spinRpm(t0) / K.SLOW5 / 60 * 219, fly = reach / v;
         const p0 = [219 * Math.cos(a0), 219 * Math.sin(a0)], d = [-Math.sin(a0), Math.cos(a0)];
-        const reach = Math.sqrt(238 * 238 - 219 * 219), dist = Math.min(reach, v * age), hit = v * age >= reach;
-        const p = [p0[0] + d[0] * dist, p0[1] + d[1] * dist], S0 = tv.pr(219, a0), S1 = [tv.C[0] + p[0] * k, tv.C[1] + p[1] * k];
-        const al = hit ? clamp(1 - (age - reach / v) / 0.3) : 1;
-        if (al < 0.02) continue;
-        s += ln(S0, S1, BLU, 5, `opacity="${(0.75 * al).toFixed(2)}" stroke-linecap="round"`) + circ(S1, hit ? 9 : 7, BLU, `opacity="${al.toFixed(2)}" stroke="#0d121c" stroke-width="1.5"`);
+        const at = (dd) => [tv.C[0] + (p0[0] + d[0] * dd) * k, tv.C[1] + (p0[1] + d[1] * dd) * k];
+        if (age < fly) {                                              // short streak from the hole, tail fades
+          const hd = v * age, tl = Math.max(0, hd - 55);
+          s += `<line x1="${f1(at(tl)[0])}" y1="${f1(at(tl)[1])}" x2="${f1(at(hd)[0])}" y2="${f1(at(hd)[1])}" stroke="#0d121c" stroke-width="11" stroke-linecap="round"/>` + ln(at(tl), at(hd), BLU, 7, 'stroke-linecap="round"') + circ(at(hd), 7, '#d6f0ff');
+        } else if (age < fly + 0.3) {                                  // splash on the outer tub
+          const u = (age - fly) / 0.3; s += ring(at(reach), lerp(6, 26, u), BLU, 4, 1 - u);
+        }
       }
       return s;
     }
@@ -532,31 +535,36 @@
         const tip = [st[0] + 90 * (1 - sm(fa)) + 260 * sm(fl), st[1] - 2 - 80 * (1 - sm(fa)) - 90 * sm(fl) + (t >= T.f1 && t < T.f2 ? 2 : 0)];   // pad rests on the button
         const parts = [['floor', `<rect x="0" y="${f1(m.S(0, 0, 0)[1])}" width="1080" height="400" fill="url(#floorG)"/>`], ...m.parts, ['finger', finger(tip, t >= T.f0 - 0.05 && t < T.f3 ? 1 - seg(t, T.f3 - 0.25, T.f3) : 0) + pulse(t, T.press, st, 14, 60)]];
         const late = seg(t, T.f0 - 0.4, T.f0);
-        D = op(a, compose(parts, 0.6 * SPOT(t, 0.6), { opening: 1 - late, lid: 1 - late, panel: late, finger: 1 }));
-        tt = title(['Máy giặt giặt sạch', 'bằng cách nào?'], 'tốc độ thật', 'ĐỒ DÙNG ĐIỆN');
+        D = op(a, compose(parts, 0.4, { opening: 1 - late, lid: 1 - late, panel: late, finger: 1 }));   // dimmed from the first frame: no white → grey flash
+        tt = title(['Máy giặt giặt sạch', 'và vắt khô thế nào?'], 'tốc độ thật', 'ĐỒ DÙNG ĐIỆN');
         O += hero('8 kg', 120, 790, Lw(T.cl0 + 1.5), WH, 'start', 'quần áo');
         O += label('Bấm Start', 876, 820, st[0] - 15 * 0.92 * z, st[1], Lw(T.f0 - 0.3), WH, 'end');
       } else if (sc === 2) {   // ---- 2. the pulsator turns ≈1 s, rests, turns back (real speed); the water rolls and flips the clothes
         const k = 1.9 * (1 + 0.06 * u), rpm = K.washRpm(t), on = Math.abs(rpm) / K.WASH_RPM, dir = K.washDir(t), ph = 0.22 * K.flowPhase(t);
-        const mc = machineCut({ cx: 540, floor: 1000 + 370 * k, k, level: 640, pAng, pRate: rpm / 60, clothes: clothesLoops(ph, 1.7 * k / 1.9), belt: -K.pulsRev(t) * 40, t });
+        const slide = 26 - 52 * clamp(K.pulsRev(t) / 2.35, 0, 1), cue = sm(seg(t, 14.1, 14.4));   // clothes near the pulsator follow its front edge; then the motor cue
+        const mc = machineCut({ cx: 540, floor: 1000 + 370 * k, k, level: 640, pAng, pRate: rpm / 60, clothes: clothesLoops(ph, 1.7 * k / 1.9, slide), belt: -K.pulsRev(t) * 40, t });
         const X = mc.X, Y = mc.Y, parts = mc.parts;
         // toroidal flow: out along the bottom, up the wall, in at the top, down the centre (both halves)
         let fq = '';
         for (const sx of [-1, 1]) {
           const cxm = sx * 112, PT = (an) => [X(cxm + sx * 92 * Math.cos(an)), Y(470 + 110 * Math.sin(an))], pts = [];
           for (let i = 0; i <= 40; i++) pts.push(PT(-Math.PI / 2 + TAU * i / 40));
-          fq += `<polyline points="${P(pts)}" fill="none" stroke="${BLU}" stroke-width="6" stroke-dasharray="30 22" stroke-dashoffset="${f1(-K.flowPhase(t) * 900)}" opacity="${(0.25 + 0.65 * on).toFixed(2)}"/>`;
-          for (let j = 0; j < 4; j++) { const a0 = -Math.PI / 2 + TAU * (frac(K.flowPhase(t) * 0.35) + j / 4); fq += farrow(PT(a0), PT(a0 + 0.22), 7, 0.3 + 0.7 * on, BLU); }
+          fq += `<polyline points="${P(pts)}" fill="none" stroke="${BLU}" stroke-width="6" stroke-dasharray="30 22" stroke-dashoffset="${f1(-K.flowPhase(t) * 900)}" opacity="0.4"/>`;
+          for (let j = 0; j < 4; j++) { const a0 = -Math.PI / 2 + TAU * (frac(K.flowPhase(t) * 0.35) + j / 4); fq += farrow(PT(a0), PT(a0 + 0.22), 7, 0.45, BLU); }
         }
         parts.push(['flow', fq]);
         // which way the pulsator turns: a big arrow along its front edge, flips with every reversal (+ = clockwise from above → front edge moves left)
         const ac = [X(0), Y(372)], am = clamp(on / 0.3);
-        parts.push(['dirArrow', carrow(ac, 182 * k, dir > 0 ? 0.22 * Math.PI : 0.78 * Math.PI, dir > 0 ? 0.78 * Math.PI : 0.22 * Math.PI, WH, 9, am * seg(t, T.w0, T.w0 + 0.2), 40 * k)]);
-        D = op(a, compose(parts, SPOT(t, t0 + 0.5), { pulsator: 1, dirArrow: 1, flow: 1, water: 0.6, clothes: 0.75 }));
+        parts.push(['dirArrow', carrow(ac, 182 * k, dir > 0 ? 0.20 * Math.PI : 0.80 * Math.PI, dir > 0 ? 0.80 * Math.PI : 0.20 * Math.PI, WH, 16, am * seg(t, T.w0, T.w0 + 0.2) * (1 - cue), 40 * k)]);
+        parts.push(['motorCue', cue > 0.01 ? op(cue, `<rect x="${f1(X(90))}" y="${f1(Y(300))}" width="${f1(120 * k)}" height="${f1(102 * k)}" rx="${f1(18 * k)}" fill="none" stroke="${HOT}" stroke-width="5"/>`) : '']);
+        const f2 = cue > 0 ? { drive: 1, motorCue: 1, pulsator: 0.3, dirArrow: 0.3, flow: 0.2, water: 0.3, clothes: 0.3 } : { pulsator: 1, dirArrow: 1, flow: 0.5, water: 0.6, clothes: 0.75 };
+        D = op(a, compose(parts, SPOT(t, t0 + 0.5), f2));
         tt = title(['Mâm giặt quay rồi', 'đảo chiều'], 'tốc độ thật');
-        O += label('Mâm giặt', 120, 1060, X(-120), Y(366), Lw(t0 + 0.9), WH, 'start');
-        O += label('Dòng nước', 876, 650, X(112 + 92), Y(470), Lw(t0 + 2.0), BLU, 'end');
-        O += hero('≈40 lần/phút', 120, 1180, Lw(t0 + 3.0), WH, 'start', 'mâm ≈140 v/ph', 80);
+        O += label('Mâm giặt', 120, 1150, X(-150), Y(370), Lw(t0 + 0.9, 14.0), WH, 'start');
+        O += label('Dòng nước', 876, 640, X(112 + 92), Y(470), Lw(t0 + 2.0, 13.9), BLU, 'end');
+        { const al = Lw(t0 + 3.0, 14.0), id = ++LID;    // number under its small caption, right of the pulsator label
+          O += op(al, TX(752, 1150, 'mâm ≈140 v/ph', 32, '#c3ccd8', 700, 'end', `data-l="${id}" ${HALO}`) + TX(752, 1226, '≈40 lần/phút', 72, WH, 900, 'end', `data-l="${id}" letter-spacing="-2" ${HALO}`)); }
+        O += label('Động cơ', 752, 1150, X(150), Y(300), Lw(14.2), HOT, 'end');
       } else if (sc === 3) {   // ---- 3. the capacitor moves to the other coil → the motor turns the other way (×125 slower)
         const r = K.relay(t), [iA, iB] = K.coilI(t), B = K.field(t);
         const colA = r > 0 ? HOT : r < 0 ? AUX : null, colB = r > 0 ? AUX : r < 0 ? HOT : null;
@@ -592,29 +600,36 @@
         D = op(a, compose(parts, SPOT(t, t0 + 0.5), fc));
         tt = title(['Đổi bên tụ →', 'động cơ quay ngược'], 'làm chậm ×125');
         O += label('Tụ', 570, 1010, 552, ya + 28, Lw(t0 + 1.0), AUX, 'start');
+        O += label('Rơ le đổi chiều', 566, 650, 548, 688, Lw(T.off3 - 0.15, T.rv + 1.1), WH, 'start');
         const tgt = r > 0 ? ms.M(39.5, 0.33) : ms.M(39.5, -Math.PI / 2 + 0.33);
-        O += label('Cuộn qua tụ', 760, 1180, tgt[0], tgt[1], r > 0 ? Lw(T.fw + 0.6, T.off3 - 0.2) : r < 0 ? Lw(T.rv + 0.25) : 0, AUX, 'end');
+        O += label('Cuộn qua tụ', 752, 1180, tgt[0], tgt[1], r > 0 ? Lw(T.fw + 0.6, T.off3 - 0.2) : r < 0 ? Lw(T.rv + 0.25) : 0, AUX, 'end');
       } else if (sc === 4) {   // ---- 4. clutch: wash = brake holds the basket, only the pulsator turns; one pull of the drain motor → spin (×20 slower)
         const lev = sm(seg(t, T.lever, T.lever + 0.5)), pull = t > T.lever - 0.15 && t < T.lever + 1.2 ? Math.min(seg(t, T.lever - 0.15, T.lever), 1 - seg(t, T.lever + 0.9, T.lever + 1.2)) : 0;
         const mA = TAU * K.motRev4(t), gA = mA / 2, k = 2.3 * (1 + 0.04 * u);
-        const dv = drive4({ t, k, y0: 640 - (k - 2.3) * 300, mA, gA, pA: pAng, bA: bAng, spin: lev, lever: lev, pull, beltOff: K.motRev4(t) * 28.5 * k * TAU, drain: t >= T.lever + 0.35 ? 1 : 0, vol: 1 - 0.72 * sm(seg(t, T.lever + 0.35, T.m4on + 0.9)) - 0.2 * seg(t, T.m4on + 0.9, S[4]), c: t >= T.m4on ? K.motor4(t) / 1400 : 0, flow: 1 - seg(t, T.lever - 0.6, T.lever + 0.4), motorOn: K.motor4(t) > 300 && (t < T.m4off || t >= T.m4on) ? 1 : 0 });
-        const sw = seg(t, T.lever - 0.6, T.lever - 0.2), sp = seg(t, T.m4on, T.m4on + 0.4), wash = 1 - sw;
-        const fc = { pulsator: Math.max(wash, sp), brake: 1, basket: sp, drainM: sw * (1 - sp), lever: sw * (1 - sp), valve: sw * (1 - sp), gear: 0.5, motor: 0.45, belt: 0.45, water4: Math.max(wash, sp, 0.7) };
+        const vol = t < T.dr0 ? 1 : t < T.dr1 ? 1 - 0.93 * sm(seg(t, T.dr0, T.dr1)) : 0.07 * (1 - seg(t, T.m4on + 1.0, S[4]));   // drained before the basket spins: only a film is left
+        const dv = drive4({ t, k, y0: 640 - (k - 2.3) * 300, mA, gA, pA: pAng, bA: bAng, spin: lev, lever: lev, pull, beltOff: K.motRev4(t) * 28.5 * k * TAU, drain: t >= T.dr0 ? 1 : 0, vol, c: t >= T.m4on ? K.motor4(t) / 1400 : 0, flow: 1 - seg(t, T.lever - 0.6, T.lever + 0.4), motorOn: K.motor4(t) > 300 && (t < T.m4off || t >= T.m4on) ? 1 : 0 });
+        const sw = seg(t, T.lever - 0.7, T.lever - 0.3), dr = seg(t, T.dr0, T.dr0 + 0.3) * (1 - seg(t, T.dr1, T.dr1 + 0.3)), sp = seg(t, T.m4on, T.m4on + 0.4), wash = 1 - sw;
+        const ly = seg(t, t0 + 0.5, t0 + 0.8) * (1 - seg(t, t0 + 2.2, t0 + 2.6));
+        const fc = { pulsator: Math.max(wash, sp), brake: Math.max(wash, sw * (1 - dr)), basket: sp, drainM: sw * (1 - Math.max(dr, sp)), lever: sw * (1 - Math.max(dr, sp)), valve: dr, gear: Math.max(0.5, ly, sw * (1 - Math.max(dr, sp))), motor: 0.45, belt: 0.45, water4: Math.max(wash, dr, sp) };
         D = op(a, compose(dv.parts, SPOT(t, t0 + 0.5), fc));
-        tt = title(['Ly hợp: giặt', 'hay vắt'], 'làm chậm ×20');
-        const X = dv.X, Y = dv.Y, spin = t >= T.lever + 0.3;
-        O += label(spin ? 'Phanh nhả ra' : 'Phanh giữ lồng', 760, 1150, X(52 + 11 * lev), Y(290 + 5 * lev), Lw(t0 + 0.7), spin ? WH : YEL, 'end');
-        O += label('Mô-tơ xả kéo', 120, 1236, dv.rod[0], dv.rod[1], Lw(T.lever - 0.5, T.m4on + 0.6), YEL, 'start');
-        O += label(t >= T.m4on ? 'Cả lồng quay' : 'Chỉ mâm quay', 120, 900, t >= T.m4on ? X(-150) : X(-110), t >= T.m4on ? Y(470) : Y(368), t >= T.m4on ? Lw(T.m4on + 0.3) : Lw(t0 + 1.1, T.lever - 0.5), WH, 'start');
+        const X = dv.X, Y = dv.Y, spin = t >= T.lever + 0.3, ff = t >= T.dr0 - 0.1 && t < T.dr1 + 0.1;
+        D += op(a, pulse(t, T.lever + 0.45, [X(0), Y(236)], 20, 90));                        // the lock bar ties the shafts together
+        tt = title(['Ly hợp: giặt', 'hay vắt'], ff ? 'tua nhanh ×50' : 'làm chậm ×20');
+        O += label('Ly hợp', 752, 1150, X(45), Y(232), Lw(t0 + 0.6, t0 + 2.3), WH, 'end');
+        O += label(t >= T.m4on ? 'Cả lồng quay' : 'Chỉ mâm quay', 120, 900, t >= T.m4on ? X(-150) : X(-110), t >= T.m4on ? Y(470) : Y(368), t >= T.m4on ? Lw(T.m4on + 0.3) : Lw(t0 + 1.2, T.lever - 0.4), WH, 'start');
+        O += label(spin ? 'Phanh nhả ra' : 'Phanh giữ lồng', 120, 1150, X(-52 - 11 * lev), Y(282), Lw(t0 + 2.0), spin ? WH : YEL, 'start', 392);
+        O += label('Mô-tơ xả kéo', 120, 1236, X(-118), Y(204), Lw(T.lever - 0.9, T.dr0 + 0.2), YEL, 'start', 340);
+        O += label('Van xả mở', 120, 1236, X(-147), Y(292), Lw(T.dr0 + 0.5, T.dr1 + 0.2), BLU, 'start');
       } else if (sc === 5) {   // ---- 5. spin: the whole basket at 700 v/ph; water flies out through the holes (spin-up ×60, then ×25 slower)
         const rpm = K.spinRpm(t), rateB = rpm / K.SLOW5 / 60;
-        const tv = topView({ c: [540, 1450], k: 1.55 * (1 + 0.05 * u), floor: true, bAng, bRate: rateB, pAng: bAng, pRate: rateB, clothes: 'gather', gather: clamp(rpm / 300), swirl: bAng, wet: clamp((rpm - 150) / 400) });
+        const tv = topView({ c: [540, 1450], k: 1.55 * (1 + 0.05 * u), floor: true, sw: true, bAng, bRate: rateB, pAng: bAng, pRate: rateB, clothes: 'gather', gather: clamp(rpm / 300), swirl: bAng, wet: clamp((rpm - 150) / 400) });
         const parts = [...tv.parts, ['drops', droplets(t, tv)], ['turn', rpm > 20 ? carrow(tv.C, 70 * tv.M(1, 0)[0] - 70 * tv.M(0, 0)[0], -2.6, -0.5, WH, 7, clamp(rpm / 200)) : '']];
-        D = op(a, compose(parts, SPOT(t, t0 + 0.5), { basket: 1, drops: 1, clothes: 0.8, turn: 1, tub: 0.55 }));
+        D = op(a, compose(parts, SPOT(t, t0 + 0.5), { basket: 1, drops: 1, clothes: 0.8, turn: 1, tub: 1 }));
         tt = title(['Vắt: cả lồng quay', '700 vòng/phút'], t < T.sp1 ? 'tua nhanh ×60' : 'làm chậm ×25');
-        O += label('Nước văng qua lỗ', 760, 780, ...tv.pr(232, -1.05), Lw(T.sp1 - 0.3), BLU, 'end');
-        O += label('Vải ép vào thành', 120, 1000, ...tv.pr(196, -2.55), Lw(T.sp1 + 1.6), WH, 'start');
-        O += hero('≈120 g', 120, 880, Lw(T.sp1 + 0.6), YEL, 'start', '≈120 lần trọng lực');
+        O += label('Nước văng qua lỗ', 752, 780, ...tv.pr(236, -1.05), Lw(T.sp1 - 0.3), BLU, 'end');
+        O += label('Vải ép vào thành', 120, 1010, ...tv.pr(196, -2.55), Lw(T.sp1 + 1.6), WH, 'start');
+        { const al = Lw(T.sp1 + 0.6), id = ++LID;
+          O += op(al, TX(120, 856, '≈120 lần', 80, YEL, 900, 'start', `data-l="${id}" letter-spacing="-2" ${HALO}`) + TX(120, 936, 'trọng lực', 80, YEL, 900, 'start', `data-l="${id}" letter-spacing="-2" ${HALO}`)); }
       } else if (sc === 6) {   // ---- 6. clothes bunched on one side → the tub swings → switch → E3; spread them → smooth (real speed)
         const rpm = K.rpm6(t), la = -2.4 + bAng, fixed = t >= T.fix0, us = sm(seg(t, T.fix0, T.fix1));
         const off = off6(t), swHit = t >= T.hit - 0.05 && t < T.fix0 ? 1 - 0.6 * seg(t, T.hit + 0.3, T.hit + 0.6) : 0;
@@ -622,17 +637,19 @@
         const parts = [...tv.parts];
         let q = '';
         for (const [ax, sg] of [[0, 1], [0, -1], [1, 1], [1, -1]]) if (off[ax] * sg > WALL6 - 0.6 && t < T.hit + 0.2) { const pc = ax === 0 ? tv.M(sg * 255, off[1]) : tv.M(off[0], sg * 255); q += circ(pc, 26, 'url(#glowR)') + circ(pc, 8, RED, 'stroke="#0d121c" stroke-width="2"'); }
-        if (!fixed && rpm > 10) q += farrow(tv.C, tv.pr(150 + 60 * clamp(rpm / 100), la), 12, clamp(rpm / 60));   // off-centre pull (force, yellow)
         if (t >= T.u1 && rpm > 10) q += carrow(tv.C, 70 * (tv.M(1, 0)[0] - tv.M(0, 0)[0]), -2.6, -0.5, WH, 7, clamp(rpm / 60));
         parts.push(['hit', q]);
-        D = op(a, compose(parts, SPOT(t, t0 + 0.5), fixed ? { clothes: 1, hit: 1, basket: 0.8 } : { clothes: 1, hit: 1, sw: t >= T.hit - 0.1 ? 1 : 0.4, tub: 0.8 }));
+        // the remedy: machine stopped, a hand spreads the clothes round the basket
+        const hu = sm(seg(t, T.fix0 - 0.3, T.fix0)) * (1 - sm(seg(t, T.fix1 + 0.1, T.fix1 + 0.4)));
+        parts.push(['hand', hu > 0.01 ? finger(tv.pr(150, la + 0.35 + Math.PI * us), hu) : '']);
+        D = op(a, compose(parts, SPOT(t, t0 + 0.5), fixed ? { clothes: 1, hit: 1, hand: 1, basket: 0.8 } : { clothes: 1, hit: 1, sw: t >= T.hit - 0.1 ? 1 : 0.4, tub: 0.8 }));
         tt = title([['Dồn một bên → rung', RED, fixed ? 0.35 : 1], ['Trải đều → vắt êm', MINT, sm(seg(t, T.fix0, T.fix0 + 0.3))]], 'tốc độ thật');
-        O += label('Đồ dồn một bên', 120, 990, ...tv.pr(178, la), Lw(t0 + 0.4, T.u0 + 0.4), RED, 'start');
+        O += label('Đồ dồn một bên', 120, 990, ...tv.pr(178, la), Lw(t0 + 0.25, T.u0 - 0.05), RED, 'start');   // gone before the lump starts to move
         if (t >= T.hit - 0.1 && !fixed) {
           O += label('Công tắc chống rung', 876, 820, ...tv.swMid, Lw(T.hit - 0.1, T.fix0 - 0.25), RED, 'end');
-          O += hero('E3', 760, 950, Lw(T.beep), RED, 'end', 'máy dừng, báo lỗi');
+          O += hero('E3', 752, 950, Lw(T.beep), RED, 'end', 'máy dừng, báo lỗi');
         }
-        O += label('Trải đều', 120, 990, ...tv.pr(196, Math.PI + 0.6), Lw(T.fix0 + 0.2), MINT, 'start');
+        O += label('Đều quanh lồng', 120, 990, ...tv.pr(196, Math.PI + 0.6), Lw(T.fix1 + 0.3), MINT, 'start');
       } else {                 // ---- 7. the answer: clothes from the machine onto the line (result)
         const lidA = sm(seg(t, T.lid7a, T.lid7b)) * (1 - sm(seg(t, T.lid7c, T.lid7d)));
         const cz = 1 + 0.10 * u, lpv = [530, 1110], mz = 1 + 0.14 * u, mpv = [500, 1295];
