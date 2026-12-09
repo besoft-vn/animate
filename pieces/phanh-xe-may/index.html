@@ -1,0 +1,2202 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phanh xe máy dừng xe như thế nào?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// ---- voice.json (tools/voice.mjs): the voice-over's lines and word times
+const VOICE = {"duration":56.135,"lead":0.9,"tail":2,"lines":[{"id":"hook","text":"Phanh không xóa tốc độ của xe: nó biến tốc độ thành hơi nóng.","t0":0.9,"t1":4.9,"words":[{"w":"Phanh","t0":0.62,"t1":1.16},{"w":"không","t0":1.16,"t1":1.42},{"w":"xóa","t0":1.42,"t1":1.84},{"w":"tốc","t0":1.84,"t1":2},{"w":"độ","t0":2,"t1":2.16},{"w":"của","t0":2.16,"t1":2.32},{"w":"xe:","t0":2.32,"t1":2.66},{"w":"nó","t0":2.66,"t1":3.36},{"w":"biến","t0":3.36,"t1":3.62},{"w":"tốc","t0":3.62,"t1":3.84},{"w":"độ","t0":3.84,"t1":4.04},{"w":"thành","t0":4.04,"t1":4.3},{"w":"hơi","t0":4.3,"t1":4.6},{"w":"nóng.","t0":4.6,"t1":4.88}]},{"id":"lever","text":"Bóp tay phanh, bạn đẩy một pít-tông nhỏ ép vào dầu phanh.","t0":5.4,"t1":9.08,"words":[{"w":"Bóp","t0":4.88,"t1":5.64},{"w":"tay","t0":5.64,"t1":5.82},{"w":"phanh,","t0":5.82,"t1":6.06},{"w":"bạn","t0":6.06,"t1":6.7},{"w":"đẩy","t0":6.7,"t1":7},{"w":"một","t0":7,"t1":7.22},{"w":"pít-tông","t0":7.22,"t1":7.5,"est":true},{"w":"nhỏ","t0":7.5,"t1":7.96},{"w":"ép","t0":7.96,"t1":8.3},{"w":"vào","t0":8.3,"t1":8.52},{"w":"dầu","t0":8.52,"t1":8.72},{"w":"phanh.","t0":8.72,"t1":8.96}]},{"id":"fluid","text":"Dầu gần như không nén được, nên lực ép chạy theo ống xuống bánh trước.","t0":9.58,"t1":14.797,"words":[{"w":"Dầu","t0":9.58,"t1":9.86,"est":true},{"w":"gần","t0":9.86,"t1":10.12},{"w":"như","t0":10.12,"t1":10.32},{"w":"không","t0":10.32,"t1":10.58},{"w":"nén","t0":10.58,"t1":10.8},{"w":"được,","t0":10.8,"t1":11.04},{"w":"nên","t0":11.04,"t1":11.72},{"w":"lực","t0":11.72,"t1":12.02},{"w":"ép","t0":12.02,"t1":12.34},{"w":"chạy","t0":12.34,"t1":12.72},{"w":"theo","t0":12.72,"t1":12.94},{"w":"ống","t0":12.94,"t1":13.24},{"w":"xuống","t0":13.24,"t1":13.76},{"w":"bánh","t0":13.76,"t1":13.92},{"w":"trước.","t0":13.92,"t1":14.18}]},{"id":"caliper","text":"Ở cùm phanh, pít-tông to hơn nhiều, nên lực được nhân lên vài lần.","t0":15.297,"t1":20.063,"words":[{"w":"Ở","t0":14.9,"t1":15.44},{"w":"cùm","t0":15.44,"t1":15.68,"est":true},{"w":"phanh,","t0":15.68,"t1":16},{"w":"pít-tông","t0":16,"t1":16.78,"est":true},{"w":"to","t0":16.78,"t1":17.1},{"w":"hơn","t0":17.1,"t1":17.36},{"w":"nhiều,","t0":17.36,"t1":17.64},{"w":"nên","t0":17.64,"t1":18.42},{"w":"lực","t0":18.42,"t1":18.76},{"w":"được","t0":18.76,"t1":19.02},{"w":"nhân","t0":19.02,"t1":19.2},{"w":"lên","t0":19.2,"t1":19.48},{"w":"vài","t0":19.48,"t1":19.78},{"w":"lần.","t0":19.78,"t1":19.98}]},{"id":"clamp","text":"Hai má phanh kẹp chặt lấy đĩa phanh đang quay.","t0":20.563,"t1":23.206,"words":[{"w":"Hai","t0":20.563,"t1":20.72,"est":true},{"w":"má","t0":20.72,"t1":20.92},{"w":"phanh","t0":20.92,"t1":21.22},{"w":"kẹp","t0":21.22,"t1":21.6},{"w":"chặt","t0":21.6,"t1":21.86},{"w":"lấy","t0":21.86,"t1":22.1},{"w":"đĩa","t0":22.1,"t1":22.32},{"w":"phanh","t0":22.32,"t1":22.54},{"w":"đang","t0":22.54,"t1":22.74},{"w":"quay.","t0":22.74,"t1":23.14}]},{"id":"heat","text":"Ma sát hãm đĩa lại, động năng của xe biến thành nhiệt, đĩa nóng lên.","t0":23.706,"t1":28.631,"words":[{"w":"Ma","t0":23.706,"t1":23.92,"est":true},{"w":"sát","t0":23.92,"t1":24.2},{"w":"hãm","t0":24.2,"t1":24.48},{"w":"đĩa","t0":24.48,"t1":24.7},{"w":"lại,","t0":24.7,"t1":24.98},{"w":"động","t0":24.98,"t1":25.74},{"w":"năng","t0":25.74,"t1":25.94},{"w":"của","t0":25.94,"t1":26.1},{"w":"xe","t0":26.1,"t1":26.36},{"w":"biến","t0":26.36,"t1":26.7},{"w":"thành","t0":26.7,"t1":26.88},{"w":"nhiệt,","t0":26.88,"t1":27.22},{"w":"đĩa","t0":27.22,"t1":27.94},{"w":"nóng","t0":27.94,"t1":28.2},{"w":"lên.","t0":28.2,"t1":28.44}]},{"id":"tyre","text":"Bánh quay chậm dần, và chính lốp bám vào mặt đường mới kéo cả xe dừng lại.","t0":29.131,"t1":34.789,"words":[{"w":"Bánh","t0":29.131,"t1":29.3,"est":true},{"w":"quay","t0":29.3,"t1":29.64},{"w":"chậm","t0":29.64,"t1":30},{"w":"dần,","t0":30,"t1":30.32},{"w":"và","t0":30.32,"t1":31.14},{"w":"chính","t0":31.14,"t1":31.48},{"w":"lốp","t0":31.48,"t1":31.86},{"w":"bám","t0":31.86,"t1":32.14},{"w":"vào","t0":32.14,"t1":32.28},{"w":"mặt","t0":32.28,"t1":32.52},{"w":"đường","t0":32.52,"t1":32.82},{"w":"mới","t0":32.82,"t1":33.36},{"w":"kéo","t0":33.36,"t1":33.68},{"w":"cả","t0":33.68,"t1":33.9},{"w":"xe","t0":33.9,"t1":34.16},{"w":"dừng","t0":34.16,"t1":34.4},{"w":"lại.","t0":34.4,"t1":34.72}]},{"id":"payoff","text":"Dừng xe từ năm mươi cây số giờ tốn năng lượng bằng một cú rơi cao gần mười mét!","t0":36.389,"t1":41.968,"words":[{"w":"Dừng","t0":36.06,"t1":36.66},{"w":"xe","t0":36.66,"t1":37},{"w":"từ","t0":37,"t1":37.28},{"w":"năm","t0":37.28,"t1":37.512,"est":true},{"w":"mươi","t0":37.512,"t1":37.744,"est":true},{"w":"cây","t0":37.744,"t1":37.976,"est":true},{"w":"số","t0":37.976,"t1":38.208,"est":true},{"w":"giờ","t0":38.208,"t1":38.44,"est":true},{"w":"tốn","t0":38.44,"t1":39.1},{"w":"năng","t0":39.1,"t1":39.3},{"w":"lượng","t0":39.3,"t1":39.56},{"w":"bằng","t0":39.56,"t1":40.04},{"w":"một","t0":40.04,"t1":40.24},{"w":"cú","t0":40.24,"t1":40.46},{"w":"rơi","t0":40.46,"t1":40.7},{"w":"cao","t0":40.7,"t1":41.04},{"w":"gần","t0":41.04,"t1":41.44},{"w":"mười","t0":41.44,"t1":41.704,"est":true},{"w":"mét!","t0":41.704,"t1":41.968,"est":true}]},{"id":"front","text":"Khi phanh, sức nặng dồn về trước, nên bánh trước gánh khoảng bảy phần mười lực hãm.","t0":42.568,"t1":47.895,"words":[{"w":"Khi","t0":42.568,"t1":42.8,"est":true},{"w":"phanh,","t0":42.8,"t1":43.06},{"w":"sức","t0":43.06,"t1":43.64},{"w":"nặng","t0":43.64,"t1":43.88},{"w":"dồn","t0":43.88,"t1":44.2},{"w":"về","t0":44.2,"t1":44.36},{"w":"trước,","t0":44.36,"t1":44.66},{"w":"nên","t0":44.66,"t1":45.3},{"w":"bánh","t0":45.3,"t1":45.58},{"w":"trước","t0":45.58,"t1":45.82},{"w":"gánh","t0":45.82,"t1":46.14,"est":true},{"w":"khoảng","t0":46.14,"t1":46.5},{"w":"bảy","t0":46.5,"t1":46.82,"est":true},{"w":"phần","t0":46.82,"t1":47.06},{"w":"mười","t0":47.06,"t1":47.24,"est":true},{"w":"lực","t0":47.24,"t1":47.46},{"w":"hãm.","t0":47.46,"t1":47.895,"est":true}]},{"id":"end","text":"Lần tới dừng đèn đỏ, hãy nhớ: tốc độ của bạn vừa hóa thành hơi ấm trên đĩa phanh.","t0":48.395,"t1":54.135,"words":[{"w":"Lần","t0":48.395,"t1":48.64,"est":true},{"w":"tới","t0":48.64,"t1":48.9},{"w":"dừng","t0":48.9,"t1":49.1},{"w":"đèn","t0":49.1,"t1":49.32},{"w":"đỏ,","t0":49.32,"t1":49.58},{"w":"hãy","t0":49.58,"t1":50.06},{"w":"nhớ:","t0":50.06,"t1":50.4},{"w":"tốc","t0":50.4,"t1":51},{"w":"độ","t0":51,"t1":51.16},{"w":"của","t0":51.16,"t1":51.36},{"w":"bạn","t0":51.36,"t1":51.64},{"w":"vừa","t0":51.64,"t1":52.18},{"w":"hóa","t0":52.18,"t1":52.5},{"w":"thành","t0":52.5,"t1":52.7},{"w":"hơi","t0":52.7,"t1":52.98},{"w":"ấm","t0":52.98,"t1":53.22},{"w":"trên","t0":53.22,"t1":53.5},{"w":"đĩa","t0":53.5,"t1":53.82,"est":true},{"w":"phanh.","t0":53.82,"t1":54.04}]}]};
+// =====================================================================
+//  VẠN VẬT VẬN HÀNH — "Phanh xe máy dừng xe như thế nào?" — 9:16, crosshatch, voiced (vi), 24fps, 120 BPM.
+//  Format F2 (chronology, object-morph joined): the street (a scooter brakes, its front disc warms) -> the squeeze at the
+//  lever -> the brake fluid carries the push down the hose -> the caliper's bigger piston multiplies it -> the pads clamp
+//  the spinning disc -> friction turns the bike's motion into heat -> the tyre's grip on the road stops the bike ->
+//  pause -> SLAM: stopping from 50 km/h = a fall from almost 10 m -> the front wheel does ~7/10 -> the red light, disc warm.
+//  KHUNG HÌNH GỌN: one subject per frame, flat paper; ≤ 8 fluid balls / heat wisps per frame, each big; no dot fields.
+//  Colour = one meaning: BLUE COL.oil = brake fluid / pressure ONLY · RED C.red (forceArrow) = FORCES only ·
+//  TERRACOTTA C.terra (tempCol, heatWisps) = HEAT only · steel greys = metal · ink = everything else.
+//  The bike always faces RIGHT and moves RIGHT (the road / background slide LEFT); its wheels turn CLOCKWISE.
+//  The voice is the clock: era i starts on the 8th after line i-1 ends (+0.3s). The payoff era starts on the SLAM: a hard
+//  cut inside the 1.6s pause after "tyre". Shared file: owned by the director; agents never edit it.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const snap8 = (t) => Math.round(t / E8) * E8;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+// Vietnamese-capable handwriting: Pangolin (installed by channel/setup.sh), then system fallbacks with Vietnamese glyphs
+const HAND = '"Pangolin", "Segoe Print", "Comic Sans MS", "DejaVu Sans", sans-serif';
+const CX = 500;
+
+// ---- the voice: VOICE is injected by tools/build.mjs from voice.json
+const VL = (id) => VOICE.lines.find((l) => l.id === id);
+const _vn = (w) => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// VW(id, word, n): when the n-th (1-based) occurrence of `word` in line `id` starts (falls back to the line start)
+function VW(id, word, n = 1) { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t0; return L.t0; }
+const VE = (id, word, n = 1) => { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t1; return L.t1; };
+
+const IDS = ['hook', 'lever', 'fluid', 'caliper', 'clamp', 'heat', 'tyre', 'payoff', 'front', 'end'];
+const SLAM_ID = 'payoff';
+const SLAM = snap8(VL('tyre').t1 + 0.85);
+const ERA_T = IDS.map((id, i) => (i === 0 ? 0 : id === SLAM_ID ? SLAM : snap8(VL(IDS[i - 1]).t1 + 0.3)));
+const DURATION = Math.ceil(VOICE.duration / E8) * E8;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const ET = (id) => ERA_T[IDS.indexOf(id)];                       // era start
+const EE = (id) => (IDS.indexOf(id) + 1 < IDS.length ? ERA_T[IDS.indexOf(id) + 1] : DURATION);   // era end
+
+// ---- colours (beyond the kit's C palette)
+const COL = {
+  oil: '#3f7fc4', oilL: '#a9cdee',            // BRAKE FLUID / pressure ONLY
+  steel: '#c9c6bf', steelD: '#8f8b84', steelL: '#e6e3dc',   // metal (disc, caliper, pistons, cylinders)
+  pad: '#6b5442',                              // brake pads (friction material)
+  tyre: '#3d3733', road: '#cfc8ba', roadD: '#a39b8c',
+  body: '#e9c46a', bodyD: '#c99b3a',           // the scooter's paint (mustard) — NOT a meaning colour, only the bike
+  helmet: '#5f9c5c',
+};
+// ---- THE STREET (hook, front, end; props.scooter() draws it): the scooter faces RIGHT, ground line GROUND_Y.
+// Front wheel FW, rear wheel RW (x, y, r); the front disc on FW (radius DISC_R); the handlebar grip GRIP.
+const GROUND_Y = 1152;
+const FW = [770, 1060, 92], RW = [290, 1060, 92], DISC_R = 50, GRIP = [722, 646];
+// ---- the bridges' contract: the object (a circle [x, y, r]) that MUST be exactly there at each boundary, in that
+// era's world coords. Scenes keep it there during [tc - 0.5, tc + 0.5]. Cameras: identity within 0.5s of a boundary.
+const BR = {
+  hookLever:    { a: [GRIP[0], GRIP[1], 80], b: [540, 820, 250] },   // the hand on the grip (street) -> the grip + lever close-up
+  leverFluid:   { a: [540, 1020, 170],       b: [300, 520, 100] },   // the master cylinder (close-up) -> the master cylinder (system diagram, top-left)
+  fluidCaliper: { a: [720, 1080, 110],       b: [540, 860, 280] },   // the caliper on the wheel (diagram) -> the caliper cross-section
+  caliperClamp: { a: [540, 860, 280],        b: [540, 860, 300] },   // the caliper cross-section -> the disc (face-on, centre)
+  clampHeat:    { a: [540, 860, 300],        b: [540, 860, 300] },   // the disc
+  heatTyre:     { a: [540, 860, 300],        b: [540, 800, 150] },   // the disc -> the disc inside the big front wheel (tyre close-up)
+  // tyre -> payoff: SLAM (hard cut, no bridge); payoff is complete on its first frame
+  payoffFront:  { a: [820, 1100, 70],        b: [FW[0], FW[1], FW[2]] },   // the payoff scooter's front wheel -> the street scooter's front wheel
+  frontEnd:     { a: [FW[0], FW[1], FW[2]],  b: [FW[0], FW[1], FW[2]] },   // the front wheel (same street framing)
+};
+const ERA_LIST = IDS.map((id, i) => [ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, () => SCENES[id]()]);
+const SCENES = {};                                               // each scene file registers SCENES.<id> = function () {...}
+const TITLES = {
+  hook: 'tốc độ hóa thành nhiệt', lever: 'bóp tay phanh', fluid: 'dầu không nén được', caliper: 'pít-tông to: lực nhân lên',
+  clamp: 'má phanh kẹp đĩa', heat: 'ma sát: động năng → nhiệt', tyre: 'lốp bám đường kéo xe dừng',
+  payoff: '50 km/h = rơi gần 10 m', front: 'bánh trước gánh ~7/10', end: 'tốc độ thành hơi ấm',
+};
+const SHOTS = IDS.map((id, i) => [id, i, ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, TITLES[id]]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'chronology (morph-joined, one slam)',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: [ET('fluid'), ET('caliper'), ET('heat'), SLAM, ET('front'), ET('end')],   // crossfades + continuations on the same stage, and the slam
+  morphs: [ET('lever'), ET('clamp'), ET('tyre')],                                    // the only real changes of screen
+  cues: { slam: SLAM, bloom: SLAM },
+  acts: [
+    { name: '1 Bóp phanh',    role: 'build',   t0: 0,            t1: ET('caliper') },
+    { name: '2 Kẹp đĩa',      role: 'journey', t0: ET('caliper'), t1: ET('tyre') },
+    { name: '3 Lốp bám',      role: 'peak',    t0: ET('tyre'),   t1: snap8(VL('tyre').t1) },
+    { name: '4 Lặng',         role: 'silence', t0: snap8(VL('tyre').t1), t1: SLAM - 0.125 },
+    { name: '5 Mười mét!',    role: 'gift',    t0: SLAM,         t1: SLAM + 2.25 },
+    { name: '6 Bánh trước',   role: 'goodbye', t0: SLAM + 2.25,  t1: DURATION },
+  ],
+  board: IDS.map((id, i) => ({ t: +(ERA_T[i] + ((i + 1 < IDS.length ? ERA_T[i + 1] : DURATION) - ERA_T[i]) * 0.6).toFixed(2), title: TITLES[id], sound: '', next: i + 1 < IDS.length ? TITLES[IDS[i + 1]] : 'hết' })),
+  narration: VOICE.lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.text })),
+};
+window.TIMELINE = TIMELINE;
+// =====================================================================
+//  kit/core.js — seeded RNG, math, easing, palette, geometry, the hand-drawn drawing kit
+//  (wobble on the boil, ink, paint, hatch, pencil, stipple, grain), cameras, mono text.
+//  Needs from the piece head: FPS, W, H. Render state: ctx, F (frame), B (boil = floor(F/2)).
+// =====================================================================
+
+// ---------------------------------------------------------------------
+//  seeded RNG
+// ---------------------------------------------------------------------
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash(...xs) {
+  let h = 2166136261 >>> 0;
+  for (const x of xs) {
+    const s = String(x);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= 124; h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function RNG(...xs) {
+  const f = mulberry32(hash(...xs));
+  return {
+    f,
+    r: (a, b) => a + (b - a) * f(),
+    n: (amt) => (f() * 2 - 1) * amt,
+    i: (a, b) => a + Math.floor(f() * (b - a + 1)),
+    pick: (arr) => arr[Math.floor(f() * arr.length)],
+  };
+}
+
+// ---------------------------------------------------------------------
+//  math
+// ---------------------------------------------------------------------
+const TAU = Math.PI * 2, DEG = Math.PI / 180;
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+// has absolute time t reached cut time c? (cuts snap to the nearest frame, like shot boundaries)
+const past = (t, c) => Math.round(t * FPS + 1e-6) >= Math.round(c * FPS);
+const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const EZ = {
+  o2: (t) => 1 - (1 - clamp(t)) ** 2,
+  o3: (t) => 1 - (1 - clamp(t)) ** 3,
+  i2: (t) => clamp(t) ** 2,
+  i3: (t) => clamp(t) ** 3,
+  io: (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; },
+  back: (t) => { t = clamp(t) - 1; return 1 + 2.70158 * t * t * t + 1.70158 * t * t; },
+};
+
+// ---------------------------------------------------------------------
+//  render state
+// ---------------------------------------------------------------------
+let ctx = null;   // current 2d context
+let F = 0;        // absolute frame index
+let B = 0;        // boil index — reseeds every 2 frames (Math.floor(t*12))
+
+const C = {
+  ink: '#3a2417', cream: '#efe5cf', paper: '#f4ecd9', paperLine: 'rgba(90,130,190,0.32)',
+  orange: '#e58a4e', orangeD: '#c3622e', orangeL: '#f4b27c', terra: '#d97757',
+  rose: '#d98b8b', roseD: '#b0616a', roseL: '#efb9b0',
+  wood: '#d6a466', woodD: '#a8773f', woodL: '#e9c48f',
+  sky: '#9cc4d6', skyD: '#6f9fb8', skyL: '#c9e1ea',
+  teal: '#3d9f96', tealL: '#86c9be',
+  yellow: '#f0c55a', yellowL: '#f7dd92',
+  green: '#5f9c5c', greenL: '#a3cf92',
+  red: '#d4382c', redL: '#ea7a6c',
+  skin: '#ebb68f', skinD: '#c7815d', skinL: '#f7d4b4',
+  lav: 'rgba(104,112,214,0.7)', lavS: 'rgba(104,112,214,0.42)',
+  navy: '#0c0d1c', navy2: '#15173a', peri: '#c8d0f0', periD: '#7c86c4', periS: 'rgba(150,164,230,0.20)',
+  cyan: '#52d6c4', mag: '#e0368f', glow: '#5de37a', white: '#f4f6ff',
+};
+const RAINBOW = ['#f0d042', '#e050b8', '#46cde0', '#7ad866', '#a47ef0'];
+const MONO = 'Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", "Courier New", monospace';   // Windows first, then macOS / Linux
+
+// ---------------------------------------------------------------------
+//  geometry
+// ---------------------------------------------------------------------
+function ellipsePts(cx, cy, rx, ry, rot = 0, n = 64, a0 = 0, a1 = TAU) {
+  const P = [], c = Math.cos(rot), s = Math.sin(rot), full = Math.abs(a1 - a0 - TAU) < 1e-6;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (a1 - a0) * i / (full ? n : n - 1);
+    const x = Math.cos(a) * rx, y = Math.sin(a) * ry;
+    P.push([cx + x * c - y * s, cy + x * s + y * c]);
+  }
+  return P;
+}
+function rrectPts(x, y, w, h, r, n = 6) {
+  r = Math.min(r, w / 2, h / 2);
+  const P = [], cs = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]];
+  for (const [cx, cy, a0] of cs) for (let i = 0; i <= n; i++) { const a = a0 + (Math.PI / 2) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  return P;
+}
+function arcPts(cx, cy, r, a0, a1, n = 18, sy = 1) {
+  const P = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * sy]); }
+  return P;
+}
+function xform(P, tx, ty, rot = 0, sx = 1, sy = sx) {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return P.map(([x, y]) => [tx + x * sx * c - y * sy * s, ty + x * sx * s + y * sy * c]);
+}
+function bbox(P, pad = 0) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y] of P) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+}
+function resample(P, closed, step) {
+  const out = [], n = P.length, m = closed ? n : n - 1;
+  for (let i = 0; i < m; i++) {
+    const a = P[i], b = P[(i + 1) % n], k = Math.max(1, Math.ceil(dist(a, b) / step));
+    for (let j = 0; j < k; j++) out.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]);
+  }
+  if (!closed) out.push(P[n - 1]);
+  return out;
+}
+function pathLen(P) { let L = 0; for (let i = 1; i < P.length; i++) L += dist(P[i - 1], P[i]); return L; }
+function subPath(P, frac) {
+  let want = pathLen(P) * clamp(frac);
+  const out = [P[0]];
+  for (let i = 1; i < P.length; i++) {
+    const d = dist(P[i - 1], P[i]);
+    if (want >= d) { out.push(P[i]); want -= d; }
+    else { const k = want / (d || 1); out.push([lerp(P[i - 1][0], P[i][0], k), lerp(P[i - 1][1], P[i][1], k)]); break; }
+  }
+  return out;
+}
+function pointAt(P, frac) { const S = subPath(P, frac); return S[S.length - 1]; }
+
+// ---------------------------------------------------------------------
+//  drawing kit — boil, sketchy lines, hatching, stipple, pencil, grain
+// ---------------------------------------------------------------------
+// smooth hand wobble along the normal; reseeded every boil step
+function wobble(P, closed, amt, key, step = 7) {
+  const Q = resample(P, closed, step), n = Q.length;
+  const R = RNG('wob', key, B);
+  const f1 = R.r(0.012, 0.03), f2 = R.r(0.05, 0.1), p1 = R.r(0, TAU), p2 = R.r(0, TAU);
+  const sx = R.n(amt * 0.5), sy = R.n(amt * 0.5);
+  const out = new Array(n); let s = 0;
+  for (let i = 0; i < n; i++) {
+    const a = Q[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = Q[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+    const nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1;
+    if (i) s += dist(Q[i - 1], Q[i]);
+    const o = amt * (0.75 * Math.sin(s * f1 + p1) + 0.35 * Math.sin(s * f2 + p2));
+    out[i] = [Q[i][0] + nx / l * o + sx, Q[i][1] + ny / l * o + sy];
+  }
+  return out;
+}
+function trace(P, closed) {
+  ctx.beginPath();
+  const n = P.length; if (n < 2) return;
+  if (closed) {
+    ctx.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2);
+    for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.closePath();
+  } else {
+    ctx.moveTo(P[0][0], P[0][1]);
+    for (let i = 1; i < n - 1; i++) { const p = P[i], q = P[i + 1]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.lineTo(P[n - 1][0], P[n - 1][1]);
+  }
+}
+// sketchy stroke. o: closed, color, w, amt, key, alpha, frac (write-on), double
+function ink(P, o = {}) {
+  const closed = !!o.closed, key = o.key ?? 'ink';
+  let Q = o.raw ? P : wobble(P, closed, o.amt ?? 1.8, key);
+  let cl = closed;
+  if (o.frac != null && o.frac < 1) { if (o.frac <= 0) return Q; Q = subPath(closed ? [...Q, Q[0]] : Q, o.frac); cl = false; }
+  ctx.strokeStyle = o.color || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.globalAlpha = o.alpha ?? 1;
+  trace(Q, cl); ctx.stroke();
+  if (o.double) {
+    let Q2 = wobble(P, closed, (o.amt ?? 1.8) * 1.6 + 0.8, key + '~');
+    if (!cl && closed) Q2 = subPath([...Q2, Q2[0]], o.frac ?? 1);
+    ctx.lineWidth = (o.w ?? 3) * 0.4; ctx.globalAlpha = (o.alpha ?? 1) * 0.55; trace(Q2, cl); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  return Q;
+}
+// filled shape + textures (clipped) + ink outline
+function paint(P, o = {}) {
+  const key = o.key || 'paint';
+  const Q = o.raw ? P : wobble(P, true, o.amt ?? 1.6, key);
+  ctx.save();
+  trace(Q, true);
+  if (o.fill) { ctx.globalAlpha = o.fillAl ?? 1; ctx.fillStyle = o.fill; ctx.fill(); ctx.globalAlpha = 1; }
+  if (o.tex) { ctx.clip(); const bb = bbox(Q, 6); o.tex.forEach((t, i) => texture(bb, { key: key + ':' + i, ...t })); }
+  ctx.restore();
+  if (o.line !== false) {
+    ctx.strokeStyle = o.line || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.globalAlpha = o.lineAl ?? 1; trace(Q, true); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  return Q;
+}
+function texture(bb, t) {
+  if (t.k === 'hatch') hatch(bb, t);
+  else if (t.k === 'cross') { hatch(bb, t); hatch(bb, { ...t, a: (t.a ?? 0.7) + (t.a2 ?? 1.25), key: t.key + 'x' }); }
+  else if (t.k === 'pencil') pencil(bb, t);
+  else if (t.k === 'stipple') stipple(bb, t);
+  else if (t.k === 'fn') t.fn(bb);
+}
+// parallel hatching inside current clip. t: a angle, gap, c, w, al, dash [min,max], skip, dens(x,y)
+function hatch(bb, t) {
+  const a = t.a ?? 0.7, gap = t.gap ?? 7, S = RNG('hs', t.key), R = RNG('hj', t.key, B);
+  const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, rad = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2 + 4;
+  const ca = Math.cos(a), sa = Math.sin(a), dens = t.dens, jit = t.jit ?? 0.9, dash = t.dash;
+  ctx.beginPath();
+  for (let d = -rad; d <= rad; d += gap) {
+    const dd = d + S.n(gap * 0.3);
+    let u = -rad + (dash ? S.r(0, dash[1]) : 0);
+    while (u < rad) {
+      const len = dash ? S.r(dash[0], dash[1]) : rad * 2, u2 = Math.min(rad, u + len);
+      const mu = (u + u2) / 2, mx = cx + ca * mu - sa * dd, my = cy + sa * mu + ca * dd, p = S.f();
+      if (!dens || p < dens(mx, my)) {
+        const e1 = R.n(jit), e2 = R.n(jit);
+        ctx.moveTo(cx + ca * u - sa * (dd + e1), cy + sa * u + ca * (dd + e1));
+        ctx.lineTo(cx + ca * u2 - sa * (dd + e2), cy + sa * u2 + ca * (dd + e2));
+      }
+      u = u2 + (dash ? S.r(t.skip?.[0] ?? 3, t.skip?.[1] ?? 12) : 0);
+    }
+  }
+  ctx.strokeStyle = t.c || C.ink; ctx.lineWidth = t.w ?? 1.2; ctx.globalAlpha = t.al ?? 0.5; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// colored-pencil diagonal strokes
+function pencil(bb, t) {
+  const S = RNG('ps', t.key), R = RNG('pj', t.key, B);
+  const area = (bb.x1 - bb.x0) * (bb.y1 - bb.y0);
+  const n = Math.min(t.max ?? 6000, t.n ?? Math.floor(area / (t.per ?? 700)));
+  const a = t.a ?? -0.95, L = t.len ?? 14, dens = t.dens;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), aa = a + S.n(0.22), l = L * (0.5 + S.f() * 0.7);
+    if (dens && p > dens(x, y)) continue;
+    const jx = R.n(1.1), jy = R.n(1.1), dx = Math.cos(aa) * l / 2, dy = Math.sin(aa) * l / 2;
+    ctx.moveTo(x - dx + jx, y - dy + jy); ctx.lineTo(x + dx + jx, y + dy + jy);
+  }
+  ctx.strokeStyle = t.c; ctx.lineWidth = t.w ?? 1.4; ctx.globalAlpha = t.al ?? 0.45; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// square stipple dots
+function stipple(bb, t) {
+  const S = RNG('ss', t.key), R = RNG('sj', t.key, B);
+  const n = t.n ?? 400, sz = t.s ?? 2.2, dens = t.dens, jit = t.jit ?? 0.8;
+  ctx.fillStyle = t.c; ctx.globalAlpha = t.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), s = sz * (0.6 + S.f() * 0.8);
+    if (dens && p > dens(x, y)) continue;
+    ctx.rect(x + R.n(jit), y + R.n(jit), s, s);
+  }
+  ctx.fill(); ctx.globalAlpha = 1;
+}
+// screen-space paper grain, reseeded with the boil
+function grain(o = {}) {
+  ctx.save(); screen();
+  const R = RNG('grain', B), n = o.n ?? 2600;
+  ctx.fillStyle = o.dark || 'rgba(70,45,25,0.13)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.7, 1.7);
+  ctx.fill();
+  ctx.fillStyle = o.light || 'rgba(255,250,236,0.20)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.9, 1.9);
+  ctx.fill();
+  // a few paper fibres
+  ctx.strokeStyle = 'rgba(80,55,35,0.07)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 0; i < 90; i++) { const x = R.r(0, W), y = R.r(0, H), a = R.r(0, TAU), l = R.r(6, 22); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  construction lines, rulers, sparks, bursts, rainbow contours
+// ---------------------------------------------------------------------
+function construct(cx, cy, r, o = {}) {
+  const R = RNG('con', o.key ?? 'c', B);
+  ctx.save();
+  ctx.strokeStyle = o.c || C.lav; ctx.lineWidth = o.w ?? 1.4; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const a0 = (o.a0 ?? R.r(0, TAU)), sw = o.sweep ?? 1.05;
+  ctx.beginPath(); ctx.ellipse(cx + R.n(1.2), cy + R.n(1.2), r, r * (o.sq ?? 1), o.rot ?? 0, a0, a0 + TAU * sw); ctx.stroke();
+  if (o.cross) { const k = o.cross; ctx.beginPath(); ctx.moveTo(cx - k, cy); ctx.lineTo(cx + k, cy); ctx.moveTo(cx, cy - k); ctx.lineTo(cx, cy + k); ctx.stroke(); }
+  if (o.ticks) {
+    ctx.beginPath();
+    for (let i = 0; i < o.ticks; i++) { const a = i / o.ticks * TAU + (o.rot ?? 0); ctx.moveTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)); ctx.lineTo(cx + Math.cos(a) * (r + 6), cy + Math.sin(a) * (r + 6)); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function cline(x1, y1, x2, y2, o = {}) {
+  const R = RNG('cl', o.key ?? 'l', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.lavS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1;
+  ctx.beginPath(); ctx.moveTo(x1 + R.n(1), y1 + R.n(1)); ctx.lineTo(x2 + R.n(1), y2 + R.n(1)); ctx.stroke(); ctx.restore();
+}
+function ruler(x1, y1, x2, y2, o = {}) {
+  const R = RNG('rul', o.key ?? 'r', B);
+  const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
+  const frac = clamp(o.frac ?? 1), step = o.step ?? 16, tk = o.tick ?? 7, side = o.side ?? 1;
+  ctx.save(); ctx.strokeStyle = o.c || C.periD; ctx.lineWidth = o.w ?? 1.5; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const jx = R.n(0.8), jy = R.n(0.8);
+  ctx.beginPath(); ctx.moveTo(x1 + jx, y1 + jy); ctx.lineTo(x1 + ux * L * frac + jx, y1 + uy * L * frac + jy);
+  const n = Math.floor(L * frac / step);
+  for (let i = 0; i <= n; i++) {
+    const k = i % 5 === 0 ? tk * 1.9 : tk, px = x1 + ux * i * step + jx, py = y1 + uy * i * step + jy;
+    ctx.moveTo(px, py); ctx.lineTo(px + nx * k * side, py + ny * k * side);
+  }
+  ctx.moveTo(x1 - nx * tk * 1.6, y1 - ny * tk * 1.6); ctx.lineTo(x1 + nx * tk * 2.2, y1 + ny * tk * 2.2);
+  if (frac >= 1) { ctx.moveTo(x2 - nx * tk * 1.6, y2 - ny * tk * 1.6); ctx.lineTo(x2 + nx * tk * 2.2, y2 + ny * tk * 2.2); }
+  ctx.stroke(); ctx.restore();
+}
+// glowing radial spark (dark world)
+function sparkBurst(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  const R = RNG('spk', o.key ?? 's', B), n = o.n ?? 18, rays = [];
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + R.n(0.14); rays.push([a, r * R.r(0.28, 0.5), r * R.r(0.72, 1.15)]); }
+  const path = () => { ctx.beginPath(); for (const [a, r0, r1] of rays) { ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); } };
+  ctx.save(); ctx.lineCap = 'round';
+  path(); ctx.strokeStyle = o.glow || 'rgba(82,214,196,0.22)'; ctx.lineWidth = (o.w ?? 2.4) * 3.4; ctx.stroke();
+  path(); ctx.strokeStyle = o.c || '#8ff5e6'; ctx.lineWidth = o.w ?? 2.4; ctx.stroke();
+  if (o.core !== false) {
+    const cr = Math.max(2.5, r * (o.coreR ?? 0.15));
+    ctx.beginPath(); ctx.arc(cx, cy, cr * 2.2, 0, TAU); ctx.fillStyle = 'rgba(190,215,255,0.16)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, TAU); ctx.fillStyle = C.white; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.periD; ctx.stroke();
+  }
+  if (o.specks) { ctx.fillStyle = o.c || '#8ff5e6'; for (let i = 0; i < o.specks; i++) { const a = R.r(0, TAU), d = r * R.r(0.2, 1.4); ctx.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2, 2); } }
+  ctx.restore();
+}
+// radial tick burst (warm world impact)
+function burst(cx, cy, r0, r1, o = {}) {
+  const R = RNG('bur', o.key ?? 'b', B), n = o.n ?? 12;
+  ctx.save(); ctx.strokeStyle = o.c || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + R.n(0.15) + (o.rot ?? 0), a1 = r0 * R.r(0.85, 1.1), b1 = r1 * R.r(0.75, 1.15);
+    ctx.moveTo(cx + Math.cos(a) * a1, cy + Math.sin(a) * a1); ctx.lineTo(cx + Math.cos(a) * b1, cy + Math.sin(a) * b1);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function star4(x, y, s, c) {
+  ctx.save(); ctx.fillStyle = c; ctx.beginPath();
+  ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s);
+  ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill(); ctx.restore();
+}
+// rainbow contour strokes around a moving part
+function rainbow(P, o = {}) {
+  const bb = bbox(P), cx = o.cx ?? (bb.x0 + bb.x1) / 2, cy = o.cy ?? (bb.y0 + bb.y1) / 2, n = o.n ?? 3;
+  for (let i = 0; i < n; i++) {
+    const S = RNG('rb', o.key, i, B), sc = 1 + (o.spread ?? 0.07) * (i + 1) + S.n(0.02);
+    const Q = P.map(([x, y]) => [cx + (x - cx) * sc + S.n(o.drift ?? 3), cy + (y - cy) * sc + S.n(o.drift ?? 3)]);
+    ink(Q, { closed: o.closed ?? true, color: RAINBOW[(i + (o.off ?? 0)) % RAINBOW.length], w: o.w ?? 1.6, amt: o.amt ?? 3.5, key: o.key + 'rb' + i, alpha: o.al ?? 0.85 });
+  }
+}
+// hex cell grid inside current clip
+function hexGrid(bb, size, o = {}) {
+  const h = size * Math.sqrt(3), R = RNG('hex', o.key ?? 'h', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.periS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  let row = 0;
+  for (let y = bb.y0 - h; y < bb.y1 + h; y += h * 0.5, row++) {
+    for (let x = bb.x0 - size * 3 + (row % 2) * size * 1.5; x < bb.x1 + size * 3; x += size * 3) {
+      const jx = R.n(0.6), jy = R.n(0.6);
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * TAU, b = (k + 1) / 6 * TAU;
+        if (k === 0) ctx.moveTo(x + Math.cos(a) * size + jx, y + Math.sin(a) * size + jy);
+        ctx.lineTo(x + Math.cos(b) * size + jx, y + Math.sin(b) * size + jy);
+      }
+    }
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  iris, camera, text
+// ---------------------------------------------------------------------
+// ragged hatched rim; dir=+1 strokes reach outward, -1 inward
+function irisRim(cx, cy, r, dir, o = {}) {
+  const R = RNG('irisR', o.key ?? 'i', B), n = Math.min(1600, Math.floor(r * TAU / 2.0));
+  ctx.strokeStyle = o.c || '#0b0c17'; ctx.lineWidth = o.w ?? 1.6; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = R.r(0, TAU), L = R.r(3, 11) + (R.f() < 0.28 ? R.r(10, 34) : 0), sl = R.n(0.4);
+    const r0 = r - dir * R.r(2, 6), r1 = r + dir * L, ax = Math.cos(a), ay = Math.sin(a);
+    ctx.moveTo(cx + ax * r0, cy + ay * r0); ctx.lineTo(cx + ax * r1 - ay * L * sl, cy + ay * r1 + ax * L * sl);
+  }
+  ctx.stroke();
+}
+// iris into a black hole (screen space)
+function irisHole(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  ctx.save(); screen();
+  const col = o.c || '#0b0c17';
+  const P = wobble(ellipsePts(cx, cy, r, r, 0, 140), true, Math.min(4, 0.6 + r * 0.02), 'ih' + (o.key ?? ''), 9);
+  trace(P, true); ctx.fillStyle = col; ctx.fill();
+  irisRim(cx, cy, r, +1, { c: col, key: o.key });
+  if (o.inner) { ctx.save(); trace(P, true); ctx.clip(); o.inner(r); ctx.restore(); }
+  ctx.restore();
+}
+// world point (cx,cy) lands at screen centre
+function camera(cx, cy, zoom = 1, rot = 0, sx = 0, sy = 0) {
+  const c = Math.cos(rot) * zoom, s = Math.sin(rot) * zoom;
+  ctx.setTransform(c, s, -s, c, W / 2 + sx - (c * cx - s * cy), H / 2 + sy - (s * cx + c * cy));
+}
+function screen() { ctx.setTransform(1, 0, 0, 1, 0, 0); }
+function toScreen(x, y) { const p = ctx.getTransform().transformPoint(new DOMPoint(x, y)); return [p.x, p.y]; }
+function fillAll(color) { ctx.save(); screen(); ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+
+// monospace text with per-glyph hand jitter
+function monoText(str, x, y, size, color, o = {}) {
+  ctx.save();
+  ctx.font = `${o.weight ?? 700} ${size}px ${MONO}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  const cw = ctx.measureText('M').width, R = RNG('txt', o.key ?? str, TB()), jit = o.jit ?? 0.9;
+  const n = Math.min(o.count ?? str.length, str.length);
+  ctx.globalAlpha = o.al ?? 1;
+  for (let i = 0; i < n; i++) {
+    const ch = str[i]; if (ch === ' ') continue;
+    ctx.save(); ctx.translate(x + i * cw + R.n(jit), y + R.n(jit)); ctx.rotate(R.n(0.045)); ctx.fillText(ch, 0, 0); ctx.restore();
+  }
+  ctx.restore();
+  return cw;
+}
+function monoW(size) { ctx.save(); ctx.font = `700 ${size}px ${MONO}`; const w = ctx.measureText('M').width; ctx.restore(); return w; }
+
+// single-stroke hand lettering (x-height 0.5, ascender 1.0, baseline 0)
+const GLYPHS = {
+  ' ': { w: 0.26, s: [] },
+  c: { w: 0.5, s: [arcPts(0.26, -0.25, 0.25, -35 * DEG, -322 * DEG, 22)] },
+  o: { w: 0.52, s: [arcPts(0.26, -0.25, 0.25, -95 * DEG, -460 * DEG, 30)] },
+  a: { w: 0.54, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -0.5], [0.49, -0.05], [0.55, 0.0]]] },
+  d: { w: 0.56, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -1.0], [0.49, -0.05], [0.56, 0.0]]] },
+  l: { w: 0.24, s: [[[0.08, -1.0], [0.08, -0.1], [0.12, -0.01], [0.2, 0.0]]] },
+  u: { w: 0.54, s: [[[0.03, -0.5], [0.03, -0.22], ...arcPts(0.255, -0.22, 0.225, 180 * DEG, 0, 14), [0.48, -0.5]], [[0.48, -0.5], [0.48, -0.04], [0.54, 0.0]]] },
+  e: { w: 0.52, s: [[[0.03, -0.26], [0.5, -0.26], ...arcPts(0.265, -0.25, 0.245, -4 * DEG, -318 * DEG, 26)]] },
+};
+function handwrite(str, x, y, size, o = {}) {
+  const strokes = []; let pen = 0;
+  for (const ch of str) {
+    const g = GLYPHS[ch] || GLYPHS[' '];
+    for (const s of g.s) strokes.push(s.map(([u, v]) => [x + (pen + u) * size, y + v * size]));
+    pen += g.w + 0.1;
+  }
+  const lens = strokes.map(pathLen), total = lens.reduce((a, b) => a + b, 0);
+  let budget = clamp(o.frac ?? 1) * total;
+  for (let i = 0; i < strokes.length && budget > 0; i++) {
+    const f = Math.min(1, budget / lens[i]); budget -= lens[i];
+    if (o.glow) ink(strokes[i], { color: o.glow, w: (o.w ?? size * 0.06) * 3, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+    ink(strokes[i], { color: o.c, w: o.w ?? size * 0.06, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+  }
+  return pen * size;
+}
+
+// =====================================================================
+// ---- small props and helpers
+function drawPencil(tx, ty, ang, len, k = 1, key = 'pencil') {
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(ang); ctx.scale(k, k);
+  paint([[46, -16], [len, -16], [len, 16], [46, 16]], {
+    fill: C.yellow, key: key + 'b', w: 3,
+    tex: [{ k: 'hatch', a: 0.05, gap: 5, c: '#a8741d', al: 0.55, w: 1.1, dash: [20, 90], dens: (x, y) => (y > 5 ? 1 : 0.08) }, { k: 'pencil', c: '#fff1b8', al: 0.5, a: 0.05, len: 30, per: 120, dens: (x, y) => (y < -4 ? 1 : 0.1) }],
+  });
+  ink([[50, -5], [len, -5]], { w: 1.6, key: key + 'f1', alpha: 0.7 });
+  ink([[50, 6], [len, 6]], { w: 1.6, key: key + 'f2', alpha: 0.7 });
+  paint([[1, 0], [46, -15], [46, 15]], { fill: '#efcf9f', key: key + 'c', w: 2.6, tex: [{ k: 'hatch', a: 1.2, gap: 4, al: 0.35, dens: (x, y) => (y > 2 ? 1 : 0.1) }] });
+  paint([[0, 0], [15, -5], [15, 5]], { fill: '#3b3438', key: key + 't', w: 2 });
+  paint([[len, -17], [len + 26, -17], [len + 26, 17], [len, 17]], { fill: '#bcb7ab', key: key + 'fe', w: 2.6, tex: [{ k: 'hatch', a: Math.PI / 2, gap: 5, al: 0.5 }] });
+  paint(rrectPts(len + 24, -16, 34, 32, 10), { fill: '#e58f8c', key: key + 'e', w: 2.6, tex: [{ k: 'pencil', c: C.roseD, al: 0.5, per: 60 }] });
+  ctx.restore();
+}
+// smoothstep of x between a and b (NOT manim's `smooth` rate function — the math style calls that smoothM)
+const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const mod = (a, n) => ((a % n) + n) % n;
+function asterisk(x, y, r0, r1, n, rot, color, w) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + rot; ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  time (set by the renderer): TT = absolute time on the motion step (on 2s unless STYLE.ones);
+//  E0 = the current era's start; DEFER = overlay queue (captions drawn after the camera); SPARK_AT = the hero's screen spot
+//  ev(t, d) = 0..1 progress of an event at t over d seconds; popS(t) = back-eased pop-in scale
+// ---------------------------------------------------------------------
+let TT = 0, E0 = 0, DEFER = null, SPARK_AT = null;
+// Text does NOT boil by default (owner feedback: "nét chữ cứ rung rung"): letters keep a fixed hand-made irregularity
+// but stay still, so labels and terminal commands are easy to read. A piece may set TEXT_BOIL = true to bring it back.
+let TEXT_BOIL = false;
+const TB = () => (TEXT_BOIL ? B : 0);
+const ev = (t, d = 0.25) => clamp((TT - t) / d);
+const popS = (t) => (TT < t ? 0 : EZ.back(clamp((TT - t) / 0.25)));
+
+// ---------------------------------------------------------------------
+//  springs: closed-form, so any frame can be drawn on its own (deterministic, no state)
+//  springEase(t, k, d)       0 -> 1 over time t >= 0 (stiffness k, damping d): accelerates, overshoots a hair, settles
+//  springMove(t0, a, b, p)   a value moving from a to b, starting at time t0 (p = a SPRING preset)
+//  springTrack(keys, p)      a value with many targets: keys = [[t, value], ...] sorted by t. One spring per change,
+//                            added up, so a target change mid-move stays continuous (cursors, widths, positions)
+// ---------------------------------------------------------------------
+const SPRING = {
+  snappy: { k: 320, d: 30 },    // UI: buttons, toggles, leading edges
+  smooth: { k: 170, d: 26 },    // cards, containers, the camera
+  heavy: { k: 90, d: 19 },      // big type, logos, large objects
+  playful: { k: 260, d: 14 },   // mascots, stickers: visible overshoot
+};
+function springEase(t, k = 170, d = 26) {
+  if (t <= 0) return 0;
+  const w0 = Math.sqrt(k), z = d / (2 * w0);
+  if (z < 1) { const wd = w0 * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + (z * w0 / wd) * Math.sin(wd * t)); }
+  return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+}
+const springMove = (t0, a, b, p = SPRING.smooth) => a + (b - a) * springEase(TT - t0, p.k, p.d);
+function springTrack(keys, p = SPRING.smooth) {
+  let v = keys[0][1];
+  for (let i = 1; i < keys.length; i++) v += (keys[i][1] - keys[i - 1][1]) * springEase(TT - keys[i][0], p.k, p.d);
+  return v;
+}
+
+// ---------------------------------------------------------------------
+//  layout for several formats (9:16, 1:1, 16:9, 4:5 from one piece): place things by fractions of the frame,
+//  size them by UNIT (1 at 1080 on the short side). LX(0.5), LY(0.62), 120 * UNIT. PORTRAIT / WIDE pick layouts.
+// ---------------------------------------------------------------------
+const LX = (f) => f * W, LY = (f) => f * H, UNIT = Math.min(W, H) / 1080, PORTRAIT = H > W * 1.2, WIDE = W > H * 1.2;
+
+// ---------------------------------------------------------------------
+//  the user's own assets (screenshots, logos): files in <piece>/assets/ that tools/build.mjs embeds in the page.
+//  asset('logo.png') -> the Image (or null); drawAsset(name, x, y, w, h, { fit: 'contain'|'cover', r, alpha })
+//  Real product UI only: never redraw a product screen from imagination when a screenshot exists.
+// ---------------------------------------------------------------------
+const asset = (name) => (typeof ASSETS !== 'undefined' && ASSETS[name] && ASSETS[name].complete ? ASSETS[name] : null);
+function drawAsset(name, x, y, w, h, o = {}) {
+  const img = asset(name); if (!img) return false;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const s = (o.fit === 'cover' ? Math.max : Math.min)(w / iw, h / ih), dw = iw * s, dh = ih * s;
+  ctx.save(); ctx.globalAlpha *= o.alpha ?? 1;
+  if (o.r || o.fit === 'cover') { ctx.beginPath(); ctx.roundRect(x, y, w, h, o.r || 0); ctx.clip(); }
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  ctx.restore(); return true;
+}
+// =====================================================================
+//  styles/crosshatch/kit.js — sketchy ink on warm paper. The drawing primitives live in kit/core.js
+//  (ink, paint with hatch / cross / pencil / stipple textures, wobble on the boil, grain, monoText, handwrite,
+//  drawPencil, irisHole, hexGrid, construct); this file adds the look's surfaces, props, hero, captions and STYLE.
+//  Needs from the piece head: HAND (font stack), CX (caption centre x).
+//  Shade with density functions (dens(x, y) -> 0..1), never flat fills; world-anchor textures when the camera pans.
+// =====================================================================
+const HANDF = HAND;
+function handText(str, x, y, size, color, o = {}) {
+  ctx.save();
+  const R = RNG('ht', o.key ?? str, TB());   // still text (TEXT_BOIL)
+  ctx.translate(x + R.n(0.7), y + R.n(0.7)); ctx.rotate((o.rot ?? 0) + R.n(0.006));
+  ctx.font = `${o.weight ?? 400} ${size}px ${HANDF}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  const w = ctx.measureText(str).width, frac = clamp(o.frac ?? 1);
+  if (frac <= 0) { ctx.restore(); return w; }
+  if (frac < 1) { ctx.beginPath(); ctx.rect(-4, -size * 1.2, w * frac + 4, size * 1.7); ctx.clip(); }
+  ctx.globalAlpha = o.al ?? 1; ctx.fillText(str, 0, 0);
+  ctx.restore();
+  return w;
+}
+function handW(str, size, weight = 400) { ctx.save(); ctx.font = `${weight} ${size}px ${HANDF}`; const w = ctx.measureText(str).width; ctx.restore(); return w; }
+const box = (x, y, w, h) => resample([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], true, 30);   // dense, so trace() keeps the corners
+
+// ---- surfaces: a full-bleed world in ink (paper, wood, cloth, the dark "inside the machine")
+function paperSheet(key = 'sheet', o = {}) {   // warm paper with faint ruled lines
+  paint(box(-40, -40, W + 80, H + 80), { raw: true, line: false, fill: o.fill || C.paper, key: key + 'b', tex: [{ k: 'pencil', c: '#fffaf0', al: 0.45, per: 700, a: -0.6 }] });
+  if (o.ruled !== false) { ctx.save(); ctx.strokeStyle = C.paperLine; ctx.lineWidth = 1.4; ctx.beginPath(); for (let y = 260; y < H; y += 64) { ctx.moveTo(0, y); ctx.lineTo(W, y + RNG('rl', key, y).n(2)); } ctx.stroke(); ctx.restore(); }
+}
+function woodSurface(x0, y0, x1, y1, key, o = {}) {
+  const S = RNG('woodS', key), R = RNG('woodR', key, B);
+  paint(box(x0, y0, x1 - x0, y1 - y0), {
+    raw: true, line: false, fill: o.fill || C.wood, key,
+    tex: [{ k: 'pencil', c: C.woodL, al: 0.32, a: 0.02, len: 46, per: 900 }, { k: 'pencil', c: C.woodD, al: 0.16, a: -0.03, len: 30, per: 1400 }],
+  });
+  ctx.beginPath();
+  for (let y = y0; y < y1; y += S.r(11, 24)) {
+    const f = S.r(0.002, 0.006), ph = S.r(0, TAU), A = S.r(1, 5);
+    let down = S.f() < 0.8, left = S.r(40, 420);
+    for (let x = x0; x <= x1; x += 22) {
+      const yy = y + Math.sin(x * f + ph) * A + R.n(0.5);
+      if (down) ctx.lineTo(x, yy); else ctx.moveTo(x, yy);
+      left -= 22;
+      if (left <= 0) { down = !down; left = down ? S.r(60, 480) : S.r(10, 70); if (down) ctx.moveTo(x, yy); }
+    }
+  }
+  ctx.strokeStyle = C.ink; ctx.lineWidth = o.gw ?? 1.3; ctx.globalAlpha = o.gal ?? 0.42; ctx.stroke(); ctx.globalAlpha = 1;
+}
+function darkWorld(key, o = {}) {   // navy, dust specks and tiny crosses: inside the computer
+  fillAll(o.fill || C.navy);
+  const R = RNG('dust', key), J = RNG('dustj', key, B);
+  ctx.save(); screen();
+  ctx.fillStyle = 'rgba(150,160,220,0.28)'; ctx.beginPath();
+  for (let i = 0; i < (o.dust ?? 260); i++) ctx.rect(R.r(0, W) + J.n(0.6), R.r(0, H) + J.n(0.6), R.r(1, 2.4), R.r(1, 2.4));
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(40,44,90,0.5)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 0; i < 70; i++) { const x = R.r(0, W), y = R.r(0, H); ctx.moveTo(x - 4, y); ctx.lineTo(x + 4, y); ctx.moveTo(x, y - 4); ctx.lineTo(x, y + 4); }
+  ctx.stroke(); ctx.restore();
+}
+function stripedCloth(key, o = {}) {
+  paint(box(-600, -600, 2300, 2300 + H), { raw: true, line: false, fill: o.base || C.cream, key: key + 'b', tex: [{ k: 'pencil', c: '#fffaf0', al: 0.5, per: 500, a: -0.8 }] });
+  for (let k = -12; k < 12; k++) {
+    const x = k * 190, P = [[x, -600], [x + 95, -600], [x + 95 + 2300, 1700 + H], [x + 2300, 1700 + H]];
+    paint(P, { raw: true, line: false, fill: o.stripe || 'rgba(240,205,120,0.45)', key: key + 's' + k, tex: [{ k: 'hatch', a: Math.atan2(2300, 2300), gap: 4, c: o.hatchC || '#d9a441', al: 0.35, w: 1, dash: [30, 140] }] });
+  }
+}
+
+// ---- props
+function inkMug(x, y, r, key = 'mug', o = {}) {   // a mug seen from above; the coffee is a good bridge object
+  paint(ellipsePts(x + 16, y + 20, r, r, 0, 40), { fill: 'rgba(92,55,28,0.25)', line: false, key: key + 'sh', tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.4 }] });
+  paint(rrectPts(x + r * 0.7, y - 20, r * 0.75, 40, 18), { fill: '#f2ede2', key: key + 'h', w: 3 });
+  paint(ellipsePts(x, y, r, r, 0, 44), { fill: '#f2ede2', key: key + 'b', w: 3.2, tex: [{ k: 'pencil', c: '#d9cdb8', al: 0.6, per: 60 }, { k: 'hatch', gap: 4, a: 0.7, al: 0.3, dash: [8, 24], dens: (px, py) => clamp((px - x + py - y) / r) }] });
+  ink(ellipsePts(x, y, r * 0.84, r * 0.84, 0, 40), { closed: true, w: 2, key: key + 'rim' });
+  paint(ellipsePts(x, y, r * 0.78, r * 0.78, 0, 40), { fill: '#6e4128', key: key + 'c', w: 1.6, tex: [{ k: 'cross', c: '#2e170b', al: 0.35, gap: 5 }] });
+  if (o.steam !== false) for (let i = 0; i < 3; i++) { const P = []; for (let k = 0; k <= 10; k++) P.push([x - 30 + i * 30 + Math.sin(k * 0.8 + TT * 3 + i) * 10, y - r - 20 - k * 14]); ink(P, { w: 2.4, color: 'rgba(58,36,23,0.45)', key: key + 'st' + i }); }
+}
+function toolPill(label, arg, x, y, t, o = {}) {   // a hand-painted tool-call tag: Read(notes.md). Keep them true.
+  const size = o.size ?? 30, cw = monoW(size), text = label + '(' + arg + ')';
+  const w = 70 + cw * text.length, h = size * 1.75, pop = EZ.back(seg(TT, t, t + 0.12));
+  if (pop <= 0) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(pop, pop); ctx.rotate(o.rot ?? -0.02);
+  paint(rrectPts(4, 6, w, h, 14), { fill: 'rgba(58,36,23,0.35)', line: false, key: 'pillsh' + label });
+  paint(rrectPts(0, 0, w, h, 14), { fill: C.paper, key: 'pill' + label, w: 3, tex: [{ k: 'pencil', c: '#e8d6b0', al: 0.6, per: 90 }] });
+  ctx.beginPath(); ctx.arc(30, h / 2, 9, 0, TAU); ctx.fillStyle = o.dot || C.green; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.ink; ctx.stroke();
+  monoText(label, 50, h / 2 + size * 0.36, size, C.ink, { key: 'pl' + label });
+  monoText('(' + arg + ')', 50 + cw * label.length, h / 2 + size * 0.36, size, '#8a5a3a', { key: 'pa' + label, weight: 400 });
+  ctx.restore();
+}
+function planInk(P, o = {}) {   // the plan: red pencil dashes, written on
+  if ((o.frac ?? 1) <= 0) return;
+  ctx.save(); ctx.setLineDash(o.dash ?? [16, 11]);
+  ink(P, { closed: o.closed, color: o.c ?? 'rgba(212,56,44,0.92)', w: o.w ?? 3.4, amt: o.amt ?? 2.2, key: o.key ?? 'plan', frac: o.frac, alpha: o.al ?? 1 });
+  ctx.restore();
+}
+
+// ---- the hero: a terracotta dot with a cream asterisk and a pair of eyes; works on paper and on navy
+function dotHero(x, y, r, o = {}) {
+  const key = o.key ?? 'hero', dark = !!o.dark;
+  y += Math.sin(TT * TAU * 0.9 + key.length) * r * 0.04;                  // idle bob
+  SPARK_AT = toScreen(x, y);
+  if (!dark && o.shadow !== false) paint(ellipsePts(x + r * 0.55, y + r * 0.75, r * 1.08, r, 0, 28), { fill: 'rgba(58,36,23,0.3)', line: false, key: key + 'sh', tex: [{ k: 'hatch', a: 0.8, gap: 4, al: 0.6 }] });
+  const P = ellipsePts(x, y, r, r, 0, 30);
+  if (dark) { ink(P, { closed: true, color: 'rgba(240,150,110,0.18)', w: r * 0.7, key: key + 'g' }); ink(P, { closed: true, color: 'rgba(200,208,240,0.2)', w: 16, key: key + 'g2' }); }
+  paint(P, {
+    fill: C.terra, key, line: dark ? C.peri : C.ink, w: dark ? 5 : Math.max(3, r * 0.08),
+    tex: [{ k: 'cross', c: C.orangeD, al: 0.5, gap: 5 }, { k: 'pencil', c: C.orangeL, al: 0.35, per: 60, dens: (px, py) => clamp((x - px + y - py) / r) }],
+  });
+  asterisk(x, y - r * 0.38, r * 0.06, r * 0.26, 8, o.spin ?? TT * 0.5, C.cream, Math.max(2, r * 0.06));
+  const blink = (B + key.length * 7) % 41 < 2, ey = y + r * 0.08;
+  for (const s of [-1, 1]) {
+    if (blink) ink([[x + s * r * 0.28 - r * 0.08, ey], [x + s * r * 0.28 + r * 0.08, ey]], { w: r * 0.06, color: C.ink, key: key + 'bl' + s, amt: 0.3 });
+    else { ctx.fillStyle = C.ink; ctx.beginPath(); ctx.ellipse(x + s * r * 0.28, ey, r * 0.075, r * (o.mood === 'wow' ? 0.12 : 0.1), 0, 0, TAU); ctx.fill(); }
+  }
+  if (o.mood === 'happy') ink(arcPts(x, y + r * 0.3, r * 0.2, Math.PI * 0.15, Math.PI * 0.85, 10), { w: r * 0.06, color: C.ink, key: key + 'm', amt: 0.4 });
+  return P;
+}
+
+// ---- captions: a paper card with an ink outline, drawn after the camera (DEFER)
+function inkCard(str, x, y, size, o = {}) {
+  const w = handW(str, size) + size * 0.9, h = size * 1.45, s = o.s ?? 1; if (s <= 0.01) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot ?? -0.02); ctx.scale(s, s);
+  paint(rrectPts(-w / 2 + 6, -h / 2 + 8, w, h, 10), { fill: 'rgba(58,36,23,0.3)', line: false, key: 'cardsh' + str, tex: [{ k: 'hatch', a: 0.8, gap: 4, al: 0.5 }] });
+  paint(rrectPts(-w / 2, -h / 2, w, h, 10), { fill: C.paper, key: 'card' + str, w: 3, tex: [{ k: 'pencil', c: '#e8d6b0', al: 0.5, per: 90 }] });
+  handText(str, -w / 2 + size * 0.45, size * 0.36, size, o.color ?? C.ink, { key: 'cardt' + str, frac: o.frac });
+  ctx.restore();
+}
+const inkTag = (str) => { const f = () => inkCard(str, 70 + (handW(str, 80) + 72) / 2, 330, 80, { rot: -0.04, s: popS(E0 + 0.2) }); if (DEFER) DEFER.push(f); else f(); };
+const inkCaption = (str) => { const f = () => inkCard(str, CX, 1440, 50, { rot: 0.012, frac: ev(E0 + 0.45, 0.6) }); if (DEFER) DEFER.push(f); else f(); };
+
+// =====================================================================
+//  STYLE — the renderer's hooks (see styles/cut-paper/kit.js for the contract)
+// =====================================================================
+const STYLE = {
+  name: 'crosshatch',
+  paper: C.paper,
+  backdrop(c) { paint(box(-40, -40, W + 80, H + 80), { raw: true, line: false, fill: c, key: 'backdrop', tex: [{ k: 'pencil', c: '#fffaf0', al: 0.35, per: 700, a: -0.6 }] }); },
+  window(P, key, src) {   // the world seen through an inked hole with a hatched shadow
+    const Q = wobble(P, true, 2.5, key, 9);
+    ctx.save(); ctx.translate(10, 14); trace(Q, true); ctx.clip(); hatch(bbox(Q, 20), { key: key + 'sh', a: 0.8, gap: 5, al: 0.45 }); ctx.restore();
+    ctx.save(); trace(Q, true); ctx.clip(); ctx.drawImage(src, 0, 0); ctx.restore();
+    ink(P, { closed: true, w: 4.5, key: key + 'rim', double: true });
+  },
+  blob(P, c, key) { paint(P, { fill: c, key, w: 4, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.35 }, { k: 'pencil', c: '#fff6e0', al: 0.3, per: 80 }] }); },
+  hero(x, y, r, o) { dotHero(x, y, r * 0.6, { ...o, key: o.key }); },
+  heroColor: C.terra,
+  heroPts: (x, y, r) => ellipsePts(x, y, r * 0.6, r * 0.6, 0, 96),
+  post() { grain({ n: 2600 }); },
+};
+// =====================================================================
+//  PROPS — phanh xe máy (director's shared helpers; scene agents use them, never edit them)
+//  Colour code: BLUE COL.oil = brake fluid / pressure ONLY · RED C.red (forceArrow) = FORCES ONLY ·
+//  TERRACOTTA (tempCol(u), heatWisps) = HEAT ONLY · steel greys = metal · ink = everything else.
+//  The bike faces RIGHT and moves RIGHT; wheels turn CLOCKWISE (spin angle grows with time when moving).
+// =====================================================================
+
+// steel (u = 0) -> glowing terracotta (u = 1): a disc / pad warming up
+function tempCol(u) {
+  const a = [201, 198, 191], b = [217, 119, 87], k = clamp(u), c = a.map((v, i) => lerp(v, b[i], k));
+  return `rgb(${c.map(Math.round).join(',')})`;
+}
+
+// a FORCE arrow (red, ink-outlined) from (ax, ay) to the tip (bx, by). o: { w (14), head (36), frac (write-on), key, al }
+// Only for forces (squeeze, push, clamp, grip, weight). Thickness can grow with the force's size (w).
+function forceArrow(ax, ay, bx, by, o = {}) {
+  const L = Math.hypot(bx - ax, by - ay); if (L < 2) return;
+  const f = clamp(o.frac ?? 1), ux = (bx - ax) / L, uy = (by - ay) / L, w = o.w ?? 14, h = o.head ?? Math.max(30, w * 2.4);
+  const tx = ax + (bx - ax) * f, ty = ay + (by - ay) * f, ang = Math.atan2(uy, ux), key = o.key || 'fa', al = o.al ?? 1;
+  const l = [tx - Math.cos(ang - 0.55) * h, ty - Math.sin(ang - 0.55) * h], r = [tx - Math.cos(ang + 0.55) * h, ty - Math.sin(ang + 0.55) * h];
+  const base = [tx - ux * h * 0.6, ty - uy * h * 0.6];
+  ink([[ax, ay], base], { w: w + 7, color: C.ink, key: key + 'o', alpha: al, amt: 1 });
+  ink([[ax, ay], base], { w, color: C.red, key, alpha: al, amt: 1 });
+  ctx.globalAlpha = al;
+  paint([l, [tx, ty], r], { fill: C.red, key: key + 'h', w: 3.5, amt: 0.8 });
+  ctx.globalAlpha = 1;
+}
+
+// heat shimmer: n (≤ 4) wavy terracotta wisps rising from (x, y). o: { n (3), amt 0..1 (height/opacity), spread (40), key, w (6) }
+function heatWisps(x, y, o = {}) {
+  const n = Math.min(4, o.n ?? 3), a = clamp(o.amt ?? 1), sp = o.spread ?? 40;
+  if (a <= 0) return;
+  for (let i = 0; i < n; i++) {
+    const P = [], ox = x - sp + (n > 1 ? i * 2 * sp / (n - 1) : sp);
+    for (let k = 0; k <= Math.round(9 * a); k++) P.push([ox + Math.sin(k * 0.8 - TT * 4 + i * 1.7) * 12, y - k * 16]);
+    if (P.length > 1) ink(P, { w: o.w ?? 6, color: `rgba(217,119,87,${0.3 + 0.5 * a})`, key: (o.key || 'hw') + i });
+  }
+}
+
+// a hand-lettered label with a thin ink leader to (px, py). o: { size (54), color, frac, key, al }
+function label(str, x, y, px, py, o = {}) {
+  const sz = o.size ?? 54, key = o.key || 'lb' + str, al = o.al ?? 1;
+  if (al <= 0) return;
+  ctx.save(); ctx.globalAlpha = al;
+  if (px != null) ink([[x + (o.lx ?? 0), y + (o.ly ?? 10)], [px, py]], { w: 2.6, color: 'rgba(58,36,23,0.8)', key: key + 'l', frac: o.frac, amt: 1 });
+  handText(str, x, y, sz, o.color || C.ink, { key, frac: o.frac });
+  ctx.restore();
+}
+
+// ---- THE ROAD: asphalt band from y0 down; lane dashes slide LEFT by `scroll` px (bike moving right). o: { key }
+function road(y0, scroll = 0, o = {}) {
+  const key = o.key || 'road';
+  paint(box(-60, y0, W + 120, H - y0 + 60), { fill: COL.road, key: key + 'b', w: 4, tex: [{ k: 'hatch', a: 0.15, gap: 9, al: 0.25, dens: (px, py) => clamp((py - y0) / 300) }] });
+  const gap = 260, len = 120, yy = y0 + 70;
+  for (let i = -1; i < 7; i++) {
+    const x = mod(i * gap - scroll, gap * 6) - gap;
+    paint(box(x, yy, len, 16), { fill: '#f4ecd9', key: key + 'd' + i, w: 2.4, amt: 0.6 });
+  }
+}
+
+// ---- a brake DISC seen face-on (centre x, y, radius r), turned by `ang` (clockwise as it grows).
+// o: { heat 0..1 (tint + glow ring), holes (true), key, hub (true) }
+function brakeDisc(x, y, r, ang = 0, o = {}) {
+  const key = o.key || 'disc', h = clamp(o.heat ?? 0);
+  if (h > 0.05) ink(ellipsePts(x, y, r * 1.06, r * 1.06, 0, 48), { closed: true, w: r * 0.16 * h, color: `rgba(217,119,87,${0.35 * h})`, key: key + 'gl' });
+  paint(ellipsePts(x, y, r, r, 0, 48), { fill: tempCol(h * 0.85), key: key + 'b', w: Math.max(3, r * 0.025), tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.3, dens: (px, py) => clamp(((px - x) + (py - y)) / (2 * r) + 0.5) }] });
+  // the friction ring (where the pads rub): a slightly darker band
+  ink(ellipsePts(x, y, r * 0.78, r * 0.78, 0, 48), { closed: true, w: r * 0.03, color: 'rgba(58,36,23,0.35)', key: key + 'rg' });
+  if (o.holes !== false) for (let i = 0; i < 8; i++) {
+    const a = ang + i * TAU / 8, hx = x + Math.cos(a) * r * 0.64, hy = y + Math.sin(a) * r * 0.64;
+    paint(ellipsePts(hx, hy, r * 0.07, r * 0.07, 0, 14), { fill: '#f4ecd9', key: key + 'h' + i, w: Math.max(2, r * 0.018), amt: 0.6 });
+  }
+  if (o.hub !== false) {
+    paint(ellipsePts(x, y, r * 0.38, r * 0.38, 0, 32), { fill: COL.steelL, key: key + 'hub', w: Math.max(2.5, r * 0.02), tex: [{ k: 'hatch', a: -0.7, gap: 6, al: 0.3 }] });
+    for (let i = 0; i < 5; i++) { const a = ang + i * TAU / 5; paint(ellipsePts(x + Math.cos(a) * r * 0.24, y + Math.sin(a) * r * 0.24, r * 0.045, r * 0.045, 0, 10), { fill: COL.steelD, key: key + 'b' + i, w: 2, amt: 0.4 }); }
+  }
+}
+
+// ---- THE SCOOTER, side view, facing RIGHT, in the street layout (FW, RW, GRIP in head.html). The scene moves the
+// world around it (road scroll) rather than the bike. o: {
+//   spin   wheel angle (rad, grows clockwise while rolling),
+//   pitch  nose-dive (rad, + = front goes DOWN while braking; the body + rider rotate about the rear axle, max ~0.05),
+//   squeeze 0..1 (the front brake lever pulled toward the grip), heat 0..1 (front disc tint + wisps),
+//   rider (true), speed 0..1 (ink speed lines behind the bike), key }
+function scooter(o = {}) {
+  const key = o.key || 'sc', spin = o.spin ?? 0, pitch = o.pitch ?? 0, sq = clamp(o.squeeze ?? 0), heat = clamp(o.heat ?? 0);
+  const [fx, fy, fr] = FW, [rx, ry, rr] = RW;
+  // ground shadow
+  paint(ellipsePts((fx + rx) / 2, GROUND_Y + 4, 330, 18, 0, 40), { fill: 'rgba(58,36,23,0.25)', line: false, key: key + 'gs', tex: [{ k: 'hatch', a: 0.8, gap: 4, al: 0.5 }] });
+  // speed lines (behind, to the LEFT: the bike moves right)
+  const sp = clamp(o.speed ?? 0);
+  if (sp > 0.02) for (let i = 0; i < 4; i++) {
+    const y = 760 + i * 95, x1 = 150 - i * 20, len = 170 * sp;
+    ink([[x1 - len, y], [x1, y]], { w: 5, color: 'rgba(58,36,23,0.55)', key: key + 'sl' + i, alpha: sp });
+  }
+  const wheel = (cx, cy, r, front) => {
+    paint(ellipsePts(cx, cy, r, r, 0, 44), { fill: COL.tyre, key: key + 'ty' + front, w: 4, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.3, c: '#000' }] });
+    paint(ellipsePts(cx, cy, r * 0.66, r * 0.66, 0, 40), { fill: COL.steelL, key: key + 'rim' + front, w: 3.5, tex: [{ k: 'hatch', a: -0.7, gap: 6, al: 0.25 }] });
+    for (let i = 0; i < 5; i++) {          // 5 spokes: the rotation reads clearly
+      const a = spin + i * TAU / 5;
+      ink([[cx + Math.cos(a) * r * 0.16, cy + Math.sin(a) * r * 0.16], [cx + Math.cos(a) * r * 0.62, cy + Math.sin(a) * r * 0.62]], { w: 9, color: COL.steelD, key: key + 'sp' + front + i, amt: 0.6 });
+    }
+    if (front) {
+      brakeDisc(cx, cy, DISC_R, spin, { heat, key: key + 'disc', hub: false });
+      // the caliper on the disc's upper-rear edge (behind the fork)
+      const ca = -2.25, kx = cx + Math.cos(ca) * DISC_R * 0.86, ky = cy + Math.sin(ca) * DISC_R * 0.86;
+      paint(rrectPts(kx - 22, ky - 16, 44, 32, 9), { fill: COL.steelD, key: key + 'cal', w: 3, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.35 }] });
+      if (heat > 0.05) heatWisps(cx + 6, cy - DISC_R - 14, { n: 3, amt: heat, spread: 26, key: key + 'hw', w: 5 });
+    }
+    paint(ellipsePts(cx, cy, r * 0.14, r * 0.14, 0, 16), { fill: COL.steelD, key: key + 'ax' + front, w: 3 });
+  };
+  wheel(rx, ry, rr, false);
+  wheel(fx, fy, fr, true);
+  // ---- body + rider pitch about the rear axle
+  ctx.save(); ctx.translate(rx, ry); ctx.rotate(pitch); ctx.translate(-rx, -ry);
+  // front fork (from the steering head down to the front axle)
+  ink([[712, 690], [fx, fy]], { w: 16, color: C.ink, key: key + 'fk0' });
+  ink([[712, 690], [fx, fy]], { w: 9, color: COL.steelD, key: key + 'fk' });
+  // rear body over the rear wheel + seat + floorboard + leg shield
+  const BODY = [[170, 980], [190, 900], [250, 850], [470, 840], [520, 880], [560, 990], [640, 990], [655, 900], [690, 760], [720, 700], [748, 712], [728, 820], [700, 1000], [660, 1030], [420, 1030], [380, 1000], [200, 1005]];
+  paint(BODY, { fill: COL.body, key: key + 'body', w: 4.5, tex: [{ k: 'pencil', c: COL.bodyD, al: 0.5, per: 70 }, { k: 'hatch', a: 0.8, gap: 6, al: 0.3, dens: (px, py) => clamp((py - 860) / 180) }] });
+  paint(rrectPts(240, 812, 240, 40, 18), { fill: '#5a4a3c', key: key + 'seat', w: 3.5, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.3 }] });
+  // rear fender over RW
+  ink(arcPts(rx, ry, rr + 12, Math.PI * 1.05, Math.PI * 1.7, 14), { w: 8, color: COL.bodyD, key: key + 'rf' });
+  // headlight + front fender
+  paint(ellipsePts(752, 700, 16, 24, 0.3, 18), { fill: '#fff6d6', key: key + 'hl', w: 3 });
+  ink(arcPts(fx, fy, fr + 12, Math.PI * 1.3, Math.PI * 1.9, 12), { w: 8, color: COL.bodyD, key: key + 'ff' });
+  // handlebar: stem + grip, the brake lever under it (pivot near the bar end, toward the rider)
+  ink([[712, 690], [GRIP[0] - 4, GRIP[1] + 8]], { w: 12, color: C.ink, key: key + 'stem' });
+  ink([[GRIP[0] - 50, GRIP[1]], [GRIP[0] + 22, GRIP[1] - 4]], { w: 16, color: '#3a3530', key: key + 'grip' });
+  const la = lerp(0.42, 0.12, sq), piv = [GRIP[0] + 14, GRIP[1] + 10];
+  ink([piv, [piv[0] - Math.cos(la) * 78, piv[1] + Math.sin(la) * 78]], { w: 6, color: COL.steelD, key: key + 'lev', amt: 0.6 });
+  if (o.rider !== false) {
+    // rider: leg (hip -> knee -> foot on the floor), torso, arm to the grip, helmet. Leans forward a little with pitch.
+    const hip = [380, 820], sh = [470, 620], hd = [500, 545];
+    ink([hip, [560, 860], [590, 985]], { w: 34, color: '#46566e', key: key + 'leg' });
+    paint([[592, 975], [640, 975], [642, 996], [588, 996]], { fill: '#3a3530', key: key + 'shoe', w: 2.5 });
+    ink([hip, sh], { w: 58, color: '#7a8fb0', key: key + 'torso' });
+    ink([[sh[0] + 6, sh[1] + 10], [610, 660], [GRIP[0] - 22, GRIP[1] + 2]], { w: 24, color: '#7a8fb0', key: key + 'arm' });
+    paint(ellipsePts(GRIP[0] - 18, GRIP[1] + 4 + 6 * sq, 20, 17, 0, 16), { fill: '#e8b98e', key: key + 'hand', w: 3 });
+    paint(ellipsePts(hd[0], hd[1], 56, 52, 0, 30), { fill: COL.helmet, key: key + 'helm', w: 4, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.3, dens: (px, py) => clamp((px - hd[0] + py - hd[1]) / 80 + 0.4) }] });
+    paint([[hd[0] + 18, hd[1] - 12], [hd[0] + 58, hd[1] - 6], [hd[0] + 54, hd[1] + 26], [hd[0] + 16, hd[1] + 22]], { fill: '#2e3a48', key: key + 'visor', w: 3 });
+  }
+  ctx.restore();
+}
+// =====================================================================
+//  SCENES — hook, tyre, front, end (the street + the big front-wheel close-up). World 1080x1920.
+//  The scooter faces RIGHT and moves RIGHT: the road dashes and the backdrop slide LEFT, the wheels turn CLOCKWISE.
+//  Motion is integrated analytically from a speed profile (ST_dist), so every frame depends on t only.
+//  Colour code: RED forceArrow = forces only · terracotta (tempCol, heatWisps) = heat only · steel = metal.
+//  Bridges: hook ends stopped with the hand on GRIP; tyre opens on the warm disc [540,800,150];
+//  front + end hold FW (the scooter never moves in the frame; the world moves around it).
+// =====================================================================
+
+// ---- speed profile: v0 until t1, then a cosine ease down to 0 at t2. Distance travelled since ts (analytic integral).
+function ST_dist(t, ts, v0, t1, t2) {
+  const D = t2 - t1, u = seg(t, t1, t2);
+  return v0 * (clamp(t, ts, t1) - ts) + (t > t1 ? v0 * D * (u + Math.sin(Math.PI * u) / Math.PI) / 2 : 0);
+}
+const ST_speed = (t, v0, t1, t2) => (t < t1 ? v0 : v0 * (1 + Math.cos(Math.PI * seg(t, t1, t2))) / 2);
+
+// ---- the road (like props.road, but the lane dashes sit lower so labels fit just under the ground line)
+function ST_road(y0, scroll, o = {}) {
+  const key = o.key || 'str', gap = o.gap ?? 260, len = o.len ?? 120, dy = o.dy ?? 150, dh = o.dh ?? 16;
+  paint(box(-60, y0, W + 120, H - y0 + 60), { fill: COL.road, key: key + 'b', w: 4, tex: [{ k: 'hatch', a: 0.15, gap: 9, al: 0.25, dens: (px, py) => clamp((py - y0) / 300) }] });
+  for (let i = -1; i < Math.ceil(W / gap) + 2; i++) {
+    const x = mod(i * gap - scroll, gap * (Math.ceil(W / gap) + 3)) - gap;
+    paint(box(x, y0 + dy, len, dh), { fill: '#f4ecd9', key: key + 'd' + i, w: 2.4, amt: 0.6 });
+  }
+}
+
+// ---- the street backdrop: a few big pale blocks + trees, sliding LEFT with parallax (off = road scroll)
+const ST_PER = 1500;
+const ST_BLD = [
+  { x: 0, w: 300, top: 600, fill: '#e6d9bf' },
+  { x: 560, w: 260, top: 520, fill: '#ddcfb3' },
+  { x: 900, w: 330, top: 690, fill: '#e9ddc6' },
+];
+const ST_TREES = [{ x: 450, r: 100, top: 690 }, { x: 1340, r: 115, top: 660 }];
+function ST_backdrop(off, key = 'stbd') {
+  const sh = off * 0.35, X = (bx) => mod(bx - sh, ST_PER) - 360, line = 'rgba(58,36,23,0.4)';
+  for (let i = 0; i < ST_BLD.length; i++) {
+    const b = ST_BLD[i], x = X(b.x);
+    paint(box(x, b.top, b.w, GROUND_Y - b.top), { fill: b.fill, line, w: 2.5, key: key + 'b' + i, tex: [{ k: 'hatch', a: 0.8, gap: 9, al: 0.18, dens: (px, py) => clamp((px - x) / b.w * 0.8 + 0.1) }] });
+    // a roof line + a few big windows (two per floor, three floors), very light
+    ink([[x - 8, b.top], [x + b.w + 8, b.top]], { w: 5, color: line, key: key + 'r' + i, amt: 0.5 });
+    for (let f = 0; f < 3; f++) for (let c = 0; c < 2; c++) {
+      const wx = x + b.w * (0.18 + c * 0.42), wy = b.top + 50 + f * 120;
+      if (wy + 70 > GROUND_Y - 40) continue;
+      paint(box(wx, wy, b.w * 0.24, 70), { fill: '#f1e8d6', line: 'rgba(58,36,23,0.25)', w: 2, key: key + 'w' + i + f + c, amt: 0.5 });
+    }
+  }
+  for (let i = 0; i < ST_TREES.length; i++) {
+    const t = ST_TREES[i], x = X(t.x);
+    ink([[x, GROUND_Y], [x + 4, t.top + t.r * 0.6]], { w: 18, color: '#a08a70', key: key + 'tt' + i, amt: 0.5 });
+    paint(ellipsePts(x, t.top, t.r, t.r * 0.92, 0, 30), { fill: '#cfd6b2', line, w: 2.5, key: key + 'tc' + i, tex: [{ k: 'hatch', a: 0.8, gap: 8, al: 0.2, dens: (px, py) => clamp((px - x + py - t.top) / (2 * t.r) + 0.5) }] });
+  }
+}
+
+// a label whose right edge stays inside x ≤ 930
+function ST_label(str, x, y, px, py, o = {}) {
+  const sz = o.size ?? 56, w = handW(str, sz);
+  const xx = Math.min(x, 930 - w);
+  label(str, xx, y, px, py, { size: sz, frac: o.frac, al: o.al, key: o.key, lx: o.lx ?? (o.right ? w - 24 : w / 2), ly: o.ly ?? 14 });
+}
+
+// =====================================================================
+//  1 HOOK — "Phanh không xóa tốc độ của xe: nó biến tốc độ thành hơi nóng."
+//  Riding right; on "Phanh" the lever squeezes and the bike eases to a stop by ~3.3 s, the nose dips then settles;
+//  the front disc warms while braking. Ends stopped, lever released, the hand on GRIP (bridge).
+// =====================================================================
+const ST_HV0 = 520;   // px/s, cruising
+function ST_hookMotion(t) {
+  const t1 = VW('hook', 'Phanh') + 0.1, t2 = 3.3;
+  return { x: ST_dist(t, 0, ST_HV0, t1, t2), v: ST_speed(t, ST_HV0, t1, t2), t1, t2 };
+}
+SCENES.hook = function () {
+  paperSheet('hook', { ruled: false });
+  const m = ST_hookMotion(TT), tP = VW('hook', 'Phanh'), tNo = VW('hook', 'nó'), tHot = VW('hook', 'nóng');
+  ST_backdrop(m.x);
+  ST_road(GROUND_Y, m.x);
+  const sq = ev(tP - 0.05, 0.3) * (1 - EZ.io(seg(TT, 3.9, 4.5)));
+  const dive = 0.035 * EZ.o2(seg(TT, m.t1, m.t1 + 0.5)) * (1 - EZ.io(seg(TT, m.t2 - 0.3, m.t2 + 0.35)));
+  const rebound = -0.009 * Math.sin(Math.PI * seg(TT, m.t2 - 0.05, m.t2 + 0.9));
+  const heat = 0.8 * EZ.io(seg(TT, 1.2, 3.8));
+  scooter({ spin: m.x / FW[2], speed: m.v / ST_HV0, squeeze: sq, pitch: dive + rebound, heat, key: 'hksc' });
+  // "tốc độ" over the speed lines, gone as they fade; "→ nhiệt" at the warming disc
+  const aSp = 1 - EZ.io(seg(TT, 2.9, 3.4));
+  if (aSp > 0) {   // a paper patch behind it (the backdrop is busy there) + a short ink arrow down to the speed lines
+    const fs = ev(0.15, 0.5), lw = handW('tốc độ', 64);
+    if (aSp > 0.5 && fs > 0) paint(rrectPts(52, 632, lw + 36, 84, 18), { fill: C.paper, line: false, key: 'hkspbg', tex: [{ k: 'pencil', c: '#fffaf0', al: 0.4, per: 200 }] });
+    label('tốc độ', 70, 695, null, null, { size: 64, frac: fs, al: aSp, key: 'hksp' });
+    const fa = ev(0.5, 0.3);
+    if (fa > 0) { ink([[110, 712], [96, 748]], { w: 4, key: 'hkspa', frac: fa, alpha: aSp }); if (fa >= 1) ink([[82, 734], [96, 750], [112, 736]], { w: 4, key: 'hkspah', alpha: aSp }); }
+  }
+  const aH = 1 - ev(4.55, 0.2);
+  if (aH > 0) ST_label('→ nhiệt', 700, 520, FW[0] + 62, FW[1] - DISC_R - 34, { frac: ev(tNo - 0.05, 0.4), al: aH, key: 'hkht', size: 60, right: true });
+  // a small glow ring pulse on the disc on "nóng"
+  const g = Math.sin(Math.PI * seg(TT, tHot - 0.1, tHot + 0.5));
+  if (g > 0) ink(ellipsePts(FW[0], FW[1], DISC_R + 10 + 8 * g, DISC_R + 10 + 8 * g, 0, 32), { closed: true, w: 6, color: `rgba(217,119,87,${0.6 * g})`, key: 'hkglo' });
+  inkTag('bóp phanh!');
+};
+
+// =====================================================================
+//  7 TYRE — "Bánh quay chậm dần, và chính lốp bám vào mặt đường mới kéo cả xe dừng lại."
+//  The big front wheel on the road (centre [540,800], tyre r 330, warm disc r 150). Spin + road slow to 0 by ~34.4 s.
+//  On "lốp bám" the contact patch lights up; a red friction arrow ON THE GROUND points LEFT (backward);
+//  on "kéo … dừng lại" it thickens. Pause: wheel still, only the heat wisps live. Then the SLAM.
+// =====================================================================
+const ST_TC = [540, 800], ST_TR = 330, ST_TG = ST_TC[1] + ST_TR, ST_TV0 = 620;
+function ST_tyreMotion(t) {
+  const ts = ET('tyre'), t1 = ts + 0.15, t2 = 34.4;
+  return { x: ST_dist(t, ts, ST_TV0, t1, t2), v: ST_speed(t, ST_TV0, t1, t2) };
+}
+SCENES.tyre = function () {
+  paperSheet('tyre', { ruled: false });
+  const [cx, cy] = ST_TC, m = ST_tyreMotion(TT), spin = m.x / ST_TR + 0.6, sp = m.v / ST_TV0;
+  const tLop = VW('tyre', 'lốp'), tBam = VW('tyre', 'bám'), tMat = VW('tyre', 'mặt'), tKeo = VW('tyre', 'kéo');
+  ST_road(ST_TG, m.x, { key: 'tyrd', gap: 640, len: 300, dy: 170, dh: 26 });
+  // ground shadow
+  paint(ellipsePts(cx, ST_TG + 6, 300, 20, 0, 40), { fill: 'rgba(58,36,23,0.25)', line: false, key: 'tysh', tex: [{ k: 'hatch', a: 0.8, gap: 4, al: 0.5 }] });
+  // the front fender over the tyre (the scooter's paint)
+  ink(arcPts(cx, cy, ST_TR + 34, Math.PI * 1.18, Math.PI * 1.78, 22), { w: 26, color: C.ink, key: 'tyff0' });
+  ink(arcPts(cx, cy, ST_TR + 34, Math.PI * 1.18, Math.PI * 1.78, 22), { w: 17, color: COL.bodyD, key: 'tyff' });
+  // tyre, rim, tread marks + spokes turning clockwise
+  paint(ellipsePts(cx, cy, ST_TR, ST_TR, 0, 64), { fill: COL.tyre, key: 'tyty', w: 5, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.3, c: '#000' }] });
+  for (let i = 0; i < 12; i++) {
+    const a = spin + i * TAU / 12;
+    ink([[cx + Math.cos(a) * (ST_TR - 30), cy + Math.sin(a) * (ST_TR - 30)], [cx + Math.cos(a + 0.06) * (ST_TR - 6), cy + Math.sin(a + 0.06) * (ST_TR - 6)]], { w: 7, color: '#6d645c', key: 'tytr' + i, amt: 0.5 });
+  }
+  paint(ellipsePts(cx, cy, 245, 245, 0, 60), { fill: COL.steelL, key: 'tyrim', w: 5, tex: [{ k: 'hatch', a: -0.7, gap: 7, al: 0.25 }] });
+  for (let i = 0; i < 5; i++) {
+    const a = spin + i * TAU / 5;
+    ink([[cx + Math.cos(a) * 150, cy + Math.sin(a) * 150], [cx + Math.cos(a) * 238, cy + Math.sin(a) * 238]], { w: 26, color: COL.steelD, key: 'tysp' + i, amt: 0.6 });
+  }
+  // the warm disc (the bridge object, [540,800,150]) + caliper on its upper-rear edge + wisps
+  const heat = 0.75 + 0.05 * Math.sin(TT * 2.2);
+  brakeDisc(cx, cy, 150, spin, { heat, key: 'tydisc' });
+  ctx.save(); ctx.translate(cx + Math.cos(-2.25) * 136, cy + Math.sin(-2.25) * 136); ctx.rotate(-2.25 + Math.PI / 2);
+  paint(rrectPts(-62, -38, 124, 76, 18), { fill: COL.steelD, key: 'tycal', w: 4, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.35 }] });
+  ctx.restore();
+  heatWisps(cx + 70, cy - 120, { n: 3, amt: 0.8, spread: 40, key: 'tyhw', w: 7 });
+  // the wheel turns clockwise: an ink rotation arrow at lower right, fading as the wheel slows
+  if (sp > 0.03) {
+    const r = ST_TR + 46, a0 = 0.12, a1 = 0.95, al = sp * 0.85;
+    ink(arcPts(cx, cy, r, a0, a1, 18), { w: 6, color: C.ink, key: 'tyrot', alpha: al });
+    const hx = cx + Math.cos(a1) * r, hy = cy + Math.sin(a1) * r, tx = -Math.sin(a1), ty = Math.cos(a1), nx = Math.cos(a1), ny = Math.sin(a1);
+    ink([[hx - tx * 30 + nx * 18, hy - ty * 30 + ny * 18], [hx, hy], [hx - tx * 30 - nx * 18, hy - ty * 30 - ny * 18]], { w: 6, color: C.ink, key: 'tyroth', alpha: al });
+  }
+  // on "lốp bám": the contact patch lights up (ink outline written on)
+  const fP = ev(tLop - 0.05, 0.45);
+  if (fP > 0) ink(ellipsePts(cx, ST_TG, 120, 24, 0, 40), { closed: true, w: 6, color: C.ink, key: 'typatch', frac: fP });
+  // on "bám": the grip force ON THE GROUND, at the contact patch, pointing LEFT (backward); thicker on "kéo"
+  const fA = ev(tBam, 0.5), thick = EZ.o2(ev(tKeo, 0.6));
+  if (fA > 0) forceArrow(cx + 40, ST_TG + 14, cx - 290 - 30 * thick, ST_TG + 14, { w: 14 + 14 * thick, head: 40 + 16 * thick, frac: fA, key: 'tyfa' });
+  if (TT >= tMat - 0.1) label('lực bám mặt đường', 100, ST_TG + 116, null, null, { size: 70, frac: ev(tMat - 0.1, 0.6), key: 'tylb' });
+  inkTag('lốp bám đường');
+};
+
+// =====================================================================
+//  9 FRONT — "Khi phanh, sức nặng dồn về trước, nên bánh trước gánh khoảng bảy phần mười lực hãm."
+//  The street scooter brakes from slow to a stop; on "dồn" the nose dips (pitch → 0.045) and the red weight arrow
+//  (down) slides from the middle to over the front wheel; two ground arrows (LEFT): front thick ≈ 7, rear thin ≈ 3.
+//  Ends stopped, pitch back to 0, labels gone ≥ 0.5 s before the bridge (FW).
+// =====================================================================
+const ST_FV0 = 300;
+function ST_frontMotion(t) {
+  const ts = ET('front'), t1 = VW('front', 'phanh'), t2 = 46.6;
+  return { x: ST_dist(t, ts, ST_FV0, t1, t2), v: ST_speed(t, ST_FV0, t1, t2), t1, t2 };
+}
+SCENES.front = function () {
+  paperSheet('front', { ruled: false });
+  const m = ST_frontMotion(TT), tSuc = VW('front', 'sức'), tDon = VW('front', 'dồn'), tTr = VW('front', 'trước');
+  const tBanh = VW('front', 'bánh'), tBay = VW('front', 'bảy'), out = 1 - ev(47.4, 0.35);
+  const bgOff = ST_hookMotion(5.25).x;   // the same street as the hook, continuing
+  ST_backdrop(bgOff + m.x, 'stbd');
+  ST_road(GROUND_Y, m.x);
+  const pitch = (0.012 * ev(m.t1, 0.4) + 0.033 * EZ.io(seg(TT, tDon - 0.05, tDon + 0.45))) * (1 - EZ.io(seg(TT, m.t2, m.t2 + 0.9)));
+  const sq = ev(m.t1 - 0.1, 0.3) * (1 - EZ.io(seg(TT, 46.9, 47.5)));
+  const heat = lerp(0.35, 0.6, EZ.io(seg(TT, m.t1, m.t2)));
+  scooter({ spin: m.x / FW[2], speed: 0.6 * m.v / ST_FV0, squeeze: sq, pitch, heat, key: 'frsc' });
+  // the weight: a red arrow pointing DOWN, sliding from the middle toward the front wheel on "dồn về trước"
+  const fW = ev(tSuc, 0.4);
+  if (fW > 0 && out > 0) {
+    const wx = lerp(450, 650, EZ.io(seg(TT, tDon, tDon + 0.7)));
+    // the centre of mass (an ink dot under the torso) and the weight hanging DOWN from it; both slide forward on "dồn"
+    const cmR = 18 * popS(tSuc - 0.1);
+    if (out > 0.5 && cmR > 1) { paint(ellipsePts(wx, 800, cmR + 7, cmR + 7, 0, 20), { fill: C.paper, line: false, key: 'frcmb' }); paint(ellipsePts(wx, 800, cmR, cmR, 0, 18), { fill: C.ink, key: 'frcm', w: 3 }); }
+    forceArrow(wx, 818, wx, 1010, { w: 18, head: 44, frac: fW, key: 'frwt', al: out });
+    // "sức nặng" in the clear gap between the wheels, just under the arrow's tip, on a paper patch
+    const wl = handW('sức nặng', 62), lx = clamp(wx - wl / 2, 400, 668 - wl), aW = out * (1 - ev(45.15, 0.25)), fw = ev(tSuc, 0.4);
+    if (aW > 0.5 && fw > 0) paint(rrectPts(lx - 16, 1066, wl + 32, 78, 16), { fill: C.paper, line: false, key: 'frwlbg', tex: [{ k: 'pencil', c: '#fffaf0', al: 0.4, per: 200 }] });
+    label('sức nặng', lx, 1122, null, null, { size: 62, frac: fw, al: aW, key: 'frwl' });
+  }
+  // braking forces on the ground, both pointing LEFT (backward): front ≈ 7 parts (long, thick), rear ≈ 3 (short, thin)
+  const fG = ev(tTr, 0.5), bump = 1 + 0.18 * Math.sin(Math.PI * seg(TT, tBay, tBay + 0.8));
+  if (fG > 0 && out > 0) {
+    const gy = GROUND_Y + 20;
+    forceArrow(FW[0] + 30, gy, FW[0] + 30 - 280, gy, { w: 26 * bump, head: 52 * bump, frac: fG, key: 'frgf', al: out });
+    forceArrow(RW[0] + 30, gy, RW[0] + 30 - 120, gy, { w: 9, head: 30, frac: fG, key: 'frgr', al: out });
+  }
+  const fL = ev(tBanh, 0.5);
+  if (fL > 0 && out > 0) {
+    ST_label('≈ 7/10', 560, GROUND_Y + 100, null, null, { size: 82 * (1 + 0.35 * (bump - 1)), frac: fL, al: out, key: 'frl7' });
+    ST_label('≈ 3/10', 70, GROUND_Y + 100, null, null, { size: 72, frac: fL, al: out, key: 'frl3' });
+  }
+  inkTag('dồn về trước');
+};
+
+// =====================================================================
+//  10 END — "Lần tới dừng đèn đỏ, hãy nhớ: tốc độ của bạn vừa hóa thành hơi ấm trên đĩa phanh."
+//  The hook's street, the bike stopped at a traffic light (ahead, right) that goes RED on "đèn đỏ"; the front disc stays warm,
+//  wisps rise; "tốc độ → hơi ấm" points at the disc. After the narration (~54.7 s) it turns green.
+// =====================================================================
+function ST_light(t, key = 'stl') {
+  const px = 905, top = 420, fPole = ev(ET('end') + 0.35, 0.45);
+  if (fPole <= 0) return;
+  ink([[px, GROUND_Y], [px, top + 200]], { w: 16, color: C.ink, key: key + 'p0', frac: fPole });
+  ink([[px, GROUND_Y], [px, top + 200]], { w: 9, color: COL.steelD, key: key + 'p', frac: fPole });
+  const s = popS(ET('end') + 0.7);
+  if (s <= 0.01) return;
+  const tRed = VW('end', 'đèn'), tGreen = 54.7;
+  const red = ev(tRed - 0.05, 0.2) * (1 - ev(tGreen, 0.25)), amber = 1 - ev(tRed - 0.05, 0.2), green = ev(tGreen, 0.25);
+  ctx.save(); ctx.translate(px, top + 103); ctx.scale(s, s); ctx.translate(-px, -(top + 103));
+  paint(rrectPts(px - 36, top, 72, 206, 16), { fill: '#4a423b', key: key + 'h', w: 4, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.3, c: '#000' }] });
+  const lamp = (y, on, col, k) => {
+    if (on > 0.02) ink(ellipsePts(px, y, 30, 30, 0, 24), { closed: true, w: 12, color: col.replace('A', String(0.35 * on)), key: key + 'g' + k });
+    paint(ellipsePts(px, y, 22, 22, 0, 22), { fill: on > 0.5 ? col.replace('A', '1') : '#6b625a', key: key + 'l' + k, w: 3, amt: 0.5 });
+  };
+  const pulse = 1 - 0.15 * (0.5 + 0.5 * Math.sin(TT * 3));
+  lamp(top + 38, red * pulse, 'rgba(226,64,48,A)', 'r');
+  lamp(top + 103, amber, 'rgba(240,190,70,A)', 'a');
+  lamp(top + 168, green, 'rgba(95,180,90,A)', 'g');
+  ctx.restore();
+}
+SCENES.end = function () {
+  paperSheet('end', { ruled: false });
+  const bgOff = ST_hookMotion(5.25).x + ST_frontMotion(EE('front')).x;
+  ST_backdrop(bgOff, 'stbd');
+  ST_road(GROUND_Y, ST_frontMotion(EE('front')).x);
+  ST_light(TT);
+  const tToc = VW('end', 'tốc'), tAm = VW('end', 'ấm'), tHoi = VW('end', 'hơi');
+  const heat = 0.6 + 0.15 * Math.sin(Math.PI * seg(TT, tHoi - 0.1, tAm + 0.9)) + 0.04 * Math.sin(TT * 1.7);
+  scooter({ heat, pitch: 0.003 * Math.sin(TT * 2.1), key: 'ensc' });
+  const g = Math.sin(Math.PI * seg(TT, tHoi - 0.1, tAm + 0.9));
+  if (g > 0) ink(ellipsePts(FW[0], FW[1], DISC_R + 10 + 8 * g, DISC_R + 10 + 8 * g, 0, 32), { closed: true, w: 6, color: `rgba(217,119,87,${0.6 * g})`, key: 'englo' });
+  if (TT >= tToc - 0.1) ST_label('tốc độ → hơi ấm', 390, 440, FW[0] + 20, FW[1] - 20, { size: 58, frac: ev(tToc - 0.1, 1.0), key: 'enlb', right: true });
+  inkTag('đèn đỏ');
+};
+// =====================================================================
+//  sc-hydro.js — beats 2, 3, 4: lever, fluid, caliper (one animation agent owns this file)
+//  lever   : cut-away of the RIGHT handlebar: grip + hand (mitten) + lever. The lever pivots at the perch (left); a
+//            short crank arm under the pivot swings RIGHT when the fingers pull the lever up to the grip, and its
+//            pushrod drives the small steel piston INTO the master cylinder's BLUE fluid (reservoir cup on top; the
+//            piston slides past the reservoir port). Red: "bóp" at the fingers (up), "ép" along the piston (right).
+//            Opens on grip + hand + lever in [540,820,250]; ends on the master cylinder centred in [540,1020,170].
+//  fluid   : system diagram: master cylinder in [300,520,100] -> a fat hose full of 8 touching BLUE balls -> the
+//            caliper on the front disc in [720,1080,110]. On "không nén được" the piston pushes ball 1 and ball 8
+//            moves at the same instant (the chain moves rigidly); on "chạy theo ống" a light-blue pulse runs DOWN to
+//            the caliper. Flow is always master cylinder -> caliper.
+//  caliper : big U-tube cross-section centred [540,860]: small piston (60 wide, left) and big piston (200 wide,
+//            right) joined by the same blue fluid. The small piston moves 90 px down, the big one 27 px up (60/200).
+//            Thin red arrow into the small piston, a much thicker one out of the big piston (toward the pad/disc).
+//  Colour: BLUE = fluid only · RED forceArrow = forces only · steel greys = metal · brown COL.pad = the pad.
+// =====================================================================
+
+const HY_CREAM = '#efe5cf';
+const HY_SLEEVE = '#7a8fb0';
+const HY_mix = (a, b, u) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], clamp(u)))).join(',')})`; };
+const HY_arrow = (ax, ay, bx, by, o) => { if ((o.frac ?? 1) > 0.02) forceArrow(ax, ay, bx, by, o); };
+const HY_rect = (x, y, w, h) => resample([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], true, 24);
+
+// a pipe-like double stroke (ink outline + colour core)
+function HY_rod(P, w, col, key, o = {}) {
+  ink(P, { w: w + 8, color: C.ink, key: key + 'o', amt: o.amt ?? 1, alpha: o.al ?? 1 });
+  ink(P, { w, color: col, key, amt: o.amt ?? 1, alpha: o.al ?? 1 });
+}
+// light ripples drifting through a fluid region (x0..x1 at height y)
+function HY_shimmer(x0, x1, y, key, o = {}) {
+  if (x1 - x0 < 30) return;
+  const P = [], amp = o.amp ?? 5, lam = o.lam ?? 70, sp = o.sp ?? 60;
+  for (let x = x0; x <= x1; x += 8) P.push([x, y + Math.sin((x - TT * sp) / lam * TAU) * amp]);
+  ink(P, { w: o.w ?? 4, color: 'rgba(214,234,250,0.85)', key, amt: 0.4, alpha: o.al ?? 1 });
+}
+
+// =====================================================================
+//  2 LEVER — "Bóp tay phanh, bạn đẩy một pít-tông nhỏ ép vào dầu phanh."
+// =====================================================================
+const HY_PIV = [330, 830], HY_LEN = 470, HY_ARM = 190, HY_MCY = 1020, HY_ROD = 100, HY_PL = 70;
+function HY_lever(sq) {
+  const a = lerp(0.22, -0.06, sq), c = Math.cos(a), s = Math.sin(a);
+  return {
+    a, tip: [HY_PIV[0] + c * HY_LEN, HY_PIV[1] + s * HY_LEN],
+    arm: [HY_PIV[0] - s * HY_ARM, HY_PIV[1] + c * HY_ARM],          // the crank arm rotates WITH the lever
+    yAt: (x) => HY_PIV[1] + Math.tan(a) * (x - HY_PIV[0]),
+  };
+}
+
+SCENES.lever = function () {
+  paperSheet('lv', { ruled: false });
+  const tTay = VW('lever', 'tay'), tDay = VW('lever', 'đẩy'), tPit = VW('lever', 'pít-tông'), tNho = VW('lever', 'nhỏ'), tEp = VW('lever', 'ép');
+  // the squeeze: fingers pull the lever toward the grip on "tay phanh … đẩy", a last firm squeeze on "ép"
+  const sq = 0.8 * EZ.io(seg(TT, tTay + 0.05, tDay + 0.15)) + 0.2 * EZ.io(seg(TT, tEp - 0.05, tEp + 0.35));
+  const G = HY_lever(sq), back = G.arm[0] + HY_ROD, front = back + HY_PL;
+  const prs = ev(tEp, 0.35);
+
+  // ---- handlebar tube + the lever perch (bolted to the bar)
+  HY_rod([[30, 725], [345, 725]], 40, COL.steel, 'lvbar', { amt: 0.8 });
+  paint(rrectPts(296, 700, 68, 160, 14), { fill: COL.steelD, key: 'lvperch', w: 3.5, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.35 }] });
+  // ---- the grip (rubber) + bar end
+  paint(rrectPts(330, 690, 452, 70, 30), { fill: '#3a3530', key: 'lvgrip', w: 4, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.3, c: '#000' }] });
+  for (let i = 0; i < 9; i++) ink([[372 + i * 46, 698], [372 + i * 46, 752]], { w: 3, color: 'rgba(239,229,207,0.35)', key: 'lvrib' + i, amt: 0.5 });
+  paint(rrectPts(776, 680, 32, 90, 10), { fill: COL.steelD, key: 'lvend', w: 3.5, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.35 }] });
+
+  // ---- the master cylinder (cut-away), under the bar, centred ~[545,1020]
+  paint(rrectPts(400, 965, 290, 110, 16), { fill: COL.steel, key: 'lvmc', w: 4, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.35, dens: (x, y) => clamp((x - 400 + y - 965) / 300) }] });
+  paint(HY_rect(405, 990, 278, 60), { fill: HY_CREAM, key: 'lvbore', w: 3 });
+  const oil = HY_mix(COL.oil, '#2c62a6', prs * 0.7);
+  // fluid: in front of the piston, through the outlet channel, in the reservoir and its port
+  paint(HY_rect(front, 992, 681 - front, 56), { fill: oil, line: false, key: 'lvoil', tex: [{ k: 'hatch', a: 0.8, gap: 7, al: 0.25, c: '#1f3f6a' }] });
+  HY_shimmer(front + 14, 670, 1010 + 3 * Math.sin(TT * 2), 'lvsh1', { amp: 4, lam: 46, sp: 30 + 60 * prs });
+  HY_shimmer(front + 30, 670, 1032, 'lvsh2', { amp: 3, lam: 60, sp: -24 - 40 * prs, al: 0.7 });
+  if (prs > 0) ink(HY_rect(front + 2, 994, 677 - front, 52), { closed: true, w: 8, color: COL.oilL, key: 'lvglow', alpha: prs * (0.45 + 0.35 * Math.sin(TT * 7)) });
+  // the reservoir cup on top + its port into the bore (the piston slides past it)
+  paint(rrectPts(462, 900, 96, 68, 10), { fill: COL.steelL, key: 'lvres', w: 3.5 });
+  paint(HY_rect(470, 912, 80, 52), { fill: HY_CREAM, key: 'lvresi', w: 2 });
+  const lvl = 930 + 2.5 * Math.sin(TT * 2.6);
+  paint([[471, lvl], [490, lvl - 2 * Math.sin(TT * 3.1)], [510, lvl], [530, lvl + 2 * Math.sin(TT * 3.1)], [549, lvl], [549, 963], [471, 963]], { fill: COL.oil, line: false, key: 'lvreso', tex: [{ k: 'hatch', a: 0.8, gap: 7, al: 0.25, c: '#1f3f6a' }] });
+  ink([[456, 900], [564, 900]], { w: 8, color: COL.steelD, key: 'lvlid' });
+  paint(HY_rect(498, 962, 18, 30), { fill: COL.oil, line: false, key: 'lvport' });
+  // outlet: a banjo bolt under the right end, the hose leaving down-right
+  paint(HY_rect(652, 1046, 18, 32), { fill: oil, line: false, key: 'lvout' });
+  paint(rrectPts(636, 1072, 52, 40, 9), { fill: COL.steelD, key: 'lvbanjo', w: 3 });
+  const hose = [[662, 1108], [700, 1138], [790, 1146], [900, 1146]];
+  ink(hose, { w: 34, color: C.ink, key: 'lvhoseo' });
+  ink(hose, { w: 26, color: '#4a4440', key: 'lvhose' });
+  ink(hose, { w: 10, color: oil, key: 'lvhosef' });
+  // the piston (steel) with its dark rubber seal at the front, and the pushrod from the crank arm
+  HY_rod([G.arm, [back + 6, HY_MCY]], 10, COL.steelD, 'lvrod');
+  paint(rrectPts(back, 994, HY_PL, 52, 8), { fill: COL.steelL, key: 'lvpis', w: 3.5, tex: [{ k: 'hatch', a: -0.7, gap: 6, al: 0.3 }] });
+  paint(HY_rect(front - 10, 992, 10, 56), { fill: '#2e2a27', key: 'lvseal', w: 2 });
+
+  // ---- the lever + its crank arm: one rigid piece turning about the pivot
+  // an L-shaped bellcrank: lever (along u) + arm (along v) + a gusset in the corner, filled and outlined as one part
+  {
+    const u = [Math.cos(G.a), Math.sin(G.a)], v = [-u[1], u[0]], h = 14, g = 58;
+    const L = (p, q) => [HY_PIV[0] + u[0] * p + v[0] * q, HY_PIV[1] + u[1] * p + v[1] * q];
+    const shape = [L(-32, -h), L(HY_LEN, -h), ...arcPts(0, 0, h, -Math.PI / 2, Math.PI / 2, 6).map(([p, q]) => L(HY_LEN + p, q)).slice(1, -1),
+      L(HY_LEN, h), L(h + g, h), L(h, h + g), L(h, HY_ARM), ...arcPts(0, 0, h, 0, Math.PI, 6).map(([p, q]) => L(-p, HY_ARM + q)).slice(1, -1), L(-h, HY_ARM), L(-h, h), L(-32, h)];
+    paint(resample(shape, true, 14), { fill: COL.steel, key: 'lvlev', w: 4, amt: 0.8, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.3 }] });
+  }
+  paint(ellipsePts(HY_PIV[0], HY_PIV[1], 13, 13, 0, 14), { fill: COL.steelD, key: 'lvpiv', w: 3.5 });
+
+  // ---- the hand: sleeve from the top-left, the back of the hand over the grip, four fingers round the lever
+  HY_rod([[-20, 470], [250, 575], [455, 660]], 104, HY_SLEEVE, 'lvsleeve', { amt: 1.2 });
+  paint(ellipsePts(452, 664, 30, 60, 0.35, 20), { fill: '#5f7192', key: 'lvcuff', w: 3.5, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.3 }] });
+  paint(ellipsePts(600, 690, 160, 72, -0.04, 40), { fill: C.skin, key: 'lvhand', w: 4, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.35, c: C.skinD, dens: (x, y) => clamp((y - 660) / 90 + (x - 600) / 400) }] });
+  paint(ellipsePts(500, 740, 56, 26, 0.25, 20), { fill: C.skin, key: 'lvthumb', w: 3.5, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.3, c: C.skinD }] });
+  for (let i = 0; i < 4; i++) {
+    const x = 540 + i * 58, y1 = G.yAt(x + 4) + 6;
+    const P = [[x - 6, 712], [x, 760], [x + 4, y1]];
+    ink(P, { w: 56, color: C.ink, key: 'lvfo' + i, amt: 0.8 });
+    ink(P, { w: 47, color: C.skin, key: 'lvf' + i, amt: 0.8 });
+    ink([[x - 14, y1 - 6], [x + 14, y1 - 6]], { w: 3, color: C.skinD, key: 'lvnail' + i, amt: 0.6 });
+  }
+
+  // ---- forces (red): the fingers pull the lever UP to the grip; the pushrod/piston pushes RIGHT into the fluid
+  const bx = 768, by = G.yAt(bx);
+  HY_arrow(bx, by + 112, bx, by + 18, { w: 14, frac: ev(tTay + 0.1, 0.35), key: 'lvfb' });
+  if (TT >= tEp) HY_arrow(G.arm[0] + 14, HY_MCY, front + 28, HY_MCY, { w: 12 + 4 * Math.sin(Math.PI * seg(TT, tEp, tEp + 0.6)), head: 32, frac: ev(tEp, 0.3), key: 'lvfe' });
+
+  // ---- labels
+  { // "tay phanh": the leader runs down beside the bar end and ends ON the lever bar, just left of the red arrow
+    const fT = ev(tTay + 0.15, 0.5), tw = handW('tay phanh', 64), x0 = Math.min(930 - tw, 600), lx = 742, ly = G.yAt(lx);
+    handText('tay phanh', x0, 600, 64, C.ink, { key: 'lvlbt', frac: fT });
+    ink([[x0 + tw - 14, 618], [838, 700], [834, 790], [lx, ly - 4]], { w: 2.6, color: 'rgba(58,36,23,0.8)', key: 'lvlbtl', frac: fT, amt: 1 });
+  }
+  label('pít-tông nhỏ', 70, 1165, back + 30, 1050, { size: 64, frac: ev(tPit, 0.5), key: 'lvlbp', lx: 180, ly: -54 });
+  label('dầu phanh', 440, 1215, 600, 1050, { size: 64, frac: ev(tNho + 0.05, 0.5), key: 'lvlbd', lx: 150, ly: -56 });
+  inkTag('bóp tay phanh');
+};
+
+// =====================================================================
+//  3 FLUID — "Dầu gần như không nén được, nên lực ép chạy theo ống xuống bánh trước."
+// =====================================================================
+const HY_N = 8;
+const HY_WC = [720 - Math.cos(-2.25) * 112, 1080 - Math.sin(-2.25) * 112];   // wheel centre (caliper at angle -2.25 on the disc)
+const HY_PATH = (() => {
+  const P0 = [250, 520], P1 = [430, 520], d = [Math.cos(-2.25), Math.sin(-2.25)];
+  const P3 = [720 + d[0] * 40, 1080 + d[1] * 40], P2 = [P3[0] + d[0] * 170, P3[1] + d[1] * 170];
+  const P = [], cum = [0];
+  for (let i = 0; i <= 240; i++) {
+    const t = i / 240, u = 1 - t;
+    P.push([0, 1].map((k) => u * u * u * P0[k] + 3 * u * u * t * P1[k] + 3 * u * t * t * P2[k] + t * t * t * P3[k]));
+    if (i) cum.push(cum[i - 1] + dist(P[i - 1], P[i]));
+  }
+  return { P, cum, L: cum[cum.length - 1] };
+})();
+const HY_R = HY_PATH.L / (2 * HY_N);
+function HY_at(s) {   // point + direction at arc length s along the hose
+  const { P, cum } = HY_PATH; s = clamp(s, 0, HY_PATH.L);
+  let i = 1; while (i < cum.length - 1 && cum[i] < s) i++;
+  const k = (s - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]), a = P[i - 1], b = P[i];
+  return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), Math.atan2(b[1] - a[1], b[0] - a[0])];
+}
+// the rigid push of the whole fluid chain (px along the hose): push on "không", ease back, push again on "chạy"
+function HY_push(t) {
+  const tK = VW('fluid', 'không'), tC = VW('fluid', 'chạy');
+  return 26 * EZ.io(seg(t, tK, tK + 0.3)) - 16 * EZ.io(seg(t, tK + 0.9, tK + 1.5)) + 18 * EZ.io(seg(t, tC - 0.05, tC + 0.4));
+}
+
+SCENES.fluid = function () {
+  paperSheet('fl', { ruled: false });
+  const tK = VW('fluid', 'không'), tC = VW('fluid', 'chạy'), tB = VW('fluid', 'trước');
+  const R = HY_R, dlt = HY_push(TT), vel = (HY_push(TT + 0.05) - HY_push(TT - 0.05)) / 0.1;
+  const sp = (HY_PATH.L + R) * EZ.io(seg(TT, tC, tB + 0.1)), pOn = seg(TT, tC - 0.1, tC + 0.1) * (1 - seg(TT, tB + 0.1, tB + 0.6));
+  const arrived = ev(tB, 0.4);
+
+  // ---- the front wheel, drawn simply: tyre, rim, the disc turning CLOCKWISE (slows a little once the pressure arrives)
+  const [wx, wy] = HY_WC;
+  const t0 = ET('fluid'), ang = 0.9 * (Math.min(TT, tB) - t0) + 0.45 * Math.max(0, TT - tB);
+  paint(ellipsePts(wx, wy, 196, 196, 0, 56), { fill: COL.tyre, key: 'flty', w: 4, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.3, c: '#000' }] });
+  paint(ellipsePts(wx, wy, 162, 162, 0, 52), { fill: COL.steelL, key: 'flrim', w: 3.5, tex: [{ k: 'hatch', a: -0.7, gap: 7, al: 0.22 }] });
+  brakeDisc(wx, wy, 128, ang, { key: 'fldisc' });
+
+  // ---- the hose: a fat tube full of fluid (light blue between the balls)
+  const tube = [[205, 520], ...HY_PATH.P];
+  ink(tube, { w: 2 * R + 22, color: C.ink, key: 'fltubo', amt: 1 });
+  ink(tube, { w: 2 * R + 10, color: '#4a4440', key: 'fltubr', amt: 1 });
+  ink(tube, { w: 2 * R + 2, color: COL.oilL, key: 'fltubf', amt: 1 });
+  // the pressure pulse: a light ring that runs DOWN the hose (master cylinder -> caliper)
+  if (pOn > 0 && sp < HY_PATH.L) {
+    const [px, py] = HY_at(sp);
+    ink(ellipsePts(px, py, R + 22, R + 22, 0, 28), { closed: true, w: 12, color: 'rgba(169,205,238,0.9)', key: 'flpr', alpha: pOn });
+  }
+  // the balls of fluid: they all move together (incompressible)
+  for (let i = 0; i < HY_N; i++) {
+    const s = dlt + R + 2 * R * i, [x, y] = HY_at(s), g = pOn * Math.exp(-(((s - sp) / (1.4 * R)) ** 2));
+    paint(ellipsePts(x, y, R - 1, R - 1, 0, 30), { fill: HY_mix(COL.oil, '#d6eafa', g * 0.75), key: 'flb' + i, w: 3.5, tex: [{ k: 'hatch', a: 0.8, gap: 7, al: 0.3, c: '#1f3f6a', dens: (px, py) => clamp((px - x + py - y) / (2 * R) + 0.35) }] });
+    ink(arcPts(x, y, R * 0.62, Math.PI * 1.05, Math.PI * 1.45, 6), { w: 6, color: 'rgba(240,248,255,0.85)', key: 'flbh' + i, amt: 0.4 });
+  }
+  // "at the same instant": motion marks on the FIRST and the LAST ball while the chain moves
+  const mv = clamp(Math.abs(vel) / 60);
+  if (mv > 0.05) for (const i of [0, HY_N - 1]) {
+    const s = dlt + R + 2 * R * i, [x, y, a] = HY_at(s);
+    for (let j = 0; j < 2; j++) ink(arcPts(x, y, R + 12 + j * 13, a + Math.PI - 0.6, a + Math.PI + 0.6, 8), { w: 4.5, color: C.ink, key: 'flmm' + i + j, alpha: mv, amt: 0.6 });
+  }
+
+  // ---- the master cylinder (top-left): steel walls around the bore, reservoir cup, piston + pushrod
+  const MCX0 = 212, MCX1 = 392, top = 520 - R - 6, bot = 520 + R + 6;
+  paint(HY_rect(MCX0, top - 20, MCX1 - MCX0, 22), { fill: COL.steel, key: 'flmct', w: 3.5, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.35 }] });
+  paint(HY_rect(MCX0, bot - 2, MCX1 - MCX0, 22), { fill: COL.steel, key: 'flmcb', w: 3.5, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.35 }] });
+  const pf = 250 + dlt;                                          // piston face
+  HY_rod([[110, 520], [pf - 30, 520]], 12, COL.steelD, 'flrod');
+  paint(rrectPts(pf - 36, 520 - R + 2, 36, 2 * R - 4, 6), { fill: COL.steelL, key: 'flpis', w: 3.5, tex: [{ k: 'hatch', a: -0.7, gap: 6, al: 0.3 }] });
+  paint(HY_rect(pf - 9, 520 - R + 2, 9, 2 * R - 4), { fill: '#2e2a27', key: 'flseal', w: 2 });
+  if (TT >= tK - 0.05) HY_arrow(110, 520, pf - 8, 520, { w: 12, head: 30, frac: ev(tK - 0.05, 0.25), key: 'flfa' });
+
+  // ---- the caliper on the disc's upper-rear edge (the hose ends in it)
+  const cal = xform(rrectPts(-74, -52, 148, 104, 18), 720, 1080, -2.25 + Math.PI / 2);
+  paint(cal, { fill: COL.steelD, key: 'flcal', w: 4, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.35 }] });
+  paint(ellipsePts(720, 1080, 13, 13, 0, 12), { fill: COL.steelL, key: 'flcalb', w: 3 });
+  if (arrived > 0) ink(cal, { closed: true, w: 10, color: COL.oilL, key: 'flcalg', alpha: arrived * (0.55 + 0.35 * Math.sin(TT * 6)) });
+
+  // ---- labels
+  const [lx, ly] = HY_at(R + 2 * R * 4);
+  label('không nén được', 66, 990, lx - R - 4, ly + 8, { size: 68, frac: ev(tK + 0.1, 0.6), key: 'fllbk', lx: handW('không nén được', 68) + 12, ly: -22 });
+  label('bánh trước', 90, 1190, wx - 196, wy + 6, { size: 68, frac: ev(tC + 0.05, 0.5), key: 'fllbb', lx: handW('bánh trước', 68) + 12, ly: -22 });
+  inkTag('dầu truyền lực');
+};
+
+// =====================================================================
+//  4 CALIPER — "Ở cùm phanh, pít-tông to hơn nhiều, nên lực được nhân lên vài lần."
+// =====================================================================
+const HY_SX0 = 345, HY_SW = 60, HY_BX0 = 540, HY_BW = 200, HY_BOT = 1040, HY_CH = 1098;
+SCENES.caliper = function () {
+  paperSheet('cp', { ruled: false });
+  const tPit = VW('caliper', 'pít-tông'), tTo = VW('caliper', 'to'), tNen = VW('caliper', 'nên'), tLuc = VW('caliper', 'lực'), tNhan = VW('caliper', 'nhân');
+  // the push: small piston 90 px DOWN, big piston 90 * 60/200 = 27 px UP (same volume)
+  const k = EZ.io(seg(TT, tNen, tNen + 0.9)) * 0.85 + 0.15 * EZ.io(seg(TT, tNhan - 0.05, tNhan + 0.4));
+  const Ps = 660 + 90 * k, Pb = 659 - 90 * k * HY_SW / HY_BW;   // pad top: 625 -> 598 = the disc's underside
+  const prs = clamp(k * 1.6);
+
+  // ---- the steel block with the two bores and the channel (cut-away)
+  paint(rrectPts(292, 600, 500, 520, 28), { fill: COL.steel, key: 'cpblk', w: 4.5, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.35, dens: (x, y) => clamp((x - 292 + y - 600) / 760 + 0.15) }] });
+  ink([[288, 600], [796, 600]], { w: 6, color: C.ink, key: 'cptop', amt: 0.6 });
+  const boreP = resample([[HY_SX0, 590], [HY_SX0, HY_CH], [HY_BX0 + HY_BW, HY_CH], [HY_BX0 + HY_BW, 590], [HY_BX0, 590], [HY_BX0, HY_BOT], [HY_SX0 + HY_SW, HY_BOT], [HY_SX0 + HY_SW, 590]], true, 24);
+  paint(boreP, { fill: HY_CREAM, key: 'cpbore', w: 3.5 });
+  // ---- the fluid: one blob, one blue (same pressure everywhere)
+  const oil = HY_mix(COL.oil, '#2c62a6', prs * 0.7);
+  const fl = resample([[HY_SX0 + 2, Ps + 70], [HY_SX0 + 2, HY_CH - 2], [HY_BX0 + HY_BW - 2, HY_CH - 2], [HY_BX0 + HY_BW - 2, Pb + 80], [HY_BX0 + 2, Pb + 80], [HY_BX0 + 2, HY_BOT + 2], [HY_SX0 + HY_SW - 2, HY_BOT + 2], [HY_SX0 + HY_SW - 2, Ps + 70]], true, 24);
+  paint(fl, { fill: oil, line: false, key: 'cpoil', amt: 0.8, tex: [{ k: 'hatch', a: 0.8, gap: 7, al: 0.25, c: '#1f3f6a' }] });
+  HY_shimmer(HY_SX0 + 16, HY_BX0 + HY_BW - 16, 1070, 'cpsh1', { amp: 5, lam: 70, sp: 40 + 120 * prs * (1 - seg(TT, tNen + 0.9, tNen + 1.4)) });
+  HY_shimmer(HY_BX0 + 16, HY_BX0 + HY_BW - 16, Pb + 150 + 4 * Math.sin(TT * 2.2), 'cpsh2', { amp: 4, lam: 54, sp: -30 });
+  HY_shimmer(HY_BX0 + 16, HY_BX0 + HY_BW - 16, Pb + 220, 'cpsh3', { amp: 4, lam: 64, sp: 26, al: 0.7 });
+  if (prs > 0) ink(fl, { closed: true, w: 9, color: COL.oilL, key: 'cpglow', alpha: prs * (0.4 + 0.3 * Math.sin(TT * 6)) });
+
+  // ---- the pistons (steel): small one + its pushrod, big one + the brake pad on top
+  HY_rod([[HY_SX0 + HY_SW / 2, Ps - 70], [HY_SX0 + HY_SW / 2, Ps]], 14, COL.steelD, 'cprod');
+  paint(rrectPts(HY_SX0 + 2, Ps, HY_SW - 4, 70, 8), { fill: COL.steelL, key: 'cppis', w: 3.5, tex: [{ k: 'hatch', a: -0.7, gap: 6, al: 0.3 }] });
+  paint(HY_rect(HY_SX0 + 2, Ps + 60, HY_SW - 4, 10), { fill: '#2e2a27', key: 'cpseal', w: 2 });
+  paint(rrectPts(HY_BX0 + 2, Pb, HY_BW - 4, 80, 10), { fill: COL.steelL, key: 'cpbig', w: 4, tex: [{ k: 'hatch', a: -0.7, gap: 6, al: 0.3, dens: (x, y) => clamp((x - HY_BX0) / HY_BW + 0.2) }] });
+  paint(HY_rect(HY_BX0 + 2, Pb + 68, HY_BW - 4, 12), { fill: '#2e2a27', key: 'cpbseal', w: 2 });
+  paint(rrectPts(HY_BX0 + 12, Pb - 34, HY_BW - 24, 34, 6), { fill: COL.pad, key: 'cppad', w: 3.5, tex: [{ k: 'cross', a: 0.8, gap: 6, al: 0.35, c: '#2e2118' }] });
+  // the disc's edge just above the pad: the pad is pushed up against it
+  paint(rrectPts(502, 559, 298, 39, 8), { fill: COL.steel, key: 'cpdisc', w: 4, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.4 }] });
+  handText('đĩa', 406, 588, 56, C.ink, { key: 'cplbd' });
+
+  // ---- "pít-tông to": circle the big piston, width brackets under both bores
+  const fTo = ev(tTo - 0.05, 0.6);
+  if (fTo > 0) ink(ellipsePts(HY_BX0 + HY_BW / 2, Pb + 20, 150 + 4 * Math.sin(TT * 3), 92, -0.05, 40, -2.4, -2.4 + TAU * 1.04), { w: 5.5, color: C.ink, key: 'cpring', frac: fTo, amt: 1.2 });
+  const brk = (x0, x1, f, key) => ink([[x0, 1146], [x0, 1164], [x1, 1164], [x1, 1146]], { w: 4.5, key, frac: f, amt: 0.8 });
+  brk(HY_SX0, HY_SX0 + HY_SW, ev(tPit, 0.4), 'cpbrs');
+  brk(HY_BX0, HY_BX0 + HY_BW, ev(tTo - 0.05, 0.5), 'cpbrb');
+  { const s = 'nhỏ', w = handW(s, 64); handText(s, HY_SX0 + HY_SW / 2 - w / 2, 1232, 64, C.ink, { key: 'cplbs', frac: ev(tPit + 0.2, 0.4) }); }
+  { const s = 'pít-tông to', w = handW(s, 66); handText(s, HY_BX0 + HY_BW / 2 - w / 2, 1234, 66, C.ink, { key: 'cplbb', frac: ev(tTo, 0.6) }); }
+
+  // ---- forces (red): a thin push INTO the small piston, a much thicker push OUT of the big one (toward the disc)
+  HY_arrow(HY_SX0 + HY_SW / 2, Ps - 190, HY_SX0 + HY_SW / 2, Ps - 74, { w: 9, head: 28, frac: ev(tNen, 0.35), key: 'cpfs' });
+  const tw = 40 + 12 * Math.sin(Math.PI * seg(TT, tNhan, tNhan + 0.9));
+  HY_arrow(HY_BX0 + HY_BW / 2, Pb + 270, HY_BX0 + HY_BW / 2, Pb + 64, { w: tw, head: 84, frac: EZ.o2(ev(tNen + 0.3, 0.6)), key: 'cpfb' });
+  { const s = 'lực × vài lần', w = handW(s, 66); handText(s, clamp(HY_BX0 + HY_BW / 2 - w / 2, 60, 900 - w), 488, 66, C.ink, { key: 'cplbf', frac: ev(tNen + 0.4, 0.6) }); }
+  inkTag('cùm phanh');
+};
+// =====================================================================
+//  sc-disc.js — beats 5, 6, 8: clamp, heat, payoff (one animation agent owns this file)
+//  clamp  : the disc face-on (540,860,300) turning CLOCKWISE; the caliper over its upper-right edge; an inset
+//           cross-section (top-left) of the disc's edge: two brown pads close from BOTH sides, red arrows inward on
+//           "kẹp chặt". Labels "má phanh", "đĩa phanh".
+//  heat   : the same disc; the spin slows on "hãm đĩa lại" (never reverses); on "động năng … nhiệt" steel ->
+//           terracotta, 3 heat wisps from the pads; "động năng → nhiệt"; a thermometer (no number) rises on "nóng lên".
+//  payoff : SLAM, complete on the first frame: a 3-storey building + "gần 10 m" bracket + a ghost scooter on the
+//           roof with a dashed (ink) fall path, a big "=", the scooter on the ground with a "50 km/h" speedometer.
+//           Ends with the front wheel exactly at [820,1100,70] (scale 70/92).
+// =====================================================================
+const DS_X = 540, DS_Y = 860, DS_R = 300;
+const DS_CA = -2.25;                                               // the caliper's angle on the disc (upper LEFT, behind the fork, as in scooter())
+
+// ---- the disc's turning speed (rad/s): steady in clamp, slows on "hãm" in heat but keeps turning clockwise
+function DS_omega(t) {
+  const tHam = VW('heat', 'hãm');
+  if (t < tHam) return 3.0;
+  return lerp(3.0, 0.55, EZ.o2(seg(t, tHam, tHam + 1.8))) - 0.2 * seg(t, tHam + 1.8, EE('heat'));
+}
+function DS_ang(t) {                                               // integrated angle from the clamp era start
+  const t0 = ET('clamp'), dt = 1 / 48; let a = 0.3, s = t0;
+  for (; s + dt <= t; s += dt) a += DS_omega(s + dt / 2) * dt;
+  return a + DS_omega((s + t) / 2) * Math.max(0, t - s);
+}
+
+// ---- draw a group at reduced opacity (paint()/ink() reset globalAlpha, so render offscreen and blit)
+let DS_cv = null;
+// world-space fade: draws fn under the current camera into an offscreen canvas, then blits in screen space
+function DS_fadeW(alpha, fn) {
+  if (alpha <= 0.01) return;
+  if (alpha >= 0.99) { fn(); return; }
+  if (!DS_cv) { DS_cv = document.createElement('canvas'); DS_cv.width = W; DS_cv.height = H; }
+  const saved = ctx, m = saved.getTransform();
+  ctx = DS_cv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); ctx.setTransform(m);
+  ctx.save(); fn(); ctx.restore();
+  ctx = saved; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = alpha; ctx.drawImage(DS_cv, 0, 0); ctx.restore();
+}
+
+// ---- a label whose text and leader can fade (label() in props resets alpha)
+function DS_label(str, x, y, px, py, o = {}) {
+  const sz = o.size ?? 56, al = o.al ?? 1, fr = o.frac ?? 1, key = o.key || 'dsl' + str;
+  if (al <= 0.01 || fr <= 0) return;
+  if (px != null) ink([[o.lx ?? x + 20, o.ly ?? y + 12], [px, py]], { w: 2.8, color: 'rgba(58,36,23,0.8)', key: key + 'l', frac: clamp(fr * 1.4), alpha: al, amt: 1 });
+  handText(str, x, y, sz, o.color || C.ink, { key, frac: fr, al });
+}
+
+// ---- the caliper on the face-on disc (straddling the edge at DS_CA), with a window onto the brown pad
+function DS_caliper(heat = 0, press = 0) {
+  const c = Math.cos(DS_CA), s = Math.sin(DS_CA), rr = DS_R * 0.9, cx = DS_X + c * rr, cy = DS_Y + s * rr;
+  const rot = DS_CA + Math.PI / 2;                                  // long side along the tangent
+  const body = xform(rrectPts(-95, -66, 190, 132, 34), cx, cy, rot);
+  paint(xform(rrectPts(-95, -66, 190, 132, 34), cx + 10, cy + 14, rot), { fill: 'rgba(58,36,23,0.28)', line: false, key: 'dscalsh', tex: [{ k: 'hatch', a: 0.8, gap: 4, al: 0.5 }] });
+  paint(body, { fill: COL.steelD, key: 'dscal', w: 4.5, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.4 }, { k: 'pencil', c: COL.steelL, al: 0.35, per: 60 }] });
+  // the window: the pad (friction material) seen through the caliper, an arc band on the disc's rubbing ring
+  const a0 = DS_CA - 0.2, a1 = DS_CA + 0.2, r0 = DS_R * 0.7, r1 = DS_R * 0.96;
+  const pad = [...arcPts(DS_X, DS_Y, r1, a0, a1, 12), ...arcPts(DS_X, DS_Y, r0, a1, a0, 12)];
+  paint(pad, { fill: heat > 0.05 ? `rgb(${Math.round(lerp(107, 168, heat))},${Math.round(lerp(84, 82, heat))},${Math.round(lerp(66, 58, heat))})` : COL.pad, key: 'dspadw', w: 3.5 + 1.5 * press, tex: [{ k: 'cross', c: 'rgba(0,0,0,0.35)', al: 0.45, gap: 5 }] });
+  // two bolts
+  for (const k of [-1, 1]) { const p = xform([[k * 70, -40]], cx, cy, rot)[0]; paint(ellipsePts(p[0], p[1], 10, 10, 0, 12), { fill: COL.steelL, key: 'dscb' + k, w: 2.5 }); }
+  return { cx, cy, rot };
+}
+
+// ---- the inset: a cross-section of the disc's edge, the pads closing from both sides (gap 1 open -> 0 clamped)
+const DS_IN = { x: 548, y: 418, w: 390, h: 245 };
+function DS_inset(gap, arrowF, heat = 0) {
+  const { x, y, w, h } = DS_IN, mx = x + w / 2;
+  paint(rrectPts(x + 8, y + 10, w, h, 16), { fill: 'rgba(58,36,23,0.25)', line: false, key: 'dsinsh', tex: [{ k: 'hatch', a: 0.8, gap: 4, al: 0.5 }] });
+  paint(rrectPts(x, y, w, h, 16), { fill: '#fbf5e6', key: 'dsin', w: 4, tex: [{ k: 'pencil', c: '#e8d6b0', al: 0.45, per: 90 }] });
+  ctx.save(); trace(rrectPts(x + 3, y + 3, w - 6, h - 6, 14), true); ctx.clip();
+  // the disc's edge, seen end-on: a vertical steel bar (its rim at the top, it runs on down toward the hub)
+  const bw = 40, top = y + 70;
+  paint(rrectPts(mx - bw / 2, top, bw, h + 40, 8), { fill: tempCol(heat * 0.85), key: 'dsinbar', w: 4, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.35 }] });
+  // the caliper bridge over the rim (ink outline, steel)
+  const bx0 = x + 50, bx1 = x + w - 50;
+  paint([[bx0, y + 175], [bx0, y + 26], [bx1, y + 26], [bx1, y + 175], [bx1 - 20, y + 175], [bx1 - 20, y + 48], [bx0 + 20, y + 48], [bx0 + 20, y + 175]], { fill: COL.steelD, key: 'dsinbr', w: 3.5, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.4 }] });
+  // the pads + their steel backing plates, closing from BOTH sides
+  const g = 44 * gap, pw = 38, ph = 130, py = top + 18;
+  const padC = heat > 0.05 ? `rgb(${Math.round(lerp(107, 168, heat))},${Math.round(lerp(84, 82, heat))},${Math.round(lerp(66, 58, heat))})` : COL.pad;
+  for (const sd of [-1, 1]) {
+    const inner = mx + sd * (bw / 2 + g), outer = inner + sd * pw, bp = outer + sd * 14;
+    paint(box(Math.min(inner, outer), py, pw, ph), { fill: padC, key: 'dsinp' + sd, w: 3.5, tex: [{ k: 'cross', c: 'rgba(0,0,0,0.35)', al: 0.45, gap: 5 }] });
+    paint(box(Math.min(outer, bp), py - 6, 14, ph + 12), { fill: COL.steelL, key: 'dsinbp' + sd, w: 3 });
+  }
+  ctx.restore();
+  ink(rrectPts(x, y, w, h, 16), { closed: true, w: 4, key: 'dsinol' });
+  // red FORCE arrows, inward from both sides, onto the backing plates
+  if (arrowF > 0) {
+    const ay = py + ph / 2, wv = 13 + 2.5 * Math.sin(TT * 6);
+    forceArrow(x + 12, ay, mx - bw / 2 - g - pw - 16, ay, { w: wv, frac: arrowF, key: 'dsfaL' });
+    forceArrow(x + w - 12, ay, mx + bw / 2 + g + pw + 16, ay, { w: wv, frac: arrowF, key: 'dsfaR' });
+  }
+}
+// thin dashed "magnifier" lines from the inset to the caliper
+function DS_magLines(cal, al = 1) {
+  ctx.save(); ctx.setLineDash([14, 12]);
+  const { x, y, w, h } = DS_IN;
+  const P = xform([[-95, -66], [95, 66]], cal.cx, cal.cy, cal.rot);
+  ink([[x, y + 30], [cal.cx + 30, cal.cy - 72]], { w: 2.4, color: 'rgba(58,36,23,0.6)', key: 'dsmg1', alpha: al, amt: 0.8 });
+  ink([[x, y + h - 20], [cal.cx + 74, cal.cy + 6]], { w: 2.4, color: 'rgba(58,36,23,0.6)', key: 'dsmg2', alpha: al, amt: 0.8 });
+  ctx.restore();
+}
+function DS_shadow() {
+  paint(ellipsePts(DS_X + 16, DS_Y + 22, DS_R, DS_R, 0, 64), { fill: 'rgba(58,36,23,0.25)', line: false, key: 'dsdsh', tex: [{ k: 'hatch', a: 0.8, gap: 4, al: 0.5 }] });
+}
+
+// =====================================================================
+//  5 CLAMP — "Hai má phanh kẹp chặt lấy đĩa phanh đang quay."
+// =====================================================================
+SCENES.clamp = function () {
+  paperSheet('clamp', { ruled: false });
+  const tMa = VW('clamp', 'má'), tKep = VW('clamp', 'kẹp'), tDia = VW('clamp', 'đĩa');
+  const ang = DS_ang(TT);
+  const close = EZ.io(seg(TT, tKep, tKep + 0.4));                   // pads close on "kẹp chặt"
+  DS_shadow();
+  brakeDisc(DS_X, DS_Y, DS_R, ang, { key: 'dsdisc' });
+  const cal = DS_caliper(0, close);
+  // motion marks: two curved clockwise arrows (ink) riding just outside the disc, lower left
+  const inA = ev(ET('clamp') + 0.55, 0.4);
+  for (let i = 0; i < 2; i++) {
+    const a0 = Math.PI * (-0.05 + i * 0.5) + mod(ang * 0.15, 0.25), a1 = a0 + 0.42;
+    const P = arcPts(DS_X, DS_Y, DS_R + 40, a0, a1, 14), tip = P[P.length - 1], tg = a1 + Math.PI / 2;
+    ink(P, { w: 5, key: 'dsrot' + i, alpha: inA, amt: 1 });
+    ink([[tip[0] - Math.cos(tg - 0.5) * 22, tip[1] - Math.sin(tg - 0.5) * 22], tip, [tip[0] - Math.cos(tg + 0.5) * 22, tip[1] - Math.sin(tg + 0.5) * 22]], { w: 5, key: 'dsroth' + i, alpha: inA, amt: 0.6 });
+  }
+  // the inset grows in after the bridge, then the pads close on "kẹp"
+  const inS = EZ.o3(seg(TT, ET('clamp') + 0.55, ET('clamp') + 0.95));
+  if (inS > 0.01) {
+    DS_magLines(cal, inS);
+    ctx.save(); ctx.translate(DS_IN.x, DS_IN.y + DS_IN.h); ctx.scale(inS, inS); ctx.translate(-DS_IN.x, -(DS_IN.y + DS_IN.h));
+    DS_inset(1 - close, EZ.o2(seg(TT, tKep - 0.05, tKep + 0.35)));
+    ctx.restore();
+  }
+  DS_label('má phanh', 70, 500, cal.cx - 6, cal.cy - 40, { size: 66, frac: ev(Math.max(tMa, ET('clamp') + 0.8), 0.5), lx: 200, ly: 514, key: 'dslma' });
+  DS_label('đĩa phanh', 600, 1238, 700, 1120, { size: 66, frac: ev(Math.min(tDia - 0.05, 21.0), 0.5), lx: 700, ly: 1180, key: 'dsldia' });
+  inkTag('má phanh kẹp đĩa');
+};
+
+// =====================================================================
+//  6 HEAT — "Ma sát hãm đĩa lại, động năng của xe biến thành nhiệt, đĩa nóng lên."
+// =====================================================================
+function DS_thermo(x, y, u, al) {
+  const hgt = 300;
+  const f = () => {
+    paint(rrectPts(x - 22, y - hgt, 44, hgt + 10, 22), { fill: '#fffaf0', w: 3.5, key: 'dsthb', tex: [{ k: 'pencil', c: '#e8d6b0', al: 0.4, per: 90 }] });
+    for (let i = 1; i < 6; i++) ink([[x + 8, y - i * hgt / 6], [x + 22, y - i * hgt / 6]], { w: 2.4, key: 'dstk' + i, amt: 0.5 });
+    paint(ellipsePts(x, y + 26, 36, 36, 0, 28), { fill: tempCol(0.35 + 0.65 * u), w: 3.5, key: 'dsthbulb', tex: [{ k: 'cross', c: 'rgba(0,0,0,0.25)', al: 0.4, gap: 5 }] });
+    ink([[x, y + 10], [x, y - 10 - (hgt - 40) * u]], { w: 16, color: tempCol(0.35 + 0.65 * u), key: 'dsthc', amt: 0.6 });
+  };
+  DS_fadeW(al, f);
+}
+SCENES.heat = function () {
+  paperSheet('heat', { ruled: false });
+  const t0 = ET('heat'), tEnd = EE('heat');
+  const tHam = VW('heat', 'hãm'), tDong = VW('heat', 'động'), tBien = VW('heat', 'biến'), tNhiet = VW('heat', 'nhiệt');
+  const tDia = VW('heat', 'đĩa', 2), tNong = VW('heat', 'nóng');
+  const ang = DS_ang(TT);
+  const heat = EZ.io(seg(TT, tDong, tNhiet + 0.3));                 // steel -> terracotta on "động năng … nhiệt"
+  DS_shadow();
+  brakeDisc(DS_X, DS_Y, DS_R, ang, { key: 'dsdisc', heat });
+  const cal = DS_caliper(heat, 1);
+  // the clockwise motion marks, shortening as the disc slows
+  const sp = DS_omega(TT) / 3;
+  for (let i = 0; i < 2; i++) {
+    const a0 = Math.PI * (-0.05 + i * 0.5) + mod(ang * 0.15, 0.25), a1 = a0 + 0.12 + 0.3 * sp;
+    const P = arcPts(DS_X, DS_Y, DS_R + 40, a0, a1, 14), tip = P[P.length - 1], tg = a1 + Math.PI / 2;
+    ink(P, { w: 5, key: 'dsrot' + i, amt: 1 });
+    ink([[tip[0] - Math.cos(tg - 0.5) * 22, tip[1] - Math.sin(tg - 0.5) * 22], tip, [tip[0] - Math.cos(tg + 0.5) * 22, tip[1] - Math.sin(tg + 0.5) * 22]], { w: 5, key: 'dsroth' + i, amt: 0.6 });
+  }
+  // the inset (pads clamped) stays through the bridge, then fades on "hãm đĩa lại"
+  const inA = 1 - EZ.io(seg(TT, tHam + 0.2, tHam + 0.7));
+  if (inA > 0.01) DS_fadeW(inA, () => { DS_magLines(cal); DS_inset(0, 1); });
+  // heat wisps rising from the pad zone (above the caliper)
+  const hw = heat * (0.8 + 0.2 * Math.sin(TT * 2.4));
+  if (hw > 0.05) heatWisps(cal.cx - 30, cal.cy - 92, { n: 3, amt: hw, spread: 46, key: 'dshw', w: 7 });
+  // labels
+  const lab = 'động năng → nhiệt';
+  const fr = 0.6 * EZ.o2(seg(TT, tDong, tDong + 0.6)) + 0.4 * EZ.o2(seg(TT, tBien, tNhiet + 0.2));
+  DS_label(lab, 425, 506, null, null, { size: 60, frac: fr, key: 'dsldn' });
+  DS_label('đĩa phanh', 600, 1238, 700, 1120, { size: 66, lx: 700, ly: 1180, key: 'dsldia', al: 1 - ev(tDong - 0.4, 0.4) });
+  // the thermometer: appears on "nhiệt", rises on "đĩa nóng lên" (no number)
+  const thA = ev(tNhiet - 0.1, 0.35);
+  if (thA > 0) DS_thermo(150, 1100, 0.12 + 0.2 * heat + 0.6 * EZ.io(seg(TT, tDia, tNong + 0.6)), thA);
+  inkTag('ma sát → nhiệt');
+};
+
+// =====================================================================
+//  8 PAYOFF — "Dừng xe từ năm mươi cây số giờ tốn năng lượng bằng một cú rơi cao gần mười mét!"   (SLAM: complete on frame 1)
+// =====================================================================
+const DS_GND = 1170, DS_BX0 = 130, DS_BX1 = 330, DS_ROOF = 640;
+const DS_GS = 0.24, DS_GFX = 318;                                   // the rooftop scooter's scale + its front-wheel x (at the roof edge)
+function DS_building(pulse) {
+  // shadow + facade (graphite hatch), 3 storeys, 2 windows each, a door
+  paint(box(DS_BX0 + 14, DS_ROOF + 14, DS_BX1 - DS_BX0, DS_GND - DS_ROOF - 14), { fill: 'rgba(58,36,23,0.22)', line: false, key: 'dsbsh', tex: [{ k: 'hatch', a: 0.8, gap: 4, al: 0.4 }] });
+  paint(box(DS_BX0, DS_ROOF, DS_BX1 - DS_BX0, DS_GND - DS_ROOF), { fill: '#ece2cc', key: 'dsbld', w: 4.5, tex: [{ k: 'hatch', a: 0.8, gap: 7, al: 0.4, dens: (px, py) => clamp((px - DS_BX0) / 260 + 0.25) }, { k: 'hatch', a: -0.75, gap: 9, al: 0.2 }] });
+  ink([[DS_BX0 - 12, DS_ROOF], [DS_BX1 + 12, DS_ROOF]], { w: 7, key: 'dsroof' });
+  const fh = (DS_GND - DS_ROOF) / 3;
+  for (let f = 0; f < 3; f++) {
+    const y0 = DS_ROOF + f * fh;
+    if (f > 0) ink([[DS_BX0, y0], [DS_BX1, y0]], { w: 2.6, key: 'dsfl' + f, color: 'rgba(58,36,23,0.7)' });
+    for (let k = 0; k < 2; k++) {
+      if (f === 2 && k === 1) continue;
+      paint(box(DS_BX0 + 32 + k * 100, y0 + 50, 56, 84), { fill: '#d9e4e6', key: 'dsw' + f + k, w: 3, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.35 }] });
+    }
+  }
+  paint(box(DS_BX1 - 80, DS_GND - 120, 52, 120), { fill: '#b98e62', key: 'dsdoor', w: 3, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.4 }] });
+  // the measuring bracket on the left: roof -> ground, end ticks, arrowheads; pulses gently
+  const bx = 88, wv = 3.5 + 1.5 * pulse;
+  ink([[bx, DS_ROOF + 6], [bx, DS_GND - 6]], { w: wv, key: 'dsbrk' });
+  for (const yy of [DS_ROOF, DS_GND]) ink([[bx - 22, yy], [bx + 22, yy]], { w: wv, key: 'dsbrt' + yy });
+  for (const [yy, s] of [[DS_ROOF + 4, 1], [DS_GND - 4, -1]]) ink([[bx - 14, yy + s * 24], [bx, yy], [bx + 14, yy + s * 24]], { w: wv, key: 'dsbrh' + yy, amt: 0.6 });
+}
+function DS_ghost(dy, al, dx = 0) {
+  DS_fadeW(al, () => {
+    ctx.save(); ctx.translate(DS_GFX + dx - FW[0] * DS_GS, DS_ROOF - GROUND_Y * DS_GS + dy); ctx.scale(DS_GS, DS_GS);
+    scooter({ key: 'dsgh' });
+    ctx.restore();
+  });
+}
+function DS_speedo(x, y, r, kmh) {
+  paint(ellipsePts(x + 8, y + 10, r, r, 0, 40), { fill: 'rgba(58,36,23,0.25)', line: false, key: 'dsspsh', tex: [{ k: 'hatch', a: 0.8, gap: 4, al: 0.5 }] });
+  paint(ellipsePts(x, y, r, r, 0, 40), { fill: '#fbf5e6', key: 'dssp', w: 4.5, tex: [{ k: 'pencil', c: '#e8d6b0', al: 0.45, per: 90 }] });
+  const A0 = Math.PI * 0.8, A1 = Math.PI * 2.2, am = (v) => lerp(A0, A1, v / 120);   // 0..120 km/h over a 252° arc
+  ink(arcPts(x, y, r * 0.8, A0, A1, 30), { w: 3, key: 'dsspa' });
+  for (let v = 0; v <= 120; v += 10) { const a = am(v), l = v % 50 === 0 ? 0.6 : 0.7; ink([[x + Math.cos(a) * r * l, y + Math.sin(a) * r * l], [x + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8]], { w: v % 50 === 0 ? 4.5 : 2.4, key: 'dsspt' + v, amt: 0.4 }); }
+  const a = am(kmh);
+  ink([[x - Math.cos(a) * r * 0.12, y - Math.sin(a) * r * 0.12], [x + Math.cos(a) * r * 0.74, y + Math.sin(a) * r * 0.74]], { w: 7, key: 'dsspn', amt: 0.5 });
+  paint(ellipsePts(x, y, 10, 10, 0, 12), { fill: C.ink, key: 'dsspc', w: 2 });
+}
+SCENES.payoff = function () {
+  paperSheet('payoff', { ruled: false });
+  const t0 = ET('payoff'), tEnd = EE('payoff'), u = TT - t0;
+  const tNam = VW('payoff', 'năm'), tRoi = VW('payoff', 'rơi'), tMuoi = VW('payoff', 'mười');
+  // the ground line
+  paint(box(-40, DS_GND, W + 80, 90), { fill: COL.road, key: 'dsgnd', w: 4, tex: [{ k: 'hatch', a: 0.8, gap: 8, al: 0.25 }] });
+  // the building with its bracket (pulses on "năm mươi" and "cao gần mười mét")
+  const pulse = Math.max(0.5 + 0.5 * Math.sin(u * 3), EZ.o2(1 - seg(TT, tRoi, tRoi + 0.8)) * (TT > tRoi ? 1 : 0));
+  DS_building(pulse);
+  // the dashed fall path (ink: a path, not a force), beside the building, pulsing with a running dash
+  const fx = 366, fy1 = DS_GND - 14;
+  ctx.save(); ctx.setLineDash([22, 16]); ctx.lineDashOffset = -u * 60;
+  ink([[DS_GFX + 24, DS_ROOF + 4], [fx - 6, DS_ROOF + 36], [fx, DS_ROOF + 90], [fx, fy1 - 20]], { w: 5 + 1.5 * Math.sin(u * 4), key: 'dsfall', raw: true });
+  ctx.restore();
+  ink([[fx - 20, fy1 - 34], [fx, fy1], [fx + 20, fy1 - 34]], { w: 5, key: 'dsfallh', amt: 0.6 });
+  // the scooter on the roof edge, right above the dashed fall path
+  DS_ghost(0, 1);
+  // the "gần 10 m" card on the façade (written already on frame 1)
+  const mlab = 'gần 10 m', mw = handW(mlab, 56) + 30;
+  paint(rrectPts(230 - mw / 2, 790, mw, 84, 12), { fill: '#fbf5e6', key: 'dsmc', w: 3.5, tex: [{ k: 'pencil', c: '#e8d6b0', al: 0.45, per: 90 }] });
+  handText(mlab, 230 - mw / 2 + 15, 850, 56, C.ink, { key: 'dsmt' });
+  ink([[88, 832], [230 - mw / 2, 832]], { w: 2.6, key: 'dsml', color: 'rgba(58,36,23,0.7)' });
+  // the big "=" with a soft glow (swells on "bằng")
+  const tBang = VW('payoff', 'bằng'), gl = 0.35 + 0.25 * Math.sin(u * 2.5) + 0.4 * Math.sin(Math.PI * seg(TT, tBang - 0.1, tBang + 0.9));
+  const ex = 528, ey = 610;
+  paint(ellipsePts(ex, ey, 92, 74, 0, 32), { fill: `rgba(247,221,146,${0.35 + 0.45 * gl})`, line: false, key: 'dseqg', tex: [{ k: 'pencil', c: C.yellow, al: 0.4 * gl, per: 60 }] });
+  for (const dy of [-22, 22]) paint(rrectPts(ex - 62, ey + dy - 10, 124, 20, 8), { fill: C.ink, key: 'dseq' + dy, w: 2.5 });
+  // the scooter on the ground, going 50 km/h (wheels turning clockwise), front wheel at x 820 on the ground;
+  // at the end it grows to scale 70/92 so its front wheel sits exactly on the bridge circle [820,1100,70]
+  const sEnd = 70 / 92, s = lerp(0.56, sEnd, EZ.io(seg(TT, tMuoi - 0.1, tEnd - 0.55)));
+  const wy = DS_GND - FW[2] * s;
+  const spin = 0.4 + u * lerp(9, 5, seg(TT, t0, tEnd));
+  ctx.save(); ctx.translate(820 - FW[0] * s, wy - FW[1] * s); ctx.scale(s, s);
+  scooter({ spin, speed: 0.6 * (1 - seg(TT, tMuoi - 0.2, tEnd - 0.6)), key: 'dssc' });
+  ctx.restore();
+  // the speedometer bubble: needle settles on 50
+  const settle = seg(TT, t0, t0 + 2.2), kmh = 50 + 14 * Math.exp(-3 * settle * 2.2) * Math.cos(settle * 14) * (1 - settle) + 0.8 * Math.sin(u * 5);
+  const spA = 1 - seg(TT, tMuoi - 0.1, tEnd - 0.6);
+  DS_fadeW(spA, () => {
+    DS_speedo(775, 600, 92, kmh);
+    handText('50 km/h', 775 - handW('50 km/h', 58) / 2, 760, 58, C.ink, { key: 'dsspl' });
+  });
+  // the tag, finished on the first frame (hard cut): no pop
+  const tg = 'năng lượng = rơi 10 m';
+  const f = () => inkCard(tg, 70 + (handW(tg, 80) + 72) / 2, 330, 80, { rot: -0.04 });
+  if (DEFER) DEFER.push(f); else f();
+};
+// =====================================================================
+//  ERAS, CAMERAS, BRIDGES — phanh xe máy (director's file; read by kit/morph.js; loads AFTER the scene files)
+//  Morphs (1.0s, d = 0.5, circle objects in BR) only at the 3 real screen changes; fades / plain continuations elsewhere; "payoff": the slam.
+// =====================================================================
+const ERA_BG = IDS.map(() => '#f4ecd9');
+const CAMS = {};
+function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
+const CIRC = (s, c) => ({ P: ellipsePts(s[0], s[1], s[2], s[2], 0, 64), c });
+// LIỀN MẠCH (owner feedback 29/11: "nhiều hiệu ứng chuyển cảnh không cần thiết… chỉ làm chuyển cảnh khi đổi sang màn khác
+// hoàn toàn"): shape-morphs only at the three real changes of screen — street → hand on the lever (zoom inside), hydraulic
+// diagrams → the spinning disc, disc → the whole wheel on the road. Lever → fluid → caliper are diagrams of the same
+// hydraulic line and payoff → front is the same street: a soft 0.6 s crossfade. clamp → heat (same disc, same spot) and
+// front → end (same street, scooter in place) simply continue (no bridge).
+const BRIDGES = [
+  { tc: ET('lever'),   d: 0.5, A: () => CIRC(BR.hookLever.a, COL.bodyD),    B: () => CIRC(BR.hookLever.b, COL.bodyD) },
+  { tc: ET('fluid'),   d: 0.3, fade: true },
+  { tc: ET('caliper'), d: 0.3, fade: true },
+  { tc: ET('clamp'),   d: 0.5, A: () => CIRC(BR.caliperClamp.a, COL.steelD), B: () => CIRC(BR.caliperClamp.b, COL.steelD) },
+  { tc: ET('tyre'),    d: 0.5, A: () => CIRC(BR.heatTyre.a, C.terra),       B: () => CIRC(BR.heatTyre.b, C.terra) },
+  { tc: ET('front'),   d: 0.3, fade: true },
+];
+// KHUNG HÌNH GỌN: the kit's grain (2600 specks a frame) reads as noise on a phone — keep it faint
+STYLE.post = () => grain({ n: 260 });
+// KHÔNG ĐƠ: every era breathes (slow push-in and back, ≤ 5 %, small drift; identity within 0.5 s of both boundaries)
+// unless set below. "tyre" keeps drifting in THROUGH the silence and payoff opens at the same zoom (hard cut changes the
+// picture, not the scale).
+const BREATHE = (id, z = 0.045, dy = 30, dx = 18) => (t) => {
+  const u = seg(t, ET(id) + 0.5, EE(id) - 0.5), k = Math.sin(Math.PI * u);
+  return camOf({ z: 1 + z * k, p: [540, 860], to: [540 + dx * Math.sin(3 * Math.PI * u), 860 + dy * Math.sin(2 * Math.PI * u)] });
+};
+const TY_P = [540, 860];
+const TY_Z = (t) => 1 + 0.05 * EZ.io(seg(t, ET('tyre') + 0.5, SLAM));
+CAMS.tyre = (t) => camOf({ z: TY_Z(t), p: TY_P, to: TY_P });
+CAMS.payoff = (t) => { const u = seg(t, SLAM, EE('payoff') - 0.5); return camOf({ z: lerp(1.05, 1.0, EZ.io(u)) + 0.02 * Math.sin(Math.PI * u), p: TY_P, to: [TY_P[0] + 16 * Math.sin(2 * Math.PI * u), TY_P[1]] }); };
+CAMS.hook = (t) => { const u = seg(t, 0, EE('hook') - 0.5), k = Math.sin(Math.PI * u); return camOf({ z: 1 + 0.04 * k, p: [540, 860], to: [540, 860 + 24 * Math.sin(2 * Math.PI * u)] }); };
+CAMS.end = (t) => { const u = seg(t, ET('end') + 0.5, DURATION); return camOf({ z: 1 + 0.05 * EZ.io(u), p: [600, 900], to: [600 + 14 * Math.sin(2 * Math.PI * u), 900] }); };
+for (const id of IDS) if (!CAMS[id]) CAMS[id] = BREATHE(id);
+
+// =====================================================================
+//  kit/morph.js — the renderer for pieces built from ERAS (scenes) joined by SHAPE MORPHS.
+//
+//  At each bridge time tc:
+//    shrink [tc-d, tc-m]      the old era is seen through a window shaped like the bridge object (STYLE.window),
+//                             shrinking onto the object while the backdrop fades to blank paper
+//    morph  [tc-m, tc+m]      on blank paper, the object's outline blends into its counterpart's
+//                             (both resampled by angle around their centroids; colour lerped). Hero-to-hero
+//                             bridges draw the hero itself with blended position, size and ray count.
+//    grow   [tc+m, tc+d]      the new era opens out of a window shaped like the counterpart
+//    d = the bridge's half-length (default 0.6s, so a bridge costs 1.2s), m = the morph's half (default 0.2s, or d/3 when d is set).
+//    Short pieces: { tc, d: 0.4 } (0.8s) or fewer bridges — see craft.md -> Transitions.
+//  Era boundaries WITHOUT a bridge are hard cuts — on the SAME stage they read as a seamless continuation (prefer that).
+//  { tc, d, fade: true } is a soft crossfade: for a jump in time on the same stage. Shape-morphs only for a new screen.
+//
+//  The piece defines (in its head / src):
+//    ERA_LIST = [[t0, t1, () => drawScene()], ...]      scenes draw in world coords, call yearTag()/capStrip()
+//    ERA_BG   = ['#hex', ...]                          each era's dominant colour (for the fade to paper)
+//    BRIDGES  = [{ tc, A: () => shape, B: () => shape, d?, m? }]   shape = { P: points, c: '#hex' } or SP(x, y, r, rays)
+//    function pieceCam(era, t) { return null | CAM }   optional; use push() / bump() below
+//  Shapes are in each era's world coords; the bridge object must be in frame at tc (pull push-ins back first).
+//  The look comes from the style kit's STYLE hooks (paper, backdrop, window, blob, hero, post, ones):
+//  this file draws nothing itself, so the same piece structure works in any style.
+// =====================================================================
+// ---- cameras: CAM = { z, tx, ty }; camOf({ z, p, to }) puts world point p on screen point to
+const CAM0 = { z: 1, tx: 0, ty: 0 };
+const camOf = (c) => ({ z: c.z, tx: c.to[0] - c.z * c.p[0], ty: c.to[1] - c.z * c.p[1] });
+const camMix = (a, b, u) => ({ z: lerp(a.z, b.z, u), tx: lerp(a.tx, b.tx, u), ty: lerp(a.ty, b.ty, u) });
+// an eased push-in over [a, b] to cam, optionally pulled back over [oa, ob]
+function push(t, a, b, cam, oa, ob) { let u = EZ.io(seg(t, a, b)); if (oa != null) u *= 1 - EZ.io(seg(t, oa, ob)); return u > 0 ? camMix(CAM0, camOf(cam), u) : null; }
+// a zoom bump on every beat from t0, centred on point p (the hero keeps its screen spot)
+function bump(t, t0, p, amt = 0.3, every = 0.5) { return camOf({ z: 1 + amt * Math.exp(-mod(t - t0, every) * 7), p, to: p }); }
+function camAt(era, t) { return (typeof pieceCam === 'function' && pieceCam(era, t)) || CAM0; }
+const camPts = (P, c) => P.map(([x, y]) => [c.z * x + c.tx, c.z * y + c.ty]);
+// ---- bridge shapes
+function starPts(x, y, r, n, r0 = -Math.PI / 2, m = 96) {
+  const P = []; for (let i = 0; i < m; i++) { const a = i / m * TAU, k = 0.42 + 0.58 * (0.5 + 0.5 * Math.cos(n * (a - r0))) ** 3; P.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k]); }
+  return P;
+}
+const SP = (x, y, r, n) => ({ spark: [x, y, r, n] });
+const shapeOf = (s) => (s.spark ? { P: (STYLE.heroPts || starPts)(...s.spark), c: STYLE.heroColor, spark: s.spark } : s);
+function byAngle(P, m = 96) {   // resample a closed outline to m points by angle around its centroid
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]), Q = resample(P, true, 4), out = [];
+  for (let i = 0; i < m; i++) {
+    const a = -Math.PI + i / m * TAU; let best = null, bd = 1e9;
+    for (const q of Q) { let d = Math.atan2(q[1] - c[1], q[0] - c[0]) - a; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); const r = Math.hypot(q[0] - c[0], q[1] - c[1]); if (d < bd - 1e-4 || (Math.abs(d - bd) < 1e-4 && r > best[2])) { bd = d; best = [q[0], q[1], r]; } }
+    out.push([best[0], best[1]]);
+  }
+  return { P: out, c };
+}
+const mixHex = (a, b, u) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], u))).join(',')})`; };
+function maskK(P) {   // how far the window must scale about its centroid to cover the frame
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]);
+  const rmin = Math.max(8, Math.min(...byAngle(P, 48).P.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]))));
+  const far = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map((q) => Math.hypot(q[0] - c[0], q[1] - c[1])));
+  return { c, kmax: far / rmin * 1.1 };
+}
+const scaled = (P, c, k) => P.map(([x, y]) => [c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k]);
+// ---- layers and windows
+const LAYER = [];
+function layer(i) { if (!LAYER[i]) { const c = document.createElement('canvas'); c.width = W; c.height = H; LAYER[i] = c; } return LAYER[i]; }
+function renderEra(e, target) {   // draws era e into target; returns its overlay queue (year tag, caption)
+  const saved = ctx; ctx = target.getContext('2d');
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.setLineDash([]);
+  ctx.fillStyle = STYLE.paper; ctx.fillRect(0, 0, W, H);   // a clean sheet every frame: nothing carries over between frames
+  const cam = camAt(e, TT); ctx.setTransform(cam.z, 0, 0, cam.z, cam.tx, cam.ty);
+  DEFER = []; ERA_LIST[e][2](); const q = DEFER; DEFER = null;
+  ctx.restore(); ctx = saved;
+  return q;
+}
+function flush(q, e) { const keep = E0; E0 = ERA_LIST[e][0]; ctx.setTransform(1, 0, 0, 1, 0, 0); q.forEach((f) => f()); E0 = keep; }
+function shotAtFrame(fr) {
+  for (const s of TIMELINE.shots) if (fr >= Math.round(s.t0 * FPS) && fr < Math.round(s.t1 * FPS)) return s;
+  return TIMELINE.shots[TIMELINE.shots.length - 1];
+}
+const eraAt = (t) => ERA_LIST.findIndex(([a, b]) => t >= a - 1e-6 && t < b - 1e-6);
+// renderFrame(t, canvas, sub): sub = true draws the exact time t between frames (motion blur sub-frames, styles on 1s)
+function renderFrame(t, canvas, sub) {
+  const cv = canvas || document.getElementById('c');
+  ctx = cv.getContext('2d');
+  F = ((Math.floor(sub ? t * FPS + 1e-6 : Math.round(t * FPS)) % NFRAMES) + NFRAMES) % NFRAMES;
+  B = Math.floor(F / 2);
+  TT = (STYLE.ones ? (sub ? F + (t * FPS - Math.floor(t * FPS + 1e-6)) : F) : B * 2) / FPS;
+  // the era is picked by the real frame, so a cut on an odd frame (a 16th at 24fps) lands on that frame;
+  // on its first frame the new era is drawn at its own start time (motion stays on 2s inside it)
+  const s = shotAtFrame(F), e = Math.max(0, eraAt(F / FPS));
+  E0 = ERA_LIST[e][0];
+  if (TT < E0 - 1e-6) TT = E0;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]); ctx.filter = 'none';
+  SPARK_AT = null;
+  const bd = (r) => r.d ?? 0.6, bm = (r) => r.m ?? (r.d != null ? r.d / 3 : 0.2);
+  const tr = BRIDGES.find((r) => TT >= r.tc - bd(r) - 1e-6 && TT < r.tc + bd(r) - 1e-6);
+  if (!tr) {
+    const q = renderEra(e, layer(0)); ctx.drawImage(layer(0), 0, 0); flush(q, e);
+  } else if (tr.fade) {
+    // a soft crossfade (for a jump in time on the SAME stage, where a shape-morph would be too much): { tc, d, fade: true }
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01), u = EZ.io(seg(TT, tr.tc - bd(tr), tr.tc + bd(tr)));
+    const qa = renderEra(ea, layer(0)), qb = renderEra(eb, layer(1));
+    ctx.drawImage(layer(0), 0, 0); ctx.globalAlpha = u; ctx.drawImage(layer(1), 0, 0); ctx.globalAlpha = 1;
+    flush(u < 0.5 ? qa : qb, u < 0.5 ? ea : eb);
+  } else {
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01);
+    const sa = shapeOf(tr.A()), sb = shapeOf(tr.B());
+    const PA = camPts(sa.P, camAt(ea, TT)), PB = camPts(sb.P, camAt(eb, TT));
+    const D = bd(tr), M = bm(tr);
+    if (TT < tr.tc - M) {
+      const u = EZ.i2(seg(TT, tr.tc - D, tr.tc - M)), { c, kmax } = maskK(PA), k = Math.exp(lerp(Math.log(kmax), 0, u));
+      STYLE.backdrop(mixHex(ERA_BG[ea], STYLE.paper, 0.5 + u * 0.5), { eraA: ea, eraB: eb, u, phase: 'shrink' });
+      const q = renderEra(ea, layer(0));
+      STYLE.window(scaled(PA, c, k), 'mA' + tr.tc, layer(0), { c: sa.c, u, phase: 'shrink', eraA: ea, eraB: eb });
+      flush(q, ea);
+    } else if (TT < tr.tc + M) {
+      const u = EZ.io(seg(TT, tr.tc - M, tr.tc + M));
+      STYLE.backdrop(STYLE.paper, { eraA: ea, eraB: eb, u, phase: 'morph' });
+      if (sa.spark && sb.spark) {
+        const ca = camAt(ea, TT), cb = camAt(eb, TT), [ax, ay] = camPts([sa.spark.slice(0, 2)], ca)[0], [bx, by] = camPts([sb.spark.slice(0, 2)], cb)[0];
+        STYLE.hero(lerp(ax, bx, u), lerp(ay, by, u), lerp(sa.spark[2] * ca.z, sb.spark[2] * cb.z, u), { rays: Math.round(lerp(sa.spark[3], sb.spark[3], u)), mood: 'wow', key: 'morphspark' });
+      } else {
+        const A2 = byAngle(PA), B2 = byAngle(PB), M = A2.P.map((p, i) => [lerp(p[0], B2.P[i][0], u), lerp(p[1], B2.P[i][1], u)]);
+        STYLE.blob(M, mixHex(sa.c, sb.c, u), 'morph' + tr.tc, u, { eraA: ea, eraB: eb, phase: 'morph' });
+        if (sb.spark && u > 0.6) STYLE.hero(...camPts([sb.spark.slice(0, 2)], camAt(eb, TT))[0], sb.spark[2] * clamp((u - 0.6) / 0.4), { rays: sb.spark[3], mood: 'wow', key: 'morphspark2' });
+      }
+    } else {
+      const u = EZ.o2(seg(TT, tr.tc + M, tr.tc + D)), { c, kmax } = maskK(PB), k = Math.exp(lerp(0, Math.log(kmax), u));
+      STYLE.backdrop(mixHex(STYLE.paper, ERA_BG[eb], u * 0.5), { eraA: ea, eraB: eb, u, phase: 'grow' });
+      const q = renderEra(eb, layer(0));
+      STYLE.window(scaled(PB, c, k), 'mB' + tr.tc, layer(0), { c: sb.c, u, phase: 'grow', eraA: ea, eraB: eb });
+      flush(q, eb);
+    }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (STYLE.post) STYLE.post();
+  ctx.restore();
+  return s.id;
+}
+window.renderFrame = renderFrame;
+window.anchorAt = () => (SPARK_AT ? { x: SPARK_AT[0], y: SPARK_AT[1] } : null);
+
+// =====================================================================
+//  kit/board.js — the storyboard: every beat in TIMELINE.board drawn as a 9:16 key frame with its notes.
+//  The panels ARE the piece: each one is renderFrame(t) at the beat's key time, so an approved board
+//  carries straight into the video.  TIMELINE.board = [{ t, title, sound, next }]
+//  Render: node tools/storyboard.mjs <piece dir> [out.png] [panel numbers...]
+// =====================================================================
+function drawPanel(k) { renderFrame(TIMELINE.board[k].t, ctx.canvas); }
+function renderBoard() {
+  const BD = TIMELINE.board || [], COLS = 5, PW = 360, PH = Math.round(PW * H / W), GAP = 30, NOTE = 130, HEAD = 150;
+  const rows = Math.ceil(BD.length / COLS), bc = document.createElement('canvas');
+  bc.width = GAP + COLS * (PW + GAP); bc.height = HEAD + rows * (PH + NOTE + GAP);
+  const g = bc.getContext('2d'), SANS = '"Segoe UI", Arial, sans-serif';
+  g.fillStyle = '#2a211b'; g.fillRect(0, 0, bc.width, bc.height);
+  g.fillStyle = '#efe5cf'; g.font = `400 60px ${HAND}`; g.fillText(`${document.title}: storyboard`, GAP, 80);
+  g.font = `600 22px ${SANS}`; g.fillStyle = '#d9c9a8';
+  g.fillText(`${TIMELINE.duration}s · ${W}×${H} · ${TIMELINE.bpm} BPM · ${BD.length} beats. Thumbs up or down by panel number.`, GAP, 122);
+  const wrap = (str, x, y, maxW, lh) => { let line = ''; for (const w of str.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = t; } if (line) g.fillText(line, x, y); return y + lh; };
+  const pc = document.createElement('canvas'); pc.width = W; pc.height = H;
+  BD.forEach((b, k) => {
+    renderFrame(b.t, pc);
+    const x = GAP + (k % COLS) * (PW + GAP), y = HEAD + Math.floor(k / COLS) * (PH + NOTE + GAP);
+    g.drawImage(pc, x, y, PW, PH);
+    g.fillStyle = '#f0b27c'; g.font = `700 26px ${SANS}`; g.fillText(`${k + 1}`, x, y + PH + 32);
+    g.fillStyle = '#efe5cf'; g.font = `600 20px ${SANS}`;
+    let ttl = `${b.t.toFixed(1)}s · ${b.title || ''}`; while (ttl.length > 4 && g.measureText(ttl).width > PW - 44) ttl = ttl.slice(0, -2) + '…';   // fits the panel
+    g.fillText(ttl, x + 40, y + PH + 30);
+    g.font = `400 18px ${SANS}`; g.fillStyle = '#cdbd9c';
+    const yy = b.sound ? wrap('sound: ' + b.sound, x, y + PH + 58, PW, 22) : y + PH + 58;
+    if (b.next) { g.fillStyle = '#a8977a'; wrap('→ ' + b.next, x, yy + 2, PW, 22); }
+  });
+  return bc;
+}
+window.renderBoard = renderBoard; window.drawPanel = drawPanel;
+// =====================================================================
+//  kit/score-head.js — live preview (click to hear), noise/impulse/WAV helpers, and the synth.
+//  buildScore() opens here; the piece's score body follows (src/score.js), then kit/score-tail.js closes it.
+//  Helpers inside buildScore: pluck, noiseHit, sub, sweep, riser, chime, bass, blip, pad, drone, out, osc, env.
+//  Set `to = 'm'` (music bus) or `to = 's'` (sfx bus) before calling them. Notes: nz('D4').
+// =====================================================================
+// live preview: rAF on the 24fps grid; click to hear the score (?t=1.5 freezes a frame)
+const QS = new URLSearchParams(location.search);
+const LIVE = { audio: null, t0: 0, start: performance.now() };
+if (!QS.has('export')) {
+  const cv = document.getElementById('c');
+  if (QS.has('t')) renderFrame(parseFloat(QS.get('t')));
+  else {
+    const tick = () => {
+      const sec = LIVE.audio ? LIVE.audio.currentTime - LIVE.t0 : (performance.now() - LIVE.start) / 1000;
+      const t = ((sec % LOOP_T) + LOOP_T) % LOOP_T;
+      renderFrame(Math.floor(t * FPS) / FPS);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  cv.addEventListener('click', async () => {
+    if (LIVE.audio || typeof buildScore !== 'function') return;
+    const ac = new AudioContext(), score = await buildScore(ac.sampleRate);
+    const buf = ac.createBuffer(2, score.left.length, score.sampleRate);
+    buf.copyToChannel(score.left, 0); buf.copyToChannel(score.right, 1);
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(ac.destination);
+    LIVE.t0 = ac.currentTime + 0.05; src.start(LIVE.t0); LIVE.audio = ac;
+  });
+}
+
+const HZ = {
+  A1: 55.0, D2: 73.42, F2: 87.31, A2: 110.0, D3: 146.83, F3: 174.61, A3: 220.0, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
+  Fs4: 369.99, A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, Fs5: 739.99, A5: 880.0, D6: 1174.66, A6: 1760.0,
+};
+function makeNoise(ac, sec) {
+  const b = ac.createBuffer(1, Math.floor(sec * ac.sampleRate), ac.sampleRate), d = b.getChannelData(0), R = RNG('noise');
+  for (let i = 0; i < d.length; i++) d[i] = R.f() * 2 - 1;
+  return b;
+}
+function makeImpulse(ac, sec, decay) {
+  const n = Math.floor(sec * ac.sampleRate), b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), R = RNG('ir', c); for (let i = 0; i < n; i++) d[i] = (R.f() * 2 - 1) * Math.pow(1 - i / n, decay); }
+  return b;
+}
+function encodeWav(left, right, sr) {
+  const n = left.length, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+  ws(36, 'da' + 'ta'); v.setUint32(40, n * 4, true);
+  let o = 44;
+  for (let i = 0; i < n; i++) { v.setInt16(o, Math.round(clamp(left[i], -1, 1) * 32767), true); v.setInt16(o + 2, Math.round(clamp(right[i], -1, 1) * 32767), true); o += 4; }
+  return new Uint8Array(buf);
+}
+
+
+const MIDI = (m) => 440 * 2 ** ((m - 69) / 12);
+const NOTE = { D2: 38, A2: 45, D3: 50, E3: 52, Fs3: 54, A3: 57, D4: 62, E4: 64, Fs4: 66, G4: 67, A4: 69, B4: 71, Cs5: 73, D5: 74, E5: 76, Fs5: 78, A5: 81, B5: 83, D6: 86, E6: 88, Fs6: 90, A6: 93 };
+// any note name: 'D4', 'Fs4' / 'F#4' (sharp), 'Bb3' (flat); the table above is the fast path
+function noteNum(n) {
+  if (NOTE[n] != null) return NOTE[n];
+  const m = /^([A-G])(s|#|b)?(-?\d)$/.exec(n); if (!m) throw new Error(`unknown note "${n}"`);
+  return 12 * (Number(m[3]) + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === 'b' ? -1 : m[2] ? 1 : 0);
+}
+const nz = (n) => MIDI(noteNum(n));
+async function buildScore(sampleRate = 48000, part = 'mix', normIn = null) {
+  const TAIL = 3.0, len = Math.ceil((LOOP_T + TAIL) * sampleRate);
+  const ac = new OfflineAudioContext(2, len, sampleRate);
+  const master = ac.createGain(); master.gain.value = 0.8;
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.2;
+  master.connect(comp); comp.connect(ac.destination);
+  const musicBus = ac.createGain(), sfxBus = ac.createGain();
+  musicBus.gain.value = part === 'sfx' ? 0 : 1; sfxBus.gain.value = part === 'music' ? 0 : 1;
+  musicBus.connect(master); sfxBus.connect(master);
+  // ducking + presence dip, driven by the narration (lines closer than 0.29s are merged)
+  const duck = ac.createGain(), dip = ac.createBiquadFilter();
+  dip.type = 'peaking'; dip.frequency.value = 2500; dip.Q.value = 1;
+  duck.connect(dip); dip.connect(musicBus);
+  const lines = [];
+  for (const n of TIMELINE.narration) { const L = lines[lines.length - 1]; if (L && n.t0 - L.t1 < 0.29) L.t1 = n.t1; else lines.push({ t0: n.t0, t1: n.t1 }); }
+  const DUCK = 10 ** (-3 / 20);
+  duck.gain.setValueAtTime(1, 0); dip.gain.setValueAtTime(0, 0);
+  for (const L of lines) {
+    duck.gain.setValueAtTime(1, Math.max(0, L.t0 - 0.1)); duck.gain.linearRampToValueAtTime(DUCK, L.t0);
+    duck.gain.setValueAtTime(DUCK, L.t1 + 0.03); duck.gain.linearRampToValueAtTime(1, L.t1 + 0.18);
+    dip.gain.setValueAtTime(0, Math.max(0, L.t0 - 0.1)); dip.gain.linearRampToValueAtTime(-6, L.t0);
+    dip.gain.setValueAtTime(-6, L.t1 + 0.03); dip.gain.linearRampToValueAtTime(0, L.t1 + 0.18);
+  }
+  const mkVerb = (dest, sec = 1.6, decay = 2.8, level = 0.3) => { const v = ac.createConvolver(); v.buffer = makeImpulse(ac, sec, decay); const g = ac.createGain(); g.gain.value = level; v.connect(g); g.connect(dest); return v; };
+  const verbs = { m: mkVerb(duck), s: mkVerb(sfxBus) }, shortVerb = verbs.m, longVerb = mkVerb(duck, 3.6, 1.6, 0.55);
+  const noise = makeNoise(ac, 3.0);
+  let to = 'm';   // which bus the helpers below write to
+
+  // the gain is silent until the envelope starts (a GainNode defaults to 1: a note whose oscillator starts first would click)
+  const env = (g, t, a, peak, d) => { g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  const out = (node, pan = 0, send = 0) => {
+    const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); node.connect(p); p.connect(to === 'm' ? duck : sfxBus);
+    if (send) { const s = ac.createGain(); s.gain.value = send; node.connect(s); s.connect(verbs[to]); }
+  };
+  const osc = (type, f, t, stop) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(stop); return o; };
+  function pluck(t, f, vel, pan = 0, dur = 0.32, bright = 3200, send = 0.25) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2.5;
+    lp.frequency.setValueAtTime(bright, t); lp.frequency.exponentialRampToValueAtTime(380, t + dur);
+    const g = ac.createGain(); env(g, t, 0.003, vel, dur);
+    const g2 = ac.createGain(); g2.gain.value = 0.3;
+    osc('triangle', f, t, t + dur + 0.05).connect(lp);
+    osc('sine', f * 2.004, t, t + dur + 0.05).connect(g2); g2.connect(lp);
+    lp.connect(g); out(g, pan, send);
+  }
+  function noiseHit(t, dur, type, freq, q, vel, pan = 0, send = 0, sweepTo = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise;
+    const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t);
+    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+    const g = ac.createGain(); env(g, t, Math.min(0.004, dur * 0.3), vel, dur);
+    src.connect(f); f.connect(g); out(g, pan, send);
+    src.start(t, (t * 7.31) % 2.0); src.stop(t + dur + 0.05);
+  }
+  function sub(t, vel) {
+    const o = osc('sine', 120, t, t + 0.8); o.frequency.exponentialRampToValueAtTime(36, t + 0.3);
+    const g = ac.createGain(); env(g, t, 0.004, vel, 0.6); o.connect(g); out(g);
+    noiseHit(t, 0.07, 'lowpass', 1100, 0.7, vel * 0.45);
+  }
+  function sweep(t0, t1, vel, f0, f1, pan = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1;
+    f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.03); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.005);
+    src.connect(f); f.connect(g); out(g, pan, 0.2); src.start(t0, (t0 * 3.1) % 1.0); src.stop(t1 + 0.05);
+  }
+  function riser(t0, t1, vel) {
+    const o = osc('sawtooth', 110, t0, t1 + 0.02); o.frequency.exponentialRampToValueAtTime(1320, t1);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(300, t0); lp.frequency.exponentialRampToValueAtTime(5000, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.01); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.01);
+    o.connect(lp); lp.connect(g); out(g, 0, 0.3);
+    sweep(t0, t1, vel * 0.9, 400, 7000);
+  }
+  function chime(t, freqs, vel, pan = 0) {
+    freqs.forEach((f, i) => { const g = ac.createGain(), ti = t + i * 0.012; env(g, ti, 0.002, vel / (1 + i * 0.4), 1.3); osc('sine', f, ti, ti + 1.5).connect(g); out(g, pan + (i - 1) * 0.25, 0.6); });
+  }
+  function bass(t, f, vel) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; const g = ac.createGain(); env(g, t, 0.006, vel, 0.28); osc('triangle', f, t, t + 0.35).connect(lp); lp.connect(g); out(g); }
+  function blip(t, f0, f1, dur, vel, pan = 0) { const o = osc('sine', f0, t, t + dur + 0.05); o.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); env(g, t, 0.002, vel, dur); o.connect(g); out(g, pan, 0.2); }
+
+  // ---- v2 instruments built from the helpers above
+  function pad(t0, t1, notes, peak, o = {}) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.cut ?? 1200; lp.Q.value = 0.7;
+    const g = ac.createGain(), hold = o.swellTo ?? peak;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.4));
+    if (o.swellTo) g.gain.linearRampToValueAtTime(o.swellTo, o.swellAt);
+    g.gain.setValueAtTime(hold, t1 - (o.rel ?? 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    notes.forEach((n, i) => { for (const det of [-7, 7]) { const oo = osc(o.type ?? 'sawtooth', nz(n), t0, t1 + 0.05); oo.detune.value = det + i; oo.connect(lp); } });
+    lp.connect(g); out(g, o.pan ?? 0, o.send ?? 0.4);
+  }
+  function drone(t0, t1, f, peak, o = {}) {
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.5));
+    g.gain.setValueAtTime(peak, t1 - (o.rel ?? 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    osc('sine', f, t0, t1 + 0.05).connect(g); out(g, 0, 0);
+  }
+  const claudeMotif = (t, notes, vel) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, -0.15 + i * 0.1, 0.6, 1300, 0.35));
+  const childMotif = (t, notes, vel, bright = 5200, send = 0.3) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.2 - i * 0.1, 0.32, bright, send));
+  // SCORE BODY — phanh xe máy (inside buildScore(); see kit/score-head.js). Under a voice: sparse, low, out of the way.
+  // street: a light rolling pad + a soft engine hum that eases off on the squeeze; lever: a small click-free tick;
+  // fluid: a gentle 8th pulse that "travels"; caliper: a low push swell; clamp: a soft friction hiss; heat: a warm rising
+  // shimmer; tyre: the pulse slows down with the wheel -> a faint bed + small swell in the pause (never dead silence) ->
+  // the payoff chord BLOOMS on the SLAM (0.3 s attack, no click) + soft sub -> front: settled pad -> motif to close.
+  const each = (t0, t1, step, fn) => { for (let k = 0; t0 + k * step < t1 - 1e-6; k++) fn(t0 + k * step, k); };
+  const HERO = [['E4', 0], ['B4', E8]];
+  const motif = (t, vel) => HERO.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.1 - i * 0.1, 0.6, 2600, 0.35));
+  const SIL = snap8(VL('tyre').t1);
+
+  // ================= MUSIC =================
+  to = 'm';
+  pad(0.0, ET('caliper') + 0.1, ['E3', 'B3', 'G#4'], 0.024, { type: 'triangle', cut: 800, att: 0.3, rel: 0.3 });
+  motif(0.6, 0.035);
+  pad(ET('caliper'), SIL, ['E3', 'B3', 'F#4'], 0.022, { cut: 750, att: 0.4, rel: 0.05, send: 0.3 });
+  each(ET('fluid'), SIL, E8, (t, k) => {
+    const st = t < ET('clamp') ? 0 : t < ET('tyre') ? 1 : 2;
+    // in "tyre" the pulse thins out as the wheel slows (every 8th -> every beat -> every 2 beats)
+    const slow = st === 2 ? (t < VW('tyre', 'chính') ? k % 2 === 0 : k % 4 === 0) : true;
+    const on = [k % 2 === 0, true, slow][st];
+    if (on) pluck(t, nz(['E4', 'B4', 'F#4', 'B4', 'G#4', 'B4', 'F#4', 'C#5'][k % 8]), 0.032 + st * 0.003, Math.sin(k * 0.9) * 0.3, t >= SIL - E8 ? 0.15 : 0.3, 2200 + st * 300, 0.2);
+    if (st === 1 && k % 2 === 0) bass(t, nz(Math.floor(k / 8) % 2 ? 'B1' : 'E2'), 0.085);
+  });
+  // SOFT payoff: a faint bed + small swell through the pause, then a blooming chord (no stab)
+  pad(SIL - 0.6, SLAM + 0.4, ['E3', 'B3', 'F#4'], 0.02, { type: 'triangle', cut: 600, att: 0.3, rel: 0.3 });
+  riser(SIL - 0.1, SLAM, 0.012);
+  ['E3', 'B3', 'E4', 'G#4', 'B4', 'E5'].forEach((n, i) => pluck(SLAM + 0.05 + i * 0.06, nz(n), 0.065, (i - 2.5) * 0.15, 0.9, 2600, 0.45));
+  pad(SLAM, SLAM + 2.3, ['E3', 'B3', 'E4', 'G#4', 'B4'], 0.04, { cut: 2000, att: 0.35, rel: 0.7, send: 0.45 });
+  pad(SLAM + 2.0, ET('end'), ['E3', 'B3', 'G#4'], 0.016, { cut: 1000, att: 0.3, rel: 0.4, send: 0.45 });
+  pad(ET('end') - 0.2, DURATION, ['E3', 'B3', 'E4', 'G#4'], 0.015, { cut: 900, att: 0.4, rel: 0.4, send: 0.45 });
+  each(ET('end'), DURATION - 1.5, BEAT, (t, k) => pluck(t, nz(['G#4', 'B4', 'F#4', 'B4'][k % 4]), 0.028, Math.sin(k) * 0.3, 0.5, 2200, 0.35));
+  motif(DURATION - 1.6, 0.06);
+
+  // ================= SFX =================
+  to = 's';
+  // street: a soft rolling whoosh that eases off as the bike brakes
+  sweep(0.2, VW('hook', 'nó') + 0.2, 0.005, 300, 700, -0.2);
+  sweep(VW('hook', 'nó'), VW('hook', 'nóng') + 0.6, 0.004, 700, 250, 0.1);
+  // lever: a small squeeze blip on "bóp", a low push on "ép"
+  blip(VW('lever', 'bóp'), 900, 700, 0.05, 0.016, 0.1);
+  blip(VW('lever', 'ép'), 300, 220, 0.12, 0.02, 0);
+  // fluid: a soft travelling sweep down the hose on "chạy theo ống"
+  sweep(VW('fluid', 'chạy') - 0.1, VW('fluid', 'chạy') + 1.4, 0.005, 1400, 400, 0.3);
+  // caliper: a low swell as the force multiplies on "nhân lên"
+  sweep(VW('caliper', 'nhân') - 0.2, VW('caliper', 'nhân') + 0.9, 0.006, 200, 600, 0);
+  // clamp: a soft friction hiss on "kẹp"
+  sweep(VW('clamp', 'kẹp'), VW('clamp', 'kẹp') + 1.4, 0.005, 2600, 1800, 0.2);
+  // heat: a warm rising shimmer on "nhiệt"
+  sweep(VW('heat', 'nhiệt') - 0.2, VW('heat', 'nhiệt') + 1.4, 0.005, 500, 2400, 0);
+  chime(VW('heat', 'nóng'), [nz('B5'), nz('E6')], 0.012, 0.2);
+  // tyre: a gentle tyre-on-road down-sweep on "bám"
+  sweep(VW('tyre', 'bám') - 0.1, VW('tyre', 'dừng') + 0.3, 0.005, 900, 250, -0.1);
+  // bridge whooshes (only the 3 morphs; not on fades, continuations or the slam)
+  for (const id of ['lever', 'clamp', 'tyre']) sweep(ET(id) - 0.45, ET(id), 0.005, 600, 2200, 0);   // whoosh only on the real screen changes (morphs)
+  sub(SLAM, 0.06);
+  chime(SLAM + 0.15, [nz('B5'), nz('E6')], 0.018, 0);
+  // front: a soft settling down-sweep on "dồn về trước"
+  sweep(VW('front', 'dồn') - 0.1, VW('front', 'dồn') + 0.9, 0.005, 1800, 500, 0);
+  // the end: a small chime on "hơi ấm"
+  chime(VW('end', 'ấm'), [nz('E6')], 0.014, 0);
+  // =====================================================================
+  //  kit/score-tail.js — render, fold the tail over the loop point, loudness stage
+  //  (RMS-normalise to -17 dBFS, look-ahead limiter at -1 dBFS; stems share the mix gain curve)
+  // =====================================================================
+  const buf = await ac.startRendering();
+  // fold the tail over the loop point so the loop is seamless
+  const N = Math.round(LOOP_T * sampleRate), L = new Float32Array(N), Rr = new Float32Array(N);
+  const c0 = buf.getChannelData(0), c1 = buf.getChannelData(1);
+  for (let i = 0; i < N; i++) { L[i] = c0[i] + (i + N < len ? c0[i + N] : 0); Rr[i] = c1[i] + (i + N < len ? c1[i + N] : 0); }
+  // loudness for a phone (subagents-short): RMS-normalise to -17 dBFS, then a look-ahead limiter at -1 dBFS.
+  // Stems reuse the mix's gain and gain curve, so they sum back to the mix.
+  let k = normIn?.k, g = normIn?.g;
+  if (!g) {
+    let sum = 0; for (let i = 0; i < N; i++) sum += (L[i] * L[i] + Rr[i] * Rr[i]) / 2;
+    k = 10 ** (-17 / 20) / Math.sqrt(sum / N || 1e-12);
+    const ceil = 0.89; g = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const p = Math.max(Math.abs(L[i]), Math.abs(Rr[i])) * k; g[i] = p > ceil ? ceil / p : 1; }
+    const att = Math.exp(-1 / (0.0015 * sampleRate)), rel = Math.exp(-1 / (0.09 * sampleRate));
+    for (let i = N - 2; i >= 0; i--) g[i] = Math.min(g[i], 1 - (1 - g[i + 1]) * att);
+    let r = 1; for (let i = 0; i < N; i++) { r = Math.min(g[i], 1 - (1 - r) * rel); g[i] = r; }
+  }
+  for (let i = 0; i < N; i++) { L[i] *= k * g[i]; Rr[i] *= k * g[i]; }
+  return { left: L, right: Rr, sampleRate, norm: { k, g } };
+}
+function wavB64(s) {
+  const bytes = encodeWav(s.left, s.right, s.sampleRate);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function renderAudioWav() { return wavB64(await buildScore(48000, 'mix')); }
+async function renderAudioStems() {
+  const mix = await buildScore(48000, 'mix');
+  const music = await buildScore(48000, 'music', mix.norm), sfx = await buildScore(48000, 'sfx', mix.norm);
+  return { music: wavB64(music), sfx: wavB64(sfx) };
+}
+window.renderAudioWav = renderAudioWav;
+window.renderAudioStems = renderAudioStems;
+</script>
+</body>
+</html>

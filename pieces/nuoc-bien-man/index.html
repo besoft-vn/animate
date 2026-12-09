@@ -1,0 +1,2577 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vì sao nước biển mặn?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// ---- voice.json (tools/voice.mjs): the voice-over's lines and word times
+const VOICE = {"duration":58.166,"lead":0.9,"tail":2,"lines":[{"id":"hook","text":"Nước sông ngọt lịm, vậy mà chính sông đã chở muối ra biển.","t0":0.9,"t1":5.7,"words":[{"w":"Nước","t0":0.58,"t1":1.14},{"w":"sông","t0":1.14,"t1":1.44},{"w":"ngọt","t0":1.44,"t1":1.78},{"w":"lịm,","t0":1.78,"t1":2.18},{"w":"vậy","t0":2.4,"t1":2.88},{"w":"mà","t0":2.88,"t1":3.22},{"w":"chính","t0":3.22,"t1":3.42},{"w":"sông","t0":3.42,"t1":3.86},{"w":"đã","t0":3.86,"t1":4.38},{"w":"chở","t0":4.38,"t1":4.74},{"w":"muối","t0":4.74,"t1":5.02},{"w":"ra","t0":5.02,"t1":5.26},{"w":"biển.","t0":5.26,"t1":5.58}]},{"id":"rain","text":"Mọi chuyện bắt đầu từ mưa: nước mưa hòa chút khí cacbonic nên hơi chua.","t0":6.2,"t1":11.8,"words":[{"w":"Mọi","t0":5.96,"t1":6.46},{"w":"chuyện","t0":6.46,"t1":6.82},{"w":"bắt","t0":6.82,"t1":7.08},{"w":"đầu","t0":7.08,"t1":7.28},{"w":"từ","t0":7.28,"t1":7.52},{"w":"mưa:","t0":7.52,"t1":7.88},{"w":"nước","t0":8.5,"t1":8.94},{"w":"mưa","t0":8.94,"t1":9.28},{"w":"hòa","t0":9.28,"t1":9.68},{"w":"chút","t0":9.68,"t1":9.84},{"w":"khí","t0":9.84,"t1":10.08},{"w":"cacbonic","t0":10.08,"t1":10.72,"est":true},{"w":"nên","t0":10.72,"t1":11.06},{"w":"hơi","t0":11.06,"t1":11.44},{"w":"chua.","t0":11.44,"t1":11.76}]},{"id":"rock","text":"Mưa hơi chua gặm mòn đá từng chút, hòa tan các khoáng chất trong đá.","t0":12.3,"t1":16.834,"words":[{"w":"Mưa","t0":12.02,"t1":12.5},{"w":"hơi","t0":12.5,"t1":12.72},{"w":"chua","t0":12.72,"t1":12.94},{"w":"gặm","t0":12.94,"t1":13.26},{"w":"mòn","t0":13.58,"t1":13.74},{"w":"đá","t0":13.74,"t1":14},{"w":"từng","t0":14,"t1":14.3},{"w":"chút,","t0":14.3,"t1":14.58},{"w":"hòa","t0":15.06,"t1":15.38},{"w":"tan","t0":15.38,"t1":15.6},{"w":"các","t0":15.6,"t1":15.82},{"w":"khoáng","t0":15.82,"t1":16.06},{"w":"chất","t0":16.06,"t1":16.26},{"w":"trong","t0":16.26,"t1":16.48},{"w":"đá.","t0":16.48,"t1":16.78}]},{"id":"river","text":"Sông suối cuốn chúng ra biển, loãng đến mức ta không nếm thấy.","t0":17.334,"t1":21.894,"words":[{"w":"Sông","t0":17.34,"t1":17.64},{"w":"suối","t0":17.64,"t1":18},{"w":"cuốn","t0":18,"t1":18.36},{"w":"chúng","t0":18.36,"t1":18.56},{"w":"ra","t0":18.56,"t1":18.82},{"w":"biển,","t0":18.82,"t1":19.18},{"w":"loãng","t0":19.18,"t1":19.96,"est":true},{"w":"đến","t0":19.96,"t1":20.12},{"w":"mức","t0":20.12,"t1":20.4},{"w":"ta","t0":20.4,"t1":20.9},{"w":"không","t0":20.9,"t1":21.24},{"w":"nếm","t0":21.24,"t1":21.52},{"w":"thấy.","t0":21.52,"t1":21.78}]},{"id":"vents","text":"Dưới đáy biển, núi lửa và miệng phun nóng cũng góp thêm khoáng chất.","t0":22.394,"t1":26.378,"words":[{"w":"Dưới","t0":22.12,"t1":22.62},{"w":"đáy","t0":22.62,"t1":22.8},{"w":"biển,","t0":22.8,"t1":23.1},{"w":"núi","t0":23.6,"t1":23.78},{"w":"lửa","t0":23.78,"t1":24.06},{"w":"và","t0":24.06,"t1":24.22},{"w":"miệng","t0":24.22,"t1":24.42,"est":true},{"w":"phun","t0":24.42,"t1":24.62,"est":true},{"w":"nóng","t0":24.62,"t1":24.88},{"w":"cũng","t0":24.88,"t1":25.22},{"w":"góp","t0":25.22,"t1":25.5},{"w":"thêm","t0":25.5,"t1":25.78},{"w":"khoáng","t0":25.78,"t1":26.08},{"w":"chất.","t0":26.08,"t1":26.32}]},{"id":"evap","text":"Nắng làm nước biển bốc hơi, nhưng muối không bay theo, nó ở lại.","t0":26.878,"t1":31.724,"words":[{"w":"Nắng","t0":26.32,"t1":27.16},{"w":"làm","t0":27.16,"t1":27.42},{"w":"nước","t0":27.42,"t1":27.62},{"w":"biển","t0":27.62,"t1":27.86},{"w":"bốc","t0":27.86,"t1":28.1},{"w":"hơi,","t0":28.1,"t1":28.42},{"w":"nhưng","t0":28.68,"t1":29.16},{"w":"muối","t0":29.16,"t1":29.54},{"w":"không","t0":29.54,"t1":29.76},{"w":"bay","t0":29.76,"t1":29.94},{"w":"theo,","t0":29.94,"t1":30.28},{"w":"nó","t0":30.58,"t1":31.02},{"w":"ở","t0":31.02,"t1":31.36},{"w":"lại.","t0":31.36,"t1":31.68}]},{"id":"time","text":"Mây lại mưa, sông lại chở muối ra, cứ thế suốt hàng trăm triệu năm.","t0":32.224,"t1":37.904,"words":[{"w":"Mây","t0":32.1,"t1":32.5},{"w":"lại","t0":32.5,"t1":32.76},{"w":"mưa,","t0":32.76,"t1":33.16},{"w":"sông","t0":33.62,"t1":33.84},{"w":"lại","t0":33.84,"t1":34.06},{"w":"chở","t0":34.06,"t1":34.34},{"w":"muối","t0":34.34,"t1":34.64},{"w":"ra,","t0":34.64,"t1":34.94},{"w":"cứ","t0":35.42,"t1":35.7},{"w":"thế","t0":35.7,"t1":36},{"w":"suốt","t0":36,"t1":36.62},{"w":"hàng","t0":36.62,"t1":36.82},{"w":"trăm","t0":36.82,"t1":37.2},{"w":"triệu","t0":37.2,"t1":37.52},{"w":"năm.","t0":37.52,"t1":37.8}]},{"id":"payoff","text":"Nếu rút hết muối ra rải lên đất liền, nó dày hơn một trăm sáu mươi mét!","t0":39.504,"t1":44.357,"words":[{"w":"Nếu","t0":39.18,"t1":39.78},{"w":"rút","t0":39.78,"t1":40},{"w":"hết","t0":40,"t1":40.16},{"w":"muối","t0":40.16,"t1":40.44},{"w":"ra","t0":40.44,"t1":40.72},{"w":"rải","t0":40.72,"t1":41.28,"est":true},{"w":"lên","t0":41.28,"t1":41.46},{"w":"đất","t0":41.46,"t1":41.64},{"w":"liền,","t0":41.64,"t1":41.94},{"w":"nó","t0":42.28,"t1":42.6},{"w":"dày","t0":42.6,"t1":42.9},{"w":"hơn","t0":42.9,"t1":43.18},{"w":"một","t0":43.18,"t1":43.365,"est":true},{"w":"trăm","t0":43.365,"t1":43.55,"est":true},{"w":"sáu","t0":43.55,"t1":43.735,"est":true},{"w":"mươi","t0":43.735,"t1":43.92,"est":true},{"w":"mét!","t0":43.92,"t1":44.3}]},{"id":"balance","text":"Nhưng muối cũng lắng xuống đáy, nên độ mặn giữ quanh ba phẩy năm phần trăm.","t0":44.957,"t1":50.157,"words":[{"w":"Nhưng","t0":44.72,"t1":45.24},{"w":"muối","t0":45.24,"t1":45.64},{"w":"cũng","t0":45.64,"t1":45.88},{"w":"lắng","t0":45.88,"t1":46.12},{"w":"xuống","t0":46.12,"t1":46.4},{"w":"đáy,","t0":46.4,"t1":46.72},{"w":"nên","t0":46.96,"t1":47.52},{"w":"độ","t0":47.52,"t1":47.84},{"w":"mặn","t0":47.84,"t1":48.22},{"w":"giữ","t0":48.22,"t1":48.54},{"w":"quanh","t0":48.54,"t1":48.9},{"w":"ba","t0":48.9,"t1":49.151,"est":true},{"w":"phẩy","t0":49.151,"t1":49.403,"est":true},{"w":"năm","t0":49.403,"t1":49.654,"est":true},{"w":"phần","t0":49.654,"t1":49.906,"est":true},{"w":"trăm.","t0":49.906,"t1":50.157,"est":true}]},{"id":"end","text":"Lần tới nếm vị mặn của biển, hãy nhớ: một phần trong đó từng là đá núi.","t0":50.657,"t1":56.166,"words":[{"w":"Lần","t0":50.657,"t1":50.9,"est":true},{"w":"tới","t0":50.9,"t1":51.14},{"w":"nếm","t0":51.14,"t1":51.44},{"w":"vị","t0":51.44,"t1":51.6},{"w":"mặn","t0":51.6,"t1":51.86},{"w":"của","t0":51.86,"t1":52.04},{"w":"biển,","t0":52.04,"t1":52.34},{"w":"hãy","t0":52.7,"t1":52.98},{"w":"nhớ:","t0":52.98,"t1":53.36},{"w":"một","t0":53.84,"t1":53.96},{"w":"phần","t0":53.96,"t1":54.2},{"w":"trong","t0":54.2,"t1":54.4},{"w":"đó","t0":54.4,"t1":54.74},{"w":"từng","t0":54.74,"t1":55.26},{"w":"là","t0":55.26,"t1":55.46},{"w":"đá","t0":55.46,"t1":55.72},{"w":"núi.","t0":55.72,"t1":56.04}]}]};
+// =====================================================================
+//  VẠN VẬT VẬN HÀNH — "Vì sao nước biển mặn?" — 9:16, sketchbook, voiced (vi), 24fps, 120 BPM.
+//  Format F5 (fixed-hero journey): the hero "Giọt" (terracotta doodle) rides the water cycle: from the beach up into the
+//  rain cloud, falls as a raindrop (+ CO2 -> "hơi chua") on the mountain, nibbles a rock and picks up a SALT badge (plum
+//  grain), rides the river to the sea, sinks to a hot vent, rises as vapour and LEAVES its salt in the sea; the loop
+//  repeats for hundreds of millions of years -> pause -> SLAM: all the sea's salt spread on land = a layer > 160 m.
+//  Then the balance (salt settles to the floor, ~3.5 %) and the same beach at the end, tasting the sea.
+//  KHUNG HÌNH GỌN: one subject per frame, bare paper; ≤ 10 salt grains per frame, each big (r ≥ 18), no dots.
+//  Colour: TERRACOTTA = hero only · BLUE = water · PLUM = SALT / dissolved minerals · GREEN = CO2 / acid only ·
+//  YELLOW = sunlight / evaporation only · RED-ORANGE = volcanic / vent heat only · graphite = rock, arrows, ticks.
+//  The voice is the clock: era i starts on the 8th after line i-1 ends (+0.3s). The payoff era starts on the SLAM: a hard
+//  cut inside the 1.6s pause after "time". Shared file: owned by the director; agents never edit it.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const snap8 = (t) => Math.round(t / E8) * E8;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+// Vietnamese-capable handwriting: Pangolin (installed by channel/setup.sh), then system fallbacks with Vietnamese glyphs
+const HAND = '"Pangolin", "Segoe Print", "Comic Sans MS", "DejaVu Sans", sans-serif';
+const CX = 500;
+
+// ---- the voice: VOICE is injected by tools/build.mjs from voice.json
+const VL = (id) => VOICE.lines.find((l) => l.id === id);
+const _vn = (w) => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// VW(id, word, n): when the n-th (1-based) occurrence of `word` in line `id` starts (falls back to the line start)
+function VW(id, word, n = 1) { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t0; return L.t0; }
+const VE = (id, word, n = 1) => { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t1; return L.t1; };
+
+const IDS = ['hook', 'rain', 'rock', 'river', 'vents', 'evap', 'time', 'payoff', 'balance', 'end'];
+const SLAM_ID = 'payoff';
+const SLAM = snap8(VL('time').t1 + 0.85);
+const ERA_T = IDS.map((id, i) => (i === 0 ? 0 : id === SLAM_ID ? SLAM : snap8(VL(IDS[i - 1]).t1 + 0.3)));
+const DURATION = Math.ceil(VOICE.duration / E8) * E8;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const ET = (id) => ERA_T[IDS.indexOf(id)];                       // era start
+const EE = (id) => (IDS.indexOf(id) + 1 < IDS.length ? ERA_T[IDS.indexOf(id) + 1] : DURATION);   // era end
+
+// ---- colours (beyond the kit's SK palette)
+const COL = {
+  water: '#3f7fc4', waterL: '#a9cdee',         // WATER (rain, river, sea)
+  salt: '#7b4a8e', saltL: '#d3bddc',           // SALT / dissolved minerals
+  acid: '#4f9d5d', acidL: '#cfe6c8',           // CO2 / "hơi chua" only
+  sun: '#f7d64a', sunD: '#d9b21e',             // sunlight / evaporation only
+  hot: '#e2683c', hotL: '#f6c3a6',             // volcanic / vent heat only
+  rock: '#d9d2c4', rockD: '#a79f92', sand: '#ecc995',
+};
+// ---- THE COAST (props.js draws it): the sea surface at SEA_Y (sea below, full width), the beach on the left
+// (x < BEACH_X1), the mountain on the right (MOUNT), the rain cloud over it, the river SRC_PT -> MOUTH, the sun top-left.
+const SEA_Y = 1080, BEACH_X1 = 390;
+const MOUNT = { peak: [770, 560], pts: [[470, 1084], [560, 900], [640, 760], [720, 615], [770, 560], [830, 600], [920, 715], [1010, 820], [1120, 900]] };
+const RAIN_CLOUD = { x: 770, y: 450 };
+const SUN = { x: 210, y: 540, r: 62 };
+const SRC_PT = [740, 700], MOUTH = [430, 1086];
+const RIVER = [SRC_PT, [690, 775], [722, 850], [640, 918], [560, 975], [482, 1036], MOUTH];
+// ---- the bridges' contract: where the hero (heroGiot radius HR) MUST be at each boundary.
+// Scenes keep it exactly there during [tc - 0.5, tc + 0.5]. Cameras: identity within 0.5s of a boundary.
+const HR = 54;
+const HERO_BEACH = [230, 968];                          // standing on the sand, left of the river mouth (feet ≈ y 1045)
+const PAYOFF_HERO = [380, 540];                         // on top of the 160 m salt layer (payoff), from its first frame
+const BR = {
+  hookRain:     { a: HERO_BEACH,  b: HERO_BEACH },      // on the beach
+  rainRock:     { a: [740, 650],  b: [540, 600] },      // landed at the spring on the mountain -> on top of the close-up boulder
+  rockRiver:    { a: [540, 980],  b: [740, 650] },      // at the boulder's foot in the trickle (salt badge ON) -> at the spring
+  riverVents:   { a: [470, 1080], b: [470, 520] },      // floating at the river mouth -> just under the surface (underwater)
+  ventsEvap:    { a: [540, 820],  b: [560, 1070] },     // mid-water above the vent -> floating on the sea (coast), badge ON
+  evapTime:     { a: [770, 470],  b: [770, 470] },      // back in the rain cloud, NO badge (the salt stayed in the sea)
+  // time -> payoff: SLAM (hard cut, no bridge); payoff is complete on its first frame (hero at PAYOFF_HERO)
+  payoffBalance:{ a: PAYOFF_HERO, b: PAYOFF_HERO },
+  balanceEnd:   { a: HERO_BEACH,  b: HERO_BEACH },      // back on the beach
+};
+const ERA_LIST = IDS.map((id, i) => [ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, () => SCENES[id]()]);
+const SCENES = {};                                               // each scene file registers SCENES.<id> = function () {...}
+const TITLES = {
+  hook: 'sông ngọt chở muối ra biển', rain: 'mưa hơi chua', rock: 'mưa gặm mòn đá', river: 'sông chở khoáng ra biển',
+  vents: 'miệng phun dưới đáy biển', evap: 'nước bay hơi, muối ở lại', time: 'hàng trăm triệu năm',
+  payoff: 'muối phủ đất liền dày 160 m', balance: 'muối lắng xuống, độ mặn 3,5%', end: 'vị mặn từng là đá núi',
+};
+const SHOTS = IDS.map((id, i) => [id, i, ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, TITLES[id]]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'fixed-hero journey (morph-joined, one slam)',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: [ET('rain'), ET('time'), SLAM],                                                      // continuations on the same coast
+  morphs: [ET('rock'), ET('river'), ET('vents'), ET('evap'), ET('balance'), ET('end')],     // the picture changes
+  cues: { slam: SLAM, bloom: SLAM },
+  acts: [
+    { name: '1 Mưa, đá',      role: 'build',   t0: 0,            t1: ET('river') },
+    { name: '2 Ra biển',      role: 'journey', t0: ET('river'),  t1: ET('time') },
+    { name: '3 Vòng lặp',     role: 'peak',    t0: ET('time'),   t1: snap8(VL('time').t1) },
+    { name: '4 Lặng',         role: 'silence', t0: snap8(VL('time').t1), t1: SLAM - 0.125 },
+    { name: '5 160 mét!',     role: 'gift',    t0: SLAM,         t1: SLAM + 2.25 },
+    { name: '6 Cân bằng',     role: 'goodbye', t0: SLAM + 2.25,  t1: DURATION },
+  ],
+  board: IDS.map((id, i) => ({ t: +(ERA_T[i] + ((i + 1 < IDS.length ? ERA_T[i + 1] : DURATION) - ERA_T[i]) * 0.6).toFixed(2), title: TITLES[id], sound: '', next: i + 1 < IDS.length ? TITLES[IDS[i + 1]] : 'hết' })),
+  narration: VOICE.lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.text })),
+};
+window.TIMELINE = TIMELINE;
+// =====================================================================
+//  kit/core.js — seeded RNG, math, easing, palette, geometry, the hand-drawn drawing kit
+//  (wobble on the boil, ink, paint, hatch, pencil, stipple, grain), cameras, mono text.
+//  Needs from the piece head: FPS, W, H. Render state: ctx, F (frame), B (boil = floor(F/2)).
+// =====================================================================
+
+// ---------------------------------------------------------------------
+//  seeded RNG
+// ---------------------------------------------------------------------
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash(...xs) {
+  let h = 2166136261 >>> 0;
+  for (const x of xs) {
+    const s = String(x);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= 124; h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function RNG(...xs) {
+  const f = mulberry32(hash(...xs));
+  return {
+    f,
+    r: (a, b) => a + (b - a) * f(),
+    n: (amt) => (f() * 2 - 1) * amt,
+    i: (a, b) => a + Math.floor(f() * (b - a + 1)),
+    pick: (arr) => arr[Math.floor(f() * arr.length)],
+  };
+}
+
+// ---------------------------------------------------------------------
+//  math
+// ---------------------------------------------------------------------
+const TAU = Math.PI * 2, DEG = Math.PI / 180;
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+// has absolute time t reached cut time c? (cuts snap to the nearest frame, like shot boundaries)
+const past = (t, c) => Math.round(t * FPS + 1e-6) >= Math.round(c * FPS);
+const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const EZ = {
+  o2: (t) => 1 - (1 - clamp(t)) ** 2,
+  o3: (t) => 1 - (1 - clamp(t)) ** 3,
+  i2: (t) => clamp(t) ** 2,
+  i3: (t) => clamp(t) ** 3,
+  io: (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; },
+  back: (t) => { t = clamp(t) - 1; return 1 + 2.70158 * t * t * t + 1.70158 * t * t; },
+};
+
+// ---------------------------------------------------------------------
+//  render state
+// ---------------------------------------------------------------------
+let ctx = null;   // current 2d context
+let F = 0;        // absolute frame index
+let B = 0;        // boil index — reseeds every 2 frames (Math.floor(t*12))
+
+const C = {
+  ink: '#3a2417', cream: '#efe5cf', paper: '#f4ecd9', paperLine: 'rgba(90,130,190,0.32)',
+  orange: '#e58a4e', orangeD: '#c3622e', orangeL: '#f4b27c', terra: '#d97757',
+  rose: '#d98b8b', roseD: '#b0616a', roseL: '#efb9b0',
+  wood: '#d6a466', woodD: '#a8773f', woodL: '#e9c48f',
+  sky: '#9cc4d6', skyD: '#6f9fb8', skyL: '#c9e1ea',
+  teal: '#3d9f96', tealL: '#86c9be',
+  yellow: '#f0c55a', yellowL: '#f7dd92',
+  green: '#5f9c5c', greenL: '#a3cf92',
+  red: '#d4382c', redL: '#ea7a6c',
+  skin: '#ebb68f', skinD: '#c7815d', skinL: '#f7d4b4',
+  lav: 'rgba(104,112,214,0.7)', lavS: 'rgba(104,112,214,0.42)',
+  navy: '#0c0d1c', navy2: '#15173a', peri: '#c8d0f0', periD: '#7c86c4', periS: 'rgba(150,164,230,0.20)',
+  cyan: '#52d6c4', mag: '#e0368f', glow: '#5de37a', white: '#f4f6ff',
+};
+const RAINBOW = ['#f0d042', '#e050b8', '#46cde0', '#7ad866', '#a47ef0'];
+const MONO = 'Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", "Courier New", monospace';   // Windows first, then macOS / Linux
+
+// ---------------------------------------------------------------------
+//  geometry
+// ---------------------------------------------------------------------
+function ellipsePts(cx, cy, rx, ry, rot = 0, n = 64, a0 = 0, a1 = TAU) {
+  const P = [], c = Math.cos(rot), s = Math.sin(rot), full = Math.abs(a1 - a0 - TAU) < 1e-6;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (a1 - a0) * i / (full ? n : n - 1);
+    const x = Math.cos(a) * rx, y = Math.sin(a) * ry;
+    P.push([cx + x * c - y * s, cy + x * s + y * c]);
+  }
+  return P;
+}
+function rrectPts(x, y, w, h, r, n = 6) {
+  r = Math.min(r, w / 2, h / 2);
+  const P = [], cs = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]];
+  for (const [cx, cy, a0] of cs) for (let i = 0; i <= n; i++) { const a = a0 + (Math.PI / 2) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  return P;
+}
+function arcPts(cx, cy, r, a0, a1, n = 18, sy = 1) {
+  const P = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * sy]); }
+  return P;
+}
+function xform(P, tx, ty, rot = 0, sx = 1, sy = sx) {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return P.map(([x, y]) => [tx + x * sx * c - y * sy * s, ty + x * sx * s + y * sy * c]);
+}
+function bbox(P, pad = 0) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y] of P) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+}
+function resample(P, closed, step) {
+  const out = [], n = P.length, m = closed ? n : n - 1;
+  for (let i = 0; i < m; i++) {
+    const a = P[i], b = P[(i + 1) % n], k = Math.max(1, Math.ceil(dist(a, b) / step));
+    for (let j = 0; j < k; j++) out.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]);
+  }
+  if (!closed) out.push(P[n - 1]);
+  return out;
+}
+function pathLen(P) { let L = 0; for (let i = 1; i < P.length; i++) L += dist(P[i - 1], P[i]); return L; }
+function subPath(P, frac) {
+  let want = pathLen(P) * clamp(frac);
+  const out = [P[0]];
+  for (let i = 1; i < P.length; i++) {
+    const d = dist(P[i - 1], P[i]);
+    if (want >= d) { out.push(P[i]); want -= d; }
+    else { const k = want / (d || 1); out.push([lerp(P[i - 1][0], P[i][0], k), lerp(P[i - 1][1], P[i][1], k)]); break; }
+  }
+  return out;
+}
+function pointAt(P, frac) { const S = subPath(P, frac); return S[S.length - 1]; }
+
+// ---------------------------------------------------------------------
+//  drawing kit — boil, sketchy lines, hatching, stipple, pencil, grain
+// ---------------------------------------------------------------------
+// smooth hand wobble along the normal; reseeded every boil step
+function wobble(P, closed, amt, key, step = 7) {
+  const Q = resample(P, closed, step), n = Q.length;
+  const R = RNG('wob', key, B);
+  const f1 = R.r(0.012, 0.03), f2 = R.r(0.05, 0.1), p1 = R.r(0, TAU), p2 = R.r(0, TAU);
+  const sx = R.n(amt * 0.5), sy = R.n(amt * 0.5);
+  const out = new Array(n); let s = 0;
+  for (let i = 0; i < n; i++) {
+    const a = Q[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = Q[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+    const nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1;
+    if (i) s += dist(Q[i - 1], Q[i]);
+    const o = amt * (0.75 * Math.sin(s * f1 + p1) + 0.35 * Math.sin(s * f2 + p2));
+    out[i] = [Q[i][0] + nx / l * o + sx, Q[i][1] + ny / l * o + sy];
+  }
+  return out;
+}
+function trace(P, closed) {
+  ctx.beginPath();
+  const n = P.length; if (n < 2) return;
+  if (closed) {
+    ctx.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2);
+    for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.closePath();
+  } else {
+    ctx.moveTo(P[0][0], P[0][1]);
+    for (let i = 1; i < n - 1; i++) { const p = P[i], q = P[i + 1]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.lineTo(P[n - 1][0], P[n - 1][1]);
+  }
+}
+// sketchy stroke. o: closed, color, w, amt, key, alpha, frac (write-on), double
+function ink(P, o = {}) {
+  const closed = !!o.closed, key = o.key ?? 'ink';
+  let Q = o.raw ? P : wobble(P, closed, o.amt ?? 1.8, key);
+  let cl = closed;
+  if (o.frac != null && o.frac < 1) { if (o.frac <= 0) return Q; Q = subPath(closed ? [...Q, Q[0]] : Q, o.frac); cl = false; }
+  ctx.strokeStyle = o.color || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.globalAlpha = o.alpha ?? 1;
+  trace(Q, cl); ctx.stroke();
+  if (o.double) {
+    let Q2 = wobble(P, closed, (o.amt ?? 1.8) * 1.6 + 0.8, key + '~');
+    if (!cl && closed) Q2 = subPath([...Q2, Q2[0]], o.frac ?? 1);
+    ctx.lineWidth = (o.w ?? 3) * 0.4; ctx.globalAlpha = (o.alpha ?? 1) * 0.55; trace(Q2, cl); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  return Q;
+}
+// filled shape + textures (clipped) + ink outline
+function paint(P, o = {}) {
+  const key = o.key || 'paint';
+  const Q = o.raw ? P : wobble(P, true, o.amt ?? 1.6, key);
+  ctx.save();
+  trace(Q, true);
+  if (o.fill) { ctx.globalAlpha = o.fillAl ?? 1; ctx.fillStyle = o.fill; ctx.fill(); ctx.globalAlpha = 1; }
+  if (o.tex) { ctx.clip(); const bb = bbox(Q, 6); o.tex.forEach((t, i) => texture(bb, { key: key + ':' + i, ...t })); }
+  ctx.restore();
+  if (o.line !== false) {
+    ctx.strokeStyle = o.line || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.globalAlpha = o.lineAl ?? 1; trace(Q, true); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  return Q;
+}
+function texture(bb, t) {
+  if (t.k === 'hatch') hatch(bb, t);
+  else if (t.k === 'cross') { hatch(bb, t); hatch(bb, { ...t, a: (t.a ?? 0.7) + (t.a2 ?? 1.25), key: t.key + 'x' }); }
+  else if (t.k === 'pencil') pencil(bb, t);
+  else if (t.k === 'stipple') stipple(bb, t);
+  else if (t.k === 'fn') t.fn(bb);
+}
+// parallel hatching inside current clip. t: a angle, gap, c, w, al, dash [min,max], skip, dens(x,y)
+function hatch(bb, t) {
+  const a = t.a ?? 0.7, gap = t.gap ?? 7, S = RNG('hs', t.key), R = RNG('hj', t.key, B);
+  const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, rad = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2 + 4;
+  const ca = Math.cos(a), sa = Math.sin(a), dens = t.dens, jit = t.jit ?? 0.9, dash = t.dash;
+  ctx.beginPath();
+  for (let d = -rad; d <= rad; d += gap) {
+    const dd = d + S.n(gap * 0.3);
+    let u = -rad + (dash ? S.r(0, dash[1]) : 0);
+    while (u < rad) {
+      const len = dash ? S.r(dash[0], dash[1]) : rad * 2, u2 = Math.min(rad, u + len);
+      const mu = (u + u2) / 2, mx = cx + ca * mu - sa * dd, my = cy + sa * mu + ca * dd, p = S.f();
+      if (!dens || p < dens(mx, my)) {
+        const e1 = R.n(jit), e2 = R.n(jit);
+        ctx.moveTo(cx + ca * u - sa * (dd + e1), cy + sa * u + ca * (dd + e1));
+        ctx.lineTo(cx + ca * u2 - sa * (dd + e2), cy + sa * u2 + ca * (dd + e2));
+      }
+      u = u2 + (dash ? S.r(t.skip?.[0] ?? 3, t.skip?.[1] ?? 12) : 0);
+    }
+  }
+  ctx.strokeStyle = t.c || C.ink; ctx.lineWidth = t.w ?? 1.2; ctx.globalAlpha = t.al ?? 0.5; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// colored-pencil diagonal strokes
+function pencil(bb, t) {
+  const S = RNG('ps', t.key), R = RNG('pj', t.key, B);
+  const area = (bb.x1 - bb.x0) * (bb.y1 - bb.y0);
+  const n = Math.min(t.max ?? 6000, t.n ?? Math.floor(area / (t.per ?? 700)));
+  const a = t.a ?? -0.95, L = t.len ?? 14, dens = t.dens;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), aa = a + S.n(0.22), l = L * (0.5 + S.f() * 0.7);
+    if (dens && p > dens(x, y)) continue;
+    const jx = R.n(1.1), jy = R.n(1.1), dx = Math.cos(aa) * l / 2, dy = Math.sin(aa) * l / 2;
+    ctx.moveTo(x - dx + jx, y - dy + jy); ctx.lineTo(x + dx + jx, y + dy + jy);
+  }
+  ctx.strokeStyle = t.c; ctx.lineWidth = t.w ?? 1.4; ctx.globalAlpha = t.al ?? 0.45; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// square stipple dots
+function stipple(bb, t) {
+  const S = RNG('ss', t.key), R = RNG('sj', t.key, B);
+  const n = t.n ?? 400, sz = t.s ?? 2.2, dens = t.dens, jit = t.jit ?? 0.8;
+  ctx.fillStyle = t.c; ctx.globalAlpha = t.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), s = sz * (0.6 + S.f() * 0.8);
+    if (dens && p > dens(x, y)) continue;
+    ctx.rect(x + R.n(jit), y + R.n(jit), s, s);
+  }
+  ctx.fill(); ctx.globalAlpha = 1;
+}
+// screen-space paper grain, reseeded with the boil
+function grain(o = {}) {
+  ctx.save(); screen();
+  const R = RNG('grain', B), n = o.n ?? 2600;
+  ctx.fillStyle = o.dark || 'rgba(70,45,25,0.13)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.7, 1.7);
+  ctx.fill();
+  ctx.fillStyle = o.light || 'rgba(255,250,236,0.20)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.9, 1.9);
+  ctx.fill();
+  // a few paper fibres
+  ctx.strokeStyle = 'rgba(80,55,35,0.07)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 0; i < 90; i++) { const x = R.r(0, W), y = R.r(0, H), a = R.r(0, TAU), l = R.r(6, 22); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  construction lines, rulers, sparks, bursts, rainbow contours
+// ---------------------------------------------------------------------
+function construct(cx, cy, r, o = {}) {
+  const R = RNG('con', o.key ?? 'c', B);
+  ctx.save();
+  ctx.strokeStyle = o.c || C.lav; ctx.lineWidth = o.w ?? 1.4; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const a0 = (o.a0 ?? R.r(0, TAU)), sw = o.sweep ?? 1.05;
+  ctx.beginPath(); ctx.ellipse(cx + R.n(1.2), cy + R.n(1.2), r, r * (o.sq ?? 1), o.rot ?? 0, a0, a0 + TAU * sw); ctx.stroke();
+  if (o.cross) { const k = o.cross; ctx.beginPath(); ctx.moveTo(cx - k, cy); ctx.lineTo(cx + k, cy); ctx.moveTo(cx, cy - k); ctx.lineTo(cx, cy + k); ctx.stroke(); }
+  if (o.ticks) {
+    ctx.beginPath();
+    for (let i = 0; i < o.ticks; i++) { const a = i / o.ticks * TAU + (o.rot ?? 0); ctx.moveTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)); ctx.lineTo(cx + Math.cos(a) * (r + 6), cy + Math.sin(a) * (r + 6)); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function cline(x1, y1, x2, y2, o = {}) {
+  const R = RNG('cl', o.key ?? 'l', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.lavS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1;
+  ctx.beginPath(); ctx.moveTo(x1 + R.n(1), y1 + R.n(1)); ctx.lineTo(x2 + R.n(1), y2 + R.n(1)); ctx.stroke(); ctx.restore();
+}
+function ruler(x1, y1, x2, y2, o = {}) {
+  const R = RNG('rul', o.key ?? 'r', B);
+  const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
+  const frac = clamp(o.frac ?? 1), step = o.step ?? 16, tk = o.tick ?? 7, side = o.side ?? 1;
+  ctx.save(); ctx.strokeStyle = o.c || C.periD; ctx.lineWidth = o.w ?? 1.5; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const jx = R.n(0.8), jy = R.n(0.8);
+  ctx.beginPath(); ctx.moveTo(x1 + jx, y1 + jy); ctx.lineTo(x1 + ux * L * frac + jx, y1 + uy * L * frac + jy);
+  const n = Math.floor(L * frac / step);
+  for (let i = 0; i <= n; i++) {
+    const k = i % 5 === 0 ? tk * 1.9 : tk, px = x1 + ux * i * step + jx, py = y1 + uy * i * step + jy;
+    ctx.moveTo(px, py); ctx.lineTo(px + nx * k * side, py + ny * k * side);
+  }
+  ctx.moveTo(x1 - nx * tk * 1.6, y1 - ny * tk * 1.6); ctx.lineTo(x1 + nx * tk * 2.2, y1 + ny * tk * 2.2);
+  if (frac >= 1) { ctx.moveTo(x2 - nx * tk * 1.6, y2 - ny * tk * 1.6); ctx.lineTo(x2 + nx * tk * 2.2, y2 + ny * tk * 2.2); }
+  ctx.stroke(); ctx.restore();
+}
+// glowing radial spark (dark world)
+function sparkBurst(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  const R = RNG('spk', o.key ?? 's', B), n = o.n ?? 18, rays = [];
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + R.n(0.14); rays.push([a, r * R.r(0.28, 0.5), r * R.r(0.72, 1.15)]); }
+  const path = () => { ctx.beginPath(); for (const [a, r0, r1] of rays) { ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); } };
+  ctx.save(); ctx.lineCap = 'round';
+  path(); ctx.strokeStyle = o.glow || 'rgba(82,214,196,0.22)'; ctx.lineWidth = (o.w ?? 2.4) * 3.4; ctx.stroke();
+  path(); ctx.strokeStyle = o.c || '#8ff5e6'; ctx.lineWidth = o.w ?? 2.4; ctx.stroke();
+  if (o.core !== false) {
+    const cr = Math.max(2.5, r * (o.coreR ?? 0.15));
+    ctx.beginPath(); ctx.arc(cx, cy, cr * 2.2, 0, TAU); ctx.fillStyle = 'rgba(190,215,255,0.16)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, TAU); ctx.fillStyle = C.white; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.periD; ctx.stroke();
+  }
+  if (o.specks) { ctx.fillStyle = o.c || '#8ff5e6'; for (let i = 0; i < o.specks; i++) { const a = R.r(0, TAU), d = r * R.r(0.2, 1.4); ctx.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2, 2); } }
+  ctx.restore();
+}
+// radial tick burst (warm world impact)
+function burst(cx, cy, r0, r1, o = {}) {
+  const R = RNG('bur', o.key ?? 'b', B), n = o.n ?? 12;
+  ctx.save(); ctx.strokeStyle = o.c || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + R.n(0.15) + (o.rot ?? 0), a1 = r0 * R.r(0.85, 1.1), b1 = r1 * R.r(0.75, 1.15);
+    ctx.moveTo(cx + Math.cos(a) * a1, cy + Math.sin(a) * a1); ctx.lineTo(cx + Math.cos(a) * b1, cy + Math.sin(a) * b1);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function star4(x, y, s, c) {
+  ctx.save(); ctx.fillStyle = c; ctx.beginPath();
+  ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s);
+  ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill(); ctx.restore();
+}
+// rainbow contour strokes around a moving part
+function rainbow(P, o = {}) {
+  const bb = bbox(P), cx = o.cx ?? (bb.x0 + bb.x1) / 2, cy = o.cy ?? (bb.y0 + bb.y1) / 2, n = o.n ?? 3;
+  for (let i = 0; i < n; i++) {
+    const S = RNG('rb', o.key, i, B), sc = 1 + (o.spread ?? 0.07) * (i + 1) + S.n(0.02);
+    const Q = P.map(([x, y]) => [cx + (x - cx) * sc + S.n(o.drift ?? 3), cy + (y - cy) * sc + S.n(o.drift ?? 3)]);
+    ink(Q, { closed: o.closed ?? true, color: RAINBOW[(i + (o.off ?? 0)) % RAINBOW.length], w: o.w ?? 1.6, amt: o.amt ?? 3.5, key: o.key + 'rb' + i, alpha: o.al ?? 0.85 });
+  }
+}
+// hex cell grid inside current clip
+function hexGrid(bb, size, o = {}) {
+  const h = size * Math.sqrt(3), R = RNG('hex', o.key ?? 'h', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.periS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  let row = 0;
+  for (let y = bb.y0 - h; y < bb.y1 + h; y += h * 0.5, row++) {
+    for (let x = bb.x0 - size * 3 + (row % 2) * size * 1.5; x < bb.x1 + size * 3; x += size * 3) {
+      const jx = R.n(0.6), jy = R.n(0.6);
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * TAU, b = (k + 1) / 6 * TAU;
+        if (k === 0) ctx.moveTo(x + Math.cos(a) * size + jx, y + Math.sin(a) * size + jy);
+        ctx.lineTo(x + Math.cos(b) * size + jx, y + Math.sin(b) * size + jy);
+      }
+    }
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  iris, camera, text
+// ---------------------------------------------------------------------
+// ragged hatched rim; dir=+1 strokes reach outward, -1 inward
+function irisRim(cx, cy, r, dir, o = {}) {
+  const R = RNG('irisR', o.key ?? 'i', B), n = Math.min(1600, Math.floor(r * TAU / 2.0));
+  ctx.strokeStyle = o.c || '#0b0c17'; ctx.lineWidth = o.w ?? 1.6; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = R.r(0, TAU), L = R.r(3, 11) + (R.f() < 0.28 ? R.r(10, 34) : 0), sl = R.n(0.4);
+    const r0 = r - dir * R.r(2, 6), r1 = r + dir * L, ax = Math.cos(a), ay = Math.sin(a);
+    ctx.moveTo(cx + ax * r0, cy + ay * r0); ctx.lineTo(cx + ax * r1 - ay * L * sl, cy + ay * r1 + ax * L * sl);
+  }
+  ctx.stroke();
+}
+// iris into a black hole (screen space)
+function irisHole(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  ctx.save(); screen();
+  const col = o.c || '#0b0c17';
+  const P = wobble(ellipsePts(cx, cy, r, r, 0, 140), true, Math.min(4, 0.6 + r * 0.02), 'ih' + (o.key ?? ''), 9);
+  trace(P, true); ctx.fillStyle = col; ctx.fill();
+  irisRim(cx, cy, r, +1, { c: col, key: o.key });
+  if (o.inner) { ctx.save(); trace(P, true); ctx.clip(); o.inner(r); ctx.restore(); }
+  ctx.restore();
+}
+// world point (cx,cy) lands at screen centre
+function camera(cx, cy, zoom = 1, rot = 0, sx = 0, sy = 0) {
+  const c = Math.cos(rot) * zoom, s = Math.sin(rot) * zoom;
+  ctx.setTransform(c, s, -s, c, W / 2 + sx - (c * cx - s * cy), H / 2 + sy - (s * cx + c * cy));
+}
+function screen() { ctx.setTransform(1, 0, 0, 1, 0, 0); }
+function toScreen(x, y) { const p = ctx.getTransform().transformPoint(new DOMPoint(x, y)); return [p.x, p.y]; }
+function fillAll(color) { ctx.save(); screen(); ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+
+// monospace text with per-glyph hand jitter
+function monoText(str, x, y, size, color, o = {}) {
+  ctx.save();
+  ctx.font = `${o.weight ?? 700} ${size}px ${MONO}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  const cw = ctx.measureText('M').width, R = RNG('txt', o.key ?? str, TB()), jit = o.jit ?? 0.9;
+  const n = Math.min(o.count ?? str.length, str.length);
+  ctx.globalAlpha = o.al ?? 1;
+  for (let i = 0; i < n; i++) {
+    const ch = str[i]; if (ch === ' ') continue;
+    ctx.save(); ctx.translate(x + i * cw + R.n(jit), y + R.n(jit)); ctx.rotate(R.n(0.045)); ctx.fillText(ch, 0, 0); ctx.restore();
+  }
+  ctx.restore();
+  return cw;
+}
+function monoW(size) { ctx.save(); ctx.font = `700 ${size}px ${MONO}`; const w = ctx.measureText('M').width; ctx.restore(); return w; }
+
+// single-stroke hand lettering (x-height 0.5, ascender 1.0, baseline 0)
+const GLYPHS = {
+  ' ': { w: 0.26, s: [] },
+  c: { w: 0.5, s: [arcPts(0.26, -0.25, 0.25, -35 * DEG, -322 * DEG, 22)] },
+  o: { w: 0.52, s: [arcPts(0.26, -0.25, 0.25, -95 * DEG, -460 * DEG, 30)] },
+  a: { w: 0.54, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -0.5], [0.49, -0.05], [0.55, 0.0]]] },
+  d: { w: 0.56, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -1.0], [0.49, -0.05], [0.56, 0.0]]] },
+  l: { w: 0.24, s: [[[0.08, -1.0], [0.08, -0.1], [0.12, -0.01], [0.2, 0.0]]] },
+  u: { w: 0.54, s: [[[0.03, -0.5], [0.03, -0.22], ...arcPts(0.255, -0.22, 0.225, 180 * DEG, 0, 14), [0.48, -0.5]], [[0.48, -0.5], [0.48, -0.04], [0.54, 0.0]]] },
+  e: { w: 0.52, s: [[[0.03, -0.26], [0.5, -0.26], ...arcPts(0.265, -0.25, 0.245, -4 * DEG, -318 * DEG, 26)]] },
+};
+function handwrite(str, x, y, size, o = {}) {
+  const strokes = []; let pen = 0;
+  for (const ch of str) {
+    const g = GLYPHS[ch] || GLYPHS[' '];
+    for (const s of g.s) strokes.push(s.map(([u, v]) => [x + (pen + u) * size, y + v * size]));
+    pen += g.w + 0.1;
+  }
+  const lens = strokes.map(pathLen), total = lens.reduce((a, b) => a + b, 0);
+  let budget = clamp(o.frac ?? 1) * total;
+  for (let i = 0; i < strokes.length && budget > 0; i++) {
+    const f = Math.min(1, budget / lens[i]); budget -= lens[i];
+    if (o.glow) ink(strokes[i], { color: o.glow, w: (o.w ?? size * 0.06) * 3, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+    ink(strokes[i], { color: o.c, w: o.w ?? size * 0.06, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+  }
+  return pen * size;
+}
+
+// =====================================================================
+// ---- small props and helpers
+function drawPencil(tx, ty, ang, len, k = 1, key = 'pencil') {
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(ang); ctx.scale(k, k);
+  paint([[46, -16], [len, -16], [len, 16], [46, 16]], {
+    fill: C.yellow, key: key + 'b', w: 3,
+    tex: [{ k: 'hatch', a: 0.05, gap: 5, c: '#a8741d', al: 0.55, w: 1.1, dash: [20, 90], dens: (x, y) => (y > 5 ? 1 : 0.08) }, { k: 'pencil', c: '#fff1b8', al: 0.5, a: 0.05, len: 30, per: 120, dens: (x, y) => (y < -4 ? 1 : 0.1) }],
+  });
+  ink([[50, -5], [len, -5]], { w: 1.6, key: key + 'f1', alpha: 0.7 });
+  ink([[50, 6], [len, 6]], { w: 1.6, key: key + 'f2', alpha: 0.7 });
+  paint([[1, 0], [46, -15], [46, 15]], { fill: '#efcf9f', key: key + 'c', w: 2.6, tex: [{ k: 'hatch', a: 1.2, gap: 4, al: 0.35, dens: (x, y) => (y > 2 ? 1 : 0.1) }] });
+  paint([[0, 0], [15, -5], [15, 5]], { fill: '#3b3438', key: key + 't', w: 2 });
+  paint([[len, -17], [len + 26, -17], [len + 26, 17], [len, 17]], { fill: '#bcb7ab', key: key + 'fe', w: 2.6, tex: [{ k: 'hatch', a: Math.PI / 2, gap: 5, al: 0.5 }] });
+  paint(rrectPts(len + 24, -16, 34, 32, 10), { fill: '#e58f8c', key: key + 'e', w: 2.6, tex: [{ k: 'pencil', c: C.roseD, al: 0.5, per: 60 }] });
+  ctx.restore();
+}
+// smoothstep of x between a and b (NOT manim's `smooth` rate function — the math style calls that smoothM)
+const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const mod = (a, n) => ((a % n) + n) % n;
+function asterisk(x, y, r0, r1, n, rot, color, w) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + rot; ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  time (set by the renderer): TT = absolute time on the motion step (on 2s unless STYLE.ones);
+//  E0 = the current era's start; DEFER = overlay queue (captions drawn after the camera); SPARK_AT = the hero's screen spot
+//  ev(t, d) = 0..1 progress of an event at t over d seconds; popS(t) = back-eased pop-in scale
+// ---------------------------------------------------------------------
+let TT = 0, E0 = 0, DEFER = null, SPARK_AT = null;
+// Text does NOT boil by default (owner feedback: "nét chữ cứ rung rung"): letters keep a fixed hand-made irregularity
+// but stay still, so labels and terminal commands are easy to read. A piece may set TEXT_BOIL = true to bring it back.
+let TEXT_BOIL = false;
+const TB = () => (TEXT_BOIL ? B : 0);
+const ev = (t, d = 0.25) => clamp((TT - t) / d);
+const popS = (t) => (TT < t ? 0 : EZ.back(clamp((TT - t) / 0.25)));
+
+// ---------------------------------------------------------------------
+//  springs: closed-form, so any frame can be drawn on its own (deterministic, no state)
+//  springEase(t, k, d)       0 -> 1 over time t >= 0 (stiffness k, damping d): accelerates, overshoots a hair, settles
+//  springMove(t0, a, b, p)   a value moving from a to b, starting at time t0 (p = a SPRING preset)
+//  springTrack(keys, p)      a value with many targets: keys = [[t, value], ...] sorted by t. One spring per change,
+//                            added up, so a target change mid-move stays continuous (cursors, widths, positions)
+// ---------------------------------------------------------------------
+const SPRING = {
+  snappy: { k: 320, d: 30 },    // UI: buttons, toggles, leading edges
+  smooth: { k: 170, d: 26 },    // cards, containers, the camera
+  heavy: { k: 90, d: 19 },      // big type, logos, large objects
+  playful: { k: 260, d: 14 },   // mascots, stickers: visible overshoot
+};
+function springEase(t, k = 170, d = 26) {
+  if (t <= 0) return 0;
+  const w0 = Math.sqrt(k), z = d / (2 * w0);
+  if (z < 1) { const wd = w0 * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + (z * w0 / wd) * Math.sin(wd * t)); }
+  return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+}
+const springMove = (t0, a, b, p = SPRING.smooth) => a + (b - a) * springEase(TT - t0, p.k, p.d);
+function springTrack(keys, p = SPRING.smooth) {
+  let v = keys[0][1];
+  for (let i = 1; i < keys.length; i++) v += (keys[i][1] - keys[i - 1][1]) * springEase(TT - keys[i][0], p.k, p.d);
+  return v;
+}
+
+// ---------------------------------------------------------------------
+//  layout for several formats (9:16, 1:1, 16:9, 4:5 from one piece): place things by fractions of the frame,
+//  size them by UNIT (1 at 1080 on the short side). LX(0.5), LY(0.62), 120 * UNIT. PORTRAIT / WIDE pick layouts.
+// ---------------------------------------------------------------------
+const LX = (f) => f * W, LY = (f) => f * H, UNIT = Math.min(W, H) / 1080, PORTRAIT = H > W * 1.2, WIDE = W > H * 1.2;
+
+// ---------------------------------------------------------------------
+//  the user's own assets (screenshots, logos): files in <piece>/assets/ that tools/build.mjs embeds in the page.
+//  asset('logo.png') -> the Image (or null); drawAsset(name, x, y, w, h, { fit: 'contain'|'cover', r, alpha })
+//  Real product UI only: never redraw a product screen from imagination when a screenshot exists.
+// ---------------------------------------------------------------------
+const asset = (name) => (typeof ASSETS !== 'undefined' && ASSETS[name] && ASSETS[name].complete ? ASSETS[name] : null);
+function drawAsset(name, x, y, w, h, o = {}) {
+  const img = asset(name); if (!img) return false;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const s = (o.fit === 'cover' ? Math.max : Math.min)(w / iw, h / ih), dw = iw * s, dh = ih * s;
+  ctx.save(); ctx.globalAlpha *= o.alpha ?? 1;
+  if (o.r || o.fit === 'cover') { ctx.beginPath(); ctx.roundRect(x, y, w, h, o.r || 0); ctx.clip(); }
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  ctx.restore(); return true;
+}
+// =====================================================================
+//  styles/sketchbook/kit.js — graphite and one accent colour on a sketchbook page, hand lettering.
+//  On top of kit/core.js (RNG, resample, subPath, trace, bbox, grain, toScreen, fillAll, screen, TT/ev/popS/DEFER/E0).
+//  Names here never reuse core's: gline / gpencil (not ink / pencil), writeOn (not subPath), ghatch (not hatch),
+//  loopPts / sketchBox (not ellipsePts / rrectPts), handLetter (not handwrite).
+//  Needs from the piece head: HAND (hand font stack), CX (caption centre x). The marker stack is SK_MARKER below.
+//
+//  THE PAGE   one warm page (dot grid or ruled, tooth, fibres, smudges, a coffee ring, spiral binding), built once
+//             from a seeded RNG and cached; the page is the world, so it moves with the camera.
+//  THE HAND   every line is redrawn on 2s: wobble phases reseed per boil (B); structure (where a scribble goes)
+//             is seeded by key and never reseeds, only the tremor does.
+//  THE INKS   graphite = rough, provisional, the mess. Ink = what is settled. ONE accent colour (terracotta) = the hero.
+//             Highlighter yellow marks what to read; red marker is for a title underline or a stamp, once.
+// =====================================================================
+const SK = {
+  paper: '#f2ead8', ink: '#2a2420', graph: '#6f6a63', graphL: '#9a948b',
+  terra: '#d97757', terraD: '#b85c3f', cream: '#f7ecd9', sheet: '#fffdf6',
+  hilite: '#f7d64a', red: '#e0483a', green: '#4f9d5d', blue: '#3b5c8c',
+  pink: '#ef9aa6', glass: '#9cc6d8', tape: '#efe2b4', wood: '#ecc995', lead: '#3b3632', yellow: '#f1bf2c',
+};
+const SK_HAND = HAND;
+const SK_MARKER = '"Segoe Print", "Marker Felt", "Bradley Hand", "Comic Sans MS", cursive';
+
+// ---------------------------------------------------------------------
+//  THE HAND: polylines that boil
+// ---------------------------------------------------------------------
+// wobble along the normal, phases reseeded every boil step; index-based so the tremor follows the stroke
+function gwob(P, key, amp) {
+  const R = RNG('gw', key, B), p1 = R.r(0, TAU), p2 = R.r(0, TAU), f1 = 0.28 + R.f() * 0.25, f2 = 0.9 + R.f() * 0.5;
+  const n = P.length, out = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)];
+    let nx = a[1] - b[1], ny = b[0] - a[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+    const o = amp * (0.62 * Math.sin(i * f1 + p1) + 0.38 * Math.sin(i * f2 + p2));
+    out[i] = [P[i][0] + nx * o, P[i][1] + ny * o];
+  }
+  return out;
+}
+// write-on: the first `part` of a polyline by length (null when nothing shows yet)
+function writeOn(P, part) {
+  if (part >= 1) return P;
+  if (part <= 0) return null;
+  const Q = subPath(P, part);
+  return Q.length > 1 ? Q : null;
+}
+const writeEnd = (P, part) => { const Q = writeOn(resample(P, false, 12), clamp(part)); return Q ? Q[Q.length - 1] : P[0]; };
+const closeP = (P) => [...P, P[0]];
+// the ink line: one confident stroke and a thin second pass that doesn't quite agree.
+// o: w, col, a, key, amp, part (write-on 0..1), step, second, closed
+function gline(P, o = {}) {
+  const { w = 5, col = SK.ink, a = 1, key = 'gl', amp = 1.7, part = 1, step = 12, second = true } = o;
+  const Q = writeOn(resample(o.closed ? closeP(P) : P, false, step), part); if (!Q) return null;
+  ctx.save(); ctx.globalAlpha *= a; ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.lineWidth = w; trace(gwob(Q, key, amp), false); ctx.stroke();
+  if (second) { ctx.globalAlpha *= 0.55; ctx.lineWidth = w * 0.42; trace(gwob(Q, key + '~', amp * 1.6), false); ctx.stroke(); }
+  ctx.restore();
+  return Q;
+}
+// the graphite line: two light passes, the second looser (construction, mess, things not settled yet)
+function gpencil(P, o = {}) {
+  const { w = 2.4, col = SK.graph, a = 0.8, key = 'gp', amp = 2.4, part = 1, step = 12, passes = 2 } = o;
+  const Q = writeOn(resample(o.closed ? closeP(P) : P, false, step), part); if (!Q) return null;
+  ctx.save(); ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let k = 0; k < passes; k++) {
+    ctx.globalAlpha = a * (k ? 0.5 : 0.85); ctx.lineWidth = w * (k ? 0.8 : 1);
+    trace(gwob(Q, key + ':' + k, amp * (1 + k * 0.6)), false); ctx.stroke();
+  }
+  ctx.restore();
+  return Q;
+}
+// a hand-drawn loop: overshoots its start and drifts outward a little (over = how far past 360°)
+function loopPts(cx, cy, rx, ry, over = 0.07, a0 = -2.2, n = 0) {
+  const N = n || Math.max(24, Math.ceil((rx + ry) * 0.35)), P = [];
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, a = a0 + u * TAU * (1 + over), s = 1 + 0.035 * u * Math.sign(over);
+    P.push([cx + Math.cos(a) * rx * s, cy + Math.sin(a) * ry * s]);
+  }
+  return P;
+}
+// a box drawn in one go: rounded corners (r), the pen runs a little past the start (over)
+function sketchBox(x, y, w, h, r = 0, over = 0.04) {
+  const P = [], arc = (cx, cy, a0) => { for (let i = 0; i <= 6; i++) { const a = a0 + (i / 6) * Math.PI / 2; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } };
+  arc(x + w - r, y + r, -Math.PI / 2); arc(x + w - r, y + h - r, 0); arc(x + r, y + h - r, Math.PI / 2); arc(x + r, y + r, Math.PI);
+  if (over > 0) P.push([x + r + w * over, y - 1.5]);
+  return P;
+}
+// a flat colour laid down slightly off the line (the colour pass never quite registers with the ink)
+function gfill(P, col, o = {}) {
+  const { a = 1, off = [4, 3], key = 'gf', amp = 2 } = o;
+  const Q = gwob(resample(P, false, 14), key, amp);
+  ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = col; ctx.translate(off[0], off[1]); trace(Q, false); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function gclip(P) { trace(resample(P, false, 16), false); ctx.closePath(); ctx.clip(); }
+// parallel hatching inside a clip that is already set; structure seeded by key, tremor on the boil
+function ghatch(x0, y0, x1, y1, o = {}) {
+  const { ang = -0.85, gap = 7, col = SK.graph, w = 2, a = 0.5, key = 'gh' } = o;
+  const S = RNG('ghs', key), R = RNG('ghj', key, B);
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.globalAlpha *= a; ctx.lineCap = 'round';
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rad = Math.hypot(x1 - x0, y1 - y0) / 2 + 4, ca = Math.cos(ang), sa = Math.sin(ang);
+  ctx.beginPath();
+  for (let d = -rad; d <= rad; d += gap) {
+    const j = R.n(1.1), len = rad * (0.8 + S.f() * 0.25), px = cx - sa * (d + j), py = cy + ca * (d + j);
+    ctx.moveTo(px - ca * len, py - sa * len); ctx.lineTo(px + ca * len, py + sa * len);
+  }
+  ctx.stroke(); ctx.restore();
+}
+// shade a shape with hatching, leaving a lit circle top-left (the way the page's round things are shaded)
+function litHatch(P, o = {}) {
+  const bb = bbox(P), cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, r = Math.max(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2;
+  ctx.save(); gclip(P);
+  ctx.beginPath(); ctx.rect(bb.x0 - r, bb.y0 - r, 4 * r, 4 * r); ctx.arc(cx - r * (o.lx ?? 0.3), cy - r * (o.ly ?? 0.34), r * (o.lr ?? 1.02), 0, TAU); ctx.clip('evenodd');
+  ghatch(bb.x0, bb.y0, bb.x1, bb.y1, o); ctx.restore();
+}
+// a back-and-forth scribble that shades a shape in one colour (clipped; write it on with part)
+function scribbleFill(P, col, o = {}) {
+  const { ang = -0.6, gap = 11, w = 3.2, a = 0.85, key = 'sf', part = 1, amp = 1.3, base = 0.3 } = o;
+  const bb = bbox(P, 6), cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, rad = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2;
+  const ca = Math.cos(ang), sa = Math.sin(ang), S = RNG('sfs', key), Z = [];
+  for (let d = -rad, i = 0; d <= rad; d += gap, i++) {
+    const e = i % 2 ? 1 : -1, L = rad * (0.9 + S.f() * 0.15);
+    Z.push([cx - sa * d + ca * L * e, cy + ca * d + sa * L * e]);
+  }
+  ctx.save(); gclip(P);
+  if (base > 0) { ctx.globalAlpha = base * clamp(part * 3); ctx.fillStyle = col; ctx.fillRect(bb.x0, bb.y0, bb.x1 - bb.x0, bb.y1 - bb.y0); ctx.globalAlpha = 1; }
+  gline(Z, { w, col, a, key: key + 'z', amp, part, step: 14, second: false });
+  ctx.restore();
+}
+// a tangle of graphite: raw stuff, the mess (seeded shape, boiling tremor)
+function graphiteScribble(cx, cy, w, h, key, o = {}) {
+  const S = RNG('gsc', key), n = o.n ?? 34, P = [], a1 = 1.2 + S.f() * 1.6, a2 = 2.3 + S.f() * 1.9, ph = S.f() * TAU;
+  for (let i = 0; i < n; i++) {
+    const u = (i / n) * Math.PI * 4;
+    P.push([cx + Math.sin(u * a1 * 0.5 + ph) * w / 2 * (0.55 + 0.45 * S.f()), cy + Math.cos(u * a2 * 0.5) * h / 2 * (0.55 + 0.45 * S.f())]);
+  }
+  return gpencil(P, { key: 'gsc' + key, amp: 1.4, w: o.w ?? 2.8, a: o.a ?? 0.85, step: 10, col: o.col ?? SK.graph, part: o.part ?? 1 });
+}
+// a soft graphite smudge (a thumb dragged through pencil): radial falloff, no hard edge
+function smudgeOn(g, x, y, rx, ry, a = 0.12, rot = 0) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(1, ry / rx);
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+  gr.addColorStop(0, `rgba(80,76,70,${a})`); gr.addColorStop(0.55, `rgba(80,76,70,${a * 0.5})`); gr.addColorStop(1, 'rgba(80,76,70,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); g.restore();
+}
+const smudge = (x, y, rx, ry, a, rot) => smudgeOn(ctx, x, y, rx, ry, a, rot);
+
+// ---------------------------------------------------------------------
+//  THE HAND: lettering (local system fonts; per-glyph jitter on the boil; letters write on one by one)
+// ---------------------------------------------------------------------
+const SK_GLYPH = new Map();   // static measurements, keyed by font + string
+const skFont = (size, face = 'hand', weight) => face === 'marker' ? `${weight ?? 700} ${size}px ${SK_MARKER}` : `${weight ?? 400} ${size}px ${SK_HAND}`;
+function glyphX(str, font) {
+  const k = font + '|' + str; let v = SK_GLYPH.get(k); if (v) return v;
+  ctx.save(); ctx.font = font; v = []; for (let i = 0; i <= str.length; i++) v.push(ctx.measureText(str.slice(0, i)).width); ctx.restore();
+  SK_GLYPH.set(k, v); return v;
+}
+const letterW = (str, size, face = 'hand', weight) => { const xs = glyphX(str, skFont(size, face, weight)); return xs[xs.length - 1]; };
+// o: face ('hand' | 'marker'), weight, col, align ('center' | 'left' | 'right'), reveal 0..1, key, jit, a, rot
+// returns [left, right] of the string so callers can underline or highlight it
+function handLetter(str, x, y, size, o = {}) {
+  const { face = 'hand', weight, col = SK.ink, align = 'center', reveal = 1, key = str, jit = 1, a = 1, rot = 0 } = o;
+  const stroke = o.stroke ?? (face === 'hand' ? size * 0.024 : 0);   // thin system hand fonts get a pen-weight stroke
+  const font = skFont(size, face, weight), xs = glyphX(str, font), wTot = xs[xs.length - 1];
+  const x0 = align === 'center' ? x - wTot / 2 : align === 'right' ? x - wTot : x;
+  const n = str.length, shown = clamp(reveal) * n;
+  if (shown <= 0) return [x0, x0 + wTot];
+  ctx.save(); ctx.font = font; ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = stroke; ctx.lineJoin = 'round'; ctx.textBaseline = 'alphabetic';
+  ctx.translate(x, y); ctx.rotate(rot); ctx.translate(-x, -y);
+  for (let i = 0; i < n && i < shown; i++) {
+    if (str[i] === ' ') continue;
+    const k = clamp(shown - i), R = RNG('hl', key, i, TB());   // still text (TEXT_BOIL)
+    const jx = R.n(1.2) * jit, jy = R.n(1.4) * jit, jr = R.n(0.025) * jit, gx = x0 + xs[i], gw = xs[i + 1] - xs[i];
+    ctx.save(); ctx.globalAlpha = a * (0.25 + 0.75 * k);
+    ctx.translate(gx + gw / 2 + jx, y + jy + (1 - k) * size * 0.12); ctx.rotate(jr); ctx.scale(0.8 + 0.2 * k, 0.8 + 0.2 * k);
+    ctx.fillText(str[i], -gw / 2, 0); if (stroke > 0) ctx.strokeText(str[i], -gw / 2, 0); ctx.restore();
+  }
+  ctx.restore();
+  return [x0, x0 + wTot];
+}
+// a highlighter swipe behind a word: rough ends, multiplied so the lettering sits on top
+function highlight(x0, x1, y, h, part, o = {}) {
+  if (part <= 0) return;
+  const xe = lerp(x0, x1, EZ.o3(part));
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = o.a ?? 0.8; ctx.strokeStyle = o.col ?? SK.hilite; ctx.lineCap = 'butt'; ctx.lineWidth = h;
+  trace(gwob(resample([[x0 - 8, y + 3], [xe + 8, y - 3]], false, 18), 'hi' + (o.key ?? x0), 2.5), false); ctx.stroke(); ctx.restore();
+}
+// a quick underline (slightly bowed), written on
+function underline(x0, x1, y, o = {}) {
+  return gline([[x0 - 6, y], [lerp(x0, x1, 0.5), y + (o.bow ?? 6)], [x1 + 10, y - 5]], { w: o.w ?? 5, col: o.col ?? SK.ink, key: o.key ?? 'ul' + x0, part: o.part ?? 1, amp: 2.2, second: false });
+}
+
+// ---------------------------------------------------------------------
+//  THE PAGE (built once per grid kind, seeded, cached: a static thing, so nothing carries between frames)
+// ---------------------------------------------------------------------
+const SK_M = 160;   // the page runs this far past the frame on every side (camera moves stay on paper)
+const SK_PAGES = {};
+function pageTex(grid = 'dots') {
+  if (SK_PAGES[grid]) return SK_PAGES[grid];
+  const c = document.createElement('canvas'); c.width = W + 2 * SK_M; c.height = H + 2 * SK_M;
+  const g = c.getContext('2d'), R = RNG('page', grid), PW = c.width, PH = c.height, ox = SK_M, oy = SK_M;
+  // vignette: the page darkens toward its edges, so the frame reads as a page
+  const vg = g.createRadialGradient(PW / 2, PH * 0.45, 420, PW / 2, PH / 2, 1250);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(125,92,48,0.24)'); g.fillStyle = vg; g.fillRect(0, 0, PW, PH);
+  if (grid === 'dots') {                                                       // dot grid, page-aligned
+    g.fillStyle = 'rgba(110,100,86,0.22)';
+    for (let y = 27 - 54 * 3; y < H + SK_M; y += 54) for (let x = 27 - 54 * 3; x < W + SK_M; x += 54) g.fillRect(x + ox - 1.3, y + oy - 1.3, 2.6, 2.6);
+  } else if (grid === 'ruled') {                                               // ruled lines + a margin rule
+    g.strokeStyle = 'rgba(90,130,190,0.26)'; g.lineWidth = 1.6; g.beginPath();
+    for (let y = 200; y < H + SK_M; y += 64) { g.moveTo(0, y + oy); g.lineTo(PW, y + oy + R.n(1.5)); }
+    g.stroke(); g.strokeStyle = 'rgba(214,96,96,0.30)'; g.beginPath(); g.moveTo(ox + 70, 0); g.lineTo(ox + 70, PH); g.stroke();
+  }
+  // tooth: dark and light specks, batched by alpha
+  for (const [rgb, al, n] of [['95,72,40', 0.025, 18000], ['95,72,40', 0.06, 12000], ['255,253,245', 0.05, 14000], ['255,253,245', 0.11, 9000]]) {
+    g.fillStyle = `rgba(${rgb},${al})`; g.beginPath();
+    for (let i = 0; i < n; i++) g.rect(R.r(0, PW), R.r(0, PH), 1 + R.f() * 1.6, 1 + R.f() * 1.6);
+    g.fill();
+  }
+  g.lineCap = 'round'; g.lineWidth = 0.8;                                     // fibres
+  for (let i = 0; i < 520; i++) {
+    const x = R.r(0, PW), y = R.r(0, PH), a = R.r(0, TAU), l = 6 + R.f() * 18;
+    g.strokeStyle = `rgba(120,95,60,${(0.04 + R.f() * 0.06).toFixed(3)})`;
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + 0.5) * l * 0.5, y + Math.sin(a + 0.5) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+  }
+  // a few graphite smudges in the margins (a hand resting on the page) and ghosts of erased lines
+  for (const [x, y, rx, ry, a, rot] of [[90, 1700, 170, 60, 0.10, -0.3], [1010, 420, 120, 46, 0.08, 1.2], [180, 250, 140, 40, 0.07, 0.15], [960, 1580, 150, 50, 0.07, -0.5]]) smudgeOn(g, x + ox, y + oy, rx, ry, a, rot);
+  g.strokeStyle = 'rgba(110,104,96,0.10)'; g.lineWidth = 3;
+  for (let i = 0; i < 5; i++) { const x = R.r(80, 960) + ox, y = R.r(1560, 1840) + oy, l = R.r(80, 220); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l / 2, y + R.n(30), x + l, y + R.n(12)); g.stroke(); }
+  for (let k = 0; k < 3; k++) {                                                // an old coffee ring, bottom right
+    g.strokeStyle = `rgba(150,100,50,${0.08 - k * 0.02})`; g.lineWidth = 6 - k * 2;
+    g.beginPath(); g.ellipse(930 + ox + k * 2, 1760 + oy - k, 120 - k * 3, 112, 0.3, 0.2, 5.9); g.stroke();
+  }
+  for (let i = 0; i < 4; i++) {                                                // the edges of the pages below, right side
+    g.strokeStyle = `rgba(120,100,80,${0.16 - i * 0.03})`; g.lineWidth = 1.4; g.beginPath();
+    g.moveTo(ox + W - 10 + i * 5, 0); g.lineTo(ox + W - 12 + i * 5, PH); g.stroke();
+  }
+  for (let x = 40; x < W + 40; x += 62) {                                      // spiral binding along the top
+    const hx = x + ox, hy = 56 + oy;
+    g.fillStyle = 'rgba(40,32,26,0.85)'; g.beginPath(); g.ellipse(hx, hy, 9, 11, 0, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(80,78,76,0.9)'; g.lineWidth = 5; g.beginPath(); g.moveTo(hx + 2, hy + 2); g.bezierCurveTo(hx + 10, hy - 60, hx - 22, hy - 80, hx - 18, hy - 120); g.stroke();
+    g.strokeStyle = 'rgba(230,228,222,0.6)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(hx + 4, hy - 4); g.bezierCurveTo(hx + 10, hy - 58, hx - 18, hy - 78, hx - 15, hy - 118); g.stroke();
+  }
+  return (SK_PAGES[grid] = c);
+}
+// the page, in world coords (it is the world: it moves with the camera). o.grid: 'dots' | 'ruled' | 'plain'; o.tint: a colour wash
+function sketchPage(o = {}) {
+  ctx.save(); ctx.fillStyle = o.fill ?? SK.paper; ctx.fillRect(-SK_M, -SK_M, W + 2 * SK_M, H + 2 * SK_M);
+  if (o.tint) { ctx.globalAlpha = o.tintA ?? 0.18; ctx.fillStyle = o.tint; ctx.fillRect(-SK_M, -SK_M, W + 2 * SK_M, H + 2 * SK_M); ctx.globalAlpha = 1; }
+  ctx.drawImage(pageTex(o.grid ?? 'dots'), -SK_M, -SK_M); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  PROPS (all in local coords around (x, y); keys seed structure, B drives the tremor)
+// ---------------------------------------------------------------------
+function tapeStrip(x, y, w, rot = 0, key = 'tape', h = 46) {   // a strip of masking tape, slightly see-through
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  const S = RNG('tp', key), P = [[-w / 2, -h / 2 + S.n(2)], [w / 2, -h / 2 + S.n(2)], [w / 2 + S.n(3), h / 2], [-w / 2 + S.n(3), h / 2]];
+  gfill(P, SK.tape, { a: 0.8, off: [0, 0], key, amp: 1.5 });
+  ctx.restore();
+}
+function scrap(x, y, rot, s, key = 'scrap') {                    // a torn page in flight
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+  const P = [[-34, -26], [30, -28], [36, 22], [4, 26], [-6, 21], [-32, 27]], S = RNG('scr', key);
+  gfill(P, SK.sheet, { off: [0, 0], key, amp: 1.2 });
+  gline(closeP(P), { w: 3, key: key + 'o', amp: 1, second: false });
+  for (let i = 0; i < 3; i++) gpencil([[-24, -12 + i * 12], [2 + S.f() * 26, -12 + i * 12]], { key: key + 'l' + i, w: 2, amp: 0.8, passes: 1 });
+  ctx.restore();
+}
+function pencilTool(tx, ty, ang, s = 1) {                         // tip at (tx, ty), body up and to the right
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(ang); ctx.scale(s, s);
+  gfill([[0, 0], [38, -13], [38, 13]], SK.wood, { off: [0, 0], key: 'pt1', amp: 0.6 });
+  gfill([[0, 0], [12, -4], [12, 4]], SK.lead, { off: [0, 0], key: 'pt2', amp: 0.3 });
+  const body = [[38, -13], [250, -13], [250, 13], [38, 13]];
+  gfill(body, SK.yellow, { off: [3, 2], key: 'pt3', amp: 0.8 });
+  ctx.save(); gclip(body); ghatch(38, -13, 250, 13, { ang: 0.02, gap: 8.5, col: '#c9931a', w: 2, a: 0.5, key: 'pt4' }); ctx.restore();
+  gfill([[250, -14], [278, -14], [278, 14], [250, 14]], '#b9b3a8', { off: [0, 0], key: 'pt5', amp: 0.6 });
+  gfill([[278, -13], [300, -12], [302, 12], [278, 13]], SK.pink, { off: [0, 0], key: 'pt6', amp: 0.6 });
+  gline([[0, 0], [38, -13], [300, -13], [302, 12], [38, 13], [0, 0]], { w: 3.2, key: 'pt7', amp: 0.8, second: false });
+  gline([[38, -13], [38, 13]], { w: 2, key: 'pt8', amp: 0.6, second: false }); gline([[250, -14], [250, 14]], { w: 2, key: 'pt9', amp: 0.6, second: false });
+  ctx.restore();
+}
+function eraserTool(x, y, ang, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s, s);
+  gfill(sketchBox(-80, -42, 160, 84, 18, 0), SK.pink, { off: [4, 3], key: 'er1' });
+  gfill([[-5, -46], [86, -46], [86, 46], [-5, 46]], '#f4efe4', { off: [2, 2], key: 'er2', amp: 1 });
+  gfill([[20, -46], [42, -46], [42, 46], [20, 46]], '#5a7fb8', { a: 0.9, off: [0, 0], key: 'er3', amp: 1 });
+  gline(sketchBox(-80, -42, 160, 84, 18), { w: 4, key: 'er4' });
+  gline([[-5, -46], [86, -46], [86, 46], [-5, 46], [-5, -46]], { w: 3.5, key: 'er5', second: false });
+  ctx.restore();
+}
+function paperPlane(x, y, ang, s = 1, key = 'plane') {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s, s);
+  const top = [[48, 0], [-40, -30], [-26, 0]], bot = [[48, 0], [-26, 0], [-40, 24]];
+  gfill(top, SK.sheet, { off: [0, 0], key: key + 't', amp: 0.8 }); gfill(bot, '#e9dcc3', { off: [0, 0], key: key + 'b', amp: 0.8 });
+  gline(closeP(top), { w: 3.5, key: key + 'o1', amp: 0.8 }); gline(closeP(bot), { w: 3.5, key: key + 'o2', amp: 0.8 });
+  ctx.restore();
+}
+function noteCard(x, y, rot, s, lines = 1, key = 'note', col = SK.terra) {   // an index card; `lines` 0..1 writes its three lines on
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+  gfill(sketchBox(-62, -44, 124, 88, 8, 0), '#fffaf0', { off: [4, 4], key });
+  gfill([[-62, -44], [-50, -44], [-50, 44], [-62, 44]], col, { a: 0.95, off: [0, 0], key: key + 'm', amp: 0.8 });
+  gline(sketchBox(-62, -44, 124, 88, 8), { w: 4, key: key + 'o' });
+  for (let i = 0; i < 3; i++) gline([[-36, -20 + i * 20], [-36 + [80, 68, 44][i], -20 + i * 20]], { w: 3, key: key + 'l' + i, amp: 0.6, second: false, part: clamp(lines * 3 - i) });
+  ctx.restore();
+}
+function inkStamp(str, x, y, s, rot, a = 1, key = 'stamp') {     // a red rubber stamp, worn: specks knocked out
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s); ctx.globalAlpha *= a;
+  const w = Math.max(300, letterW(str, 96, 'marker') + 80);
+  gline(sketchBox(-w / 2, -62, w, 124, 16), { w: 8, col: SK.red, key: key + '1', second: false });
+  gline(sketchBox(-w / 2 + 14, -50, w - 28, 100, 12), { w: 3, col: SK.red, key: key + '2', second: false });
+  handLetter(str, 0, 34, 96, { face: 'marker', col: SK.red, key: key + 't', jit: 0.6 });
+  ctx.fillStyle = SK.paper; const S = RNG('stk', key);
+  for (let i = 0; i < 260; i++) { ctx.globalAlpha = 0.55 * a; ctx.fillRect(-w / 2 + S.f() * w, -62 + S.f() * 124, 2 + S.f() * 4, 2 + S.f() * 3); }
+  ctx.restore();
+}
+function checkMark(x, y, s, part, col = SK.green, key = 'chk') {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  gline([[-30, 2], [-8, 26], [38, -30]], { w: 12, col, key, amp: 1.2, part, step: 8 });
+  ctx.restore();
+}
+function sparkle(x, y, r, k, key = 'spk', col = SK.ink) {        // four ink ticks that open and close over k 0..1
+  if (k <= 0 || k >= 1) return; const rr = r * Math.sin(Math.PI * clamp(k));
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.3; gline([[x + Math.cos(a) * rr * 0.25, y + Math.sin(a) * rr * 0.25], [x + Math.cos(a) * rr, y + Math.sin(a) * rr]], { w: 3.5, col, key: key + i, second: false, amp: 0.5, step: 6 }); }
+}
+function arrowPencil(P, part, o = {}) {                           // a graphite arrow, written on, the head flicks in last
+  const { col = SK.graph, w = 3, key = 'arw' } = o;
+  gpencil(P, { part, col, w, key, a: 0.95, passes: 2 });
+  if (part > 0.85) {
+    const Q = resample(P, false, 6), e = Q[Q.length - 1], q = Q[Math.max(0, Q.length - 4)], an = Math.atan2(e[1] - q[1], e[0] - q[0]), hk = seg(part, 0.85, 1);
+    for (const s of [-1, 1]) gpencil([e, [e[0] - Math.cos(an + s * 0.5) * 26 * hk, e[1] - Math.sin(an + s * 0.5) * 26 * hk]], { col, w, key: key + s, amp: 0.6, passes: 1 });
+  }
+}
+function sweat(x, y, k, key = 'sw') {                             // a pencil drop that slides off and fades
+  if (k <= 0 || k >= 1) return;
+  const yy = y + k * 40; ctx.save(); ctx.globalAlpha *= 1 - k;
+  gpencil([[x, yy - 16], [x + 8, yy], [x, yy + 7], [x - 8, yy], [x, yy - 16]], { key, w: 2.5, amp: 0.6, step: 5 });
+  ctx.restore();
+}
+function doodleStar(x, y, r, key = 'star', o = {}) {             // a five-point margin star drawn in one stroke
+  const P = []; for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + i * TAU * 2 / 5; P.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); }
+  return gpencil(P, { key, w: o.w ?? 2.6, a: o.a ?? 0.8, amp: 1.2, step: 8, part: o.part ?? 1, col: o.col ?? SK.graph });
+}
+function doodleBird(x, y, s, flap, key = 'bird') {               // a two-arc "v" bird; flap 0..1
+  const k = 0.35 + 0.65 * flap;
+  gline([[x - 26 * s, y - 14 * s * k], [x - 12 * s, y - 16 * s * k], [x, y]], { w: 3 * s, key: key + 'l', amp: 0.5, second: false, step: 6 });
+  gline([[x, y], [x + 12 * s, y - 16 * s * k], [x + 26 * s, y - 14 * s * k]], { w: 3 * s, key: key + 'r', amp: 0.5, second: false, step: 6 });
+}
+
+// ---------------------------------------------------------------------
+//  THE HERO: a terracotta dot with a cream asterisk, eyes, a mouth; arms and legs when it needs to act.
+//  o: key, mood ('calm' | 'wow' | 'happy' | 'puzzled'), look [dx, dy] (-1..1), sx, sy (squash), rot,
+//     legs (bool), step (-1..1 stride), arms [leftAngle, rightAngle] (radians up from horizontal; null = none)
+//  Sets SPARK_AT (the hero's screen spot) for tools/review.
+// ---------------------------------------------------------------------
+function doodleHero(x, y, r, o = {}) {
+  const key = o.key ?? 'hero', mood = o.mood ?? 'calm', lw = Math.max(3, r * 0.065);
+  SPARK_AT = toScreen(x, y);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot ?? 0);
+  if (o.legs) {
+    const st = o.step ?? 0;
+    for (const s of [-1, 1]) {
+      const hip = [s * r * 0.32, r * 0.85], kick = s * st * r * 0.22, foot = [s * r * 0.36 + kick, r * 1.42 - Math.max(0, s * st) * r * 0.1];
+      gline([hip, foot], { w: lw, key: key + 'leg' + s, amp: 0.8, second: false, step: 8 });
+      gline([foot, [foot[0] + s * r * 0.22, foot[1] + 2]], { w: lw * 1.25, key: key + 'ft' + s, amp: 0.5, second: false, step: 6 });
+    }
+  }
+  if (o.arms) [-1, 1].forEach((s, i) => {
+    const ang = o.arms[i]; if (ang == null) return;
+    const sh = [s * r * 0.9, r * 0.15], L = r * 0.85;
+    const el = [sh[0] + s * L * 0.5 * Math.cos(ang * 0.6), sh[1] - L * 0.5 * Math.sin(ang * 0.6)], hd = [sh[0] + s * L * Math.cos(ang), sh[1] - L * Math.sin(ang)];
+    gline([sh, el, hd], { w: lw, key: key + 'arm' + s, amp: 0.8, second: false, step: 8 });
+    gline(loopPts(hd[0], hd[1], r * 0.09, r * 0.09, 0.1), { w: lw * 0.8, key: key + 'hd' + s, amp: 0.4, second: false, step: 5 });
+  });
+  ctx.scale(o.sx ?? 1, o.sy ?? 1);
+  const body = loopPts(0, 0, r, r, 0, 0, 40);
+  gfill(body, SK.terra, { off: [r * 0.06, r * 0.05], key: key + 'f' });
+  litHatch(body, { ang: -0.85, gap: Math.max(5, r * 0.08), col: SK.terraD, w: Math.max(1.6, r * 0.03), a: 0.85, key: key + 'h' });
+  gline(loopPts(0, 0, r, r, 0.08), { w: lw, key: key + 'o' });
+  for (let i = 0; i < 8; i++) {                                                // the cream asterisk on its crown
+    const an = i / 8 * TAU + 0.2, r0 = r * 0.04, r1 = r * 0.19, cy = -r * 0.5;
+    gline([[Math.cos(an) * r0, cy + Math.sin(an) * r0], [Math.cos(an) * r1, cy + Math.sin(an) * r1]], { w: r * 0.065, col: SK.cream, key: key + 'a' + i, amp: 0.4, second: false, step: 6 });
+  }
+  const [lx, ly] = o.look ?? [0, 0], blink = mood !== 'wow' && (B + hash(key)) % 37 === 0;
+  for (const s of [-1, 1]) {
+    const ex = s * r * 0.3 + lx * r * 0.07, ey = r * 0.06 + ly * r * 0.07;
+    if (blink) gline([[ex - r * 0.09, ey], [ex + r * 0.09, ey]], { w: lw * 0.9, key: key + 'bl' + s, amp: 0.3, second: false, step: 6 });
+    else if (mood === 'happy') gline([[ex - r * 0.09, ey + r * 0.03], [ex, ey - r * 0.06], [ex + r * 0.09, ey + r * 0.03]], { w: lw * 0.9, key: key + 'hp' + s, amp: 0.3, second: false, step: 6 });
+    else {
+      ctx.fillStyle = SK.ink; ctx.beginPath(); ctx.ellipse(ex, ey, r * 0.085, r * (mood === 'wow' ? 0.15 : 0.12), 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = SK.cream; ctx.beginPath(); ctx.arc(ex - r * 0.025, ey - r * 0.045, r * 0.028, 0, TAU); ctx.fill();
+    }
+  }
+  if (mood === 'puzzled') gline([[r * 0.18, -r * 0.16], [r * 0.42, -r * 0.24]], { w: lw * 0.8, key: key + 'brow', amp: 0.4, second: false, step: 6 });
+  const my = r * 0.4;
+  if (mood === 'wow') { ctx.fillStyle = SK.ink; ctx.beginPath(); ctx.ellipse(0, my + r * 0.02, r * 0.08, r * 0.1, 0, 0, TAU); ctx.fill(); }
+  else if (mood === 'happy') { ctx.fillStyle = SK.ink; ctx.beginPath(); ctx.moveTo(-r * 0.2, my - r * 0.05); ctx.quadraticCurveTo(0, my + r * 0.3, r * 0.2, my - r * 0.05); ctx.closePath(); ctx.fill(); }
+  else if (mood === 'puzzled') gline([[-r * 0.16, my], [-r * 0.05, my - r * 0.04], [r * 0.06, my + r * 0.03], [r * 0.16, my - r * 0.02]], { w: lw * 0.8, key: key + 'm', amp: 0.4, second: false, step: 5 });
+  else gline(arcPts(0, my - r * 0.12, r * 0.16, Math.PI * 0.2, Math.PI * 0.8, 8), { w: lw * 0.8, key: key + 'm', amp: 0.4, second: false, step: 5 });
+  ctx.restore();
+  return body;
+}
+
+// ---------------------------------------------------------------------
+//  CAPTIONS: the lettering is the narrator. Drawn after the camera (DEFER), at screen size.
+//  pageTag(str)                 a marker label on masking tape, top left, written on at the era's start
+//  pageCaption(lines, hi, o)    1–2 hand-lettered lines centred on CX, written on letter by letter;
+//                               hi = [[lineIndex, 'word'], ...] gets a highlighter swipe once the line is down
+// ---------------------------------------------------------------------
+function pageTagDraw(str) {
+  const size = 70, w = letterW(str, size, 'marker'), x = 84, y = 340;
+  tapeStrip(x + w / 2, y - size * 0.3, w + 70, -0.03, 'tagtape' + str, size * 1.15);
+  const [x0, x1] = handLetter(str, x, y, size, { face: 'marker', align: 'left', reveal: ev(E0 + 0.1, 0.3), key: 'tag' + str, jit: 0.7 });
+  underline(x0, x1, y + 20, { col: SK.red, w: 5, key: 'tagu' + str, part: ev(E0 + 0.4, 0.2) });
+}
+function pageCaptionDraw(lines, hi = [], o = {}) {
+  const size = o.size ?? 80, y0 = o.y ?? 1330, lh = size * 1.12, t0 = E0 + (o.at ?? 0.35);
+  lines.forEach((line, li) => {
+    const y = y0 + li * lh, font = skFont(size, 'hand'), xs = glyphX(line, font), x0 = CX - xs[xs.length - 1] / 2;
+    for (const [hl, word] of hi) if (hl === li) { const k = line.indexOf(word); if (k >= 0) highlight(x0 + xs[k], x0 + xs[k + word.length], y - size * 0.28, size * 0.55, ev(t0 + 0.5 + li * 0.25, 0.25), { key: 'caph' + li + line }); }
+    handLetter(line, CX, y, size, { reveal: ev(t0 + li * 0.25, 0.4), key: 'cap' + li + line });
+  });
+}
+const pageTag = (str) => { const f = () => pageTagDraw(str); if (DEFER) DEFER.push(f); else f(); };
+const pageCaption = (lines, hi, o) => { const f = () => pageCaptionDraw(lines, hi, o); if (DEFER) DEFER.push(f); else f(); };
+
+// =====================================================================
+//  STYLE — the renderer's hooks (kit/morph.js). A morph happens on the bare page.
+// =====================================================================
+const STYLE = {
+  name: 'sketchbook',
+  paper: SK.paper,
+  backdrop(c) {   // the page, washed toward colour c (c = the paper itself at the heart of a morph)
+    fillAll(c);
+    ctx.save(); screen(); ctx.drawImage(pageTex('dots'), -SK_M, -SK_M); ctx.restore();
+  },
+  window(P, key, src) {   // the world seen through a graphite outline, lifted off the page by a soft smudge shadow
+    ctx.save();
+    ctx.shadowColor = 'rgba(70,64,58,0.42)'; ctx.shadowBlur = 26; ctx.shadowOffsetX = 10; ctx.shadowOffsetY = 14;
+    trace(P, true); ctx.fillStyle = SK.paper; ctx.fill();
+    ctx.restore();
+    ctx.save(); trace(P, true); ctx.clip(); ctx.drawImage(src, 0, 0); ctx.restore();
+    gpencil(P, { closed: true, w: 3, a: 0.6, amp: 3.2, key: key + 'c', step: 14 });
+    gline(P, { closed: true, w: 5.5, key: key + 'rim', step: 14 });
+  },
+  blob(P, c, key) {   // the shape mid-morph: a colour scribble inside a graphite outline
+    gfill(P, c, { a: 0.3, off: [6, 5], key: key + 'f' });
+    scribbleFill(P, c, { key: key + 's', gap: 12, w: 4, base: 0.25 });
+    gpencil(P, { closed: true, w: 2.6, a: 0.7, amp: 3, key: key + 'c' });
+    gline(P, { closed: true, w: 5.5, key: key + 'o' });
+  },
+  hero(x, y, r, o) { doodleHero(x, y, r * 0.6, { ...o, key: o.key }); },
+  heroColor: SK.terra,
+  heroPts: (x, y, r) => ellipsePts(x, y, r * 0.6, r * 0.6, 0, 96),
+  post() { grain({ n: 1800, dark: 'rgba(60,56,52,0.12)', light: 'rgba(255,253,245,0.16)' }); },
+};
+// =====================================================================
+//  PROPS — nước biển mặn (director's shared helpers; scene agents use them, never edit them)
+//  Sketchbook pens: gline (ink), gpencil (graphite), scribbleFill (colour), handLetter (lettering, face 'hand' ONLY:
+//  HAND = Pangolin, Vietnamese-safe).
+//  Colour (one colour = one meaning): TERRACOTTA = the hero only · BLUE (COL.water/waterL) = water (rain, river, sea) ·
+//  PLUM (COL.salt) = SALT / dissolved minerals (the salt grains, the hero's badge, the salt layer's rim) ·
+//  GREEN (COL.acid) = the CO2 / "hơi chua" acid only · YELLOW (COL.sun) = sunlight / evaporation heat only ·
+//  RED-ORANGE (COL.hot) = volcanic / vent heat only · graphite = rock, mountain hatching, arrows of "flow", labels' ticks.
+// =====================================================================
+// ---- a short hand-lettered label (Vietnamese-safe), centred by default
+const label = (str, x, y, size = 56, o = {}) => handLetter(str, x, y, size, { face: 'hand', align: o.align ?? 'center', col: o.col ?? SK.ink, reveal: o.reveal ?? 1, key: o.key ?? ('lb' + str) });
+// ---- the scene tag (top-left, tape + red underline), written on at the era start
+function viTagDraw(str, now) {
+  const size = 66, w = letterW(str, size, 'hand'), x = 84, y = 340;
+  tapeStrip(x + w / 2, y - size * 0.3, w + 70, -0.03, 'tagtape' + str, size * 1.15);
+  const [x0, x1] = handLetter(str, x, y, size, { face: 'hand', align: 'left', reveal: now ? 1 : ev(E0 + 0.1, 0.3), key: 'tag' + str, jit: 0.7 });
+  underline(x0, x1, y + 20, { col: SK.red, w: 5, key: 'tagu' + str, part: now ? 1 : ev(E0 + 0.4, 0.2) });
+}
+const viTag = (str) => { const f = () => viTagDraw(str, false); if (DEFER) DEFER.push(f); else f(); };
+// a tag already written (for "payoff", which opens on the hard cut: complete on its first frame)
+const viTagNow = (str) => { const f = () => viTagDraw(str, true); if (DEFER) DEFER.push(f); else f(); };
+// captions: the kit's pageCaption(lines, [[i, 'word']], { at, size }) — hand face (Pangolin). Use size 62.
+// ≤ ~22 characters per line, ≤ 2 lines, at y ≈ 1330–1440. pageCaption(..., { at: -10 }) = already written (payoff).
+// a group drawn at alpha a (multiplies every pen inside)
+function alphaDo(a, f) { if (a <= 0.005) return; ctx.save(); ctx.globalAlpha *= clamp(a); f(); ctx.restore(); }
+
+// ---- A SALT GRAIN ("muối"): a small tilted cube — cream faces, plum rim + plum top face. r = half-size, r ≥ 18.
+// o: { rot, key, a, part (0..1 pops it in) }
+function saltGrain(x, y, r, o = {}) {
+  const k = clamp(o.part ?? 1); if (k <= 0.01 || r < 2) return;
+  const key = o.key || ('sg' + Math.round(x) + '_' + Math.round(y)), a = o.a ?? 1, s = r * EZ.back(k), rot = o.rot ?? 0;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  const d = s * 0.45;                                                      // the depth offset (top / side faces)
+  const F = [[-s, -s + d], [s - d, -s + d], [s - d, s], [-s, s]];          // front face
+  const T = [[-s, -s + d], [-s + d, -s], [s, -s], [s - d, -s + d]];        // top face
+  const S = [[s - d, -s + d], [s, -s], [s, s - d], [s - d, s]];            // side face
+  gfill(F, SK.sheet, { a, key: key + 'f' });
+  gfill(T, COL.saltL, { a, key: key + 't' });
+  gfill(S, COL.salt, { a: 0.75 * a, key: key + 's' });
+  gline(closeP(F), { w: Math.max(2.5, s * 0.12), col: COL.salt, key: key + 'of', a, second: false, amp: 0.4 });
+  gline([T[0], T[1], T[2], T[3]], { w: Math.max(2.5, s * 0.12), col: COL.salt, key: key + 'ot', a, second: false, amp: 0.4 });
+  gline([S[1], S[2], S[3]], { w: Math.max(2.5, s * 0.12), col: COL.salt, key: key + 'os', a, second: false, amp: 0.4 });
+  ctx.restore();
+}
+// ---- a CO2 bubble ("khí cacbonic"): a green-rimmed bubble with "CO₂" lettered inside, r ≥ 30. o: { key, a, part }
+function co2Bubble(x, y, r, o = {}) {
+  const k = clamp(o.part ?? 1); if (k <= 0.01) return;
+  const key = o.key || 'co2', a = o.a ?? 1, rr = r * EZ.back(k);
+  const P = loopPts(x, y, rr, rr, 0.05);
+  gfill(P, COL.acidL, { a: 0.9 * a, key: key + 'f' });
+  gline(P, { w: 4, col: COL.acid, key: key + 'o', a, second: false });
+  if (rr > 24) alphaDo(a, () => handLetter('CO₂', x, y + rr * 0.3, rr * 0.8, { face: 'hand', align: 'center', col: COL.acid, key: key + 'l' }));
+}
+
+// ---- THE HERO "Giọt" (the channel's terracotta doodle) + optional SALT badge (a plum salt grain on its belly).
+// o: everything doodleHero takes (look, mood, arms, legs, rot, sx, sy), plus salt (0..1 pops the grain in), key
+function heroGiot(x, y, r = HR, o = {}) {
+  const body = doodleHero(x, y, r, o);
+  const k = clamp(o.salt ?? 0);
+  if (k > 0.01) saltGrain(x + r * 0.62, y + r * 0.55, r * 0.36, { part: k, key: (o.key || 'hero') + 'sb', rot: -0.15 });
+  return body;
+}
+// ---- a RAINDROP shell around the hero (for "rain"): a blue teardrop outline + light wash, point UP. o: { key, a }
+function dropShell(x, y, r, o = {}) {
+  const key = o.key || 'ds', a = o.a ?? 1, R = r * 1.35;
+  const P = []; for (let i = 0; i <= 40; i++) { const an = i / 40 * TAU, s = Math.sin(an / 2); P.push([x + R * Math.sin(an) * s, y + R * 0.25 - R * Math.cos(an) * (0.9 + 0.35 * (1 - s))]); }
+  alphaDo(a, () => { gfill(P, COL.waterL, { a: 0.35, key: key + 'f' }); gline(P, { w: 5, col: COL.water, key: key + 'o', closed: true }); });
+}
+
+// =====================================================================
+//  THE COAST (shared world: hook, rain (start), river (end), evap, time, end). Fixed geometry so every scene agrees:
+//  the sea surface at SEA_Y (full width, sea below it), the beach on the left (x < BEACH_X1), the mountain on the right
+//  (peak MOUNT.peak), the rain cloud over it (RAIN_CLOUD), the river from SRC_PT down to MOUTH (RIVER points), the sun
+//  top-left (SUN).
+// =====================================================================
+// the sea: a flat blue wash from SEA_Y down to y 1250 (fading), with 3 slow wave lines that drift (never still).
+// o: { key, a, salt (0..1 a plum tint over the wash: "saltier"), y (surface y), part }
+function sea(o = {}) {
+  const key = o.key || 'sea', a = o.a ?? 1, y0 = o.y ?? SEA_Y, part = o.part ?? 1;
+  const top = []; for (let x = -40; x <= 1120; x += 40) top.push([x, y0 + 6 * Math.sin(x / 90 + TT * 1.6)]);
+  const F = [...top, [1120, 1250], [-40, 1250]];
+  scribbleFill(F, COL.waterL, { key: key + 'f', gap: 18, w: 7, base: 0.55, a, part });
+  const s = clamp(o.salt ?? 0); if (s > 0.01) scribbleFill(F, COL.saltL, { key: key + 'sl', gap: 22, w: 6, base: 0.3, a: s * a });
+  gline(top, { w: 5, col: COL.water, key: key + 'l', a, part });
+  for (let i = 0; i < 3; i++) {
+    const wy = y0 + 50 + i * 55, ph = TT * (0.7 + 0.2 * i) + i * 1.7, x0 = 80 + ((i * 260 + TT * 40 * (i % 2 ? -1 : 1)) % 700 + 700) % 700;
+    const Wv = []; for (let k = 0; k <= 8; k++) Wv.push([x0 + k * 22, wy + 7 * Math.sin(k * 0.9 + ph)]);
+    gpencil(Wv, { w: 4, col: COL.water, key: key + 'w' + i, a: 0.6 * a });
+  }
+}
+// the beach: a sand strip on the left at the sea edge
+function beach(o = {}) {
+  const key = o.key || 'bch', a = o.a ?? 1;
+  const P = [[-40, SEA_Y - 40], [BEACH_X1 - 60, SEA_Y - 30], [BEACH_X1, SEA_Y + 4], [-40, SEA_Y + 4]];
+  alphaDo(a, () => { gfill(P, SK.wood, { a: 0.8, key: key + 'f' }); gline([P[0], P[1], P[2]], { w: 4, key: key + 'o' }); });
+}
+// the mountain (right): graphite-hatched rock with a snowless rounded peak; o: { key, a, part }
+function mountain(o = {}) {
+  const key = o.key || 'mt', a = o.a ?? 1, part = o.part ?? 1;
+  const P = MOUNT.pts;
+  alphaDo(a, () => {
+    gfill(P, '#d9d2c4', { key: key + 'f' });
+    litHatch(P, { ang: -0.9, gap: 14, col: SK.graph, w: 2.4, a: 0.5, key: key + 'h' });
+    gline(P, { w: 5, key: key + 'o', part, closed: false });
+  });
+}
+// the river: a blue ribbon from SRC_PT to MOUTH along RIVER; flow dashes drift DOWNSTREAM (towards the sea).
+// o: { key, a, part (0..1 grows from the spring), flow (0..1 shows the moving flow dashes) }
+function river(o = {}) {
+  const key = o.key || 'rv', a = o.a ?? 1, part = o.part ?? 1;
+  const Q = writeOn(RIVER, part); if (!Q || Q.length < 2) return;
+  alphaDo(a, () => {
+    gline(Q, { w: 34, col: COL.water, key: key + 'e', second: false, amp: 0.5 });
+    gline(Q, { w: 24, col: COL.waterL, key: key + 'c', second: false, amp: 0.4 });
+    const fk = clamp(o.flow ?? 1);
+    if (fk > 0.01) for (let i = 0; i < 4; i++) {
+      const u = ((TT * 0.18 + i / 4) % 1) * part;                             // drifts from the spring to the mouth
+      const A = writeOn(RIVER, Math.max(0.001, u)), B = writeOn(RIVER, Math.min(part, u + 0.05));
+      if (A && B) gline([A[A.length - 1], B[B.length - 1]], { w: 5, col: SK.sheet, key: key + 'd' + i, a: 0.9 * fk, second: false });
+    }
+  });
+}
+// the point at fraction u (0..1) along the river (for riding it)
+const riverAt = (u) => { const Q = writeOn(RIVER, clamp(u, 0.001, 1)); return Q[Q.length - 1]; };
+// a small rain cloud over the mountain: a rounded graphite-washed cloud. o: { key, a, x, y, s, dark (0..1) }
+function rainCloud(o = {}) {
+  const key = o.key || 'rc', a = o.a ?? 1, x = (o.x ?? RAIN_CLOUD.x) + 6 * Math.sin(TT * 0.7), y = o.y ?? RAIN_CLOUD.y, s = o.s ?? 1;
+  const C = loopify([[x - 170 * s, y + 50 * s], [x - 185 * s, y - 10 * s], [x - 110 * s, y - 70 * s], [x - 20 * s, y - 95 * s], [x + 80 * s, y - 80 * s], [x + 170 * s, y - 30 * s], [x + 175 * s, y + 50 * s]]);
+  alphaDo(a, () => {
+    gfill(C, '#e4e1dc', { key: key + 'f' });
+    scribbleFill(C, '#a9a49d', { key: key + 's', gap: 22, w: 6, base: 0.25, a: 0.35 + 0.4 * clamp(o.dark ?? 0.3) });
+    gline(C, { w: 5, key: key + 'o', closed: true });
+  });
+}
+// the sun (top-left): yellow disc with slowly turning ray ticks. o: { key, a, x, y, r, hot (0..1 stronger rays) }
+function sunDisc(o = {}) {
+  const key = o.key || 'sun', a = o.a ?? 1, x = o.x ?? SUN.x, y = o.y ?? SUN.y, r = o.r ?? SUN.r, h = clamp(o.hot ?? 0);
+  alphaDo(a, () => {
+    gfill(loopPts(x, y, r, r, 0), COL.sun, { key: key + 'f' });
+    gline(loopPts(x, y, r, r, 0.06), { w: 5, col: SK.ink, key: key + 'o' });
+    for (let i = 0; i < 8; i++) {
+      const an = i / 8 * TAU + TT * 0.25, r0 = r + 14, r1 = r + 36 + 16 * h + 4 * Math.sin(TT * 3 + i);
+      gline([[x + Math.cos(an) * r0, y + Math.sin(an) * r0], [x + Math.cos(an) * r1, y + Math.sin(an) * r1]], { w: 6, col: COL.sunD, key: key + 'r' + i, second: false });
+    }
+  });
+}
+// the whole coast in one call. o: { sea, mountain, river, cloud, sun, beach: each an options object or false }
+function coast(o = {}) {
+  if (o.sun !== false) sunDisc(o.sun || {});
+  if (o.cloud !== false) rainCloud(o.cloud || {});
+  if (o.mountain !== false) mountain(o.mountain || {});
+  if (o.river !== false) river(o.river || {});
+  if (o.sea !== false) sea(o.sea || {});
+  if (o.beach !== false) beach(o.beach || {});
+}
+// smooth a coarse polygon into a soft lumpy outline (chaikin ×2)
+function loopify(P) {
+  let Q = P;
+  for (let k = 0; k < 2; k++) { const R = []; for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length]; R.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } Q = R; }
+  return Q;
+}
+
+// ---- a chunky hand-drawn arrow from (x0, y0) to (x1, y1): colour scribble inside an ink outline.
+// o: { col (fill), w (shaft width, 40), head (head length, 1.6*w), part (grow 0..1 from the tail), key, a }
+function bigArrow(x0, y0, x1, y1, o = {}) {
+  const k = clamp(o.part ?? 1); if (k <= 0.01) return;
+  const D = Math.hypot(x1 - x0, y1 - y0), L = D * k, ux = (x1 - x0) / D, uy = (y1 - y0) / D;
+  const w = o.w ?? 40, hl = Math.min(o.head ?? w * 1.6, L * 0.6), nx = -uy, ny = ux, sl = L - hl;
+  const pt = (s, n) => [x0 + ux * s + nx * n, y0 + uy * s + ny * n];
+  const P = [pt(0, -w / 2), pt(sl, -w / 2), pt(sl, -w), pt(L, 0), pt(sl, w), pt(sl, w / 2), pt(0, w / 2), pt(0, -w / 2)];
+  const key = o.key || 'ba';
+  gfill(P, SK.sheet, { a: 1, key: key + 'p' });
+  scribbleFill(P, o.col || SK.graphL, { key: key + 's', gap: 12, w: 4, base: 0.45, a: o.a ?? 0.9 });
+  gline(P, { w: 4.5, key: key + 'o', a: o.a ?? 1 });
+}
+// =====================================================================
+//  sc-coast.js — hook (the beach: a sip of sweet river water, salt grains ride the river DOWN into the sea),
+//  rain (the hero floats UP into the cloud, falls as a raindrop, CO2 bubbles merge in -> "hơi chua", lands at the
+//  spring), time (the big loop cloud -> mountain -> river -> sea -> cloud, run twice; each loop leaves a grain in the
+//  sea; "100… 200… triệu năm"), end (the same beach: the hero tastes the SEA -> "mặn!"; a thought bubble of the
+//  mountain rock + a salt grain; a dashed pencil path mountain -> river -> sea).
+//  Colour: terracotta = hero · BLUE = water · PLUM = salt · GREEN = CO2 / acid only · graphite = arrows, rock.
+// =====================================================================
+// a gentle idle bob that dies out by `still` (the hero must be exact at the bridge)
+const c_bob = (t0, still, amp = 6, per = 1.6) => amp * Math.sin(TAU * (TT - t0) / per) * (1 - seg(TT, still - 0.5, still)) * seg(TT, t0, t0 + 0.4);
+const c_hop = (t0, d = 0.4) => Math.sin(Math.PI * seg(TT, t0, t0 + d));
+// a small water drop (point up) — a sip, a raindrop
+function c_dropPts(x, y, R) {
+  const P = []; for (let i = 0; i <= 32; i++) { const an = i / 32 * TAU, s = Math.sin(an / 2); P.push([x + R * Math.sin(an) * s, y + R * 0.25 - R * Math.cos(an) * (0.9 + 0.35 * (1 - s))]); }
+  return P;
+}
+function c_drop(x, y, R, key, a = 1) {
+  if (R < 2) return;
+  const P = c_dropPts(x, y, R);
+  alphaDo(a, () => { gfill(P, COL.waterL, { key: key + 'f' }); gline(P, { w: 4, col: COL.water, key: key + 'o', closed: true, second: false }); });
+}
+// where the hero's hand is (doodleHero's arm geometry), s = -1 left / +1 right
+const c_hand = (x, y, r, s, ang) => [x + s * r * 0.9 + s * r * 0.85 * Math.cos(ang), y + r * 0.15 - r * 0.85 * Math.sin(ang)];
+// a point (and the heading) at fraction u along a polyline (by length)
+function c_at(P, u) {
+  const Q = writeOn(P, clamp(u, 0.0005, 1)) || [P[0], P[1]];
+  const e = Q[Q.length - 1], q = Q.length > 1 ? Q[Q.length - 2] : P[0];
+  return [e[0], e[1], Math.atan2(e[1] - q[1], e[0] - q[0])];
+}
+const c_len = (P) => { let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return L; };
+// a graphite chevron (arrow head) at (x, y) pointing along angle an
+function c_chev(x, y, an, s, key, a = 1) {
+  if (a <= 0.01) return;
+  for (const k of [-1, 1]) gpencil([[x, y], [x - Math.cos(an + k * 0.55) * s, y - Math.sin(an + k * 0.55) * s]], { w: 6, col: SK.graph, key: key + k, a: 0.95 * a, amp: 0.8, passes: 2 });
+}
+// a dashed pencil path written on (part 0..1), with a head at the end
+function c_dashed(P, part, key, o = {}) {
+  const Q = writeOn(resample(P, false, 6), clamp(part)); if (!Q || Q.length < 2) return;
+  const dash = o.dash ?? 5;                                                   // points per dash (6 px each)
+  for (let i = 0, n = 0; i < Q.length - 1; i += dash, n++) if (n % 2 === 0) gpencil(Q.slice(i, Math.min(Q.length, i + dash + 1)), { w: o.w ?? 8, col: o.col ?? SK.graph, key: key + n, a: 1, amp: 0.6, passes: 2 });
+  if (part > 0.9) { const e = Q[Q.length - 1], q = Q[Math.max(0, Q.length - 4)]; c_chev(e[0], e[1], Math.atan2(e[1] - q[1], e[0] - q[0]), 30 * EZ.o2(seg(part, 0.9, 1)), key + 'h'); }
+}
+
+// ---------------------------------------------------------------------
+//  HOOK — the coast; the hero on the beach. On "ngọt lịm" it steps to the water's edge, scoops a sip: happy, "ngọt ✓".
+//  On "vậy mà" puzzled; on "chính sông … chở muối" 3 plum grains ride the river (spring -> mouth, DOWN-LEFT) and sink
+//  into the sea (dissolving away by 5.45); label "muối" + a pencil arrow. Exact at HERO_BEACH from 5.5.
+// ---------------------------------------------------------------------
+SCENES.hook = function () {
+  sketchPage({ grid: 'plain' });
+  const tn = VW('hook', 'ngọt'), tv = VW('hook', 'vậy'), tc = VW('hook', 'chính'), tm = VW('hook', 'muối'), still = EE('hook') - 0.5;
+  coast();
+  // the grains riding the river: pop in at the spring, ride down to the mouth, sink into the sea and dissolve
+  for (let i = 0; i < 3; i++) {
+    const t0 = tc - 0.1 + i * 0.32; if (TT < t0) continue;
+    const u = seg(TT, t0, t0 + 1.25), [x, y] = riverAt(u), sk = EZ.o2(seg(TT, t0 + 1.25, t0 + 1.8));
+    const a = (1 - seg(TT, t0 + 1.35, t0 + 1.7)) * (1 - seg(TT, still - 0.3, still - 0.05));
+    saltGrain(x - 30 * sk, y + 8 + 60 * sk, 22, { part: ev(t0, 0.3), key: 'c_hg' + i, rot: 0.3 * Math.sin(TT * 3 + i), a });
+  }
+  // label "muối" + pencil arrow to the river (written early so it can hold ≥ 1.7 s; gone by 5.45)
+  const am = 1 - seg(TT, still - 0.2, still - 0.05);
+  alphaDo(am, () => {
+    label('muối', 500, 770, 66, { col: COL.salt, reveal: ev(tc + 0.05, 0.3), key: 'c_lmu' });
+    arrowPencil([[560, 790], [610, 830], [650, 872]], ev(tc + 0.3, 0.35), { key: 'c_amu', w: 4 });
+    if (TT > tm) underline(455, 545, 790, { col: COL.salt, w: 5, key: 'c_umu', part: ev(tm, 0.25) });
+  });
+  // the hero: steps to the water's edge, scoops a sip, back to the beach spot by 4.75
+  const [bx, by] = HERO_BEACH;
+  const go = EZ.io(seg(TT, 0.7, 1.3)), back = EZ.io(seg(TT, 3.95, 4.75)), hx = bx + 100 * go - 100 * back;
+  const moving = (TT > 0.7 && TT < 1.3) || (TT > 3.95 && TT < 4.75);
+  const hop = c_hop(tn + 0.45, 0.35) + c_hop(tm + 0.05, 0.35);
+  const hy = by + c_bob(0, still) - 24 * hop * (TT < still ? 1 : 0);
+  // the right arm: down to the water, up to the mouth (sip), then points at the river while the grains come
+  let ra = -0.6;
+  if (TT >= 1.3 && TT < 1.55) ra = lerp(-0.6, -1.15, EZ.io(seg(TT, 1.3, 1.55)));
+  else if (TT >= 1.55 && TT < 1.85) ra = lerp(-1.15, 2.9, EZ.io(seg(TT, 1.55, 1.85)));
+  else if (TT >= 1.85 && TT < 2.25) ra = 2.9;
+  else if (TT >= 2.25 && TT < 2.55) ra = lerp(2.9, -0.6, EZ.io(seg(TT, 2.25, 2.55)));
+  else if (TT >= tc - 0.1 && TT < 3.95) ra = lerp(-0.6, 0.55, EZ.io(seg(TT, tc - 0.1, tc + 0.2))) + 0.08 * Math.sin(TT * 6);
+  else if (TT >= 3.95 && TT < 4.25) ra = lerp(0.55, -0.6, EZ.io(seg(TT, 3.95, 4.25)));
+  const look = TT < 0.7 ? [0.5, 0.2] : TT < 1.3 ? [1, 0.3] : TT < 1.85 ? [0.7, 1] : TT < tv ? [0, -0.2] : TT < tc ? [0.8, -0.6] : TT < still - 0.3 ? [0.9, -0.2 + 0.4 * seg(TT, tc, tm)] : [0.2, 0];
+  const mood = TT < 1.85 ? 'calm' : TT < tv ? 'happy' : TT < tm ? 'puzzled' : TT < still - 0.2 ? 'wow' : 'calm';
+  const X = TT >= still ? bx : hx, Y = TT >= still ? by : hy;
+  heroGiot(X, Y, HR, { key: 'hero', look, mood, legs: true, step: moving ? Math.sin(TT * 16) : 0, arms: [-0.6, ra], sx: 1 - 0.05 * hop, sy: 1 + 0.07 * hop });
+  // the sip: a little blue drop picked up from the water at the edge, carried to the mouth, drunk
+  const dk = ev(1.45, 0.15) * (1 - seg(TT, 1.95, 2.15));
+  if (dk > 0.01) { const [qx, qy] = c_hand(X, Y, HR, 1, ra); c_drop(qx, qy - 16, 19 * dk, 'c_sip'); }
+  // "ngọt ✓" over the hero (ink check: correct), holds 2 s, gone before the grains' label gets busy
+  const an = 1 - seg(TT, 3.8, 4.05);
+  alphaDo(an, () => {
+    label('ngọt', 190, 845, 66, { reveal: ev(tn + 0.15, 0.3), key: 'c_lng' });
+    checkMark(292, 822, 0.8, ev(tn + 0.45, 0.25), SK.ink, 'c_ckn');
+  });
+  viTag('ngọt hay mặn?');
+  pageCaption(['Sông ngọt lịm mà', 'chở muối ra biển'], [[1, 'muối']], { size: 62, at: 0.25 });
+};
+
+// ---------------------------------------------------------------------
+//  RAIN — the coast; the hero floats UP from the beach into the cloud (6.5–8.3), a raindrop shell forms, it falls DOWN
+//  with 4 faint rain strokes; on "khí cacbonic" 3 CO2 bubbles drift in and merge, the drop tints faint green, label
+//  "hơi chua" (green). Lands at the spring [740,650] by 11.3, exact from 11.5.
+// ---------------------------------------------------------------------
+SCENES.rain = function () {
+  sketchPage({ grid: 'plain' });
+  const e0 = ET('rain'), e1 = EE('rain'), still = e1 - 0.5, tk = VW('rain', 'khí'), th = VW('rain', 'hòa');
+  const tUp = e0 + 0.5, tCl = 8.3, tF0 = 8.9, tLand = 11.3;
+  const [ax, ay] = BR.hookRain.b, [lx, ly] = BR.rainRock.a, CL = [RAIN_CLOUD.x, RAIN_CLOUD.y - 10];
+  coast({ cloud: { dark: 0.3 + 0.5 * seg(TT, 7.5, 8.6) * (1 - seg(TT, 10.8, 11.6)) } });
+  // the rain: 4 long faint blue strokes falling from the cloud base (DOWN)
+  const ra = seg(TT, 8.4, 8.9) * (1 - seg(TT, 11.1, 11.45));
+  if (ra > 0.01) [640, 690, 850, 900].forEach((x, i) => {
+    const ph = ((TT * 0.9 + i * 0.27) % 1), y0 = 505 + ph * 230;
+    gline([[x - 6, y0], [x - 14, y0 + 110]], { w: 5, col: COL.water, key: 'c_rs' + i, a: 0.5 * ra * Math.sin(Math.PI * ph), second: false, amp: 0.5 });
+  });
+  // the hero's path
+  let hx, hy, rot = 0;
+  if (TT < tUp) { hx = ax; hy = ay; }
+  else if (TT < tCl) {
+    const u = EZ.io(seg(TT, tUp, tCl)), C = [470, 700];
+    hx = (1 - u) ** 2 * ax + 2 * u * (1 - u) * C[0] + u * u * CL[0];
+    hy = (1 - u) ** 2 * ay + 2 * u * (1 - u) * C[1] + u * u * CL[1];
+    hx += 18 * Math.sin(TAU * u * 1.5) * Math.sin(Math.PI * u); rot = 0.12 * Math.sin(TAU * u * 1.5);
+  } else if (TT < tF0) { hx = CL[0] + 6 * Math.sin(TT * 4); hy = CL[1] + 5 * Math.sin(TT * 3); }
+  else if (TT < tLand) {
+    const u = EZ.io(seg(TT, tF0, tLand));
+    hx = lerp(CL[0], lx, u) + 26 * Math.sin(TAU * u) * Math.sin(Math.PI * u); hy = lerp(CL[1], ly, u); rot = 0.1 * Math.sin(TAU * u);
+  } else { hx = lx; hy = ly; }
+  if (TT >= still) { hx = lx; hy = ly; rot = 0; }
+  // the raindrop shell around the hero (forms in the cloud, gone on landing) + its green tint after the merge
+  const sa = ev(8.25, 0.5) * (1 - seg(TT, tLand - 0.1, tLand + 0.15));
+  const gk = EZ.o2(seg(TT, tk + 0.35, tk + 0.9));
+  if (sa > 0.01) {
+    const DP = c_dropPts(hx, hy - 12, HR * 1.95);                         // a raindrop big enough to hold the hero
+    alphaDo(sa, () => {
+      gfill(DP, COL.waterL, { key: 'c_dsf', a: 0.45 });
+      if (gk > 0.01) gfill(DP, COL.acidL, { key: 'c_dg', a: 0.8 * gk });
+      gline(DP, { w: 5, col: COL.water, key: 'c_dso', closed: true });
+    });
+  }
+  // the CO2 bubbles: pop in around, drift into the drop and merge (shrink + fade)
+  const BS = [[540, 470], [560, 680], [860, 610]];
+  BS.forEach((p, i) => {
+    const t0 = th + 0.05 + i * 0.18; if (TT < t0) return;
+    const m = EZ.io(seg(TT, t0 + 0.3, tk + 0.55 + i * 0.1)), sh = seg(m, 0.6, 1);
+    const x = lerp(p[0], hx, m) + 8 * Math.sin(TT * 3 + i), y = lerp(p[1], hy, m) + 6 * Math.cos(TT * 2.5 + i);
+    co2Bubble(x, y, 44 * (1 - 0.6 * sh), { part: ev(t0, 0.3), key: 'c_b' + i, a: 1 - seg(m, 0.8, 1) });
+  });
+  // the label "hơi chua" (green), beside the falling drop; gone by 11.45
+  const la = 1 - seg(TT, still - 0.3, still - 0.05);
+  alphaDo(la, () => {
+    const [x0, x1] = label('hơi chua', 470, 615, 66, { col: COL.acid, reveal: ev(tk + 0.1, 0.35), key: 'c_lch' });
+    underline(x0, x1, 635, { col: COL.acid, w: 5, key: 'c_uch', part: ev(VW('rain', 'chua'), 0.25) });
+  });
+  // splash ticks at the landing
+  sparkle(lx, ly + HR * 0.9, 70, seg(TT, tLand - 0.05, tLand + 0.35), 'c_spl', COL.water);
+  const land = c_hop(tLand - 0.05, 0.35);
+  const look = TT < tUp ? [0.6, -0.4] : TT < tCl ? [0.5, -1] : TT < th ? [0, 0.8] : TT < tk + 0.6 ? [-0.8, -0.2] : TT < still ? [-0.3, 0.6] : [0, 0];
+  const mood = TT < tUp ? 'calm' : TT < tCl ? 'wow' : TT < tk ? 'happy' : TT < tLand ? 'puzzled' : 'calm';
+  heroGiot(hx, hy, HR, { key: 'hero', look, mood, rot, legs: TT < tUp + 0.25, sx: 1 + 0.08 * land, sy: 1 - 0.08 * land });
+  viTag('mưa hơi chua');
+  pageCaption(['Mưa hòa khí cacbonic', 'nên hơi chua'], [[1, 'hơi chua']], { size: 62, at: 0.25 });
+};
+
+// ---------------------------------------------------------------------
+//  TIME — the big loop: cloud -> (rain, DOWN) -> spring -> river (DOWN-LEFT) -> mouth -> sea -> (vapour, UP) -> cloud,
+//  written on 32.4–34.0; the hero (small) runs it twice fast, carrying a grain on the river leg and dropping it in the
+//  sea (the sea's plum tint deepens); "100… 200… triệu năm" on "hàng trăm triệu năm". Still from 37.6 to the SLAM.
+// ---------------------------------------------------------------------
+const c_LEG_RAIN = [[770, 470], [762, 560], [748, 640], SRC_PT];
+const c_LEG_SEA = [MOUTH, [360, 1140], [250, 1168], [150, 1142]];
+const c_LEG_VAP = [[150, 1142], [118, 1060], [110, 940], [140, 820], [230, 720], [370, 640], [520, 560], [650, 495], [770, 470]];
+const c_LOOP = [...c_LEG_RAIN, ...RIVER.slice(1), ...c_LEG_SEA.slice(1), ...c_LEG_VAP.slice(1)];
+const c_LL = c_len(c_LOOP);
+const c_FS = c_len(c_LEG_RAIN) / c_LL;                        // the spring
+const c_FM = (c_len(c_LEG_RAIN) + c_len(RIVER)) / c_LL;       // the mouth
+const c_SLOTS = [[300, 1196], [385, 1212]];                    // where the loops' grains settle in the sea
+SCENES.time = function () {
+  sketchPage({ grid: 'plain' });
+  const e0 = ET('time'), tL0 = 33.3, tL1 = 37.6, th = VW('time', 'hàng'), tt = VW('time', 'triệu');
+  const S = 2 * seg(TT, tL0, tL1);                                         // loops run (0..2)
+  const tDrop = (k) => tL0 + (k + c_FM) / 2 * (tL1 - tL0);                 // when loop k reaches the mouth
+  const salt = 0.12 * EZ.io(seg(TT, e0, e0 + 0.8)) + 0.2 * EZ.o2(seg(TT, tDrop(0), tDrop(0) + 0.6)) + 0.22 * EZ.o2(seg(TT, tDrop(1), tDrop(1) + 0.6));
+  coast({ sea: { salt } });   // LIỀN MẠCH (no bridge from evap): the salt tint grows in from 0, no colour pop
+  // the loop line (graphite), written on, with 4 heads: rain DOWN, river DOWN-LEFT, sea, vapour UP
+  const lp = EZ.io(ev(e0 + 0.4, 1.6));
+  gpencil(c_LOOP, { w: 6, col: SK.graph, key: 'c_loop', part: lp, a: 0.75, amp: 1.6 });
+  [0.06, (c_FS + c_FM) / 2, (c_FM + 1) / 2 - 0.08, 0.86].forEach((f, i) => {
+    const [x, y, an] = c_at(c_LOOP, f); c_chev(x, y, an, 34 * EZ.back(seg(lp, f, f + 0.05)), 'c_lh' + i, seg(lp, f, f + 0.02));
+  });
+  // the grains dropped in the sea (each loop adds one): fall from the mouth to their slot, then rock gently
+  c_SLOTS.forEach(([sx, sy], k) => {
+    const t0 = tDrop(k); if (TT < t0) return;
+    const u = EZ.o2(seg(TT, t0, t0 + 0.6)), [mx, my] = MOUTH;
+    saltGrain(lerp(mx + 20, sx, u), lerp(my + 10, sy, u) + 4 * Math.sin(TT * 2 + k), 22, { key: 'c_tg' + k, rot: 0.25 * Math.sin(TT * 1.5 + k) });
+  });
+  // the hero: exact at the cloud until 32.5, shrinks, runs the loop twice, stops back at the cloud (still in the pause)
+  const r = lerp(HR, 38, EZ.io(seg(TT, e0 + 0.5, e0 + 1.1)));
+  const f = S % 1, [px, py, an] = c_at(c_LOOP, TT >= tL1 ? 1 : f);
+  const [cx, cy] = BR.evapTime.b;
+  const run = TT > tL0 && TT < tL1;
+  const hx = run ? px : cx, hy = (run ? py : cy) + (TT > e0 + 0.5 && TT < tL0 ? 5 * Math.sin(TAU * (TT - e0 - 0.5) / 0.8) : 0);
+  const carry = run && f > c_FS - 0.01 && f < c_FM ? EZ.back(seg(f, c_FS - 0.01, c_FS + 0.03)) : 0;
+  const onVap = run && f > (c_FM + 1) / 2 - 0.02;
+  const look = run ? [Math.cos(an), Math.sin(an)] : [0.3, 0.5];
+  const mood = run ? (onVap ? 'happy' : 'wow') : TT < tL0 ? 'calm' : 'wow';
+  heroGiot(hx, hy, r, { key: 'hero', look, mood, salt: carry, rot: run ? 0.15 * Math.sin(TT * 9) : 0 });
+  // the counter "100… 200… triệu năm" (inside the loop)
+  const [a0] = label('100…', 330, 830, 66, { reveal: ev(th, 0.3), key: 'c_c1' });
+  label('200…', 500, 830, 66, { reveal: ev(VW('time', 'trăm'), 0.3), key: 'c_c2' });
+  const [b0, b1] = label('triệu năm', 420, 912, 74, { reveal: ev(th + 0.2, 0.4), key: 'c_c3' });
+  underline(b0, b1, 934, { col: SK.red, w: 6, key: 'c_cu', part: ev(tt + 0.4, 0.3) });
+  viTag('vòng lặp');
+  pageCaption(['Cứ thế lặp lại', 'hàng trăm triệu năm'], [[1, 'triệu năm']], { size: 62, at: 0.25 });
+};
+
+// ---------------------------------------------------------------------
+//  END — the hook's coast. The hero hops off the sand into the SEA (left, away from the river mouth), sips: puzzled ->
+//  "mặn!" (plum). On "một phần" a thought bubble rises: the mountain rock; on "đá núi" a salt grain pops out of it and a
+//  dashed pencil path runs from the mountain down the river to the sea; a grain rides it down to the hero.
+// ---------------------------------------------------------------------
+const c_PATH = [[712, 668], ...RIVER.slice(1).map(([x, y]) => [x - 30, y - 30]), [330, 1090], [258, 1122]];
+SCENES.end = function () {
+  sketchPage({ grid: 'plain' });
+  const e0 = ET('end'), tn = VW('end', 'nếm'), tm = VW('end', 'mặn'), th = VW('end', 'nhớ'), tp = VW('end', 'một'), tg = VW('end', 'từng'), td = VW('end', 'đá');
+  coast();
+  // the hero: exact on the beach until 51.0, hops into the sea on "nếm", floats and bobs
+  const [bx, by] = HERO_BEACH, SX = 175, SY = 1112, t0 = e0 + 0.5, tj = Math.max(t0, tn - 0.05);
+  const j = EZ.io(seg(TT, tj, tj + 0.45));
+  let hx = lerp(bx, SX, j), hy = lerp(by, SY, j) - 90 * Math.sin(Math.PI * j);
+  if (TT < t0) { hx = bx; hy = by; }
+  const fl = seg(TT, tj + 0.45, tj + 0.8);
+  hx += 10 * Math.sin(TAU * (TT - tj) / 3.4) * fl; hy += 6 * Math.sin(TAU * (TT - tj) / 1.5) * fl;
+  // the splash on landing
+  sparkle(SX, SY + 20, 80, seg(TT, tj + 0.4, tj + 0.8), 'c_esp', COL.water);
+  // the sip from the sea, then the "mặn!" shake
+  const ts = tj + 0.5;
+  let ra = -0.6;
+  if (TT >= ts && TT < ts + 0.15) ra = lerp(-0.6, -1.2, seg(TT, ts, ts + 0.15));
+  else if (TT >= ts + 0.15 && TT < ts + 0.4) ra = lerp(-1.2, 2.9, EZ.io(seg(TT, ts + 0.15, ts + 0.4)));
+  else if (TT >= ts + 0.4 && TT < ts + 0.7) ra = 2.9;
+  else if (TT >= ts + 0.7 && TT < ts + 1.0) ra = lerp(2.9, -0.6, EZ.io(seg(TT, ts + 0.7, ts + 1.0)));
+  const pk = EZ.back(ev(td + 0.1, 0.35)), pa = lerp(-0.6, 1.0, pk) + 0.12 * Math.sin(TAU * (TT - td) / 0.9) * seg(TT, td + 0.5, td + 0.9);
+  const shake = 0.12 * Math.sin(TT * 28) * Math.sin(Math.PI * seg(TT, tm + 0.15, tm + 0.75));
+  const hop = c_hop(th, 0.35) + c_hop(td + 0.05, 0.4);
+  const mood = TT < ts + 0.45 ? 'calm' : TT < tm + 0.2 ? 'puzzled' : TT < th ? 'wow' : TT < tp ? 'happy' : TT < td ? 'calm' : 'happy';
+  const look = TT < tj ? [-0.3, 0.6] : TT < th ? [0.1, 0.3] : TT < tp ? [0, 0] : TT < td + 0.3 ? [0.6, -0.9] : [1, -0.4];
+  const inSea = TT > tj + 0.35;
+  heroGiot(hx, hy - 20 * hop, HR, { key: 'hero', look, mood, rot: shake, legs: !inSea, arms: [inSea ? pa : -0.6, ra], sx: 1 - 0.05 * hop, sy: 1 + 0.07 * hop });
+  const dk = ev(ts + 0.12, 0.12) * (1 - seg(TT, ts + 0.5, ts + 0.65));
+  if (dk > 0.01) { const [qx, qy] = c_hand(hx, hy - 20 * hop, HR, 1, ra); c_drop(qx, qy - 16, 19 * dk, 'c_esip'); }
+  // "mặn!" (plum: salt), holds 2 s, gone before the thought bubble
+  alphaDo(1 - seg(TT, tp - 0.2, tp + 0.05), () => {
+    const [x0, x1] = label('mặn!', 330, 960, 76, { col: COL.salt, reveal: ev(tm + 0.15, 0.3), key: 'c_lmn' });
+    underline(x0, x1, 982, { col: COL.salt, w: 5, key: 'c_umn', part: ev(tm + 0.5, 0.25) });
+  });
+  // the thought bubble: two little puffs rising from the hero, then the cloud-shaped bubble
+  const bk = ev(tp, 0.4), BX = 330, BY = 790;
+  const puff = (x, y, rr, k, key) => { if (k <= 0.01) return; const P = loopPts(x, y, rr * EZ.back(k), rr * EZ.back(k), 0.05); gfill(P, SK.card, { key: key + 'f' }); gline(P, { w: 4, key: key + 'o', second: false }); };
+  puff(232, 1010, 18, ev(tp - 0.2, 0.25), 'c_p1');
+  puff(268, 945, 24, ev(tp - 0.05, 0.25), 'c_p2');
+  if (bk > 0.01) {
+    const s = EZ.back(bk), C = [];
+    for (let i = 0; i <= 64; i++) { const a = i / 64 * TAU, bump = 1 + 0.07 * Math.abs(Math.sin(a * 4.5)); C.push([BX + Math.cos(a) * 172 * s * bump, BY + 4 * Math.sin(TT * 1.4) + Math.sin(a) * 112 * s * bump]); }
+    gfill(C, SK.card, { key: 'c_bbf' });
+    gline(C, { w: 5, key: 'c_bbo', closed: true });
+    // inside: a little mountain, the rock in front of it, then the salt grain popping out of the rock
+    const mk = ev(tp + 0.25, 0.4);
+    gpencil([[200, 860], [262, 745], [300, 712], [340, 742], [420, 860]], { w: 4, key: 'c_bm', part: mk, a: 0.85 });
+    const rk = ev(tg - 0.2, 0.4);
+    if (rk > 0.01) {
+      const R = loopify([[230, 870], [240, 820], [285, 795], [335, 805], [365, 840], [355, 878]]);
+      gfill(R, COL.rock, { key: 'c_brf', a: rk });
+      litHatch(R, { ang: -0.9, gap: 12, col: SK.graph, w: 2.4, a: 0.6 * rk, key: 'c_brh' });
+      gline(R, { w: 4.5, key: 'c_bro', closed: true, part: rk });
+    }
+    const gk = ev(td, 0.35);
+    saltGrain(lerp(330, 412, EZ.o2(gk)), lerp(830, 790, EZ.o2(gk)) + 4 * Math.sin(TT * 2.4), 24, { part: gk, key: 'c_bg', rot: 0.2 * Math.sin(TT * 1.7) });
+  }
+  // the dashed pencil path: mountain -> river -> sea (to the hero), then a grain rides it down
+  const pp = EZ.io(ev(td + 0.05, 1.1));
+  c_dashed(c_PATH, pp, 'c_dp');
+  const gu = EZ.io(seg(TT, td + 0.6, td + 2.2));
+  if (TT > td + 0.6) { const [gx, gy] = c_at(c_PATH, gu); saltGrain(gx, gy + 3 * Math.sin(TT * 2.2), 20, { part: ev(td + 0.6, 0.25), key: 'c_eg', rot: 0.3 * Math.sin(TT * 2) }); }
+  viTag('nhớ nhé!');
+  pageCaption(['Một phần vị mặn', 'từng là đá núi'], [[1, 'đá núi']], { size: 62, at: 0.25 });
+};
+// =====================================================================
+//  sc-land.js — rock (close-up boulder: acid drips gnaw pits, salt grains come out into a trickle, the hero slides down
+//  and grabs one -> badge ON), river (coast: the hero rides the river DOWN-LEFT from the spring to the mouth, 2 grains
+//  ride along; a glass of river water: lots of blue, ONE grain -> "loãng"), vents (underwater: a small undersea volcano
+//  + a vent chimney; a red-orange plume rises, 3 grains puff out; the hero sinks to [540,820]).
+//  Colour: terracotta = hero · BLUE = water · PLUM = salt · GREEN = acid drips only · RED-ORANGE = vent heat only ·
+//  graphite = rock. KHUNG HÌNH GỌN: ≤ 10 objects, each r ≥ 18. All top-level names start with l_.
+// =====================================================================
+// a gentle idle bob that starts at t0 and dies out by `still` (the hero must be exact at the bridge)
+const l_bob = (t0, still, amp = 6, per = 1.6) => amp * Math.sin(TAU * (TT - t0) / per) * (1 - seg(TT, still - 0.45, still)) * seg(TT, t0, t0 + 0.4);
+const l_hop = (t0, d = 0.4) => Math.sin(Math.PI * seg(TT, t0, t0 + d));
+// a label that writes on at t0 (over d) and fades out over [t1 - 0.25, t1]
+function l_lab(str, x, y, size, t0, t1, o = {}) {
+  if (TT < t0) return;
+  alphaDo(1 - seg(TT, t1 - 0.25, t1), () => label(str, x, y, size, { reveal: ev(t0, o.d ?? 0.4), col: o.col, key: o.key, align: o.align }));
+}
+// a drop (point UP, round end DOWN): green acid drip / blue bubble shapes
+function l_drop(x, y, r, col, colL, key, a = 1) {
+  const P = []; for (let i = 0; i <= 28; i++) { const an = i / 28 * TAU, s = Math.sin(an / 2); P.push([x + r * Math.sin(an) * s, y + r * 0.25 - r * Math.cos(an) * (0.9 + 0.35 * (1 - s))]); }
+  alphaDo(a, () => { gfill(P, colL, { key: key + 'f' }); gline(P, { w: 4, col, key: key + 'o', second: false, amp: 0.6 }); });
+}
+// a wavy polyline (for heat shimmer)
+const l_wave = (x, y0, y1, amp, ph, n = 10) => { const P = []; for (let i = 0; i <= n; i++) { const y = lerp(y0, y1, i / n); P.push([x + amp * Math.sin(i * 1.1 + ph), y]); } return P; };
+
+// ---------------------------------------------------------------------
+//  ROCK — the close-up boulder (graphite hatching), the hero on top with a faint green (acid) tint.
+// ---------------------------------------------------------------------
+const l_BOULDER = loopify([[300, 935], [284, 830], [318, 730], [408, 674], [540, 650], [672, 660], [792, 712], [860, 800], [868, 900], [820, 942]]);
+const l_TRICKLE = [[120, 1012], [330, 1002], [540, 998], [760, 992], [980, 984]];     // flows LEFT (down-left, like the river)
+const l_PITS = [[432, 790, 22], [565, 870, 20], [690, 772, 22]];                       // x, y, r — where the drips gnaw
+const l_DRIPS = [[432, 690], [565, 670], [690, 690]];                                  // start points on the top surface
+// the hero's slide: from the top, down the LEFT flank, round the foot, along the trickle to the contract point
+const l_SLIDE = [[540, 600], [430, 616], [340, 668], [262, 770], [236, 880], [300, 966], [420, 982], [540, 980]];
+// the 4 grains: where they come out (pit / crack) and where they float in the trickle
+const l_GRAINS = [
+  { from: [432, 790], to: [395, 1000], t: 0.00, rot: -0.2 },     // <- the hero grabs this one on the way past
+  { from: [565, 870], to: [655, 996], t: 0.18, rot: 0.25 },
+  { from: [690, 772], to: [800, 992], t: 0.34, rot: -0.1 },
+  { from: [770, 880], to: [190, 1008], t: 0.50, rot: 0.15 },
+];
+const l_slideAt = (k) => writeEnd(l_SLIDE, k);
+let l_grabT = null;
+
+SCENES.rock = function () {
+  sketchPage({ grid: 'plain' });
+  const e0 = ET('rock'), e1 = EE('rock'), still = e1 - 0.5;
+  const tg = VW('rock', 'gặm'), tm = VW('rock', 'mòn'), tc = VW('rock', 'chút'), th = VW('rock', 'hòa'), tk = VW('rock', 'khoáng');
+  const tOut = th - 0.45;                                                  // the grains start to come out (just before "hòa tan")
+  const tS0 = th + 0.45, tS1 = still - 0.3;                                // the hero's slide
+  // the trickle at the foot (blue, flowing LEFT) — drawn first, the boulder sits behind / above it
+  gline(l_TRICKLE, { w: 30, col: COL.water, key: 'l_tr1', second: false, amp: 0.5 });
+  gline(l_TRICKLE, { w: 20, col: COL.waterL, key: 'l_tr2', second: false, amp: 0.4 });
+  for (let i = 0; i < 3; i++) {
+    const u = 1 - mod(TT * 0.16 + i / 3, 1);                                // drifts from right to left
+    const A = writeEnd(l_TRICKLE, u), Bp = writeEnd(l_TRICKLE, Math.max(0, u - 0.05));
+    gline([A, Bp], { w: 5, col: SK.sheet, key: 'l_trd' + i, second: false, amp: 0.3 });
+  }
+  // the boulder
+  smudge(575, 948, 310, 26, 0.18);
+  gfill(l_BOULDER, COL.rock, { key: 'l_bf' });
+  litHatch(l_BOULDER, { ang: -0.9, gap: 15, col: SK.graph, w: 2.6, a: 0.5, key: 'l_bh', lx: 0.25, ly: 0.4, lr: 0.75 });
+  gline(l_BOULDER, { w: 6, key: 'l_bo', closed: true });
+  gpencil([[360, 860], [420, 900], [470, 905]], { key: 'l_bc1', w: 3 });
+  gpencil([[740, 900], [800, 880], [835, 840]], { key: 'l_bc2', w: 3 });
+  // the crack (written on, "mòn")
+  gline([[640, 668], [628, 720], [660, 760], [648, 812], [690, 850], [770, 880]], { w: 5, key: 'l_crk', part: EZ.o2(ev(tm, 0.6)), second: false, amp: 0.8 });
+  // pits gnawed where the drips run ("mòn" … "từng chút")
+  l_PITS.forEach(([x, y, r], i) => {
+    const k = EZ.back(ev(tm + 0.15 + i * 0.25, 0.35)); if (k <= 0.01) return;
+    const P = loopPts(x, y, r * k, r * 0.7 * k, 0.05);
+    gfill(P, '#8d877e', { key: 'l_pf' + i, a: 0.8 });
+    gline(P, { w: 4, key: 'l_po' + i, second: false, amp: 0.5 });
+  });
+  // green acid drips running DOWN the rock face (from the hero, "gặm mòn"), each leaves a fading green streak
+  l_DRIPS.forEach(([x, y0], i) => {
+    const t0 = tg + i * 0.28, u = seg(TT, t0, t0 + 1.5); if (TT < t0) return;
+    const yEnd = 935 - (i === 1 ? 10 : 30), y = lerp(y0, yEnd, EZ.i2(u)), xx = x + 6 * Math.sin(u * 5 + i);
+    const fa = 1 - seg(TT, t0 + 1.5, t0 + 2.0);
+    alphaDo(0.55 * fa * (1 - seg(TT, th, th + 0.6)), () => gline([[x, y0], [x + 3, (y0 + y) / 2], [xx, y]], { w: 9, col: COL.acid, key: 'l_ds' + i, second: false, amp: 0.8 }));
+    l_drop(xx, y, 20, COL.acid, COL.acidL, 'l_dr' + i, fa);
+  });
+  // two chips break off on "chút" and fall to the foot, then fade
+  [[318, 740, -1], [858, 800, 1]].forEach(([x, y, s], i) => {
+    const t0 = tc + 0.05 + i * 0.2, u = seg(TT, t0, t0 + 0.7); if (TT < t0) return;
+    const a = 1 - seg(TT, t0 + 1.0, t0 + 1.4); if (a <= 0) return;
+    const cx = x + s * 70 * u, cy = y + (1000 - y) * u * u, rot = s * 4 * u;
+    const P = [[-20, -12], [6, -20], [22, -2], [12, 16], [-14, 14]].map(([px, py]) => [cx + px * Math.cos(rot) - py * Math.sin(rot), cy + px * Math.sin(rot) + py * Math.cos(rot)]);
+    alphaDo(a, () => { gfill(P, COL.rockD, { key: 'l_chf' + i }); gline(P, { w: 4, key: 'l_cho' + i, closed: true, second: false, amp: 0.5 }); });
+  });
+  // the hero's path (needed for the grab): exact at BR.rainRock.b until e0+0.5, slides tS0..tS1, exact at BR.rockRiver.a after
+  const heroAt = (t) => {
+    if (t >= tS1) return BR.rockRiver.a;
+    const k = EZ.io(seg(t, tS0, tS1)); return l_slideAt(k);
+  };
+  const g0At = (t) => {                                                    // the first grain's place at time t
+    const G = l_GRAINS[0], u = EZ.io(seg(t, tOut + G.t, tOut + G.t + 1.0));
+    return [lerp(G.from[0], G.to[0], u) - 14 * seg(t, tOut + 1.0, tOut + 3), lerp(G.from[1], G.to[1], u) - 40 * Math.sin(Math.PI * u * 0.5) * (1 - u)];
+  };
+  if (l_grabT === null) {                                                  // when the sliding hero reaches grain 0
+    l_grabT = tS1 - 0.3;
+    for (let t = tS0; t < tS1; t += 1 / 48) { const h = heroAt(t), g = g0At(t); if (Math.hypot(h[0] - g[0], h[1] - g[1]) < 62) { l_grabT = t; break; } }
+  }
+  // the salt grains come OUT of the pits / the crack ("hòa tan") and float in the trickle, drifting slowly left
+  l_GRAINS.forEach((G, i) => {
+    const t0 = tOut + G.t; if (TT < t0) return;
+    if (i === 0 && TT >= l_grabT) return;                                 // grabbed: it is the hero's badge now
+    const u = EZ.io(seg(TT, t0, t0 + 1.0));
+    let x = lerp(G.from[0], G.to[0], u), y = lerp(G.from[1], G.to[1], u) - 40 * Math.sin(Math.PI * u * 0.5) * (1 - u);
+    const dr = seg(TT, t0 + 1.0, t0 + 3);                                  // after landing: drift left with the trickle, bob
+    x -= 14 * dr * (i === 0 ? 1 : 1.6); y += 4 * Math.sin(TAU * (TT - t0) / 1.3 + i) * seg(TT, t0 + 0.9, t0 + 1.2);
+    saltGrain(x, y, 21, { part: ev(t0, 0.35), key: 'l_g' + i, rot: G.rot + 0.08 * Math.sin(TT * 1.5 + i) });
+  });
+  // labels: "phong hóa" (with a graphite arrow to a pit), "khoáng chất" (plum) under the trickle
+  const fA = 1 - seg(TT, still - 0.75, still - 0.45);
+  l_lab('phong hóa', 770, 520, 58, tg + 0.15, still - 0.45, { key: 'l_lph', d: 0.06 });
+  alphaDo(fA * clamp(ev(tg + 0.35, 0.4) * 1.2), () => {
+    gline([[800, 545], [775, 640], [712, 745]], { w: 3.5, col: SK.graph, key: 'l_aph', part: EZ.o2(ev(tg + 0.35, 0.4)), second: false, amp: 0.6 });
+    const k = ev(tg + 0.7, 0.15);
+    if (k > 0) for (const s of [-1, 1]) { const an = Math.atan2(85, -58); gline([[712, 745], [712 - Math.cos(an + s * 0.5) * 24 * k, 745 - Math.sin(an + s * 0.5) * 24 * k]], { w: 3.5, col: SK.graph, key: 'l_aph' + s, second: false, amp: 0.4 }); }
+  });
+  l_lab('khoáng chất', 540, 1112, 62, tOut + 0.1, still - 0.45, { key: 'l_lkc', col: COL.salt });
+  // the hero: exact on top until e0+0.5; tinted green (the acid drop) until the drips have left; slides on "hòa tan"
+  const [hx0, hy0] = BR.rainRock.b;
+  let hx, hy;
+  if (TT < tS0) { hx = hx0; hy = hy0 + l_bob(e0 + 0.5, tS0 + 0.2, 5) - 22 * l_hop(tg - 0.1, 0.35) * (TT > e0 + 0.5 ? 1 : 0); }
+  else[hx, hy] = heroAt(TT);
+  if (TT >= tS1) { hy += l_bob(tS1, still, 5, 1.2) - 18 * l_hop(tS1, 0.3); }
+  if (TT >= still) [hx, hy] = BR.rockRiver.a;
+  const tint = 0.4 * (1 - seg(TT, tg + 0.2, tg + 1.4));
+  if (tint > 0.01) alphaDo(tint, () => { gfill(loopPts(hx, hy, HR * 1.3, HR * 1.3, 0), COL.acidL, { key: 'l_tint' }); gline(loopPts(hx, hy, HR * 1.3, HR * 1.3, 0.06), { w: 4, col: COL.acid, key: 'l_tinto', second: false }); });
+  const sliding = TT > tS0 && TT < tS1;
+  const look = TT < tg ? [Math.sin((TT - e0) * 1.8) * 0.6, 0.6] : TT < th ? [0.3 * Math.sin(TT * 2), 1] : sliding ? [-0.6, 0.8] : TT < l_grabT + 0.6 ? [0.7, 0.6] : [0, 0.2];
+  const mood = TT < tg ? 'calm' : TT < th ? 'puzzled' : TT < l_grabT ? 'wow' : 'happy';
+  const land = l_hop(l_grabT, 0.35) * (TT < still ? 1 : 0);
+  heroGiot(hx, hy, HR, { key: 'hero', look, mood, salt: ev(l_grabT, 0.35), arms: sliding ? [1.3, 1.3] : undefined, rot: sliding ? -0.25 * Math.sin(Math.PI * seg(TT, tS0, tS1)) : 0, sx: 1 + 0.06 * land, sy: 1 - 0.08 * land });
+  sparkle(hx + HR * 0.62, hy + HR * 0.55, 60, seg(TT, l_grabT, l_grabT + 0.45), 'l_spk', COL.salt);
+  viTag('mưa gặm đá');
+  pageCaption(['Mưa hơi chua', 'gặm mòn, hòa tan đá'], [[1, 'hòa tan']], { size: 62, at: 0.25 });
+};
+
+// ---------------------------------------------------------------------
+//  RIVER — the coast; the hero (badge ON) rides the river from the spring DOWN-LEFT to the mouth; 2 grains ride along
+//  and sink into the sea. On "loãng" a glass of river water (lots of blue, ONE grain) + "loãng"; "biển mặn gấp ~300 lần".
+// ---------------------------------------------------------------------
+const l_GLASS = [[118, 712], [302, 712], [282, 935], [138, 935]];
+SCENES.river = function () {
+  sketchPage({ grid: 'plain' });
+  const e0 = ET('river'), e1 = EE('river'), still = e1 - 0.5;
+  const tl = VW('river', 'loãng'), td = VW('river', 'đến'), tkh = VW('river', 'không');
+  coast();
+  const r0 = e0 + 0.5, r1 = still - 0.25;                                 // the ride
+  // two grains ride the river too (behind the hero), then tip into the sea and sink, fading
+  [[0.16, -0.25], [0.5, 0.3]].forEach(([lag, rot], i) => {
+    const t0 = r0 + lag, u = (TT - t0) / (r1 - r0 - 0.2); if (u < 0.02) return;
+    let x, y, a = 1;
+    if (u <= 1) { [x, y] = riverAt(u); y -= 14; }
+    else { const s = Math.min(TT - (t0 + (r1 - r0 - 0.2)), 1.6); x = MOUTH[0] - 40 * s - i * 30; y = MOUTH[1] - 14 + 60 * s; a = 1 - seg(s, 0.9, 1.5); }
+    alphaDo(a, () => saltGrain(x, y, 20, { part: ev(t0, 0.3), key: 'l_rg' + i, rot: rot + 0.15 * Math.sin(TT * 2 + i) }));
+  });
+  // the glass of river water ("loãng"): lots of blue, ONE small grain
+  const gk = EZ.back(ev(tl, 0.35)), ga = 1 - seg(TT, still - 0.45, still - 0.2);
+  if (gk > 0.01) alphaDo(ga, () => {
+    ctx.save(); ctx.translate(210, 935); ctx.scale(gk, gk); ctx.translate(-210, -935);
+    const wy = 742 + 4 * Math.sin(TT * 2.2);
+    const Wt = [[124, wy], [296, wy], [282, 935], [138, 935]];
+    gfill(l_GLASS, SK.sheet, { key: 'l_gsf' });
+    gfill(Wt, COL.waterL, { key: 'l_gwf', a: 0.9 });
+    gline([[124, wy], [168, wy + 5], [210, wy - 3], [252, wy + 4], [296, wy]], { w: 4, col: COL.water, key: 'l_gwl', second: false, amp: 0.6 });
+    gline(l_GLASS, { w: 5, key: 'l_gso', closed: true });
+    gline([[136, 740], [148, 900]], { w: 3, col: SK.sheet, key: 'l_gsh', second: false, amp: 0.3 });
+    saltGrain(218 + 18 * Math.sin(TT * 0.9), 850 + 10 * Math.sin(TT * 1.3), 18, { key: 'l_gg', rot: 0.2 * Math.sin(TT), part: ev(tl + 0.3, 0.3) });
+    ctx.restore();
+  });
+  l_lab('loãng', 210, 1010, 66, tl + 0.1, still - 0.2, { key: 'l_llo', col: COL.water });
+  l_lab('biển mặn gấp ~300 lần', 540, 1205, 54, td - 0.2, still - 0.2, { key: 'l_l300', d: 0.5 });
+  // the hero: exact at the spring until r0, rides DOWN the river (u increasing), exact at the mouth from `still`
+  const [hx0, hy0] = BR.rockRiver.b;
+  const k = EZ.io(seg(TT, r0, r1)), off = EZ.io(seg(k, 0.8, 1));
+  const [rx, ry] = riverAt(Math.max(0.001, k));
+  let hx = rx + lerp(0, 40, off), hy = ry + lerp(-50, -6, off);
+  const bob = 5 * Math.sin(TAU * (TT - r0) / 1.1) * seg(TT, r0, r0 + 0.4) * (1 - seg(TT, still - 0.45, still));
+  hy += bob;
+  if (TT < r0) [hx, hy] = [hx0, hy0];
+  if (TT >= still) [hx, hy] = BR.riverVents.a;
+  const kA = riverAt(Math.min(1, k + 0.03)), kB = riverAt(Math.max(0.001, k - 0.03));
+  const lean = Math.atan2(kA[1] - kB[1], kA[0] - kB[0]);
+  const rot = TT > r0 && TT < still ? 0.18 * Math.sin(lean) * (1 - off) * seg(TT, r0, r0 + 0.4) : 0;
+  const look = TT < r0 ? [-0.5, 0.5] : TT < tl ? [-0.8, 0.6] : TT < tkh ? [-1, 0] : [0, 0.3];
+  const mood = TT < tl ? 'happy' : TT < tkh ? 'calm' : 'puzzled';
+  heroGiot(hx, hy, HR, { key: 'hero', look, mood, salt: 1, rot });
+  viTag('sông ra biển');
+  pageCaption(['Sông chở ra biển,', 'loãng: không nếm thấy'], [[1, 'loãng']], { size: 62, at: 0.25 });
+};
+
+// ---------------------------------------------------------------------
+//  VENTS — underwater: a flat blue wash below the surface (y 470), the sea floor (y 1150), a small undersea volcano
+//  (right) + a vent chimney (left). On "núi lửa" the crater glows; on "miệng phun nóng" a red-orange plume rises from
+//  the chimney; on "góp thêm" 3 grains puff out of it. The hero sinks from [470,520] to [540,820].
+// ---------------------------------------------------------------------
+const l_SURF = 470, l_FLOOR = 1150, l_CH = [410, 1018];                  // chimney mouth
+const l_VOLC = loopify([[600, 1158], [690, 1060], [745, 990], [800, 990], [860, 1060], [950, 1158]]);
+SCENES.vents = function () {
+  sketchPage({ grid: 'plain' });
+  const e0 = ET('vents'), e1 = EE('vents'), still = e1 - 0.5;
+  const tn = VW('vents', 'núi'), tm = VW('vents', 'miệng'), tgop = VW('vents', 'góp');
+  // the water: a calm flat blue wash below the surface, a drifting surface line
+  const surf = []; for (let x = -240; x <= 1320; x += 40) surf.push([x, l_SURF + 7 * Math.sin(x / 95 + TT * 1.4)]);
+  gfill([...surf, [1320, l_FLOOR + 40], [-240, l_FLOOR + 40]], COL.waterL, { key: 'l_ww', a: 0.55, off: [0, 0] });
+  gline(surf, { w: 5, col: COL.water, key: 'l_wsl' });
+  for (let i = 0; i < 2; i++) {                                           // two faint drifting current strokes
+    const y = 640 + i * 230, x0 = 90 + mod(i * 420 + TT * 28 * (i ? -1 : 1), 760);
+    const P = []; for (let j = 0; j <= 7; j++) P.push([x0 + j * 22, y + 7 * Math.sin(j * 0.9 + TT * 1.2 + i)]);
+    gpencil(P, { w: 4, col: COL.water, key: 'l_wc' + i, a: 0.5 });
+  }
+  // the sea floor (graphite-hatched rock band)
+  const FL = []; for (let x = -240; x <= 1320; x += 60) FL.push([x, l_FLOOR + 8 * Math.sin(x / 70)]);
+  const FP = [...FL, [1320, 1262], [-240, 1262]];
+  gfill(FP, COL.rock, { key: 'l_flf', off: [0, 0] });
+  ctx.save(); gclip(FP); ghatch(-240, l_FLOOR - 20, 1320, 1262, { ang: -0.9, gap: 16, col: SK.graph, w: 2.4, a: 0.4, key: 'l_flh' }); ctx.restore();
+  gline(FL, { w: 5, key: 'l_flo' });
+  // the undersea volcano (right): graphite cone, the crater glows red-orange from "núi lửa", heat squiggles rise
+  gfill(l_VOLC, COL.rockD, { key: 'l_vf' });
+  litHatch(l_VOLC, { ang: -0.9, gap: 13, col: SK.graph, w: 2.4, a: 0.55, key: 'l_vh' });
+  gline(l_VOLC, { w: 5.5, key: 'l_vo' });
+  const cg = ev(tn, 0.4);
+  if (cg > 0) {
+    const CR = loopPts(772, 994, 34 * cg, 11 * cg, 0.04);
+    gfill(CR, COL.hot, { key: 'l_crf', a: 0.85 });
+    for (let i = 0; i < 2; i++) {
+      const p = mod((TT - tn) * 0.7 + i * 0.5, 1), y0 = 975 - 50 * p;
+      alphaDo(cg * Math.sin(Math.PI * p), () => gline(l_wave(752 + i * 40, y0, y0 - 60, 7, TT * 5 + i, 6), { w: 5, col: COL.hot, key: 'l_vs' + i, second: false, amp: 0.4 }));
+    }
+  }
+  // two big bubbles from the crater (≤ 2), rising and fading
+  for (let i = 0; i < 2; i++) {
+    const t0 = tn + 0.4 + i * 1.1; if (TT < t0) continue;
+    const p = mod((TT - t0) / 2.2, 1), y = 960 - 330 * p, x = 735 - 70 * p - i * 25 + 10 * Math.sin(p * 9 + i);
+    alphaDo(Math.sin(Math.PI * p), () => gline(loopPts(x, y, 19, 19, 0.06), { w: 4, col: COL.water, key: 'l_bb' + i, second: false, amp: 0.5 }));
+  }
+  // the hot plume (red-orange shimmer) rising UP from the chimney ("miệng phun nóng")
+  const pk = EZ.o2(ev(tm - 0.1, 0.9)), yTop = lerp(l_CH[1], 690, pk);
+  if (pk > 0.01) {
+    for (const [sc, aa, kk] of [[1, 0.4, 'o'], [0.55, 0.55, 'i']]) {      // a soft outer plume + a stronger core, round top
+      const L = [], R = [];
+      for (let i = 0; i <= 12; i++) {
+        const y = lerp(l_CH[1], yTop, i / 12), h = l_CH[1] - y, cx = l_CH[0] + 12 * Math.sin(h / 45 - TT * 4) * (h / 330);
+        const wd = sc * (20 + h * 0.2) * (1 - 0.65 * (i / 12) ** 4) + 5 * Math.sin(i * 1.7 + TT * 5);
+        L.push([cx - wd, y]); R.unshift([cx + wd, y]);
+      }
+      gfill(loopify([...L, ...R]), COL.hotL, { key: 'l_plf' + kk, a: aa });
+    }
+    for (let i = 0; i < 3; i++) {                                         // shimmer strokes travelling UP inside the plume
+      const p = mod((TT - tm) * 0.8 + i / 3, 1), y0 = lerp(l_CH[1] - 20, yTop + 40, p), h = l_CH[1] - y0;
+      if (y0 < yTop + 30) continue;
+      alphaDo(Math.sin(Math.PI * p), () => gline(l_wave(l_CH[0] - 14 + i * 14 + 10 * Math.sin(h / 45 - TT * 4) * (h / 330), y0, y0 - 70, 8, TT * 6 + i, 6), { w: 5, col: COL.hot, key: 'l_pls' + i, second: false, amp: 0.4 }));
+    }
+  }
+  // the vent chimney (left)
+  const CHP = [[360, 1158], [372, 1080], [384, 1022], [436, 1022], [448, 1080], [462, 1158]];
+  gfill(CHP, COL.rockD, { key: 'l_chf' });
+  ctx.save(); gclip(CHP); ghatch(350, 1010, 470, 1160, { ang: 0.9, gap: 12, col: SK.graph, w: 2.4, a: 0.55, key: 'l_chh' }); ctx.restore();
+  gline(CHP, { w: 5.5, key: 'l_cho' });
+  gline(loopPts(l_CH[0], l_CH[1] + 2, 27, 8, 0.05), { w: 4.5, key: 'l_chm', second: false, amp: 0.4 });
+  if (pk > 0.01) gfill(loopPts(l_CH[0], l_CH[1] + 2, 22 * pk, 6 * pk, 0), COL.hot, { key: 'l_chg', off: [0, 0] });
+  // 3 salt grains puff out of the chimney on "góp thêm", carried a little way up with the warm water
+  [[300, 945, 0.0, -0.2], [338, 820, 0.22, 0.3], [512, 968, 0.44, -0.1]].forEach(([x, y, d, rot], i) => {
+    const t0 = tgop + d; if (TT < t0) return;
+    const u = EZ.o3(seg(TT, t0, t0 + 0.8)), rise = 14 * Math.max(0, TT - t0 - 0.8);
+    const gx = lerp(l_CH[0], x, u) + 6 * Math.sin(TT * 1.4 + i) * seg(TT, t0 + 0.7, t0 + 1.0), gy = lerp(l_CH[1] - 10, y, u) - rise;
+    saltGrain(gx, gy, 21, { part: ev(t0, 0.3), key: 'l_vg' + i, rot: rot + 0.1 * Math.sin(TT * 1.7 + i) });
+  });
+  // labels
+  l_lab('núi lửa', 560, 965, 60, tn, still - 0.45, { key: 'l_lnl' });   // 6b: beside the cone, with a pointer
+  if (TT > tn + 0.3 && TT < still - 0.45) alphaDo(1 - seg(TT, still - 0.75, still - 0.45), () => arrowPencil([[650, 975], [730, 1000]], ev(tn + 0.3, 0.3), { key: 'l_lnla', w: 4 }));
+  l_lab('miệng phun nóng', 400, 1232, 58, tm, still - 0.45, { key: 'l_lmp', col: COL.hot });
+  // the hero: exact just under the surface until e0+0.5, sinks DOWN with a gentle sway, exact at [540,820] from `still`
+  const [ax, ay] = BR.riverVents.b, [bx, by] = BR.ventsEvap.a, s0 = e0 + 0.5, s1 = still - 0.55;
+  const u = seg(TT, s0, s1), k = EZ.io(u), sw = Math.sin(TAU * u * 1.5) * Math.sin(Math.PI * u);
+  let hx = lerp(ax, bx, k) - 40 * sw, hy = lerp(ay, by, k);
+  hy += 5 * Math.sin(TAU * (TT - s1) / 1.3) * seg(TT, s1 - 0.2, s1 + 0.1) * (1 - seg(TT, still - 0.4, still));
+  if (TT < s0) [hx, hy] = [ax, ay];
+  if (TT >= still) [hx, hy] = [bx, by];
+  const look = TT < tn ? [0, 0.8] : TT < tm ? [0.9, 0.6] : TT < tgop ? [-0.9, 0.7] : [-0.6, 0.4];
+  const mood = TT < tn ? 'calm' : TT < tgop + 0.3 ? 'wow' : 'happy';
+  heroGiot(hx, hy, HR, { key: 'hero', look, mood, salt: 1, rot: TT > s0 && TT < still ? 0.12 * sw : 0 });
+  viTag('dưới đáy biển');
+  pageCaption(['Núi lửa đáy biển', 'góp thêm khoáng chất'], [[1, 'góp thêm']], { size: 62, at: 0.25 });
+};
+// =====================================================================
+//  SC-SEA — evap (the sun lifts the WATER, the salt grain stays in the sea), payoff (SLAM: the salt of all the seas
+//  spread on land = a slab > 160 m, as tall as a 40-storey building), balance (a sea cross-section: salt in from the
+//  river, out to the floor sediment; the gauge holds at 3,5 %).
+//  Colour: TERRACOTTA = hero · BLUE = water · PLUM = salt · YELLOW = sun / evaporation · graphite = building, bracket.
+// =====================================================================
+// a cubic Bezier point
+const s_bz = (t, A, B, C, D) => [0, 1].map((j) => (1 - t) ** 3 * A[j] + 3 * (1 - t) ** 2 * t * B[j] + 3 * (1 - t) * t * t * C[j] + t ** 3 * D[j]);
+// a label written on at t0 (over d), faded out over [t1 - 0.3, t1]
+function s_label(str, x, y, size, t0, t1, o = {}) {
+  const f = t1 == null ? 1 : 1 - seg(TT, t1 - 0.3, t1); if (TT < t0 || f <= 0) return;
+  alphaDo(f, () => label(str, x, y, size, { reveal: o.now ? 1 : ev(t0, o.d ?? 0.3), key: 's_lb' + str, align: o.align, col: o.col }));
+}
+// a wavy vertical stroke (vapour), bottom at (x, y), height h, phase ph
+function s_wave(x, y, h, ph, amp = 12) {
+  const P = []; for (let k = 0; k <= 10; k++) { const u = k / 10; P.push([x + amp * Math.sin(u * 2 * TAU * 0.75 + ph), y - h * u]); }
+  return P;
+}
+// a small water ring at the surface (a plop), k 0..1
+function s_ring(x, y, k, key) {
+  if (k <= 0 || k >= 1) return;
+  gline(loopPts(x, y, 20 + 70 * EZ.o2(k), 6 + 16 * EZ.o2(k), 0.02), { w: 4, col: COL.water, a: 1 - k, key, second: false });
+}
+
+// ---------------------------------------------------------------------
+//  EVAP — "Nắng làm nước biển bốc hơi, nhưng muối không bay theo, nó ở lại."
+//  The coast; hot sun; hero floating on the sea with its badge. On "bốc hơi" it turns light and rises (wavy yellow/blue
+//  vapour strokes going UP); on "muối" the badge pulls off, falls back into the sea and sinks a little ("muối ở lại").
+//  The hero reaches the rain cloud [770,470] with no badge.
+// ---------------------------------------------------------------------
+// 6b fix: first drift OUT into the open sea (away from the river mouth), drop the salt while still IN the water, then rise
+const s_EV_SEA = [680, 1072];
+const s_EV_P = [s_EV_SEA, [690, 860], [760, 620], BR.evapTime.a];
+const s_EV_T0 = 28.55, s_EV_T1 = 31.45;
+const s_evHero = (t) => t < s_EV_T0 ? (() => { const k = EZ.io(seg(t, ET('evap') + 0.5, 27.9)); return [lerp(BR.ventsEvap.b[0], s_EV_SEA[0], k), lerp(BR.ventsEvap.b[1], s_EV_SEA[1], k)]; })() : s_bz(EZ.io(seg(t, s_EV_T0, s_EV_T1)), ...s_EV_P);
+SCENES.evap = function () {
+  sketchPage({ grid: 'plain' });
+  const E = ET('evap'), tBoc = VW('evap', 'bốc'), tMuoi = VW('evap', 'muối'), tKhong = VW('evap', 'không'), tO = VW('evap', 'ở');
+  const off = EE('evap') - 0.5;
+  const hot = 0.6 + 0.4 * Math.sin(Math.PI * seg(TT, E, tKhong));
+  coast({ sun: { hot }, cloud: { dark: 0.35 + 0.1 * Math.sin(TT * 1.2) } });
+  // sunlight on the sea: two long yellow rays from the sun down to the water near the hero, pulsing
+  const ra = 0.75 * (1 - seg(TT, tKhong, tKhong + 0.8));
+  if (ra > 0.01) [[600, 1060], [760, 1060]].forEach(([x, y], i) => {
+    const pu = 0.55 + 0.45 * Math.sin(TT * 3 + i * 1.7);
+    gline([[SUN.x + 70, SUN.y + 50 + i * 20], [x, y]], { w: 7, col: COL.sunD, a: ra * pu, key: 's_ray' + i, part: ev(E - 0.2, 0.5), second: false, amp: 1 });
+  });
+  // vapour: 4 wavy strokes (yellow / blue) rising UP from the sea under the hero, from "bốc hơi"
+  const va = seg(TT, tBoc - 0.1, tBoc + 0.3) * (1 - seg(TT, 30.6, 31.2));
+  if (va > 0.01) for (let i = 0; i < 4; i++) {
+    const u = ((TT - tBoc) / 1.7 + i / 4) % 1; if (u < 0) continue;
+    const x = 590 + i * 60, y = 1070 - 380 * u;
+    gline(s_wave(x, y, 120, i * 1.3 + TT * 2), { w: 6, col: i % 2 ? COL.water : COL.sunD, a: va * Math.sin(Math.PI * u), key: 's_vp' + i, second: false, amp: 0.8 });
+  }
+  // the hero: exact on the sea at the bridge, bobs on the waves, then rises to the cloud
+  let [hx, hy] = s_evHero(TT);
+  const bob = Math.sin(TAU * (TT - E) / 1.4) * seg(TT, E + 0.5, E + 0.9) * (1 - seg(TT, s_EV_T0, s_EV_T0 + 0.5));
+  hy += 8 * bob;
+  const rising = TT > s_EV_T0 && TT < s_EV_T1;
+  const st = rising ? 0.07 * Math.sin(Math.PI * seg(TT, s_EV_T0, s_EV_T1)) : 0;
+  // "light": a pale halo around the hero while it rises
+  const la = 0.5 * Math.sin(Math.PI * seg(TT, tBoc - 0.1, s_EV_T1));
+  if (la > 0.01) scribbleFill(loopPts(hx, hy, HR * 1.45, HR * 1.6, 0), COL.waterL, { key: 's_halo', gap: 16, w: 5, base: 0.25, a: la });
+  // the badge: tugged on "muối", torn off; falls back into the sea, plops, sinks a little and stays
+  const tD = 28.15;   // 6b: the salt lets go while the hero is still in the water, before it rises
+  const tug = seg(TT, tD - 0.3, tD) * (TT < tD ? 1 : 0);
+  const look = TT < tBoc ? [-0.8, -0.7] : TT < tMuoi - 0.3 ? [0.2, -1] : TT < tO + 0.4 ? [0.4, 1] : [0.3, -0.9];
+  const mood = TT < tBoc ? 'happy' : TT < tMuoi - 0.3 ? 'calm' : TT < tO + 0.4 ? 'wow' : 'happy';
+  heroGiot(hx + 3 * tug * Math.sin(TT * 40), hy, HR, { key: 'hero', look, mood, salt: TT < tD ? 1 : 0, sx: 1 - st, sy: 1 + st });
+  if (TT >= tD) {
+    const [bx0, by0] = s_evHero(tD), x0 = bx0 + HR * 0.62, y0 = by0 + 8 * 0 + HR * 0.55;
+    const fall = seg(TT, tD, tD + 0.55);
+    const y = lerp(y0, SEA_Y + 70, EZ.o2(seg(TT, tD, tD + 1.6))) + 4 * Math.sin(TT * 2.2) * seg(TT, tD + 1.2, tD + 1.8);   // sinks straight down
+    const r = lerp(HR * 0.36, 24, EZ.o2(seg(TT, tD, tD + 0.6)));
+    // LIỀN MẠCH (no bridge into time): the grain fades out with the labels before the boundary
+    alphaDo(1 - seg(TT, off - 0.3, off + 0.3), () => saltGrain(x0, y, r, { key: 's_badge', rot: -0.15 + 0.5 * EZ.o2(fall) + 0.08 * Math.sin(TT * 1.8) }));
+    
+    // "muối ở lại": plum label + pencil arrow to the grain (gone 0.5 s before the bridge)
+    s_label('muối ở lại', 430, 1215, 58, tKhong, off, { col: COL.salt, d: 0.35 });
+    if (TT > tKhong + 0.2 && TT < off) alphaDo(1 - seg(TT, off - 0.3, off), () => arrowPencil([[575, 1195], [x0 - 30, SEA_Y + 72]], ev(tKhong + 0.25, 0.3), { key: 's_mar', w: 4 }));
+  }
+  // "bốc hơi" (left of the vapour) + a small up arrow
+  s_label('bốc hơi', 430, 900, 60, tBoc, off, { d: 0.35 });
+  if (TT > tBoc + 0.2 && TT < off) alphaDo(1 - seg(TT, off - 0.3, off), () => arrowPencil([[560, 1000], [560, 840]], ev(tBoc + 0.3, 0.3), { key: 's_bha', w: 4, col: COL.sunD }));
+  viTag('bốc hơi');
+  pageCaption(['Nước bay hơi,', 'muối ở lại'], [[1, 'muối ở lại']], { size: 62, at: 0.3 });
+};
+
+// ---------------------------------------------------------------------
+//  PAYOFF (opens on the SLAM, complete from its first frame) —
+//  "Nếu rút hết muối ra rải lên đất liền, nó dày hơn một trăm sáu mươi mét!"
+//  A land strip under a THICK salt slab (top y 620), the hero standing on it; beside it a 40-storey building of the
+//  same height + a measuring bracket "> 160 m". Motion: marching dashes, bracket pulse, sparkles, hero looks/breathes.
+// ---------------------------------------------------------------------
+const s_GND = 1150, s_TOP = 620, s_SL = [60, 560], s_BLD = [700, 880], s_BRX = 630;
+function s_house(x, y, s, key, a = 1) {   // a tiny house doodle, base centre (x, y)
+  const P = [[x - 30 * s, y], [x - 30 * s, y - 36 * s], [x, y - 62 * s], [x + 30 * s, y - 36 * s], [x + 30 * s, y]];
+  alphaDo(a, () => { gfill(P, SK.sheet, { key: key + 'f' }); gpencil(closeP(P), { w: 3.5, key: key + 'o', a: 0.9 }); gpencil([[x - 7 * s, y], [x - 7 * s, y - 20 * s], [x + 7 * s, y - 20 * s], [x + 7 * s, y]], { w: 3, key: key + 'd' }); });
+}
+function s_tree(x, y, s, key, a = 1) {    // a tiny tree doodle, base centre (x, y)
+  alphaDo(a, () => {
+    gpencil([[x, y], [x, y - 40 * s]], { w: 4, key: key + 't' });
+    const C = loopPts(x, y - 62 * s, 26 * s, 28 * s, 0.05);
+    gfill(C, SK.sheet, { key: key + 'f' }); gpencil(C, { w: 3.5, key: key + 'c', a: 0.9 });
+  });
+}
+SCENES.payoff = function () {
+  sketchPage({ grid: 'plain' });
+  const E = ET('payoff'), tRai = VW('payoff', 'rải'), tDat = VW('payoff', 'đất'), tDay = VW('payoff', 'dày'), tMet = VW('payoff', 'mét');
+  const still = EE('payoff') - 0.5, off = EE('payoff') - 0.5;
+  // the land: ground line + a sand strip
+  const G = [[40, s_GND], [960, s_GND], [960, s_GND + 38], [40, s_GND + 38]];
+  gfill(G, SK.wood, { a: 0.7, key: 's_gf' });
+  gline([[40, s_GND], [960, s_GND]], { w: 5, key: 's_gl' });
+  // the SALT SLAB: plum rim, light plum scribble, two faint strata; a buried house + tree show through (graphite ghost)
+  const top = []; for (let x = s_SL[0]; x <= s_SL[1]; x += 50) top.push([x, s_TOP + 5 * Math.sin(x * 0.05)]);
+  const SL = [...top, [s_SL[1], s_GND], [s_SL[0], s_GND]];
+  gfill(SL, SK.sheet, { key: 's_slp' });
+  scribbleFill(SL, COL.saltL, { key: 's_sls', gap: 20, w: 7, base: 0.55, a: 0.85 });
+  [800, 990].forEach((y, i) => gpencil([[s_SL[0] + 20, y], [s_SL[1] - 20, y + 6 * (i ? -1 : 1)]], { w: 3, col: COL.salt, a: 0.45, key: 's_st' + i }));
+  s_house(170, s_GND, 1, 's_bh', 0.45); s_tree(290, s_GND, 1, 's_bt', 0.45);
+  gline(closeP(SL), { w: 7, col: COL.salt, key: 's_slo' });
+  // big cube grains on the top
+  [[140, 26, -0.1], [225, 22, 0.15], [500, 26, -0.2]].forEach(([x, r, rot], i) => saltGrain(x, s_TOP - r + 2, r, { key: 's_tg' + i, rot: rot + 0.04 * Math.sin(TT * 1.5 + i) }));
+  // sparkles on the salt surface ("rải lên đất liền", then "mét")
+  sparkle(200, s_TOP - 60, 60, seg(TT, tRai, tRai + 0.7), 's_sp1', COL.salt);
+  sparkle(510, s_TOP - 70, 60, seg(TT, tDat + 0.3, tDat + 1.0), 's_sp2', COL.salt);
+  sparkle(120, s_TOP - 70, 60, seg(TT, tMet, tMet + 0.7), 's_sp3', COL.salt);
+  // the 40-storey building (graphite), the same height, window ticks, a small antenna; a tiny house beside it
+  const BL = [[s_BLD[0], s_GND], [s_BLD[0], s_TOP], [s_BLD[1], s_TOP], [s_BLD[1], s_GND]];
+  gfill(BL, SK.sheet, { key: 's_bdf' });
+  for (let r = 0; r < 11; r++) for (let c = 0; c < 3; c++) {
+    const y = s_TOP + 36 + r * 42, x = s_BLD[0] + 34 + c * 56;
+    gpencil([[x, y], [x + 24, y]], { w: 4, key: 's_w' + r + '_' + c, a: 0.75 });
+  }
+  gline(BL, { w: 5, col: SK.graph, key: 's_bdo' });
+  gline([[790, s_TOP], [790, s_TOP - 34]], { w: 4, col: SK.graph, key: 's_ant', second: false });
+  s_house(920, s_GND, 0.6, 's_th');
+  // the measuring bracket between them: dashed top line across (same height), arrows both ends, pulsing
+  const dash = (TT * 40) % 30;
+  for (let x = s_SL[1] - 10 + dash; x < s_BLD[0]; x += 30) gpencil([[x, s_TOP], [Math.min(s_BLD[0], x + 15), s_TOP]], { w: 3.5, key: 's_dt' + Math.round((x - dash) / 30), a: 0.8 });
+  const pu = 1 + 0.35 * Math.sin(Math.PI * seg(TT, tDay, tDay + 0.6)) + 0.35 * Math.sin(Math.PI * seg(TT, tMet, tMet + 0.6)) + 0.08 * Math.sin(TT * 4);
+  gline([[s_BRX, s_TOP + 6], [s_BRX, s_GND - 6]], { w: 6, col: SK.ink, key: 's_brv' });
+  for (const [y, d] of [[s_TOP + 6, 1], [s_GND - 6, -1]]) {
+    gline([[s_BRX - 26 * pu, y + 30 * d * pu], [s_BRX, y], [s_BRX + 26 * pu, y + 30 * d * pu]], { w: 6, key: 's_brh' + d, second: false });
+    gline([[s_BRX - 30, y - 6 * d], [s_BRX + 30, y - 6 * d]], { w: 5, key: 's_brt' + d, second: false });
+  }
+  // the labels: "> 160 m" on a paper chip on the slab; "≈ tòa nhà / 40 tầng" above the building (gone before the bridge)
+  const la = 1 - seg(TT, off - 0.3, off);
+  alphaDo(la, () => {
+    const hop = 1 + 0.08 * Math.sin(Math.PI * seg(TT, tMet, tMet + 0.5));
+    gfill(sketchBox(150, 830, 330, 110, 18, 0), SK.sheet, { key: 's_chip' });
+    gpencil(sketchBox(150, 830, 330, 110, 18, 0.04), { w: 3.5, col: COL.salt, key: 's_chipo' });
+    ctx.save(); ctx.translate(315, 885); ctx.scale(hop, hop); label('> 160 m', 0, 28, 82, { key: 's_160' }); ctx.restore();
+    gpencil([[485, 885], [600, 885]], { w: 4, key: 's_chipa' });
+    gpencil([[600, 885], [580, 873]], { w: 4, key: 's_chipa1' }); gpencil([[600, 885], [580, 897]], { w: 4, key: 's_chipa2' });
+    label('≈ tòa nhà', 770, 498, 56, { key: 's_tn' });
+    label('40 tầng', 770, 566, 56, { key: 's_40', col: SK.graph });
+  });
+  // the hero on top of the slab: looks down at the salt, at the building, wow on "dày hơn … mét"; breathing
+  const env = seg(TT, E + 0.2, E + 0.6) * (1 - seg(TT, still - 0.5, still));
+  const br = 0.025 * Math.sin(TT * 3.2) * env, hp = Math.sin(Math.PI * seg(TT, tMet, tMet + 0.4)) * (TT < still ? 1 : 0);
+  const look = TT < tDat ? [0.1 * Math.sin(TT * 2), 1] : TT < tDay ? [1, 0.2] : [0.3, -0.4];
+  const mood = TT < tDat ? 'wow' : TT < tDay ? 'calm' : 'wow';
+  heroGiot(PAYOFF_HERO[0], PAYOFF_HERO[1] - 22 * hp, HR, { key: 'hero', legs: true, look, mood, salt: 0, sx: 1 - br - 0.04 * hp, sy: 1 + br + 0.05 * hp, arms: TT > tDay && TT < still ? [0.9, 0.9] : null });
+  viTagNow('160 mét muối');
+  pageCaption(['Muối phủ đất liền', 'dày hơn 160 m!'], [[1, '160 m']], { size: 62, at: -10 });
+};
+
+// ---------------------------------------------------------------------
+//  BALANCE — "Nhưng muối cũng lắng xuống đáy, nên độ mặn giữ quanh ba phẩy năm phần trăm."
+//  A sea cross-section (surface y 600, a shelf on the left at y 1045, the deep floor with a sediment layer). The river
+//  arrow brings plum grains IN (top-left); on "lắng xuống đáy" 3 grains sink to the sediment (OUT); a gauge holds at
+//  3,5 %. The hero floats at the surface, then dives down-left and lands on the shelf at HERO_BEACH.
+// ---------------------------------------------------------------------
+const s_SY = 600, s_FL = 1150, s_SED = 1118;
+const s_LAND = [[20, 1045], [320, 1045], [440, s_FL], [1060, s_FL], [1060, 1195], [20, 1195]];
+const s_GAUGE = { x: 780, y: 840, r: 92, box: [660, 670, 240, 280] };
+SCENES.balance = function () {
+  sketchPage({ grid: 'plain' });
+  const E = ET('balance'), tLang = VW('balance', 'lắng'), tNen = VW('balance', 'nên'), tDo = VW('balance', 'độ');
+  const off = EE('balance') - 0.5;
+  // the sea (section): blue scribble from the surface down, a drifting wavy surface line, 2 slow current strokes
+  const top = []; for (let x = 20; x <= 1060; x += 40) top.push([x, s_SY + 6 * Math.sin(x / 90 + TT * 1.6)]);
+  scribbleFill([...top, [1060, 1190], [20, 1190]], COL.waterL, { key: 's_bsf', gap: 18, w: 7, base: 0.5 });
+  gline(top, { w: 5, col: COL.water, key: 's_bsl' });
+  for (let i = 0; i < 2; i++) {
+    const wy = 690 + i * 260, x0 = 120 + ((i * 300 + TT * 36 * (i ? -1 : 1)) % 400 + 400) % 400;
+    const Wv = []; for (let k = 0; k <= 8; k++) Wv.push([x0 + k * 22, wy + 7 * Math.sin(k * 0.9 + TT * 0.8 + i)]);
+    gpencil(Wv, { w: 4, col: COL.water, key: 's_bw' + i, a: 0.55 });
+  }
+  // the land: shelf on the left, the deep floor; the sediment layer on the floor (graphite strata with a plum tint)
+  gfill(s_LAND, SK.wood, { a: 0.9, key: 's_blf' });
+  gline([s_LAND[0], s_LAND[1], s_LAND[2], s_LAND[3]], { w: 5, key: 's_blo' });
+  const SED = [[430, s_FL - 2], [452, s_SED], [1060, s_SED], [1060, s_FL - 2]];
+  gfill(SED, COL.rock, { key: 's_sdf' });
+  scribbleFill(SED, COL.saltL, { key: 's_sds', gap: 16, w: 5, base: 0.3, a: 0.6 });
+  gpencil([[470, s_SED + 14], [1040, s_SED + 12]], { w: 3, key: 's_sdl', a: 0.6 });
+  gpencil([[452, s_SED], [1060, s_SED]], { w: 4, key: 's_sdo' });
+  // IN: the river arrow (top-left) with 2 plum grains riding it into the sea
+  // 6b fix: the input comes from a RIVER MOUTH on the left bank, level at the surface (not from the sky)
+  const BANK = [[-20, s_SY + 4], [-20, s_SY - 70], [90, s_SY - 62], [190, s_SY + 4]];
+  gfill(BANK, SK.wood, { a: 0.9, key: 's_bkf' }); gline([BANK[1], BANK[2], BANK[3]], { w: 5, key: 's_bko' });
+  gline([[-20, s_SY - 34], [80, s_SY - 22], [175, s_SY - 2]], { w: 22, col: COL.water, key: 's_bkr', second: false, amp: 0.4 });
+  gline([[-20, s_SY - 34], [80, s_SY - 22], [175, s_SY - 2]], { w: 13, col: COL.waterL, key: 's_bkr2', second: false, amp: 0.4 });
+  const A0 = [150, s_SY + 55], A1 = [400, s_SY + 55];
+  bigArrow(A0[0], A0[1], A1[0], A1[1], { col: COL.waterL, w: 46, head: 76, key: 's_riv', part: lerp(0.85, 1, ev(E - 0.5, 0.5)) });
+  const ga = 1 - seg(TT, off - 0.3, off);
+  for (let i = 0; i < 2; i++) {
+    const u = ((TT - E) * 0.42 + i * 0.5) % 1, k = Math.sin(Math.PI * u) ** 0.4;
+    saltGrain(lerp(A0[0] + 25, A1[0] - 50, u), lerp(A0[1] + 18, A1[1] - 36, u), 19, { key: 's_rg' + i, a: ga * k, rot: 0.3 * Math.sin(TT * 2 + i) });
+  }
+  s_label('từ sông', 155, s_SY - 95, 54, E + 0.3, off, { col: COL.water });
+  // OUT: 3 grains hang in the water, then sink to the sediment on "lắng xuống đáy" and stay there
+  [[470, 720], [545, 800], [615, 705]].forEach(([x, y], i) => {
+    const t0 = tLang - 0.05 + i * 0.22, u = EZ.io(seg(TT, t0, t0 + 1.3));
+    const yy = lerp(y + 8 * Math.sin(TT * 1.7 + i * 2), s_SED - 21, u), xx = x + 10 * Math.sin(TT * 1.2 + i) * (1 - u);
+    if (u > 0.02 && u < 0.98) gpencil([[xx - 10, yy - 34], [xx - 10, yy - 90]], { w: 3.5, key: 's_tr' + i, a: 0.7 * Math.sin(Math.PI * u) });
+    const land = Math.sin(Math.PI * seg(TT, t0 + 1.3, t0 + 1.6));
+    saltGrain(xx, yy, 21, { key: 's_sg' + i, rot: lerp(0.3 * Math.sin(TT * 1.5 + i), 0.05 * (i - 1), u) + 0.12 * land });
+  });
+  s_label('lắng xuống đáy', 700, 1050, 54, tLang, off, { d: 0.4 });
+  if (TT > tLang + 0.3 && TT < off) alphaDo(1 - seg(TT, off - 0.3, off), () => arrowPencil([[600, 1040], [600, 1092]], ev(tLang + 0.4, 0.3), { key: 's_lga', w: 4 }));
+  // the gauge card (from "nên"): the needle swings, then holds steady at the middle mark = 3,5 %
+  const g = s_GAUGE, gk = EZ.o2(ev(tNen - 0.3, 0.45)), gf = 1 - seg(TT, off - 0.3, off);
+  if (gk > 0) alphaDo(gf, () => {
+    const [bx, by, bw, bh] = g.box;
+    gfill(sketchBox(bx, by, bw, bh, 18, 0), SK.sheet, { key: 's_gbf', a: gk });
+    gpencil(sketchBox(bx, by, bw, bh, 18, 0.04), { w: 3.5, key: 's_gbo', part: gk });
+    gline(arcPts(g.x, g.y, g.r, Math.PI, TAU, 24), { w: 5, key: 's_garc', part: gk });
+    for (let i = 0; i <= 6; i++) {
+      const an = Math.PI + i / 6 * Math.PI, r0 = g.r - (i === 3 ? 26 : 16);
+      gline([[g.x + Math.cos(an) * r0, g.y + Math.sin(an) * r0], [g.x + Math.cos(an) * g.r, g.y + Math.sin(an) * g.r]], { w: i === 3 ? 6 : 4, col: i === 3 ? COL.salt : SK.ink, key: 's_gt' + i, second: false, a: gk });
+    }
+    const sw = seg(TT, tNen, tNen + 1.0), v = 0.5 + 0.32 * Math.cos(sw * 3 * Math.PI) * (1 - sw) * (sw > 0 ? 1 : 0) - (sw <= 0 ? 0.3 : 0) + 0.012 * Math.sin(TT * 5) * sw;
+    const an = Math.PI + v * Math.PI;
+    gline([[g.x, g.y], [g.x + Math.cos(an) * (g.r - 14), g.y + Math.sin(an) * (g.r - 14)]], { w: 6, col: COL.salt, key: 's_gn', second: false, a: gk });
+    gfill(loopPts(g.x, g.y, 10, 10, 0), SK.ink, { key: 's_gp', a: gk, off: [0, 0] });
+    label('độ mặn', g.x, by + 62, 50, { key: 's_gdm', reveal: ev(tNen - 0.1, 0.3) });
+  });
+  s_label('3,5 %', g.x, g.y + 82, 66, tNen + 0.05, off, { col: COL.salt });
+  s_label('≈ 35 g muối / 1 kg nước', 500, 1245, 50, tDo - 0.1, off, { d: 0.35 });
+  // the hero: floats at the surface (exact at the bridge), watches the river, the sinking grains, the gauge; then dives
+  // down-left and lands on the shelf at HERO_BEACH
+  const tDive = 48.3, tLand = 49.6;
+  const u = EZ.io(seg(TT, tDive, tLand));
+  let [hx, hy] = s_bz(u, BR.payoffBalance.b, [430, 700], [200, 780], BR.balanceEnd.a);
+  const env = seg(TT, E + 0.5, E + 0.9) * (1 - seg(TT, tDive - 0.3, tDive));
+  hy += 7 * Math.sin(TAU * (TT - E) / 1.5) * env; hx += 6 * Math.sin(TAU * (TT - E) / 2.3) * env;
+  const sq = 0.1 * Math.sin(Math.PI * seg(TT, tLand, tLand + 0.3));
+  const look = TT < tLang - 0.2 ? [-0.9, 0.2] : TT < tNen ? [0.5, 1] : TT < tDive ? [1, 0.4] : TT < tLand ? [-0.6, 1] : [0.6, 0];
+  const mood = TT < tNen ? 'calm' : TT < tDive ? 'happy' : 'calm';
+  heroGiot(hx, hy, HR, { key: 'hero', look, mood, salt: 0, legs: TT > tLand - 0.4, rot: -0.25 * Math.sin(Math.PI * u), sx: 1 + sq, sy: 1 - sq });
+  viTag('độ mặn giữ đều');
+  pageCaption(['Muối lắng xuống đáy,', 'độ mặn ≈ 3,5 %'], [[1, '3,5 %']], { size: 62, at: 0.3 });
+};
+// =====================================================================
+//  ERAS, CAMERAS, BRIDGES — nước biển mặn (director's file; read by kit/morph.js)
+//  Every boundary is a 1.0s bridge (d = 0.5) on the hero, except "payoff": a hard cut on the payoff (the slam).
+// =====================================================================
+const ERA_BG = IDS.map(() => '#f2ead8');
+const CAMS = {};                                                 // cameras are the director's (this file loads AFTER the scene files)
+function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
+const HSP = (p) => SP(p[0], p[1], HR / 0.6, 8);                // STYLE.heroPts draws r * 0.6
+// LIỀN MẠCH (owner feedback 29/11, DAILY 5e): hook → rain and evap → time are the same coast landscape with the hero
+// in place, so they simply continue (no bridge). Shape-morphs stay only where the picture changes: coast ↔ the rock
+// close-up, coast ↔ the sea floor, the salt layers → the sea cross-section → the coast.
+const BRIDGES = [
+  { tc: ET('rock'),    d: 0.5, A: () => HSP(BR.rainRock.a),      B: () => HSP(BR.rainRock.b) },
+  { tc: ET('river'),   d: 0.5, A: () => HSP(BR.rockRiver.a),     B: () => HSP(BR.rockRiver.b) },
+  { tc: ET('vents'),   d: 0.5, A: () => HSP(BR.riverVents.a),    B: () => HSP(BR.riverVents.b) },
+  { tc: ET('evap'),    d: 0.5, A: () => HSP(BR.ventsEvap.a),     B: () => HSP(BR.ventsEvap.b) },
+  { tc: ET('balance'), d: 0.5, A: () => HSP(BR.payoffBalance.a), B: () => HSP(BR.payoffBalance.b) },
+  { tc: ET('end'),     d: 0.5, A: () => HSP(BR.balanceEnd.a),    B: () => HSP(BR.balanceEnd.b) },
+];
+// KHUNG HÌNH GỌN: the kit's boiling page grain reads as noise on a phone — keep it faint
+STYLE.post = () => grain({ n: 260, dark: 'rgba(60,56,52,0.08)', light: 'rgba(255,253,245,0.10)' });
+// KHÔNG ĐƠ: every era breathes (slow push-in and back, ≤ 6 %, small drift; identity within 0.5 s of both boundaries)
+// unless set below. "time" keeps drifting in THROUGH the silence and payoff opens at the same zoom, so the hard cut
+// changes the picture, not the scale.
+const BREATHE = (id, z = 0.05, dy = 36, dx = 20) => (t) => {
+  const u = seg(t, ET(id) + 0.5, EE(id) - 0.5), k = Math.sin(Math.PI * u);
+  return camOf({ z: 1 + z * k, p: [540, 860], to: [540 + dx * Math.sin(3 * Math.PI * u), 860 + dy * Math.sin(2 * Math.PI * u)] });
+};
+const TI_P = [560, 860];
+const TI_Z = (t) => 1 + 0.06 * EZ.io(seg(t, ET('time') + 0.5, SLAM));
+CAMS.time = (t) => camOf({ z: TI_Z(t), p: TI_P, to: TI_P });
+CAMS.payoff = (t) => { const u = seg(t, SLAM, EE('payoff') - 0.5); return camOf({ z: lerp(1.06, 1.0, EZ.io(u)) + 0.02 * Math.sin(Math.PI * u), p: TI_P, to: [TI_P[0] + 18 * Math.sin(2 * Math.PI * u), TI_P[1]] }); };
+CAMS.hook = (t) => { const u = seg(t, 0, EE('hook') - 0.5), k = Math.sin(Math.PI * u); return camOf({ z: 1 + 0.05 * k, p: [540, 860], to: [540 + 20 * Math.sin(3 * Math.PI * u), 860 + 36 * Math.sin(2 * Math.PI * u)] }); };
+CAMS.end = (t) => { const u = seg(t, ET('end') + 0.5, DURATION); return camOf({ z: 1 + 0.05 * EZ.io(u), p: [540, 860], to: [540 + 20 * Math.sin(2 * Math.PI * u), 860 + 30 * Math.sin(1.5 * Math.PI * u)] }); };
+for (const id of IDS) if (!CAMS[id]) CAMS[id] = BREATHE(id);
+
+// =====================================================================
+//  kit/morph.js — the renderer for pieces built from ERAS (scenes) joined by SHAPE MORPHS.
+//
+//  At each bridge time tc:
+//    shrink [tc-d, tc-m]      the old era is seen through a window shaped like the bridge object (STYLE.window),
+//                             shrinking onto the object while the backdrop fades to blank paper
+//    morph  [tc-m, tc+m]      on blank paper, the object's outline blends into its counterpart's
+//                             (both resampled by angle around their centroids; colour lerped). Hero-to-hero
+//                             bridges draw the hero itself with blended position, size and ray count.
+//    grow   [tc+m, tc+d]      the new era opens out of a window shaped like the counterpart
+//    d = the bridge's half-length (default 0.6s, so a bridge costs 1.2s), m = the morph's half (default 0.2s, or d/3 when d is set).
+//    Short pieces: { tc, d: 0.4 } (0.8s) or fewer bridges — see craft.md -> Transitions.
+//  Era boundaries WITHOUT a bridge are hard cuts — on the SAME stage they read as a seamless continuation (prefer that).
+//  { tc, d, fade: true } is a soft crossfade: for a jump in time on the same stage. Shape-morphs only for a new screen.
+//
+//  The piece defines (in its head / src):
+//    ERA_LIST = [[t0, t1, () => drawScene()], ...]      scenes draw in world coords, call yearTag()/capStrip()
+//    ERA_BG   = ['#hex', ...]                          each era's dominant colour (for the fade to paper)
+//    BRIDGES  = [{ tc, A: () => shape, B: () => shape, d?, m? }]   shape = { P: points, c: '#hex' } or SP(x, y, r, rays)
+//    function pieceCam(era, t) { return null | CAM }   optional; use push() / bump() below
+//  Shapes are in each era's world coords; the bridge object must be in frame at tc (pull push-ins back first).
+//  The look comes from the style kit's STYLE hooks (paper, backdrop, window, blob, hero, post, ones):
+//  this file draws nothing itself, so the same piece structure works in any style.
+// =====================================================================
+// ---- cameras: CAM = { z, tx, ty }; camOf({ z, p, to }) puts world point p on screen point to
+const CAM0 = { z: 1, tx: 0, ty: 0 };
+const camOf = (c) => ({ z: c.z, tx: c.to[0] - c.z * c.p[0], ty: c.to[1] - c.z * c.p[1] });
+const camMix = (a, b, u) => ({ z: lerp(a.z, b.z, u), tx: lerp(a.tx, b.tx, u), ty: lerp(a.ty, b.ty, u) });
+// an eased push-in over [a, b] to cam, optionally pulled back over [oa, ob]
+function push(t, a, b, cam, oa, ob) { let u = EZ.io(seg(t, a, b)); if (oa != null) u *= 1 - EZ.io(seg(t, oa, ob)); return u > 0 ? camMix(CAM0, camOf(cam), u) : null; }
+// a zoom bump on every beat from t0, centred on point p (the hero keeps its screen spot)
+function bump(t, t0, p, amt = 0.3, every = 0.5) { return camOf({ z: 1 + amt * Math.exp(-mod(t - t0, every) * 7), p, to: p }); }
+function camAt(era, t) { return (typeof pieceCam === 'function' && pieceCam(era, t)) || CAM0; }
+const camPts = (P, c) => P.map(([x, y]) => [c.z * x + c.tx, c.z * y + c.ty]);
+// ---- bridge shapes
+function starPts(x, y, r, n, r0 = -Math.PI / 2, m = 96) {
+  const P = []; for (let i = 0; i < m; i++) { const a = i / m * TAU, k = 0.42 + 0.58 * (0.5 + 0.5 * Math.cos(n * (a - r0))) ** 3; P.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k]); }
+  return P;
+}
+const SP = (x, y, r, n) => ({ spark: [x, y, r, n] });
+const shapeOf = (s) => (s.spark ? { P: (STYLE.heroPts || starPts)(...s.spark), c: STYLE.heroColor, spark: s.spark } : s);
+function byAngle(P, m = 96) {   // resample a closed outline to m points by angle around its centroid
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]), Q = resample(P, true, 4), out = [];
+  for (let i = 0; i < m; i++) {
+    const a = -Math.PI + i / m * TAU; let best = null, bd = 1e9;
+    for (const q of Q) { let d = Math.atan2(q[1] - c[1], q[0] - c[0]) - a; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); const r = Math.hypot(q[0] - c[0], q[1] - c[1]); if (d < bd - 1e-4 || (Math.abs(d - bd) < 1e-4 && r > best[2])) { bd = d; best = [q[0], q[1], r]; } }
+    out.push([best[0], best[1]]);
+  }
+  return { P: out, c };
+}
+const mixHex = (a, b, u) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], u))).join(',')})`; };
+function maskK(P) {   // how far the window must scale about its centroid to cover the frame
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]);
+  const rmin = Math.max(8, Math.min(...byAngle(P, 48).P.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]))));
+  const far = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map((q) => Math.hypot(q[0] - c[0], q[1] - c[1])));
+  return { c, kmax: far / rmin * 1.1 };
+}
+const scaled = (P, c, k) => P.map(([x, y]) => [c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k]);
+// ---- layers and windows
+const LAYER = [];
+function layer(i) { if (!LAYER[i]) { const c = document.createElement('canvas'); c.width = W; c.height = H; LAYER[i] = c; } return LAYER[i]; }
+function renderEra(e, target) {   // draws era e into target; returns its overlay queue (year tag, caption)
+  const saved = ctx; ctx = target.getContext('2d');
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.setLineDash([]);
+  ctx.fillStyle = STYLE.paper; ctx.fillRect(0, 0, W, H);   // a clean sheet every frame: nothing carries over between frames
+  const cam = camAt(e, TT); ctx.setTransform(cam.z, 0, 0, cam.z, cam.tx, cam.ty);
+  DEFER = []; ERA_LIST[e][2](); const q = DEFER; DEFER = null;
+  ctx.restore(); ctx = saved;
+  return q;
+}
+function flush(q, e) { const keep = E0; E0 = ERA_LIST[e][0]; ctx.setTransform(1, 0, 0, 1, 0, 0); q.forEach((f) => f()); E0 = keep; }
+function shotAtFrame(fr) {
+  for (const s of TIMELINE.shots) if (fr >= Math.round(s.t0 * FPS) && fr < Math.round(s.t1 * FPS)) return s;
+  return TIMELINE.shots[TIMELINE.shots.length - 1];
+}
+const eraAt = (t) => ERA_LIST.findIndex(([a, b]) => t >= a - 1e-6 && t < b - 1e-6);
+// renderFrame(t, canvas, sub): sub = true draws the exact time t between frames (motion blur sub-frames, styles on 1s)
+function renderFrame(t, canvas, sub) {
+  const cv = canvas || document.getElementById('c');
+  ctx = cv.getContext('2d');
+  F = ((Math.floor(sub ? t * FPS + 1e-6 : Math.round(t * FPS)) % NFRAMES) + NFRAMES) % NFRAMES;
+  B = Math.floor(F / 2);
+  TT = (STYLE.ones ? (sub ? F + (t * FPS - Math.floor(t * FPS + 1e-6)) : F) : B * 2) / FPS;
+  // the era is picked by the real frame, so a cut on an odd frame (a 16th at 24fps) lands on that frame;
+  // on its first frame the new era is drawn at its own start time (motion stays on 2s inside it)
+  const s = shotAtFrame(F), e = Math.max(0, eraAt(F / FPS));
+  E0 = ERA_LIST[e][0];
+  if (TT < E0 - 1e-6) TT = E0;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]); ctx.filter = 'none';
+  SPARK_AT = null;
+  const bd = (r) => r.d ?? 0.6, bm = (r) => r.m ?? (r.d != null ? r.d / 3 : 0.2);
+  const tr = BRIDGES.find((r) => TT >= r.tc - bd(r) - 1e-6 && TT < r.tc + bd(r) - 1e-6);
+  if (!tr) {
+    const q = renderEra(e, layer(0)); ctx.drawImage(layer(0), 0, 0); flush(q, e);
+  } else if (tr.fade) {
+    // a soft crossfade (for a jump in time on the SAME stage, where a shape-morph would be too much): { tc, d, fade: true }
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01), u = EZ.io(seg(TT, tr.tc - bd(tr), tr.tc + bd(tr)));
+    const qa = renderEra(ea, layer(0)), qb = renderEra(eb, layer(1));
+    ctx.drawImage(layer(0), 0, 0); ctx.globalAlpha = u; ctx.drawImage(layer(1), 0, 0); ctx.globalAlpha = 1;
+    flush(u < 0.5 ? qa : qb, u < 0.5 ? ea : eb);
+  } else {
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01);
+    const sa = shapeOf(tr.A()), sb = shapeOf(tr.B());
+    const PA = camPts(sa.P, camAt(ea, TT)), PB = camPts(sb.P, camAt(eb, TT));
+    const D = bd(tr), M = bm(tr);
+    if (TT < tr.tc - M) {
+      const u = EZ.i2(seg(TT, tr.tc - D, tr.tc - M)), { c, kmax } = maskK(PA), k = Math.exp(lerp(Math.log(kmax), 0, u));
+      STYLE.backdrop(mixHex(ERA_BG[ea], STYLE.paper, 0.5 + u * 0.5), { eraA: ea, eraB: eb, u, phase: 'shrink' });
+      const q = renderEra(ea, layer(0));
+      STYLE.window(scaled(PA, c, k), 'mA' + tr.tc, layer(0), { c: sa.c, u, phase: 'shrink', eraA: ea, eraB: eb });
+      flush(q, ea);
+    } else if (TT < tr.tc + M) {
+      const u = EZ.io(seg(TT, tr.tc - M, tr.tc + M));
+      STYLE.backdrop(STYLE.paper, { eraA: ea, eraB: eb, u, phase: 'morph' });
+      if (sa.spark && sb.spark) {
+        const ca = camAt(ea, TT), cb = camAt(eb, TT), [ax, ay] = camPts([sa.spark.slice(0, 2)], ca)[0], [bx, by] = camPts([sb.spark.slice(0, 2)], cb)[0];
+        STYLE.hero(lerp(ax, bx, u), lerp(ay, by, u), lerp(sa.spark[2] * ca.z, sb.spark[2] * cb.z, u), { rays: Math.round(lerp(sa.spark[3], sb.spark[3], u)), mood: 'wow', key: 'morphspark' });
+      } else {
+        const A2 = byAngle(PA), B2 = byAngle(PB), M = A2.P.map((p, i) => [lerp(p[0], B2.P[i][0], u), lerp(p[1], B2.P[i][1], u)]);
+        STYLE.blob(M, mixHex(sa.c, sb.c, u), 'morph' + tr.tc, u, { eraA: ea, eraB: eb, phase: 'morph' });
+        if (sb.spark && u > 0.6) STYLE.hero(...camPts([sb.spark.slice(0, 2)], camAt(eb, TT))[0], sb.spark[2] * clamp((u - 0.6) / 0.4), { rays: sb.spark[3], mood: 'wow', key: 'morphspark2' });
+      }
+    } else {
+      const u = EZ.o2(seg(TT, tr.tc + M, tr.tc + D)), { c, kmax } = maskK(PB), k = Math.exp(lerp(0, Math.log(kmax), u));
+      STYLE.backdrop(mixHex(STYLE.paper, ERA_BG[eb], u * 0.5), { eraA: ea, eraB: eb, u, phase: 'grow' });
+      const q = renderEra(eb, layer(0));
+      STYLE.window(scaled(PB, c, k), 'mB' + tr.tc, layer(0), { c: sb.c, u, phase: 'grow', eraA: ea, eraB: eb });
+      flush(q, eb);
+    }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (STYLE.post) STYLE.post();
+  ctx.restore();
+  return s.id;
+}
+window.renderFrame = renderFrame;
+window.anchorAt = () => (SPARK_AT ? { x: SPARK_AT[0], y: SPARK_AT[1] } : null);
+
+// =====================================================================
+//  kit/board.js — the storyboard: every beat in TIMELINE.board drawn as a 9:16 key frame with its notes.
+//  The panels ARE the piece: each one is renderFrame(t) at the beat's key time, so an approved board
+//  carries straight into the video.  TIMELINE.board = [{ t, title, sound, next }]
+//  Render: node tools/storyboard.mjs <piece dir> [out.png] [panel numbers...]
+// =====================================================================
+function drawPanel(k) { renderFrame(TIMELINE.board[k].t, ctx.canvas); }
+function renderBoard() {
+  const BD = TIMELINE.board || [], COLS = 5, PW = 360, PH = Math.round(PW * H / W), GAP = 30, NOTE = 130, HEAD = 150;
+  const rows = Math.ceil(BD.length / COLS), bc = document.createElement('canvas');
+  bc.width = GAP + COLS * (PW + GAP); bc.height = HEAD + rows * (PH + NOTE + GAP);
+  const g = bc.getContext('2d'), SANS = '"Segoe UI", Arial, sans-serif';
+  g.fillStyle = '#2a211b'; g.fillRect(0, 0, bc.width, bc.height);
+  g.fillStyle = '#efe5cf'; g.font = `400 60px ${HAND}`; g.fillText(`${document.title}: storyboard`, GAP, 80);
+  g.font = `600 22px ${SANS}`; g.fillStyle = '#d9c9a8';
+  g.fillText(`${TIMELINE.duration}s · ${W}×${H} · ${TIMELINE.bpm} BPM · ${BD.length} beats. Thumbs up or down by panel number.`, GAP, 122);
+  const wrap = (str, x, y, maxW, lh) => { let line = ''; for (const w of str.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = t; } if (line) g.fillText(line, x, y); return y + lh; };
+  const pc = document.createElement('canvas'); pc.width = W; pc.height = H;
+  BD.forEach((b, k) => {
+    renderFrame(b.t, pc);
+    const x = GAP + (k % COLS) * (PW + GAP), y = HEAD + Math.floor(k / COLS) * (PH + NOTE + GAP);
+    g.drawImage(pc, x, y, PW, PH);
+    g.fillStyle = '#f0b27c'; g.font = `700 26px ${SANS}`; g.fillText(`${k + 1}`, x, y + PH + 32);
+    g.fillStyle = '#efe5cf'; g.font = `600 20px ${SANS}`;
+    let ttl = `${b.t.toFixed(1)}s · ${b.title || ''}`; while (ttl.length > 4 && g.measureText(ttl).width > PW - 44) ttl = ttl.slice(0, -2) + '…';   // fits the panel
+    g.fillText(ttl, x + 40, y + PH + 30);
+    g.font = `400 18px ${SANS}`; g.fillStyle = '#cdbd9c';
+    const yy = b.sound ? wrap('sound: ' + b.sound, x, y + PH + 58, PW, 22) : y + PH + 58;
+    if (b.next) { g.fillStyle = '#a8977a'; wrap('→ ' + b.next, x, yy + 2, PW, 22); }
+  });
+  return bc;
+}
+window.renderBoard = renderBoard; window.drawPanel = drawPanel;
+// =====================================================================
+//  kit/score-head.js — live preview (click to hear), noise/impulse/WAV helpers, and the synth.
+//  buildScore() opens here; the piece's score body follows (src/score.js), then kit/score-tail.js closes it.
+//  Helpers inside buildScore: pluck, noiseHit, sub, sweep, riser, chime, bass, blip, pad, drone, out, osc, env.
+//  Set `to = 'm'` (music bus) or `to = 's'` (sfx bus) before calling them. Notes: nz('D4').
+// =====================================================================
+// live preview: rAF on the 24fps grid; click to hear the score (?t=1.5 freezes a frame)
+const QS = new URLSearchParams(location.search);
+const LIVE = { audio: null, t0: 0, start: performance.now() };
+if (!QS.has('export')) {
+  const cv = document.getElementById('c');
+  if (QS.has('t')) renderFrame(parseFloat(QS.get('t')));
+  else {
+    const tick = () => {
+      const sec = LIVE.audio ? LIVE.audio.currentTime - LIVE.t0 : (performance.now() - LIVE.start) / 1000;
+      const t = ((sec % LOOP_T) + LOOP_T) % LOOP_T;
+      renderFrame(Math.floor(t * FPS) / FPS);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  cv.addEventListener('click', async () => {
+    if (LIVE.audio || typeof buildScore !== 'function') return;
+    const ac = new AudioContext(), score = await buildScore(ac.sampleRate);
+    const buf = ac.createBuffer(2, score.left.length, score.sampleRate);
+    buf.copyToChannel(score.left, 0); buf.copyToChannel(score.right, 1);
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(ac.destination);
+    LIVE.t0 = ac.currentTime + 0.05; src.start(LIVE.t0); LIVE.audio = ac;
+  });
+}
+
+const HZ = {
+  A1: 55.0, D2: 73.42, F2: 87.31, A2: 110.0, D3: 146.83, F3: 174.61, A3: 220.0, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
+  Fs4: 369.99, A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, Fs5: 739.99, A5: 880.0, D6: 1174.66, A6: 1760.0,
+};
+function makeNoise(ac, sec) {
+  const b = ac.createBuffer(1, Math.floor(sec * ac.sampleRate), ac.sampleRate), d = b.getChannelData(0), R = RNG('noise');
+  for (let i = 0; i < d.length; i++) d[i] = R.f() * 2 - 1;
+  return b;
+}
+function makeImpulse(ac, sec, decay) {
+  const n = Math.floor(sec * ac.sampleRate), b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), R = RNG('ir', c); for (let i = 0; i < n; i++) d[i] = (R.f() * 2 - 1) * Math.pow(1 - i / n, decay); }
+  return b;
+}
+function encodeWav(left, right, sr) {
+  const n = left.length, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+  ws(36, 'da' + 'ta'); v.setUint32(40, n * 4, true);
+  let o = 44;
+  for (let i = 0; i < n; i++) { v.setInt16(o, Math.round(clamp(left[i], -1, 1) * 32767), true); v.setInt16(o + 2, Math.round(clamp(right[i], -1, 1) * 32767), true); o += 4; }
+  return new Uint8Array(buf);
+}
+
+
+const MIDI = (m) => 440 * 2 ** ((m - 69) / 12);
+const NOTE = { D2: 38, A2: 45, D3: 50, E3: 52, Fs3: 54, A3: 57, D4: 62, E4: 64, Fs4: 66, G4: 67, A4: 69, B4: 71, Cs5: 73, D5: 74, E5: 76, Fs5: 78, A5: 81, B5: 83, D6: 86, E6: 88, Fs6: 90, A6: 93 };
+// any note name: 'D4', 'Fs4' / 'F#4' (sharp), 'Bb3' (flat); the table above is the fast path
+function noteNum(n) {
+  if (NOTE[n] != null) return NOTE[n];
+  const m = /^([A-G])(s|#|b)?(-?\d)$/.exec(n); if (!m) throw new Error(`unknown note "${n}"`);
+  return 12 * (Number(m[3]) + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === 'b' ? -1 : m[2] ? 1 : 0);
+}
+const nz = (n) => MIDI(noteNum(n));
+async function buildScore(sampleRate = 48000, part = 'mix', normIn = null) {
+  const TAIL = 3.0, len = Math.ceil((LOOP_T + TAIL) * sampleRate);
+  const ac = new OfflineAudioContext(2, len, sampleRate);
+  const master = ac.createGain(); master.gain.value = 0.8;
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.2;
+  master.connect(comp); comp.connect(ac.destination);
+  const musicBus = ac.createGain(), sfxBus = ac.createGain();
+  musicBus.gain.value = part === 'sfx' ? 0 : 1; sfxBus.gain.value = part === 'music' ? 0 : 1;
+  musicBus.connect(master); sfxBus.connect(master);
+  // ducking + presence dip, driven by the narration (lines closer than 0.29s are merged)
+  const duck = ac.createGain(), dip = ac.createBiquadFilter();
+  dip.type = 'peaking'; dip.frequency.value = 2500; dip.Q.value = 1;
+  duck.connect(dip); dip.connect(musicBus);
+  const lines = [];
+  for (const n of TIMELINE.narration) { const L = lines[lines.length - 1]; if (L && n.t0 - L.t1 < 0.29) L.t1 = n.t1; else lines.push({ t0: n.t0, t1: n.t1 }); }
+  const DUCK = 10 ** (-3 / 20);
+  duck.gain.setValueAtTime(1, 0); dip.gain.setValueAtTime(0, 0);
+  for (const L of lines) {
+    duck.gain.setValueAtTime(1, Math.max(0, L.t0 - 0.1)); duck.gain.linearRampToValueAtTime(DUCK, L.t0);
+    duck.gain.setValueAtTime(DUCK, L.t1 + 0.03); duck.gain.linearRampToValueAtTime(1, L.t1 + 0.18);
+    dip.gain.setValueAtTime(0, Math.max(0, L.t0 - 0.1)); dip.gain.linearRampToValueAtTime(-6, L.t0);
+    dip.gain.setValueAtTime(-6, L.t1 + 0.03); dip.gain.linearRampToValueAtTime(0, L.t1 + 0.18);
+  }
+  const mkVerb = (dest, sec = 1.6, decay = 2.8, level = 0.3) => { const v = ac.createConvolver(); v.buffer = makeImpulse(ac, sec, decay); const g = ac.createGain(); g.gain.value = level; v.connect(g); g.connect(dest); return v; };
+  const verbs = { m: mkVerb(duck), s: mkVerb(sfxBus) }, shortVerb = verbs.m, longVerb = mkVerb(duck, 3.6, 1.6, 0.55);
+  const noise = makeNoise(ac, 3.0);
+  let to = 'm';   // which bus the helpers below write to
+
+  // the gain is silent until the envelope starts (a GainNode defaults to 1: a note whose oscillator starts first would click)
+  const env = (g, t, a, peak, d) => { g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  const out = (node, pan = 0, send = 0) => {
+    const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); node.connect(p); p.connect(to === 'm' ? duck : sfxBus);
+    if (send) { const s = ac.createGain(); s.gain.value = send; node.connect(s); s.connect(verbs[to]); }
+  };
+  const osc = (type, f, t, stop) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(stop); return o; };
+  function pluck(t, f, vel, pan = 0, dur = 0.32, bright = 3200, send = 0.25) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2.5;
+    lp.frequency.setValueAtTime(bright, t); lp.frequency.exponentialRampToValueAtTime(380, t + dur);
+    const g = ac.createGain(); env(g, t, 0.003, vel, dur);
+    const g2 = ac.createGain(); g2.gain.value = 0.3;
+    osc('triangle', f, t, t + dur + 0.05).connect(lp);
+    osc('sine', f * 2.004, t, t + dur + 0.05).connect(g2); g2.connect(lp);
+    lp.connect(g); out(g, pan, send);
+  }
+  function noiseHit(t, dur, type, freq, q, vel, pan = 0, send = 0, sweepTo = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise;
+    const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t);
+    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+    const g = ac.createGain(); env(g, t, Math.min(0.004, dur * 0.3), vel, dur);
+    src.connect(f); f.connect(g); out(g, pan, send);
+    src.start(t, (t * 7.31) % 2.0); src.stop(t + dur + 0.05);
+  }
+  function sub(t, vel) {
+    const o = osc('sine', 120, t, t + 0.8); o.frequency.exponentialRampToValueAtTime(36, t + 0.3);
+    const g = ac.createGain(); env(g, t, 0.004, vel, 0.6); o.connect(g); out(g);
+    noiseHit(t, 0.07, 'lowpass', 1100, 0.7, vel * 0.45);
+  }
+  function sweep(t0, t1, vel, f0, f1, pan = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1;
+    f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.03); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.005);
+    src.connect(f); f.connect(g); out(g, pan, 0.2); src.start(t0, (t0 * 3.1) % 1.0); src.stop(t1 + 0.05);
+  }
+  function riser(t0, t1, vel) {
+    const o = osc('sawtooth', 110, t0, t1 + 0.02); o.frequency.exponentialRampToValueAtTime(1320, t1);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(300, t0); lp.frequency.exponentialRampToValueAtTime(5000, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.01); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.01);
+    o.connect(lp); lp.connect(g); out(g, 0, 0.3);
+    sweep(t0, t1, vel * 0.9, 400, 7000);
+  }
+  function chime(t, freqs, vel, pan = 0) {
+    freqs.forEach((f, i) => { const g = ac.createGain(), ti = t + i * 0.012; env(g, ti, 0.002, vel / (1 + i * 0.4), 1.3); osc('sine', f, ti, ti + 1.5).connect(g); out(g, pan + (i - 1) * 0.25, 0.6); });
+  }
+  function bass(t, f, vel) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; const g = ac.createGain(); env(g, t, 0.006, vel, 0.28); osc('triangle', f, t, t + 0.35).connect(lp); lp.connect(g); out(g); }
+  function blip(t, f0, f1, dur, vel, pan = 0) { const o = osc('sine', f0, t, t + dur + 0.05); o.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); env(g, t, 0.002, vel, dur); o.connect(g); out(g, pan, 0.2); }
+
+  // ---- v2 instruments built from the helpers above
+  function pad(t0, t1, notes, peak, o = {}) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.cut ?? 1200; lp.Q.value = 0.7;
+    const g = ac.createGain(), hold = o.swellTo ?? peak;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.4));
+    if (o.swellTo) g.gain.linearRampToValueAtTime(o.swellTo, o.swellAt);
+    g.gain.setValueAtTime(hold, t1 - (o.rel ?? 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    notes.forEach((n, i) => { for (const det of [-7, 7]) { const oo = osc(o.type ?? 'sawtooth', nz(n), t0, t1 + 0.05); oo.detune.value = det + i; oo.connect(lp); } });
+    lp.connect(g); out(g, o.pan ?? 0, o.send ?? 0.4);
+  }
+  function drone(t0, t1, f, peak, o = {}) {
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.5));
+    g.gain.setValueAtTime(peak, t1 - (o.rel ?? 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    osc('sine', f, t0, t1 + 0.05).connect(g); out(g, 0, 0);
+  }
+  const claudeMotif = (t, notes, vel) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, -0.15 + i * 0.1, 0.6, 1300, 0.35));
+  const childMotif = (t, notes, vel, bright = 5200, send = 0.3) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.2 - i * 0.1, 0.32, bright, send));
+  // SCORE BODY — nước biển mặn (inside buildScore(); see kit/score-head.js). Under a voice: sparse, low, out of the way.
+  // a calm seaside pad + soft waves -> rain: soft drips; rock: small crumble ticks; river: a gentle flowing 8th pulse;
+  // vents: a low warm bubble; evap: an airy rising shimmer; time: the pulse loops and thickens -> a faint bed + small
+  // swell in the pause (never dead silence) -> the payoff chord BLOOMS on the SLAM (0.3 s attack, no click) + soft sub ->
+  // balance: a settled pad -> the hero motif to close.
+  const each = (t0, t1, step, fn) => { for (let k = 0; t0 + k * step < t1 - 1e-6; k++) fn(t0 + k * step, k); };
+  const HERO = [['D4', 0], ['A4', E8]];
+  const motif = (t, vel) => HERO.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.1 - i * 0.1, 0.6, 2600, 0.35));
+  const SIL = snap8(VL('time').t1);
+  const wave = (t, dur, vel) => sweep(t, t + dur, vel, 300, 900, Math.sin(t) * 0.4);
+
+  // ================= MUSIC =================
+  to = 'm';
+  pad(0.0, ET('river') + 0.1, ['D3', 'A3', 'F#4'], 0.024, { type: 'triangle', cut: 800, att: 0.3, rel: 0.3 });
+  motif(0.6, 0.035);
+  pad(ET('river'), SIL, ['D3', 'A3', 'E4'], 0.022, { cut: 750, att: 0.4, rel: 0.05, send: 0.3 });
+  each(ET('river'), SIL, E8, (t, k) => {
+    const st = t < ET('evap') ? 0 : t < ET('time') ? 1 : 2;
+    const on = [k % 4 === 0, k % 2 === 0, true][st];
+    if (on) pluck(t, nz(['D4', 'A4', 'E4', 'A4', 'F#4', 'A4', 'E4', 'B4'][k % 8]), 0.032 + st * 0.004, Math.sin(k * 0.9) * 0.3, t >= SIL - E8 ? 0.15 : 0.3, 2200 + st * 300, 0.2);
+    if (st >= 1 && k % 2 === 0) bass(t, nz(Math.floor(k / 8) % 2 ? 'A1' : 'D2'), 0.08 + st * 0.01);
+  });
+  // SOFT payoff: a faint bed + small swell through the pause, then a blooming chord (no stab)
+  pad(SIL - 0.6, SLAM + 0.4, ['D3', 'A3', 'E4'], 0.02, { type: 'triangle', cut: 600, att: 0.3, rel: 0.3 });
+  riser(SIL - 0.1, SLAM, 0.012);
+  ['D3', 'A3', 'D4', 'F#4', 'A4', 'D5'].forEach((n, i) => pluck(SLAM + 0.05 + i * 0.06, nz(n), 0.065, (i - 2.5) * 0.15, 0.9, 2600, 0.45));
+  pad(SLAM, SLAM + 2.3, ['D3', 'A3', 'D4', 'F#4', 'A4'], 0.04, { cut: 2000, att: 0.35, rel: 0.7, send: 0.45 });
+  pad(SLAM + 2.0, ET('end'), ['D3', 'A3', 'F#4'], 0.016, { cut: 1000, att: 0.3, rel: 0.4, send: 0.45 });
+  pad(ET('end') - 0.2, DURATION, ['D3', 'A3', 'D4', 'F#4'], 0.015, { cut: 900, att: 0.4, rel: 0.4, send: 0.45 });
+  each(ET('end'), DURATION - 1.5, BEAT, (t, k) => pluck(t, nz(['F#4', 'A4', 'E4', 'A4'][k % 4]), 0.028, Math.sin(k) * 0.3, 0.5, 2200, 0.35));
+  motif(DURATION - 1.6, 0.06);
+
+  // ================= SFX =================
+  to = 's';
+  // the sea: soft waves under the coast scenes
+  for (const t of [0.4, 3.2, ET('evap') + 0.4, ET('end') + 0.4, ET('end') + 3.2]) wave(t, 1.8, 0.004);
+  // rain: a few soft drips; CO2: a small bubble blip
+  each(VW('rain', 'mưa', 2), VW('rain', 'mưa', 2) + 1.5, E8 * 1.5, (t, k) => blip(t, 1400 - k * 60, 900 - k * 40, 0.03, 0.014, Math.sin(k) * 0.4));
+  blip(VW('rain', 'khí'), 500, 800, 0.08, 0.02, 0.1);
+  // rock: crumble ticks on "gặm"/"mòn"; a chime as the minerals dissolve
+  each(VW('rock', 'gặm'), VW('rock', 'gặm') + 1.0, E8, (t, k) => blip(t, 700 - k * 50, 500 - k * 40, 0.025, 0.016, -0.2 + k * 0.1));
+  chime(VW('rock', 'hòa'), [nz('A5'), nz('E6')], 0.014, 0.2);
+  // river: a soft flowing sweep
+  sweep(ET('river') + 0.3, ET('river') + 2.6, 0.005, 400, 1200, -0.2);
+  // vents: low warm bubbles
+  each(VW('vents', 'miệng'), VW('vents', 'miệng') + 1.5, E8, (t, k) => blip(t, 300 + k * 30, 500 + k * 30, 0.06, 0.016, Math.sin(k) * 0.3));
+  // evap: an airy rising shimmer on "bốc hơi"; a small low "plop" as the salt stays
+  sweep(VW('evap', 'bốc') - 0.1, VW('evap', 'bốc') + 1.1, 0.006, 600, 2600, 0);
+  blip(VW('evap', 'ở'), 420, 300, 0.08, 0.02, -0.1);
+  // time: soft ticks of the looping years
+  each(VW('time', 'cứ'), SIL - 0.2, E8, (t, k) => blip(t, 1500 + (k % 4) * 80, 1300, 0.012, 0.012, 0));
+  // bridge whooshes (not on the slam)
+  for (const id of ['rock', 'river', 'vents', 'evap', 'balance', 'end']) sweep(ET(id) - 0.45, ET(id), 0.005, 600, 2200, 0);
+  sub(SLAM, 0.06);
+  chime(SLAM + 0.15, [nz('A5'), nz('D6')], 0.018, 0);
+  // balance: a soft settling down-sweep on "lắng"
+  sweep(VW('balance', 'lắng') - 0.1, VW('balance', 'lắng') + 0.9, 0.005, 1800, 500, 0);
+  // the end: a wave and a small chime on "đá núi"
+  chime(VW('end', 'đá'), [nz('D6')], 0.014, 0);
+  // =====================================================================
+  //  kit/score-tail.js — render, fold the tail over the loop point, loudness stage
+  //  (RMS-normalise to -17 dBFS, look-ahead limiter at -1 dBFS; stems share the mix gain curve)
+  // =====================================================================
+  const buf = await ac.startRendering();
+  // fold the tail over the loop point so the loop is seamless
+  const N = Math.round(LOOP_T * sampleRate), L = new Float32Array(N), Rr = new Float32Array(N);
+  const c0 = buf.getChannelData(0), c1 = buf.getChannelData(1);
+  for (let i = 0; i < N; i++) { L[i] = c0[i] + (i + N < len ? c0[i + N] : 0); Rr[i] = c1[i] + (i + N < len ? c1[i + N] : 0); }
+  // loudness for a phone (subagents-short): RMS-normalise to -17 dBFS, then a look-ahead limiter at -1 dBFS.
+  // Stems reuse the mix's gain and gain curve, so they sum back to the mix.
+  let k = normIn?.k, g = normIn?.g;
+  if (!g) {
+    let sum = 0; for (let i = 0; i < N; i++) sum += (L[i] * L[i] + Rr[i] * Rr[i]) / 2;
+    k = 10 ** (-17 / 20) / Math.sqrt(sum / N || 1e-12);
+    const ceil = 0.89; g = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const p = Math.max(Math.abs(L[i]), Math.abs(Rr[i])) * k; g[i] = p > ceil ? ceil / p : 1; }
+    const att = Math.exp(-1 / (0.0015 * sampleRate)), rel = Math.exp(-1 / (0.09 * sampleRate));
+    for (let i = N - 2; i >= 0; i--) g[i] = Math.min(g[i], 1 - (1 - g[i + 1]) * att);
+    let r = 1; for (let i = 0; i < N; i++) { r = Math.min(g[i], 1 - (1 - r) * rel); g[i] = r; }
+  }
+  for (let i = 0; i < N; i++) { L[i] *= k * g[i]; Rr[i] *= k * g[i]; }
+  return { left: L, right: Rr, sampleRate, norm: { k, g } };
+}
+function wavB64(s) {
+  const bytes = encodeWav(s.left, s.right, s.sampleRate);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function renderAudioWav() { return wavB64(await buildScore(48000, 'mix')); }
+async function renderAudioStems() {
+  const mix = await buildScore(48000, 'mix');
+  const music = await buildScore(48000, 'music', mix.norm), sfx = await buildScore(48000, 'sfx', mix.norm);
+  return { music: wavB64(music), sfx: wavB64(sfx) };
+}
+window.renderAudioWav = renderAudioWav;
+window.renderAudioStems = renderAudioStems;
+</script>
+</body>
+</html>

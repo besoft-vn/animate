@@ -1,0 +1,2443 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mã QR chứa thông tin như thế nào?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0910; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// ---- voice.json (tools/voice.mjs): the voice-over's lines and word times
+const VOICE = {"duration":51.619,"lead":0.9,"tail":2,"lines":[{"id":"hook","text":"Mã QR trông như một hình lộn xộn, nhưng thật ra là chữ viết bằng ô vuông.","t0":0.9,"t1":6.555,"words":[{"w":"Mã","t0":0.82,"t1":1.1},{"w":"QR","t0":1.1,"t1":1.56,"est":true},{"w":"trông","t0":1.56,"t1":2.12},{"w":"như","t0":2.12,"t1":2.32},{"w":"một","t0":2.32,"t1":2.48},{"w":"hình","t0":2.48,"t1":2.7},{"w":"lộn","t0":2.7,"t1":2.96},{"w":"xộn,","t0":2.96,"t1":3.48,"est":true},{"w":"nhưng","t0":3.48,"t1":3.9},{"w":"thật","t0":3.9,"t1":4.26},{"w":"ra","t0":4.26,"t1":4.54},{"w":"là","t0":4.54,"t1":5.02},{"w":"chữ","t0":5.02,"t1":5.38},{"w":"viết","t0":5.38,"t1":5.64},{"w":"bằng","t0":5.64,"t1":5.96},{"w":"ô","t0":5.96,"t1":6.22},{"w":"vuông.","t0":6.22,"t1":6.52}]},{"id":"bit","text":"Mỗi ô đen là số một, mỗi ô trắng là số không.","t0":7.055,"t1":10.696,"words":[{"w":"Mỗi","t0":6.88,"t1":7.24},{"w":"ô","t0":7.24,"t1":7.4},{"w":"đen","t0":7.4,"t1":7.68},{"w":"là","t0":7.68,"t1":7.94},{"w":"số","t0":7.94,"t1":8.2},{"w":"một,","t0":8.2,"t1":8.78,"est":true},{"w":"mỗi","t0":8.78,"t1":9.24},{"w":"ô","t0":9.24,"t1":9.4},{"w":"trắng","t0":9.4,"t1":9.7},{"w":"là","t0":9.7,"t1":10.04},{"w":"số","t0":10.04,"t1":10.34},{"w":"không.","t0":10.34,"t1":10.696,"est":true}]},{"id":"byte","text":"Cứ tám ô ghép lại thành một chữ cái, như chữ C này.","t0":11.196,"t1":15.356,"words":[{"w":"Cứ","t0":11.02,"t1":11.46},{"w":"tám","t0":11.46,"t1":11.7,"est":true},{"w":"ô","t0":11.7,"t1":12.04},{"w":"ghép","t0":12.04,"t1":12.46},{"w":"lại","t0":12.46,"t1":12.68},{"w":"thành","t0":12.68,"t1":12.92},{"w":"một","t0":12.92,"t1":13.12},{"w":"chữ","t0":13.12,"t1":13.36},{"w":"cái,","t0":13.36,"t1":13.64},{"w":"như","t0":13.9,"t1":14.32},{"w":"chữ","t0":14.32,"t1":14.66},{"w":"C","t0":14.66,"t1":14.94},{"w":"này.","t0":14.94,"t1":15.24}]},{"id":"finder","text":"Ba ô vuông lớn ở ba góc giúp điện thoại biết mã nằm đâu, quay chiều nào.","t0":15.856,"t1":20.576,"words":[{"w":"Ba","t0":15.856,"t1":16.04,"est":true},{"w":"ô","t0":16.04,"t1":16.26},{"w":"vuông","t0":16.26,"t1":16.52},{"w":"lớn","t0":16.52,"t1":16.8},{"w":"ở","t0":16.8,"t1":16.96},{"w":"ba","t0":16.96,"t1":17.12,"est":true},{"w":"góc","t0":17.12,"t1":17.42},{"w":"giúp","t0":17.42,"t1":17.94},{"w":"điện","t0":17.94,"t1":18.16},{"w":"thoại","t0":18.16,"t1":18.4},{"w":"biết","t0":18.4,"t1":18.66},{"w":"mã","t0":18.66,"t1":18.88},{"w":"nằm","t0":18.88,"t1":19.2},{"w":"đâu,","t0":19.2,"t1":19.44},{"w":"quay","t0":19.8,"t1":19.96},{"w":"chiều","t0":19.96,"t1":20.24},{"w":"nào.","t0":20.24,"t1":20.46}]},{"id":"zigzag","text":"Các chữ được xếp ngoằn ngoèo theo từng cặp cột, từ góc dưới bên phải đi lên.","t0":21.076,"t1":26.516,"words":[{"w":"Các","t0":21,"t1":21.32},{"w":"chữ","t0":21.32,"t1":21.62},{"w":"được","t0":21.62,"t1":21.88},{"w":"xếp","t0":21.88,"t1":22.24},{"w":"ngoằn","t0":22.24,"t1":22.5},{"w":"ngoèo","t0":22.5,"t1":22.86,"est":true},{"w":"theo","t0":22.86,"t1":23.12},{"w":"từng","t0":23.12,"t1":23.42},{"w":"cặp","t0":23.42,"t1":23.64},{"w":"cột,","t0":23.64,"t1":23.92},{"w":"từ","t0":24.2,"t1":24.64},{"w":"góc","t0":24.64,"t1":24.92},{"w":"dưới","t0":24.92,"t1":25.24},{"w":"bên","t0":25.24,"t1":25.48},{"w":"phải","t0":25.48,"t1":25.82},{"w":"đi","t0":25.82,"t1":26.1},{"w":"lên.","t0":26.1,"t1":26.42}]},{"id":"mask","text":"Rồi một lớp mặt nạ đảo bớt ô, để không có mảng đen hay trắng nào quá to.","t0":27.016,"t1":33.177,"words":[{"w":"Rồi","t0":26.42,"t1":27.4},{"w":"một","t0":27.4,"t1":27.72},{"w":"lớp","t0":27.72,"t1":27.96},{"w":"mặt","t0":27.96,"t1":28.16},{"w":"nạ","t0":28.16,"t1":28.49,"est":true},{"w":"đảo","t0":28.49,"t1":28.82,"est":true},{"w":"bớt","t0":28.82,"t1":29.12},{"w":"ô,","t0":29.12,"t1":29.36},{"w":"để","t0":29.62,"t1":30.1},{"w":"không","t0":30.1,"t1":30.48},{"w":"có","t0":30.48,"t1":30.68},{"w":"mảng","t0":30.68,"t1":30.9},{"w":"đen","t0":30.9,"t1":31.24},{"w":"hay","t0":31.24,"t1":31.64},{"w":"trắng","t0":31.64,"t1":32},{"w":"nào","t0":32,"t1":32.3},{"w":"quá","t0":32.3,"t1":32.68},{"w":"to.","t0":32.68,"t1":33.04}]},{"id":"ecc","text":"Phần còn lại là mã sửa lỗi: những ô dự phòng, tính ra từ chính dữ liệu.","t0":33.677,"t1":38.258,"words":[{"w":"Phần","t0":33.48,"t1":33.84},{"w":"còn","t0":33.84,"t1":34},{"w":"lại","t0":34,"t1":34.26},{"w":"là","t0":34.26,"t1":34.56},{"w":"mã","t0":34.56,"t1":34.74},{"w":"sửa","t0":34.74,"t1":35,"est":true},{"w":"lỗi:","t0":35,"t1":35.26},{"w":"những","t0":35.64,"t1":35.9},{"w":"ô","t0":35.9,"t1":36.16},{"w":"dự","t0":36.16,"t1":36.36},{"w":"phòng,","t0":36.36,"t1":36.64},{"w":"tính","t0":36.64,"t1":37.12},{"w":"ra","t0":37.12,"t1":37.34},{"w":"từ","t0":37.34,"t1":37.56},{"w":"chính","t0":37.56,"t1":37.8},{"w":"dữ","t0":37.8,"t1":38},{"w":"liệu.","t0":38,"t1":38.22}]},{"id":"payoff","text":"Ở mức cao nhất, mã bị che gần ba mươi phần trăm vẫn đọc ra đủ!","t0":39.858,"t1":44.098,"words":[{"w":"Ở","t0":39.46,"t1":40.02},{"w":"mức","t0":40.02,"t1":40.2},{"w":"cao","t0":40.2,"t1":40.44},{"w":"nhất,","t0":40.44,"t1":40.66},{"w":"mã","t0":41.14,"t1":41.3},{"w":"bị","t0":41.3,"t1":41.52},{"w":"che","t0":41.52,"t1":41.78},{"w":"gần","t0":41.78,"t1":42.08},{"w":"ba","t0":42.08,"t1":42.235,"est":true},{"w":"mươi","t0":42.235,"t1":42.39,"est":true},{"w":"phần","t0":42.39,"t1":42.545,"est":true},{"w":"trăm","t0":42.545,"t1":42.7,"est":true},{"w":"vẫn","t0":42.7,"t1":43.34},{"w":"đọc","t0":43.34,"t1":43.62},{"w":"ra","t0":43.62,"t1":43.78},{"w":"đủ!","t0":43.78,"t1":44.06}]},{"id":"end","text":"Vì vậy, logo dán giữa mã QR mà điện thoại vẫn quét ra lời chào.","t0":44.698,"t1":49.619,"words":[{"w":"Vì","t0":44.56,"t1":44.9},{"w":"vậy,","t0":44.9,"t1":45.1},{"w":"logo","t0":45.58,"t1":45.86},{"w":"dán","t0":45.86,"t1":46.14,"est":true},{"w":"giữa","t0":46.14,"t1":46.42,"est":true},{"w":"mã","t0":46.42,"t1":46.6},{"w":"QR","t0":46.6,"t1":46.94},{"w":"mà","t0":46.94,"t1":47.5},{"w":"điện","t0":47.5,"t1":47.74},{"w":"thoại","t0":47.74,"t1":47.98},{"w":"vẫn","t0":47.98,"t1":48.28},{"w":"quét","t0":48.28,"t1":48.58},{"w":"ra","t0":48.58,"t1":49.02},{"w":"lời","t0":49.02,"t1":49.24},{"w":"chào.","t0":49.24,"t1":49.56}]}]};
+// =====================================================================
+//  VẠN VẬT VẬN HÀNH — "Mã QR chứa thông tin như thế nào?" — 9:16, PIXEL (270x480, PAL16), voiced (vi), 24fps, 120 BPM.
+//  Format F5 (fixed-hero journey): the orange pixel critter (hero) holds up a phone at a QR poster (hook: "it looks
+//  like noise, but it is writing in squares") -> the big QR: dark = 1, light = 0 -> 8 modules = one letter: 'C'
+//  (01000011, the real modules of this real code) -> 3 finder patterns: where + which way up -> data laid in a
+//  2-column snake from the bottom-right corner up -> the mask flips cells (stripes) so no big blocks -> the rest is
+//  error correction (lime) computed from the data -> pause -> SLAM: a big chunk is covered/torn (red) and the code
+//  still reads "CHAO!" -> end: the poster again, now with a logo in the middle; the phone scans it: "CHAO!".
+//  The QR is REAL (src/qrdata.js): "CHAO!", version 1, level H, mask 001.
+//  KHUNG HÌNH GỌN: flat night backdrop, one subject per frame, no stars/dust/sparkle fields.
+//  The voice is the clock: era i starts on the 8th after line i-1 ends (+0.3s). The payoff era starts on the SLAM.
+//  Shared file: owned by the director; agents never edit it.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const snap8 = (t) => Math.round(t / E8) * E8;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Pangolin", "Segoe Print", "Comic Sans MS", "DejaVu Sans", sans-serif';
+const CX = 500;
+const HAND_PX = '"Pangolin", "DejaVu Sans", sans-serif';
+
+// ---- the voice: VOICE is injected by tools/build.mjs from voice.json
+const VL = (id) => VOICE.lines.find((l) => l.id === id);
+const _vn = (w) => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// VW(id, word, n): when the n-th (1-based) occurrence of `word` in line `id` starts (falls back to the line start)
+function VW(id, word, n = 1) { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t0; return L.t0; }
+const VE = (id, word, n = 1) => { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t1; return L.t1; };
+
+const IDS = ['hook', 'bit', 'byte', 'finder', 'zigzag', 'mask', 'ecc', 'payoff', 'end'];
+const SLAM_ID = 'payoff';
+const SLAM = snap8(VL('ecc').t1 + 0.85);
+const ERA_T = IDS.map((id, i) => (i === 0 ? 0 : id === SLAM_ID ? SLAM : snap8(VL(IDS[i - 1]).t1 + 0.3)));
+const DURATION = Math.ceil(VOICE.duration / E8) * E8;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const ET = (id) => ERA_T[IDS.indexOf(id)];                       // era start
+const EE = (id) => (IDS.indexOf(id) + 1 < IDS.length ? ERA_T[IDS.indexOf(id) + 1] : DURATION);   // era end
+
+// ---- colours: PAL16 only (pixel kit). ONE COLOUR = ONE MEANING for the whole video:
+//  ORANGE = the hero only · WHITE / INK = QR modules (light = 0, dark = 1) · YELLOW = finder patterns (position) ·
+//  SKY = data bits / the letters · PINK = the mask · LIME = error-correction modules · RED = damage / cover ·
+//  NIGHT/SLATE/GREY = the world, the phone, frames.
+// (Q = PAL16 is defined in props.js: the kit loads after this file)
+// ---- WORLD: everything drawn at RES (270x480, 4 screen px per pixel); no camera (pixel art moves things).
+const RES = [270, 480], G = 4;
+// THE BIG QR (bit .. mask, ecc): 21x21 modules of QM px, top-left module at (QX, QY) px; a white card (quiet zone,
+// one module) around it.  Screen: x 164..836, y 416..1088 (card y 384..1120).
+const QM = 8, QX = 41, QY = 104;
+const QCARD = [QX - QM, QY - QM, 21 * QM + 2 * QM, 21 * QM + 2 * QM];
+const qcell = (r, c) => [QX + c * QM, QY + r * QM];          // top-left pixel of module (r, c) on the big QR
+// TEXT (Vietnamese, pixel-rasterised Pangolin, see viText): size 14 px = 56 screen px; CAPTION panel centred at
+// screen y 1385 (px 346); TAG top-left at px (17, 62) (screen 68, 248). Nothing important below px 315 (screen 1260)
+// except the caption.
+const CAP_Y = 346, TAG_XY = [17, 62];
+// ---- the bridges' contract: the hero (pixHero r = HRP px, orange) stands at HERO_PX (px, body centre) in EVERY
+// scene during [tc - 0.5, tc + 0.5] (all bridges are hero -> hero at the same spot).  Screen = HERO.
+const HRP = 9, HR = HRP * G;
+const HERO_PX = [30, 300];
+const HERO = [(HERO_PX[0] + 0.5) * G, (HERO_PX[1] + 0.5) * G];
+const BR = {
+  hookBit: { a: HERO, b: HERO }, bitByte: { a: HERO, b: HERO }, byteFinder: { a: HERO, b: HERO },
+  finderZigzag: { a: HERO, b: HERO }, zigzagMask: { a: HERO, b: HERO }, maskEcc: { a: HERO, b: HERO },
+  // ecc -> payoff: SLAM (hard cut, no bridge); payoff complete on its first frame, hero at HERO_PX
+  payoffEnd: { a: HERO, b: HERO },
+};
+const ERA_LIST = IDS.map((id, i) => [ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, () => SCENES[id]()]);
+const SCENES = {};
+const TITLES = {
+  hook: 'mã QR là chữ viết bằng ô vuông', bit: 'ô đen = 1, ô trắng = 0', byte: '8 ô = 1 chữ cái', finder: '3 ô định vị: ở đâu, chiều nào',
+  zigzag: 'xếp ngoằn ngoèo từ góc dưới phải', mask: 'mặt nạ đảo bớt ô', ecc: 'phần còn lại: mã sửa lỗi',
+  payoff: 'che gần 30% vẫn đọc được', end: 'logo giữa mã vẫn quét ra lời chào',
+};
+const SHOTS = IDS.map((id, i) => [id, i, ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, TITLES[id]]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'fixed-hero journey (morph-joined, one slam)',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: [ET('bit'), ET('byte'), ET('finder'), ET('zigzag'), ET('mask'), ET('ecc'), SLAM],   // crossfade + continuations on the same code, and the slam
+  morphs: [ET('end')],                                                                         // the only real change of screen
+  cues: { slam: SLAM, bloom: SLAM },
+  acts: [
+    { name: '1 Chữ bằng ô vuông', role: 'build',   t0: 0,              t1: ET('finder') },
+    { name: '2 Bản đồ của mã',   role: 'journey', t0: ET('finder'),   t1: ET('ecc') },
+    { name: '3 Sửa lỗi',         role: 'peak',    t0: ET('ecc'),      t1: snap8(VL('ecc').t1) },
+    { name: '4 Lặng',            role: 'silence', t0: snap8(VL('ecc').t1), t1: SLAM - 0.125 },
+    { name: '5 Vẫn đọc được!',   role: 'gift',    t0: SLAM,           t1: SLAM + 2.25 },
+    { name: '6 Lời chào',        role: 'goodbye', t0: SLAM + 2.25,    t1: DURATION },
+  ],
+  board: IDS.map((id, i) => ({ t: +(ERA_T[i] + ((i + 1 < IDS.length ? ERA_T[i + 1] : DURATION) - ERA_T[i]) * 0.6).toFixed(2), title: TITLES[id], sound: '', next: i + 1 < IDS.length ? TITLES[IDS[i + 1]] : 'hết' })),
+  narration: VOICE.lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.text })),
+};
+window.TIMELINE = TIMELINE;
+// =====================================================================
+//  kit/core.js — seeded RNG, math, easing, palette, geometry, the hand-drawn drawing kit
+//  (wobble on the boil, ink, paint, hatch, pencil, stipple, grain), cameras, mono text.
+//  Needs from the piece head: FPS, W, H. Render state: ctx, F (frame), B (boil = floor(F/2)).
+// =====================================================================
+
+// ---------------------------------------------------------------------
+//  seeded RNG
+// ---------------------------------------------------------------------
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash(...xs) {
+  let h = 2166136261 >>> 0;
+  for (const x of xs) {
+    const s = String(x);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= 124; h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function RNG(...xs) {
+  const f = mulberry32(hash(...xs));
+  return {
+    f,
+    r: (a, b) => a + (b - a) * f(),
+    n: (amt) => (f() * 2 - 1) * amt,
+    i: (a, b) => a + Math.floor(f() * (b - a + 1)),
+    pick: (arr) => arr[Math.floor(f() * arr.length)],
+  };
+}
+
+// ---------------------------------------------------------------------
+//  math
+// ---------------------------------------------------------------------
+const TAU = Math.PI * 2, DEG = Math.PI / 180;
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+// has absolute time t reached cut time c? (cuts snap to the nearest frame, like shot boundaries)
+const past = (t, c) => Math.round(t * FPS + 1e-6) >= Math.round(c * FPS);
+const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const EZ = {
+  o2: (t) => 1 - (1 - clamp(t)) ** 2,
+  o3: (t) => 1 - (1 - clamp(t)) ** 3,
+  i2: (t) => clamp(t) ** 2,
+  i3: (t) => clamp(t) ** 3,
+  io: (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; },
+  back: (t) => { t = clamp(t) - 1; return 1 + 2.70158 * t * t * t + 1.70158 * t * t; },
+};
+
+// ---------------------------------------------------------------------
+//  render state
+// ---------------------------------------------------------------------
+let ctx = null;   // current 2d context
+let F = 0;        // absolute frame index
+let B = 0;        // boil index — reseeds every 2 frames (Math.floor(t*12))
+
+const C = {
+  ink: '#3a2417', cream: '#efe5cf', paper: '#f4ecd9', paperLine: 'rgba(90,130,190,0.32)',
+  orange: '#e58a4e', orangeD: '#c3622e', orangeL: '#f4b27c', terra: '#d97757',
+  rose: '#d98b8b', roseD: '#b0616a', roseL: '#efb9b0',
+  wood: '#d6a466', woodD: '#a8773f', woodL: '#e9c48f',
+  sky: '#9cc4d6', skyD: '#6f9fb8', skyL: '#c9e1ea',
+  teal: '#3d9f96', tealL: '#86c9be',
+  yellow: '#f0c55a', yellowL: '#f7dd92',
+  green: '#5f9c5c', greenL: '#a3cf92',
+  red: '#d4382c', redL: '#ea7a6c',
+  skin: '#ebb68f', skinD: '#c7815d', skinL: '#f7d4b4',
+  lav: 'rgba(104,112,214,0.7)', lavS: 'rgba(104,112,214,0.42)',
+  navy: '#0c0d1c', navy2: '#15173a', peri: '#c8d0f0', periD: '#7c86c4', periS: 'rgba(150,164,230,0.20)',
+  cyan: '#52d6c4', mag: '#e0368f', glow: '#5de37a', white: '#f4f6ff',
+};
+const RAINBOW = ['#f0d042', '#e050b8', '#46cde0', '#7ad866', '#a47ef0'];
+const MONO = 'Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", "Courier New", monospace';   // Windows first, then macOS / Linux
+
+// ---------------------------------------------------------------------
+//  geometry
+// ---------------------------------------------------------------------
+function ellipsePts(cx, cy, rx, ry, rot = 0, n = 64, a0 = 0, a1 = TAU) {
+  const P = [], c = Math.cos(rot), s = Math.sin(rot), full = Math.abs(a1 - a0 - TAU) < 1e-6;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (a1 - a0) * i / (full ? n : n - 1);
+    const x = Math.cos(a) * rx, y = Math.sin(a) * ry;
+    P.push([cx + x * c - y * s, cy + x * s + y * c]);
+  }
+  return P;
+}
+function rrectPts(x, y, w, h, r, n = 6) {
+  r = Math.min(r, w / 2, h / 2);
+  const P = [], cs = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]];
+  for (const [cx, cy, a0] of cs) for (let i = 0; i <= n; i++) { const a = a0 + (Math.PI / 2) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  return P;
+}
+function arcPts(cx, cy, r, a0, a1, n = 18, sy = 1) {
+  const P = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * sy]); }
+  return P;
+}
+function xform(P, tx, ty, rot = 0, sx = 1, sy = sx) {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return P.map(([x, y]) => [tx + x * sx * c - y * sy * s, ty + x * sx * s + y * sy * c]);
+}
+function bbox(P, pad = 0) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y] of P) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+}
+function resample(P, closed, step) {
+  const out = [], n = P.length, m = closed ? n : n - 1;
+  for (let i = 0; i < m; i++) {
+    const a = P[i], b = P[(i + 1) % n], k = Math.max(1, Math.ceil(dist(a, b) / step));
+    for (let j = 0; j < k; j++) out.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]);
+  }
+  if (!closed) out.push(P[n - 1]);
+  return out;
+}
+function pathLen(P) { let L = 0; for (let i = 1; i < P.length; i++) L += dist(P[i - 1], P[i]); return L; }
+function subPath(P, frac) {
+  let want = pathLen(P) * clamp(frac);
+  const out = [P[0]];
+  for (let i = 1; i < P.length; i++) {
+    const d = dist(P[i - 1], P[i]);
+    if (want >= d) { out.push(P[i]); want -= d; }
+    else { const k = want / (d || 1); out.push([lerp(P[i - 1][0], P[i][0], k), lerp(P[i - 1][1], P[i][1], k)]); break; }
+  }
+  return out;
+}
+function pointAt(P, frac) { const S = subPath(P, frac); return S[S.length - 1]; }
+
+// ---------------------------------------------------------------------
+//  drawing kit — boil, sketchy lines, hatching, stipple, pencil, grain
+// ---------------------------------------------------------------------
+// smooth hand wobble along the normal; reseeded every boil step
+function wobble(P, closed, amt, key, step = 7) {
+  const Q = resample(P, closed, step), n = Q.length;
+  const R = RNG('wob', key, B);
+  const f1 = R.r(0.012, 0.03), f2 = R.r(0.05, 0.1), p1 = R.r(0, TAU), p2 = R.r(0, TAU);
+  const sx = R.n(amt * 0.5), sy = R.n(amt * 0.5);
+  const out = new Array(n); let s = 0;
+  for (let i = 0; i < n; i++) {
+    const a = Q[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = Q[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+    const nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1;
+    if (i) s += dist(Q[i - 1], Q[i]);
+    const o = amt * (0.75 * Math.sin(s * f1 + p1) + 0.35 * Math.sin(s * f2 + p2));
+    out[i] = [Q[i][0] + nx / l * o + sx, Q[i][1] + ny / l * o + sy];
+  }
+  return out;
+}
+function trace(P, closed) {
+  ctx.beginPath();
+  const n = P.length; if (n < 2) return;
+  if (closed) {
+    ctx.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2);
+    for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.closePath();
+  } else {
+    ctx.moveTo(P[0][0], P[0][1]);
+    for (let i = 1; i < n - 1; i++) { const p = P[i], q = P[i + 1]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.lineTo(P[n - 1][0], P[n - 1][1]);
+  }
+}
+// sketchy stroke. o: closed, color, w, amt, key, alpha, frac (write-on), double
+function ink(P, o = {}) {
+  const closed = !!o.closed, key = o.key ?? 'ink';
+  let Q = o.raw ? P : wobble(P, closed, o.amt ?? 1.8, key);
+  let cl = closed;
+  if (o.frac != null && o.frac < 1) { if (o.frac <= 0) return Q; Q = subPath(closed ? [...Q, Q[0]] : Q, o.frac); cl = false; }
+  ctx.strokeStyle = o.color || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.globalAlpha = o.alpha ?? 1;
+  trace(Q, cl); ctx.stroke();
+  if (o.double) {
+    let Q2 = wobble(P, closed, (o.amt ?? 1.8) * 1.6 + 0.8, key + '~');
+    if (!cl && closed) Q2 = subPath([...Q2, Q2[0]], o.frac ?? 1);
+    ctx.lineWidth = (o.w ?? 3) * 0.4; ctx.globalAlpha = (o.alpha ?? 1) * 0.55; trace(Q2, cl); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  return Q;
+}
+// filled shape + textures (clipped) + ink outline
+function paint(P, o = {}) {
+  const key = o.key || 'paint';
+  const Q = o.raw ? P : wobble(P, true, o.amt ?? 1.6, key);
+  ctx.save();
+  trace(Q, true);
+  if (o.fill) { ctx.globalAlpha = o.fillAl ?? 1; ctx.fillStyle = o.fill; ctx.fill(); ctx.globalAlpha = 1; }
+  if (o.tex) { ctx.clip(); const bb = bbox(Q, 6); o.tex.forEach((t, i) => texture(bb, { key: key + ':' + i, ...t })); }
+  ctx.restore();
+  if (o.line !== false) {
+    ctx.strokeStyle = o.line || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.globalAlpha = o.lineAl ?? 1; trace(Q, true); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  return Q;
+}
+function texture(bb, t) {
+  if (t.k === 'hatch') hatch(bb, t);
+  else if (t.k === 'cross') { hatch(bb, t); hatch(bb, { ...t, a: (t.a ?? 0.7) + (t.a2 ?? 1.25), key: t.key + 'x' }); }
+  else if (t.k === 'pencil') pencil(bb, t);
+  else if (t.k === 'stipple') stipple(bb, t);
+  else if (t.k === 'fn') t.fn(bb);
+}
+// parallel hatching inside current clip. t: a angle, gap, c, w, al, dash [min,max], skip, dens(x,y)
+function hatch(bb, t) {
+  const a = t.a ?? 0.7, gap = t.gap ?? 7, S = RNG('hs', t.key), R = RNG('hj', t.key, B);
+  const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, rad = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2 + 4;
+  const ca = Math.cos(a), sa = Math.sin(a), dens = t.dens, jit = t.jit ?? 0.9, dash = t.dash;
+  ctx.beginPath();
+  for (let d = -rad; d <= rad; d += gap) {
+    const dd = d + S.n(gap * 0.3);
+    let u = -rad + (dash ? S.r(0, dash[1]) : 0);
+    while (u < rad) {
+      const len = dash ? S.r(dash[0], dash[1]) : rad * 2, u2 = Math.min(rad, u + len);
+      const mu = (u + u2) / 2, mx = cx + ca * mu - sa * dd, my = cy + sa * mu + ca * dd, p = S.f();
+      if (!dens || p < dens(mx, my)) {
+        const e1 = R.n(jit), e2 = R.n(jit);
+        ctx.moveTo(cx + ca * u - sa * (dd + e1), cy + sa * u + ca * (dd + e1));
+        ctx.lineTo(cx + ca * u2 - sa * (dd + e2), cy + sa * u2 + ca * (dd + e2));
+      }
+      u = u2 + (dash ? S.r(t.skip?.[0] ?? 3, t.skip?.[1] ?? 12) : 0);
+    }
+  }
+  ctx.strokeStyle = t.c || C.ink; ctx.lineWidth = t.w ?? 1.2; ctx.globalAlpha = t.al ?? 0.5; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// colored-pencil diagonal strokes
+function pencil(bb, t) {
+  const S = RNG('ps', t.key), R = RNG('pj', t.key, B);
+  const area = (bb.x1 - bb.x0) * (bb.y1 - bb.y0);
+  const n = Math.min(t.max ?? 6000, t.n ?? Math.floor(area / (t.per ?? 700)));
+  const a = t.a ?? -0.95, L = t.len ?? 14, dens = t.dens;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), aa = a + S.n(0.22), l = L * (0.5 + S.f() * 0.7);
+    if (dens && p > dens(x, y)) continue;
+    const jx = R.n(1.1), jy = R.n(1.1), dx = Math.cos(aa) * l / 2, dy = Math.sin(aa) * l / 2;
+    ctx.moveTo(x - dx + jx, y - dy + jy); ctx.lineTo(x + dx + jx, y + dy + jy);
+  }
+  ctx.strokeStyle = t.c; ctx.lineWidth = t.w ?? 1.4; ctx.globalAlpha = t.al ?? 0.45; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// square stipple dots
+function stipple(bb, t) {
+  const S = RNG('ss', t.key), R = RNG('sj', t.key, B);
+  const n = t.n ?? 400, sz = t.s ?? 2.2, dens = t.dens, jit = t.jit ?? 0.8;
+  ctx.fillStyle = t.c; ctx.globalAlpha = t.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), s = sz * (0.6 + S.f() * 0.8);
+    if (dens && p > dens(x, y)) continue;
+    ctx.rect(x + R.n(jit), y + R.n(jit), s, s);
+  }
+  ctx.fill(); ctx.globalAlpha = 1;
+}
+// screen-space paper grain, reseeded with the boil
+function grain(o = {}) {
+  ctx.save(); screen();
+  const R = RNG('grain', B), n = o.n ?? 2600;
+  ctx.fillStyle = o.dark || 'rgba(70,45,25,0.13)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.7, 1.7);
+  ctx.fill();
+  ctx.fillStyle = o.light || 'rgba(255,250,236,0.20)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.9, 1.9);
+  ctx.fill();
+  // a few paper fibres
+  ctx.strokeStyle = 'rgba(80,55,35,0.07)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 0; i < 90; i++) { const x = R.r(0, W), y = R.r(0, H), a = R.r(0, TAU), l = R.r(6, 22); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  construction lines, rulers, sparks, bursts, rainbow contours
+// ---------------------------------------------------------------------
+function construct(cx, cy, r, o = {}) {
+  const R = RNG('con', o.key ?? 'c', B);
+  ctx.save();
+  ctx.strokeStyle = o.c || C.lav; ctx.lineWidth = o.w ?? 1.4; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const a0 = (o.a0 ?? R.r(0, TAU)), sw = o.sweep ?? 1.05;
+  ctx.beginPath(); ctx.ellipse(cx + R.n(1.2), cy + R.n(1.2), r, r * (o.sq ?? 1), o.rot ?? 0, a0, a0 + TAU * sw); ctx.stroke();
+  if (o.cross) { const k = o.cross; ctx.beginPath(); ctx.moveTo(cx - k, cy); ctx.lineTo(cx + k, cy); ctx.moveTo(cx, cy - k); ctx.lineTo(cx, cy + k); ctx.stroke(); }
+  if (o.ticks) {
+    ctx.beginPath();
+    for (let i = 0; i < o.ticks; i++) { const a = i / o.ticks * TAU + (o.rot ?? 0); ctx.moveTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)); ctx.lineTo(cx + Math.cos(a) * (r + 6), cy + Math.sin(a) * (r + 6)); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function cline(x1, y1, x2, y2, o = {}) {
+  const R = RNG('cl', o.key ?? 'l', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.lavS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1;
+  ctx.beginPath(); ctx.moveTo(x1 + R.n(1), y1 + R.n(1)); ctx.lineTo(x2 + R.n(1), y2 + R.n(1)); ctx.stroke(); ctx.restore();
+}
+function ruler(x1, y1, x2, y2, o = {}) {
+  const R = RNG('rul', o.key ?? 'r', B);
+  const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
+  const frac = clamp(o.frac ?? 1), step = o.step ?? 16, tk = o.tick ?? 7, side = o.side ?? 1;
+  ctx.save(); ctx.strokeStyle = o.c || C.periD; ctx.lineWidth = o.w ?? 1.5; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const jx = R.n(0.8), jy = R.n(0.8);
+  ctx.beginPath(); ctx.moveTo(x1 + jx, y1 + jy); ctx.lineTo(x1 + ux * L * frac + jx, y1 + uy * L * frac + jy);
+  const n = Math.floor(L * frac / step);
+  for (let i = 0; i <= n; i++) {
+    const k = i % 5 === 0 ? tk * 1.9 : tk, px = x1 + ux * i * step + jx, py = y1 + uy * i * step + jy;
+    ctx.moveTo(px, py); ctx.lineTo(px + nx * k * side, py + ny * k * side);
+  }
+  ctx.moveTo(x1 - nx * tk * 1.6, y1 - ny * tk * 1.6); ctx.lineTo(x1 + nx * tk * 2.2, y1 + ny * tk * 2.2);
+  if (frac >= 1) { ctx.moveTo(x2 - nx * tk * 1.6, y2 - ny * tk * 1.6); ctx.lineTo(x2 + nx * tk * 2.2, y2 + ny * tk * 2.2); }
+  ctx.stroke(); ctx.restore();
+}
+// glowing radial spark (dark world)
+function sparkBurst(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  const R = RNG('spk', o.key ?? 's', B), n = o.n ?? 18, rays = [];
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + R.n(0.14); rays.push([a, r * R.r(0.28, 0.5), r * R.r(0.72, 1.15)]); }
+  const path = () => { ctx.beginPath(); for (const [a, r0, r1] of rays) { ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); } };
+  ctx.save(); ctx.lineCap = 'round';
+  path(); ctx.strokeStyle = o.glow || 'rgba(82,214,196,0.22)'; ctx.lineWidth = (o.w ?? 2.4) * 3.4; ctx.stroke();
+  path(); ctx.strokeStyle = o.c || '#8ff5e6'; ctx.lineWidth = o.w ?? 2.4; ctx.stroke();
+  if (o.core !== false) {
+    const cr = Math.max(2.5, r * (o.coreR ?? 0.15));
+    ctx.beginPath(); ctx.arc(cx, cy, cr * 2.2, 0, TAU); ctx.fillStyle = 'rgba(190,215,255,0.16)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, TAU); ctx.fillStyle = C.white; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.periD; ctx.stroke();
+  }
+  if (o.specks) { ctx.fillStyle = o.c || '#8ff5e6'; for (let i = 0; i < o.specks; i++) { const a = R.r(0, TAU), d = r * R.r(0.2, 1.4); ctx.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2, 2); } }
+  ctx.restore();
+}
+// radial tick burst (warm world impact)
+function burst(cx, cy, r0, r1, o = {}) {
+  const R = RNG('bur', o.key ?? 'b', B), n = o.n ?? 12;
+  ctx.save(); ctx.strokeStyle = o.c || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + R.n(0.15) + (o.rot ?? 0), a1 = r0 * R.r(0.85, 1.1), b1 = r1 * R.r(0.75, 1.15);
+    ctx.moveTo(cx + Math.cos(a) * a1, cy + Math.sin(a) * a1); ctx.lineTo(cx + Math.cos(a) * b1, cy + Math.sin(a) * b1);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function star4(x, y, s, c) {
+  ctx.save(); ctx.fillStyle = c; ctx.beginPath();
+  ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s);
+  ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill(); ctx.restore();
+}
+// rainbow contour strokes around a moving part
+function rainbow(P, o = {}) {
+  const bb = bbox(P), cx = o.cx ?? (bb.x0 + bb.x1) / 2, cy = o.cy ?? (bb.y0 + bb.y1) / 2, n = o.n ?? 3;
+  for (let i = 0; i < n; i++) {
+    const S = RNG('rb', o.key, i, B), sc = 1 + (o.spread ?? 0.07) * (i + 1) + S.n(0.02);
+    const Q = P.map(([x, y]) => [cx + (x - cx) * sc + S.n(o.drift ?? 3), cy + (y - cy) * sc + S.n(o.drift ?? 3)]);
+    ink(Q, { closed: o.closed ?? true, color: RAINBOW[(i + (o.off ?? 0)) % RAINBOW.length], w: o.w ?? 1.6, amt: o.amt ?? 3.5, key: o.key + 'rb' + i, alpha: o.al ?? 0.85 });
+  }
+}
+// hex cell grid inside current clip
+function hexGrid(bb, size, o = {}) {
+  const h = size * Math.sqrt(3), R = RNG('hex', o.key ?? 'h', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.periS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  let row = 0;
+  for (let y = bb.y0 - h; y < bb.y1 + h; y += h * 0.5, row++) {
+    for (let x = bb.x0 - size * 3 + (row % 2) * size * 1.5; x < bb.x1 + size * 3; x += size * 3) {
+      const jx = R.n(0.6), jy = R.n(0.6);
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * TAU, b = (k + 1) / 6 * TAU;
+        if (k === 0) ctx.moveTo(x + Math.cos(a) * size + jx, y + Math.sin(a) * size + jy);
+        ctx.lineTo(x + Math.cos(b) * size + jx, y + Math.sin(b) * size + jy);
+      }
+    }
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  iris, camera, text
+// ---------------------------------------------------------------------
+// ragged hatched rim; dir=+1 strokes reach outward, -1 inward
+function irisRim(cx, cy, r, dir, o = {}) {
+  const R = RNG('irisR', o.key ?? 'i', B), n = Math.min(1600, Math.floor(r * TAU / 2.0));
+  ctx.strokeStyle = o.c || '#0b0c17'; ctx.lineWidth = o.w ?? 1.6; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = R.r(0, TAU), L = R.r(3, 11) + (R.f() < 0.28 ? R.r(10, 34) : 0), sl = R.n(0.4);
+    const r0 = r - dir * R.r(2, 6), r1 = r + dir * L, ax = Math.cos(a), ay = Math.sin(a);
+    ctx.moveTo(cx + ax * r0, cy + ay * r0); ctx.lineTo(cx + ax * r1 - ay * L * sl, cy + ay * r1 + ax * L * sl);
+  }
+  ctx.stroke();
+}
+// iris into a black hole (screen space)
+function irisHole(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  ctx.save(); screen();
+  const col = o.c || '#0b0c17';
+  const P = wobble(ellipsePts(cx, cy, r, r, 0, 140), true, Math.min(4, 0.6 + r * 0.02), 'ih' + (o.key ?? ''), 9);
+  trace(P, true); ctx.fillStyle = col; ctx.fill();
+  irisRim(cx, cy, r, +1, { c: col, key: o.key });
+  if (o.inner) { ctx.save(); trace(P, true); ctx.clip(); o.inner(r); ctx.restore(); }
+  ctx.restore();
+}
+// world point (cx,cy) lands at screen centre
+function camera(cx, cy, zoom = 1, rot = 0, sx = 0, sy = 0) {
+  const c = Math.cos(rot) * zoom, s = Math.sin(rot) * zoom;
+  ctx.setTransform(c, s, -s, c, W / 2 + sx - (c * cx - s * cy), H / 2 + sy - (s * cx + c * cy));
+}
+function screen() { ctx.setTransform(1, 0, 0, 1, 0, 0); }
+function toScreen(x, y) { const p = ctx.getTransform().transformPoint(new DOMPoint(x, y)); return [p.x, p.y]; }
+function fillAll(color) { ctx.save(); screen(); ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+
+// monospace text with per-glyph hand jitter
+function monoText(str, x, y, size, color, o = {}) {
+  ctx.save();
+  ctx.font = `${o.weight ?? 700} ${size}px ${MONO}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  const cw = ctx.measureText('M').width, R = RNG('txt', o.key ?? str, TB()), jit = o.jit ?? 0.9;
+  const n = Math.min(o.count ?? str.length, str.length);
+  ctx.globalAlpha = o.al ?? 1;
+  for (let i = 0; i < n; i++) {
+    const ch = str[i]; if (ch === ' ') continue;
+    ctx.save(); ctx.translate(x + i * cw + R.n(jit), y + R.n(jit)); ctx.rotate(R.n(0.045)); ctx.fillText(ch, 0, 0); ctx.restore();
+  }
+  ctx.restore();
+  return cw;
+}
+function monoW(size) { ctx.save(); ctx.font = `700 ${size}px ${MONO}`; const w = ctx.measureText('M').width; ctx.restore(); return w; }
+
+// single-stroke hand lettering (x-height 0.5, ascender 1.0, baseline 0)
+const GLYPHS = {
+  ' ': { w: 0.26, s: [] },
+  c: { w: 0.5, s: [arcPts(0.26, -0.25, 0.25, -35 * DEG, -322 * DEG, 22)] },
+  o: { w: 0.52, s: [arcPts(0.26, -0.25, 0.25, -95 * DEG, -460 * DEG, 30)] },
+  a: { w: 0.54, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -0.5], [0.49, -0.05], [0.55, 0.0]]] },
+  d: { w: 0.56, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -1.0], [0.49, -0.05], [0.56, 0.0]]] },
+  l: { w: 0.24, s: [[[0.08, -1.0], [0.08, -0.1], [0.12, -0.01], [0.2, 0.0]]] },
+  u: { w: 0.54, s: [[[0.03, -0.5], [0.03, -0.22], ...arcPts(0.255, -0.22, 0.225, 180 * DEG, 0, 14), [0.48, -0.5]], [[0.48, -0.5], [0.48, -0.04], [0.54, 0.0]]] },
+  e: { w: 0.52, s: [[[0.03, -0.26], [0.5, -0.26], ...arcPts(0.265, -0.25, 0.245, -4 * DEG, -318 * DEG, 26)]] },
+};
+function handwrite(str, x, y, size, o = {}) {
+  const strokes = []; let pen = 0;
+  for (const ch of str) {
+    const g = GLYPHS[ch] || GLYPHS[' '];
+    for (const s of g.s) strokes.push(s.map(([u, v]) => [x + (pen + u) * size, y + v * size]));
+    pen += g.w + 0.1;
+  }
+  const lens = strokes.map(pathLen), total = lens.reduce((a, b) => a + b, 0);
+  let budget = clamp(o.frac ?? 1) * total;
+  for (let i = 0; i < strokes.length && budget > 0; i++) {
+    const f = Math.min(1, budget / lens[i]); budget -= lens[i];
+    if (o.glow) ink(strokes[i], { color: o.glow, w: (o.w ?? size * 0.06) * 3, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+    ink(strokes[i], { color: o.c, w: o.w ?? size * 0.06, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+  }
+  return pen * size;
+}
+
+// =====================================================================
+// ---- small props and helpers
+function drawPencil(tx, ty, ang, len, k = 1, key = 'pencil') {
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(ang); ctx.scale(k, k);
+  paint([[46, -16], [len, -16], [len, 16], [46, 16]], {
+    fill: C.yellow, key: key + 'b', w: 3,
+    tex: [{ k: 'hatch', a: 0.05, gap: 5, c: '#a8741d', al: 0.55, w: 1.1, dash: [20, 90], dens: (x, y) => (y > 5 ? 1 : 0.08) }, { k: 'pencil', c: '#fff1b8', al: 0.5, a: 0.05, len: 30, per: 120, dens: (x, y) => (y < -4 ? 1 : 0.1) }],
+  });
+  ink([[50, -5], [len, -5]], { w: 1.6, key: key + 'f1', alpha: 0.7 });
+  ink([[50, 6], [len, 6]], { w: 1.6, key: key + 'f2', alpha: 0.7 });
+  paint([[1, 0], [46, -15], [46, 15]], { fill: '#efcf9f', key: key + 'c', w: 2.6, tex: [{ k: 'hatch', a: 1.2, gap: 4, al: 0.35, dens: (x, y) => (y > 2 ? 1 : 0.1) }] });
+  paint([[0, 0], [15, -5], [15, 5]], { fill: '#3b3438', key: key + 't', w: 2 });
+  paint([[len, -17], [len + 26, -17], [len + 26, 17], [len, 17]], { fill: '#bcb7ab', key: key + 'fe', w: 2.6, tex: [{ k: 'hatch', a: Math.PI / 2, gap: 5, al: 0.5 }] });
+  paint(rrectPts(len + 24, -16, 34, 32, 10), { fill: '#e58f8c', key: key + 'e', w: 2.6, tex: [{ k: 'pencil', c: C.roseD, al: 0.5, per: 60 }] });
+  ctx.restore();
+}
+// smoothstep of x between a and b (NOT manim's `smooth` rate function — the math style calls that smoothM)
+const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const mod = (a, n) => ((a % n) + n) % n;
+function asterisk(x, y, r0, r1, n, rot, color, w) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + rot; ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  time (set by the renderer): TT = absolute time on the motion step (on 2s unless STYLE.ones);
+//  E0 = the current era's start; DEFER = overlay queue (captions drawn after the camera); SPARK_AT = the hero's screen spot
+//  ev(t, d) = 0..1 progress of an event at t over d seconds; popS(t) = back-eased pop-in scale
+// ---------------------------------------------------------------------
+let TT = 0, E0 = 0, DEFER = null, SPARK_AT = null;
+// Text does NOT boil by default (owner feedback: "nét chữ cứ rung rung"): letters keep a fixed hand-made irregularity
+// but stay still, so labels and terminal commands are easy to read. A piece may set TEXT_BOIL = true to bring it back.
+let TEXT_BOIL = false;
+const TB = () => (TEXT_BOIL ? B : 0);
+const ev = (t, d = 0.25) => clamp((TT - t) / d);
+const popS = (t) => (TT < t ? 0 : EZ.back(clamp((TT - t) / 0.25)));
+
+// ---------------------------------------------------------------------
+//  springs: closed-form, so any frame can be drawn on its own (deterministic, no state)
+//  springEase(t, k, d)       0 -> 1 over time t >= 0 (stiffness k, damping d): accelerates, overshoots a hair, settles
+//  springMove(t0, a, b, p)   a value moving from a to b, starting at time t0 (p = a SPRING preset)
+//  springTrack(keys, p)      a value with many targets: keys = [[t, value], ...] sorted by t. One spring per change,
+//                            added up, so a target change mid-move stays continuous (cursors, widths, positions)
+// ---------------------------------------------------------------------
+const SPRING = {
+  snappy: { k: 320, d: 30 },    // UI: buttons, toggles, leading edges
+  smooth: { k: 170, d: 26 },    // cards, containers, the camera
+  heavy: { k: 90, d: 19 },      // big type, logos, large objects
+  playful: { k: 260, d: 14 },   // mascots, stickers: visible overshoot
+};
+function springEase(t, k = 170, d = 26) {
+  if (t <= 0) return 0;
+  const w0 = Math.sqrt(k), z = d / (2 * w0);
+  if (z < 1) { const wd = w0 * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + (z * w0 / wd) * Math.sin(wd * t)); }
+  return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+}
+const springMove = (t0, a, b, p = SPRING.smooth) => a + (b - a) * springEase(TT - t0, p.k, p.d);
+function springTrack(keys, p = SPRING.smooth) {
+  let v = keys[0][1];
+  for (let i = 1; i < keys.length; i++) v += (keys[i][1] - keys[i - 1][1]) * springEase(TT - keys[i][0], p.k, p.d);
+  return v;
+}
+
+// ---------------------------------------------------------------------
+//  layout for several formats (9:16, 1:1, 16:9, 4:5 from one piece): place things by fractions of the frame,
+//  size them by UNIT (1 at 1080 on the short side). LX(0.5), LY(0.62), 120 * UNIT. PORTRAIT / WIDE pick layouts.
+// ---------------------------------------------------------------------
+const LX = (f) => f * W, LY = (f) => f * H, UNIT = Math.min(W, H) / 1080, PORTRAIT = H > W * 1.2, WIDE = W > H * 1.2;
+
+// ---------------------------------------------------------------------
+//  the user's own assets (screenshots, logos): files in <piece>/assets/ that tools/build.mjs embeds in the page.
+//  asset('logo.png') -> the Image (or null); drawAsset(name, x, y, w, h, { fit: 'contain'|'cover', r, alpha })
+//  Real product UI only: never redraw a product screen from imagination when a screenshot exists.
+// ---------------------------------------------------------------------
+const asset = (name) => (typeof ASSETS !== 'undefined' && ASSETS[name] && ASSETS[name].complete ? ASSETS[name] : null);
+function drawAsset(name, x, y, w, h, o = {}) {
+  const img = asset(name); if (!img) return false;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const s = (o.fit === 'cover' ? Math.max : Math.min)(w / iw, h / ih), dw = iw * s, dh = ih * s;
+  ctx.save(); ctx.globalAlpha *= o.alpha ?? 1;
+  if (o.r || o.fit === 'cover') { ctx.beginPath(); ctx.roundRect(x, y, w, h, o.r || 0); ctx.clip(); }
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  ctx.restore(); return true;
+}
+// =====================================================================
+//  styles/pixel/kit.js — pixel art. Every picture is drawn at a low internal resolution with whole-pixel
+//  primitives in a limited palette, then scaled up nearest-neighbour to 1080x1920. Resolution can tell
+//  time: a coarse early era, a sharper later one.  Built on kit/core.js (RNG, EZ, geometry, TT/B/E0/DEFER).
+//  Needs from the piece head: W, H, CX, BEAT.  Optional from the piece (src/bridges.js):
+//    ERA_RES  = [[w, h], ...]   each era's internal resolution (an integer divisor of W x H); the STYLE hooks
+//                               use it for the pixel grid of morph windows, the morphing blob and post FX
+//    ERA_POST = [{ scan, lcd, vignette }, ...]   per-era screen effects drawn by STYLE.post
+//  Inside lowres(res, draw) coordinates are LOW-RES PIXELS (0..w, 0..h) and every primitive snaps to them.
+//  No anti-aliasing anywhere: rects only, never arcs, strokes or text from fonts.
+// =====================================================================
+
+// ---- palettes: one per era; a scene uses only its era's colours (lowres({ fx: { pal } }) can enforce it)
+const PAL16 = {
+  ink: '#14101e', night: '#232a4e', blue: '#2f5fa8', sky: '#5fb4e6', ice: '#a8f0f0', white: '#f4f0e6',
+  grey: '#8a8ca0', slate: '#4a4e66', green: '#2e8a4a', lime: '#8ad04a', yellow: '#f6d64a', orange: '#f08a32',
+  red: '#d83a3a', pink: '#f07aa8', purple: '#6a3a8a', brown: '#7a4a2a',
+};
+const HANDHELD = ['#0f2a14', '#306a2e', '#8aac2a', '#c4d870'];   // 4 greens, darkest to lightest
+const PAL4 = HANDHELD;
+const PIX_UI = { light: PAL16.white, dark: PAL16.ink, shadow: '#07060c' };   // window rims
+
+// ---- colour helpers (for hooks that are handed mixed colours by the renderer)
+function rgbOf(c) {
+  if (c[0] === '#') { const n = c.length === 4 ? c.slice(1).split('').map((h) => h + h).join('') : c.slice(1, 7); return [0, 2, 4].map((i) => parseInt(n.slice(i, i + 2), 16)); }
+  const m = c.match(/[\d.]+/g); return m ? m.slice(0, 3).map(Number) : [0, 0, 0];
+}
+const hexOf = (v) => '#' + v.map((x) => clamp(Math.round(x), 0, 255).toString(16).padStart(2, '0')).join('');
+const posterize = (c, levels = 8) => hexOf(rgbOf(c).map((v) => Math.round(v / 255 * (levels - 1)) * 255 / (levels - 1)));
+const shadeC = (c, k) => hexOf(rgbOf(c).map((v) => (k < 0 ? v * (1 + k) : v + (255 - v) * k)));   // k -1..1: toward black / white
+function nearestC(c, pal) {
+  const a = rgbOf(c); let best = pal[0], bd = 1e9;
+  for (const p of pal) { const b = rgbOf(p), d = (a[0] - b[0]) ** 2 * 0.3 + (a[1] - b[1]) ** 2 * 0.59 + (a[2] - b[2]) ** 2 * 0.11; if (d < bd) { bd = d; best = p; } }
+  return best;
+}
+
+// the two palette colours (and the mix 0..1 between them) that best make colour c when dithered
+const PIX_ALL = [...Object.values(PAL16), ...HANDHELD];
+function ditherPair(c, pal = PIX_ALL) {
+  const v = rgbOf(c), P = pal.map(rgbOf); let best = [pal[0], pal[0], 0], be = 1e18;
+  for (let i = 0; i < P.length; i++) for (let j = 0; j < P.length; j++) {
+    const a = P[i], b = P[j], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = d[0] ** 2 + d[1] ** 2 + d[2] ** 2;
+    const t = L ? clamp(((v[0] - a[0]) * d[0] + (v[1] - a[1]) * d[1] + (v[2] - a[2]) * d[2]) / L) : 0;
+    const e = (a[0] + d[0] * t - v[0]) ** 2 + (a[1] + d[1] * t - v[1]) ** 2 + (a[2] + d[2] * t - v[2]) ** 2 + (L ? t * (1 - t) * L * 0.15 : 0);   // prefer near neighbours
+    if (e < be) { be = e; best = [pal[i], pal[j], t]; }
+  }
+  return best;
+}
+
+// ---- ordered dithering: a 4x4 Bayer matrix, thresholds in (0, 1)
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+const bayer = (x, y) => BAYER4[((Math.round(y) & 3) << 2) | (Math.round(x) & 3)];
+
+// ---------------------------------------------------------------------
+//  the low-res pass. PIX maps pixel coords to the canvas being drawn: canvas = z * p + t (then x s to screen)
+// ---------------------------------------------------------------------
+const PIX = { z: 1, tx: 0, ty: 0, s: 1, w: W, h: H, depth: 0 };
+const PIX_OFF = new Map();
+function pixCanvas(w, h, tag) {   // cached offscreen canvases, cleared and fully redrawn on every use
+  const k = w + 'x' + h + '@' + tag;
+  if (!PIX_OFF.has(k)) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', { willReadFrequently: true }); PIX_OFF.set(k, c); }
+  return PIX_OFF.get(k);
+}
+const resOf = (res) => (Array.isArray(res) ? res : [Math.round(W / res), Math.round(H / res)]);   // [w, h] or a pixel size
+// draw(w, h) runs with the global ctx swapped to a w x h canvas; the result is scaled up with hard pixels onto
+// the real ctx (in screen space). A camera on the real ctx (pieceCam) is applied in pixel space, snapped:
+// pans land on whole pixels; keep zoom at 1 (or whole numbers) so pixels stay square.
+// o.fx: { pal: [...], posterize, noise, noiseAmt, blocks, bs, flicker, blur } (see pixFX); o.al: opacity
+function lowres(res, draw, o = {}) {
+  const [w, h] = resOf(res), s = W / w, m = ctx.getTransform(), saved = ctx, keep = { ...PIX };
+  const c = pixCanvas(w, h, keep.depth), g = c.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.filter = 'none'; g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, w, h);
+  Object.assign(PIX, { z: m.a, tx: Math.round(m.e / s), ty: Math.round(m.f / s), s, w, h, depth: keep.depth + 1 });
+  ctx = g;
+  try { draw(w, h); if (o.fx) pixFX(g, w, h, o.fx); } finally { ctx = saved; Object.assign(PIX, keep); }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = o.al ?? 1; ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(c, 0, 0, w, h, 0, 0, W, H); ctx.restore();
+}
+// draw pixel primitives straight onto the current canvas in screen space, one pixel = G x G screen px
+// (the STYLE hooks use this for the hero and the morph; scenes normally use lowres)
+function withGrid(G, fn) {
+  const keep = { ...PIX };
+  Object.assign(PIX, { z: G, tx: 0, ty: 0, s: 1, w: Math.ceil(W / G), h: Math.ceil(H / G) });
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  try { fn(); } finally { ctx.restore(); Object.assign(PIX, keep); }
+}
+const pixToScreen = (x, y) => [(PIX.z * x + PIX.tx) * PIX.s, (PIX.z * y + PIX.ty) * PIX.s];
+const pixFromWorld = (x, y, res) => { const [w] = resOf(res), s = W / w; return [Math.floor(x / s), Math.floor(y / s)]; };
+const pixToWorld = (x, y, res) => { const [w] = resOf(res), s = W / w; return [(x + 0.5) * s, (y + 0.5) * s]; };   // a pixel's centre
+
+// ---------------------------------------------------------------------
+//  primitives (pixel coords; everything rounds to whole pixels; colours are '#hex')
+// ---------------------------------------------------------------------
+function cellR(x, y, w, h) {   // fill whole pixels [x, x+w) x [y, y+h) in the current fillStyle
+  const z = PIX.z, x0 = Math.round(z * x + PIX.tx), y0 = Math.round(z * y + PIX.ty), x1 = Math.round(z * (x + w) + PIX.tx), y1 = Math.round(z * (y + h) + PIX.ty);
+  if (x1 > x0 && y1 > y0) ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+}
+function pset(x, y, c) { ctx.fillStyle = c; cellR(Math.round(x), Math.round(y), 1, 1); }
+function prect(x, y, w, h, c) { ctx.fillStyle = c; cellR(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function pfill(c) { prect(-PIX.tx - 2, -PIX.ty - 2, PIX.w / PIX.z + 4, PIX.h / PIX.z + 4, c); }   // the whole low-res frame
+// Bresenham line, one pixel wide
+function pline(x0, y0, x1, y1, c) {
+  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  ctx.fillStyle = c;
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let e = dx + dy;
+  for (let n = 0; n < 8192; n++) {
+    cellR(x0, y0, 1, 1);
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * e;
+    if (e2 >= dy) { e += dy; x0 += sx; }
+    if (e2 <= dx) { e += dx; y0 += sy; }
+  }
+}
+// filled pixel ellipse around the centre pixel (rx = ry = r gives a disc 2r+1 wide); o.ring = rim thickness only
+function pellipse(cx, cy, rx, ry, c, o = {}) {
+  cx = Math.round(cx); cy = Math.round(cy); rx = Math.max(0, Math.round(rx)); ry = Math.max(0, Math.round(ry));
+  ctx.fillStyle = c;
+  const A = rx + 0.5, Bq = ry + 0.5, t = o.ring ?? 0;
+  for (let j = -ry; j <= ry; j++) {
+    const hw = Math.floor(A * Math.sqrt(Math.max(0, 1 - (j / Bq) ** 2)) + 1e-9);
+    if (!t) { cellR(cx - hw, cy + j, 2 * hw + 1, 1); continue; }
+    const iA = A - t, iB = Bq - t, inner = iA > 0 && iB > 0 && Math.abs(j) < iB ? Math.floor(iA * Math.sqrt(Math.max(0, 1 - (j / iB) ** 2)) + 1e-9) : -1;
+    if (inner < 0) cellR(cx - hw, cy + j, 2 * hw + 1, 1);
+    else { cellR(cx - hw, cy + j, hw - inner, 1); cellR(cx + inner + 1, cy + j, hw - inner, 1); }
+  }
+}
+const pcircle = (cx, cy, r, c, o) => pellipse(cx, cy, r, r, c, o);
+// rows y0..y1-1 of polygon P (pixel coords): spans [i0, i1) of pixels whose centres are inside (even-odd)
+function polySpans(P, y0, y1) {
+  const rows = [], n = P.length;
+  for (let j = y0; j < y1; j++) {
+    const yc = j + 0.5, xs = [];
+    for (let k = 0; k < n; k++) { const a = P[k], b = P[(k + 1) % n]; if ((a[1] <= yc) !== (b[1] <= yc)) xs.push(a[0] + (yc - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); }
+    xs.sort((p, q) => p - q);
+    const sp = [];
+    for (let k = 0; k + 1 < xs.length; k += 2) { const i0 = Math.ceil(xs[k] - 0.5), i1 = Math.ceil(xs[k + 1] - 0.5); if (i1 > i0) sp.push([i0, i1]); }
+    rows.push(sp);
+  }
+  return rows;
+}
+// filled polygon, rasterised by pixel centres (hard stepped edges)
+function ppoly(P, c) {
+  const bb = bbox(P), y0 = Math.floor(bb.y0), y1 = Math.ceil(bb.y1) + 1;
+  ctx.fillStyle = c;
+  polySpans(P, y0, y1).forEach((sp, k) => sp.forEach(([a, b]) => cellR(a, y0 + k, b - a, 1)));
+}
+// ordered dither: cB where f(x, y) (0..1) beats the Bayer threshold, else cA (cA null = leave what is there)
+function pdither(x, y, w, h, cA, cB, f) {
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+  if (cA) prect(x, y, w, h, cA);
+  ctx.fillStyle = cB;
+  for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (f(i, j) > bayer(i, j)) cellR(i, j, 1, 1);
+}
+// a dithered gradient through cols, top to bottom (o.horiz: left to right); o.ease(u) reshapes it
+function pgrad(x, y, w, h, cols, o = {}) {
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+  const n = cols.length - 1, L = o.horiz ? w : h;
+  for (let k = 0; k < L; k++) {
+    const u = (o.ease || ((v) => v))(L > 1 ? k / (L - 1) : 0) * n, a = Math.min(n, Math.floor(u)), f = u - a, b = Math.min(n, a + 1);
+    ctx.fillStyle = cols[a];
+    if (o.horiz) cellR(x + k, y, 1, h); else cellR(x, y + k, w, 1);
+    if (f <= 0 || a === b) continue;
+    ctx.fillStyle = cols[b];
+    if (o.horiz) { for (let j = y; j < y + h; j++) if (f > bayer(x + k, j)) cellR(x + k, j, 1, 1); }
+    else for (let i = x; i < x + w; i++) if (f > bayer(i, y + k)) cellR(i, y + k, 1, 1);
+  }
+}
+// a dithered halo: density amt at radius r0 falling to 0 at r1 (moons, lamps, coins)
+function pglow(cx, cy, r0, r1, c, amt = 0.5) {
+  cx = Math.round(cx); cy = Math.round(cy); ctx.fillStyle = c;
+  const R = Math.ceil(r1);
+  for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+    const d = Math.hypot(i, j); if (d < r0 || d > r1) continue;
+    if (amt * (1 - (d - r0) / (r1 - r0)) > bayer(cx + i, cy + j)) cellR(cx + i, cy + j, 1, 1);
+  }
+}
+
+// ---------------------------------------------------------------------
+//  era effects on the low-res picture (keyed on B, so they boil on 2s and repeat exactly)
+//    pal: [..]      snap every pixel to the nearest palette colour (enforces the era's palette)
+//    posterize: n   n levels per channel          noise: count, noiseAmt   colour noise on random pixels
+//    blocks: frac   JPEG-ish: frac of bs x bs blocks flattened to their mean    flicker: amt   brightness jitter
+//    blur: px       soft early-generative look (breaks the palette; use for one era only)
+// ---------------------------------------------------------------------
+function pixFX(g, w, h, fx) {
+  if (fx.blur) {
+    const t = pixCanvas(w, h, 'fx'), tg = t.getContext('2d');
+    tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, w, h); tg.drawImage(g.canvas, 0, 0);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.filter = `blur(${fx.blur}px)`; g.drawImage(t, 0, 0); g.restore();
+  }
+  if (!(fx.pal || fx.posterize || fx.blocks || fx.flicker || fx.noise)) return;
+  const im = g.getImageData(0, 0, w, h), d = im.data;
+  if (fx.flicker) { const k = 1 + RNG('pxflk', B).n(fx.flicker); for (let i = 0; i < d.length; i += 4) { d[i] *= k; d[i + 1] *= k; d[i + 2] *= k; } }
+  if (fx.blocks) {
+    const bs = fx.bs ?? 4;
+    for (let by = 0; by < h; by += bs) for (let bx = 0; bx < w; bx += bs) {
+      if (RNG('pxblk', bx, by, B).f() >= fx.blocks) continue;
+      const m = [0, 0, 0]; let n = 0;
+      for (let y = by; y < Math.min(h, by + bs); y++) for (let x = bx; x < Math.min(w, bx + bs); x++) { const i = (y * w + x) * 4; m[0] += d[i]; m[1] += d[i + 1]; m[2] += d[i + 2]; n++; }
+      for (let y = by; y < Math.min(h, by + bs); y++) for (let x = bx; x < Math.min(w, bx + bs); x++) { const i = (y * w + x) * 4; d[i] = m[0] / n; d[i + 1] = m[1] / n; d[i + 2] = m[2] / n; }
+    }
+  }
+  if (fx.noise) {
+    const R = RNG('pxnoise', w, B), a = fx.noiseAmt ?? 40;
+    for (let k = 0; k < fx.noise; k++) { const i = R.i(0, w * h - 1) * 4, v = R.n(a); if (!d[i + 3]) continue; d[i] += v + R.n(a * 0.5); d[i + 1] += v + R.n(a * 0.5); d[i + 2] += v + R.n(a * 0.5); }
+  }
+  if (fx.posterize) { const L = fx.posterize - 1; for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) d[i + c] = Math.round(d[i + c] / 255 * L) * 255 / L; }
+  if (fx.pal) {
+    const pal = (Array.isArray(fx.pal) ? fx.pal : Object.values(fx.pal)).map(rgbOf), memo = new Map();
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      const key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+      let p = memo.get(key);
+      if (!p) { let bd = 1e9; for (const q of pal) { const e = (d[i] - q[0]) ** 2 * 0.3 + (d[i + 1] - q[1]) ** 2 * 0.59 + (d[i + 2] - q[2]) ** 2 * 0.11; if (e < bd) { bd = e; p = q; } } memo.set(key, p); }
+      d[i] = p[0]; d[i + 1] = p[1]; d[i + 2] = p[2]; d[i + 3] = 255;
+    }
+  }
+  g.putImageData(im, 0, 0);
+}
+
+// ---------------------------------------------------------------------
+//  the bitmap font: 5x7 glyphs, one number per row (bit 16 = left column).
+//  A-Z, 0-9 and  . , ! ? : - + / ' " > < * = ( ) # % _ $   (lower case is drawn as upper case)
+// ---------------------------------------------------------------------
+const FONT5 = {
+  ' ': [0, 0, 0, 0, 0, 0, 0],
+  A: [14, 17, 17, 31, 17, 17, 17], B: [30, 17, 17, 30, 17, 17, 30], C: [14, 17, 16, 16, 16, 17, 14], D: [28, 18, 17, 17, 17, 18, 28],
+  E: [31, 16, 16, 30, 16, 16, 31], F: [31, 16, 16, 30, 16, 16, 16], G: [14, 17, 16, 23, 17, 17, 15], H: [17, 17, 17, 31, 17, 17, 17],
+  I: [14, 4, 4, 4, 4, 4, 14], J: [7, 2, 2, 2, 2, 18, 12], K: [17, 18, 20, 24, 20, 18, 17], L: [16, 16, 16, 16, 16, 16, 31],
+  M: [17, 27, 21, 21, 17, 17, 17], N: [17, 17, 25, 21, 19, 17, 17], O: [14, 17, 17, 17, 17, 17, 14], P: [30, 17, 17, 30, 16, 16, 16],
+  Q: [14, 17, 17, 17, 21, 18, 13], R: [30, 17, 17, 30, 20, 18, 17], S: [15, 16, 16, 14, 1, 1, 30], T: [31, 4, 4, 4, 4, 4, 4],
+  U: [17, 17, 17, 17, 17, 17, 14], V: [17, 17, 17, 17, 17, 10, 4], W: [17, 17, 17, 21, 21, 21, 10], X: [17, 17, 10, 4, 10, 17, 17],
+  Y: [17, 17, 17, 10, 4, 4, 4], Z: [31, 1, 2, 4, 8, 16, 31],
+  0: [14, 17, 19, 21, 25, 17, 14], 1: [4, 12, 4, 4, 4, 4, 14], 2: [14, 17, 1, 2, 4, 8, 31], 3: [31, 2, 4, 2, 1, 17, 14],
+  4: [2, 6, 10, 18, 31, 2, 2], 5: [31, 16, 30, 1, 1, 17, 14], 6: [6, 8, 16, 30, 17, 17, 14], 7: [31, 1, 2, 4, 8, 8, 8],
+  8: [14, 17, 17, 14, 17, 17, 14], 9: [14, 17, 17, 15, 1, 2, 12],
+  '.': [0, 0, 0, 0, 0, 12, 12], ',': [0, 0, 0, 0, 12, 4, 8], '!': [4, 4, 4, 4, 4, 0, 4], '?': [14, 17, 1, 2, 4, 0, 4],
+  ':': [0, 12, 12, 0, 12, 12, 0], '-': [0, 0, 0, 31, 0, 0, 0], '+': [0, 4, 4, 31, 4, 4, 0], '/': [1, 1, 2, 4, 8, 16, 16],
+  "'": [4, 4, 8, 0, 0, 0, 0], '"': [10, 10, 0, 0, 0, 0, 0], '>': [8, 4, 2, 1, 2, 4, 8], '<': [2, 4, 8, 16, 8, 4, 2],
+  '*': [0, 4, 21, 14, 21, 4, 0], '=': [0, 0, 31, 0, 31, 0, 0], '(': [2, 4, 8, 8, 8, 4, 2], ')': [8, 4, 2, 2, 2, 4, 8],
+  '#': [10, 10, 31, 10, 31, 10, 10], '%': [24, 25, 2, 4, 8, 19, 3], _: [0, 0, 0, 0, 0, 0, 31], $: [4, 15, 20, 14, 5, 30, 4],
+};
+const pixTextW = (str, sc = 1) => Math.max(0, String(str).length * 6 * sc - sc);
+// pixel text, top-left at (x, y) in pixels; 6 px advance per glyph at scale 1, 7 px tall.
+// o: scale (whole number), count (typing reveal: glyphs shown), align 'left' | 'center' | 'right', shadow '#hex',
+//    cursor (true or '#hex': a blinking block after the last typed glyph while typing)
+function pixText(str, x, y, c, o = {}) {
+  const sc = Math.max(1, Math.round(o.scale ?? 1)), s = String(str).toUpperCase(), n = clamp(Math.floor(o.count ?? s.length), 0, s.length), tw = pixTextW(s, sc);
+  const x0 = Math.round(x - (o.align === 'center' ? Math.floor(tw / 2) : o.align === 'right' ? tw : 0)), y0 = Math.round(y);
+  const draw = (ox, oy, col) => {
+    ctx.fillStyle = col;
+    for (let k = 0; k < n; k++) {
+      const gl = FONT5[s[k]] || FONT5[' '];
+      for (let r = 0; r < 7; r++) {
+        const bits = gl[r]; if (!bits) continue;
+        for (let b = 0; b < 5; b++) {
+          if (!(bits & (16 >> b))) continue;
+          let e = b; while (e + 1 < 5 && bits & (16 >> (e + 1))) e++;   // one rect per run of lit pixels
+          cellR(ox + k * 6 * sc + b * sc, oy + r * sc, (e - b + 1) * sc, sc); b = e;
+        }
+      }
+    }
+  };
+  if (o.shadow) draw(x0 + sc, y0 + sc, o.shadow);
+  draw(x0, y0, c);
+  if (o.cursor && n < s.length && B % 4 < 2) prect(x0 + n * 6 * sc, y0, 5 * sc, 7 * sc, o.cursor === true ? c : o.cursor);
+  return tw;
+}
+
+// ---------------------------------------------------------------------
+//  sprites from string arrays: rows like '..XX..', map { X: '#hex' }; '.' and ' ' are clear
+//  o: flip (mirror), scale (whole number), anchor 'tl' (default) | 'c' | 'bc' (bottom centre: stand it on a floor)
+// ---------------------------------------------------------------------
+function sprite(rows, map, x, y, o = {}) {
+  const sc = Math.max(1, Math.round(o.scale ?? 1)), w = rows[0].length, h = rows.length;
+  let x0 = Math.round(x), y0 = Math.round(y);
+  if (o.anchor === 'c') { x0 -= Math.floor(w * sc / 2); y0 -= Math.floor(h * sc / 2); }
+  else if (o.anchor === 'bc') { x0 -= Math.floor(w * sc / 2); y0 -= h * sc; }
+  for (let j = 0; j < h; j++) {
+    const row = rows[j], at = (i) => row[o.flip ? w - 1 - i : i];
+    for (let i = 0; i < w;) {
+      const ch = at(i); let k = i + 1;
+      while (k < w && at(k) === ch) k++;
+      const col = map[ch];
+      if (col) { ctx.fillStyle = col; cellR(x0 + i * sc, y0 + j * sc, (k - i) * sc, sc); }
+      i = k;
+    }
+  }
+  return [w * sc, h * sc];
+}
+// a few stock sprites (map 'a' = main colour, 'b' = accent)
+const SPR = {
+  spark: ['..a..', '..a..', 'aabaa', '..a..', '..a..'],
+  twinkle: ['.a.', 'aba', '.a.'],
+  heart: ['.aa.aa.', 'abaaaaa', 'aaaaaaa', '.aaaaa.', '..aaa..', '...a...'],
+  note: ['..aaa', '..a.a', '..a..', 'aaa..', 'aaa..'],
+};
+
+// ---------------------------------------------------------------------
+//  the hero: a round critter with ears, feet and big eyes, rasterised at any size (so it looks native to
+//  every era's resolution). 2-frame idle: squash on every other beat, ears flick, feet stay planted.
+//  (x, y) = body centre in pixels, r = body radius in pixels (>= 3). Sets SPARK_AT (screen coords).
+//  o: pal { ink, body, light, dark, eye, pupil, cheek }, mood 'smile' | 'wow' | 'happy', look [dx, dy] (-1..1),
+//     hop (pixels up), frame (0/1, default: flips on the beat), blink, key
+// ---------------------------------------------------------------------
+const HERO_PAL = { ink: PAL16.ink, body: PAL16.orange, light: PAL16.yellow, dark: PAL16.red, eye: PAL16.white, pupil: PAL16.ink, cheek: PAL16.pink };
+const HERO_HH = { ink: HANDHELD[0], body: HANDHELD[2], light: HANDHELD[3], dark: HANDHELD[1], eye: HANDHELD[3], pupil: HANDHELD[0] };
+function pixHero(x, y, r, o = {}) {
+  const pal = o.pal || HERO_PAL, key = o.key ?? 'hero', ink = pal.ink;
+  r = Math.max(3, Math.round(r));
+  const fr = o.frame ?? (Math.floor(TT / BEAT + 1e-6) % 2);
+  const rx = r + fr, ry = r - fr, cx = Math.round(x), cy = Math.round(y) - Math.round(o.hop ?? 0) + fr;
+  const inside = (i, j) => (i / (rx + 0.5)) ** 2 + (j / (ry + 0.5)) ** 2 <= 1;
+  // ears: little stepped triangles, drawn first so the head covers their base
+  const eh = Math.max(1, Math.round(r * 0.38)), ex = Math.round(rx * 0.5) + fr, top = cy - ry;
+  for (const s of [-1, 1]) for (let k = 0; k <= eh; k++) {
+    const wk = eh + 1 - k, x0 = cx + s * ex - Math.floor(wk / 2);
+    prect(x0, top - k, wk, 1, ink);
+    if (wk >= 3 && k < eh) prect(x0 + 1, top - k, wk - 2, 1, k === 0 ? pal.body : pal.light);
+  }
+  // body: ink rim, light top-left, dark bottom-right, dithered between
+  for (let j = -ry; j <= ry; j++) for (let i = -rx; i <= rx; i++) {
+    if (!inside(i, j)) continue;
+    let col;
+    if (!inside(i - 1, j) || !inside(i + 1, j) || !inside(i, j - 1) || !inside(i, j + 1)) col = ink;
+    else {
+      const u = -i / rx - j / ry, b = bayer(i + 64, j + 64);
+      col = clamp((u - 0.6) * 1.5) > b ? pal.light : clamp((-u - 0.45) * 1.4) > b ? pal.dark : pal.body;
+    }
+    ctx.fillStyle = col; cellR(cx + i, cy + j, 1, 1);
+  }
+  // feet (planted: they ignore the squash)
+  const fw = Math.max(2, Math.round(r / 3)), fh = Math.max(1, Math.round(r / 8)), fy = Math.round(y) - Math.round(o.hop ?? 0) + r + 1;
+  for (const s of [-1, 1]) prect(cx + s * Math.round(r * 0.45) - Math.floor(fw / 2), fy, fw, fh, ink);
+  // eyes
+  const es = Math.max(1, Math.round(r / 5)), ew = es + 1, wow = o.mood === 'wow', ehh = es + 1 + (wow ? 1 : 0);
+  const eo = Math.max(2, Math.round(rx * 0.42)), ey = cy - Math.round(ry * 0.12);
+  const [lx, ly] = o.look || [0, 0], blink = o.blink || (B + key.length * 7) % 37 < 2;
+  for (const s of [-1, 1]) {
+    const ex0 = cx + s * eo - Math.floor(ew / 2), ey0 = ey - Math.floor(ehh / 2);
+    if (o.mood === 'happy') { for (let k = -es; k <= es; k++) prect(cx + s * eo + k, ey - (es - Math.abs(k)), 1, 1, ink); continue; }
+    if (blink) { prect(ex0, ey0 + ehh - 1, ew, 1, ink); continue; }
+    prect(ex0, ey0, ew, ehh, pal.eye);
+    const ps = es, px = ex0 + (lx > 0.3 ? ew - ps : lx < -0.3 ? 0 : Math.floor((ew - ps) / 2)), py = ey0 + (ly < -0.3 ? 0 : ehh - ps);   // pupils rest low; look up lifts them
+    prect(px, py, ps, ps, pal.pupil);
+  }
+  // mouth and cheeks
+  const my = cy + Math.max(2, Math.round(ry * 0.38)), mw = Math.max(1, Math.round(r / 6));
+  if (wow) prect(cx - Math.floor(mw / 2), my, mw + 1, mw + 1, ink);
+  else if (o.mood === 'happy') { prect(cx - mw, my, 2 * mw + 1, 1, ink); prect(cx - mw - 1, my - 1, 1, 1, ink); prect(cx + mw + 1, my - 1, 1, 1, ink); }
+  else prect(cx - Math.floor(mw / 2), my, mw + 1, 1, ink);
+  if (pal.cheek && r >= 6) for (const s of [-1, 1]) prect(cx + s * (eo + es) - (s < 0 ? 1 : 0), my - 1, 2, 1, pal.cheek);
+  SPARK_AT = pixToScreen(cx, cy);
+  return { top: top - eh, foot: fy + fh };
+}
+// a speech bubble with pixel text (or one glyph, like '!'), tail pointing down at (x, y)
+function pixBubble(str, x, y, o = {}) {
+  const tw = pixTextW(str), w = tw + 6, h = 13, x0 = Math.round(x - Math.floor(w / 2)), y0 = Math.round(y) - h - 3;
+  pixBox(x0, y0, w, h, o);
+  prect(Math.round(x) - 1, y0 + h - 1, 3, 2, o.bg ?? PAL16.white); prect(Math.round(x), y0 + h + 1, 1, 2, o.edge ?? PAL16.ink);
+  prect(Math.round(x) - 2, y0 + h - 1, 1, 2, o.edge ?? PAL16.ink); prect(Math.round(x) + 2, y0 + h - 1, 1, 2, o.edge ?? PAL16.ink);
+  pixText(str, x0 + 3, y0 + 3, o.fg ?? PAL16.ink, { count: o.count });
+}
+// a UI panel: 1-pixel border with clipped (rounded) corners, fill, optional drop shadow one pixel down-right
+function pixBox(x, y, w, h, o = {}) {
+  x = Math.round(x); y = Math.round(y);
+  if (o.shadow) { prect(x + 2, y + 1, w - 2, h, o.shadow); prect(x + 1, y + 2, w, h - 2, o.shadow); }
+  const e = o.edge ?? PAL16.ink;
+  prect(x + 1, y, w - 2, h, e); prect(x, y + 1, w, h - 2, e);
+  prect(x + 1, y + 1, w - 2, h - 2, o.bg ?? PAL16.white);
+}
+
+// ---------------------------------------------------------------------
+//  captions and tags: drawn after the camera (DEFER), in the era's own resolution, in the pixel font
+//  pixCaption(str, o): a panel at caption height that types itself on (E0 + 0.45 over 0.6 s)
+//  pixTag(str, o): a level/year tag top-left that pops in at E0 + 0.2 (one boil at double size, then 1x)
+//  pixOverlay(draw): any other screen-fixed pixel layer (a HUD, a score), in the current era's resolution
+//  o: res ([w, h], default the current lowres), fg, bg, edge, shadow, scale, x / cx (screen), y (screen), at, dur
+// ---------------------------------------------------------------------
+const pixDefer = (f) => { if (DEFER) DEFER.push(f); else f(); };
+const curRes = (o) => o.res ?? (PIX.depth > 0 ? [PIX.w, PIX.h] : resOf(8));
+function pixCaption(str, o = {}) {
+  const res = curRes(o);
+  pixDefer(() => {
+    if (TT < E0 + (o.at ?? 0.45)) return;
+    lowres(res, (w) => {
+      const s = W / w, sc = o.scale ?? 1, tw = pixTextW(str, sc), bw = tw + 6 * sc, bh = 7 * sc + 6 * sc;
+      const x0 = Math.round((o.cx ?? CX) / s - bw / 2), y0 = Math.round((o.y ?? 1440) / s - bh / 2);
+      pixBox(x0, y0, bw, bh, { bg: o.bg ?? PAL16.ink, edge: o.edge ?? PAL16.white, shadow: o.shadow });
+      const n = Math.floor(ev(E0 + (o.at ?? 0.45), o.dur ?? 0.6) * str.length + 1e-6);
+      pixText(str, x0 + 3 * sc, y0 + 3 * sc, o.fg ?? PAL16.white, { scale: sc, count: n, cursor: o.cursor ?? true });
+    });
+  });
+}
+function pixTag(str, o = {}) {
+  const res = curRes(o);
+  pixDefer(() => {
+    const t0 = E0 + (o.at ?? 0.2); if (TT < t0) return;
+    lowres(res, (w) => {
+      const s = W / w, sc = (o.scale ?? 1) * (TT < t0 + 0.08 ? 2 : 1), bw = pixTextW(str, sc) + 6 * sc, bh = 13 * sc;
+      const x0 = Math.round((o.x ?? 70) / s), y0 = Math.round((o.y ?? 290) / s);
+      pixBox(x0, y0, bw, bh, { bg: o.bg ?? PAL16.ink, edge: o.edge ?? PAL16.yellow, shadow: o.shadow });
+      pixText(str, x0 + 3 * sc, y0 + 3 * sc, o.fg ?? PAL16.yellow, { scale: sc });
+    });
+  });
+}
+function pixOverlay(draw, o = {}) { const res = curRes(o); pixDefer(() => lowres(res, draw)); }
+
+// ---------------------------------------------------------------------
+//  the grid the hooks use: the current era's pixel size (from ERA_RES), stepped finer/coarser through a morph
+// ---------------------------------------------------------------------
+const PIX_GRIDS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 24, 30, 40];
+function gridOfEra(e) { return typeof ERA_RES !== 'undefined' && ERA_RES[e] ? W / resOf(ERA_RES[e])[0] : 8; }
+const eraLook = (e) => (typeof ERA_POST !== 'undefined' && ERA_POST[Math.max(0, e)]) || null;
+// an era's palette (ERA_POST[e].pal; default every kit colour): what the backdrop and the blob may dither with.
+// The paper itself is snapped to it too, so a handheld era fades to its own darkest green, not to the ink.
+function eraPal(...es) { const out = []; for (const e of es) { const p = eraLook(e)?.pal; out.push(...(p ? (Array.isArray(p) ? p : Object.values(p)) : PIX_ALL)); } return out; }
+function gridAt(t) {
+  const br = typeof BRIDGES !== 'undefined' ? BRIDGES.find((r) => Math.abs(t - r.tc) < 0.2 + 1e-6) : null;
+  if (!br) return gridOfEra(Math.max(0, eraAt(t)));
+  const a = gridOfEra(eraAt(br.tc - 0.01)), b = gridOfEra(eraAt(br.tc + 0.01)), want = a * (b / a) ** EZ.io(seg(t, br.tc - 0.2, br.tc + 0.2));
+  return PIX_GRIDS.reduce((best, v) => (Math.abs(Math.log(v / want)) < Math.abs(Math.log(best / want)) ? v : best));
+}
+// outline P (screen coords) rasterised on a G-px grid: { M (1 = inside), cols, rows }
+function gridMask(P, G) {
+  const cols = Math.ceil(W / G), rows = Math.ceil(H / G), M = new Uint8Array(cols * rows);
+  const Q = P.map(([x, y]) => [x / G, y / G]), bb = bbox(Q), y0 = clamp(Math.floor(bb.y0), 0, rows), y1 = clamp(Math.ceil(bb.y1) + 1, 0, rows);
+  polySpans(Q, y0, y1).forEach((sp, k) => sp.forEach(([a, b]) => { for (let i = Math.max(0, a); i < Math.min(cols, b); i++) M[(y0 + k) * cols + i] = 1; }));
+  return { M, cols, rows };
+}
+function maskRing(m) {   // the cells just outside the mask (8-neighbour): a stepped one-pixel rim
+  const { M, cols, rows } = m, O = new Uint8Array(M.length);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    if (M[j * cols + i]) continue;
+    let hit = 0;
+    for (let v = -1; v <= 1 && !hit; v++) for (let u = -1; u <= 1; u++) { const x = i + u, y = j + v; if (x >= 0 && y >= 0 && x < cols && y < rows && M[y * cols + x]) { hit = 1; break; } }
+    O[j * cols + i] = hit;
+  }
+  return { M: O, cols, rows };
+}
+const maskOr = (a, b) => ({ M: a.M.map((v, i) => v | b.M[i]), cols: a.cols, rows: a.rows });
+function maskPath(m, G, dx = 0, dy = 0) {   // one rect per run of cells
+  const { M, cols, rows } = m; ctx.beginPath();
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols;) {
+    if (!M[j * cols + i]) { i++; continue; }
+    let k = i + 1; while (k < cols && M[j * cols + k]) k++;
+    ctx.rect((i + dx) * G, (j + dy) * G, (k - i) * G, G); i = k;
+  }
+}
+
+// ---------------------------------------------------------------------
+//  screen effects after every frame (STYLE.post), on the era's grid: o = { scan, lcd, vignette } (alphas); o.rim = [light, dark]
+//  sets the morph window's rim colours for that era (default PIX_UI: white and ink); o.pal = the era's palette, which
+//  the backdrop and the morphing blob dither with (default: every kit palette)
+//    scan: the bottom third of every pixel row darkened (a CRT)      lcd: a thin gap between pixels (a handheld)
+//    vignette: dithered, stepped darkening into the corners (a curved tube)
+// ---------------------------------------------------------------------
+function pixPost(o, G) {
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (o.lcd) {
+    const lw = Math.max(1, Math.round(G / 8)); ctx.fillStyle = `rgba(0,0,0,${o.lcd})`; ctx.beginPath();
+    for (let x = G - lw; x < W; x += G) ctx.rect(x, 0, lw, H);
+    for (let y = G - lw; y < H; y += G) ctx.rect(0, y, W, lw);
+    ctx.fill();
+  }
+  if (o.scan) {
+    const sh = Math.max(1, Math.round(G / 3)); ctx.fillStyle = `rgba(0,0,0,${o.scan})`; ctx.beginPath();
+    for (let y = G - sh; y < H; y += G) ctx.rect(0, y, W, sh);
+    ctx.fill();
+  }
+  if (o.vignette) {
+    const cols = Math.ceil(W / G), rows = Math.ceil(H / G); ctx.fillStyle = `rgba(0,0,0,${o.vignette})`; ctx.beginPath();
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const dx = (i + 0.5) / cols * 2 - 1, dy = (j + 0.5) / rows * 2 - 1, v = clamp(((dx ** 4 + dy ** 4) ** 0.25 - 0.86) / 0.16);
+      if (v > bayer(i, j)) ctx.rect(i * G, j * G, G, G);
+    }
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// =====================================================================
+//  STYLE — the renderer's hooks (see styles/README.md)
+// =====================================================================
+const STYLE = {
+  name: 'pixel',
+  paper: PAL16.ink,   // a dark pixel ground: morphs happen on a blank screen
+  backdrop(c) {   // colour c as an ordered dither of the two palette colours that mix closest to it, on the era's grid
+    const [a, b, t] = ditherPair(c, eraPal(eraAt(TT))), G = gridAt(TT), cols = Math.ceil(W / G), rows = Math.ceil(H / G);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = a; ctx.fillRect(0, 0, W, H);
+    if (t > 0) { ctx.fillStyle = b; ctx.beginPath(); for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) if (t > bayer(i, j)) ctx.rect(i * G, j * G, G, G); ctx.fill(); }
+    ctx.restore();
+  },
+  window(P, key, src) {   // the old/new world seen through P rasterised on the era's grid: stepped edge, 1-pixel rims, shadow
+    const G = gridAt(TT), m = gridMask(P, G), r1 = maskRing(m), u1 = maskOr(m, r1), r2 = maskRing(u1);
+    const eo = eraLook(eraAt(TT)), [rl, rd] = (eo && eo.rim) || [PIX_UI.light, PIX_UI.dark];
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = PIX_UI.shadow; maskPath(maskOr(u1, r2), G, 1, 1); ctx.fill();
+    ctx.fillStyle = rd; maskPath(r2, G); ctx.fill();
+    ctx.fillStyle = rl; maskPath(r1, G); ctx.fill();
+    maskPath(m, G); ctx.clip(); ctx.drawImage(src, 0, 0);
+    ctx.restore();
+  },
+  blob(P, c, key) {   // the morphing shape as chunky pixels: the grid steps from one era's resolution to the next
+    const G = gridAt(TT), m = gridMask(P, G), { M, cols, rows } = m;
+    const br = typeof BRIDGES !== 'undefined' ? BRIDGES.find((r) => Math.abs(TT - r.tc) < 0.2 + 1e-6) : null, bp = br ? eraPal(eraAt(br.tc - 0.01), eraAt(br.tc + 0.01)) : eraPal(eraAt(TT));
+    let sx = 0, sy = 0, n = 0;
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) if (M[j * cols + i]) { sx += i; sy += j; n++; }
+    if (!n) return;
+    const cx = sx / n, cy = sy / n, rr = Math.sqrt(n / Math.PI), [ca, cb, ct] = ditherPair(c, bp), lt = nearestC(shadeC(c, 0.45), bp), dk = nearestC(shadeC(c, -0.4), bp);
+    const groups = { [ca]: [], [cb]: [], [lt]: [], [dk]: [] };   // palette colours only: the mix is dithered
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      if (!M[j * cols + i]) continue;
+      const u = (-(i - cx) - (j - cy)) / rr, b = bayer(i, j);
+      groups[clamp((u - 0.55) * 1.4) > b ? lt : clamp((-u - 0.5) * 1.4) > b ? dk : ct > bayer(i + 2, j + 1) ? cb : ca].push([i, j]);
+    }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = PIX_UI.dark; maskPath(maskRing(m), G); ctx.fill();
+    for (const col in groups) { ctx.fillStyle = col; ctx.beginPath(); for (const [i, j] of groups[col]) ctx.rect(i * G, j * G, G, G); ctx.fill(); }
+    ctx.restore();
+  },
+  hero(x, y, r, o) { const G = gridAt(TT); withGrid(G, () => pixHero(x / G, y / G, (r * 0.6) / G, { ...o, pal: o.pal || HERO_PAL, key: o.key })); },
+  heroColor: PAL16.orange,
+  heroPts: (x, y, r) => ellipsePts(x, y, r * 0.6, r * 0.6, 0, 96),
+  post() { const o = eraLook(eraAt(TT)); if (o) pixPost(o, gridAt(TT)); },
+  ones: false,   // on 2s: TT steps at 12 fps, so a 1-pixel-per-step move is a steady 12 px/s and sprites flip on beats
+};
+// =====================================================================
+//  QR DATA — a REAL version-1 QR code, level H, byte mode, content "CHAO!" (made with segno, mask pattern 001:
+//  row % 2 === 0; verified: decodes to "CHAO!", and still decodes with the centre 7x7 modules covered).
+//  Director's file (loaded first by props.js); agents never edit it.  1 = dark module, 0 = light.  QR_M[r][c].
+// =====================================================================
+const QR_N = 21;
+const QR_ROWS = ['111111100010101111111', '100000101110001000001', '101110101011101011101', '101110101011001011101', '101110101101101011101', '100000101011101000001', '111111101010101111111', '000000000100000000000', '001001111001010111110', '011100010111001000100', '001011111011101001101', '101100011111101011011', '000100110110011001111', '000000001101000000000', '111111101110010110101', '100000101001111001010', '101110100000100111101', '101110100101010001100', '101110101101110110011', '100000100001101100000', '111111100110101111001'];
+const QR_M = QR_ROWS.map((s) => s.split('').map(Number));
+// function modules (fixed parts): the 3 finder patterns + separators (8x8 corners), timing row/col 6, the dark
+// module, the 2 format-info strips.  QR_KIND(r, c): 'finder' | 'sep' | 'timing' | 'format' | 'dark' | 'data'
+function QR_KIND(r, c) {
+  const inF = (r0, c0) => r >= r0 && r < r0 + 7 && c >= c0 && c < c0 + 7;
+  if (inF(0, 0) || inF(0, 14) || inF(14, 0)) return 'finder';
+  if ((r <= 7 && c <= 7) || (r <= 7 && c >= 13) || (r >= 13 && c <= 7)) return 'sep';
+  if (r === 13 && c === 8) return 'dark';
+  if ((r === 8 && (c <= 8 || c >= 13)) || (c === 8 && (r <= 8 || r >= 13))) return 'format';
+  if (r === 6 || c === 6) return 'timing';
+  return 'data';
+}
+const QR_MASKF = (r, c) => r % 2 === 0;                       // the mask actually used (pattern 001)
+const QR_RAW = QR_M.map((row, r) => row.map((v, c) => (QR_KIND(r, c) === 'data' && QR_MASKF(r, c) ? 1 - v : v)));   // before masking
+// the zigzag placement order of the 208 data modules: column pairs from the right, up then down, skipping column 6
+const QR_ORDER = (() => {
+  const out = []; let up = true;
+  for (let right = QR_N - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let k = 0; k < QR_N; k++) {
+      const r = up ? QR_N - 1 - k : k;
+      for (const c of [right, right - 1]) if (QR_KIND(r, c) === 'data') out.push([r, c]);
+    }
+    up = !up;
+  }
+  return out;
+})();
+const QR_IDX = (() => { const I = QR_M.map((row) => row.map(() => -1)); QR_ORDER.forEach(([r, c], i) => { I[r][c] = i; }); return I; })();
+// bit i of the stream: 0-3 mode (0100 = byte), 4-11 count (5), then C H A O ! (8 bits each, 12-51), terminator,
+// pad bytes; codewords 0-8 (bits 0-71) are DATA, codewords 9-25 (bits 72-207) are ERROR CORRECTION (Reed-Solomon).
+const QR_BITS = QR_ORDER.map(([r, c]) => QR_RAW[r][c]);
+const QR_DATA_BITS = 72;
+const QR_CHAR_C = QR_ORDER.slice(12, 20);                      // the 8 modules that spell 'C' = 01000011 (in stream order)
+const QR_ISECC = (r, c) => QR_IDX[r][c] >= QR_DATA_BITS;
+const QR_ISDATA = (r, c) => QR_IDX[r][c] >= 0 && QR_IDX[r][c] < QR_DATA_BITS;
+if (typeof module !== 'undefined') module.exports = { QR_M, QR_RAW, QR_ORDER, QR_BITS, QR_KIND, QR_CHAR_C, QR_IDX };
+// THE PAYOFF DAMAGE: the first 8 of the 26 codewords (64 modules, bottom-right blob: cols 15-20) — 8/26 ≈ 31 % of the
+// codewords. Verified with OpenCV: covering these with white, black OR inverting them, the code STILL reads "CHAO!".
+const QR_HIT = QR_ORDER.slice(0, 64);
+const QR_ISHIT = (() => { const S = new Set(QR_HIT.map(([r, c]) => r * 21 + c)); return (r, c) => S.has(r * 21 + c); })();
+// THE END LOGO: the centre 7x7 modules (rows 7-13, cols 7-13) — verified: still reads "CHAO!" with them covered.
+const QR_LOGO = [7, 7, 7, 7];   // [r0, c0, rows, cols]
+// =====================================================================
+//  PROPS — mã QR (director's file; agents use, never edit).  Everything here draws in LOW-RES PIXELS inside
+//  lowres(RES, ...) — call these only from inside a lowres draw.
+// =====================================================================
+
+// ---- Vietnamese pixel text. The kit's FONT5 has no Vietnamese diacritics, so we rasterise Pangolin at the
+// era's own pixel size and keep only the pixels that are mostly covered (hard pixels, no anti-aliasing).
+// viText(str, x, y, col, { size = 14, count, align: 'left'|'center'|'right', bold = true, shadow }) -> width (px)
+// (x, y) = top-left of the text box (align moves x).  size 14 px = 56 screen px (minimum for readable labels: 13).
+const Q = PAL16;
+const VI_CACHE = new Map();
+function viGlyphs(str, size, bold) {
+  const k = str + '|' + size + '|' + bold;
+  if (VI_CACHE.has(k)) return VI_CACHE.get(k);
+  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+  g.font = `${size}px ${HAND_PX}`;
+  const w = Math.ceil(g.measureText(str).width) + 4, h = Math.ceil(size * 1.5) + 2;
+  c.width = Math.max(1, w); c.height = h;
+  g.font = `${size}px ${HAND_PX}`; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff';
+  const base = Math.round(size * 1.12);
+  g.fillText(str, 1, base);
+  if (bold) g.fillText(str, 1.45, base);
+  const d = g.getImageData(0, 0, c.width, c.height).data, runs = [];
+  for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width;) {
+    if (d[(j * c.width + i) * 4 + 3] < 100) { i++; continue; }
+    let e = i + 1; while (e < c.width && d[(j * c.width + e) * 4 + 3] >= 100) e++;
+    runs.push([i, j, e - i]); i = e;
+  }
+  const out = { runs, w: w - 2, h };
+  VI_CACHE.set(k, out);
+  return out;
+}
+const viTextW = (str, size = 14, bold = true) => viGlyphs(str, size, bold).w;
+function viText(str, x, y, col, o = {}) {
+  const size = o.size ?? 14, bold = o.bold ?? true, full = viGlyphs(str, size, bold);
+  const s = o.count == null ? str : str.slice(0, Math.max(0, Math.floor(o.count)));
+  const gl = viGlyphs(s, size, bold), dx = o.align === 'center' ? -Math.round(full.w / 2) : o.align === 'right' ? -full.w : 0;
+  const ox = Math.round(x) + dx - 1, oy = Math.round(y) - Math.round(size * 0.35);
+  if (o.shadow) { ctx.fillStyle = o.shadow; for (const [i, j, n] of gl.runs) cellR(ox + i + 1, oy + j + 1, n, 1); }
+  ctx.fillStyle = col; for (const [i, j, n] of gl.runs) cellR(ox + i, oy + j, n, 1);
+  return full.w;
+}
+// a panel with Vietnamese text: viPanel(str, cx, cy, { fg, bg, edge, size, count }) centred at (cx, cy) px
+function viPanel(str, cx, cy, o = {}) {
+  const size = o.size ?? 14, tw = viTextW(str, size), bw = tw + 10, bh = Math.round(size * 1.45) + 4;
+  const x0 = Math.round(cx - bw / 2), y0 = Math.round(cy - bh / 2);
+  pixBox(x0, y0, bw, bh, { bg: o.bg ?? Q.ink, edge: o.edge ?? Q.white, shadow: o.shadow });
+  viText(str, x0 + 5, y0 + 2 + Math.round(size * 0.35), o.fg ?? Q.white, { size, count: o.count });
+  return [x0, y0, bw, bh];
+}
+// the caption (bottom, centred at CAP_Y): types on from `at` (absolute seconds; default E0 + 0.3) over `dur`;
+// complete on its first frame when at <= E0 - 1 (use at: -10 after the SLAM).
+function viCaption(str, o = {}) {
+  const at = o.at ?? E0 + 0.3; if (TT < at) return;
+  const n = Math.floor(clamp((TT - at) / (o.dur ?? 0.6)) * str.length + 1e-6);
+  viPanel(str, Math.round(CX / G), CAP_Y, { ...o, count: n, size: o.size ?? 15 });
+}
+// the tag (top-left), pops on at `at` (default E0 + 0.2)
+function viTag(str, o = {}) {
+  const at = o.at ?? E0 + 0.2; if (TT < at) return;
+  const size = 14, tw = viTextW(str, size), [x, y] = TAG_XY;
+  pixBox(x, y, tw + 10, 25, { bg: Q.ink, edge: o.edge ?? Q.yellow });
+  viText(str, x + 5, y + 2 + 5, o.fg ?? Q.yellow, { size });
+}
+// a label at (x, y) px, typed on from t0 (absolute), gone (blinks off, no fade) at t1
+function viLabel(str, x, y, col, t0, t1, o = {}) {
+  if (TT < t0 || (t1 != null && TT >= t1)) return;
+  viText(str, x, y, col, { ...o, count: Math.floor(clamp((TT - t0) / (o.dur ?? 0.4)) * str.length + 1e-6) });
+}
+
+// ---- the world: a flat night wall and a dark floor the hero stands on (no stars, no specks)
+const FLOOR_Y = 311;
+function qrWorld() {
+  pfill(Q.night);
+  prect(0, FLOOR_Y, 270, 480 - FLOOR_Y, Q.ink);
+  prect(0, FLOOR_Y, 270, 1, Q.slate);
+}
+// ---- the QR itself.  drawQR(x0, y0, m, o): module size m px, top-left at (x0, y0).
+//  o.raw: draw the UNMASKED modules (before the mask).  o.col(r, c, v): override a module's colour (return a colour
+//  or null for the default), v = 1 dark / 0 light.  o.card: draw the white quiet-zone card (default true).
+//  o.show(r, c): return false to leave a module out (drawn as card colour).
+function drawQR(x0, y0, m, o = {}) {
+  const src = o.raw ? QR_RAW : QR_M, card = o.card ?? true;
+  if (card) { prect(x0 - m - 1, y0 - m - 1, 23 * m + 2, 23 * m + 2, Q.slate); prect(x0 - m, y0 - m, 23 * m, 23 * m, Q.white); }
+  for (let r = 0; r < QR_N; r++) for (let c = 0; c < QR_N; c++) {
+    if (o.show && !o.show(r, c)) continue;
+    const v = src[r][c], cc = o.col ? o.col(r, c, v) : null;
+    const col = cc ?? (v ? Q.ink : null);
+    if (col) prect(x0 + c * m, y0 + r * m, m, m, col);
+  }
+}
+const drawBigQR = (o = {}) => drawQR(QX, QY, QM, o);
+// a pixel rectangle outline (w x h px, t px thick)
+function pframe(x, y, w, h, col, t = 1) { prect(x, y, w, t, col); prect(x, y + h - t, w, t, col); prect(x, y, t, h, col); prect(x + w - t, y, t, h, col); }
+// a pixel arrow from (x0, y0) to (x1, y1), axis-aligned or diagonal; head of size hs at (x1, y1)
+function parrow(x0, y0, x1, y1, col, hs = 4) {
+  pline(x0, y0, x1, y1, col); pline(x0 + 1, y0, x1 + 1, y1, col);
+  const a = Math.atan2(y1 - y0, x1 - x0);
+  for (const s of [-1, 1]) pline(x1, y1, Math.round(x1 - hs * Math.cos(a + s * 0.6)), Math.round(y1 - hs * Math.sin(a + s * 0.6)), col);
+}
+// ---- a phone (slate body, ink screen, camera dot). (x, y) = top-left, w x h px. o.screen(x, y, w, h): draw in the screen.
+function phone(x, y, w, h, o = {}) {
+  pixBox(x, y, w, h, { bg: Q.slate, edge: Q.ink });
+  prect(x + 3, y + 6, w - 6, h - 12, Q.ink);
+  prect(x + Math.floor(w / 2) - 2, y + 2, 4, 2, Q.grey);
+  if (o.screen) o.screen(x + 3, y + 6, w - 6, h - 12);
+}
+// ---- the hero (ALWAYS orange, at HERO_PX within 0.5 s of every boundary). o: mood, look, hop, blink
+function heroAt(x = HERO_PX[0], y = HERO_PX[1], o = {}) {
+  prect(x - 7, FLOOR_Y - 0, 15, 1, Q.ink);   // contact shadow on the floor edge
+  return pixHero(x, y, HRP, { pal: HERO_PAL, key: o.key ?? 'hero', ...o });
+}
+// helpers for "a beat-ish wiggle" that is on whole pixels: wig(period s, amp px, phase)
+const wig = (per, amp, ph = 0) => Math.round(amp * Math.sin(TAU * (TT / per + ph)));
+// =====================================================================
+//  sc-code — hook, bit, byte (owner: sc-code agent).  All drawing in px at RES 270x480, PAL16 only.
+//  hook: a "MENU" poster with the real QR (QR_M, m 4); the hero raises a phone, "?" on "lộn xộn", then on
+//        "thật ra là chữ" the QR grows in whole-module steps (m 4 -> 8) to the big position (QX, QY).
+//  bit:  QR_RAW (+ note); dark module (10, 3) -> callout "= 1"; light module (10, 14) -> callout "= 0";
+//        row 10 gets its bits typed under it (1s on "một", 0s on "không").
+//  byte: the 8 modules of 'C' (QR_CHAR_C, stream order) pop out and slide into a row of big cells:
+//        0 1 0 0 0 0 1 1 = C; then they slide back -> calm big QR_RAW at the end (finder starts from it).
+// =====================================================================
+
+// ---- the poster (hook; the end scene reuses the same place/size): paper 98..214 x 116..256, QR m 4 at (114, 150)
+const cd_PAPER = [98, 116, 116, 140];
+const cd_PQ = [114, 150, 4];
+const cd_NOTE = () => viText('(chưa phủ mặt nạ)', 235, 82, Q.grey, { size: 13, align: 'right' });
+// redraw the floor (to hide things that sink "under" it)
+const cd_floor = () => { prect(0, FLOOR_Y, 270, 480 - FLOOR_Y, Q.ink); prect(0, FLOOR_Y, 270, 1, Q.slate); };
+const cd_hero = (o = {}) => heroAt(HERO_PX[0], HERO_PX[1], o);
+// pixel corner brackets around a box (x, y, w, h), arm length a, thickness t
+function cd_brackets(x, y, w, h, col, a = 8, t = 2) {
+  for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) {
+    prect(sx > 0 ? cx : cx - a, sy > 0 ? cy : cy - t, a, t, col);
+    prect(sx > 0 ? cx : cx - t, sy > 0 ? cy : cy - a, t, a, col);
+  }
+}
+
+// =====================================================================
+//  HOOK 0 – 6.75
+// =====================================================================
+SCENES.hook = () => lowres(RES, () => {
+  const T = TT;
+  const tQR = VW('hook', 'QR'), tTrong = VW('hook', 'trông'), tLon = VW('hook', 'lộn'), tNhung = VW('hook', 'nhưng');
+  const tThat = VW('hook', 'thật'), tChu = VW('hook', 'chữ');
+  qrWorld();
+  // zoom step: 0 (poster, m 4) .. 4 (big, m 8), one module size per step
+  const zs = [tThat + 0.05, tThat + 0.3, tThat + 0.55, tThat + 0.8].filter((t) => T >= t).length;
+  // the poster (until the QR has grown over it)
+  if (zs < 3) {
+    const [x, y, w, h] = cd_PAPER;
+    prect(x - 2, y - 2, w + 4, h + 4, Q.slate);
+    prect(x, y, w, h, Q.white);
+    viText('MENU', x + w / 2, y + 8, Q.ink, { size: 16, align: 'center', count: clamp((T - 0.1) / 0.5) * 4 });
+    prect(x + 30, y + h - 10, w - 60, 2, Q.grey);    // a little rule under the code
+  }
+  // the QR: poster size -> big, whole-module steps (centre moves on whole pixels)
+  const m = 4 + zs, f = zs / 4;
+  const cx = Math.round(156 + (125 - 156) * f), cy = Math.round(192 + (188 - 192) * f);
+  drawQR(cx - Math.round(10.5 * m), cy - Math.round(10.5 * m), m);
+  // the viewfinder lock-on around the poster QR ("trông")
+  if (T >= tTrong && zs === 0) {
+    const k = Math.max(0, 3 - Math.floor((T - tTrong) / 0.12)) * 4, pulse = Math.floor((T - tTrong) / 0.75) % 2;
+    cd_brackets(108 - k - pulse, 144 - k - pulse, 96 + 2 * k + 2 * pulse, 96 + 2 * k + 2 * pulse, Q.grey, 10, 2);
+  }
+  // "lộn xộn": a grey scribbled "?" beside the poster (not the code: the code stays exact)
+  if (T >= tLon && zs === 0) {
+    const wob = Math.floor((T - tLon) / 0.375) % 2;
+    viText('?', 224, 146 + wob, Q.grey, { size: 44 });
+    viText('?', 224, 196 - wob, Q.grey, { size: 22 });
+  }
+  // the phone: rises, shows the code in its viewfinder, then is lowered (sinks behind the floor)
+  const hx = Math.round(-14 + 44 * EZ.o2(seg(T, 0, 1.0)) + 22 * (EZ.io(seg(T, tTrong, tTrong + 0.6)) - EZ.io(seg(T, tLon + 0.2, tNhung - 0.05))));   // walks in, steps closer to look, steps back
+  const walking = T < 1 || (T > tTrong && T < tTrong + 0.6) || (T > tLon + 0.2 && T < tNhung - 0.05);
+  const up = EZ.o3(seg(T, 0.8, 1.25)), down = EZ.i2(seg(T, 5.45, 5.95));
+  const aim = EZ.o3(seg(T, tTrong, tTrong + 0.4)) - EZ.o3(seg(T, tLon, tLon + 0.3));   // lifted to aim, dropped when puzzled
+  const py = Math.round(318 - 60 * up + 60 * down - 20 * aim) + (T > 1.3 && T < 5.4 ? wig(1.5, 1) : 0);
+  if (py < FLOOR_Y) {
+    phone(hx + 13, py, 27, 36, {
+      screen: (x, y, w, h) => {
+        if (T < tQR) return;
+        prect(x, y, w, h, Q.white);
+        drawQR(x, y + 1, 1, { card: false });
+        if (zs === 0 && T >= tTrong) {   // the phone sees: little grey corners
+          prect(x, y, 3, 1, Q.grey); prect(x, y, 1, 3, Q.grey); prect(x + w - 3, y + h - 1, 3, 1, Q.grey); prect(x + w - 1, y + h - 3, 1, 3, Q.grey);
+        }
+      },
+    });
+  }
+  cd_floor();
+  // the hero: looks at the poster, puzzled on "lộn xộn", a small hop on "nhưng", wide eyes as it grows
+  const hop = Math.round(4 * Math.sin(Math.PI * seg(T, tNhung, tNhung + 0.35)));
+  const mood = T >= tThat && T < tChu + 0.6 ? 'wow' : T >= tChu + 0.6 ? 'happy' : 'smile';
+  const look = T < tLon ? [1, -1] : T < tNhung ? [Math.floor(T / 0.375) % 2 ? 1 : -0.2, -1] : [1, -1];
+  heroAt(hx, HERO_PX[1], { mood, look, hop: hop + (walking ? Math.floor(T * 8) % 2 : 0) });
+  if (T >= tLon && T < tThat) pixBubble('?', hx, 285 - hop, { bg: Q.white, edge: Q.ink, fg: Q.ink });
+  viCaption('chữ viết bằng ô vuông', { at: tChu, dur: 0.5 });
+});
+
+// =====================================================================
+//  BIT 6.75 – 11   (and the part of it that carries into the start of byte)
+// =====================================================================
+const cd_TAG = 'đen 1, trắng 0';
+const cd_DARK = [10, 9], cd_LIGHT = [10, 17], cd_ROW = 10, cd_C0 = 9;   // row 10, cols 9..20: data cells only
+// a callout for module (r, c): sky frame on the module, a panel above with a 3x copy and "= v"
+function cd_callout(r, c, t0, px, py) {
+  if (TT < t0) return;
+  const v = QR_RAW[r][c], [mx, my] = qcell(r, c);
+  pframe(mx - 2, my - 2, QM + 4, QM + 4, Q.sky, 2);
+  // KHÔNG ĐƠ (no bit → byte morph now): on "Cứ" the callout folds back into its module, ending where byte cleared it
+  const tF = VW('byte', 'tám') - 0.15, pf = EZ.io(seg(TT, tF - 0.4, tF));
+  if (pf > 0) {
+    if (pf >= 1) return;
+    const w = Math.max(QM + 4, Math.round(66 * (1 - pf))), h = Math.max(QM + 4, Math.round(33 * (1 - pf)));
+    const x = Math.round(px + (mx - 2 - px) * pf), y = Math.round(py + (my - 2 - py) * pf);
+    pixBox(x, y, w, h, { bg: Q.night, edge: Q.sky });
+    return;
+  }
+  const g = Math.min(3, 1 + Math.floor((TT - t0) / 0.08));     // pops 8 -> 16 -> 24 px
+  pline(mx + 4, py + 32, mx + 4, my - 3, Q.sky); pline(mx + 3, py + 32, mx + 3, my - 3, Q.sky);
+  pixBox(px, py, 66, 33, { bg: Q.night, edge: Q.sky });
+  const s = 8 * g, sx = px + 5 + (24 - s) / 2, sy = py + 4 + (24 - s) / 2;
+  prect(sx - 1, sy - 1, s + 2, s + 2, Q.white);
+  prect(sx, sy, s, s, v ? Q.ink : Q.white);
+  viText('= ' + v, px + 36, py + 9, Q.sky, { size: 18, count: clamp((TT - t0 - 0.15) / 0.3) * 3 });
+}
+// row 10 as bits: a band under the row, 1s typed from t1, 0s from t0
+function cd_rowBits(t1, t0) {
+  if (TT < t1) return;
+  const [, ry] = qcell(cd_ROW, 0);
+  const x0 = QX + cd_C0 * QM, n = QR_N - cd_C0;
+  pframe(x0 - 2, ry - 2, n * QM + 4, QM + 4, Q.sky, 1);
+  prect(x0 - 2, ry + QM + 2, n * QM + 4, 16, Q.night);
+  // KHÔNG ĐƠ (the bit → byte morph is gone): after "không" a sky bar reads the row's bits left → right, like the byte scene
+  const tR = VL('bit').t1 + 0.05, rd = TT >= tR ? Math.min(n, Math.floor((TT - tR) / 0.05) + 1) : 0;
+  for (let c = cd_C0; c < QR_N; c++) {
+    const v = QR_RAW[cd_ROW][c], t = (v ? t1 : t0) + (c - cd_C0) * 0.03, read = c - cd_C0 < rd;
+    if (read) { prect(QX + c * QM, ry + QM + 3, QM, 14, Q.sky); if (v) prect(QX + c * QM + 1, ry + 1, QM - 2, QM - 2, Q.sky); }   // the read 1s light up
+    if (TT >= t) viText(String(v), QX + c * QM + 4, ry + QM + 5, read ? Q.night : Q.sky, { size: 13, align: 'center' });
+  }
+}
+const cd_bitLayer = () => {
+  cd_callout(...cd_DARK, VW('bit', 'đen'), 80, 140);
+  cd_callout(...cd_LIGHT, VW('bit', 'trắng'), 150, 140);
+  cd_rowBits(VW('bit', 'một'), VW('bit', 'không') - 0.3);
+};
+SCENES.bit = () => lowres(RES, () => {
+  const T = TT;
+  qrWorld();
+  drawBigQR({ raw: true });
+  cd_NOTE();
+  cd_bitLayer();
+  const tDen = VW('bit', 'đen'), tTrang = VW('bit', 'trắng'), tKhong = VW('bit', 'không');
+  const look = T < tDen ? [1, -1] : T < tTrang ? [1, -1] : [1, -1];
+  const hop = Math.round(3 * Math.sin(Math.PI * seg(T, VW('bit', 'một'), VW('bit', 'một') + 0.3)));
+  cd_hero({ look, hop, mood: T >= tKhong ? 'happy' : 'smile' });
+  viTag(cd_TAG);
+  if (T < 8.2) viCaption('chữ viết bằng ô vuông', { at: -10 });
+});
+
+// =====================================================================
+//  BYTE 11 – 15.75
+// =====================================================================
+const cd_P = [26, 128, 204, 60];                       // the ink panel across the QR
+const cd_cellX = (k) => cd_P[0] + 9 + k * 15, cd_CELL_Y = 147, cd_CS = 14;
+SCENES.byte = () => lowres(RES, () => {
+  const T = TT, E = ET('byte');
+  const tTam = VW('byte', 'tám'), tThanh = VW('byte', 'thành'), tChu = VW('byte', 'chữ'), tNhu = VW('byte', 'như');
+  const tC = VW('byte', 'C'), tBack = 15.45, tCalm = 15.7;   // the cells fly home over the old bridge time (no morph now: keeps it moving)
+  qrWorld();
+  const k0 = tTam + 0.25, kd = 0.17, sd = 0.4;          // pop k at k0 + k*kd, slide for sd
+  const out = (k) => T >= k0 + k * kd && T < tCalm;
+  // the big QR (raw) with the C modules left out while they are away
+  const idx = new Map(QR_CHAR_C.map(([r, c], k) => [r * 21 + c, k]));
+  drawBigQR({ raw: true, show: (r, c) => !(idx.has(r * 21 + c) && out(idx.get(r * 21 + c))) });
+  cd_NOTE();
+  // carry-over from bit, cleared just before "tám"
+  if (T < tTam - 0.15) { cd_bitLayer(); viTag(cd_TAG, { at: -10 }); }
+  // the 2x4 block of 'C': sky frame on "tám ô"
+  const [bx, by] = qcell(11, 19);
+  if (T >= tTam && T < tCalm) pframe(bx - 2, by - 2, 2 * QM + 4, 4 * QM + 4, Q.sky, 2);
+  // the panel (from the first pop until the cells go back)
+  const panel = T >= k0 && T < tBack;
+  if (panel) {
+    const [x, y, w, h] = cd_P;
+    pixBox(x, y, w, h, { bg: Q.night, edge: Q.sky });
+  }
+  // the 8 cells, stream order
+  // "như chữ C này": a sky bar reads the 8 bits left -> right
+  const rd = panel && T >= tNhu ? Math.min(8, Math.floor((T - tNhu) / ((tC - 0.2 - tNhu) / 8)) + 1) : 0;
+  for (let k = 0; k < rd; k++) prect(cd_cellX(k), cd_CELL_Y + 18, cd_CS, 15, Q.sky);   // one block per cell, exactly under it
+  QR_CHAR_C.forEach(([r, c], k) => {
+    const t0 = k0 + k * kd; if (!out(k)) return;
+    const v = QR_RAW[r][c], [sx, sy] = qcell(r, c);
+    const p = T < tBack ? EZ.io(seg(T, t0, t0 + sd)) : 1 - EZ.io(seg(T, tBack, tCalm - 0.04));
+    const s = Math.round(QM + (cd_CS - QM) * p), x = Math.round(sx + (cd_cellX(k) - sx) * p), y = Math.round(sy + (cd_CELL_Y - sy) * p);
+    prect(x - 1, y - 1, s + 2, s + 2, Q.sky);
+    prect(x, y, s, s, v ? Q.ink : Q.white);
+    if (panel && T >= t0 + sd) {
+      viText(String(k + 1), cd_cellX(k) + 7, cd_P[1] + 5, Q.grey, { size: 13, align: 'center' });
+      viText(String(v), cd_cellX(k) + 7, cd_CELL_Y + 21, k < rd ? Q.night : Q.sky, { size: 14, align: 'center' });
+    }
+  });
+  if (panel) {
+    // "như chữ C này": a sky bar reads the 8 cells left -> right, then the C pops
+    if (T >= tChu) {
+      viText('=', cd_P[0] + 138, cd_CELL_Y - 2, Q.sky, { size: 18 });
+      const big = T >= tC && T < tC + 0.25 ? 48 : 40;
+      viText('C', cd_P[0] + 170 - (big - 40) / 4, cd_CELL_Y - 13 - (big - 40) / 2, Q.sky, { size: big });
+    }
+  }
+  const hop = Math.round(4 * Math.sin(Math.PI * seg(T, tC, tC + 0.35)));
+  cd_hero({ look: [1, -1], hop, mood: T >= tC && T < tBack ? 'wow' : 'smile' });
+  if (T < 15.25) viCaption('8 ô = 1 chữ cái', { at: tThanh, dur: 0.5 });
+});
+// =====================================================================
+//  sc-map — finder (3 corner squares: where + which way up), zigzag (the 2-column snake from the bottom-right,
+//  going UP first), mask (pink stripes flip the data modules on even rows: QR_RAW -> QR_M).  Owner: sc-map agent.
+//  Everything drawn in one lowres(RES) pass per scene, PAL16 only, whole pixels.
+// =====================================================================
+
+// ---- shared helpers (mp_ prefix) --------------------------------------------------------------------------
+const mp_NOTE = () => viText('(chưa phủ mặt nạ)', 235, 82, Q.grey, { size: 13, align: 'right' });
+// rotation by quarter turns clockwise: module (r, c) shows at display (c, 20 - r)
+const mp_rot = (r, c, q) => { for (let k = 0; k < q; k++) [r, c] = [c, 20 - r]; return [r, c]; };
+// the big QR card + modules, each module coloured by col(r, c) (source coords) -> colour | null (= light/white),
+// drawn rotated by q quarter turns
+function mp_grid(col, q = 0) {
+  drawBigQR({ show: () => false });                       // the white card + slate rim only
+  for (let r = 0; r < QR_N; r++) for (let c = 0; c < QR_N; c++) {
+    const k = col(r, c); if (!k) continue;
+    const [R, C] = mp_rot(r, c, q), [x, y] = qcell(R, C);
+    prect(x, y, QM, QM, k);
+  }
+}
+// a source-coords module rect (r0, c0, nr x nc) -> display px rect [x, y, w, h] after q quarter turns
+function mp_rect(r0, c0, nr, nc, q = 0) {
+  const a = mp_rot(r0, c0, q), b = mp_rot(r0 + nr - 1, c0 + nc - 1, q);
+  const R = Math.min(a[0], b[0]), C = Math.min(a[1], b[1]), [x, y] = qcell(R, C);
+  return [x, y, (Math.abs(a[1] - b[1]) + 1) * QM, (Math.abs(a[0] - b[0]) + 1) * QM];
+}
+// a bold frame around a px rect: ink / col / col / ink rings at distance 1..4 px outside
+function mp_bold(x, y, w, h, col) {
+  pframe(x - 4, y - 4, w + 8, h + 8, Q.ink, 1);
+  pframe(x - 3, y - 3, w + 6, h + 6, col, 2);
+  pframe(x - 1, y - 1, w + 2, h + 2, Q.ink, 1);
+}
+// a dashed 2-px frame
+function mp_dash(x, y, w, h, col) {
+  for (let i = 0; i < w; i += 8) { const n = Math.min(4, w - i); prect(x + i, y, n, 2, col); prect(x + i, y + h - 2, n, 2, col); }
+  for (let j = 0; j < h; j += 8) { const n = Math.min(4, h - j); prect(x, y + j, 2, n, col); prect(x + w - 2, y + j, 2, n, col); }
+}
+// a small pixel arrowhead (with an ink rim) pointing dir ('u' | 'd' | 'l' | 'r'), tip at (tx, ty)
+function mp_tri(tx, ty, dir, col) {
+  const draw = (n, c, o) => {
+    for (let k = 0; k < n; k++) {
+      const w = 2 + 2 * k;
+      if (dir === 'u') prect(tx - 1 - k, ty + k + o, w, 1, c);
+      else if (dir === 'd') prect(tx - 1 - k, ty - k - o, w, 1, c);
+      else if (dir === 'l') prect(tx + k + o, ty - 1 - k, 1, w, c);
+      else prect(tx - k - o, ty - 1 - k, 1, w, c);
+    }
+  };
+  // rim: a one-pixel-larger ink triangle behind
+  for (let k = 0; k < 5; k++) {
+    const w = 4 + 2 * k;
+    if (dir === 'u') prect(tx - 2 - k, ty - 1 + k, w, 1, Q.ink);
+    else if (dir === 'd') prect(tx - 2 - k, ty + 1 - k, w, 1, Q.ink);
+    else if (dir === 'l') prect(tx - 1 + k, ty - 2 - k, 1, w, Q.ink);
+    else prect(tx + 1 - k, ty - 2 - k, 1, w, Q.ink);
+  }
+  draw(4, col, 0);
+}
+// a tag that leaves 0.5 s before the era ends (so it never hangs over a bridge)
+const mp_tag = (id, s, o) => { if (TT < EE(id) - 0.5) viTag(s, o); };
+// step a value on the 12 fps grid (whole-pixel motion, on 2s)
+const mp_q = (t) => Math.floor(t * 12 + 1e-6) / 12;
+
+// =====================================================================
+//  FINDER 15.75–21: "Ba ô vuông lớn ở ba góc giúp điện thoại biết mã nằm đâu, quay chiều nào."
+// =====================================================================
+const MP_FINDERS = [[0, 0], [0, 14], [14, 0]];   // TL, TR, BL (source coords, 7x7)
+SCENES.finder = () => lowres(RES, () => {
+  const t = TT, tEnd = EE('finder');
+  const tBig = VW('finder', 'vuông'), tGoc = VW('finder', 'góc') + 0.1, tPhone = VW('finder', 'điện');
+  const tLock = VW('finder', 'nằm'), tTurn = VW('finder', 'quay'), tBack = Math.max(VE('finder', 'nào') - 0.1, tTurn + 0.45);
+  const tClear = tEnd - 0.45;
+  const q = t >= tTurn && t < tBack ? 1 : 0;                      // one discrete 90° turn, then back
+  qrWorld();
+  // the finders light up yellow one by one on "Ba ô vuông lớn" (modules keep their 1/0; yellow = position)
+  const lit = (i) => t >= tBig - 0.25 + i * 0.25 && t < tClear;
+  mp_grid((r, c) => {
+    return QR_RAW[r][c] ? Q.ink : null;
+  }, q);
+  // yellow frames (ink-rimmed) around each finder, one per chime on "ở ba góc"; they turn with the code
+  MP_FINDERS.forEach(([r0, c0], i) => {
+    if (!lit(i)) return;
+    const [x, y, w, h] = mp_rect(r0, c0, 7, 7, q);
+    const on = t >= tGoc + i * 0.3;
+    if (on) {
+      const pop = t < tGoc + i * 0.3 + 1 / 12 ? 1 : 0;              // one boil one pixel bigger: a pop
+      mp_bold(x - pop, y - pop, w + 2 * pop, h + 2 * pop, Q.yellow);
+    } else {
+      // before its chime: the 7x7 square shows as a thin yellow corner glint (the "big square" being named)
+      pframe(x - 1, y - 1, w + 2, h + 2, Q.yellow, 1);
+    }
+  });
+  // the 4th corner: empty -> a grey dashed square + "trống"
+  const tEmpty = tGoc + 0.95;
+  if (t >= tEmpty && t < tClear) {
+    const [x, y, w, h] = mp_rect(14, 14, 7, 7, q);
+    mp_dash(x - 2, y - 2, w + 4, h + 4, Q.grey);
+    if (t < tTurn - 0.05) {
+      const s = 'trống', tw = viTextW(s, 13);
+      pixBox(x + w / 2 - tw / 2 - 5, y + h / 2 - 10, tw + 10, 20, { bg: Q.ink, edge: Q.grey });
+      viLabel(s, x + w / 2 - tw / 2, y + h / 2 - 5, Q.grey, tEmpty, null, { size: 13 });
+    }
+  }
+  // the phone "locks on": yellow corner brackets snap in from outside to the code's outer corners
+  if (t >= tLock - 0.15 && t < tClear) {
+    const k = Math.round(14 * (1 - EZ.o3(seg(mp_q(t), tLock - 0.15, tLock + 0.2))));
+    const off = 6 + k, L = 14, x0 = QX - off, y0 = QY - off, x1 = QX + 21 * QM + off, y1 = QY + 21 * QM + off;
+    for (const [cx, cy, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) {
+      const ax = sx > 0 ? cx : cx - L, ay = sy > 0 ? cy : cy - 3, bx = sx > 0 ? cx : cx - 3, by = sy > 0 ? cy : cy - L;
+      prect(ax - 1, ay - 1, L + 2, 5, Q.ink); prect(bx - 1, by - 1, 5, L + 2, Q.ink);
+      prect(ax, ay, L, 3, Q.yellow); prect(bx, by, 3, L, Q.yellow);
+    }
+  }
+  // label under the card: "3 góc → biết chiều"
+  viLabel('3 góc → biết chiều', 62, 287, Q.yellow, VW('finder', 'thoại'), tEnd - 0.5);
+  mp_NOTE();
+  mp_tag('finder', '3 ô định vị');
+  // the hero: looks up at the corners, raises a phone that shows the lock; 'wow' on the turn
+  const hx = HERO_PX[0], hy = HERO_PX[1];
+  const look = t < tGoc ? [1, -1] : t < tGoc + 0.3 ? [-1, -1] : t < tGoc + 0.6 ? [1, -1] : t < tGoc + 0.9 ? [-1, 1] : [1, -1];
+  const hop = t >= tTurn && t < tTurn + 0.35 ? Math.round(4 * Math.sin(Math.PI * seg(mp_q(t), tTurn, tTurn + 0.35))) : 0;
+  heroAt(hx, hy, { look, mood: q ? 'wow' : t >= tLock && t < tTurn ? 'happy' : undefined, hop });
+  if (t >= tPhone && t < tClear) {
+    const up = Math.round(6 * EZ.o2(seg(mp_q(t), tPhone, tPhone + 0.25)));
+    const px = hx + 12, py = hy - 6 - up;
+    phone(px, py, 14, 22, { screen: (sx, sy, sw, sh) => {
+      if (t < tLock) { if (B % 4 < 2) prect(sx + 3, sy + 4, 2, 2, Q.grey); return; }
+      prect(sx, sy, 2, 1, Q.yellow); prect(sx, sy, 1, 2, Q.yellow);
+      prect(sx + sw - 2, sy, 2, 1, Q.yellow); prect(sx + sw - 1, sy, 1, 2, Q.yellow);
+      prect(sx, sy + sh - 1, 2, 1, Q.yellow); prect(sx, sy + sh - 2, 1, 2, Q.yellow);
+      prect(sx + 2, sy + 2, sw - 4, sh - 4, q ? Q.slate : Q.white);
+    } });
+  }
+});
+
+// =====================================================================
+//  ZIGZAG 21–26.75: "Các chữ được xếp ngoằn ngoèo theo từng cặp cột, từ góc dưới bên phải đi lên."
+// =====================================================================
+// the right column of the column pair a data module belongs to (pairs (19,20) (17,18) … (7,8) | (4,5) (2,3) (0,1))
+const mp_pairR = (c) => (c >= 7 ? (c % 2 === 0 ? c : c + 1) : (c % 2 === 1 ? c : c + 1));
+const MP_PAIR_ROWS = (() => { const m = {}; for (const [r, c] of QR_ORDER) { const p = mp_pairR(c); m[p] = m[p] || [99, -1]; m[p][0] = Math.min(m[p][0], r); m[p][1] = Math.max(m[p][1], r); } return m; })();
+// direction of travel at index i: look a few modules ahead (vertical along the pair, or left at a turn)
+function mp_dir(i) {
+  const [r, c] = QR_ORDER[i], [r2, c2] = QR_ORDER[Math.min(QR_ORDER.length - 1, i + 2)];
+  if (i >= QR_ORDER.length - 1) return 'u';
+  if (mp_pairR(c2) !== mp_pairR(c)) return 'l';
+  return r2 > r ? 'd' : 'u';
+}
+// the snake head: a bright sky module with an ink rim + an arrow in its direction of travel
+function mp_head(i) {
+  const [r, c] = QR_ORDER[i], [x, y] = qcell(r, c), d = mp_dir(i);
+  prect(x - 1, y - 1, QM + 2, QM + 2, Q.ink); prect(x, y, QM, QM, Q.sky);
+  if (d === 'u') mp_tri(x + 4, y - 6, 'u', Q.sky);
+  else if (d === 'd') mp_tri(x + 4, y + QM + 5, 'd', Q.sky);
+  else mp_tri(x - 6, y + 4, 'l', Q.sky);
+}
+SCENES.zigzag = () => lowres(RES, () => {
+  const t = TT, tEnd = EE('zigzag');
+  const tDim = VW('zigzag', 'được'), tGo = VW('zigzag', 'ngoằn'), tPair = VW('zigzag', 'cặp'), tCorner = VW('zigzag', 'góc');
+  const tUp = VW('zigzag', 'đi'), tUndo = tEnd - 0.4;
+  const N = QR_ORDER.length;
+  // progress (modules visited): first pair slowly (24 modules, going UP), the second pair a bit faster, then the rest
+  const tA = tGo + 0.8, tB = tA + 0.55, tC = tCorner + 0.75;
+  const tq = mp_q(t);
+  const n = tq < tGo ? 0 : tq < tA ? 1 + Math.floor(23 * seg(tq, tGo, tA)) : tq < tB ? 24 + Math.floor(24 * seg(tq, tA, tB)) : tq < tC ? 48 + Math.floor(160 * seg(tq, tB, tC)) : N;
+  // a second, quick run up the first pair on "đi lên"
+  const n2 = tq >= tUp && tq < tUp + 0.5 ? Math.floor(24 * seg(tq, tUp, tUp + 0.42)) : -1;
+  const dim = t >= tDim && t < tUndo;
+  qrWorld();
+  mp_grid((r, c) => {
+    const v = QR_RAW[r][c], i = QR_IDX[r][c];
+    if (QR_KIND(r, c) !== 'data') return v ? (dim ? Q.grey : Q.ink) : null;
+    // only the real data part (bits 0-71: mode, count, C H A O !, padding) is "letters" = sky; the path keeps
+    // running through the error-correction part (72+), which gets a neutral slate mark (it becomes lime in ecc)
+    if (i >= 0 && i < n && t < tUndo) return i < QR_DATA_BITS ? (v ? Q.blue : Q.ice) : v ? Q.slate : null;
+    return v ? Q.ink : null;
+  });
+  // the 2-column frame around the pair the head is in (from "cặp cột")
+  if (t >= tPair && n > 0 && n < N) {
+    const p = mp_pairR(QR_ORDER[n - 1][1]), [r0, r1] = MP_PAIR_ROWS[p], [x, y] = qcell(r0, p - 1);
+    pframe(x - 2, y - 2, 2 * QM + 4, (r1 - r0 + 1) * QM + 4, Q.ink, 1);
+    pframe(x - 1, y - 1, 2 * QM + 2, (r1 - r0 + 1) * QM + 2, Q.sky, 1);
+  }
+  if (n > 0 && n < N) mp_head(n - 1);
+  if (n2 >= 0) mp_head(Math.min(23, n2));
+  // the start marker: bottom-right corner, arrow pointing UP (the first direction of travel)
+  if (t >= tGo && t < tEnd - 0.5) {
+    const bob = t >= tCorner && t < tCorner + 1.2 ? (Math.floor((t - tCorner) / E8) % 2 ? -2 : 0) : 0;
+    const ax = QX + 21 * QM + 3;
+    prect(ax, QY + 20 * QM + bob, 2, 24, Q.sky);                  // shaft from below the card up along the right edge
+    mp_tri(ax + 1, QY + 19 * QM + 2 + bob, 'u', Q.sky);
+    viLabel('bắt đầu', 210, 287, Q.sky, tGo + 0.1, null, { align: 'right' });
+    if (t >= tCorner && t < tCorner + 1.2 && B % 2 === 0) { const [x, y] = qcell(20, 20); pframe(x - 2, y - 2, QM + 4, QM + 4, Q.sky, 1); }
+  }
+  mp_NOTE();
+  mp_tag('zigzag', 'ngoằn ngoèo');
+  // the hero watches the head (eyes follow it), then glances at the start on "góc dưới bên phải"
+  const hi = n2 >= 0 ? Math.min(23, n2) : n > 0 && n < N ? n - 1 : -1;
+  const look = t >= tCorner && t < tCorner + 1.2 ? [1, 1] : hi >= 0 ? [1, QR_ORDER[hi][0] < 14 ? -1 : 0] : [1, -1];
+  const hop = t >= tUp && t < tUp + 0.4 ? Math.round(3 * Math.sin(Math.PI * seg(mp_q(t), tUp, tUp + 0.4))) : 0;
+  // the hero takes a few steps toward the code while the snake starts, and walks back before the corner cue
+  const hx = HERO_PX[0] + Math.round(10 * seg(tq, tGo, tGo + 0.8)) - Math.round(10 * seg(tq, tCorner - 0.5, tCorner + 0.3));
+  heroAt(hx, HERO_PX[1], { look, hop, mood: t >= tC && t < tUp ? 'happy' : undefined });
+});
+
+// =====================================================================
+//  MASK 26.75–33.5: "Rồi một lớp mặt nạ đảo bớt ô, để không có mảng đen hay trắng nào quá to."
+// =====================================================================
+// a real big same-colour block in QR_RAW: rows 13..18 x cols 15..16, 12 data modules, all LIGHT before the mask;
+// in QR_M rows 14, 16, 18 are flipped -> dark stripes break it up.
+const MP_BLOCK = [13, 15, 6, 2];
+SCENES.mask = () => lowres(RES, () => {
+  const t = TT, tEnd = EE('mask');
+  const tIn = VW('mask', 'mặt') - 0.05, tIn1 = VW('mask', 'nạ') + 0.25;      // stripes slide in
+  const tF0 = VW('mask', 'đảo'), tF1 = VW('mask', 'để') + 0.3;               // flip sweep left -> right
+  const tOut = VW('mask', 'mảng'), tOut1 = VE('mask', 'trắng') + 0.1;                // stripes leave (slowly)
+  const tHet = tF1 + 0.15, tFrameOff = tEnd - 0.5;
+  const x0 = QX - QM, x1 = QX + 22 * QM;                                       // card span
+  const tq = mp_q(t);
+  const sIn = Math.round(x0 + (x1 - x0) * EZ.o2(seg(tq, tIn, tIn1)));       // stripes cover [sOut, sIn)
+  const sOut = Math.round(x0 + (x1 - x0) * seg(tq, tOut, tOut1));
+  const fx = Math.round(QX + 21 * QM * seg(tq, tF0, tF1));                     // flipped where x + QM <= fx
+  const striped = (r, c) => { const x = qcell(r, c)[0]; return t >= tIn && x < sIn && x + QM > sOut; };
+  qrWorld();
+  mp_grid((r, c) => {
+    const data = QR_KIND(r, c) === 'data', even = QR_MASKF(r, c), x = qcell(r, c)[0];
+    const v = t >= tF0 && x + QM <= fx ? QR_M[r][c] : QR_RAW[r][c];
+    if (data && even && striped(r, c) && t < tOut1) return v ? Q.ink : Q.pink;
+    return v ? Q.ink : null;
+  });
+  // the flip cursor: a pink bar sweeping across while the flips happen
+  if (t >= tF0 && t < tF1) { prect(fx - 1, QY - QM, 2, 23 * QM, Q.pink); prect(fx + 1, QY - QM, 1, 23 * QM, Q.ink); }
+  // "mảng to": grey frame on the big light block, then (after the mask) "hết mảng to"
+  if (t >= E0 + 0.15 && t < tFrameOff) {
+    const [r0, c0, nr, nc] = MP_BLOCK, [x, y] = qcell(r0, c0), w = nc * QM, h = nr * QM;
+    const blink = t >= VW('mask', 'trắng') && t < VW('mask', 'trắng') + 0.5 && B % 2 === 1;
+    if (!blink) { pframe(x - 3, y - 3, w + 6, h + 6, Q.ink, 1); pframe(x - 2, y - 2, w + 4, h + 4, Q.grey, 2); }
+    const cx = x + w / 2;
+    prect(cx - 1, y + h + 3, 2, 284 - (y + h + 3), Q.grey);
+    if (t < tHet) viLabel('mảng to', cx, 287, Q.white, E0 + 0.2, null, { align: 'center' });
+    else viLabel('hết mảng to', cx, 287, Q.white, tHet, null, { align: 'center' });
+  }
+  if (t < tOut1) mp_NOTE();
+  mp_tag('mask', 'mặt nạ đảo ô');
+  // the hero: looks at the block, then at the sweep; a happy hop on "quá to"; home and calm at the end
+  const tHop = VW('mask', 'quá');
+  const look = t >= tF0 && t < tF1 ? [fx > 120 ? 1 : 0, -1] : [1, 0];
+  const hop = t >= tHop && t < tHop + 0.4 ? Math.round(4 * Math.sin(Math.PI * seg(mp_q(t), tHop, tHop + 0.4))) : 0;
+  heroAt(HERO_PX[0], HERO_PX[1], { look, hop, mood: t >= tHet && t < tHop + 0.6 ? 'happy' : undefined });
+});
+// =====================================================================
+//  sc-fix — ecc (33.5–39), payoff (39–44.5, SLAM), end (44.5–51.75).  Owner: sc-fix agent.
+//  All drawing in ONE lowres(RES) per scene, PAL16 only, whole pixels.  Globals prefixed fx_.
+// =====================================================================
+
+// ---- small pixel sprites (string rows, X = on), drawn at integer scale s
+const FX_CHECK = ['......XX', '.....XX.', 'XX..XX..', '.XXXX...', '..XX....'];
+const FX_HEART = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+function fx_spr(rows, x, y, s, col) {
+  for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) if (rows[j][i] === 'X') prect(x + i * s, y + j * s, s, s, col);
+}
+// an arrow with an ink outline so it reads on top of the QR modules
+function fx_arrow(x0, y0, x1, y1, col) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return;
+  const ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy, ny = ux, hl = Math.min(9, L);
+  const bx = x1 - ux * hl, by = y1 - uy * hl;
+  const head = (e) => [[Math.round(x1 + ux * e), Math.round(y1 + uy * e)], [Math.round(bx + nx * (6 + e) - ux * e), Math.round(by + ny * (6 + e) - uy * e)], [Math.round(bx - nx * (6 + e) - ux * e), Math.round(by - ny * (6 + e) - uy * e)]];
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.abs(dx) + Math.abs(dy) <= 3) pline(Math.round(x0 + dx), Math.round(y0 + dy), Math.round(bx + dx), Math.round(by + dy), Q.ink);
+  ppoly(head(2), Q.ink);
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (Math.abs(dx) + Math.abs(dy) <= 1) pline(Math.round(x0 + dx), Math.round(y0 + dy), Math.round(bx + dx), Math.round(by + dy), col);
+  ppoly(head(0), col);
+}
+// ---- ecc timing (word cues)
+const fx_E = {
+  data0: () => VW('ecc', 'phần') + 0.2,       // data modules tint sky, in placement order
+  ecc0: () => VW('ecc', 'mã'),                // EC modules light lime, in placement order
+  dLab: () => VW('ecc', 'lại'),
+  eLab: () => VE('ecc', 'lỗi'),
+  cap: () => VW('ecc', 'những'),
+  arr: () => [VW('ecc', 'tính'), VW('ecc', 'ra'), VW('ecc', 'chính')],
+  stop: () => VE('ecc', 'liệu') + 0.05,       // pulses stop: the silence act holds
+};
+// the 3 "computed from the data" arrows: from the sky block (cols 15-20, rows 9-20) into the lime area
+const FX_ARROWS = [[160, 196, 120, 196], [160, 244, 120, 244], [172, 176, 140, 144]];
+
+function fx_eccCol(t) {
+  const d0 = fx_E.data0(), e0 = fx_E.ecc0();
+  return (r, c, v) => {
+    const i = QR_IDX[r][c];
+    if (i < 0) return null;
+    if (QR_ISDATA(r, c)) return TT >= d0 + (i / 72) * 0.55 ? (v ? Q.blue : Q.ice) : null;
+    if (QR_ISECC(r, c)) {
+      if (TT < e0 + ((i - 72) / 136) * 0.9) return null;
+      // "tính ra từ chính dữ liệu": a wave runs through the EC modules in placement order — each one is
+      // being computed (flashes bright) and settles back to lime
+      const w0 = fx_E.arr()[0], w = 72 + ((TT - w0) / (fx_E.stop() - w0)) * 160;
+      if (TT >= w0 && TT < fx_E.stop() && i <= w && i > w - 26) return v ? Q.lime : Q.white;
+      return v ? Q.green : Q.lime;
+    }
+    return null;
+  };
+}
+
+SCENES.ecc = () => lowres(RES, () => {
+  qrWorld();
+  drawBigQR({ col: fx_eccCol() });
+  // labels under the code, each with a small arrow up to its area
+  const dl = fx_E.dLab(), el = fx_E.eLab();
+  if (TT >= dl + 0.3) parrow(186, 283, 186, 276, Q.sky, 3);
+  viLabel('dữ liệu', 160, 290, Q.sky, dl + 0.3);
+  if (TT >= el) parrow(104, 286, 120, 276, Q.lime, 3);
+  viLabel('sửa lỗi', 50, 290, Q.lime, el);
+  // "tính ra từ chính dữ liệu": arrows from data into EC, a pulse (white block) travels each one
+  const ta = fx_E.arr(), stop = fx_E.stop();
+  FX_ARROWS.forEach(([x0, y0, x1, y1], k) => {
+    if (TT < ta[k]) return;
+    const u = seg(TT, ta[k], ta[k] + 0.25);
+    const ex = Math.round(x0 + (x1 - x0) * u), ey = Math.round(y0 + (y1 - y0) * u);
+    if (u > 0) fx_arrow(x0, y0, ex, ey, Q.lime);
+    if (u >= 1 && TT < stop) {
+      const p = ((TT - ta[k] - 0.25) / 0.6) % 1, px = Math.round(x0 + (x1 - x0) * p), py = Math.round(y0 + (y1 - y0) * p);
+      prect(px - 2, py - 2, 5, 5, Q.ink); prect(px - 1, py - 1, 3, 3, Q.white);
+    }
+  });
+  // the hero watches: looks up at the code, a small hop on "sửa lỗi", happy on "dữ liệu"
+  const hop = Math.round(4 * Math.sin(Math.PI * seg(TT, VW('ecc', 'sửa'), VW('ecc', 'sửa') + 0.35)));
+  const mood = TT >= VW('ecc', 'tính') && TT < VW('ecc', 'chính') ? 'wow' : 'smile';
+  heroAt(HERO_PX[0], HERO_PX[1], { look: [1, -1], hop, mood });
+  viTag('phần còn lại: mã sửa lỗi', { at: VW('ecc', 'sửa') });
+  viCaption('ô dự phòng, tính từ dữ liệu', { at: fx_E.cap(), dur: 0.7 });
+});
+
+// ---- payoff: COMPLETE on its first frame (hard cut at SLAM)
+// the damage patch: one solid irregular L-shape covering exactly the QR_HIT modules (cols 17-20 rows 9-20, cols
+// 15-16 rows 13-20). Its inner edges sit on module boundaries (never over a healthy module); the torn outer edge
+// (right / bottom) reaches into the quiet zone and flutters by 1 px.
+function fx_patch(fl) {
+  const [xa, ya] = qcell(9, 17), [xb, yb] = qcell(13, 15), xR = QX + 21 * QM, yB = QY + 21 * QM;
+  const TEAR_R = [2, 4, 1, 3, 5, 2, 3, 1, 4, 2, 5, 3, 1, 4, 2, 3, 5, 1, 2, 4, 3, 1, 2, 5, 3];   // px per 4-row band
+  const TEAR_B = [3, 1, 4, 2, 5, 2, 1, 3, 4, 1, 3, 5];
+  const P = (e) => {
+    const pts = [[xa + e, ya + e], [xR, ya + e]];
+    for (let k = 0; k < (yB - ya) / 4; k++) { const d = TEAR_R[k % TEAR_R.length] + ((k + fl) % 3 === 0 ? 1 : 0) - e; pts.push([xR + d, ya + k * 4 + (k ? 0 : e)], [xR + d, ya + k * 4 + 4]); }
+    for (let k = 0; k < (xR - xb) / 4; k++) { const d = TEAR_B[k % TEAR_B.length] + ((k + fl) % 3 === 1 ? 1 : 0) - e; const x = xR - k * 4; pts.push([x, yB + d], [x - 4 + (k === (xR - xb) / 4 - 1 ? e : 0), yB + d]); }
+    pts.push([xb + e, yb + e], [xa + e, yb + e]);
+    return pts;
+  };
+  ppoly(P(0), Q.red);
+  ppoly(P(1), Q.brown);
+  // torn cracks (solid red lines inside the patch, not specks)
+  pline(xa + 6, ya + 10, xa + 20, ya + 30, Q.red); pline(xa + 20, ya + 30, xa + 14, ya + 46, Q.red);
+  pline(xb + 6, yb + 20, xb + 22, yb + 40, Q.red); pline(xa + 26, ya + 58, xa + 18, ya + 80, Q.red);
+}
+const FX_PH = [43, 278, 27, 36];   // the payoff phone (below the code, held by the hero)
+SCENES.payoff = () => lowres(RES, () => {
+  qrWorld();
+  // the phone keeps scanning: a 2-row sky reading band sweeps the code (period 1.3 s) until "đủ";
+  // the covered modules stay covered (the patch is drawn on top)
+  const du0 = VW('payoff', 'đủ'), band = TT < du0 ? Math.floor((((TT - SLAM) / 1.3) % 1) * 23) - 1 : -9;
+  // (neutral light, not sky: sky = data bits) — dark modules under the band read lighter, a 1-px white line leads it
+  drawBigQR({ col: (r, c, v) => (r === band || r === band + 1 ? (v ? Q.grey : null) : null) });
+  if (band >= 0 && band <= 21) prect(QX - 6, QY + band * QM, 21 * QM + 12, 1, Q.white);
+  const beat = Math.floor((TT - SLAM) / BEAT + 1e-6);
+  const che = VW('payoff', 'che'), ba = VW('payoff', 'ba'), doc = VW('payoff', 'đọc'), du = VW('payoff', 'đủ');
+  fx_patch(beat % 2);
+  // "mã bị che": the red edge flashes thick; "gần ba mươi phần trăm": a red bracket around the hit area blinks
+  if (TT >= che && TT < che + 0.5 && Math.floor((TT - che) / E16) % 2 === 0) { const [xa, ya] = qcell(9, 17); pframe(xa - 2, ya - 2, QX + 21 * QM - xa + 10, QY + 21 * QM - ya + 10, Q.red, 2); }
+  const textOn = TT < ET('end') - 0.5;
+  // hero + phone (raised in front of him), its screen shows the damaged code and a scan line
+  const hop = Math.round(8 * Math.sin(Math.PI * seg(TT, du - 0.15, du + 0.2)));
+  const [px, py, pw, ph] = FX_PH;
+  heroAt(HERO_PX[0], HERO_PX[1], { look: [1, -1], hop, mood: TT >= du ? 'wow' : TT >= doc ? 'happy' : 'smile' });
+  phone(px, py - hop, pw, ph, { screen: (sx, sy, sw, sh) => {
+    prect(sx, sy, sw, sh, Q.white);
+    drawQR(sx, sy + 1, 1, { card: false, col: (r, c) => (QR_ISHIT(r, c) ? Q.brown : null) });
+    prect(sx, sy + ((B % 12) * 2) % sh, sw, 1, Q.sky);
+  } });
+  if (!textOn) return;
+  // the result: "CHAO! ✓" (the real content) — lime check pops bigger on "đủ"
+  const big = TT >= du ? 2 : 1;
+  const [bx, by, bw] = viPanel('CHAO!', 99, 296, { fg: Q.sky, bg: Q.ink, edge: Q.sky, size: 14 });
+  if (big === 1) fx_spr(FX_CHECK, bx + bw + 3, by + 9, 1, Q.lime);
+  else { prect(bx + bw + 2, by - 1, 19, 14, Q.ink); fx_spr(FX_CHECK, bx + bw + 3, by + 1, 2, Q.lime); }
+  // the damage label, under the patch
+  const lb = TT >= ba && TT < ba + 0.6 && Math.floor((TT - ba) / E16) % 2 === 0;
+  // "≈30% từ mã": 8 of the 26 codewords (từ mã), not 30 % of the area
+  viText('≈30% từ mã', 233, 290, lb ? Q.white : Q.red, { align: 'right' });
+  viTag('mức H: sửa ~30%', { at: -10 });
+  viCaption('che gần 30% vẫn đọc được', { at: -10 });
+});
+
+// ---- end: the hook's poster again, now with a logo in the middle; the phone scans it: "CHAO!"
+// (poster geometry must match the hook in sc-code.js)
+const FX_POSTER = { x: 98, y: 116, w: 116, h: 140, m: 4, qx: 114, qy: 150 };   // = sc-code's cd_PAPER / cd_PQ
+function fx_poster(logoY, col) {
+  const P = FX_POSTER;
+  prect(P.x - 2, P.y - 2, P.w + 4, P.h + 4, Q.slate);
+  prect(P.x, P.y, P.w, P.h, Q.white);
+  viText('MENU', P.x + P.w / 2, P.y + 8, Q.ink, { size: 16, align: 'center' });
+  prect(P.x + 30, P.y + P.h - 10, P.w - 60, 2, Q.grey);
+  drawQR(P.qx, P.qy, P.m, { col });
+  if (logoY != null) fx_logo(P.qx + QR_LOGO[1] * P.m, logoY, QR_LOGO[3] * P.m);
+}
+function fx_brackets(x, y, w, h, col, a = 10, t = 2) {
+  for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) {
+    prect(sx > 0 ? cx : cx - a, sy > 0 ? cy : cy - t, a, t, col);
+    prect(sx > 0 ? cx : cx - t, sy > 0 ? cy : cy - a, t, a, col);
+  }
+}
+function fx_logo(x, y, s) {   // white square with a red 1-px frame and a red pixel heart
+  prect(x, y, s, s, Q.white); pframe(x, y, s, s, Q.red);
+  fx_spr(FX_HEART, x + Math.floor((s - 14) / 2), y + Math.floor((s - 12) / 2) + 1, 2, Q.red);
+}
+SCENES.end = () => lowres(RES, () => {
+  qrWorld();
+  const P = FX_POSTER, logoX = P.qx + QR_LOGO[1] * P.m, logoHome = P.qy + QR_LOGO[0] * P.m, ls = QR_LOGO[2] * P.m;
+  const tl = VW('end', 'logo'), td = VW('end', 'dán'), tg = VW('end', 'giữa');
+  // the logo sticker falls in on "logo" and sticks on "dán" (whole px)
+  let ly = null;
+  if (TT >= tl) ly = Math.round(40 + (logoHome - 40) * EZ.i2(seg(TT, tl, td)));
+  const tp0 = VW('end', 'điện'), tq0 = VW('end', 'quét'), tc0 = VW('end', 'lời');
+  // "quét": a 2-row sky reading band sweeps the poster code (two passes) until "lời chào"
+  const band = TT >= tq0 - 0.15 && TT < tc0 ? Math.floor((((TT - tq0 + 0.15) / 0.45) % 1) * 22) - 1 : -9;
+  fx_poster(ly, (r, c, v) => (r >= band && r <= band + 2 ? (v ? Q.grey : null) : null));
+  if (band > -9) { const by = 150 + 4 * clamp(band, 0, 21); prect(100, by - 2, 112, 2, Q.grey); prect(100, Math.min(150 + 84, by + 12), 112, 2, Q.grey); }
+  // the phone locks on (grey corner brackets snap in, as in the hook) once it is raised
+  if (TT >= tp0 + 0.3 && TT < tc0) { const k = Math.max(0, 3 - Math.floor((TT - tp0 - 0.3) / 0.12)) * 4; fx_brackets(108 - k, 144 - k, 96 + 2 * k, 96 + 2 * k, Q.grey); }
+  // "lời chào": read! a sky square ring pings out from the code, three times
+  for (const p0 of [tc0, tc0 + 0.85, tc0 + 1.65]) if (TT >= p0 && TT < p0 + 0.5) { const g = 5 + 5 * Math.floor((TT - p0) / (1 / 12)); pframe(96 - g, 114 - g, 120 + 2 * g, 144 + 2 * g, Q.sky, 2); }
+  // red frame blink round the logo on "giữa"
+  if (TT >= tg && TT < tg + 0.75 && Math.floor((TT - tg) / E8) % 2 === 0) pframe(logoX - 3, logoHome - 3, ls + 6, ls + 6, Q.red, 2);
+  // the phone: low at first, raised on "điện thoại", scans on "quét", says "CHAO!" on "lời chào"
+  const tp = VW('end', 'điện'), tq = VW('end', 'quét'), tc = VW('end', 'lời');
+  const hops = [[tq + 0.3, 6], [tc, 10], [tc + 0.85, 7], [tc + 1.65, 7]];
+  let hop = 0; for (const [h0, a] of hops) hop = Math.max(hop, Math.round(a * Math.sin(Math.PI * seg(TT, h0, h0 + 0.42))));
+  const px = 43, pw = 27, ph = 36, py = 318 - Math.round(60 * EZ.o3(seg(TT, tp, tp + 0.45))) - hop + (TT > tp + 0.5 ? wig(1.5, 1) : 0);
+  if (py < FLOOR_Y) phone(px, py, pw, ph, { screen: (sx, sy, sw, sh) => {
+    prect(sx, sy, sw, sh, Q.white);
+    drawQR(sx, sy + 1, 1, { card: false });
+    if (ly != null && TT >= td) { prect(sx + 7, sy + 8, 7, 7, Q.white); pframe(sx + 7, sy + 8, 7, 7, Q.red); }
+    if (TT >= tq && TT < tc) prect(sx, sy + Math.round(seg(TT, tq, tq + 0.6) * (sh - 1)), sw, 1, Q.sky);
+    if (TT >= tc) pframe(sx, sy, sw, sh, Q.sky);
+  } });
+  // the scan: two sky lines from the phone's camera to the reading band on the poster
+  if (TT >= tq && TT < tc) { const yb = 150 + 4 * clamp(Math.floor((((TT - tq + 0.15) / 0.45) % 1) * 22), 0, 21); pline(px + 13, py, 112, yb, Q.sky); pline(px + 14, py, 200, yb, Q.sky); }
+  prect(0, FLOOR_Y, 270, 480 - FLOOR_Y, Q.ink); prect(0, FLOOR_Y, 270, 1, Q.slate);   // the phone rises from behind the floor
+  heroAt(HERO_PX[0], HERO_PX[1], { look: [1, -1], hop, mood: TT >= tc ? 'happy' : TT >= tq ? 'wow' : 'smile' });
+  // "CHAO!" bubble from the phone
+  if (TT >= tc) {
+    const s = TT < tc + 0.08 ? 14 : 18;
+    const [bx, by, bw, bh] = viPanel('CHAO!', 112, 277, { fg: Q.sky, bg: Q.ink, edge: Q.sky, size: s });
+    prect(px + pw, py + 14, bx - px - pw + 1, 2, Q.sky);   // the tail to the phone
+    if (TT >= tc + 0.3) fx_spr(FX_CHECK, bx + bw + 3, by + Math.floor(bh / 2) - 5, 2, Q.lime);
+  }
+  viCaption('logo giữa mã vẫn quét được', { at: Math.max(ET('end') + 0.6, VW('end', 'mã')), dur: 0.7 });
+});
+// =====================================================================
+//  ERAS, BRIDGES — mã QR (director's file; read by kit/morph.js and the pixel STYLE hooks)
+//  One resolution for the whole piece (RES 270x480, 4 px per pixel), PAL16. One shape-morph (payoff → end, 1.0s, d = 0.5)
+//  on the hero, which stands at the same spot (HERO) in every scene; "payoff" is a hard cut (the slam).
+// =====================================================================
+const ERA_BG = IDS.map(() => PAL16.night);
+const ERA_RES = IDS.map(() => RES);
+const ERA_POST = IDS.map(() => ({ pal: PAL16, scan: 0.08, rim: [PAL16.white, PAL16.ink] }));
+function pieceCam() { return null; }   // pixel art: no camera, things move instead
+const HSP = (p) => SP(p[0], p[1], HR / 0.6, 8);   // STYLE.hero draws r * 0.6 = HR
+// LIỀN MẠCH (owner feedback 29/11: "nhiều hiệu ứng chuyển cảnh không cần thiết… chỉ làm chuyển cảnh khi đổi sang màn khác
+// hoàn toàn"): bit → byte → finder → zigzag → mask → ecc all happen on the SAME code, hero on the same spot, so they simply
+// continue (no bridge = the next beat's drawing takes over on the same frame). hook → bit steps back in time to the code
+// before its mask ("chưa phủ mặt nạ"): a soft 0.6 s crossfade. The one real change of screen keeps a shape-morph:
+// payoff → end (the menu card). "payoff" stays the slam.
+const BRIDGES = [
+  { tc: ET('bit'),    d: 0.3, fade: true },
+  { tc: ET('end'),    d: 0.5, A: () => HSP(BR.payoffEnd.a),    B: () => HSP(BR.payoffEnd.b) },
+];
+
+// =====================================================================
+//  kit/morph.js — the renderer for pieces built from ERAS (scenes) joined by SHAPE MORPHS.
+//
+//  At each bridge time tc:
+//    shrink [tc-d, tc-m]      the old era is seen through a window shaped like the bridge object (STYLE.window),
+//                             shrinking onto the object while the backdrop fades to blank paper
+//    morph  [tc-m, tc+m]      on blank paper, the object's outline blends into its counterpart's
+//                             (both resampled by angle around their centroids; colour lerped). Hero-to-hero
+//                             bridges draw the hero itself with blended position, size and ray count.
+//    grow   [tc+m, tc+d]      the new era opens out of a window shaped like the counterpart
+//    d = the bridge's half-length (default 0.6s, so a bridge costs 1.2s), m = the morph's half (default 0.2s, or d/3 when d is set).
+//    Short pieces: { tc, d: 0.4 } (0.8s) or fewer bridges — see craft.md -> Transitions.
+//  Era boundaries WITHOUT a bridge are hard cuts — on the SAME stage they read as a seamless continuation (prefer that).
+//  { tc, d, fade: true } is a soft crossfade: for a jump in time on the same stage. Shape-morphs only for a new screen.
+//
+//  The piece defines (in its head / src):
+//    ERA_LIST = [[t0, t1, () => drawScene()], ...]      scenes draw in world coords, call yearTag()/capStrip()
+//    ERA_BG   = ['#hex', ...]                          each era's dominant colour (for the fade to paper)
+//    BRIDGES  = [{ tc, A: () => shape, B: () => shape, d?, m? }]   shape = { P: points, c: '#hex' } or SP(x, y, r, rays)
+//    function pieceCam(era, t) { return null | CAM }   optional; use push() / bump() below
+//  Shapes are in each era's world coords; the bridge object must be in frame at tc (pull push-ins back first).
+//  The look comes from the style kit's STYLE hooks (paper, backdrop, window, blob, hero, post, ones):
+//  this file draws nothing itself, so the same piece structure works in any style.
+// =====================================================================
+// ---- cameras: CAM = { z, tx, ty }; camOf({ z, p, to }) puts world point p on screen point to
+const CAM0 = { z: 1, tx: 0, ty: 0 };
+const camOf = (c) => ({ z: c.z, tx: c.to[0] - c.z * c.p[0], ty: c.to[1] - c.z * c.p[1] });
+const camMix = (a, b, u) => ({ z: lerp(a.z, b.z, u), tx: lerp(a.tx, b.tx, u), ty: lerp(a.ty, b.ty, u) });
+// an eased push-in over [a, b] to cam, optionally pulled back over [oa, ob]
+function push(t, a, b, cam, oa, ob) { let u = EZ.io(seg(t, a, b)); if (oa != null) u *= 1 - EZ.io(seg(t, oa, ob)); return u > 0 ? camMix(CAM0, camOf(cam), u) : null; }
+// a zoom bump on every beat from t0, centred on point p (the hero keeps its screen spot)
+function bump(t, t0, p, amt = 0.3, every = 0.5) { return camOf({ z: 1 + amt * Math.exp(-mod(t - t0, every) * 7), p, to: p }); }
+function camAt(era, t) { return (typeof pieceCam === 'function' && pieceCam(era, t)) || CAM0; }
+const camPts = (P, c) => P.map(([x, y]) => [c.z * x + c.tx, c.z * y + c.ty]);
+// ---- bridge shapes
+function starPts(x, y, r, n, r0 = -Math.PI / 2, m = 96) {
+  const P = []; for (let i = 0; i < m; i++) { const a = i / m * TAU, k = 0.42 + 0.58 * (0.5 + 0.5 * Math.cos(n * (a - r0))) ** 3; P.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k]); }
+  return P;
+}
+const SP = (x, y, r, n) => ({ spark: [x, y, r, n] });
+const shapeOf = (s) => (s.spark ? { P: (STYLE.heroPts || starPts)(...s.spark), c: STYLE.heroColor, spark: s.spark } : s);
+function byAngle(P, m = 96) {   // resample a closed outline to m points by angle around its centroid
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]), Q = resample(P, true, 4), out = [];
+  for (let i = 0; i < m; i++) {
+    const a = -Math.PI + i / m * TAU; let best = null, bd = 1e9;
+    for (const q of Q) { let d = Math.atan2(q[1] - c[1], q[0] - c[0]) - a; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); const r = Math.hypot(q[0] - c[0], q[1] - c[1]); if (d < bd - 1e-4 || (Math.abs(d - bd) < 1e-4 && r > best[2])) { bd = d; best = [q[0], q[1], r]; } }
+    out.push([best[0], best[1]]);
+  }
+  return { P: out, c };
+}
+const mixHex = (a, b, u) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], u))).join(',')})`; };
+function maskK(P) {   // how far the window must scale about its centroid to cover the frame
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]);
+  const rmin = Math.max(8, Math.min(...byAngle(P, 48).P.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]))));
+  const far = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map((q) => Math.hypot(q[0] - c[0], q[1] - c[1])));
+  return { c, kmax: far / rmin * 1.1 };
+}
+const scaled = (P, c, k) => P.map(([x, y]) => [c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k]);
+// ---- layers and windows
+const LAYER = [];
+function layer(i) { if (!LAYER[i]) { const c = document.createElement('canvas'); c.width = W; c.height = H; LAYER[i] = c; } return LAYER[i]; }
+function renderEra(e, target) {   // draws era e into target; returns its overlay queue (year tag, caption)
+  const saved = ctx; ctx = target.getContext('2d');
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.setLineDash([]);
+  ctx.fillStyle = STYLE.paper; ctx.fillRect(0, 0, W, H);   // a clean sheet every frame: nothing carries over between frames
+  const cam = camAt(e, TT); ctx.setTransform(cam.z, 0, 0, cam.z, cam.tx, cam.ty);
+  DEFER = []; ERA_LIST[e][2](); const q = DEFER; DEFER = null;
+  ctx.restore(); ctx = saved;
+  return q;
+}
+function flush(q, e) { const keep = E0; E0 = ERA_LIST[e][0]; ctx.setTransform(1, 0, 0, 1, 0, 0); q.forEach((f) => f()); E0 = keep; }
+function shotAtFrame(fr) {
+  for (const s of TIMELINE.shots) if (fr >= Math.round(s.t0 * FPS) && fr < Math.round(s.t1 * FPS)) return s;
+  return TIMELINE.shots[TIMELINE.shots.length - 1];
+}
+const eraAt = (t) => ERA_LIST.findIndex(([a, b]) => t >= a - 1e-6 && t < b - 1e-6);
+// renderFrame(t, canvas, sub): sub = true draws the exact time t between frames (motion blur sub-frames, styles on 1s)
+function renderFrame(t, canvas, sub) {
+  const cv = canvas || document.getElementById('c');
+  ctx = cv.getContext('2d');
+  F = ((Math.floor(sub ? t * FPS + 1e-6 : Math.round(t * FPS)) % NFRAMES) + NFRAMES) % NFRAMES;
+  B = Math.floor(F / 2);
+  TT = (STYLE.ones ? (sub ? F + (t * FPS - Math.floor(t * FPS + 1e-6)) : F) : B * 2) / FPS;
+  // the era is picked by the real frame, so a cut on an odd frame (a 16th at 24fps) lands on that frame;
+  // on its first frame the new era is drawn at its own start time (motion stays on 2s inside it)
+  const s = shotAtFrame(F), e = Math.max(0, eraAt(F / FPS));
+  E0 = ERA_LIST[e][0];
+  if (TT < E0 - 1e-6) TT = E0;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]); ctx.filter = 'none';
+  SPARK_AT = null;
+  const bd = (r) => r.d ?? 0.6, bm = (r) => r.m ?? (r.d != null ? r.d / 3 : 0.2);
+  const tr = BRIDGES.find((r) => TT >= r.tc - bd(r) - 1e-6 && TT < r.tc + bd(r) - 1e-6);
+  if (!tr) {
+    const q = renderEra(e, layer(0)); ctx.drawImage(layer(0), 0, 0); flush(q, e);
+  } else if (tr.fade) {
+    // a soft crossfade (for a jump in time on the SAME stage, where a shape-morph would be too much): { tc, d, fade: true }
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01), u = EZ.io(seg(TT, tr.tc - bd(tr), tr.tc + bd(tr)));
+    const qa = renderEra(ea, layer(0)), qb = renderEra(eb, layer(1));
+    ctx.drawImage(layer(0), 0, 0); ctx.globalAlpha = u; ctx.drawImage(layer(1), 0, 0); ctx.globalAlpha = 1;
+    flush(u < 0.5 ? qa : qb, u < 0.5 ? ea : eb);
+  } else {
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01);
+    const sa = shapeOf(tr.A()), sb = shapeOf(tr.B());
+    const PA = camPts(sa.P, camAt(ea, TT)), PB = camPts(sb.P, camAt(eb, TT));
+    const D = bd(tr), M = bm(tr);
+    if (TT < tr.tc - M) {
+      const u = EZ.i2(seg(TT, tr.tc - D, tr.tc - M)), { c, kmax } = maskK(PA), k = Math.exp(lerp(Math.log(kmax), 0, u));
+      STYLE.backdrop(mixHex(ERA_BG[ea], STYLE.paper, 0.5 + u * 0.5), { eraA: ea, eraB: eb, u, phase: 'shrink' });
+      const q = renderEra(ea, layer(0));
+      STYLE.window(scaled(PA, c, k), 'mA' + tr.tc, layer(0), { c: sa.c, u, phase: 'shrink', eraA: ea, eraB: eb });
+      flush(q, ea);
+    } else if (TT < tr.tc + M) {
+      const u = EZ.io(seg(TT, tr.tc - M, tr.tc + M));
+      STYLE.backdrop(STYLE.paper, { eraA: ea, eraB: eb, u, phase: 'morph' });
+      if (sa.spark && sb.spark) {
+        const ca = camAt(ea, TT), cb = camAt(eb, TT), [ax, ay] = camPts([sa.spark.slice(0, 2)], ca)[0], [bx, by] = camPts([sb.spark.slice(0, 2)], cb)[0];
+        STYLE.hero(lerp(ax, bx, u), lerp(ay, by, u), lerp(sa.spark[2] * ca.z, sb.spark[2] * cb.z, u), { rays: Math.round(lerp(sa.spark[3], sb.spark[3], u)), mood: 'wow', key: 'morphspark' });
+      } else {
+        const A2 = byAngle(PA), B2 = byAngle(PB), M = A2.P.map((p, i) => [lerp(p[0], B2.P[i][0], u), lerp(p[1], B2.P[i][1], u)]);
+        STYLE.blob(M, mixHex(sa.c, sb.c, u), 'morph' + tr.tc, u, { eraA: ea, eraB: eb, phase: 'morph' });
+        if (sb.spark && u > 0.6) STYLE.hero(...camPts([sb.spark.slice(0, 2)], camAt(eb, TT))[0], sb.spark[2] * clamp((u - 0.6) / 0.4), { rays: sb.spark[3], mood: 'wow', key: 'morphspark2' });
+      }
+    } else {
+      const u = EZ.o2(seg(TT, tr.tc + M, tr.tc + D)), { c, kmax } = maskK(PB), k = Math.exp(lerp(0, Math.log(kmax), u));
+      STYLE.backdrop(mixHex(STYLE.paper, ERA_BG[eb], u * 0.5), { eraA: ea, eraB: eb, u, phase: 'grow' });
+      const q = renderEra(eb, layer(0));
+      STYLE.window(scaled(PB, c, k), 'mB' + tr.tc, layer(0), { c: sb.c, u, phase: 'grow', eraA: ea, eraB: eb });
+      flush(q, eb);
+    }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (STYLE.post) STYLE.post();
+  ctx.restore();
+  return s.id;
+}
+window.renderFrame = renderFrame;
+window.anchorAt = () => (SPARK_AT ? { x: SPARK_AT[0], y: SPARK_AT[1] } : null);
+
+// =====================================================================
+//  kit/board.js — the storyboard: every beat in TIMELINE.board drawn as a 9:16 key frame with its notes.
+//  The panels ARE the piece: each one is renderFrame(t) at the beat's key time, so an approved board
+//  carries straight into the video.  TIMELINE.board = [{ t, title, sound, next }]
+//  Render: node tools/storyboard.mjs <piece dir> [out.png] [panel numbers...]
+// =====================================================================
+function drawPanel(k) { renderFrame(TIMELINE.board[k].t, ctx.canvas); }
+function renderBoard() {
+  const BD = TIMELINE.board || [], COLS = 5, PW = 360, PH = Math.round(PW * H / W), GAP = 30, NOTE = 130, HEAD = 150;
+  const rows = Math.ceil(BD.length / COLS), bc = document.createElement('canvas');
+  bc.width = GAP + COLS * (PW + GAP); bc.height = HEAD + rows * (PH + NOTE + GAP);
+  const g = bc.getContext('2d'), SANS = '"Segoe UI", Arial, sans-serif';
+  g.fillStyle = '#2a211b'; g.fillRect(0, 0, bc.width, bc.height);
+  g.fillStyle = '#efe5cf'; g.font = `400 60px ${HAND}`; g.fillText(`${document.title}: storyboard`, GAP, 80);
+  g.font = `600 22px ${SANS}`; g.fillStyle = '#d9c9a8';
+  g.fillText(`${TIMELINE.duration}s · ${W}×${H} · ${TIMELINE.bpm} BPM · ${BD.length} beats. Thumbs up or down by panel number.`, GAP, 122);
+  const wrap = (str, x, y, maxW, lh) => { let line = ''; for (const w of str.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = t; } if (line) g.fillText(line, x, y); return y + lh; };
+  const pc = document.createElement('canvas'); pc.width = W; pc.height = H;
+  BD.forEach((b, k) => {
+    renderFrame(b.t, pc);
+    const x = GAP + (k % COLS) * (PW + GAP), y = HEAD + Math.floor(k / COLS) * (PH + NOTE + GAP);
+    g.drawImage(pc, x, y, PW, PH);
+    g.fillStyle = '#f0b27c'; g.font = `700 26px ${SANS}`; g.fillText(`${k + 1}`, x, y + PH + 32);
+    g.fillStyle = '#efe5cf'; g.font = `600 20px ${SANS}`;
+    let ttl = `${b.t.toFixed(1)}s · ${b.title || ''}`; while (ttl.length > 4 && g.measureText(ttl).width > PW - 44) ttl = ttl.slice(0, -2) + '…';   // fits the panel
+    g.fillText(ttl, x + 40, y + PH + 30);
+    g.font = `400 18px ${SANS}`; g.fillStyle = '#cdbd9c';
+    const yy = b.sound ? wrap('sound: ' + b.sound, x, y + PH + 58, PW, 22) : y + PH + 58;
+    if (b.next) { g.fillStyle = '#a8977a'; wrap('→ ' + b.next, x, yy + 2, PW, 22); }
+  });
+  return bc;
+}
+window.renderBoard = renderBoard; window.drawPanel = drawPanel;
+// =====================================================================
+//  kit/score-head.js — live preview (click to hear), noise/impulse/WAV helpers, and the synth.
+//  buildScore() opens here; the piece's score body follows (src/score.js), then kit/score-tail.js closes it.
+//  Helpers inside buildScore: pluck, noiseHit, sub, sweep, riser, chime, bass, blip, pad, drone, out, osc, env.
+//  Set `to = 'm'` (music bus) or `to = 's'` (sfx bus) before calling them. Notes: nz('D4').
+// =====================================================================
+// live preview: rAF on the 24fps grid; click to hear the score (?t=1.5 freezes a frame)
+const QS = new URLSearchParams(location.search);
+const LIVE = { audio: null, t0: 0, start: performance.now() };
+if (!QS.has('export')) {
+  const cv = document.getElementById('c');
+  if (QS.has('t')) renderFrame(parseFloat(QS.get('t')));
+  else {
+    const tick = () => {
+      const sec = LIVE.audio ? LIVE.audio.currentTime - LIVE.t0 : (performance.now() - LIVE.start) / 1000;
+      const t = ((sec % LOOP_T) + LOOP_T) % LOOP_T;
+      renderFrame(Math.floor(t * FPS) / FPS);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  cv.addEventListener('click', async () => {
+    if (LIVE.audio || typeof buildScore !== 'function') return;
+    const ac = new AudioContext(), score = await buildScore(ac.sampleRate);
+    const buf = ac.createBuffer(2, score.left.length, score.sampleRate);
+    buf.copyToChannel(score.left, 0); buf.copyToChannel(score.right, 1);
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(ac.destination);
+    LIVE.t0 = ac.currentTime + 0.05; src.start(LIVE.t0); LIVE.audio = ac;
+  });
+}
+
+const HZ = {
+  A1: 55.0, D2: 73.42, F2: 87.31, A2: 110.0, D3: 146.83, F3: 174.61, A3: 220.0, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
+  Fs4: 369.99, A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, Fs5: 739.99, A5: 880.0, D6: 1174.66, A6: 1760.0,
+};
+function makeNoise(ac, sec) {
+  const b = ac.createBuffer(1, Math.floor(sec * ac.sampleRate), ac.sampleRate), d = b.getChannelData(0), R = RNG('noise');
+  for (let i = 0; i < d.length; i++) d[i] = R.f() * 2 - 1;
+  return b;
+}
+function makeImpulse(ac, sec, decay) {
+  const n = Math.floor(sec * ac.sampleRate), b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), R = RNG('ir', c); for (let i = 0; i < n; i++) d[i] = (R.f() * 2 - 1) * Math.pow(1 - i / n, decay); }
+  return b;
+}
+function encodeWav(left, right, sr) {
+  const n = left.length, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+  ws(36, 'da' + 'ta'); v.setUint32(40, n * 4, true);
+  let o = 44;
+  for (let i = 0; i < n; i++) { v.setInt16(o, Math.round(clamp(left[i], -1, 1) * 32767), true); v.setInt16(o + 2, Math.round(clamp(right[i], -1, 1) * 32767), true); o += 4; }
+  return new Uint8Array(buf);
+}
+
+
+const MIDI = (m) => 440 * 2 ** ((m - 69) / 12);
+const NOTE = { D2: 38, A2: 45, D3: 50, E3: 52, Fs3: 54, A3: 57, D4: 62, E4: 64, Fs4: 66, G4: 67, A4: 69, B4: 71, Cs5: 73, D5: 74, E5: 76, Fs5: 78, A5: 81, B5: 83, D6: 86, E6: 88, Fs6: 90, A6: 93 };
+// any note name: 'D4', 'Fs4' / 'F#4' (sharp), 'Bb3' (flat); the table above is the fast path
+function noteNum(n) {
+  if (NOTE[n] != null) return NOTE[n];
+  const m = /^([A-G])(s|#|b)?(-?\d)$/.exec(n); if (!m) throw new Error(`unknown note "${n}"`);
+  return 12 * (Number(m[3]) + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === 'b' ? -1 : m[2] ? 1 : 0);
+}
+const nz = (n) => MIDI(noteNum(n));
+async function buildScore(sampleRate = 48000, part = 'mix', normIn = null) {
+  const TAIL = 3.0, len = Math.ceil((LOOP_T + TAIL) * sampleRate);
+  const ac = new OfflineAudioContext(2, len, sampleRate);
+  const master = ac.createGain(); master.gain.value = 0.8;
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.2;
+  master.connect(comp); comp.connect(ac.destination);
+  const musicBus = ac.createGain(), sfxBus = ac.createGain();
+  musicBus.gain.value = part === 'sfx' ? 0 : 1; sfxBus.gain.value = part === 'music' ? 0 : 1;
+  musicBus.connect(master); sfxBus.connect(master);
+  // ducking + presence dip, driven by the narration (lines closer than 0.29s are merged)
+  const duck = ac.createGain(), dip = ac.createBiquadFilter();
+  dip.type = 'peaking'; dip.frequency.value = 2500; dip.Q.value = 1;
+  duck.connect(dip); dip.connect(musicBus);
+  const lines = [];
+  for (const n of TIMELINE.narration) { const L = lines[lines.length - 1]; if (L && n.t0 - L.t1 < 0.29) L.t1 = n.t1; else lines.push({ t0: n.t0, t1: n.t1 }); }
+  const DUCK = 10 ** (-3 / 20);
+  duck.gain.setValueAtTime(1, 0); dip.gain.setValueAtTime(0, 0);
+  for (const L of lines) {
+    duck.gain.setValueAtTime(1, Math.max(0, L.t0 - 0.1)); duck.gain.linearRampToValueAtTime(DUCK, L.t0);
+    duck.gain.setValueAtTime(DUCK, L.t1 + 0.03); duck.gain.linearRampToValueAtTime(1, L.t1 + 0.18);
+    dip.gain.setValueAtTime(0, Math.max(0, L.t0 - 0.1)); dip.gain.linearRampToValueAtTime(-6, L.t0);
+    dip.gain.setValueAtTime(-6, L.t1 + 0.03); dip.gain.linearRampToValueAtTime(0, L.t1 + 0.18);
+  }
+  const mkVerb = (dest, sec = 1.6, decay = 2.8, level = 0.3) => { const v = ac.createConvolver(); v.buffer = makeImpulse(ac, sec, decay); const g = ac.createGain(); g.gain.value = level; v.connect(g); g.connect(dest); return v; };
+  const verbs = { m: mkVerb(duck), s: mkVerb(sfxBus) }, shortVerb = verbs.m, longVerb = mkVerb(duck, 3.6, 1.6, 0.55);
+  const noise = makeNoise(ac, 3.0);
+  let to = 'm';   // which bus the helpers below write to
+
+  // the gain is silent until the envelope starts (a GainNode defaults to 1: a note whose oscillator starts first would click)
+  const env = (g, t, a, peak, d) => { g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  const out = (node, pan = 0, send = 0) => {
+    const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); node.connect(p); p.connect(to === 'm' ? duck : sfxBus);
+    if (send) { const s = ac.createGain(); s.gain.value = send; node.connect(s); s.connect(verbs[to]); }
+  };
+  const osc = (type, f, t, stop) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(stop); return o; };
+  function pluck(t, f, vel, pan = 0, dur = 0.32, bright = 3200, send = 0.25) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2.5;
+    lp.frequency.setValueAtTime(bright, t); lp.frequency.exponentialRampToValueAtTime(380, t + dur);
+    const g = ac.createGain(); env(g, t, 0.003, vel, dur);
+    const g2 = ac.createGain(); g2.gain.value = 0.3;
+    osc('triangle', f, t, t + dur + 0.05).connect(lp);
+    osc('sine', f * 2.004, t, t + dur + 0.05).connect(g2); g2.connect(lp);
+    lp.connect(g); out(g, pan, send);
+  }
+  function noiseHit(t, dur, type, freq, q, vel, pan = 0, send = 0, sweepTo = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise;
+    const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t);
+    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+    const g = ac.createGain(); env(g, t, Math.min(0.004, dur * 0.3), vel, dur);
+    src.connect(f); f.connect(g); out(g, pan, send);
+    src.start(t, (t * 7.31) % 2.0); src.stop(t + dur + 0.05);
+  }
+  function sub(t, vel) {
+    const o = osc('sine', 120, t, t + 0.8); o.frequency.exponentialRampToValueAtTime(36, t + 0.3);
+    const g = ac.createGain(); env(g, t, 0.004, vel, 0.6); o.connect(g); out(g);
+    noiseHit(t, 0.07, 'lowpass', 1100, 0.7, vel * 0.45);
+  }
+  function sweep(t0, t1, vel, f0, f1, pan = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1;
+    f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.03); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.005);
+    src.connect(f); f.connect(g); out(g, pan, 0.2); src.start(t0, (t0 * 3.1) % 1.0); src.stop(t1 + 0.05);
+  }
+  function riser(t0, t1, vel) {
+    const o = osc('sawtooth', 110, t0, t1 + 0.02); o.frequency.exponentialRampToValueAtTime(1320, t1);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(300, t0); lp.frequency.exponentialRampToValueAtTime(5000, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.01); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.01);
+    o.connect(lp); lp.connect(g); out(g, 0, 0.3);
+    sweep(t0, t1, vel * 0.9, 400, 7000);
+  }
+  function chime(t, freqs, vel, pan = 0) {
+    freqs.forEach((f, i) => { const g = ac.createGain(), ti = t + i * 0.012; env(g, ti, 0.002, vel / (1 + i * 0.4), 1.3); osc('sine', f, ti, ti + 1.5).connect(g); out(g, pan + (i - 1) * 0.25, 0.6); });
+  }
+  function bass(t, f, vel) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; const g = ac.createGain(); env(g, t, 0.006, vel, 0.28); osc('triangle', f, t, t + 0.35).connect(lp); lp.connect(g); out(g); }
+  function blip(t, f0, f1, dur, vel, pan = 0) { const o = osc('sine', f0, t, t + dur + 0.05); o.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); env(g, t, 0.002, vel, dur); o.connect(g); out(g, pan, 0.2); }
+
+  // ---- v2 instruments built from the helpers above
+  function pad(t0, t1, notes, peak, o = {}) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.cut ?? 1200; lp.Q.value = 0.7;
+    const g = ac.createGain(), hold = o.swellTo ?? peak;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.4));
+    if (o.swellTo) g.gain.linearRampToValueAtTime(o.swellTo, o.swellAt);
+    g.gain.setValueAtTime(hold, t1 - (o.rel ?? 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    notes.forEach((n, i) => { for (const det of [-7, 7]) { const oo = osc(o.type ?? 'sawtooth', nz(n), t0, t1 + 0.05); oo.detune.value = det + i; oo.connect(lp); } });
+    lp.connect(g); out(g, o.pan ?? 0, o.send ?? 0.4);
+  }
+  function drone(t0, t1, f, peak, o = {}) {
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.5));
+    g.gain.setValueAtTime(peak, t1 - (o.rel ?? 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    osc('sine', f, t0, t1 + 0.05).connect(g); out(g, 0, 0);
+  }
+  const claudeMotif = (t, notes, vel) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, -0.15 + i * 0.1, 0.6, 1300, 0.35));
+  const childMotif = (t, notes, vel, bright = 5200, send = 0.3) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.2 - i * 0.1, 0.32, bright, send));
+  // SCORE BODY — mã QR (inside buildScore(); see kit/score-head.js). Under a voice: sparse, soft, out of the way.
+  // A warm pad + a gentle 8th "data" pluck (bits ticking) -> blips as bits flip (bit), 8 rising ticks (byte),
+  // three soft chimes on the finder corners, a stepping pluck up the zigzag, a soft sweep for the mask, a thicker
+  // pulse for ECC -> a faint bed + small swell through the pause (never dead silence) -> the payoff chord BLOOMS on
+  // the SLAM (0.3 s attack, no click) + soft sub -> end: a settled pad, a "scan ok" chime and the hero motif.
+  const each = (t0, t1, step, fn) => { for (let k = 0; t0 + k * step < t1 - 1e-6; k++) fn(t0 + k * step, k); };
+  const HERO = [['A4', 0], ['E5', E8]];
+  const motif = (t, vel) => HERO.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.1 - i * 0.1, 0.6, 2600, 0.35));
+  const SIL = snap8(VL('ecc').t1);
+
+  // ================= MUSIC =================
+  to = 'm';
+  pad(0.0, ET('finder') + 0.1, ['A2', 'E3', 'C#4'], 0.024, { type: 'triangle', cut: 800, att: 0.3, rel: 0.3 });
+  motif(0.6, 0.035);
+  pad(ET('finder'), SIL, ['F#2', 'C#3', 'A3'], 0.02, { cut: 750, att: 0.4, rel: 0.05, send: 0.3 });
+  each(ET('bit'), SIL, E8, (t, k) => {
+    const st = t < ET('finder') ? 0 : t < ET('ecc') ? 1 : 2;
+    const on = [k % 2 === 0, k % 2 === 0, true][st];
+    if (on) pluck(t, nz(['A4', 'C#5', 'E5', 'B4', 'A4', 'E5', 'F#5', 'E5'][k % 8]), 0.026 + st * 0.004, Math.sin(k * 0.9) * 0.3, t >= SIL - E8 ? 0.15 : 0.25, 2200 + st * 300, 0.22);
+    if (st >= 1 && k % 2 === 0) bass(t, nz(Math.floor(k / 8) % 2 ? 'E2' : 'F#2'), 0.07 + st * 0.01);
+  });
+  // SOFT payoff: a faint bed + small swell through the pause, then a blooming chord (no stab)
+  pad(SIL - 0.6, SLAM + 0.4, ['F#2', 'C#3', 'A3'], 0.02, { type: 'triangle', cut: 600, att: 0.3, rel: 0.3 });
+  riser(SIL - 0.1, SLAM, 0.012);
+  ['A2', 'E3', 'A3', 'C#4', 'E4', 'A4'].forEach((n, i) => pluck(SLAM + 0.05 + i * 0.06, nz(n), 0.06, (i - 2.5) * 0.15, 0.9, 2600, 0.45));
+  pad(SLAM, SLAM + 2.3, ['A2', 'E3', 'A3', 'C#4', 'E4'], 0.04, { cut: 2000, att: 0.35, rel: 0.7, send: 0.45 });
+  pad(SLAM + 2.0, ET('end'), ['A2', 'E3', 'C#4'], 0.016, { cut: 1000, att: 0.3, rel: 0.4, send: 0.45 });
+  pad(ET('end') - 0.2, DURATION, ['A2', 'E3', 'A3', 'C#4'], 0.015, { cut: 900, att: 0.4, rel: 0.4, send: 0.45 });
+  each(ET('end'), DURATION - 1.5, BEAT, (t, k) => pluck(t, nz(['C#5', 'E5', 'B4', 'E5'][k % 4]), 0.026, Math.sin(k) * 0.3, 0.5, 2200, 0.35));
+  motif(DURATION - 1.6, 0.06);
+
+  // ================= SFX =================
+  to = 's';
+  // bit: two soft blips on "một" (high) and "không" (low)
+  blip(VW('bit', 'một'), 1320, 1320, 0.07, 0.014, 0.2);
+  blip(VW('bit', 'không'), 660, 660, 0.07, 0.014, -0.2);
+  // byte: 8 small rising ticks as the 8 modules line up, a chime on "C"
+  each(VW('byte', 'tám'), VW('byte', 'tám') + 8 * E16, E16, (t, k) => blip(t, 900 + k * 90, 900 + k * 90, 0.035, 0.01, (k - 3.5) * 0.08));
+  chime(VW('byte', 'c'), [nz('A5'), nz('E6')], 0.014, 0);
+  // finder: three soft chimes, one per corner
+  [0, 1, 2].forEach((i) => chime(VW('finder', 'góc') + 0.1 + i * 0.3, [nz(['E5', 'A5', 'C#6'][i])], 0.012, (i - 1) * 0.3));
+  // zigzag: a stepping pluck up the column pairs
+  each(VW('zigzag', 'ngoằn'), VW('zigzag', 'ngoằn') + 1.5, E16, (t, k) => pluck(t, nz(['A4', 'C#5', 'E5', 'A5'][k % 4]), 0.016, (k % 2 ? 0.2 : -0.2), 0.2, 2400, 0.1));
+  // mask: a soft sweep as the stripes wipe across
+  sweep(VW('mask', 'mặt') - 0.1, VW('mask', 'đảo') + 0.6, 0.005, 700, 2000, 0);
+  // ecc: a shimmer as the error-correction modules light up
+  chime(VW('ecc', 'sửa'), [nz('E5'), nz('A5'), nz('C#6')], 0.012, 0.1);
+  // bridge whooshes (not on the slam)
+  for (const id of ['end']) sweep(ET(id) - 0.45, ET(id), 0.004, 600, 2200, 0);   // whoosh only on the real screen change (morph)
+  sub(SLAM, 0.06);
+  chime(SLAM + 0.15, [nz('A5'), nz('E6')], 0.016, 0);
+  // payoff: a soft "read ok" double blip on "đủ"
+  blip(VW('payoff', 'đủ'), 1760, 1760, 0.06, 0.012, 0); blip(VW('payoff', 'đủ') + 0.1, 2200, 2200, 0.08, 0.012, 0);
+  // end: the scan chime on "lời chào"
+  chime(VW('end', 'lời'), [nz('A5'), nz('E6')], 0.016, 0);
+  // =====================================================================
+  //  kit/score-tail.js — render, fold the tail over the loop point, loudness stage
+  //  (RMS-normalise to -17 dBFS, look-ahead limiter at -1 dBFS; stems share the mix gain curve)
+  // =====================================================================
+  const buf = await ac.startRendering();
+  // fold the tail over the loop point so the loop is seamless
+  const N = Math.round(LOOP_T * sampleRate), L = new Float32Array(N), Rr = new Float32Array(N);
+  const c0 = buf.getChannelData(0), c1 = buf.getChannelData(1);
+  for (let i = 0; i < N; i++) { L[i] = c0[i] + (i + N < len ? c0[i + N] : 0); Rr[i] = c1[i] + (i + N < len ? c1[i + N] : 0); }
+  // loudness for a phone (subagents-short): RMS-normalise to -17 dBFS, then a look-ahead limiter at -1 dBFS.
+  // Stems reuse the mix's gain and gain curve, so they sum back to the mix.
+  let k = normIn?.k, g = normIn?.g;
+  if (!g) {
+    let sum = 0; for (let i = 0; i < N; i++) sum += (L[i] * L[i] + Rr[i] * Rr[i]) / 2;
+    k = 10 ** (-17 / 20) / Math.sqrt(sum / N || 1e-12);
+    const ceil = 0.89; g = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const p = Math.max(Math.abs(L[i]), Math.abs(Rr[i])) * k; g[i] = p > ceil ? ceil / p : 1; }
+    const att = Math.exp(-1 / (0.0015 * sampleRate)), rel = Math.exp(-1 / (0.09 * sampleRate));
+    for (let i = N - 2; i >= 0; i--) g[i] = Math.min(g[i], 1 - (1 - g[i + 1]) * att);
+    let r = 1; for (let i = 0; i < N; i++) { r = Math.min(g[i], 1 - (1 - r) * rel); g[i] = r; }
+  }
+  for (let i = 0; i < N; i++) { L[i] *= k * g[i]; Rr[i] *= k * g[i]; }
+  return { left: L, right: Rr, sampleRate, norm: { k, g } };
+}
+function wavB64(s) {
+  const bytes = encodeWav(s.left, s.right, s.sampleRate);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function renderAudioWav() { return wavB64(await buildScore(48000, 'mix')); }
+async function renderAudioStems() {
+  const mix = await buildScore(48000, 'mix');
+  const music = await buildScore(48000, 'music', mix.norm), sfx = await buildScore(48000, 'sfx', mix.norm);
+  return { music: wavB64(music), sfx: wavB64(sfx) };
+}
+window.renderAudioWav = renderAudioWav;
+window.renderAudioStems = renderAudioStems;
+</script>
+</body>
+</html>

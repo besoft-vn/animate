@@ -1,0 +1,2298 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Máy bay nặng hàng trăm tấn sao vẫn bay được?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// ---- voice.json (tools/voice.mjs): the voice-over's lines and word times
+const VOICE = {"duration":59.058,"lead":0.9,"tail":2,"lines":[{"id":"hook","text":"Một chiếc máy bay nặng hàng trăm tấn, vậy mà thứ nâng nó lên lại là không khí.","t0":0.9,"t1":6.059,"words":[{"w":"Một","t0":0.79,"t1":1.06},{"w":"chiếc","t0":1.06,"t1":1.26},{"w":"máy","t0":1.26,"t1":1.4,"est":true},{"w":"bay","t0":1.4,"t1":1.6},{"w":"nặng","t0":1.6,"t1":1.96},{"w":"hàng","t0":1.96,"t1":2.12},{"w":"trăm","t0":2.12,"t1":2.42},{"w":"tấn,","t0":2.42,"t1":2.68},{"w":"vậy","t0":2.9,"t1":3.34},{"w":"mà","t0":3.34,"t1":3.62},{"w":"thứ","t0":3.62,"t1":3.84},{"w":"nâng","t0":3.84,"t1":4.06},{"w":"nó","t0":4.06,"t1":4.2},{"w":"lên","t0":4.2,"t1":4.46},{"w":"lại","t0":4.46,"t1":5},{"w":"là","t0":5,"t1":5.26},{"w":"không","t0":5.26,"t1":5.5},{"w":"khí.","t0":5.5,"t1":5.84}]},{"id":"engine","text":"Động cơ chỉ đẩy máy bay lao về phía trước, chứ không hề nhấc nó lên.","t0":6.559,"t1":10.617,"words":[{"w":"Động","t0":6.38,"t1":6.82},{"w":"cơ","t0":6.82,"t1":7.06},{"w":"chỉ","t0":7.06,"t1":7.32},{"w":"đẩy","t0":7.32,"t1":7.58},{"w":"máy","t0":7.58,"t1":7.8},{"w":"bay","t0":7.8,"t1":7.96},{"w":"lao","t0":7.96,"t1":8.3},{"w":"về","t0":8.3,"t1":8.42},{"w":"phía","t0":8.42,"t1":8.62},{"w":"trước,","t0":8.62,"t1":8.88},{"w":"chứ","t0":9.04,"t1":9.48},{"w":"không","t0":9.48,"t1":9.7},{"w":"hề","t0":9.7,"t1":9.94},{"w":"nhấc","t0":9.94,"t1":10.2},{"w":"nó","t0":10.2,"t1":10.32},{"w":"lên.","t0":10.32,"t1":10.54}]},{"id":"wing","text":"Việc nhấc là của đôi cánh: hơi cong, và nghiêng lên một góc nhỏ đón gió.","t0":11.117,"t1":16.477,"words":[{"w":"Việc","t0":11.12,"t1":11.4},{"w":"nhấc","t0":11.4,"t1":11.58,"est":true},{"w":"là","t0":11.58,"t1":11.96},{"w":"của","t0":11.96,"t1":12.18},{"w":"đôi","t0":12.18,"t1":12.4},{"w":"cánh:","t0":12.4,"t1":12.7},{"w":"hơi","t0":13.22,"t1":13.42},{"w":"cong,","t0":13.42,"t1":13.72},{"w":"và","t0":13.72,"t1":14.24},{"w":"nghiêng","t0":14.24,"t1":14.56},{"w":"lên","t0":14.56,"t1":14.8},{"w":"một","t0":14.8,"t1":15.16},{"w":"góc","t0":15.16,"t1":15.42},{"w":"nhỏ","t0":15.42,"t1":15.76},{"w":"đón","t0":15.76,"t1":16.12,"est":true},{"w":"gió.","t0":16.12,"t1":16.4}]},{"id":"bend","text":"Khi máy bay lao nhanh, cánh bẻ cong dòng không khí, hắt nó chúi xuống phía sau.","t0":16.977,"t1":22.484,"words":[{"w":"Khi","t0":16.82,"t1":17.2},{"w":"máy","t0":17.2,"t1":17.4},{"w":"bay","t0":17.4,"t1":17.58},{"w":"lao","t0":17.58,"t1":17.88},{"w":"nhanh,","t0":17.88,"t1":18.18},{"w":"cánh","t0":18.5,"t1":18.86},{"w":"bẻ","t0":18.86,"t1":19.1},{"w":"cong","t0":19.1,"t1":19.44},{"w":"dòng","t0":19.44,"t1":19.72},{"w":"không","t0":19.72,"t1":19.92},{"w":"khí,","t0":19.92,"t1":20.3},{"w":"hắt","t0":20.74,"t1":21},{"w":"nó","t0":21,"t1":21.26},{"w":"chúi","t0":21.26,"t1":21.66},{"w":"xuống","t0":21.66,"t1":21.92},{"w":"phía","t0":21.92,"t1":22.12},{"w":"sau.","t0":22.12,"t1":22.42}]},{"id":"pressure","text":"Phía trên cánh, áp suất giảm; phía dưới cánh, áp suất tăng.","t0":22.984,"t1":27.224,"words":[{"w":"Phía","t0":22.82,"t1":23.22},{"w":"trên","t0":23.22,"t1":23.42},{"w":"cánh,","t0":23.42,"t1":23.76},{"w":"áp","t0":23.76,"t1":24.22},{"w":"suất","t0":24.22,"t1":24.38,"est":true},{"w":"giảm;","t0":24.38,"t1":24.78},{"w":"phía","t0":25.22,"t1":25.64},{"w":"dưới","t0":25.64,"t1":25.9},{"w":"cánh,","t0":25.9,"t1":26.2},{"w":"áp","t0":26.2,"t1":26.72},{"w":"suất","t0":26.72,"t1":26.88,"est":true},{"w":"tăng.","t0":26.88,"t1":27.14}]},{"id":"push","text":"Cánh đẩy không khí xuống, thì không khí cũng đẩy ngược cánh lên.","t0":27.724,"t1":31.672,"words":[{"w":"Cánh","t0":27.56,"t1":27.86},{"w":"đẩy","t0":27.86,"t1":28.1},{"w":"không","t0":28.1,"t1":28.28},{"w":"khí","t0":28.28,"t1":28.52},{"w":"xuống,","t0":28.52,"t1":28.9},{"w":"thì","t0":29.06,"t1":29.5},{"w":"không","t0":29.5,"t1":29.8},{"w":"khí","t0":29.8,"t1":30.14},{"w":"cũng","t0":30.14,"t1":30.52},{"w":"đẩy","t0":30.52,"t1":30.76},{"w":"ngược","t0":30.76,"t1":31.02},{"w":"cánh","t0":31.02,"t1":31.34},{"w":"lên.","t0":31.34,"t1":31.58}]},{"id":"lift","text":"Cú đẩy ngược ấy chính là lực nâng.","t0":33.272,"t1":35.352,"words":[{"w":"Cú","t0":33.272,"t1":33.48,"est":true},{"w":"đẩy","t0":33.48,"t1":33.68},{"w":"ngược","t0":33.68,"t1":33.88},{"w":"ấy","t0":33.88,"t1":34.16},{"w":"chính","t0":34.16,"t1":34.56},{"w":"là","t0":34.56,"t1":34.84},{"w":"lực","t0":34.84,"t1":35.06},{"w":"nâng.","t0":35.06,"t1":35.32}]},{"id":"speed","text":"Bay nhanh gấp đôi, lực nâng mạnh gấp bốn, nên máy bay phải chạy đà thật nhanh.","t0":35.952,"t1":41.712,"words":[{"w":"Bay","t0":36,"t1":36.22},{"w":"nhanh","t0":36.22,"t1":36.56},{"w":"gấp","t0":36.56,"t1":36.76},{"w":"đôi,","t0":36.76,"t1":37.02},{"w":"lực","t0":37.42,"t1":37.74},{"w":"nâng","t0":37.74,"t1":38.04},{"w":"mạnh","t0":38.04,"t1":38.5},{"w":"gấp","t0":38.5,"t1":38.76},{"w":"bốn,","t0":38.76,"t1":39.04},{"w":"nên","t0":39.36,"t1":39.74},{"w":"máy","t0":39.74,"t1":40.04},{"w":"bay","t0":40.04,"t1":40.22},{"w":"phải","t0":40.22,"t1":40.52},{"w":"chạy","t0":40.52,"t1":40.82},{"w":"đà","t0":40.82,"t1":41.06},{"w":"thật","t0":41.06,"t1":41.42},{"w":"nhanh.","t0":41.42,"t1":41.7}]},{"id":"takeoff","text":"Đủ nhanh, phi công nâng mũi lên, lực nâng vượt trọng lượng, và bánh xe rời đường băng.","t0":42.212,"t1":50.262,"words":[{"w":"Đủ","t0":42.04,"t1":42.44},{"w":"nhanh,","t0":42.44,"t1":42.88},{"w":"phi","t0":43.08,"t1":43.18},{"w":"công","t0":43.18,"t1":43.42},{"w":"nâng","t0":43.42,"t1":43.66},{"w":"mũi","t0":43.66,"t1":43.94},{"w":"lên,","t0":43.94,"t1":44.16},{"w":"lực","t0":44.64,"t1":44.84},{"w":"nâng","t0":44.84,"t1":45.14},{"w":"vượt","t0":45.14,"t1":45.48},{"w":"trọng","t0":45.48,"t1":45.7},{"w":"lượng,","t0":45.7,"t1":45.94},{"w":"và","t0":45.94,"t1":46.52},{"w":"bánh","t0":46.52,"t1":46.82},{"w":"xe","t0":46.82,"t1":47.14},{"w":"rời","t0":47.14,"t1":47.52},{"w":"đường","t0":47.52,"t1":47.74},{"w":"băng.","t0":47.74,"t1":47.98}]},{"id":"end","text":"Lần tới thấy máy bay trên trời, hãy nhớ: nó đang được cả một dòng không khí đỡ lên.","t0":50.762,"t1":57.058,"words":[{"w":"Lần","t0":50.4,"t1":51},{"w":"tới","t0":51,"t1":51.32},{"w":"thấy","t0":51.32,"t1":51.62},{"w":"máy","t0":51.62,"t1":51.86},{"w":"bay","t0":51.86,"t1":52},{"w":"trên","t0":52,"t1":52.22},{"w":"trời,","t0":52.22,"t1":52.56},{"w":"hãy","t0":52.8,"t1":53.16},{"w":"nhớ:","t0":53.16,"t1":53.5},{"w":"nó","t0":53.76,"t1":54.3},{"w":"đang","t0":54.3,"t1":54.62},{"w":"được","t0":54.62,"t1":54.8},{"w":"cả","t0":54.8,"t1":55.12},{"w":"một","t0":55.12,"t1":55.36},{"w":"dòng","t0":55.36,"t1":55.58},{"w":"không","t0":55.58,"t1":55.82},{"w":"khí","t0":55.82,"t1":56.16},{"w":"đỡ","t0":56.16,"t1":56.54},{"w":"lên.","t0":56.54,"t1":56.86}]}]};
+// =====================================================================
+//  VẠN VẬT VẬN HÀNH — "Máy bay nặng hàng trăm tấn sao vẫn bay được?" — 9:16, sketchbook, voiced (vi), 24fps, 120 BPM.
+//  Format F5 (fixed-hero journey): the sketchbook hero (terracotta doodle) IS one small parcel of air. It meets the
+//  heavy plane, rides the airflow over the wing, gets flung down behind it -> SLAM -> the push back is LIFT; then
+//  speed², the takeoff, and the same plane at the end, now in the sky, held up by the stream of air the hero is in.
+//  The plane always faces LEFT (nose left), so in every cross-section the air flows LEFT -> RIGHT past the wing.
+//  KHUNG HÌNH GỌN: one subject per frame, bare paper; ≤ 6 airflow lines, no fields of dots/specks/motes.
+//  Colour code (one colour = one meaning): TERRACOTTA = the hero (an air parcel) only; BLUE (COL.air / COL.airL) = air
+//  and airflow (streamlines, pressure zones, the air pushed down); YELLOW highlighter (COL.lift) = LIFT only (the big
+//  up arrow) — and the one highlighted caption word; graphite/ink = the plane, thrust, weight, everything else.
+//  The voice is the clock: era i starts on the 8th after line i-1 ends (+0.3s). The payoff era "lift" starts on the
+//  SLAM: a hard cut inside the 1.6s pause after "push". Shared file: owned by the director; agents never edit it.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const snap8 = (t) => Math.round(t / E8) * E8;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+// Vietnamese-capable handwriting: Pangolin (installed by channel/setup.sh), then system fallbacks with Vietnamese glyphs
+const HAND = '"Pangolin", "Segoe Print", "Comic Sans MS", "DejaVu Sans", sans-serif';
+const CX = 500;
+
+// ---- the voice: VOICE is injected by tools/build.mjs from voice.json
+const VL = (id) => VOICE.lines.find((l) => l.id === id);
+const _vn = (w) => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// VW(id, word, n): when the n-th (1-based) occurrence of `word` in line `id` starts (falls back to the line start)
+function VW(id, word, n = 1) { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t0; return L.t0; }
+const VE = (id, word, n = 1) => { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t1; return L.t1; };
+
+const IDS = ['hook', 'engine', 'wing', 'bend', 'pressure', 'push', 'lift', 'speed', 'takeoff', 'end'];
+const SLAM_ID = 'lift';
+const SLAM = snap8(VL('push').t1 + 0.85);
+const ERA_T = IDS.map((id, i) => (i === 0 ? 0 : id === SLAM_ID ? SLAM : snap8(VL(IDS[i - 1]).t1 + 0.3)));
+const DURATION = Math.ceil(VOICE.duration / E8) * E8;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const ET = (id) => ERA_T[IDS.indexOf(id)];                       // era start
+const EE = (id) => (IDS.indexOf(id) + 1 < IDS.length ? ERA_T[IDS.indexOf(id) + 1] : DURATION);   // era end
+
+// ---- colours (beyond the kit's SK palette)
+const COL = { air: '#4a86c8', airL: '#9cc3ea', airD: '#2f5f95', lift: '#f7d64a', liftD: '#c9a21c', sky: '#cfe2f2', ground: '#b9ad97' };
+// ---- shared geometry (props.js draws them):
+// PLANE: the side-view airliner (nose LEFT) in hook / engine / takeoff / end: centre (x, y), scale s (1 = ~820 px long).
+// RUNWAY_Y: the runway line in hook / engine / takeoff. WING: the big wing cross-section (airfoil) in wing / bend /
+// pressure / push / lift: centre, chord c, angle of attack aoa (rad, nose up), leading edge on the LEFT.
+const PLANE = { x: 520, y: 980, s: 1 };                       // wheels on RUNWAY_Y when s = 1, rot = 0, gear = 1
+const RUNWAY_Y = 1120;
+const WING = { x: 540, y: 900, c: 680, aoa: 0.14 };
+// ---- the bridges' contract: where the hero (doodleHero radius HR) MUST be at each boundary.
+// Scenes keep it exactly there during [tc - 0.5, tc + 0.5]. Cameras: identity (or CAMS-mapped, same zoom on both
+// sides) within 0.5s of a boundary.
+const HR = 62;
+const BR = {
+  hookEngine:     { a: [760, 1058], b: [760, 1058] },   // the hero beside the engine, on the runway, under the wing
+  engineWing:     { a: [180, 700],  b: [125, 700] },    // the hero ahead of the plane's nose -> ahead of the airfoil
+  wingBend:       { a: [125, 700],  b: [125, 700] },    // ahead of the leading edge, in the oncoming air
+  bendPressure:   { a: [930, 1060], b: [540, 640] },    // flung down behind the wing -> sitting in the low zone above it
+  pressurePush:   { a: [540, 640],  b: [540, 640] },
+  // push -> lift: SLAM (hard cut, no bridge); lift is complete on its first frame
+  liftSpeed:      { a: [820, 560],  b: [180, 600] },    // beside the lift arrow -> at the left of the speed chart
+  speedTakeoff:   { a: [860, 600],  b: [760, 1058] },   // the right of the chart -> by the engine on the runway again
+  takeoffEnd:     { a: [600, 1080], b: [600, 1080] },   // riding under the climbing wing -> under the wing in the sky
+};
+const ERA_LIST = IDS.map((id, i) => [ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, () => SCENES[id]()]);
+const SCENES = {};                                               // each scene file registers SCENES.<id> = function () {...}
+const TITLES = {
+  hook: 'hàng trăm tấn, nâng bằng không khí', engine: 'động cơ chỉ đẩy tới', wing: 'cánh: hơi cong, có góc tấn',
+  bend: 'cánh bẻ dòng khí chúi xuống', pressure: 'trên thấp, dưới cao', push: 'đẩy khí xuống ↔ khí đẩy cánh lên',
+  lift: 'lực nâng!', speed: 'nhanh ×2 → nâng ×4', takeoff: 'nâng mũi, rời đường băng', end: 'không khí đỡ máy bay',
+};
+const SHOTS = IDS.map((id, i) => [id, i, ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, TITLES[id]]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'fixed-hero journey (morph-joined, one slam)',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: [ET('engine'), ET('bend'), ET('pressure'), ET('push'), SLAM, ET('end')],   // crossfades on the same stage + the slam
+  morphs: [ET('wing'), ET('speed'), ET('takeoff')],                                  // the only real changes of screen
+  cues: { slam: SLAM, bloom: SLAM },
+  acts: [
+    { name: '1 Máy bay nặng', role: 'build',   t0: 0,           t1: ET('bend') },
+    { name: '2 Dòng khí',     role: 'journey', t0: ET('bend'),  t1: ET('push') },
+    { name: '3 Đẩy xuống',    role: 'peak',    t0: ET('push'),  t1: snap8(VL('push').t1) },
+    { name: '4 Lặng',         role: 'silence', t0: snap8(VL('push').t1), t1: SLAM - 0.125 },
+    { name: '5 Lực nâng!',    role: 'gift',    t0: SLAM,        t1: SLAM + 2.25 },
+    { name: '6 Tốc độ, cất cánh', role: 'goodbye', t0: SLAM + 2.25, t1: DURATION },
+  ],
+  board: IDS.map((id, i) => ({ t: +(ERA_T[i] + ((i + 1 < IDS.length ? ERA_T[i + 1] : DURATION) - ERA_T[i]) * 0.6).toFixed(2), title: TITLES[id], sound: '', next: i + 1 < IDS.length ? TITLES[IDS[i + 1]] : 'hết' })),
+  narration: VOICE.lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.text })),
+};
+window.TIMELINE = TIMELINE;
+// =====================================================================
+//  kit/core.js — seeded RNG, math, easing, palette, geometry, the hand-drawn drawing kit
+//  (wobble on the boil, ink, paint, hatch, pencil, stipple, grain), cameras, mono text.
+//  Needs from the piece head: FPS, W, H. Render state: ctx, F (frame), B (boil = floor(F/2)).
+// =====================================================================
+
+// ---------------------------------------------------------------------
+//  seeded RNG
+// ---------------------------------------------------------------------
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash(...xs) {
+  let h = 2166136261 >>> 0;
+  for (const x of xs) {
+    const s = String(x);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= 124; h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function RNG(...xs) {
+  const f = mulberry32(hash(...xs));
+  return {
+    f,
+    r: (a, b) => a + (b - a) * f(),
+    n: (amt) => (f() * 2 - 1) * amt,
+    i: (a, b) => a + Math.floor(f() * (b - a + 1)),
+    pick: (arr) => arr[Math.floor(f() * arr.length)],
+  };
+}
+
+// ---------------------------------------------------------------------
+//  math
+// ---------------------------------------------------------------------
+const TAU = Math.PI * 2, DEG = Math.PI / 180;
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+// has absolute time t reached cut time c? (cuts snap to the nearest frame, like shot boundaries)
+const past = (t, c) => Math.round(t * FPS + 1e-6) >= Math.round(c * FPS);
+const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const EZ = {
+  o2: (t) => 1 - (1 - clamp(t)) ** 2,
+  o3: (t) => 1 - (1 - clamp(t)) ** 3,
+  i2: (t) => clamp(t) ** 2,
+  i3: (t) => clamp(t) ** 3,
+  io: (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; },
+  back: (t) => { t = clamp(t) - 1; return 1 + 2.70158 * t * t * t + 1.70158 * t * t; },
+};
+
+// ---------------------------------------------------------------------
+//  render state
+// ---------------------------------------------------------------------
+let ctx = null;   // current 2d context
+let F = 0;        // absolute frame index
+let B = 0;        // boil index — reseeds every 2 frames (Math.floor(t*12))
+
+const C = {
+  ink: '#3a2417', cream: '#efe5cf', paper: '#f4ecd9', paperLine: 'rgba(90,130,190,0.32)',
+  orange: '#e58a4e', orangeD: '#c3622e', orangeL: '#f4b27c', terra: '#d97757',
+  rose: '#d98b8b', roseD: '#b0616a', roseL: '#efb9b0',
+  wood: '#d6a466', woodD: '#a8773f', woodL: '#e9c48f',
+  sky: '#9cc4d6', skyD: '#6f9fb8', skyL: '#c9e1ea',
+  teal: '#3d9f96', tealL: '#86c9be',
+  yellow: '#f0c55a', yellowL: '#f7dd92',
+  green: '#5f9c5c', greenL: '#a3cf92',
+  red: '#d4382c', redL: '#ea7a6c',
+  skin: '#ebb68f', skinD: '#c7815d', skinL: '#f7d4b4',
+  lav: 'rgba(104,112,214,0.7)', lavS: 'rgba(104,112,214,0.42)',
+  navy: '#0c0d1c', navy2: '#15173a', peri: '#c8d0f0', periD: '#7c86c4', periS: 'rgba(150,164,230,0.20)',
+  cyan: '#52d6c4', mag: '#e0368f', glow: '#5de37a', white: '#f4f6ff',
+};
+const RAINBOW = ['#f0d042', '#e050b8', '#46cde0', '#7ad866', '#a47ef0'];
+const MONO = 'Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", "Courier New", monospace';   // Windows first, then macOS / Linux
+
+// ---------------------------------------------------------------------
+//  geometry
+// ---------------------------------------------------------------------
+function ellipsePts(cx, cy, rx, ry, rot = 0, n = 64, a0 = 0, a1 = TAU) {
+  const P = [], c = Math.cos(rot), s = Math.sin(rot), full = Math.abs(a1 - a0 - TAU) < 1e-6;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (a1 - a0) * i / (full ? n : n - 1);
+    const x = Math.cos(a) * rx, y = Math.sin(a) * ry;
+    P.push([cx + x * c - y * s, cy + x * s + y * c]);
+  }
+  return P;
+}
+function rrectPts(x, y, w, h, r, n = 6) {
+  r = Math.min(r, w / 2, h / 2);
+  const P = [], cs = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]];
+  for (const [cx, cy, a0] of cs) for (let i = 0; i <= n; i++) { const a = a0 + (Math.PI / 2) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  return P;
+}
+function arcPts(cx, cy, r, a0, a1, n = 18, sy = 1) {
+  const P = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * sy]); }
+  return P;
+}
+function xform(P, tx, ty, rot = 0, sx = 1, sy = sx) {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return P.map(([x, y]) => [tx + x * sx * c - y * sy * s, ty + x * sx * s + y * sy * c]);
+}
+function bbox(P, pad = 0) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y] of P) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+}
+function resample(P, closed, step) {
+  const out = [], n = P.length, m = closed ? n : n - 1;
+  for (let i = 0; i < m; i++) {
+    const a = P[i], b = P[(i + 1) % n], k = Math.max(1, Math.ceil(dist(a, b) / step));
+    for (let j = 0; j < k; j++) out.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]);
+  }
+  if (!closed) out.push(P[n - 1]);
+  return out;
+}
+function pathLen(P) { let L = 0; for (let i = 1; i < P.length; i++) L += dist(P[i - 1], P[i]); return L; }
+function subPath(P, frac) {
+  let want = pathLen(P) * clamp(frac);
+  const out = [P[0]];
+  for (let i = 1; i < P.length; i++) {
+    const d = dist(P[i - 1], P[i]);
+    if (want >= d) { out.push(P[i]); want -= d; }
+    else { const k = want / (d || 1); out.push([lerp(P[i - 1][0], P[i][0], k), lerp(P[i - 1][1], P[i][1], k)]); break; }
+  }
+  return out;
+}
+function pointAt(P, frac) { const S = subPath(P, frac); return S[S.length - 1]; }
+
+// ---------------------------------------------------------------------
+//  drawing kit — boil, sketchy lines, hatching, stipple, pencil, grain
+// ---------------------------------------------------------------------
+// smooth hand wobble along the normal; reseeded every boil step
+function wobble(P, closed, amt, key, step = 7) {
+  const Q = resample(P, closed, step), n = Q.length;
+  const R = RNG('wob', key, B);
+  const f1 = R.r(0.012, 0.03), f2 = R.r(0.05, 0.1), p1 = R.r(0, TAU), p2 = R.r(0, TAU);
+  const sx = R.n(amt * 0.5), sy = R.n(amt * 0.5);
+  const out = new Array(n); let s = 0;
+  for (let i = 0; i < n; i++) {
+    const a = Q[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = Q[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+    const nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1;
+    if (i) s += dist(Q[i - 1], Q[i]);
+    const o = amt * (0.75 * Math.sin(s * f1 + p1) + 0.35 * Math.sin(s * f2 + p2));
+    out[i] = [Q[i][0] + nx / l * o + sx, Q[i][1] + ny / l * o + sy];
+  }
+  return out;
+}
+function trace(P, closed) {
+  ctx.beginPath();
+  const n = P.length; if (n < 2) return;
+  if (closed) {
+    ctx.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2);
+    for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.closePath();
+  } else {
+    ctx.moveTo(P[0][0], P[0][1]);
+    for (let i = 1; i < n - 1; i++) { const p = P[i], q = P[i + 1]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.lineTo(P[n - 1][0], P[n - 1][1]);
+  }
+}
+// sketchy stroke. o: closed, color, w, amt, key, alpha, frac (write-on), double
+function ink(P, o = {}) {
+  const closed = !!o.closed, key = o.key ?? 'ink';
+  let Q = o.raw ? P : wobble(P, closed, o.amt ?? 1.8, key);
+  let cl = closed;
+  if (o.frac != null && o.frac < 1) { if (o.frac <= 0) return Q; Q = subPath(closed ? [...Q, Q[0]] : Q, o.frac); cl = false; }
+  ctx.strokeStyle = o.color || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.globalAlpha = o.alpha ?? 1;
+  trace(Q, cl); ctx.stroke();
+  if (o.double) {
+    let Q2 = wobble(P, closed, (o.amt ?? 1.8) * 1.6 + 0.8, key + '~');
+    if (!cl && closed) Q2 = subPath([...Q2, Q2[0]], o.frac ?? 1);
+    ctx.lineWidth = (o.w ?? 3) * 0.4; ctx.globalAlpha = (o.alpha ?? 1) * 0.55; trace(Q2, cl); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  return Q;
+}
+// filled shape + textures (clipped) + ink outline
+function paint(P, o = {}) {
+  const key = o.key || 'paint';
+  const Q = o.raw ? P : wobble(P, true, o.amt ?? 1.6, key);
+  ctx.save();
+  trace(Q, true);
+  if (o.fill) { ctx.globalAlpha = o.fillAl ?? 1; ctx.fillStyle = o.fill; ctx.fill(); ctx.globalAlpha = 1; }
+  if (o.tex) { ctx.clip(); const bb = bbox(Q, 6); o.tex.forEach((t, i) => texture(bb, { key: key + ':' + i, ...t })); }
+  ctx.restore();
+  if (o.line !== false) {
+    ctx.strokeStyle = o.line || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.globalAlpha = o.lineAl ?? 1; trace(Q, true); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  return Q;
+}
+function texture(bb, t) {
+  if (t.k === 'hatch') hatch(bb, t);
+  else if (t.k === 'cross') { hatch(bb, t); hatch(bb, { ...t, a: (t.a ?? 0.7) + (t.a2 ?? 1.25), key: t.key + 'x' }); }
+  else if (t.k === 'pencil') pencil(bb, t);
+  else if (t.k === 'stipple') stipple(bb, t);
+  else if (t.k === 'fn') t.fn(bb);
+}
+// parallel hatching inside current clip. t: a angle, gap, c, w, al, dash [min,max], skip, dens(x,y)
+function hatch(bb, t) {
+  const a = t.a ?? 0.7, gap = t.gap ?? 7, S = RNG('hs', t.key), R = RNG('hj', t.key, B);
+  const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, rad = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2 + 4;
+  const ca = Math.cos(a), sa = Math.sin(a), dens = t.dens, jit = t.jit ?? 0.9, dash = t.dash;
+  ctx.beginPath();
+  for (let d = -rad; d <= rad; d += gap) {
+    const dd = d + S.n(gap * 0.3);
+    let u = -rad + (dash ? S.r(0, dash[1]) : 0);
+    while (u < rad) {
+      const len = dash ? S.r(dash[0], dash[1]) : rad * 2, u2 = Math.min(rad, u + len);
+      const mu = (u + u2) / 2, mx = cx + ca * mu - sa * dd, my = cy + sa * mu + ca * dd, p = S.f();
+      if (!dens || p < dens(mx, my)) {
+        const e1 = R.n(jit), e2 = R.n(jit);
+        ctx.moveTo(cx + ca * u - sa * (dd + e1), cy + sa * u + ca * (dd + e1));
+        ctx.lineTo(cx + ca * u2 - sa * (dd + e2), cy + sa * u2 + ca * (dd + e2));
+      }
+      u = u2 + (dash ? S.r(t.skip?.[0] ?? 3, t.skip?.[1] ?? 12) : 0);
+    }
+  }
+  ctx.strokeStyle = t.c || C.ink; ctx.lineWidth = t.w ?? 1.2; ctx.globalAlpha = t.al ?? 0.5; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// colored-pencil diagonal strokes
+function pencil(bb, t) {
+  const S = RNG('ps', t.key), R = RNG('pj', t.key, B);
+  const area = (bb.x1 - bb.x0) * (bb.y1 - bb.y0);
+  const n = Math.min(t.max ?? 6000, t.n ?? Math.floor(area / (t.per ?? 700)));
+  const a = t.a ?? -0.95, L = t.len ?? 14, dens = t.dens;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), aa = a + S.n(0.22), l = L * (0.5 + S.f() * 0.7);
+    if (dens && p > dens(x, y)) continue;
+    const jx = R.n(1.1), jy = R.n(1.1), dx = Math.cos(aa) * l / 2, dy = Math.sin(aa) * l / 2;
+    ctx.moveTo(x - dx + jx, y - dy + jy); ctx.lineTo(x + dx + jx, y + dy + jy);
+  }
+  ctx.strokeStyle = t.c; ctx.lineWidth = t.w ?? 1.4; ctx.globalAlpha = t.al ?? 0.45; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// square stipple dots
+function stipple(bb, t) {
+  const S = RNG('ss', t.key), R = RNG('sj', t.key, B);
+  const n = t.n ?? 400, sz = t.s ?? 2.2, dens = t.dens, jit = t.jit ?? 0.8;
+  ctx.fillStyle = t.c; ctx.globalAlpha = t.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), s = sz * (0.6 + S.f() * 0.8);
+    if (dens && p > dens(x, y)) continue;
+    ctx.rect(x + R.n(jit), y + R.n(jit), s, s);
+  }
+  ctx.fill(); ctx.globalAlpha = 1;
+}
+// screen-space paper grain, reseeded with the boil
+function grain(o = {}) {
+  ctx.save(); screen();
+  const R = RNG('grain', B), n = o.n ?? 2600;
+  ctx.fillStyle = o.dark || 'rgba(70,45,25,0.13)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.7, 1.7);
+  ctx.fill();
+  ctx.fillStyle = o.light || 'rgba(255,250,236,0.20)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.9, 1.9);
+  ctx.fill();
+  // a few paper fibres
+  ctx.strokeStyle = 'rgba(80,55,35,0.07)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 0; i < 90; i++) { const x = R.r(0, W), y = R.r(0, H), a = R.r(0, TAU), l = R.r(6, 22); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  construction lines, rulers, sparks, bursts, rainbow contours
+// ---------------------------------------------------------------------
+function construct(cx, cy, r, o = {}) {
+  const R = RNG('con', o.key ?? 'c', B);
+  ctx.save();
+  ctx.strokeStyle = o.c || C.lav; ctx.lineWidth = o.w ?? 1.4; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const a0 = (o.a0 ?? R.r(0, TAU)), sw = o.sweep ?? 1.05;
+  ctx.beginPath(); ctx.ellipse(cx + R.n(1.2), cy + R.n(1.2), r, r * (o.sq ?? 1), o.rot ?? 0, a0, a0 + TAU * sw); ctx.stroke();
+  if (o.cross) { const k = o.cross; ctx.beginPath(); ctx.moveTo(cx - k, cy); ctx.lineTo(cx + k, cy); ctx.moveTo(cx, cy - k); ctx.lineTo(cx, cy + k); ctx.stroke(); }
+  if (o.ticks) {
+    ctx.beginPath();
+    for (let i = 0; i < o.ticks; i++) { const a = i / o.ticks * TAU + (o.rot ?? 0); ctx.moveTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)); ctx.lineTo(cx + Math.cos(a) * (r + 6), cy + Math.sin(a) * (r + 6)); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function cline(x1, y1, x2, y2, o = {}) {
+  const R = RNG('cl', o.key ?? 'l', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.lavS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1;
+  ctx.beginPath(); ctx.moveTo(x1 + R.n(1), y1 + R.n(1)); ctx.lineTo(x2 + R.n(1), y2 + R.n(1)); ctx.stroke(); ctx.restore();
+}
+function ruler(x1, y1, x2, y2, o = {}) {
+  const R = RNG('rul', o.key ?? 'r', B);
+  const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
+  const frac = clamp(o.frac ?? 1), step = o.step ?? 16, tk = o.tick ?? 7, side = o.side ?? 1;
+  ctx.save(); ctx.strokeStyle = o.c || C.periD; ctx.lineWidth = o.w ?? 1.5; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const jx = R.n(0.8), jy = R.n(0.8);
+  ctx.beginPath(); ctx.moveTo(x1 + jx, y1 + jy); ctx.lineTo(x1 + ux * L * frac + jx, y1 + uy * L * frac + jy);
+  const n = Math.floor(L * frac / step);
+  for (let i = 0; i <= n; i++) {
+    const k = i % 5 === 0 ? tk * 1.9 : tk, px = x1 + ux * i * step + jx, py = y1 + uy * i * step + jy;
+    ctx.moveTo(px, py); ctx.lineTo(px + nx * k * side, py + ny * k * side);
+  }
+  ctx.moveTo(x1 - nx * tk * 1.6, y1 - ny * tk * 1.6); ctx.lineTo(x1 + nx * tk * 2.2, y1 + ny * tk * 2.2);
+  if (frac >= 1) { ctx.moveTo(x2 - nx * tk * 1.6, y2 - ny * tk * 1.6); ctx.lineTo(x2 + nx * tk * 2.2, y2 + ny * tk * 2.2); }
+  ctx.stroke(); ctx.restore();
+}
+// glowing radial spark (dark world)
+function sparkBurst(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  const R = RNG('spk', o.key ?? 's', B), n = o.n ?? 18, rays = [];
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + R.n(0.14); rays.push([a, r * R.r(0.28, 0.5), r * R.r(0.72, 1.15)]); }
+  const path = () => { ctx.beginPath(); for (const [a, r0, r1] of rays) { ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); } };
+  ctx.save(); ctx.lineCap = 'round';
+  path(); ctx.strokeStyle = o.glow || 'rgba(82,214,196,0.22)'; ctx.lineWidth = (o.w ?? 2.4) * 3.4; ctx.stroke();
+  path(); ctx.strokeStyle = o.c || '#8ff5e6'; ctx.lineWidth = o.w ?? 2.4; ctx.stroke();
+  if (o.core !== false) {
+    const cr = Math.max(2.5, r * (o.coreR ?? 0.15));
+    ctx.beginPath(); ctx.arc(cx, cy, cr * 2.2, 0, TAU); ctx.fillStyle = 'rgba(190,215,255,0.16)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, TAU); ctx.fillStyle = C.white; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.periD; ctx.stroke();
+  }
+  if (o.specks) { ctx.fillStyle = o.c || '#8ff5e6'; for (let i = 0; i < o.specks; i++) { const a = R.r(0, TAU), d = r * R.r(0.2, 1.4); ctx.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2, 2); } }
+  ctx.restore();
+}
+// radial tick burst (warm world impact)
+function burst(cx, cy, r0, r1, o = {}) {
+  const R = RNG('bur', o.key ?? 'b', B), n = o.n ?? 12;
+  ctx.save(); ctx.strokeStyle = o.c || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + R.n(0.15) + (o.rot ?? 0), a1 = r0 * R.r(0.85, 1.1), b1 = r1 * R.r(0.75, 1.15);
+    ctx.moveTo(cx + Math.cos(a) * a1, cy + Math.sin(a) * a1); ctx.lineTo(cx + Math.cos(a) * b1, cy + Math.sin(a) * b1);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function star4(x, y, s, c) {
+  ctx.save(); ctx.fillStyle = c; ctx.beginPath();
+  ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s);
+  ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill(); ctx.restore();
+}
+// rainbow contour strokes around a moving part
+function rainbow(P, o = {}) {
+  const bb = bbox(P), cx = o.cx ?? (bb.x0 + bb.x1) / 2, cy = o.cy ?? (bb.y0 + bb.y1) / 2, n = o.n ?? 3;
+  for (let i = 0; i < n; i++) {
+    const S = RNG('rb', o.key, i, B), sc = 1 + (o.spread ?? 0.07) * (i + 1) + S.n(0.02);
+    const Q = P.map(([x, y]) => [cx + (x - cx) * sc + S.n(o.drift ?? 3), cy + (y - cy) * sc + S.n(o.drift ?? 3)]);
+    ink(Q, { closed: o.closed ?? true, color: RAINBOW[(i + (o.off ?? 0)) % RAINBOW.length], w: o.w ?? 1.6, amt: o.amt ?? 3.5, key: o.key + 'rb' + i, alpha: o.al ?? 0.85 });
+  }
+}
+// hex cell grid inside current clip
+function hexGrid(bb, size, o = {}) {
+  const h = size * Math.sqrt(3), R = RNG('hex', o.key ?? 'h', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.periS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  let row = 0;
+  for (let y = bb.y0 - h; y < bb.y1 + h; y += h * 0.5, row++) {
+    for (let x = bb.x0 - size * 3 + (row % 2) * size * 1.5; x < bb.x1 + size * 3; x += size * 3) {
+      const jx = R.n(0.6), jy = R.n(0.6);
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * TAU, b = (k + 1) / 6 * TAU;
+        if (k === 0) ctx.moveTo(x + Math.cos(a) * size + jx, y + Math.sin(a) * size + jy);
+        ctx.lineTo(x + Math.cos(b) * size + jx, y + Math.sin(b) * size + jy);
+      }
+    }
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  iris, camera, text
+// ---------------------------------------------------------------------
+// ragged hatched rim; dir=+1 strokes reach outward, -1 inward
+function irisRim(cx, cy, r, dir, o = {}) {
+  const R = RNG('irisR', o.key ?? 'i', B), n = Math.min(1600, Math.floor(r * TAU / 2.0));
+  ctx.strokeStyle = o.c || '#0b0c17'; ctx.lineWidth = o.w ?? 1.6; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = R.r(0, TAU), L = R.r(3, 11) + (R.f() < 0.28 ? R.r(10, 34) : 0), sl = R.n(0.4);
+    const r0 = r - dir * R.r(2, 6), r1 = r + dir * L, ax = Math.cos(a), ay = Math.sin(a);
+    ctx.moveTo(cx + ax * r0, cy + ay * r0); ctx.lineTo(cx + ax * r1 - ay * L * sl, cy + ay * r1 + ax * L * sl);
+  }
+  ctx.stroke();
+}
+// iris into a black hole (screen space)
+function irisHole(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  ctx.save(); screen();
+  const col = o.c || '#0b0c17';
+  const P = wobble(ellipsePts(cx, cy, r, r, 0, 140), true, Math.min(4, 0.6 + r * 0.02), 'ih' + (o.key ?? ''), 9);
+  trace(P, true); ctx.fillStyle = col; ctx.fill();
+  irisRim(cx, cy, r, +1, { c: col, key: o.key });
+  if (o.inner) { ctx.save(); trace(P, true); ctx.clip(); o.inner(r); ctx.restore(); }
+  ctx.restore();
+}
+// world point (cx,cy) lands at screen centre
+function camera(cx, cy, zoom = 1, rot = 0, sx = 0, sy = 0) {
+  const c = Math.cos(rot) * zoom, s = Math.sin(rot) * zoom;
+  ctx.setTransform(c, s, -s, c, W / 2 + sx - (c * cx - s * cy), H / 2 + sy - (s * cx + c * cy));
+}
+function screen() { ctx.setTransform(1, 0, 0, 1, 0, 0); }
+function toScreen(x, y) { const p = ctx.getTransform().transformPoint(new DOMPoint(x, y)); return [p.x, p.y]; }
+function fillAll(color) { ctx.save(); screen(); ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+
+// monospace text with per-glyph hand jitter
+function monoText(str, x, y, size, color, o = {}) {
+  ctx.save();
+  ctx.font = `${o.weight ?? 700} ${size}px ${MONO}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  const cw = ctx.measureText('M').width, R = RNG('txt', o.key ?? str, TB()), jit = o.jit ?? 0.9;
+  const n = Math.min(o.count ?? str.length, str.length);
+  ctx.globalAlpha = o.al ?? 1;
+  for (let i = 0; i < n; i++) {
+    const ch = str[i]; if (ch === ' ') continue;
+    ctx.save(); ctx.translate(x + i * cw + R.n(jit), y + R.n(jit)); ctx.rotate(R.n(0.045)); ctx.fillText(ch, 0, 0); ctx.restore();
+  }
+  ctx.restore();
+  return cw;
+}
+function monoW(size) { ctx.save(); ctx.font = `700 ${size}px ${MONO}`; const w = ctx.measureText('M').width; ctx.restore(); return w; }
+
+// single-stroke hand lettering (x-height 0.5, ascender 1.0, baseline 0)
+const GLYPHS = {
+  ' ': { w: 0.26, s: [] },
+  c: { w: 0.5, s: [arcPts(0.26, -0.25, 0.25, -35 * DEG, -322 * DEG, 22)] },
+  o: { w: 0.52, s: [arcPts(0.26, -0.25, 0.25, -95 * DEG, -460 * DEG, 30)] },
+  a: { w: 0.54, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -0.5], [0.49, -0.05], [0.55, 0.0]]] },
+  d: { w: 0.56, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -1.0], [0.49, -0.05], [0.56, 0.0]]] },
+  l: { w: 0.24, s: [[[0.08, -1.0], [0.08, -0.1], [0.12, -0.01], [0.2, 0.0]]] },
+  u: { w: 0.54, s: [[[0.03, -0.5], [0.03, -0.22], ...arcPts(0.255, -0.22, 0.225, 180 * DEG, 0, 14), [0.48, -0.5]], [[0.48, -0.5], [0.48, -0.04], [0.54, 0.0]]] },
+  e: { w: 0.52, s: [[[0.03, -0.26], [0.5, -0.26], ...arcPts(0.265, -0.25, 0.245, -4 * DEG, -318 * DEG, 26)]] },
+};
+function handwrite(str, x, y, size, o = {}) {
+  const strokes = []; let pen = 0;
+  for (const ch of str) {
+    const g = GLYPHS[ch] || GLYPHS[' '];
+    for (const s of g.s) strokes.push(s.map(([u, v]) => [x + (pen + u) * size, y + v * size]));
+    pen += g.w + 0.1;
+  }
+  const lens = strokes.map(pathLen), total = lens.reduce((a, b) => a + b, 0);
+  let budget = clamp(o.frac ?? 1) * total;
+  for (let i = 0; i < strokes.length && budget > 0; i++) {
+    const f = Math.min(1, budget / lens[i]); budget -= lens[i];
+    if (o.glow) ink(strokes[i], { color: o.glow, w: (o.w ?? size * 0.06) * 3, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+    ink(strokes[i], { color: o.c, w: o.w ?? size * 0.06, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+  }
+  return pen * size;
+}
+
+// =====================================================================
+// ---- small props and helpers
+function drawPencil(tx, ty, ang, len, k = 1, key = 'pencil') {
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(ang); ctx.scale(k, k);
+  paint([[46, -16], [len, -16], [len, 16], [46, 16]], {
+    fill: C.yellow, key: key + 'b', w: 3,
+    tex: [{ k: 'hatch', a: 0.05, gap: 5, c: '#a8741d', al: 0.55, w: 1.1, dash: [20, 90], dens: (x, y) => (y > 5 ? 1 : 0.08) }, { k: 'pencil', c: '#fff1b8', al: 0.5, a: 0.05, len: 30, per: 120, dens: (x, y) => (y < -4 ? 1 : 0.1) }],
+  });
+  ink([[50, -5], [len, -5]], { w: 1.6, key: key + 'f1', alpha: 0.7 });
+  ink([[50, 6], [len, 6]], { w: 1.6, key: key + 'f2', alpha: 0.7 });
+  paint([[1, 0], [46, -15], [46, 15]], { fill: '#efcf9f', key: key + 'c', w: 2.6, tex: [{ k: 'hatch', a: 1.2, gap: 4, al: 0.35, dens: (x, y) => (y > 2 ? 1 : 0.1) }] });
+  paint([[0, 0], [15, -5], [15, 5]], { fill: '#3b3438', key: key + 't', w: 2 });
+  paint([[len, -17], [len + 26, -17], [len + 26, 17], [len, 17]], { fill: '#bcb7ab', key: key + 'fe', w: 2.6, tex: [{ k: 'hatch', a: Math.PI / 2, gap: 5, al: 0.5 }] });
+  paint(rrectPts(len + 24, -16, 34, 32, 10), { fill: '#e58f8c', key: key + 'e', w: 2.6, tex: [{ k: 'pencil', c: C.roseD, al: 0.5, per: 60 }] });
+  ctx.restore();
+}
+// smoothstep of x between a and b (NOT manim's `smooth` rate function — the math style calls that smoothM)
+const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const mod = (a, n) => ((a % n) + n) % n;
+function asterisk(x, y, r0, r1, n, rot, color, w) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + rot; ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  time (set by the renderer): TT = absolute time on the motion step (on 2s unless STYLE.ones);
+//  E0 = the current era's start; DEFER = overlay queue (captions drawn after the camera); SPARK_AT = the hero's screen spot
+//  ev(t, d) = 0..1 progress of an event at t over d seconds; popS(t) = back-eased pop-in scale
+// ---------------------------------------------------------------------
+let TT = 0, E0 = 0, DEFER = null, SPARK_AT = null;
+// Text does NOT boil by default (owner feedback: "nét chữ cứ rung rung"): letters keep a fixed hand-made irregularity
+// but stay still, so labels and terminal commands are easy to read. A piece may set TEXT_BOIL = true to bring it back.
+let TEXT_BOIL = false;
+const TB = () => (TEXT_BOIL ? B : 0);
+const ev = (t, d = 0.25) => clamp((TT - t) / d);
+const popS = (t) => (TT < t ? 0 : EZ.back(clamp((TT - t) / 0.25)));
+
+// ---------------------------------------------------------------------
+//  springs: closed-form, so any frame can be drawn on its own (deterministic, no state)
+//  springEase(t, k, d)       0 -> 1 over time t >= 0 (stiffness k, damping d): accelerates, overshoots a hair, settles
+//  springMove(t0, a, b, p)   a value moving from a to b, starting at time t0 (p = a SPRING preset)
+//  springTrack(keys, p)      a value with many targets: keys = [[t, value], ...] sorted by t. One spring per change,
+//                            added up, so a target change mid-move stays continuous (cursors, widths, positions)
+// ---------------------------------------------------------------------
+const SPRING = {
+  snappy: { k: 320, d: 30 },    // UI: buttons, toggles, leading edges
+  smooth: { k: 170, d: 26 },    // cards, containers, the camera
+  heavy: { k: 90, d: 19 },      // big type, logos, large objects
+  playful: { k: 260, d: 14 },   // mascots, stickers: visible overshoot
+};
+function springEase(t, k = 170, d = 26) {
+  if (t <= 0) return 0;
+  const w0 = Math.sqrt(k), z = d / (2 * w0);
+  if (z < 1) { const wd = w0 * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + (z * w0 / wd) * Math.sin(wd * t)); }
+  return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+}
+const springMove = (t0, a, b, p = SPRING.smooth) => a + (b - a) * springEase(TT - t0, p.k, p.d);
+function springTrack(keys, p = SPRING.smooth) {
+  let v = keys[0][1];
+  for (let i = 1; i < keys.length; i++) v += (keys[i][1] - keys[i - 1][1]) * springEase(TT - keys[i][0], p.k, p.d);
+  return v;
+}
+
+// ---------------------------------------------------------------------
+//  layout for several formats (9:16, 1:1, 16:9, 4:5 from one piece): place things by fractions of the frame,
+//  size them by UNIT (1 at 1080 on the short side). LX(0.5), LY(0.62), 120 * UNIT. PORTRAIT / WIDE pick layouts.
+// ---------------------------------------------------------------------
+const LX = (f) => f * W, LY = (f) => f * H, UNIT = Math.min(W, H) / 1080, PORTRAIT = H > W * 1.2, WIDE = W > H * 1.2;
+
+// ---------------------------------------------------------------------
+//  the user's own assets (screenshots, logos): files in <piece>/assets/ that tools/build.mjs embeds in the page.
+//  asset('logo.png') -> the Image (or null); drawAsset(name, x, y, w, h, { fit: 'contain'|'cover', r, alpha })
+//  Real product UI only: never redraw a product screen from imagination when a screenshot exists.
+// ---------------------------------------------------------------------
+const asset = (name) => (typeof ASSETS !== 'undefined' && ASSETS[name] && ASSETS[name].complete ? ASSETS[name] : null);
+function drawAsset(name, x, y, w, h, o = {}) {
+  const img = asset(name); if (!img) return false;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const s = (o.fit === 'cover' ? Math.max : Math.min)(w / iw, h / ih), dw = iw * s, dh = ih * s;
+  ctx.save(); ctx.globalAlpha *= o.alpha ?? 1;
+  if (o.r || o.fit === 'cover') { ctx.beginPath(); ctx.roundRect(x, y, w, h, o.r || 0); ctx.clip(); }
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  ctx.restore(); return true;
+}
+// =====================================================================
+//  styles/sketchbook/kit.js — graphite and one accent colour on a sketchbook page, hand lettering.
+//  On top of kit/core.js (RNG, resample, subPath, trace, bbox, grain, toScreen, fillAll, screen, TT/ev/popS/DEFER/E0).
+//  Names here never reuse core's: gline / gpencil (not ink / pencil), writeOn (not subPath), ghatch (not hatch),
+//  loopPts / sketchBox (not ellipsePts / rrectPts), handLetter (not handwrite).
+//  Needs from the piece head: HAND (hand font stack), CX (caption centre x). The marker stack is SK_MARKER below.
+//
+//  THE PAGE   one warm page (dot grid or ruled, tooth, fibres, smudges, a coffee ring, spiral binding), built once
+//             from a seeded RNG and cached; the page is the world, so it moves with the camera.
+//  THE HAND   every line is redrawn on 2s: wobble phases reseed per boil (B); structure (where a scribble goes)
+//             is seeded by key and never reseeds, only the tremor does.
+//  THE INKS   graphite = rough, provisional, the mess. Ink = what is settled. ONE accent colour (terracotta) = the hero.
+//             Highlighter yellow marks what to read; red marker is for a title underline or a stamp, once.
+// =====================================================================
+const SK = {
+  paper: '#f2ead8', ink: '#2a2420', graph: '#6f6a63', graphL: '#9a948b',
+  terra: '#d97757', terraD: '#b85c3f', cream: '#f7ecd9', sheet: '#fffdf6',
+  hilite: '#f7d64a', red: '#e0483a', green: '#4f9d5d', blue: '#3b5c8c',
+  pink: '#ef9aa6', glass: '#9cc6d8', tape: '#efe2b4', wood: '#ecc995', lead: '#3b3632', yellow: '#f1bf2c',
+};
+const SK_HAND = HAND;
+const SK_MARKER = '"Segoe Print", "Marker Felt", "Bradley Hand", "Comic Sans MS", cursive';
+
+// ---------------------------------------------------------------------
+//  THE HAND: polylines that boil
+// ---------------------------------------------------------------------
+// wobble along the normal, phases reseeded every boil step; index-based so the tremor follows the stroke
+function gwob(P, key, amp) {
+  const R = RNG('gw', key, B), p1 = R.r(0, TAU), p2 = R.r(0, TAU), f1 = 0.28 + R.f() * 0.25, f2 = 0.9 + R.f() * 0.5;
+  const n = P.length, out = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)];
+    let nx = a[1] - b[1], ny = b[0] - a[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+    const o = amp * (0.62 * Math.sin(i * f1 + p1) + 0.38 * Math.sin(i * f2 + p2));
+    out[i] = [P[i][0] + nx * o, P[i][1] + ny * o];
+  }
+  return out;
+}
+// write-on: the first `part` of a polyline by length (null when nothing shows yet)
+function writeOn(P, part) {
+  if (part >= 1) return P;
+  if (part <= 0) return null;
+  const Q = subPath(P, part);
+  return Q.length > 1 ? Q : null;
+}
+const writeEnd = (P, part) => { const Q = writeOn(resample(P, false, 12), clamp(part)); return Q ? Q[Q.length - 1] : P[0]; };
+const closeP = (P) => [...P, P[0]];
+// the ink line: one confident stroke and a thin second pass that doesn't quite agree.
+// o: w, col, a, key, amp, part (write-on 0..1), step, second, closed
+function gline(P, o = {}) {
+  const { w = 5, col = SK.ink, a = 1, key = 'gl', amp = 1.7, part = 1, step = 12, second = true } = o;
+  const Q = writeOn(resample(o.closed ? closeP(P) : P, false, step), part); if (!Q) return null;
+  ctx.save(); ctx.globalAlpha *= a; ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.lineWidth = w; trace(gwob(Q, key, amp), false); ctx.stroke();
+  if (second) { ctx.globalAlpha *= 0.55; ctx.lineWidth = w * 0.42; trace(gwob(Q, key + '~', amp * 1.6), false); ctx.stroke(); }
+  ctx.restore();
+  return Q;
+}
+// the graphite line: two light passes, the second looser (construction, mess, things not settled yet)
+function gpencil(P, o = {}) {
+  const { w = 2.4, col = SK.graph, a = 0.8, key = 'gp', amp = 2.4, part = 1, step = 12, passes = 2 } = o;
+  const Q = writeOn(resample(o.closed ? closeP(P) : P, false, step), part); if (!Q) return null;
+  ctx.save(); ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let k = 0; k < passes; k++) {
+    ctx.globalAlpha = a * (k ? 0.5 : 0.85); ctx.lineWidth = w * (k ? 0.8 : 1);
+    trace(gwob(Q, key + ':' + k, amp * (1 + k * 0.6)), false); ctx.stroke();
+  }
+  ctx.restore();
+  return Q;
+}
+// a hand-drawn loop: overshoots its start and drifts outward a little (over = how far past 360°)
+function loopPts(cx, cy, rx, ry, over = 0.07, a0 = -2.2, n = 0) {
+  const N = n || Math.max(24, Math.ceil((rx + ry) * 0.35)), P = [];
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, a = a0 + u * TAU * (1 + over), s = 1 + 0.035 * u * Math.sign(over);
+    P.push([cx + Math.cos(a) * rx * s, cy + Math.sin(a) * ry * s]);
+  }
+  return P;
+}
+// a box drawn in one go: rounded corners (r), the pen runs a little past the start (over)
+function sketchBox(x, y, w, h, r = 0, over = 0.04) {
+  const P = [], arc = (cx, cy, a0) => { for (let i = 0; i <= 6; i++) { const a = a0 + (i / 6) * Math.PI / 2; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } };
+  arc(x + w - r, y + r, -Math.PI / 2); arc(x + w - r, y + h - r, 0); arc(x + r, y + h - r, Math.PI / 2); arc(x + r, y + r, Math.PI);
+  if (over > 0) P.push([x + r + w * over, y - 1.5]);
+  return P;
+}
+// a flat colour laid down slightly off the line (the colour pass never quite registers with the ink)
+function gfill(P, col, o = {}) {
+  const { a = 1, off = [4, 3], key = 'gf', amp = 2 } = o;
+  const Q = gwob(resample(P, false, 14), key, amp);
+  ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = col; ctx.translate(off[0], off[1]); trace(Q, false); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function gclip(P) { trace(resample(P, false, 16), false); ctx.closePath(); ctx.clip(); }
+// parallel hatching inside a clip that is already set; structure seeded by key, tremor on the boil
+function ghatch(x0, y0, x1, y1, o = {}) {
+  const { ang = -0.85, gap = 7, col = SK.graph, w = 2, a = 0.5, key = 'gh' } = o;
+  const S = RNG('ghs', key), R = RNG('ghj', key, B);
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.globalAlpha *= a; ctx.lineCap = 'round';
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rad = Math.hypot(x1 - x0, y1 - y0) / 2 + 4, ca = Math.cos(ang), sa = Math.sin(ang);
+  ctx.beginPath();
+  for (let d = -rad; d <= rad; d += gap) {
+    const j = R.n(1.1), len = rad * (0.8 + S.f() * 0.25), px = cx - sa * (d + j), py = cy + ca * (d + j);
+    ctx.moveTo(px - ca * len, py - sa * len); ctx.lineTo(px + ca * len, py + sa * len);
+  }
+  ctx.stroke(); ctx.restore();
+}
+// shade a shape with hatching, leaving a lit circle top-left (the way the page's round things are shaded)
+function litHatch(P, o = {}) {
+  const bb = bbox(P), cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, r = Math.max(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2;
+  ctx.save(); gclip(P);
+  ctx.beginPath(); ctx.rect(bb.x0 - r, bb.y0 - r, 4 * r, 4 * r); ctx.arc(cx - r * (o.lx ?? 0.3), cy - r * (o.ly ?? 0.34), r * (o.lr ?? 1.02), 0, TAU); ctx.clip('evenodd');
+  ghatch(bb.x0, bb.y0, bb.x1, bb.y1, o); ctx.restore();
+}
+// a back-and-forth scribble that shades a shape in one colour (clipped; write it on with part)
+function scribbleFill(P, col, o = {}) {
+  const { ang = -0.6, gap = 11, w = 3.2, a = 0.85, key = 'sf', part = 1, amp = 1.3, base = 0.3 } = o;
+  const bb = bbox(P, 6), cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, rad = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2;
+  const ca = Math.cos(ang), sa = Math.sin(ang), S = RNG('sfs', key), Z = [];
+  for (let d = -rad, i = 0; d <= rad; d += gap, i++) {
+    const e = i % 2 ? 1 : -1, L = rad * (0.9 + S.f() * 0.15);
+    Z.push([cx - sa * d + ca * L * e, cy + ca * d + sa * L * e]);
+  }
+  ctx.save(); gclip(P);
+  if (base > 0) { ctx.globalAlpha = base * clamp(part * 3); ctx.fillStyle = col; ctx.fillRect(bb.x0, bb.y0, bb.x1 - bb.x0, bb.y1 - bb.y0); ctx.globalAlpha = 1; }
+  gline(Z, { w, col, a, key: key + 'z', amp, part, step: 14, second: false });
+  ctx.restore();
+}
+// a tangle of graphite: raw stuff, the mess (seeded shape, boiling tremor)
+function graphiteScribble(cx, cy, w, h, key, o = {}) {
+  const S = RNG('gsc', key), n = o.n ?? 34, P = [], a1 = 1.2 + S.f() * 1.6, a2 = 2.3 + S.f() * 1.9, ph = S.f() * TAU;
+  for (let i = 0; i < n; i++) {
+    const u = (i / n) * Math.PI * 4;
+    P.push([cx + Math.sin(u * a1 * 0.5 + ph) * w / 2 * (0.55 + 0.45 * S.f()), cy + Math.cos(u * a2 * 0.5) * h / 2 * (0.55 + 0.45 * S.f())]);
+  }
+  return gpencil(P, { key: 'gsc' + key, amp: 1.4, w: o.w ?? 2.8, a: o.a ?? 0.85, step: 10, col: o.col ?? SK.graph, part: o.part ?? 1 });
+}
+// a soft graphite smudge (a thumb dragged through pencil): radial falloff, no hard edge
+function smudgeOn(g, x, y, rx, ry, a = 0.12, rot = 0) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(1, ry / rx);
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+  gr.addColorStop(0, `rgba(80,76,70,${a})`); gr.addColorStop(0.55, `rgba(80,76,70,${a * 0.5})`); gr.addColorStop(1, 'rgba(80,76,70,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); g.restore();
+}
+const smudge = (x, y, rx, ry, a, rot) => smudgeOn(ctx, x, y, rx, ry, a, rot);
+
+// ---------------------------------------------------------------------
+//  THE HAND: lettering (local system fonts; per-glyph jitter on the boil; letters write on one by one)
+// ---------------------------------------------------------------------
+const SK_GLYPH = new Map();   // static measurements, keyed by font + string
+const skFont = (size, face = 'hand', weight) => face === 'marker' ? `${weight ?? 700} ${size}px ${SK_MARKER}` : `${weight ?? 400} ${size}px ${SK_HAND}`;
+function glyphX(str, font) {
+  const k = font + '|' + str; let v = SK_GLYPH.get(k); if (v) return v;
+  ctx.save(); ctx.font = font; v = []; for (let i = 0; i <= str.length; i++) v.push(ctx.measureText(str.slice(0, i)).width); ctx.restore();
+  SK_GLYPH.set(k, v); return v;
+}
+const letterW = (str, size, face = 'hand', weight) => { const xs = glyphX(str, skFont(size, face, weight)); return xs[xs.length - 1]; };
+// o: face ('hand' | 'marker'), weight, col, align ('center' | 'left' | 'right'), reveal 0..1, key, jit, a, rot
+// returns [left, right] of the string so callers can underline or highlight it
+function handLetter(str, x, y, size, o = {}) {
+  const { face = 'hand', weight, col = SK.ink, align = 'center', reveal = 1, key = str, jit = 1, a = 1, rot = 0 } = o;
+  const stroke = o.stroke ?? (face === 'hand' ? size * 0.024 : 0);   // thin system hand fonts get a pen-weight stroke
+  const font = skFont(size, face, weight), xs = glyphX(str, font), wTot = xs[xs.length - 1];
+  const x0 = align === 'center' ? x - wTot / 2 : align === 'right' ? x - wTot : x;
+  const n = str.length, shown = clamp(reveal) * n;
+  if (shown <= 0) return [x0, x0 + wTot];
+  ctx.save(); ctx.font = font; ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = stroke; ctx.lineJoin = 'round'; ctx.textBaseline = 'alphabetic';
+  ctx.translate(x, y); ctx.rotate(rot); ctx.translate(-x, -y);
+  for (let i = 0; i < n && i < shown; i++) {
+    if (str[i] === ' ') continue;
+    const k = clamp(shown - i), R = RNG('hl', key, i, TB());   // still text (TEXT_BOIL)
+    const jx = R.n(1.2) * jit, jy = R.n(1.4) * jit, jr = R.n(0.025) * jit, gx = x0 + xs[i], gw = xs[i + 1] - xs[i];
+    ctx.save(); ctx.globalAlpha = a * (0.25 + 0.75 * k);
+    ctx.translate(gx + gw / 2 + jx, y + jy + (1 - k) * size * 0.12); ctx.rotate(jr); ctx.scale(0.8 + 0.2 * k, 0.8 + 0.2 * k);
+    ctx.fillText(str[i], -gw / 2, 0); if (stroke > 0) ctx.strokeText(str[i], -gw / 2, 0); ctx.restore();
+  }
+  ctx.restore();
+  return [x0, x0 + wTot];
+}
+// a highlighter swipe behind a word: rough ends, multiplied so the lettering sits on top
+function highlight(x0, x1, y, h, part, o = {}) {
+  if (part <= 0) return;
+  const xe = lerp(x0, x1, EZ.o3(part));
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = o.a ?? 0.8; ctx.strokeStyle = o.col ?? SK.hilite; ctx.lineCap = 'butt'; ctx.lineWidth = h;
+  trace(gwob(resample([[x0 - 8, y + 3], [xe + 8, y - 3]], false, 18), 'hi' + (o.key ?? x0), 2.5), false); ctx.stroke(); ctx.restore();
+}
+// a quick underline (slightly bowed), written on
+function underline(x0, x1, y, o = {}) {
+  return gline([[x0 - 6, y], [lerp(x0, x1, 0.5), y + (o.bow ?? 6)], [x1 + 10, y - 5]], { w: o.w ?? 5, col: o.col ?? SK.ink, key: o.key ?? 'ul' + x0, part: o.part ?? 1, amp: 2.2, second: false });
+}
+
+// ---------------------------------------------------------------------
+//  THE PAGE (built once per grid kind, seeded, cached: a static thing, so nothing carries between frames)
+// ---------------------------------------------------------------------
+const SK_M = 160;   // the page runs this far past the frame on every side (camera moves stay on paper)
+const SK_PAGES = {};
+function pageTex(grid = 'dots') {
+  if (SK_PAGES[grid]) return SK_PAGES[grid];
+  const c = document.createElement('canvas'); c.width = W + 2 * SK_M; c.height = H + 2 * SK_M;
+  const g = c.getContext('2d'), R = RNG('page', grid), PW = c.width, PH = c.height, ox = SK_M, oy = SK_M;
+  // vignette: the page darkens toward its edges, so the frame reads as a page
+  const vg = g.createRadialGradient(PW / 2, PH * 0.45, 420, PW / 2, PH / 2, 1250);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(125,92,48,0.24)'); g.fillStyle = vg; g.fillRect(0, 0, PW, PH);
+  if (grid === 'dots') {                                                       // dot grid, page-aligned
+    g.fillStyle = 'rgba(110,100,86,0.22)';
+    for (let y = 27 - 54 * 3; y < H + SK_M; y += 54) for (let x = 27 - 54 * 3; x < W + SK_M; x += 54) g.fillRect(x + ox - 1.3, y + oy - 1.3, 2.6, 2.6);
+  } else if (grid === 'ruled') {                                               // ruled lines + a margin rule
+    g.strokeStyle = 'rgba(90,130,190,0.26)'; g.lineWidth = 1.6; g.beginPath();
+    for (let y = 200; y < H + SK_M; y += 64) { g.moveTo(0, y + oy); g.lineTo(PW, y + oy + R.n(1.5)); }
+    g.stroke(); g.strokeStyle = 'rgba(214,96,96,0.30)'; g.beginPath(); g.moveTo(ox + 70, 0); g.lineTo(ox + 70, PH); g.stroke();
+  }
+  // tooth: dark and light specks, batched by alpha
+  for (const [rgb, al, n] of [['95,72,40', 0.025, 18000], ['95,72,40', 0.06, 12000], ['255,253,245', 0.05, 14000], ['255,253,245', 0.11, 9000]]) {
+    g.fillStyle = `rgba(${rgb},${al})`; g.beginPath();
+    for (let i = 0; i < n; i++) g.rect(R.r(0, PW), R.r(0, PH), 1 + R.f() * 1.6, 1 + R.f() * 1.6);
+    g.fill();
+  }
+  g.lineCap = 'round'; g.lineWidth = 0.8;                                     // fibres
+  for (let i = 0; i < 520; i++) {
+    const x = R.r(0, PW), y = R.r(0, PH), a = R.r(0, TAU), l = 6 + R.f() * 18;
+    g.strokeStyle = `rgba(120,95,60,${(0.04 + R.f() * 0.06).toFixed(3)})`;
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + 0.5) * l * 0.5, y + Math.sin(a + 0.5) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+  }
+  // a few graphite smudges in the margins (a hand resting on the page) and ghosts of erased lines
+  for (const [x, y, rx, ry, a, rot] of [[90, 1700, 170, 60, 0.10, -0.3], [1010, 420, 120, 46, 0.08, 1.2], [180, 250, 140, 40, 0.07, 0.15], [960, 1580, 150, 50, 0.07, -0.5]]) smudgeOn(g, x + ox, y + oy, rx, ry, a, rot);
+  g.strokeStyle = 'rgba(110,104,96,0.10)'; g.lineWidth = 3;
+  for (let i = 0; i < 5; i++) { const x = R.r(80, 960) + ox, y = R.r(1560, 1840) + oy, l = R.r(80, 220); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l / 2, y + R.n(30), x + l, y + R.n(12)); g.stroke(); }
+  for (let k = 0; k < 3; k++) {                                                // an old coffee ring, bottom right
+    g.strokeStyle = `rgba(150,100,50,${0.08 - k * 0.02})`; g.lineWidth = 6 - k * 2;
+    g.beginPath(); g.ellipse(930 + ox + k * 2, 1760 + oy - k, 120 - k * 3, 112, 0.3, 0.2, 5.9); g.stroke();
+  }
+  for (let i = 0; i < 4; i++) {                                                // the edges of the pages below, right side
+    g.strokeStyle = `rgba(120,100,80,${0.16 - i * 0.03})`; g.lineWidth = 1.4; g.beginPath();
+    g.moveTo(ox + W - 10 + i * 5, 0); g.lineTo(ox + W - 12 + i * 5, PH); g.stroke();
+  }
+  for (let x = 40; x < W + 40; x += 62) {                                      // spiral binding along the top
+    const hx = x + ox, hy = 56 + oy;
+    g.fillStyle = 'rgba(40,32,26,0.85)'; g.beginPath(); g.ellipse(hx, hy, 9, 11, 0, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(80,78,76,0.9)'; g.lineWidth = 5; g.beginPath(); g.moveTo(hx + 2, hy + 2); g.bezierCurveTo(hx + 10, hy - 60, hx - 22, hy - 80, hx - 18, hy - 120); g.stroke();
+    g.strokeStyle = 'rgba(230,228,222,0.6)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(hx + 4, hy - 4); g.bezierCurveTo(hx + 10, hy - 58, hx - 18, hy - 78, hx - 15, hy - 118); g.stroke();
+  }
+  return (SK_PAGES[grid] = c);
+}
+// the page, in world coords (it is the world: it moves with the camera). o.grid: 'dots' | 'ruled' | 'plain'; o.tint: a colour wash
+function sketchPage(o = {}) {
+  ctx.save(); ctx.fillStyle = o.fill ?? SK.paper; ctx.fillRect(-SK_M, -SK_M, W + 2 * SK_M, H + 2 * SK_M);
+  if (o.tint) { ctx.globalAlpha = o.tintA ?? 0.18; ctx.fillStyle = o.tint; ctx.fillRect(-SK_M, -SK_M, W + 2 * SK_M, H + 2 * SK_M); ctx.globalAlpha = 1; }
+  ctx.drawImage(pageTex(o.grid ?? 'dots'), -SK_M, -SK_M); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  PROPS (all in local coords around (x, y); keys seed structure, B drives the tremor)
+// ---------------------------------------------------------------------
+function tapeStrip(x, y, w, rot = 0, key = 'tape', h = 46) {   // a strip of masking tape, slightly see-through
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  const S = RNG('tp', key), P = [[-w / 2, -h / 2 + S.n(2)], [w / 2, -h / 2 + S.n(2)], [w / 2 + S.n(3), h / 2], [-w / 2 + S.n(3), h / 2]];
+  gfill(P, SK.tape, { a: 0.8, off: [0, 0], key, amp: 1.5 });
+  ctx.restore();
+}
+function scrap(x, y, rot, s, key = 'scrap') {                    // a torn page in flight
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+  const P = [[-34, -26], [30, -28], [36, 22], [4, 26], [-6, 21], [-32, 27]], S = RNG('scr', key);
+  gfill(P, SK.sheet, { off: [0, 0], key, amp: 1.2 });
+  gline(closeP(P), { w: 3, key: key + 'o', amp: 1, second: false });
+  for (let i = 0; i < 3; i++) gpencil([[-24, -12 + i * 12], [2 + S.f() * 26, -12 + i * 12]], { key: key + 'l' + i, w: 2, amp: 0.8, passes: 1 });
+  ctx.restore();
+}
+function pencilTool(tx, ty, ang, s = 1) {                         // tip at (tx, ty), body up and to the right
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(ang); ctx.scale(s, s);
+  gfill([[0, 0], [38, -13], [38, 13]], SK.wood, { off: [0, 0], key: 'pt1', amp: 0.6 });
+  gfill([[0, 0], [12, -4], [12, 4]], SK.lead, { off: [0, 0], key: 'pt2', amp: 0.3 });
+  const body = [[38, -13], [250, -13], [250, 13], [38, 13]];
+  gfill(body, SK.yellow, { off: [3, 2], key: 'pt3', amp: 0.8 });
+  ctx.save(); gclip(body); ghatch(38, -13, 250, 13, { ang: 0.02, gap: 8.5, col: '#c9931a', w: 2, a: 0.5, key: 'pt4' }); ctx.restore();
+  gfill([[250, -14], [278, -14], [278, 14], [250, 14]], '#b9b3a8', { off: [0, 0], key: 'pt5', amp: 0.6 });
+  gfill([[278, -13], [300, -12], [302, 12], [278, 13]], SK.pink, { off: [0, 0], key: 'pt6', amp: 0.6 });
+  gline([[0, 0], [38, -13], [300, -13], [302, 12], [38, 13], [0, 0]], { w: 3.2, key: 'pt7', amp: 0.8, second: false });
+  gline([[38, -13], [38, 13]], { w: 2, key: 'pt8', amp: 0.6, second: false }); gline([[250, -14], [250, 14]], { w: 2, key: 'pt9', amp: 0.6, second: false });
+  ctx.restore();
+}
+function eraserTool(x, y, ang, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s, s);
+  gfill(sketchBox(-80, -42, 160, 84, 18, 0), SK.pink, { off: [4, 3], key: 'er1' });
+  gfill([[-5, -46], [86, -46], [86, 46], [-5, 46]], '#f4efe4', { off: [2, 2], key: 'er2', amp: 1 });
+  gfill([[20, -46], [42, -46], [42, 46], [20, 46]], '#5a7fb8', { a: 0.9, off: [0, 0], key: 'er3', amp: 1 });
+  gline(sketchBox(-80, -42, 160, 84, 18), { w: 4, key: 'er4' });
+  gline([[-5, -46], [86, -46], [86, 46], [-5, 46], [-5, -46]], { w: 3.5, key: 'er5', second: false });
+  ctx.restore();
+}
+function paperPlane(x, y, ang, s = 1, key = 'plane') {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s, s);
+  const top = [[48, 0], [-40, -30], [-26, 0]], bot = [[48, 0], [-26, 0], [-40, 24]];
+  gfill(top, SK.sheet, { off: [0, 0], key: key + 't', amp: 0.8 }); gfill(bot, '#e9dcc3', { off: [0, 0], key: key + 'b', amp: 0.8 });
+  gline(closeP(top), { w: 3.5, key: key + 'o1', amp: 0.8 }); gline(closeP(bot), { w: 3.5, key: key + 'o2', amp: 0.8 });
+  ctx.restore();
+}
+function noteCard(x, y, rot, s, lines = 1, key = 'note', col = SK.terra) {   // an index card; `lines` 0..1 writes its three lines on
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+  gfill(sketchBox(-62, -44, 124, 88, 8, 0), '#fffaf0', { off: [4, 4], key });
+  gfill([[-62, -44], [-50, -44], [-50, 44], [-62, 44]], col, { a: 0.95, off: [0, 0], key: key + 'm', amp: 0.8 });
+  gline(sketchBox(-62, -44, 124, 88, 8), { w: 4, key: key + 'o' });
+  for (let i = 0; i < 3; i++) gline([[-36, -20 + i * 20], [-36 + [80, 68, 44][i], -20 + i * 20]], { w: 3, key: key + 'l' + i, amp: 0.6, second: false, part: clamp(lines * 3 - i) });
+  ctx.restore();
+}
+function inkStamp(str, x, y, s, rot, a = 1, key = 'stamp') {     // a red rubber stamp, worn: specks knocked out
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s); ctx.globalAlpha *= a;
+  const w = Math.max(300, letterW(str, 96, 'marker') + 80);
+  gline(sketchBox(-w / 2, -62, w, 124, 16), { w: 8, col: SK.red, key: key + '1', second: false });
+  gline(sketchBox(-w / 2 + 14, -50, w - 28, 100, 12), { w: 3, col: SK.red, key: key + '2', second: false });
+  handLetter(str, 0, 34, 96, { face: 'marker', col: SK.red, key: key + 't', jit: 0.6 });
+  ctx.fillStyle = SK.paper; const S = RNG('stk', key);
+  for (let i = 0; i < 260; i++) { ctx.globalAlpha = 0.55 * a; ctx.fillRect(-w / 2 + S.f() * w, -62 + S.f() * 124, 2 + S.f() * 4, 2 + S.f() * 3); }
+  ctx.restore();
+}
+function checkMark(x, y, s, part, col = SK.green, key = 'chk') {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  gline([[-30, 2], [-8, 26], [38, -30]], { w: 12, col, key, amp: 1.2, part, step: 8 });
+  ctx.restore();
+}
+function sparkle(x, y, r, k, key = 'spk', col = SK.ink) {        // four ink ticks that open and close over k 0..1
+  if (k <= 0 || k >= 1) return; const rr = r * Math.sin(Math.PI * clamp(k));
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.3; gline([[x + Math.cos(a) * rr * 0.25, y + Math.sin(a) * rr * 0.25], [x + Math.cos(a) * rr, y + Math.sin(a) * rr]], { w: 3.5, col, key: key + i, second: false, amp: 0.5, step: 6 }); }
+}
+function arrowPencil(P, part, o = {}) {                           // a graphite arrow, written on, the head flicks in last
+  const { col = SK.graph, w = 3, key = 'arw' } = o;
+  gpencil(P, { part, col, w, key, a: 0.95, passes: 2 });
+  if (part > 0.85) {
+    const Q = resample(P, false, 6), e = Q[Q.length - 1], q = Q[Math.max(0, Q.length - 4)], an = Math.atan2(e[1] - q[1], e[0] - q[0]), hk = seg(part, 0.85, 1);
+    for (const s of [-1, 1]) gpencil([e, [e[0] - Math.cos(an + s * 0.5) * 26 * hk, e[1] - Math.sin(an + s * 0.5) * 26 * hk]], { col, w, key: key + s, amp: 0.6, passes: 1 });
+  }
+}
+function sweat(x, y, k, key = 'sw') {                             // a pencil drop that slides off and fades
+  if (k <= 0 || k >= 1) return;
+  const yy = y + k * 40; ctx.save(); ctx.globalAlpha *= 1 - k;
+  gpencil([[x, yy - 16], [x + 8, yy], [x, yy + 7], [x - 8, yy], [x, yy - 16]], { key, w: 2.5, amp: 0.6, step: 5 });
+  ctx.restore();
+}
+function doodleStar(x, y, r, key = 'star', o = {}) {             // a five-point margin star drawn in one stroke
+  const P = []; for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + i * TAU * 2 / 5; P.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); }
+  return gpencil(P, { key, w: o.w ?? 2.6, a: o.a ?? 0.8, amp: 1.2, step: 8, part: o.part ?? 1, col: o.col ?? SK.graph });
+}
+function doodleBird(x, y, s, flap, key = 'bird') {               // a two-arc "v" bird; flap 0..1
+  const k = 0.35 + 0.65 * flap;
+  gline([[x - 26 * s, y - 14 * s * k], [x - 12 * s, y - 16 * s * k], [x, y]], { w: 3 * s, key: key + 'l', amp: 0.5, second: false, step: 6 });
+  gline([[x, y], [x + 12 * s, y - 16 * s * k], [x + 26 * s, y - 14 * s * k]], { w: 3 * s, key: key + 'r', amp: 0.5, second: false, step: 6 });
+}
+
+// ---------------------------------------------------------------------
+//  THE HERO: a terracotta dot with a cream asterisk, eyes, a mouth; arms and legs when it needs to act.
+//  o: key, mood ('calm' | 'wow' | 'happy' | 'puzzled'), look [dx, dy] (-1..1), sx, sy (squash), rot,
+//     legs (bool), step (-1..1 stride), arms [leftAngle, rightAngle] (radians up from horizontal; null = none)
+//  Sets SPARK_AT (the hero's screen spot) for tools/review.
+// ---------------------------------------------------------------------
+function doodleHero(x, y, r, o = {}) {
+  const key = o.key ?? 'hero', mood = o.mood ?? 'calm', lw = Math.max(3, r * 0.065);
+  SPARK_AT = toScreen(x, y);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot ?? 0);
+  if (o.legs) {
+    const st = o.step ?? 0;
+    for (const s of [-1, 1]) {
+      const hip = [s * r * 0.32, r * 0.85], kick = s * st * r * 0.22, foot = [s * r * 0.36 + kick, r * 1.42 - Math.max(0, s * st) * r * 0.1];
+      gline([hip, foot], { w: lw, key: key + 'leg' + s, amp: 0.8, second: false, step: 8 });
+      gline([foot, [foot[0] + s * r * 0.22, foot[1] + 2]], { w: lw * 1.25, key: key + 'ft' + s, amp: 0.5, second: false, step: 6 });
+    }
+  }
+  if (o.arms) [-1, 1].forEach((s, i) => {
+    const ang = o.arms[i]; if (ang == null) return;
+    const sh = [s * r * 0.9, r * 0.15], L = r * 0.85;
+    const el = [sh[0] + s * L * 0.5 * Math.cos(ang * 0.6), sh[1] - L * 0.5 * Math.sin(ang * 0.6)], hd = [sh[0] + s * L * Math.cos(ang), sh[1] - L * Math.sin(ang)];
+    gline([sh, el, hd], { w: lw, key: key + 'arm' + s, amp: 0.8, second: false, step: 8 });
+    gline(loopPts(hd[0], hd[1], r * 0.09, r * 0.09, 0.1), { w: lw * 0.8, key: key + 'hd' + s, amp: 0.4, second: false, step: 5 });
+  });
+  ctx.scale(o.sx ?? 1, o.sy ?? 1);
+  const body = loopPts(0, 0, r, r, 0, 0, 40);
+  gfill(body, SK.terra, { off: [r * 0.06, r * 0.05], key: key + 'f' });
+  litHatch(body, { ang: -0.85, gap: Math.max(5, r * 0.08), col: SK.terraD, w: Math.max(1.6, r * 0.03), a: 0.85, key: key + 'h' });
+  gline(loopPts(0, 0, r, r, 0.08), { w: lw, key: key + 'o' });
+  for (let i = 0; i < 8; i++) {                                                // the cream asterisk on its crown
+    const an = i / 8 * TAU + 0.2, r0 = r * 0.04, r1 = r * 0.19, cy = -r * 0.5;
+    gline([[Math.cos(an) * r0, cy + Math.sin(an) * r0], [Math.cos(an) * r1, cy + Math.sin(an) * r1]], { w: r * 0.065, col: SK.cream, key: key + 'a' + i, amp: 0.4, second: false, step: 6 });
+  }
+  const [lx, ly] = o.look ?? [0, 0], blink = mood !== 'wow' && (B + hash(key)) % 37 === 0;
+  for (const s of [-1, 1]) {
+    const ex = s * r * 0.3 + lx * r * 0.07, ey = r * 0.06 + ly * r * 0.07;
+    if (blink) gline([[ex - r * 0.09, ey], [ex + r * 0.09, ey]], { w: lw * 0.9, key: key + 'bl' + s, amp: 0.3, second: false, step: 6 });
+    else if (mood === 'happy') gline([[ex - r * 0.09, ey + r * 0.03], [ex, ey - r * 0.06], [ex + r * 0.09, ey + r * 0.03]], { w: lw * 0.9, key: key + 'hp' + s, amp: 0.3, second: false, step: 6 });
+    else {
+      ctx.fillStyle = SK.ink; ctx.beginPath(); ctx.ellipse(ex, ey, r * 0.085, r * (mood === 'wow' ? 0.15 : 0.12), 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = SK.cream; ctx.beginPath(); ctx.arc(ex - r * 0.025, ey - r * 0.045, r * 0.028, 0, TAU); ctx.fill();
+    }
+  }
+  if (mood === 'puzzled') gline([[r * 0.18, -r * 0.16], [r * 0.42, -r * 0.24]], { w: lw * 0.8, key: key + 'brow', amp: 0.4, second: false, step: 6 });
+  const my = r * 0.4;
+  if (mood === 'wow') { ctx.fillStyle = SK.ink; ctx.beginPath(); ctx.ellipse(0, my + r * 0.02, r * 0.08, r * 0.1, 0, 0, TAU); ctx.fill(); }
+  else if (mood === 'happy') { ctx.fillStyle = SK.ink; ctx.beginPath(); ctx.moveTo(-r * 0.2, my - r * 0.05); ctx.quadraticCurveTo(0, my + r * 0.3, r * 0.2, my - r * 0.05); ctx.closePath(); ctx.fill(); }
+  else if (mood === 'puzzled') gline([[-r * 0.16, my], [-r * 0.05, my - r * 0.04], [r * 0.06, my + r * 0.03], [r * 0.16, my - r * 0.02]], { w: lw * 0.8, key: key + 'm', amp: 0.4, second: false, step: 5 });
+  else gline(arcPts(0, my - r * 0.12, r * 0.16, Math.PI * 0.2, Math.PI * 0.8, 8), { w: lw * 0.8, key: key + 'm', amp: 0.4, second: false, step: 5 });
+  ctx.restore();
+  return body;
+}
+
+// ---------------------------------------------------------------------
+//  CAPTIONS: the lettering is the narrator. Drawn after the camera (DEFER), at screen size.
+//  pageTag(str)                 a marker label on masking tape, top left, written on at the era's start
+//  pageCaption(lines, hi, o)    1–2 hand-lettered lines centred on CX, written on letter by letter;
+//                               hi = [[lineIndex, 'word'], ...] gets a highlighter swipe once the line is down
+// ---------------------------------------------------------------------
+function pageTagDraw(str) {
+  const size = 70, w = letterW(str, size, 'marker'), x = 84, y = 340;
+  tapeStrip(x + w / 2, y - size * 0.3, w + 70, -0.03, 'tagtape' + str, size * 1.15);
+  const [x0, x1] = handLetter(str, x, y, size, { face: 'marker', align: 'left', reveal: ev(E0 + 0.1, 0.3), key: 'tag' + str, jit: 0.7 });
+  underline(x0, x1, y + 20, { col: SK.red, w: 5, key: 'tagu' + str, part: ev(E0 + 0.4, 0.2) });
+}
+function pageCaptionDraw(lines, hi = [], o = {}) {
+  const size = o.size ?? 80, y0 = o.y ?? 1330, lh = size * 1.12, t0 = E0 + (o.at ?? 0.35);
+  lines.forEach((line, li) => {
+    const y = y0 + li * lh, font = skFont(size, 'hand'), xs = glyphX(line, font), x0 = CX - xs[xs.length - 1] / 2;
+    for (const [hl, word] of hi) if (hl === li) { const k = line.indexOf(word); if (k >= 0) highlight(x0 + xs[k], x0 + xs[k + word.length], y - size * 0.28, size * 0.55, ev(t0 + 0.5 + li * 0.25, 0.25), { key: 'caph' + li + line }); }
+    handLetter(line, CX, y, size, { reveal: ev(t0 + li * 0.25, 0.4), key: 'cap' + li + line });
+  });
+}
+const pageTag = (str) => { const f = () => pageTagDraw(str); if (DEFER) DEFER.push(f); else f(); };
+const pageCaption = (lines, hi, o) => { const f = () => pageCaptionDraw(lines, hi, o); if (DEFER) DEFER.push(f); else f(); };
+
+// =====================================================================
+//  STYLE — the renderer's hooks (kit/morph.js). A morph happens on the bare page.
+// =====================================================================
+const STYLE = {
+  name: 'sketchbook',
+  paper: SK.paper,
+  backdrop(c) {   // the page, washed toward colour c (c = the paper itself at the heart of a morph)
+    fillAll(c);
+    ctx.save(); screen(); ctx.drawImage(pageTex('dots'), -SK_M, -SK_M); ctx.restore();
+  },
+  window(P, key, src) {   // the world seen through a graphite outline, lifted off the page by a soft smudge shadow
+    ctx.save();
+    ctx.shadowColor = 'rgba(70,64,58,0.42)'; ctx.shadowBlur = 26; ctx.shadowOffsetX = 10; ctx.shadowOffsetY = 14;
+    trace(P, true); ctx.fillStyle = SK.paper; ctx.fill();
+    ctx.restore();
+    ctx.save(); trace(P, true); ctx.clip(); ctx.drawImage(src, 0, 0); ctx.restore();
+    gpencil(P, { closed: true, w: 3, a: 0.6, amp: 3.2, key: key + 'c', step: 14 });
+    gline(P, { closed: true, w: 5.5, key: key + 'rim', step: 14 });
+  },
+  blob(P, c, key) {   // the shape mid-morph: a colour scribble inside a graphite outline
+    gfill(P, c, { a: 0.3, off: [6, 5], key: key + 'f' });
+    scribbleFill(P, c, { key: key + 's', gap: 12, w: 4, base: 0.25 });
+    gpencil(P, { closed: true, w: 2.6, a: 0.7, amp: 3, key: key + 'c' });
+    gline(P, { closed: true, w: 5.5, key: key + 'o' });
+  },
+  hero(x, y, r, o) { doodleHero(x, y, r * 0.6, { ...o, key: o.key }); },
+  heroColor: SK.terra,
+  heroPts: (x, y, r) => ellipsePts(x, y, r * 0.6, r * 0.6, 0, 96),
+  post() { grain({ n: 1800, dark: 'rgba(60,56,52,0.12)', light: 'rgba(255,253,245,0.16)' }); },
+};
+// =====================================================================
+//  PROPS — máy bay (director's shared helpers; scene agents use them, never edit them)
+//  Sketchbook pens: gline (ink), gpencil (graphite), scribbleFill (colour), handLetter (lettering, face 'hand' ONLY:
+//  the kit's 'marker' fonts have no Vietnamese glyphs).
+//  Colour: terracotta = hero only · COL.air/airL/airD = air & airflow · COL.lift = LIFT only · graphite/ink = the rest.
+// =====================================================================
+// ---- a short hand-lettered label (Vietnamese-safe), centred by default
+const label = (str, x, y, size = 56, o = {}) => handLetter(str, x, y, size, { face: 'hand', align: o.align ?? 'center', col: o.col ?? SK.ink, reveal: o.reveal ?? 1, key: o.key ?? ('lb' + str) });
+// ---- the scene tag (top-left, tape + red underline), written on at the era start
+function viTagDraw(str, now) {
+  const size = 66, w = letterW(str, size, 'hand'), x = 84, y = 340;
+  tapeStrip(x + w / 2, y - size * 0.3, w + 70, -0.03, 'tagtape' + str, size * 1.15);
+  const [x0, x1] = handLetter(str, x, y, size, { face: 'hand', align: 'left', reveal: now ? 1 : ev(E0 + 0.1, 0.3), key: 'tag' + str, jit: 0.7 });
+  underline(x0, x1, y + 20, { col: SK.red, w: 5, key: 'tagu' + str, part: now ? 1 : ev(E0 + 0.4, 0.2) });
+}
+const viTag = (str) => { const f = () => viTagDraw(str, false); if (DEFER) DEFER.push(f); else f(); };
+// a tag already written (for "lift", which opens on the hard cut: complete on its first frame)
+const viTagNow = (str) => { const f = () => viTagDraw(str, true); if (DEFER) DEFER.push(f); else f(); };
+// captions: the kit's pageCaption(lines, [[i, 'word']], { at, size }) — hand face (Vietnamese-safe).
+// ≤ ~18 characters per line, ≤ 2 lines, at y ≈ 1330–1440. No burned-in subtitles in this series.
+
+// ---- THE HERO: one parcel of air = doodleHero (terracotta) + optional little graphite wind ticks behind it showing
+// which way it is moving. o: everything doodleHero takes, plus wind (0..1 strength), dir (rad, direction of travel).
+function heroAir(x, y, r = HR, o = {}) {
+  const k = clamp(o.wind ?? 0);
+  if (k > 0) {
+    const d = o.dir ?? 0, ca = Math.cos(d), sa = Math.sin(d);
+    for (let i = -1; i <= 1; i++) {
+      const bx = x - ca * r * 1.35 - sa * i * r * 0.45, by = y - sa * r * 1.35 + ca * i * r * 0.45, L = r * (0.9 - Math.abs(i) * 0.3) * k;
+      gpencil([[bx, by], [bx - ca * L, by - sa * L]], { w: 3, key: (o.key || 'hero') + 'wt' + i, a: 0.7 });
+    }
+  }
+  return doodleHero(x, y, r, o);
+}
+
+// ---- a chunky hand-drawn force arrow from (x0, y0) to (x1, y1): colour scribble inside an ink outline.
+// o: { col (fill), w (shaft width, 44), head (head length, 1.6*w), part (grow 0..1 from the tail), key, a }
+// LIFT: col COL.lift. Air pushed down: COL.air. Thrust / weight: SK.graphL (graphite) — never yellow.
+function forceArrow(x0, y0, x1, y1, o = {}) {
+  const k = clamp(o.part ?? 1); if (k <= 0.01) return;
+  const L = Math.hypot(x1 - x0, y1 - y0) * k, ux = (x1 - x0) / Math.hypot(x1 - x0, y1 - y0), uy = (y1 - y0) / Math.hypot(x1 - x0, y1 - y0);
+  const w = o.w ?? 44, hl = Math.min(o.head ?? w * 1.6, L * 0.6), nx = -uy, ny = ux, sl = L - hl;
+  const pt = (s, n) => [x0 + ux * s + nx * n, y0 + uy * s + ny * n];
+  const P = [pt(0, -w / 2), pt(sl, -w / 2), pt(sl, -w), pt(L, 0), pt(sl, w), pt(sl, w / 2), pt(0, w / 2), pt(0, -w / 2)];
+  const key = o.key || 'fa';
+  gfill(P, SK.sheet || '#fffdf6', { a: 1, key: key + 'p' });
+  scribbleFill(P, o.col || SK.graphL || '#9a948b', { key: key + 's', gap: 12, w: 4, base: 0.45, a: o.a ?? 0.9 });
+  gline(P, { w: 4.5, key: key + 'o', a: o.a ?? 1 });
+}
+
+// ---- the airliner, side view, nose LEFT. Centre (x, y), scale s (1 = ~820 px long). The main wheels touch y + 140*s
+// when gear = 1 and rot = 0. o: { rot (pitch, rad, + = nose up, about the main wheels), gear (0 up .. 1 down),
+// part (pencil -> ink write-on 0..1), exhaust (0..1: graphite heat-shimmer strokes behind the engine), key }
+const PLANE_MAIN = [40, 140];                                    // local: the main wheels' contact point (pivot for rot)
+function planeSide(x, y, s = 1, o = {}) {
+  const key = o.key || 'pl', part = o.part ?? 1, rot = o.rot ?? 0, g = clamp(o.gear ?? 1);
+  ctx.save();
+  ctx.translate(x + PLANE_MAIN[0] * s, y + PLANE_MAIN[1] * s); ctx.rotate(-rot); ctx.scale(s, s); ctx.translate(-PLANE_MAIN[0], -PLANE_MAIN[1]);
+  // landing gear (behind the body)
+  if (g > 0.01) for (const [gx, gl] of [[-280, 48], [40, 62]]) {
+    const yb = 60 + gl * g;
+    gline([[gx, 50], [gx, yb]], { w: 6, key: key + 'gs' + gx, part });
+    const wr = gx === 40 ? 19 : 15, W = loopPts(gx, yb + wr * 0.6, wr, wr, 0.05);
+    gfill(W, SK.ink, { a: 0.85, key: key + 'gw' + gx }); gline(W, { w: 4, key: key + 'gwo' + gx, part });
+  }
+  // the tail fin
+  const FIN = [[250, -58], [330, -225], [398, -225], [408, -52]];
+  gfill(FIN, SK.sheet || '#fffdf6', { key: key + 'ff' }); litHatch(FIN, { key: key + 'fh', gap: 10, a: 0.35 });
+  gline(FIN, { w: 5, key: key + 'fo', part });
+  // the fuselage: rounded nose (left), tapering tail cone (right)
+  const BODY = [...arcPts(-330, 0, 60, Math.PI / 2, Math.PI * 1.5, 14).map(([px, py]) => [-330 + (px + 330) * 1.45, py]),
+    [300, -60], [412, -54], [416, -36], [230, 60], [-330, 60]];
+  gfill(BODY, SK.sheet || '#fffdf6', { key: key + 'bf' });
+  litHatch(BODY, { key: key + 'bh', gap: 12, a: 0.3, ly: 0.9, lx: 0.1, lr: 0.9 });
+  gline(BODY, { w: 5.5, key: key + 'bo', part, closed: true });
+  // cockpit + a short row of windows (few, big enough to read as windows, not specks)
+  gline([[-392, -18], [-360, -30], [-330, -30], [-330, -14], [-392, -14]], { w: 4, key: key + 'ck', part });
+  for (let i = 0; i < 9; i++) { const wx = -270 + i * 52; gline(loopPts(wx, -20, 9, 11, 0.05), { w: 3.2, key: key + 'w' + i, part, second: false }); }
+  // the horizontal stabiliser (side-on sliver)
+  gline([[300, -30], [420, -44], [395, -20], [300, -22]], { w: 4, key: key + 'hs', part });
+  // the wing (side view: a thin swept sliver) and the engine under it
+  const WG = [[-130, 18], [150, 22], [190, 44], [-110, 42]];
+  gfill(WG, SK.sheet || '#fffdf6', { key: key + 'wf' }); gline(WG, { w: 4.5, key: key + 'wo', part, closed: true });
+  const EN = sketchBox(-120, 64, 160, 66, 30, 0.02);
+  gfill(EN, SK.sheet || '#fffdf6', { key: key + 'ef' }); litHatch(EN, { key: key + 'eh', gap: 9, a: 0.45 });
+  gline(EN, { w: 5, key: key + 'eo', part });
+  gline(loopPts(-118, 97, 12, 30, 0.05), { w: 4, key: key + 'ei', part });
+  gline([[-60, 42], [-40, 64]], { w: 4, key: key + 'py', part });
+  const ex = clamp(o.exhaust ?? 0);
+  if (ex > 0) for (let i = 0; i < 3; i++) {
+    const yy = 80 + i * 17, L = (70 + 40 * Math.sin(TT * 9 + i * 2)) * ex;
+    gpencil([[50, yy], [50 + L * 0.5, yy - 5], [50 + L, yy + 2]], { w: 3, key: key + 'ex' + i, a: 0.75 });
+  }
+  ctx.restore();
+}
+// world position of a point given in planeSide's local coords (follows x, y, s, rot) — e.g. the engine [-40, 97],
+// the wing [20, 30], the nose [-410, 0], the tail [410, -100]
+function planePt(lx, ly, x = PLANE.x, y = PLANE.y, s = PLANE.s, rot = 0) {
+  const dx = (lx - PLANE_MAIN[0]) * s, dy = (ly - PLANE_MAIN[1]) * s, c = Math.cos(-rot), sn = Math.sin(-rot);
+  return [x + PLANE_MAIN[0] * s + dx * c - dy * sn, y + PLANE_MAIN[1] * s + dx * sn + dy * c];
+}
+// the runway: a long ink line at RUNWAY_Y with a few big dashed centre marks (they slide left with `slide` px to show speed)
+function runway(o = {}) {
+  const y = o.y ?? RUNWAY_Y, key = o.key || 'rw', sl = o.slide ?? 0;
+  gline([[40, y], [1040, y]], { w: 5, key: key + 'l', part: o.part ?? 1 });
+  for (let i = -1; i < 6; i++) { const x0 = ((i * 220 - sl) % 1320 + 1320) % 1320 - 120; gpencil([[x0, y + 46], [x0 + 110, y + 46]], { w: 7, key: key + 'd' + i, a: 0.6 }); }
+}
+
+// ---- THE WING CROSS-SECTION (airfoil), leading edge LEFT, cambered ~4%, 12% thick, tilted nose-up by aoa.
+// airfoilPts(cx, cy, c, aoa) -> closed outline (world). airfoil(o) draws it: { x, y, c, aoa, part, key, hatch }
+function _foilLocal(c) {
+  const N = 40, U = [], L = [], m = 0.045, p = 0.4;
+  for (let i = 0; i <= N; i++) {
+    const t = (1 - Math.cos(Math.PI * i / N)) / 2;
+    const th = 0.12 * 5 * (0.2969 * Math.sqrt(t) - 0.126 * t - 0.3516 * t * t + 0.2843 * t ** 3 - 0.1036 * t ** 4);
+    const cb = t < p ? m / (p * p) * (2 * p * t - t * t) : m / ((1 - p) ** 2) * (1 - 2 * p + 2 * p * t - t * t);
+    U.push([(t - 0.5) * c, -(cb + th) * c]); L.push([(t - 0.5) * c, -(cb - th) * c]);
+  }
+  return [...U, ...L.reverse()];
+}
+const airfoilPts = (cx = WING.x, cy = WING.y, c = WING.c, aoa = WING.aoa) => xform(_foilLocal(c), cx, cy, aoa);
+function airfoil(o = {}) {
+  const P = airfoilPts(o.x ?? WING.x, o.y ?? WING.y, o.c ?? WING.c, o.aoa ?? WING.aoa), key = o.key || 'foil';
+  if ((o.part ?? 1) >= 1) { gfill(P, SK.sheet || '#fffdf6', { key: key + 'f' }); if (o.hatch !== false) litHatch(P, { key: key + 'h', gap: 10, a: 0.4 }); }
+  gline(P, { w: 6, key: key + 'o', part: o.part ?? 1, closed: true });
+  return P;
+}
+// the wing's leading / trailing edge in world coords (for the default WING)
+const foilLE = () => xform([[-WING.c / 2, 0]], WING.x, WING.y, WING.aoa)[0];
+const foilTE = () => xform([[WING.c / 2, 0]], WING.x, WING.y, WING.aoa)[0];
+
+// ---- an AIRFLOW line past the default WING (air flows LEFT -> RIGHT). h = its height far upstream relative to WING.y
+// (negative = above; keep |h| ≥ 110 so it never cuts the wing). It rises a little before the wing (upwash), follows
+// the curve, and leaves the trailing edge bent DOWN (downwash) by `down` (0..1.5, default 1).
+// flowPts(h, o) -> points; flowLine(h, o) draws it in COL.air: { x0, x1, down, part, w, key, col, a }
+function flowPts(h, o = {}) {
+  const c = WING.c, ca = Math.cos(WING.aoa), sa = Math.tan(WING.aoa), LEx = WING.x - c / 2 * ca, TEx = WING.x + c / 2 * ca;
+  const d = Math.exp(-Math.abs(h) / 300), above = h < 0, dw = 120 * (o.down ?? 1), sm = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+  const surf = (xx) => (xx - WING.x) * sa;                           // the chord line's height (down positive)
+  const P = [];
+  for (let x = o.x0 ?? 50; x <= (o.x1 ?? 1030); x += 10) {
+    // every term is continuous: the slope of the wing (upwash ahead, held behind), the wing's thickness/camber inside
+    // the chord, and the downwash that builds from the leading edge to well behind the trailing edge
+    let off = x < LEx ? sm(LEx - 300, LEx, x) * surf(LEx) : surf(Math.min(x, TEx));
+    if (x > LEx && x < TEx) {
+      const t = (x - LEx) / (TEx - LEx), th = 0.6 * (0.2969 * Math.sqrt(t) - 0.126 * t - 0.3516 * t * t + 0.2843 * t ** 3 - 0.1036 * t ** 4) * c;
+      const cb = 0.045 * c * (t < 0.4 ? (0.8 * t - t * t) / 0.16 : (0.2 + 0.8 * t - t * t) / 0.36);
+      off += -cb + (above ? -th * 0.9 : th * 0.35);
+    }
+    off += dw * sm(LEx, TEx + 320, x);
+    P.push([x, WING.y + h + off * d]);
+  }
+  return P;
+}
+function flowLine(h, o = {}) {
+  return gline(flowPts(h, o), { w: o.w ?? 5, col: o.col || COL.air, key: o.key || ('fl' + h), part: o.part ?? 1, a: o.a ?? 0.9, amp: 1.2 });
+}
+// a small blue chevron riding along a path at fraction u (0..1) — animate u with time so the air visibly MOVES
+function flowChevron(P, u, o = {}) {
+  const Q = resample(P, false, 8), i = Math.min(Q.length - 2, Math.max(0, Math.floor(clamp(u) * (Q.length - 1))));
+  const [ax, ay] = Q[i], [bx, by] = Q[i + 1], an = Math.atan2(by - ay, bx - ax), s = o.s ?? 18;
+  gline([[ax - Math.cos(an - 0.6) * s, ay - Math.sin(an - 0.6) * s], [ax, ay], [ax - Math.cos(an + 0.6) * s, ay - Math.sin(an + 0.6) * s]], { w: o.w ?? 5, col: o.col || COL.airD, key: (o.key || 'chv'), second: false });
+}
+// a soft blue "air zone" (pressure): a scribbled blob, light (low pressure) or deeper (high pressure). o: { col, part, key, a }
+function airZone(cx, cy, rx, ry, o = {}) {
+  const P = loopPts(cx, cy, rx, ry, 0.04);
+  scribbleFill(P, o.col || COL.airL, { key: (o.key || 'az') + 's', gap: 16, w: 5, base: 0.3, part: o.part ?? 1, a: o.a ?? 0.7 });
+  gpencil(P, { key: (o.key || 'az') + 'o', a: 0.6, part: o.part ?? 1 });
+}
+// =====================================================================
+//  SC-PLANE — hook, engine, takeoff, end. The same airliner drawing (planeSide, nose LEFT) in all four.
+//  Clean frames: one plane, one runway (or a far ground line), bare paper; motion is always tied to the words.
+// =====================================================================
+const p_PL = () => [PLANE.x, PLANE.y, PLANE.s];
+// a rough pencil silhouette of the plane (construction lines drawn before the ink)
+const p_SIL = [[-400, 10], [-380, -40], [-320, -60], [300, -60], [330, -225], [398, -225], [412, -54], [416, -36], [230, 60], [-330, 60], [-395, 30]];
+const p_silW = (x, y) => p_SIL.map(([a, b]) => [x + a, y + b]);
+// a small hand-drawn arrow in graphite pencil (construction / "question" arrows), with a head
+function p_pencilArrow(a, b, part, key, o = {}) {
+  gpencil([a, b], { key, w: o.w ?? 4, a: o.a ?? 0.8, part });
+  if (part > 0.8) {
+    const an = Math.atan2(b[1] - a[1], b[0] - a[0]), k = seg(part, 0.8, 1), hl = (o.head ?? 34) * k;
+    for (const s of [-1, 1]) gpencil([b, [b[0] - Math.cos(an + s * 0.5) * hl, b[1] - Math.sin(an + s * 0.5) * hl]], { key: key + 'h' + s, w: o.w ?? 4, a: o.a ?? 0.8 });
+  }
+}
+// thrust gets its own ink (teal): grey = weight, yellow = lift, blue = air
+const p_THR = '#2f8f86';
+// the centre of gravity / the shared vertical line of lift & weight: local (80, 4) inside the fuselage over the wing root
+const p_CG = [80, 4];
+function p_cgDot(x, y, k, key) {
+  if (k <= 0) return;
+  gfill(loopPts(x, y, 9 * k, 9 * k, 0.05), SK.ink, { key: key + 'f', a: 0.9 });
+  gline(loopPts(x, y, 15 * k, 15 * k, 0.05), { key: key + 'o', w: 3.5, second: false });
+}
+// a cubic Bezier point / tangent (for the hero's sweeps)
+const p_bz = (t, A, B, C, D) => [0, 1].map((j) => (1 - t) ** 3 * A[j] + 3 * (1 - t) ** 2 * t * B[j] + 3 * (1 - t) * t * t * C[j] + t ** 3 * D[j]);
+const p_bzd = (t, A, B, C, D) => [0, 1].map((j) => 3 * (1 - t) ** 2 * (B[j] - A[j]) + 6 * (1 - t) * t * (C[j] - B[j]) + 3 * t * t * (D[j] - C[j]));
+// hook: a faint airflow line over the plane (air streams nose -> tail, humps over the wing, bends down behind it)
+const p_hookFlow = (i) => { const y0 = 885 - i * 50, d = 1 - i * 0.3, P = [];
+  for (let x = 60; x <= 770; x += 20) { const hb = Math.exp(-(((x - 470) / 170) ** 2)), dn = clamp((x - 600) / 170); P.push([x, y0 - 22 * d * hb + 28 * d * dn * dn]); }
+  return P; };
+// the hero's gentle breath (shape only, never position)
+const p_breath = () => ({ sx: 1 - 0.012 * Math.sin(TT * 3), sy: 1 + 0.018 * Math.sin(TT * 3) });
+
+// ---- HOOK: "Một chiếc máy bay nặng hàng trăm tấn, vậy mà thứ nâng nó lên lại là không khí."
+SCENES.hook = function () {
+  sketchPage({ grid: 'plain' });
+  const [px, py, ps] = p_PL(), [hx, hy] = BR.hookEngine.a;
+  const tHeavy = VW('hook', 'nặng'), tLift = VW('hook', 'nâng'), tAir = VW('hook', 'không');
+  // the runway: pencil, then ink
+  const rp = ev(0, 0.5);
+  gpencil([[40, RUNWAY_Y], [1040, RUNWAY_Y]], { key: 'p_hrwc', w: 2.6, a: 0.5, part: clamp(rp * 1.5) });
+  runway({ part: seg(rp, 0.3, 1), slide: 6 * TT });
+  // the plane: graphite silhouette first, then the ink wipes on left -> right with its outline writing on
+  const sc = ev(0.05, 0.55), ik = ev(0.3, 0.9);
+  if (ik < 1) gpencil(p_silW(px, py), { key: 'p_hsil', w: 2.6, a: 0.55 * (1 - ik * 0.7), part: sc, closed: true });
+  if (ik > 0) {
+    const wx = lerp(60, 1000, EZ.io(ik));
+    ctx.save(); ctx.beginPath(); ctx.rect(-200, 0, wx + 200, H); ctx.clip();
+    planeSide(px, py, ps, { part: ik, exhaust: 0.25 * ev(1.3, 0.5) });
+    ctx.restore();
+  }
+  // the air around the wing: 3 faint thin blue lines write on, a small chevron rides each (air is in the picture)
+  for (let i = 0; i < 3; i++) {
+    const k = ev(1.15 + i * 0.2, 0.8); if (k <= 0) continue;
+    const P = p_hookFlow(i);
+    gline(P, { key: 'p_hfl' + i, w: 3, col: COL.air, a: 0.4, part: k, second: false });
+    if (k >= 1) flowChevron(P, ((TT - 1.15) * 0.32 + i * 0.37) % 1, { key: 'p_hfc' + i, s: 12, w: 3, col: COL.air });
+  }
+  if (TT < 0.6) { const tip = writeEnd(p_silW(px, py), sc); pencilTool(tip[0], tip[1], -0.75, 1); }
+  else if (ik < 1) pencilTool(lerp(60, 1000, EZ.io(ik)), py - 60 + 90 * Math.sin(ik * 9), -0.75, 1);
+  // "nặng": a luggage tag tied to the roof — "hàng trăm tấn" with a graphite down arrow; it sways gently
+  const tg = ev(tHeavy, 0.4);
+  if (tg > 0) {
+    const ax = planePt(120, -60)[0], ay = planePt(120, -60)[1], sw = 0.035 * Math.sin(TT * 1.9) * tg, tx = 220, ty = 470;
+    gpencil([[ax, ay], [tx + 300, ty + 120]], { key: 'p_hstr', w: 3, a: 0.75, part: tg });
+    ctx.save(); ctx.translate(tx + 300, ty + 120); ctx.rotate(sw); ctx.translate(-(tx + 300), -(ty + 120));
+    const TAG = [[tx, ty], [tx + 560, ty], [tx + 620, ty + 60], [tx + 560, ty + 120], [tx, ty + 120]];
+    const k2 = popS(tHeavy + 0.05);
+    ctx.translate(tx + 300, ty + 60); ctx.scale(k2, k2); ctx.translate(-(tx + 300), -(ty + 60));
+    gfill(TAG, SK.sheet, { key: 'p_htagf' });
+    gline(TAG, { key: 'p_htag', w: 4.5, closed: true });
+    gline(loopPts(tx + 580, ty + 60, 11, 11, 0.1), { key: 'p_hhole', w: 3.5, second: false });
+    forceArrow(tx + 50, ty + 22, tx + 50, ty + 104, { w: 26, head: 34, key: 'p_hwa', part: ev(tHeavy + 0.2, 0.3) });
+    label('hàng trăm tấn', tx + 96, ty + 82, 60, { align: 'left', reveal: ev(VW('hook', 'hàng'), 0.6), key: 'p_htagl' });
+    ctx.restore();
+  }
+  // "nâng": a dashed graphite question — what lifts it? (pencil up arrow from the wing + "?")
+  const qa = ev(tLift, 0.45), wingTop = planePt(-90, -64);
+  if (qa > 0) {
+    ctx.save(); ctx.setLineDash([18, 14]);
+    p_pencilArrow([wingTop[0] - 40, wingTop[1] - 10], [wingTop[0] - 40, wingTop[1] - 190], qa, 'p_hqa', { a: 0.75 });
+    ctx.restore();
+    const qk = popS(tLift + 0.35);
+    if (qk > 0) { ctx.save(); ctx.translate(wingTop[0] + 30, wingTop[1] - 160); ctx.scale(qk, qk); ctx.rotate(0.1 + 0.05 * Math.sin(TT * 2.5)); handLetter('?', 0, 30, 96, { face: 'hand', col: SK.graph, key: 'p_hq', jit: 1 }); ctx.restore(); }
+  }
+  // "không khí": the hero pops up beside the engine, looks up at the plane, puzzled -> "!"
+  const hp = popS(tAir);
+  if (hp > 0) {
+    const bang = TT >= tAir + 0.5, br = p_breath();
+    doodleHero(hx, hy, HR * hp, { key: 'hero', mood: bang ? 'wow' : 'puzzled', look: bang ? [-0.4, -1] : [-0.8, -0.7], sx: br.sx, sy: br.sy });
+    const bk = popS(tAir + 0.5);
+    if (bk > 0) { ctx.save(); ctx.translate(hx + 92, hy - 92); ctx.scale(bk, bk); ctx.rotate(0.15); handLetter('!', 0, 30, 92, { face: 'hand', col: SK.ink, key: 'p_hbang', jit: 1 }); ctx.restore(); }
+  }
+  viTag('máy bay');
+  pageCaption(['hàng trăm tấn', 'mà bay được?'], [[1, 'bay']], { at: 2.0 });
+};
+
+// ---- ENGINE: "Động cơ chỉ đẩy máy bay lao về phía trước, chứ không hề nhấc nó lên."
+SCENES.engine = function () {
+  sketchPage({ grid: 'plain' });
+  const [px, py, ps] = p_PL(), E = ET('engine'), [h0x, h0y] = BR.hookEngine.a, [h1x, h1y] = BR.engineWing.a;
+  const tPush = VW('engine', 'đẩy'), tGo = VW('engine', 'lao'), tNot = VW('engine', 'không'), tLiftW = VW('engine', 'nhấc');
+  // runway dashes slide (the plane rolls forward a little after "đẩy")
+  const sl = 6 * TT + 260 * EZ.i2(seg(TT, tPush, EE('engine'))) * (TT - tPush > 0 ? 1 : 0);
+  runway({ slide: sl });
+  // exhaust: idle shimmer, swelling on "đẩy"
+  planeSide(px, py, ps, { exhaust: 0.25 + 0.75 * ev(tPush, 0.4) });
+  // a short graphite whoosh behind the engine on "đẩy"
+  const eng = planePt(40, 97), wk = ev(tPush, 0.35);
+  if (wk > 0 && TT < tPush + 1.6) for (let i = 0; i < 2; i++) gpencil([[eng[0] + 120, eng[1] - 24 + i * 46], [eng[0] + 230 + i * 30, eng[1] - 24 + i * 46]], { key: 'p_ewh' + i, w: 3.5, a: 0.7 * (1 - seg(TT, tPush + 1.0, tPush + 1.6)), part: wk });
+  // thrust: a teal arrow out of the engine's intake, pointing LEFT (forward), labelled "lực đẩy" under the runway
+  const ta = ev(tPush + 0.1, 0.45), tb = Math.sin(TT * 5) * ta, ei = planePt(-112, 97);
+  forceArrow(ei[0], ei[1], ei[0] - 140 - 6 * tb, ei[1], { key: 'p_eth', col: p_THR, part: ta, w: 38, head: 52 });
+  label('lực đẩy', ei[0] - 90, 1205, 60, { reveal: ev(tPush + 0.4, 0.5), key: 'p_ethl' });
+  // "không hề nhấc": a pencilled UP arrow from the engine ... crossed out once with a red X
+  const ua = ev(tNot - 0.15, 0.4), top = planePt(-40, -62), ux = top[0];
+  if (ua > 0) p_pencilArrow([ux, top[1] - 8], [ux, top[1] - 200], ua, 'p_eup', { w: 7, a: 0.9, head: 46 });
+  const xa = ev(tLiftW, 0.18), xb = ev(tLiftW + 0.18, 0.18), cy = top[1] - 104;
+  if (xa > 0) gline([[ux - 52, cy - 52], [ux + 52, cy + 52]], { key: 'p_ex1', w: 9, col: SK.red, part: xa, second: false });
+  if (xb > 0) gline([[ux + 52, cy - 52], [ux - 52, cy + 52]], { key: 'p_ex2', w: 9, col: SK.red, part: xb, second: false });
+  // the hero: on the bridge spot, watching the exhaust; on "lao" the jet blows it back past the tail, it loops up over
+  // the top and lands ahead of the nose (never across the gear or the tail)
+  const mv = EZ.io(seg(TT, tGo, tNot + 0.4)), BZ = [[h0x, h0y], [1200, 1080], [1010, 160], [h1x, h1y]];
+  const [bx, by] = p_bz(mv, ...BZ), bd = p_bzd(Math.min(0.999, Math.max(0.001, mv)), ...BZ);
+  const moving = mv > 0 && mv < 1, br = p_breath(), hop = Math.sin(Math.PI * ev(tPush, 0.3));
+  const look = TT < tGo ? [0.9, 0.1] : moving ? [-1, -0.3] : TT < tNot ? [0.8, 0] : [1, -0.6];
+  heroAir(bx, by, HR, { key: 'hero', wind: moving ? 1 : 0, dir: Math.atan2(bd[1], bd[0]), mood: TT >= tLiftW ? 'puzzled' : moving ? 'wow' : 'calm', look, sx: br.sx * (1 - 0.05 * hop), sy: br.sy * (1 + 0.07 * hop) });
+  viTag('động cơ');
+  pageCaption(['động cơ chỉ đẩy', 'không nhấc lên'], [[0, 'đẩy']], { at: 1.2 });
+};
+
+// ---- TAKEOFF: "Đủ nhanh, phi công nâng mũi lên, lực nâng vượt trọng lượng, và bánh xe rời đường băng."
+SCENES.takeoff = function () {
+  sketchPage({ grid: 'plain' });
+  const [px0, py0, ps] = p_PL(), E = ET('takeoff'), END = EE('takeoff'), [h0x, h0y] = BR.speedTakeoff.b, [h1x, h1y] = BR.takeoffEnd.a;
+  const tNose = VW('takeoff', 'nâng'), tLift = VW('takeoff', 'lực'), tOver = VW('takeoff', 'vượt'), tWt = VW('takeoff', 'trọng'), tOff = VW('takeoff', 'rời');
+  // rolling fast: the runway dashes race to the right (plane moves left)
+  // accelerating: ~450 px/s at the start -> ~1700 px/s by liftoff (24 fps: < 0.35 dash period per frame), then held
+  // (the dashes repeat every 220 px and we draw on 2s = 12 steps/s: above ~1300 px/s a step passes half a dash period and
+  //  the eye reads it as slower — the old 450→1700 ramp aliased into "constant". Ramp 150 → 1200 px/s instead.)
+  const rt = TT - E, t1 = (1200 - 150) / 210, ra = Math.min(rt, t1);
+  runway({ slide: -(150 * ra + 105 * ra * ra + 1200 * Math.max(0, rt - t1)) });
+  // nose up on "nâng mũi" (about the main wheels), wheels leave on "rời", climbing ~120 px, gear up
+  const climb = 125 * EZ.io(seg(TT, tOff, END - 0.2)) + 4 * Math.sin(TT * 2.2) * seg(TT, tOff + 0.5, tOff + 1.5);
+  // planeSide rotates by -rot and the nose points LEFT: a NEGATIVE rot lifts the nose (fixed 18/11 — it used to pitch nose-down)
+  const rot = -(0.12 * EZ.io(ev(tNose, 0.8)) - 0.03 * EZ.io(seg(TT, tOff + 1, END))), gear = 1 - EZ.io(seg(TT, tOff + 0.6, tOff + 2.4));
+  const px = px0 - 40 * EZ.io(ev(tNose, 1.0)), py = py0 - climb;   // it rolls FORWARD (left), never back
+  const vib = TT < tOff ? 1.5 * Math.sin(TT * 40) : 0;
+  planeSide(px, py + vib, ps, { rot, gear, exhaust: 1 });
+  // 3 graphite speed lines streaming off behind the tail, longer as it speeds up (gone soon after liftoff)
+  const spk = ev(E + 0.3, 0.4) * (1 - seg(TT, tOff + 0.6, tOff + 1.4)), spd = clamp(ra / 5);
+  if (spk > 0) for (let i = 0; i < 3; i++) {
+    const yy = 965 + i * 40 - climb * 0.5, x0 = 930 + 20 * i + ((TT * (90 + 160 * spd) + i * 37) % 50), L = (40 + 80 * spd) * spk;
+    gpencil([[x0, yy], [Math.min(1060, x0 + L), yy]], { key: 'p_tsp' + i, w: 3, a: 0.6 * spk });
+  }
+  // lift & weight on ONE vertical line at the wing root: weight DOWN from the centre-of-gravity dot inside the fuselage,
+  // lift UP from the roof over the wing. Lift starts at 0.6 x weight; on "vượt" it grows to ~1.45 x and stays there.
+  const cg = planePt(p_CG[0], p_CG[1], px, py, ps, rot), roof = planePt(p_CG[0], -62, px, py, ps, rot), WL = 120;
+  const wa = ev(E + 0.6, 0.45), wk = Math.sin(Math.PI * ev(tWt, 0.4)) * 3;   // a little shake on "trọng" (not longer)
+  forceArrow(cg[0] + wk, cg[1] + 16, cg[0] + wk, cg[1] + 16 + WL, { key: 'p_tw', part: wa, w: 38, head: 52 });
+  p_cgDot(cg[0], cg[1], popS(E + 0.6), 'p_tcg');
+  if (ev(E + 0.9, 0.6) > 0) { const lw = letterW('trọng lượng', 52); gfill(sketchBox(cg[0] + 36, cg[1] + 74, lw + 26, 66, 10), SK.sheet, { a: 0.92, off: [0, 0], key: 'p_twlb' }); }
+  label('trọng lượng', cg[0] + 48, cg[1] + 118, 52, { align: 'left', reveal: ev(E + 0.9, 0.6), key: 'p_twl' });
+  const lg = WL * (0.6 + 0.85 * EZ.back(ev(tOver, 0.4))) + 5 * Math.sin(TT * 3) * ev(tOver + 0.4, 0.3);
+  forceArrow(cg[0], roof[1] - 6, cg[0], roof[1] - 6 - lg, { key: 'p_tl', col: COL.lift, part: ev(tLift, 0.4), w: 46 });
+  label('lực nâng', cg[0], roof[1] - 6 - lg - 46, 58, { reveal: ev(tLift + 0.25, 0.5), key: 'p_tll' });
+  // the hero: from the bridge spot (by the engine) it is blown back and up behind the tail and rides the wake there
+  // (gear + wheels stay clear), then swoops down under the rear fuselage to the bridge spot under the wing
+  const RIDE = [1000, 780], m1 = EZ.io(seg(TT, E + 0.5, E + 1.6)), m2 = EZ.io(seg(TT, END - 2.1, END - 0.55));
+  const bob = Math.sin((TT - E) * 2.4) * seg(TT, E + 1.6, E + 2.2) * (1 - m2);
+  const A1 = [lerp(h0x, RIDE[0], m1) + (1 - m1) * m1 * 4 * 90, lerp(h0y, RIDE[1], m1)];
+  const hx = m2 > 0 ? (1 - m2) ** 2 * RIDE[0] + 2 * m2 * (1 - m2) * 1000 + m2 * m2 * h1x : A1[0] + 10 * bob;
+  const hy = m2 > 0 ? (1 - m2) ** 2 * RIDE[1] + 2 * m2 * (1 - m2) * 1180 + m2 * m2 * h1y : A1[1] - 12 * Math.abs(bob), br = p_breath();
+  const hdir = m2 > 0 && m2 < 1 ? Math.atan2(2 * (1 - m2) * (1180 - RIDE[1]) + 2 * m2 * (h1y - 1180), 2 * (1 - m2) * (1000 - RIDE[0]) + 2 * m2 * (h1x - 1000)) : m1 < 1 ? -0.9 : 0;
+  heroAir(hx, hy, HR, { key: 'hero', wind: 0.4 + 0.6 * clamp(bob * bob + m1 * (1 - m1) * 4 + m2 * (1 - m2) * 4), dir: hdir, mood: TT >= tOff ? 'happy' : TT >= tOver ? 'wow' : 'calm', look: [-0.6, -1], sx: br.sx, sy: br.sy });
+  // "rời": a little graphite gap marker under the main wheels (the wheels are off the ground)
+  const gp = ev(tOff + 0.2, 0.3) * (1 - seg(TT, tOff + 1.6, tOff + 2.2));
+  if (gp > 0) { const mw = planePt(40, 140, px, py, ps, rot); for (const s of [-1, 1]) gpencil([[mw[0] + s * 26, RUNWAY_Y - 10], [mw[0] + s * 40, RUNWAY_Y - 34]], { key: 'p_tgap' + s, w: 3.5, a: 0.8, part: gp }); }
+  viTag('cất cánh');
+  pageCaption(['lực nâng', 'vượt trọng lượng'], [[1, 'vượt']], { at: tLift - E + 0.2 });
+};
+
+// ---- END: "Lần tới thấy máy bay trên trời, hãy nhớ: nó đang được cả một dòng không khí đỡ lên."
+//  The same plane drawing, now up in the sky (gear up), the ground far below; under the wing the stream of air going
+//  DOWN (3 blue strokes), a modest yellow lift arrow up from the wing, the hero happy in the stream.
+const p_EY = 790;
+const p_down = (i, x, y) => {     // one down-flow stroke under/behind the wing, curving down and back (air flows right)
+  const x0 = 430 + i * 110, y0 = 950 + i * 18;
+  return [[x0, y0], [x0 + 70, y0 + 40], [x0 + 130, y0 + 110], [x0 + 165, y0 + 200]].map(([a, b]) => [a + x, b + y]);
+};
+SCENES.end = function () {
+  sketchPage({ grid: 'plain', tint: COL.sky, tintA: 0.22 });
+  const E = ET('end'), END = DURATION, [hx0, hy0] = BR.takeoffEnd.b;
+  const tSee = VW('end', 'thấy'), tSky = VW('end', 'trời'), tRem = VW('end', 'nhớ'), tStream = VW('end', 'dòng'), tHold = VW('end', 'đỡ');
+  const calm = 1 - seg(TT, END - 1.6, END - 0.9);                       // the last ~1 s resolves (everything settles)
+  // the far ground: one faint line low, a tiny runway sliding slowly right (the plane flies left)
+  const gs = 14 * ((TT - E) * calm + (END - 1.25 - E) * (1 - calm));
+  gpencil([[60, 1238], [1020, 1232]], { key: 'p_ngr', w: 3, a: 0.45 });
+  const rx = 560 + gs;
+  gpencil([[rx, 1222], [rx + 190, 1220]], { key: 'p_nrw', w: 3, a: 0.5 });
+  for (let i = 0; i < 3; i++) gpencil([[rx + 20 + i * 60, 1228], [rx + 46 + i * 60, 1228]], { key: 'p_nrd' + i, w: 2.5, a: 0.45 });
+  // the plane, up high: gentle bob, tiny pitch
+  const bob = 7 * Math.sin((TT - E) * 1.6) * calm, rot = -(0.04 + 0.008 * Math.sin((TT - E) * 1.1) * calm);   // nose slightly UP (negative rot, nose LEFT)
+  const py = p_EY + bob;
+  planeSide(PLANE.x, py, PLANE.s, { rot, gear: 0, exhaust: 0.5 });
+  // the stream: 3 blue down-flow strokes under the wing, written on from "nhớ", swelling on "dòng", chevrons ride them
+  const sw = 1 + 0.35 * Math.sin(Math.PI * ev(tStream, 0.7));
+  for (let i = 0; i < 3; i++) {
+    const P = p_down(i, 0, bob * 0.6), k = ev(tRem + i * 0.15, 0.5);
+    if (k <= 0) continue;
+    gline(P, { key: 'p_ndf' + i, w: 6 * sw, col: COL.air, part: k, a: 0.9 });
+    if (k >= 1) { const u = (((Math.floor(TT * 12) / 12 - tRem) * 0.55 + i * 0.33) % 1) * calm + 0.7 * (1 - calm); flowChevron(resample(P, false, 6), u, { key: 'p_nch' + i }); }
+  }
+  // weight DOWN from the centre-of-gravity dot (from "cả một dòng"), then on "đỡ lên" the lift UP from the wing on the
+  // same line, just as long: in level flight the air holds the whole weight
+  const cg = planePt(p_CG[0], p_CG[1], PLANE.x, py, PLANE.s, rot), roof = planePt(p_CG[0], -62, PLANE.x, py, PLANE.s, rot), NL = 160;
+  forceArrow(cg[0], cg[1] + 16, cg[0], cg[1] + 16 + NL, { key: 'p_nw', part: ev(tStream - 0.5, 0.45), w: 36, head: 50 });
+  p_cgDot(cg[0], cg[1], popS(tStream - 0.5), 'p_ncg');
+  forceArrow(cg[0], roof[1] - 6, cg[0], roof[1] - 6 - NL, { key: 'p_nl', col: COL.lift, part: EZ.o2(ev(tStream - 0.5, 0.45)), w: 40, head: 50 });   // with the weight: in level flight the air holds it all
+  // the hero, happy in the stream: holds the bridge spot, then drifts gently (a slow loop), settling for the last second
+  const d = seg(TT, E + 0.5, E + 1.5) * calm, ph = (TT - E - 0.5) * 1.2;
+  const hx = hx0 + 22 * Math.sin(ph) * d, hy = hy0 + 12 * Math.sin(ph * 2) * d + 0 * bob, br = p_breath();
+  const hop = Math.sin(Math.PI * ev(tHold + 0.2, 0.3));
+  heroAir(hx, hy - 20 * hop, HR, { key: 'hero', wind: 0.6 * d, dir: 0.9, mood: TT >= tSee ? 'happy' : 'calm', look: TT < tSky ? [-0.5, -1] : TT < tRem + 0.6 ? [0, 0.2] : [-0.3, -0.9], sx: br.sx * (1 - 0.04 * hop), sy: br.sy * (1 + 0.06 * hop), arms: TT >= tHold + 0.2 ? [1.0, 1.0] : null });
+  viTag('trên trời');
+  pageCaption(['không khí', 'đỡ máy bay'], [[1, 'đỡ']], { at: tStream - E - 0.6 });
+};
+// =====================================================================
+//  sc-wing.js — the wing cross-section: wing (shape + angle), bend (the air turned down), pressure (low above, high below)
+//  The wing is ALWAYS the default WING drawn by airfoil() (leading edge LEFT, air flows LEFT -> RIGHT).
+//  KHUNG HÌNH GỌN: ≤ 6 blue flow lines, chevrons riding them; graphite construction; bare paper.
+// =====================================================================
+// fixed-at-boundary envelope: 0 within 0.5 s of either end of the era, 1 in the middle (eased)
+const w_env = (id, pad = 0.5, ramp = 0.5) => EZ.io(seg(TT, ET(id) + pad, ET(id) + pad + ramp)) * (1 - EZ.io(seg(TT, EE(id) - pad - ramp, EE(id) - pad)));
+// y of a flow line at x (interpolating flowPts, which steps x by 10 from x0 = 50)
+function w_flowY(P, x) {
+  const f = clamp((x - 50) / 10, 0, P.length - 1.001), i = Math.floor(f), u = f - i;
+  return lerp(P[i][1], P[i + 1][1], u);
+}
+// the wing's camber line (midpoints of the upper and lower surfaces of the default airfoil)
+function w_camber() {
+  const P = airfoilPts(), n = P.length, h = n / 2, C = [];
+  for (let i = 0; i < h; i++) { const a = P[i], b = P[n - 1 - i]; C.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); }
+  return C;
+}
+// the lower surface's y at world x (default airfoil)
+function w_underY(x) {
+  const P = airfoilPts(), n = P.length, L = P.slice(n / 2).sort((a, b) => a[0] - b[0]);
+  for (let i = 0; i < L.length - 1; i++) if (x >= L[i][0] && x <= L[i + 1][0]) return lerp(L[i][1], L[i + 1][1], (x - L[i][0]) / (L[i + 1][0] - L[i][0] || 1));
+  return WING.y;
+}
+// a flow line plus its riding chevrons (two per line, phase-offset); u advances with TT (on 2s)
+function w_flow(h, i, o = {}) {
+  const part = o.part ?? 1; if (part <= 0) return;
+  flowLine(h, { down: o.down, part, a: o.a, key: 'w_fl' + h });
+  if (part < 0.6) return;
+  const P = flowPts(h, { down: o.down }), u0 = o.u ?? 0;
+  for (let k = 0; k < 2; k++) {
+    const u = ((u0 + i * 0.29 + k * 0.5) % 1 + 1) % 1;
+    if (u > 0.04 && u < 0.97) flowChevron(P, u, { key: 'w_ch' + h + k });
+  }
+}
+const w_dashed = (x0, y0, x1, y1, part, key, n = 14) => {
+  for (let i = 0; i < n; i++) {
+    const a = i / n, b = (i + 0.55) / n; if (a > part) break;
+    gpencil([[lerp(x0, x1, a), lerp(y0, y1, a)], [lerp(x0, x1, Math.min(b, part)), lerp(y0, y1, Math.min(b, part))]], { key: key + i, w: 3, a: 0.8, amp: 0.8, passes: 1 });
+  }
+};
+
+// ---------------------------------------------------------------------
+//  WING — the airfoil pencilled -> inked; camber line on "cong"; chord + horizontal + angle arc "góc tấn" on
+//  "nghiêng"/"góc"; three blue flow lines write on from the left on "đón gió". Hero waits in the oncoming air.
+// ---------------------------------------------------------------------
+SCENES.wing = function () {
+  sketchPage({ grid: 'plain' });
+  const t0 = ET('wing'), tc = VW('wing', 'cong'), tn = VW('wing', 'nghiêng'), tg = VW('wing', 'góc'), tf = VW('wing', 'đón') - 0.35;
+  const FP = airfoilPts(), [lx, ly] = foilLE();
+  // the airfoil: pencil first, then ink over it (fill + hatch once inked)
+  const kp = ev(t0 + 0.1, 0.75), ki = ev(t0 + 0.75, 0.75);
+  if (ki < 1 && kp > 0) gpencil(FP, { key: 'w_fp', w: 2.6, a: 0.8, part: kp, closed: true });
+  if (ki > 0) airfoil({ part: ki, key: 'w_foil' });
+  if (ki < 1 && kp > 0) { const e = writeEnd(closeP(FP), ki > 0 ? ki : kp); pencilTool(e[0], e[1], -0.75, 1); }
+  // "cong": the camber line, graphite, traced inside the wing
+  const C = w_camber(), kc = ev(tc - 0.05, 0.6);
+  if (kc > 0) gpencil(C, { key: 'w_cam', w: 4.2, a: 1, part: kc, amp: 1.2 });
+  // "nghiêng": the chord line (extended), a horizontal dashed line through the leading edge, and the angle arc
+  const ca = Math.cos(WING.aoa), sa = Math.sin(WING.aoa);
+  const CH = [[WING.x - 390 * ca, WING.y - 390 * sa], [WING.x + 430 * ca, WING.y + 430 * sa]], kch = ev(tn - 0.05, 0.6);
+  if (kch > 0) gpencil(CH, { key: 'w_chord', w: 3, a: 0.9, part: kch });
+  w_dashed(lx - 60, ly, 975, ly, ev(tn + 0.35, 0.6), 'w_hz');
+  const AR = 700, ARC = arcPts(lx, ly, AR, 0, WING.aoa, 10), kar = ev(tg - 0.1, 0.45);
+  if (kar > 0) gpencil(ARC, { key: 'w_arc', w: 5, a: 1, part: kar, amp: 1 });
+  label('góc tấn', 790, 1065, 60, { reveal: ev(tg + 0.2, 0.45), key: 'w_lgt' });
+  if (kar > 0) arrowPencil([[850, 1015], [890, 985], [906, 950]], ev(tg + 0.4, 0.35), { key: 'w_lga', w: 3 });
+  // the pencil follows the construction strokes
+  for (const [P, t, d] of [[C, tc - 0.05, 0.6], [CH, tn - 0.05, 0.6], [ARC, tg - 0.1, 0.45]])
+    if (TT >= t && TT < t + d + 0.1) { const e = writeEnd(P, ev(t, d)); pencilTool(e[0], e[1], -0.75, 1); }
+  // "đón gió": three blue flow lines write on from the left, chevrons start riding
+  const u = 0.17 * Math.max(0, TT - tf);
+  [-330, -120, 230].forEach((h, i) => w_flow(h, i, { down: 0.6, part: ev(tf + i * 0.1, 0.6), u }));
+  // the hero: one parcel of air ahead of the leading edge, watching the wing being drawn
+  const e = w_env('wing'), [hx, hy] = BR.wingBend.a;
+  const bx = 5 * Math.sin((TT - t0) * 1.9) * e, by = 7 * Math.sin((TT - t0) * 2.6) * e;
+  const mood = TT < tc ? 'calm' : TT < tf ? 'wow' : 'happy';
+  const look = TT < tf ? [1, 0.6] : [1, 0.1];
+  heroAir(hx + bx, hy + by, HR, { key: 'hero', mood, look, wind: 0.45, rot: 0.04 * Math.sin((TT - t0) * 2.2) * e });
+  viTag('đôi cánh');
+  pageCaption(['cánh hơi cong,', 'nghiêng góc nhỏ'], [[1, 'nghiêng']], { at: tc - t0 });
+};
+
+// ---------------------------------------------------------------------
+//  BEND — six flow lines, chevrons riding; the hero rides the upper stream over the wing; on "hắt…chúi" the
+//  downwash grows (down 0.6 -> 1.5) and the hero is flung down behind the trailing edge to BR.bendPressure.a
+// ---------------------------------------------------------------------
+const W_H = [-330, -210, -120, 130, 230];   // five lines: a sixth (h 340) would run into the caption once bent down
+SCENES.bend = function () {
+  sketchPage({ grid: 'plain' });
+  const t0 = ET('bend'), tl = VW('bend', 'lao'), tnh = VW('bend', 'nhanh'), tb = VW('bend', 'bẻ'), th = VW('bend', 'hắt'), tch = VW('bend', 'chúi');
+  const dn = lerp(0.6, 1.5, EZ.io(ev(th, 1.0)));
+  // the air speeds up a little on "nhanh"
+  const u = 0.17 * (TT - t0) + 0.07 * Math.max(0, TT - tnh) + 0.17 * 0.6;
+  airfoil({ key: 'w_foil' });
+  W_H.forEach((h, i) => {
+    const had = h === -330 || h === -120 || h === 230, j = [-210, 130].indexOf(h);
+    w_flow(h, i, { down: dn, part: had ? 1 : ev(tl + j * 0.15, 0.8), u });
+  });
+  // label near the downwash
+  const kl = ev(tch, 0.6);
+  label('khí bị hắt xuống', 90, 1228, 56, { reveal: kl, key: 'w_lb1', col: COL.airD, align: 'left' });
+  // the hero: rides flowPts(-120) from the leading edge over the wing, flung down on "hắt", lands at BR.bendPressure.a
+  const [ax, ay] = BR.wingBend.b, [bx, by] = BR.bendPressure.a, r0 = t0 + 0.5, X1 = 815;
+  const P = flowPts(-120, { down: dn });
+  const rs = seg(TT, r0, th), hxR = lerp(ax, X1, 0.25 * rs * rs + 0.75 * EZ.io(rs));
+  const hyR = lerp(ay, w_flowY(P, hxR), EZ.io(seg(TT, r0, r0 + 0.9)));
+  const y1 = w_flowY(flowPts(-120, { down: 0.6 }), X1);
+  const tLand = Math.min(th + 0.95, EE('bend') - 0.6), fk = seg(TT, th, tLand), land = Math.sin(Math.PI * seg(TT, tLand, tLand + 0.3));
+  let hx, hy, rot = 0, dir = 0;
+  if (TT < th) {
+    hx = hxR; hy = hyR;
+    const i = clamp(Math.floor((hx - 50) / 10), 0, P.length - 2); dir = Math.atan2(P[i + 1][1] - P[i][1], 10) * seg(TT, r0, r0 + 0.5);
+    rot = 0.05 * Math.sin((TT - t0) * 3) * seg(TT, r0, r0 + 0.5);
+    hy += 4 * Math.sin((TT - t0) * 4.2) * seg(TT, r0, r0 + 0.5);
+  } else {
+    hx = lerp(X1, bx, EZ.o2(fk)); hy = lerp(y1, by, fk * fk * 0.6 + 0.4 * fk) - 30 * Math.sin(Math.PI * fk * 0.5) * (1 - fk);
+    rot = 0.9 * TAU * EZ.o2(fk); dir = Math.atan2(by - y1, bx - X1);
+  }
+  const flying = TT >= th && fk < 1;
+  const mood = TT < tb ? 'calm' : TT < th ? 'happy' : TT < tLand + 0.4 ? 'wow' : 'puzzled';
+  const look = TT < th ? [1, 0.2] : flying ? [0.5, 1] : [-0.8, -0.6];
+  heroAir(hx, hy, HR, { key: 'hero', mood, look, rot, wind: TT > r0 && !(TT > tLand) ? 0.7 : 0, dir,
+    sx: 1 + 0.14 * land, sy: 1 - 0.14 * land, arms: flying ? [1.3, 1.3] : null });
+  viTag('bẻ dòng khí');
+  pageCaption(['cánh bẻ dòng khí', 'hắt xuống sau'], [[1, 'hắt xuống']], { at: tb - t0 });
+};
+
+// ---------------------------------------------------------------------
+//  PRESSURE — same wing; on "trên…giảm" a light zone above + "áp suất thấp" (the hero sits in it, a little
+//  stretched up); on "dưới…tăng" a WARM (orange) zone below + "áp suất cao" + 3 short orange arrows pushing UP on the underside
+// ---------------------------------------------------------------------
+const W_HOT = '#ec8a3c', W_HOTD = '#b4501a';   // warm = HIGH pressure (below); low pressure (above) stays blue
+SCENES.pressure = function () {
+  sketchPage({ grid: 'plain' });
+  const t0 = ET('pressure'), tt = VW('pressure', 'trên'), ta = VW('pressure', 'áp'), td = VW('pressure', 'dưới'), ta2 = VW('pressure', 'áp', 2), tg = VW('pressure', 'tăng');
+  const u = 0.17 * (TT - t0) + 0.5;
+  // the zones (under everything): light above, deeper below
+  const kz1 = ev(tt, 0.7), kz2 = ev(td, 0.7);
+  // KHÔNG ĐƠ: the low zone breathes slowly once it is down (it never sits frozen while the voice explains it)
+  const br = 22 * Math.sin((Math.floor(TT * 12) / 12 - tt) * 2.6) * seg(TT, tt + 0.7, tt + 1.2) * (1 - seg(TT, EE('pressure') - 0.9, EE('pressure') - 0.5));
+  if (kz1 > 0) airZone(540, 690, 340 + br, 115 + br * 0.8, { part: kz1, key: 'w_zlo', a: 0.55 });
+  if (kz2 > 0) airZone(540, 1040, 340, 105, { part: kz2, col: W_HOT, key: 'w_zhi', a: 0.75 });
+  // one flow line keeps the air moving past, above the low zone (a lower one would run into the caption)
+  w_flow(-400, 0, { down: 1.5, u, a: 0.8 });
+  airfoil({ key: 'w_foil' });
+  // three short blue arrows pushing UP on the underside, pulsing
+  [380, 540, 700].forEach((x, i) => {
+    const ta0 = ta2 + i * 0.15, k = ev(ta0, 0.35), yU = w_underY(x);
+    if (k <= 0) return;
+    const p = TT > ta0 + 0.35 ? 0.5 - 0.5 * Math.cos(TAU * (TT - ta0 - 0.35) / 1.2) : 0;
+    arrowPencil([[x, yU + 110 - 4 * p], [x, yU + 22 - 10 * p]], k, { col: W_HOTD, w: 6, key: 'w_pa' + i });
+  });
+  label('áp suất thấp', 540, 445, 62, { reveal: ev(ta, 0.6), key: 'w_llo', col: COL.airD });
+  label('áp suất cao', 540, 1215, 62, { reveal: ev(td + 0.45, 0.6), key: 'w_lhi', col: W_HOTD });
+  // the hero sits in the low zone, a little stretched up (only away from the boundaries)
+  const e = w_env('pressure'), [hx, hy] = BR.pressurePush.a, st = e * seg(TT, ta, ta + 0.6);
+  const by = (12 * Math.sin((TT - t0) * 2.6) - 70 * EZ.io(seg(TT, ta, ta + 0.9)) * (1 - EZ.io(seg(TT, td + 0.3, td + 1.2)))) * e;   // lifted toward the low zone's top while it is named
+  const mood = TT < ta ? 'calm' : TT < td ? 'wow' : 'happy';
+  const look = TT < td ? [0.3 * Math.sin((TT - t0) * 1.7), -0.8] : [0, 1];
+  heroAir(hx, hy + by, HR, { key: 'hero', mood, look, sx: 1 - 0.05 * st, sy: 1 + 0.08 * st });
+  viTag('áp suất');
+  pageCaption(['trên thấp,', 'dưới cao'], [[1, 'cao']], { at: tt - t0 });
+};
+// =====================================================================
+//  sc-lift.js — push (the wing throws air DOWN, the air pushes the wing UP) -> SLAM -> lift (the big yellow arrow)
+//  -> speed (×2 speed = ×4 lift). KHUNG HÌNH GỌN: the same wing, ≤ 4 flow lines, few big arrows, bare paper.
+//  Colour: terracotta = hero · COL.air blue = air (flow lines, the air pushed down) · COL.lift yellow = LIFT only.
+// =====================================================================
+const L_FLOWS = [-360, -130, 150, 300];                         // 4 flow lines past the wing (≤ 6)
+const L_UPX = 560, L_UPY0 = 838;                                // the up arrow stands on the wing's top surface here
+const L_LEN = 300, L_W = 90;                                    // ONE force pair: wing pushes air down = air pushes wing up (same length, same width)
+const L_DNX = 780, L_DNY0 = () => w_underY(L_DNX) + 4;         // the blue down arrow hangs from the wing's underside here
+// the outline of a forceArrow (same shape as props' forceArrow), for the graphite ghost
+function l_arrowPts(x0, y0, x1, y1, w) {
+  const D = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / D, uy = (y1 - y0) / D, hl = Math.min(w * 1.6, D * 0.6), sl = D - hl, nx = -uy, ny = ux;
+  const pt = (s, n) => [x0 + ux * s + nx * n, y0 + uy * s + ny * n];
+  return [pt(0, -w / 2), pt(sl, -w / 2), pt(sl, -w), pt(D, 0), pt(sl, w), pt(sl, w / 2), pt(0, w / 2)];
+}
+// the flow lines with chevrons riding them (u advances with time; `tt` lets a scene freeze them)
+function l_flows(down, tt, o = {}) {
+  L_FLOWS.forEach((h, i) => {
+    const P = flowPts(h, { down });
+    flowLine(h, { down, key: 'l_fl' + i, part: o.part ?? 1, a: o.a ?? 0.85 });
+    if ((o.part ?? 1) >= 1) for (const s of [0, 0.5]) flowChevron(P, (tt * 0.16 + i * 0.27 + s) % 1, { key: 'l_ch' + i + s });
+  });
+}
+const l_hop = (t0, d = 0.4) => Math.sin(Math.PI * seg(TT, t0, t0 + d));
+
+// ---------------------------------------------------------------------
+//  PUSH — the default wing, flow lines bent down (down 1.0 -> 1.3); on "đẩy không khí xuống" a big BLUE arrow grows
+//  DOWN under the trailing edge; on "đẩy ngược cánh lên" a graphite ghost of an up arrow pencils on over the wing.
+//  The hero sits at BR.pressurePush.b, reacts (look, hop), drifts aside to make room. After the line: the pause.
+// ---------------------------------------------------------------------
+const L_HPUSH = [760, 630];                                     // where the hero waits through the pause
+SCENES.push = function () {
+  sketchPage({ grid: 'plain' });
+  const TS = TT; TT = Math.min(TT, VL('push').t1);              // after the line: everything holds (the pause), only the boil goes on
+  const e0 = ET('push'), tk = VW('push', 'không'), tx = VW('push', 'xuống'), tth = VW('push', 'thì');
+  const tn = VW('push', 'đẩy', 2), tl = VW('push', 'lên');
+  // the light low-pressure zone from the previous scene fades out as the arrows take over
+  const za = 0.7 * (1 - ev(e0 + 0.6, 0.7));
+  if (za > 0.02) airZone(540, 690, 340, 115, { a: 0.55 * za, key: 'w_zlo' });
+  const down = 1 + 0.3 * EZ.io(seg(TT, tk, tx + 0.4));
+  l_flows(down, TT);
+  airfoil();
+  // the BLUE arrow: the air pushed down (grows on "không khí xuống", then breathes a little)
+  const kd = EZ.o2(ev(tk, 0.7)), br = TT > tk + 0.7 ? 5 * Math.sin(TAU * (TT - tk - 0.7) / 1.3) : 0;
+  forceArrow(L_DNX, L_DNY0(), L_DNX, L_DNY0() + L_LEN + br, { col: COL.air, w: L_W, part: kd, key: 'l_dn' });
+  // the graphite GHOST of the push back up (not yellow yet): pencilled on over "đẩy ngược cánh lên"
+  const kg = ev(tn, VE('push', 'lên') - tn);
+  if (kg > 0) {
+    const G = l_arrowPts(L_UPX, L_UPY0, L_UPX, L_UPY0 - L_LEN, L_W);   // the same size as the blue push
+    gpencil(G, { key: 'l_ghost', w: 3.4, a: 0.85, part: kg, closed: true, amp: 1.4 });
+    gpencil([[L_UPX - 18, L_UPY0 - 40], [L_UPX - 18, 600]], { key: 'l_ghh', w: 2.4, a: 0.5 * seg(kg, 0.6, 1), part: seg(kg, 0.6, 1) });
+  }
+  // the hero: exactly at BR.pressurePush.b for the first 0.5 s; looks down the wing on "đẩy", hops when the blue
+  // arrow lands, drifts aside on "thì", looks up at the ghost arrow and hops on "lên"
+  const [hx0, hy0] = BR.pressurePush.b, wk = EZ.io(seg(TT, tth - 0.2, tth + 0.8));
+  let hx = lerp(hx0, L_HPUSH[0], wk), hy = lerp(hy0, L_HPUSH[1], wk) - 34 * l_hop(tx + 0.25) - 30 * l_hop(tl, 0.3);
+  if (TT > e0 + 0.5) hy += 5 * Math.sin(TAU * (TT - e0 - 0.5) / 1.6) * (1 - seg(TT, tl - 0.3, tl));   // gentle float
+  const look = TT < e0 + 0.35 ? [0, 0] : TT < tth ? [0.9, 0.8] : TT < tn - 0.1 ? [0.6, 0.9] : [-0.9, -0.7];
+  const mood = TT < tx ? 'calm' : TT < tn ? 'wow' : 'puzzled';
+  const sq = l_hop(tx + 0.25) + l_hop(tl, 0.3);
+  heroAir(hx, hy, HR, { key: 'hero', look, mood, wind: 0.6 * Math.sin(Math.PI * wk), dir: Math.atan2(L_HPUSH[1] - hy0, L_HPUSH[0] - hx0), sx: 1 - 0.06 * sq, sy: 1 + 0.08 * sq });
+  TT = TS;
+  viTag('cánh đẩy khí');
+  pageCaption(['cánh đẩy khí xuống'], [[0, 'xuống']], { at: VW('push', 'đẩy') - e0, size: 74 });
+  pageCaption(['khí đẩy cánh lên'], [], { at: tth - e0, size: 74, y: 1330 + 74 * 1.12 });
+};
+
+// ---------------------------------------------------------------------
+//  LIFT — opens COMPLETE on the slam: the same wing, a HUGE yellow arrow up (where the ghost was), "LỰC NÂNG",
+//  the blue arrow down the SAME size (equal and opposite). The arrow pulses, the hero cheers and hops over to BR.liftSpeed.a.
+// ---------------------------------------------------------------------
+SCENES.lift = function () {
+  sketchPage({ grid: 'plain' });
+  const e0 = ET('lift'), e1 = EE('lift'), u = TT - e0, tl = VW('lift', 'lực');
+  l_flows(1.3, TT);
+  airfoil();
+  // the equal-and-opposite pair: blue (wing pushes air DOWN) and yellow LIFT (air pushes wing UP), same length,
+  // pulsing together (stronger once "lực nâng" is spoken)
+  const pk = 1 + seg(TT, tl, tl + 0.3) * 0.8, pl = 9 * pk * Math.sin(TAU * u / 1.2);
+  forceArrow(L_DNX, L_DNY0(), L_DNX, L_DNY0() + L_LEN + pl, { col: COL.air, w: L_W, key: 'l_dn2' });
+  const tip = L_UPY0 - L_LEN - pl;
+  forceArrow(L_UPX, L_UPY0, L_UPX, tip, { col: COL.lift, w: L_W, key: 'l_up' });
+  sparkle(L_UPX, tip - 30, 70, seg(TT, e0, e0 + 0.55), 'l_lspk');            // the one small effect: on the slam
+  // the label, already written (the hard cut)
+  label('LỰC NÂNG', 70, 640, 86, { align: 'left', key: 'l_lbl' });
+  // the hero: cheering beside the arrow, hopping over to BR.liftSpeed.a, still there for the last 0.5 s
+  const [hx1, hy1] = BR.liftSpeed.a, wk = EZ.io(seg(TT, e0 + 0.3, e1 - 0.7));
+  const hx = lerp(L_HPUSH[0], hx1, wk), hops = TT < e1 - 0.5 ? Math.abs(Math.sin(Math.PI * u / 0.5)) * (1 - seg(TT, e1 - 0.75, e1 - 0.5)) : 0;
+  const hy = lerp(L_HPUSH[1], hy1, wk) - 30 * hops;
+  const wave = Math.sin(TAU * u / 0.5);
+  heroAir(hx, hy, HR, { key: 'hero', mood: 'happy', look: [-0.7, -0.8], arms: [1.15 + 0.3 * wave, 1.15 - 0.3 * wave], sx: 1 - 0.05 * hops, sy: 1 + 0.06 * hops });
+  viTagNow('lực nâng');
+  pageCaption(['khí đẩy cánh lên', '= lực nâng'], [[1, 'lực nâng']], { at: -2, size: 74 });
+};
+
+// ---------------------------------------------------------------------
+//  SPEED — a chart on the page: "tốc độ ×1" with a small yellow lift arrow, "tốc độ ×2" whose arrow grows to 4× as
+//  tall on "gấp bốn" (dashed graphite unit lines); card "×2 → ×4"; on "chạy đà" a small graphite runway sketch with
+//  speed lines. The hero floats left -> right above the chart from BR.liftSpeed.b to BR.speedTakeoff.a.
+// ---------------------------------------------------------------------
+const L_BASE = 1090, L_UNIT = 110, L_C1 = 280, L_C2 = 600;
+SCENES.speed = function () {
+  sketchPage({ grid: 'plain' });
+  const e0 = ET('speed'), e1 = EE('speed');
+  const tb = VW('speed', 'bay'), td = VW('speed', 'gấp'), tln = VW('speed', 'lực'), t4 = VW('speed', 'gấp', 2), t4e = VE('speed', 'bốn');
+  const tc = VW('speed', 'chạy');
+  // the chart's base line (graphite, then ink)
+  gpencil([[150, L_BASE], [720, L_BASE + 3]], { key: 'l_basep', w: 3, a: 0.7, part: ev(e0 + 0.1, 0.4) });
+  gline([[150, L_BASE], [720, L_BASE + 3]], { key: 'l_base', w: 5, part: ev(e0 + 0.35, 0.45) });
+  // the two columns: labels under the base line
+  label('tốc độ ×1', L_C1, 1170, 56, { reveal: ev(tb - 0.05, 0.45), key: 'l_s1' });
+  label('tốc độ ×2', L_C2, 1170, 56, { reveal: ev(td, 0.45), key: 'l_s2' });
+  // ×1: a small yellow lift arrow (1 unit), growing from the base on "Bay nhanh"
+  const p1 = 4 * Math.sin(TAU * (TT - tb) / 1.4) * seg(TT, tb + 0.6, tb + 1);
+  forceArrow(L_C1, L_BASE - 4, L_C1, L_BASE - L_UNIT - p1, { col: COL.lift, w: 66, part: EZ.o2(ev(tb + 0.25, 0.4)), key: 'l_a1' });
+  // the dashed unit line at the ×1 height, then (on "gấp bốn") the 4-unit ruler beside the ×2 column
+  const kd = ev(tln, 0.45);
+  if (kd > 0) for (let i = 0; i < 7; i++) gpencil([[L_C1 + 60 + i * 50, L_BASE - L_UNIT], [L_C1 + 84 + i * 50, L_BASE - L_UNIT]], { key: 'l_dash' + i, w: 2.6, a: 0.7, part: seg(kd * 7 - i, 0, 1) });
+  // ×2: the arrow appears at 1 unit on "lực nâng", then grows to 4 units on "gấp bốn"
+  const g4 = EZ.o2(seg(TT, t4, t4e + 0.1)), h2 = L_UNIT * (1 + 3 * g4) + 5 * Math.sin(TAU * (TT - t4e) / 1.4) * seg(TT, t4e + 0.2, t4e + 0.6);
+  forceArrow(L_C2, L_BASE - 4, L_C2, L_BASE - h2, { col: COL.lift, w: 66, part: EZ.o2(ev(tln, 0.4)), key: 'l_a2' });
+  // the ruler: 4 ticks (1..4) at the right of the ×2 column, ticking in as the arrow passes each unit
+  for (let i = 1; i <= 4; i++) {
+    const k = ev(i === 1 ? tln + 0.3 : t4 + (i - 1) / 3 * (t4e + 0.1 - t4) * 0.8, 0.2);
+    if (k <= 0) continue;
+    const y = L_BASE - L_UNIT * i;
+    gpencil([[L_C2 + 82, y], [L_C2 + 112, y]], { key: 'l_tk' + i, w: 3, a: 0.9, part: k });
+    if (i === 4) label('4', L_C2 + 140, y + 18, 54, { reveal: k, key: 'l_tk4l', col: SK.graph });
+    if (i === 1) label('1', L_C2 + 140, y + 18, 54, { reveal: k, key: 'l_tk1l', col: SK.graph });
+  }
+  if (g4 > 0) gpencil([[L_C2 + 97, L_BASE], [L_C2 + 97, L_BASE - L_UNIT * (1 + 3 * g4)]], { key: 'l_rul', w: 2.4, a: 0.6 });
+  // the card "×2 → ×4" (on "bốn")
+  const kc = ev(VW('speed', 'bốn'), 0.35), cx = 730, cy = 455;
+  if (kc > 0) {
+    const C = sketchBox(cx - 165, cy - 60, 330, 120, 14);
+    gfill(C, SK.sheet, { a: clamp(kc * 2), key: 'l_cf', off: [6, 6] });
+    gline(C, { w: 4, key: 'l_c', part: kc });
+    label('×2 → ×4', cx, cy + 24, 70, { reveal: ev(VW('speed', 'bốn') + 0.15, 0.35), key: 'l_ct' });
+  }
+  // "chạy đà": a small graphite runway sketch with a tiny plane and speed lines, dashes sliding left
+  const kr = ev(tc, 0.4);
+  if (kr > 0) {
+    const RY = 940, rx0 = 770, rx1 = 935, sl = 140 * Math.max(0, TT - tc);
+    gpencil([[rx0, RY], [rx1, RY]], { key: 'l_rw', w: 3.4, a: 0.9, part: kr });
+    for (let i = 0; i < 3; i++) {
+      const x = rx0 + (((i * 70 - sl) % 210) + 210) % 210;
+      if (x + 34 < rx1) gpencil([[x, RY + 22], [x + 34, RY + 22]], { key: 'l_rwd' + i, w: 4, a: 0.6 * kr });
+    }
+    const pk = ev(tc + 0.15, 0.4), px = 815, py = RY - 30;
+    gpencil(loopPts(px, py, 56, 15, 0.06), { key: 'l_pb', w: 3, a: 0.9, part: pk });
+    gpencil([[px + 34, py - 10], [px + 52, py - 42], [px + 62, py - 12]], { key: 'l_pf', w: 3, a: 0.9, part: pk });
+    gpencil([[px - 12, py + 5], [px + 20, py + 7]], { key: 'l_pw', w: 3, a: 0.9, part: pk });
+    for (const wx of [px - 22, px + 18]) gpencil(loopPts(wx, RY - 8, 7, 7, 0.1), { key: 'l_pwh' + wx, w: 2.4, a: 0.9, part: pk });
+    for (let i = 0; i < 3; i++) {
+      const L = 50 + 18 * Math.sin(TT * 9 + i * 2);
+      gpencil([[px + 74, py - 16 + i * 14], [px + 74 + L * 0.8, py - 16 + i * 14]], { key: 'l_spd' + i, w: 2.8, a: 0.8, part: ev(tc + 0.3 + i * 0.08, 0.25) });
+    }
+    label('chạy đà', 852, 830, 54, { reveal: ev(VW('speed', 'đà'), 0.35), key: 'l_cd' });
+  }
+  // the hero floats left -> right above the chart: watches ×1, stops over ×2 as it grows, then on to the right
+  const [ax, ay] = BR.liftSpeed.b, [bx, by] = BR.speedTakeoff.a, mx = 470;
+  const w1 = EZ.io(seg(TT, e0 + 0.5, t4 - 0.2)), w2 = EZ.io(seg(TT, t4e + 0.4, e1 - 0.55));
+  const hx = lerp(lerp(ax, mx, w1), bx, w2);
+  const moving = (TT > e0 + 0.5 && TT < t4 - 0.2) || (TT > t4e + 0.4 && TT < e1 - 0.55);
+  const fl = TT > e0 + 0.5 && TT < e1 - 0.5 ? Math.sin(TAU * (TT - e0 - 0.5) / 1.1) * (1 - seg(TT, e1 - 0.8, e1 - 0.5)) : 0;
+  const hop = l_hop(t4e - 0.05, 0.4);
+  const hy = lerp(ay, by, w2) - 7 * fl - 36 * hop;
+  const look = TT < tb ? [0.3, 0.5] : TT < t4 - 0.2 ? [0.5, 0.9] : TT < t4e + 0.4 ? [0.6, 1] : TT < tc ? [0.4, 0.6] : [1, 0.7];
+  const mood = TT < t4 ? 'calm' : TT < t4e + 0.6 ? 'wow' : 'happy';
+  heroAir(hx, hy, HR, { key: 'hero', look, mood, wind: moving ? 0.7 : 0, dir: 0, sx: 1 - 0.06 * hop, sy: 1 + 0.08 * hop });
+  viTag('tốc độ');
+  pageCaption(['nhanh gấp đôi'], [], { at: tb - e0, size: 74 });
+  pageCaption(['lực nâng gấp bốn'], [[0, 'gấp bốn']], { at: t4 - e0, size: 74, y: 1330 + 74 * 1.12 });
+};
+// =====================================================================
+//  ERAS, CAMERAS, BRIDGES — máy bay (director's file; read by kit/morph.js)
+//  3 shape-morphs (1.0s, d = 0.5) on the hero at the real screen changes, soft 0.6s crossfades on the same stage;
+//  "lift": a hard cut on the payoff (the slam).
+// =====================================================================
+//            hook       engine     wing       bend       pressure   push       lift       speed      takeoff    end
+const ERA_BG = ['#f2ead8', '#f2ead8', '#f2ead8', '#f2ead8', '#f2ead8', '#f2ead8', '#f2ead8', '#f2ead8', '#f2ead8', '#e8eef2'];
+const CAMS = {};                                                 // scene files may set CAMS.<id> = (t) => null | push(...)
+function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
+const HSP = (p) => SP(p[0], p[1], HR / 0.6, 8);                // STYLE.heroPts draws r * 0.6
+// LIỀN MẠCH (owner feedback 29/11: "nhiều hiệu ứng chuyển cảnh không cần thiết… chỉ làm chuyển cảnh khi đổi sang màn khác
+// hoàn toàn"): shape-morphs only at the real changes of screen: plane → wing section (wing), wing → speed chart (speed),
+// chart → plane on the runway (takeoff). Everything else stays on the same stage and gets a soft 0.6 s crossfade instead:
+// hook → engine (same plane, same spot — only the "hàng trăm tấn" sign dissolves), wing → bend and pressure → push (same wing
+// section — only the angle/pressure annotations dissolve; a plain cut would pop them off), bend → pressure (the hero hops
+// above the wing), takeoff → end (the same plane, now in the sky).
+const BRIDGES = [
+  { tc: ET('engine'),   d: 0.3, fade: true },   // same plane on the runway: soft crossfade (the sign dissolves)
+  { tc: ET('wing'),     d: 0.5, A: () => HSP(BR.engineWing.a),   B: () => HSP(BR.engineWing.b) },
+  { tc: ET('bend'),     d: 0.3, fade: true },   // same wing section: soft crossfade (the angle annotation dissolves)
+  { tc: ET('pressure'), d: 0.3, fade: true },   // same wing, but the hero jumps above it: soft 0.6 s crossfade, no morph
+  { tc: ET('push'),     d: 0.3, fade: true },   // same wing section: soft crossfade (the pressure blobs dissolve)
+  { tc: ET('speed'),    d: 0.5, A: () => HSP(BR.liftSpeed.a),    B: () => HSP(BR.liftSpeed.b) },
+  { tc: ET('takeoff'),  d: 0.5, A: () => HSP(BR.speedTakeoff.a), B: () => HSP(BR.speedTakeoff.b) },
+  { tc: ET('end'), d: 0.3, fade: true },   // same plane, now off the ground in the sky: soft 0.6 s crossfade, no morph
+];
+// KHUNG HÌNH GỌN: the kit's boiling page grain reads as noise on a phone — keep it faint
+STYLE.post = () => grain({ n: 260, dark: 'rgba(60,56,52,0.08)', light: 'rgba(255,253,245,0.10)' });
+// KHÔNG ĐƠ: slow push-ins (≤ 5%), centred, so quiet stretches breathe. push keeps drifting THROUGH the silence and lift
+// opens at the same zoom, so the hard cut changes the picture, not the scale.
+const DRIFT = (t0, t1, z = 1.04) => (t) => camOf({ z: 1 + (z - 1) * EZ.io(seg(t, t0, t1)), p: [540, 900], to: [540, 900] });
+CAMS.hook = (t) => camOf({ z: 1 + 0.04 * Math.sin(Math.PI * seg(t, 0, ET("engine") - 0.5)), p: [540, 900], to: [540, 900] });   // in and back out: identity at the bridge
+const PU_Z = (t) => 1 + 0.05 * seg(t, ET('push') + 0.5, SLAM);
+CAMS.push = (t) => camOf({ z: PU_Z(t), p: [540, 900], to: [540, 900] });
+CAMS.lift = (t) => camOf({ z: lerp(1.05, 1.0, EZ.io(seg(t, SLAM, SLAM + 3.0))), p: [540, 900], to: [540, 900] });
+CAMS.end = (t) => camOf({ z: 1 + 0.05 * seg(t, ET('end') + 0.5, DURATION - 1), p: [540, 900], to: [540, 900] });
+// KHÔNG ĐƠ (DAILY 5c): the takeoff beat breathes (stillcheck 45.8–47.5 s): a slow push-in and back out (≤ 4%) with a small
+// drift, identity within 0.5 s of the morph in and of the crossfade out.
+CAMS.takeoff = (t) => {
+  const u = seg(t, ET('takeoff') + 0.5, EE('takeoff') - 0.5), k = Math.sin(Math.PI * u);
+  return camOf({ z: 1 + 0.04 * k, p: [540, 900], to: [540 + 14 * Math.sin(3 * Math.PI * u), 900 + 20 * Math.sin(2 * Math.PI * u)] });
+};
+
+// =====================================================================
+//  kit/morph.js — the renderer for pieces built from ERAS (scenes) joined by SHAPE MORPHS.
+//
+//  At each bridge time tc:
+//    shrink [tc-d, tc-m]      the old era is seen through a window shaped like the bridge object (STYLE.window),
+//                             shrinking onto the object while the backdrop fades to blank paper
+//    morph  [tc-m, tc+m]      on blank paper, the object's outline blends into its counterpart's
+//                             (both resampled by angle around their centroids; colour lerped). Hero-to-hero
+//                             bridges draw the hero itself with blended position, size and ray count.
+//    grow   [tc+m, tc+d]      the new era opens out of a window shaped like the counterpart
+//    d = the bridge's half-length (default 0.6s, so a bridge costs 1.2s), m = the morph's half (default 0.2s, or d/3 when d is set).
+//    Short pieces: { tc, d: 0.4 } (0.8s) or fewer bridges — see craft.md -> Transitions.
+//  Era boundaries WITHOUT a bridge are hard cuts — on the SAME stage they read as a seamless continuation (prefer that).
+//  { tc, d, fade: true } is a soft crossfade: for a jump in time on the same stage. Shape-morphs only for a new screen.
+//
+//  The piece defines (in its head / src):
+//    ERA_LIST = [[t0, t1, () => drawScene()], ...]      scenes draw in world coords, call yearTag()/capStrip()
+//    ERA_BG   = ['#hex', ...]                          each era's dominant colour (for the fade to paper)
+//    BRIDGES  = [{ tc, A: () => shape, B: () => shape, d?, m? }]   shape = { P: points, c: '#hex' } or SP(x, y, r, rays)
+//    function pieceCam(era, t) { return null | CAM }   optional; use push() / bump() below
+//  Shapes are in each era's world coords; the bridge object must be in frame at tc (pull push-ins back first).
+//  The look comes from the style kit's STYLE hooks (paper, backdrop, window, blob, hero, post, ones):
+//  this file draws nothing itself, so the same piece structure works in any style.
+// =====================================================================
+// ---- cameras: CAM = { z, tx, ty }; camOf({ z, p, to }) puts world point p on screen point to
+const CAM0 = { z: 1, tx: 0, ty: 0 };
+const camOf = (c) => ({ z: c.z, tx: c.to[0] - c.z * c.p[0], ty: c.to[1] - c.z * c.p[1] });
+const camMix = (a, b, u) => ({ z: lerp(a.z, b.z, u), tx: lerp(a.tx, b.tx, u), ty: lerp(a.ty, b.ty, u) });
+// an eased push-in over [a, b] to cam, optionally pulled back over [oa, ob]
+function push(t, a, b, cam, oa, ob) { let u = EZ.io(seg(t, a, b)); if (oa != null) u *= 1 - EZ.io(seg(t, oa, ob)); return u > 0 ? camMix(CAM0, camOf(cam), u) : null; }
+// a zoom bump on every beat from t0, centred on point p (the hero keeps its screen spot)
+function bump(t, t0, p, amt = 0.3, every = 0.5) { return camOf({ z: 1 + amt * Math.exp(-mod(t - t0, every) * 7), p, to: p }); }
+function camAt(era, t) { return (typeof pieceCam === 'function' && pieceCam(era, t)) || CAM0; }
+const camPts = (P, c) => P.map(([x, y]) => [c.z * x + c.tx, c.z * y + c.ty]);
+// ---- bridge shapes
+function starPts(x, y, r, n, r0 = -Math.PI / 2, m = 96) {
+  const P = []; for (let i = 0; i < m; i++) { const a = i / m * TAU, k = 0.42 + 0.58 * (0.5 + 0.5 * Math.cos(n * (a - r0))) ** 3; P.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k]); }
+  return P;
+}
+const SP = (x, y, r, n) => ({ spark: [x, y, r, n] });
+const shapeOf = (s) => (s.spark ? { P: (STYLE.heroPts || starPts)(...s.spark), c: STYLE.heroColor, spark: s.spark } : s);
+function byAngle(P, m = 96) {   // resample a closed outline to m points by angle around its centroid
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]), Q = resample(P, true, 4), out = [];
+  for (let i = 0; i < m; i++) {
+    const a = -Math.PI + i / m * TAU; let best = null, bd = 1e9;
+    for (const q of Q) { let d = Math.atan2(q[1] - c[1], q[0] - c[0]) - a; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); const r = Math.hypot(q[0] - c[0], q[1] - c[1]); if (d < bd - 1e-4 || (Math.abs(d - bd) < 1e-4 && r > best[2])) { bd = d; best = [q[0], q[1], r]; } }
+    out.push([best[0], best[1]]);
+  }
+  return { P: out, c };
+}
+const mixHex = (a, b, u) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], u))).join(',')})`; };
+function maskK(P) {   // how far the window must scale about its centroid to cover the frame
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]);
+  const rmin = Math.max(8, Math.min(...byAngle(P, 48).P.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]))));
+  const far = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map((q) => Math.hypot(q[0] - c[0], q[1] - c[1])));
+  return { c, kmax: far / rmin * 1.1 };
+}
+const scaled = (P, c, k) => P.map(([x, y]) => [c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k]);
+// ---- layers and windows
+const LAYER = [];
+function layer(i) { if (!LAYER[i]) { const c = document.createElement('canvas'); c.width = W; c.height = H; LAYER[i] = c; } return LAYER[i]; }
+function renderEra(e, target) {   // draws era e into target; returns its overlay queue (year tag, caption)
+  const saved = ctx; ctx = target.getContext('2d');
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.setLineDash([]);
+  ctx.fillStyle = STYLE.paper; ctx.fillRect(0, 0, W, H);   // a clean sheet every frame: nothing carries over between frames
+  const cam = camAt(e, TT); ctx.setTransform(cam.z, 0, 0, cam.z, cam.tx, cam.ty);
+  DEFER = []; ERA_LIST[e][2](); const q = DEFER; DEFER = null;
+  ctx.restore(); ctx = saved;
+  return q;
+}
+function flush(q, e) { const keep = E0; E0 = ERA_LIST[e][0]; ctx.setTransform(1, 0, 0, 1, 0, 0); q.forEach((f) => f()); E0 = keep; }
+function shotAtFrame(fr) {
+  for (const s of TIMELINE.shots) if (fr >= Math.round(s.t0 * FPS) && fr < Math.round(s.t1 * FPS)) return s;
+  return TIMELINE.shots[TIMELINE.shots.length - 1];
+}
+const eraAt = (t) => ERA_LIST.findIndex(([a, b]) => t >= a - 1e-6 && t < b - 1e-6);
+// renderFrame(t, canvas, sub): sub = true draws the exact time t between frames (motion blur sub-frames, styles on 1s)
+function renderFrame(t, canvas, sub) {
+  const cv = canvas || document.getElementById('c');
+  ctx = cv.getContext('2d');
+  F = ((Math.floor(sub ? t * FPS + 1e-6 : Math.round(t * FPS)) % NFRAMES) + NFRAMES) % NFRAMES;
+  B = Math.floor(F / 2);
+  TT = (STYLE.ones ? (sub ? F + (t * FPS - Math.floor(t * FPS + 1e-6)) : F) : B * 2) / FPS;
+  // the era is picked by the real frame, so a cut on an odd frame (a 16th at 24fps) lands on that frame;
+  // on its first frame the new era is drawn at its own start time (motion stays on 2s inside it)
+  const s = shotAtFrame(F), e = Math.max(0, eraAt(F / FPS));
+  E0 = ERA_LIST[e][0];
+  if (TT < E0 - 1e-6) TT = E0;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]); ctx.filter = 'none';
+  SPARK_AT = null;
+  const bd = (r) => r.d ?? 0.6, bm = (r) => r.m ?? (r.d != null ? r.d / 3 : 0.2);
+  const tr = BRIDGES.find((r) => TT >= r.tc - bd(r) - 1e-6 && TT < r.tc + bd(r) - 1e-6);
+  if (!tr) {
+    const q = renderEra(e, layer(0)); ctx.drawImage(layer(0), 0, 0); flush(q, e);
+  } else if (tr.fade) {
+    // a soft crossfade (for a jump in time on the SAME stage, where a shape-morph would be too much): { tc, d, fade: true }
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01), u = EZ.io(seg(TT, tr.tc - bd(tr), tr.tc + bd(tr)));
+    const qa = renderEra(ea, layer(0)), qb = renderEra(eb, layer(1));
+    ctx.drawImage(layer(0), 0, 0); ctx.globalAlpha = u; ctx.drawImage(layer(1), 0, 0); ctx.globalAlpha = 1;
+    flush(u < 0.5 ? qa : qb, u < 0.5 ? ea : eb);
+  } else {
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01);
+    const sa = shapeOf(tr.A()), sb = shapeOf(tr.B());
+    const PA = camPts(sa.P, camAt(ea, TT)), PB = camPts(sb.P, camAt(eb, TT));
+    const D = bd(tr), M = bm(tr);
+    if (TT < tr.tc - M) {
+      const u = EZ.i2(seg(TT, tr.tc - D, tr.tc - M)), { c, kmax } = maskK(PA), k = Math.exp(lerp(Math.log(kmax), 0, u));
+      STYLE.backdrop(mixHex(ERA_BG[ea], STYLE.paper, 0.5 + u * 0.5), { eraA: ea, eraB: eb, u, phase: 'shrink' });
+      const q = renderEra(ea, layer(0));
+      STYLE.window(scaled(PA, c, k), 'mA' + tr.tc, layer(0), { c: sa.c, u, phase: 'shrink', eraA: ea, eraB: eb });
+      flush(q, ea);
+    } else if (TT < tr.tc + M) {
+      const u = EZ.io(seg(TT, tr.tc - M, tr.tc + M));
+      STYLE.backdrop(STYLE.paper, { eraA: ea, eraB: eb, u, phase: 'morph' });
+      if (sa.spark && sb.spark) {
+        const ca = camAt(ea, TT), cb = camAt(eb, TT), [ax, ay] = camPts([sa.spark.slice(0, 2)], ca)[0], [bx, by] = camPts([sb.spark.slice(0, 2)], cb)[0];
+        STYLE.hero(lerp(ax, bx, u), lerp(ay, by, u), lerp(sa.spark[2] * ca.z, sb.spark[2] * cb.z, u), { rays: Math.round(lerp(sa.spark[3], sb.spark[3], u)), mood: 'wow', key: 'morphspark' });
+      } else {
+        const A2 = byAngle(PA), B2 = byAngle(PB), M = A2.P.map((p, i) => [lerp(p[0], B2.P[i][0], u), lerp(p[1], B2.P[i][1], u)]);
+        STYLE.blob(M, mixHex(sa.c, sb.c, u), 'morph' + tr.tc, u, { eraA: ea, eraB: eb, phase: 'morph' });
+        if (sb.spark && u > 0.6) STYLE.hero(...camPts([sb.spark.slice(0, 2)], camAt(eb, TT))[0], sb.spark[2] * clamp((u - 0.6) / 0.4), { rays: sb.spark[3], mood: 'wow', key: 'morphspark2' });
+      }
+    } else {
+      const u = EZ.o2(seg(TT, tr.tc + M, tr.tc + D)), { c, kmax } = maskK(PB), k = Math.exp(lerp(0, Math.log(kmax), u));
+      STYLE.backdrop(mixHex(STYLE.paper, ERA_BG[eb], u * 0.5), { eraA: ea, eraB: eb, u, phase: 'grow' });
+      const q = renderEra(eb, layer(0));
+      STYLE.window(scaled(PB, c, k), 'mB' + tr.tc, layer(0), { c: sb.c, u, phase: 'grow', eraA: ea, eraB: eb });
+      flush(q, eb);
+    }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (STYLE.post) STYLE.post();
+  ctx.restore();
+  return s.id;
+}
+window.renderFrame = renderFrame;
+window.anchorAt = () => (SPARK_AT ? { x: SPARK_AT[0], y: SPARK_AT[1] } : null);
+
+// =====================================================================
+//  kit/board.js — the storyboard: every beat in TIMELINE.board drawn as a 9:16 key frame with its notes.
+//  The panels ARE the piece: each one is renderFrame(t) at the beat's key time, so an approved board
+//  carries straight into the video.  TIMELINE.board = [{ t, title, sound, next }]
+//  Render: node tools/storyboard.mjs <piece dir> [out.png] [panel numbers...]
+// =====================================================================
+function drawPanel(k) { renderFrame(TIMELINE.board[k].t, ctx.canvas); }
+function renderBoard() {
+  const BD = TIMELINE.board || [], COLS = 5, PW = 360, PH = Math.round(PW * H / W), GAP = 30, NOTE = 130, HEAD = 150;
+  const rows = Math.ceil(BD.length / COLS), bc = document.createElement('canvas');
+  bc.width = GAP + COLS * (PW + GAP); bc.height = HEAD + rows * (PH + NOTE + GAP);
+  const g = bc.getContext('2d'), SANS = '"Segoe UI", Arial, sans-serif';
+  g.fillStyle = '#2a211b'; g.fillRect(0, 0, bc.width, bc.height);
+  g.fillStyle = '#efe5cf'; g.font = `400 60px ${HAND}`; g.fillText(`${document.title}: storyboard`, GAP, 80);
+  g.font = `600 22px ${SANS}`; g.fillStyle = '#d9c9a8';
+  g.fillText(`${TIMELINE.duration}s · ${W}×${H} · ${TIMELINE.bpm} BPM · ${BD.length} beats. Thumbs up or down by panel number.`, GAP, 122);
+  const wrap = (str, x, y, maxW, lh) => { let line = ''; for (const w of str.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = t; } if (line) g.fillText(line, x, y); return y + lh; };
+  const pc = document.createElement('canvas'); pc.width = W; pc.height = H;
+  BD.forEach((b, k) => {
+    renderFrame(b.t, pc);
+    const x = GAP + (k % COLS) * (PW + GAP), y = HEAD + Math.floor(k / COLS) * (PH + NOTE + GAP);
+    g.drawImage(pc, x, y, PW, PH);
+    g.fillStyle = '#f0b27c'; g.font = `700 26px ${SANS}`; g.fillText(`${k + 1}`, x, y + PH + 32);
+    g.fillStyle = '#efe5cf'; g.font = `600 20px ${SANS}`;
+    let ttl = `${b.t.toFixed(1)}s · ${b.title || ''}`; while (ttl.length > 4 && g.measureText(ttl).width > PW - 44) ttl = ttl.slice(0, -2) + '…';   // fits the panel
+    g.fillText(ttl, x + 40, y + PH + 30);
+    g.font = `400 18px ${SANS}`; g.fillStyle = '#cdbd9c';
+    const yy = b.sound ? wrap('sound: ' + b.sound, x, y + PH + 58, PW, 22) : y + PH + 58;
+    if (b.next) { g.fillStyle = '#a8977a'; wrap('→ ' + b.next, x, yy + 2, PW, 22); }
+  });
+  return bc;
+}
+window.renderBoard = renderBoard; window.drawPanel = drawPanel;
+// =====================================================================
+//  kit/score-head.js — live preview (click to hear), noise/impulse/WAV helpers, and the synth.
+//  buildScore() opens here; the piece's score body follows (src/score.js), then kit/score-tail.js closes it.
+//  Helpers inside buildScore: pluck, noiseHit, sub, sweep, riser, chime, bass, blip, pad, drone, out, osc, env.
+//  Set `to = 'm'` (music bus) or `to = 's'` (sfx bus) before calling them. Notes: nz('D4').
+// =====================================================================
+// live preview: rAF on the 24fps grid; click to hear the score (?t=1.5 freezes a frame)
+const QS = new URLSearchParams(location.search);
+const LIVE = { audio: null, t0: 0, start: performance.now() };
+if (!QS.has('export')) {
+  const cv = document.getElementById('c');
+  if (QS.has('t')) renderFrame(parseFloat(QS.get('t')));
+  else {
+    const tick = () => {
+      const sec = LIVE.audio ? LIVE.audio.currentTime - LIVE.t0 : (performance.now() - LIVE.start) / 1000;
+      const t = ((sec % LOOP_T) + LOOP_T) % LOOP_T;
+      renderFrame(Math.floor(t * FPS) / FPS);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  cv.addEventListener('click', async () => {
+    if (LIVE.audio || typeof buildScore !== 'function') return;
+    const ac = new AudioContext(), score = await buildScore(ac.sampleRate);
+    const buf = ac.createBuffer(2, score.left.length, score.sampleRate);
+    buf.copyToChannel(score.left, 0); buf.copyToChannel(score.right, 1);
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(ac.destination);
+    LIVE.t0 = ac.currentTime + 0.05; src.start(LIVE.t0); LIVE.audio = ac;
+  });
+}
+
+const HZ = {
+  A1: 55.0, D2: 73.42, F2: 87.31, A2: 110.0, D3: 146.83, F3: 174.61, A3: 220.0, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
+  Fs4: 369.99, A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, Fs5: 739.99, A5: 880.0, D6: 1174.66, A6: 1760.0,
+};
+function makeNoise(ac, sec) {
+  const b = ac.createBuffer(1, Math.floor(sec * ac.sampleRate), ac.sampleRate), d = b.getChannelData(0), R = RNG('noise');
+  for (let i = 0; i < d.length; i++) d[i] = R.f() * 2 - 1;
+  return b;
+}
+function makeImpulse(ac, sec, decay) {
+  const n = Math.floor(sec * ac.sampleRate), b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), R = RNG('ir', c); for (let i = 0; i < n; i++) d[i] = (R.f() * 2 - 1) * Math.pow(1 - i / n, decay); }
+  return b;
+}
+function encodeWav(left, right, sr) {
+  const n = left.length, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+  ws(36, 'da' + 'ta'); v.setUint32(40, n * 4, true);
+  let o = 44;
+  for (let i = 0; i < n; i++) { v.setInt16(o, Math.round(clamp(left[i], -1, 1) * 32767), true); v.setInt16(o + 2, Math.round(clamp(right[i], -1, 1) * 32767), true); o += 4; }
+  return new Uint8Array(buf);
+}
+
+
+const MIDI = (m) => 440 * 2 ** ((m - 69) / 12);
+const NOTE = { D2: 38, A2: 45, D3: 50, E3: 52, Fs3: 54, A3: 57, D4: 62, E4: 64, Fs4: 66, G4: 67, A4: 69, B4: 71, Cs5: 73, D5: 74, E5: 76, Fs5: 78, A5: 81, B5: 83, D6: 86, E6: 88, Fs6: 90, A6: 93 };
+// any note name: 'D4', 'Fs4' / 'F#4' (sharp), 'Bb3' (flat); the table above is the fast path
+function noteNum(n) {
+  if (NOTE[n] != null) return NOTE[n];
+  const m = /^([A-G])(s|#|b)?(-?\d)$/.exec(n); if (!m) throw new Error(`unknown note "${n}"`);
+  return 12 * (Number(m[3]) + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === 'b' ? -1 : m[2] ? 1 : 0);
+}
+const nz = (n) => MIDI(noteNum(n));
+async function buildScore(sampleRate = 48000, part = 'mix', normIn = null) {
+  const TAIL = 3.0, len = Math.ceil((LOOP_T + TAIL) * sampleRate);
+  const ac = new OfflineAudioContext(2, len, sampleRate);
+  const master = ac.createGain(); master.gain.value = 0.8;
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.2;
+  master.connect(comp); comp.connect(ac.destination);
+  const musicBus = ac.createGain(), sfxBus = ac.createGain();
+  musicBus.gain.value = part === 'sfx' ? 0 : 1; sfxBus.gain.value = part === 'music' ? 0 : 1;
+  musicBus.connect(master); sfxBus.connect(master);
+  // ducking + presence dip, driven by the narration (lines closer than 0.29s are merged)
+  const duck = ac.createGain(), dip = ac.createBiquadFilter();
+  dip.type = 'peaking'; dip.frequency.value = 2500; dip.Q.value = 1;
+  duck.connect(dip); dip.connect(musicBus);
+  const lines = [];
+  for (const n of TIMELINE.narration) { const L = lines[lines.length - 1]; if (L && n.t0 - L.t1 < 0.29) L.t1 = n.t1; else lines.push({ t0: n.t0, t1: n.t1 }); }
+  const DUCK = 10 ** (-3 / 20);
+  duck.gain.setValueAtTime(1, 0); dip.gain.setValueAtTime(0, 0);
+  for (const L of lines) {
+    duck.gain.setValueAtTime(1, Math.max(0, L.t0 - 0.1)); duck.gain.linearRampToValueAtTime(DUCK, L.t0);
+    duck.gain.setValueAtTime(DUCK, L.t1 + 0.03); duck.gain.linearRampToValueAtTime(1, L.t1 + 0.18);
+    dip.gain.setValueAtTime(0, Math.max(0, L.t0 - 0.1)); dip.gain.linearRampToValueAtTime(-6, L.t0);
+    dip.gain.setValueAtTime(-6, L.t1 + 0.03); dip.gain.linearRampToValueAtTime(0, L.t1 + 0.18);
+  }
+  const mkVerb = (dest, sec = 1.6, decay = 2.8, level = 0.3) => { const v = ac.createConvolver(); v.buffer = makeImpulse(ac, sec, decay); const g = ac.createGain(); g.gain.value = level; v.connect(g); g.connect(dest); return v; };
+  const verbs = { m: mkVerb(duck), s: mkVerb(sfxBus) }, shortVerb = verbs.m, longVerb = mkVerb(duck, 3.6, 1.6, 0.55);
+  const noise = makeNoise(ac, 3.0);
+  let to = 'm';   // which bus the helpers below write to
+
+  // the gain is silent until the envelope starts (a GainNode defaults to 1: a note whose oscillator starts first would click)
+  const env = (g, t, a, peak, d) => { g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  const out = (node, pan = 0, send = 0) => {
+    const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); node.connect(p); p.connect(to === 'm' ? duck : sfxBus);
+    if (send) { const s = ac.createGain(); s.gain.value = send; node.connect(s); s.connect(verbs[to]); }
+  };
+  const osc = (type, f, t, stop) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(stop); return o; };
+  function pluck(t, f, vel, pan = 0, dur = 0.32, bright = 3200, send = 0.25) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2.5;
+    lp.frequency.setValueAtTime(bright, t); lp.frequency.exponentialRampToValueAtTime(380, t + dur);
+    const g = ac.createGain(); env(g, t, 0.003, vel, dur);
+    const g2 = ac.createGain(); g2.gain.value = 0.3;
+    osc('triangle', f, t, t + dur + 0.05).connect(lp);
+    osc('sine', f * 2.004, t, t + dur + 0.05).connect(g2); g2.connect(lp);
+    lp.connect(g); out(g, pan, send);
+  }
+  function noiseHit(t, dur, type, freq, q, vel, pan = 0, send = 0, sweepTo = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise;
+    const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t);
+    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+    const g = ac.createGain(); env(g, t, Math.min(0.004, dur * 0.3), vel, dur);
+    src.connect(f); f.connect(g); out(g, pan, send);
+    src.start(t, (t * 7.31) % 2.0); src.stop(t + dur + 0.05);
+  }
+  function sub(t, vel) {
+    const o = osc('sine', 120, t, t + 0.8); o.frequency.exponentialRampToValueAtTime(36, t + 0.3);
+    const g = ac.createGain(); env(g, t, 0.004, vel, 0.6); o.connect(g); out(g);
+    noiseHit(t, 0.07, 'lowpass', 1100, 0.7, vel * 0.45);
+  }
+  function sweep(t0, t1, vel, f0, f1, pan = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1;
+    f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.03); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.005);
+    src.connect(f); f.connect(g); out(g, pan, 0.2); src.start(t0, (t0 * 3.1) % 1.0); src.stop(t1 + 0.05);
+  }
+  function riser(t0, t1, vel) {
+    const o = osc('sawtooth', 110, t0, t1 + 0.02); o.frequency.exponentialRampToValueAtTime(1320, t1);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(300, t0); lp.frequency.exponentialRampToValueAtTime(5000, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.01); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.01);
+    o.connect(lp); lp.connect(g); out(g, 0, 0.3);
+    sweep(t0, t1, vel * 0.9, 400, 7000);
+  }
+  function chime(t, freqs, vel, pan = 0) {
+    freqs.forEach((f, i) => { const g = ac.createGain(), ti = t + i * 0.012; env(g, ti, 0.002, vel / (1 + i * 0.4), 1.3); osc('sine', f, ti, ti + 1.5).connect(g); out(g, pan + (i - 1) * 0.25, 0.6); });
+  }
+  function bass(t, f, vel) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; const g = ac.createGain(); env(g, t, 0.006, vel, 0.28); osc('triangle', f, t, t + 0.35).connect(lp); lp.connect(g); out(g); }
+  function blip(t, f0, f1, dur, vel, pan = 0) { const o = osc('sine', f0, t, t + dur + 0.05); o.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); env(g, t, 0.002, vel, dur); o.connect(g); out(g, pan, 0.2); }
+
+  // ---- v2 instruments built from the helpers above
+  function pad(t0, t1, notes, peak, o = {}) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.cut ?? 1200; lp.Q.value = 0.7;
+    const g = ac.createGain(), hold = o.swellTo ?? peak;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.4));
+    if (o.swellTo) g.gain.linearRampToValueAtTime(o.swellTo, o.swellAt);
+    g.gain.setValueAtTime(hold, t1 - (o.rel ?? 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    notes.forEach((n, i) => { for (const det of [-7, 7]) { const oo = osc(o.type ?? 'sawtooth', nz(n), t0, t1 + 0.05); oo.detune.value = det + i; oo.connect(lp); } });
+    lp.connect(g); out(g, o.pan ?? 0, o.send ?? 0.4);
+  }
+  function drone(t0, t1, f, peak, o = {}) {
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.5));
+    g.gain.setValueAtTime(peak, t1 - (o.rel ?? 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    osc('sine', f, t0, t1 + 0.05).connect(g); out(g, 0, 0);
+  }
+  const claudeMotif = (t, notes, vel) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, -0.15 + i * 0.1, 0.6, 1300, 0.35));
+  const childMotif = (t, notes, vel, bright = 5200, send = 0.3) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.2 - i * 0.1, 0.32, bright, send));
+  // SCORE BODY — máy bay (inside buildScore(); see kit/score-head.js). Under a voice: sparse, low, out of the way.
+  // the heavy plane on the runway: a thin pad + a low engine hum -> the airflow: a soft 8th pulse that thickens through
+  // bend/pressure/push -> a faint bed + a small swell in the pause (never dead silence) -> the payoff chord BLOOMS on the
+  // SLAM (0.3 s attack, no click) -> a warm open pad, the engines spool for the takeoff, the hero motif to close.
+  const T = TIMELINE, R = RNG('score');
+  const each = (t0, t1, step, fn) => { for (let k = 0; t0 + k * step < t1 - 1e-6; k++) fn(t0 + k * step, k); };
+  const HERO = [['G4', 0], ['D5', E8]];                                   // the hero (air parcel) motif: a rising fifth
+  const motif = (t, vel) => HERO.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.1 - i * 0.1, 0.6, 2600, 0.35));
+  const SIL = snap8(VL('push').t1);                                        // the pause starts here, ends on SLAM
+
+  // ================= MUSIC =================
+  to = 'm';
+  pad(0.0, ET('bend') + 0.1, ['G3', 'D4', 'B4'], 0.028, { type: 'triangle', cut: 850, att: 0.2, rel: 0.3 });
+  motif(0.5, 0.15);
+  motif(ET('wing') + E8, 0.12);
+  // the airflow: a soft pulse that thickens bend -> pressure -> push
+  pad(ET('bend'), SIL, ['G3', 'D4', 'A4'], 0.026, { cut: 750, att: 0.4, rel: 0.05, send: 0.3 });
+  each(ET('bend'), SIL, E8, (t, k) => {
+    const st = t < ET('pressure') ? 0 : t < ET('push') ? 1 : 2;
+    const on = [k % 4 === 0, k % 2 === 0, true][st];
+    if (on) pluck(t, nz(['G4', 'D5', 'A4', 'D5', 'B4', 'D5', 'A4', 'E5'][k % 8]), 0.038 + st * 0.004, Math.sin(k * 0.9) * 0.3, t >= SIL - E8 ? 0.15 : 0.3, 2400 + st * 300, 0.2);
+    if (st >= 1 && k % 2 === 0) bass(t, nz(Math.floor(k / 8) % 2 ? 'D2' : 'G2'), 0.09 + st * 0.01);
+  });
+  // SOFT payoff: a faint bed + small swell through the pause, then a blooming chord (no stab)
+  pad(SIL - 0.6, SLAM + 0.4, ['G3', 'D4', 'A4'], 0.022, { type: 'triangle', cut: 600, att: 0.3, rel: 0.3 });
+  riser(SIL - 0.1, SLAM, 0.013);
+  ['G3', 'D4', 'G4', 'B4', 'D5', 'G5'].forEach((n, i) => pluck(SLAM + 0.05 + i * 0.06, nz(n), 0.065, (i - 2.5) * 0.15, 0.9, 2600, 0.45));
+  pad(SLAM, SLAM + 2.3, ['G3', 'D4', 'G4', 'B4', 'D5'], 0.05, { cut: 2000, att: 0.35, rel: 0.7, send: 0.45 });
+  pad(SLAM + 2.0, DURATION, ['G3', 'D4', 'G4', 'B4'], 0.016, { cut: 1000, att: 0.3, rel: 0.4, send: 0.45 });
+  each(ET('takeoff'), ET('end'), BEAT, (t, k) => pluck(t, nz(['B4', 'D5', 'A4', 'D5'][k % 4]), 0.035, Math.sin(k) * 0.3, 0.5, 2200, 0.35));
+  motif(DURATION - 1.6, 0.07);
+
+  // ================= SFX =================
+  to = 's';
+  // engine hum while the plane is on screen in the hook/engine; a soft rising spool for the takeoff roll
+  drone(0.3, ET('wing') + 0.3, 55, 0.010, { att: 0.6, rel: 0.5 });
+  sweep(VW('engine', 'đẩy'), VW('engine', 'đẩy') + 1.0, 0.007, 400, 1400, 0);
+  drone(ET('takeoff'), ET('end') + 0.6, 58, 0.012, { att: 1.2, rel: 0.6 });
+  sweep(ET('takeoff') + 0.3, VW('takeoff', 'rời'), 0.006, 300, 1800, 0);
+  // the air bending down behind the wing: a soft descending sweep
+  sweep(VW('bend', 'hắt'), VW('bend', 'hắt') + 0.7, 0.008, 2200, 700, 0.2);
+  // push: down then up
+  sweep(VW('push', 'xuống'), VW('push', 'xuống') + 0.5, 0.008, 1600, 600, -0.2);
+  sweep(VW('push', 'lên'), VW('push', 'lên') + 0.5, 0.008, 600, 1800, 0.2);
+  // speed ×2 -> ×4: two small ticks then four
+  blip(VW('speed', 'gấp'), 900, 1200, 0.04, 0.02, -0.3);
+  for (let i = 0; i < 4; i++) blip(VW('speed', 'gấp', 2) + i * E16, 1200 + i * 150, 1500, 0.04, 0.016, (i - 1.5) * 0.2);
+  // bridge whooshes (not on the slam)
+  for (const id of ['wing', 'speed', 'takeoff']) sweep(ET(id) - 0.45, ET(id), 0.007, 600, 2200, 0);   // whoosh only on the real screen changes (morphs)
+  sub(SLAM, 0.08);   // a soft low bloom under the chord (no click)
+  chime(VW('takeoff', 'rời') + 0.1, [nz('G5'), nz('D6')], 0.025, 0);
+  // =====================================================================
+  //  kit/score-tail.js — render, fold the tail over the loop point, loudness stage
+  //  (RMS-normalise to -17 dBFS, look-ahead limiter at -1 dBFS; stems share the mix gain curve)
+  // =====================================================================
+  const buf = await ac.startRendering();
+  // fold the tail over the loop point so the loop is seamless
+  const N = Math.round(LOOP_T * sampleRate), L = new Float32Array(N), Rr = new Float32Array(N);
+  const c0 = buf.getChannelData(0), c1 = buf.getChannelData(1);
+  for (let i = 0; i < N; i++) { L[i] = c0[i] + (i + N < len ? c0[i + N] : 0); Rr[i] = c1[i] + (i + N < len ? c1[i + N] : 0); }
+  // loudness for a phone (subagents-short): RMS-normalise to -17 dBFS, then a look-ahead limiter at -1 dBFS.
+  // Stems reuse the mix's gain and gain curve, so they sum back to the mix.
+  let k = normIn?.k, g = normIn?.g;
+  if (!g) {
+    let sum = 0; for (let i = 0; i < N; i++) sum += (L[i] * L[i] + Rr[i] * Rr[i]) / 2;
+    k = 10 ** (-17 / 20) / Math.sqrt(sum / N || 1e-12);
+    const ceil = 0.89; g = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const p = Math.max(Math.abs(L[i]), Math.abs(Rr[i])) * k; g[i] = p > ceil ? ceil / p : 1; }
+    const att = Math.exp(-1 / (0.0015 * sampleRate)), rel = Math.exp(-1 / (0.09 * sampleRate));
+    for (let i = N - 2; i >= 0; i--) g[i] = Math.min(g[i], 1 - (1 - g[i + 1]) * att);
+    let r = 1; for (let i = 0; i < N; i++) { r = Math.min(g[i], 1 - (1 - r) * rel); g[i] = r; }
+  }
+  for (let i = 0; i < N; i++) { L[i] *= k * g[i]; Rr[i] *= k * g[i]; }
+  return { left: L, right: Rr, sampleRate, norm: { k, g } };
+}
+function wavB64(s) {
+  const bytes = encodeWav(s.left, s.right, s.sampleRate);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function renderAudioWav() { return wavB64(await buildScore(48000, 'mix')); }
+async function renderAudioStems() {
+  const mix = await buildScore(48000, 'mix');
+  const music = await buildScore(48000, 'music', mix.norm), sfx = await buildScore(48000, 'sfx', mix.norm);
+  return { music: wavB64(music), sfx: wavB64(sfx) };
+}
+window.renderAudioWav = renderAudioWav;
+window.renderAudioStems = renderAudioStems;
+</script>
+</body>
+</html>
