@@ -1,0 +1,61 @@
+// Geometry check of every frame (every 0,1 s): calls render(t) from index.html in Node and tests the SVG it writes.
+//   1. no leader line crosses the text of another label (or any other text), 2. no two leaders cross,
+//   2b. no two leaders closer than 24 px (task: ≥ 20) anywhere (no 'double lines'),
+//   3. text inside the safe area (x 120–888, y 288–1248; below y 840 only to x 760), 4. font size ≥ 22 px, 5. no text–text overlap.
+// usage: node tools/layoutcheck.mjs [step]
+import fs from 'node:fs';
+import vm from 'node:vm';
+const dir = new URL('..', import.meta.url);
+const html = fs.readFileSync(new URL('index.html', dir), 'utf8');
+const code = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+let out = '';
+const stage = { set innerHTML(v) { out = v; } };
+const ctx = { console, Math, window: {}, document: { getElementById: () => stage }, gsap: { timeline: () => ({ to() { return this; }, seek() {} }) } };
+ctx.window = ctx; ctx.globalThis = ctx;
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(new URL('mg-time.js', dir), 'utf8'), ctx);
+vm.runInContext(code + '\n;globalThis.__render = render;', ctx);
+const DUR = ctx.MG.DUR, step = +(process.argv[2] || 0.1);
+const dec = (s) => s.replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+const attr = (a, n) => { const m = new RegExp(`(?:^|\\s)${n}="([^"]*)"`).exec(a); return m ? m[1] : null; };
+function texts(svg) {
+  const r = [], re = /<text ([^>]*)>([^<]*)<\/text>/g; let m;
+  while ((m = re.exec(svg))) {
+    const a = m[1], s = dec(m[2]), x = +attr(a, 'x'), y = +attr(a, 'y'), fs = +attr(a, 'font-size'), an = attr(a, 'text-anchor') || 'start', id = attr(a, 'data-l');
+    const ls = +(attr(a, 'letter-spacing') || 0), w = [...s].length * (fs * 0.57 + ls);
+    const x0 = an === 'end' ? x - w : an === 'middle' ? x - w / 2 : x;
+    r.push({ s, x0, x1: x0 + w, y0: y - fs * 0.76, y1: y + fs * 0.22, fs, id });
+  }
+  return r;
+}
+function leaders(svg) { const r = [], re = /<line class="ld" data-l="(\d+)" x1="([-\d.]+)" y1="([-\d.]+)" x2="([-\d.]+)" y2="([-\d.]+)"/g; let m; while ((m = re.exec(svg))) r.push({ id: m[1], a: [+m[2], +m[3]], b: [+m[4], +m[5]] }); return r; }
+const cross = (p, q, r, s) => { const d = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); const d1 = d(r, s, p), d2 = d(r, s, q), d3 = d(p, q, r), d4 = d(p, q, s); return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0)) && Math.abs(d1) > 1e-6 && Math.abs(d2) > 1e-6; };
+function segBox(a, b, B, pad = 3) {
+  const x0 = B.x0 - pad, x1 = B.x1 + pad, y0 = B.y0 - pad, y1 = B.y1 + pad;
+  const inside = (p) => p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1;
+  if (inside(a) || inside(b)) return true;
+  const C = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  for (let i = 0; i < 4; i++) if (cross(a, b, C[i], C[(i + 1) % 4])) return true;
+  return false;
+}
+const pd = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)) : 0; return Math.hypot(p[0] - a[0] - u * dx, p[1] - a[1] - u * dy); };
+const sd = (A, B) => Math.min(pd(A.a, B.a, B.b), pd(A.b, B.a, B.b), pd(B.a, A.a, A.b), pd(B.b, A.a, A.b));
+const issues = new Map();
+const add = (t, k) => { if (!issues.has(k)) issues.set(k, []); issues.get(k).push(t); };
+for (let i = 0; i * step <= DUR - 0.01; i++) {
+  const t = +(i * step).toFixed(3); ctx.__render(t);
+  const T = texts(out), L = leaders(out);
+  for (const tx of T) {
+    if (tx.fs < 22) add(t, `font<22: "${tx.s}"`);
+    const bad = tx.x0 < 118 || tx.x1 > 890 || tx.y0 < 286 || tx.y1 > 1250 || (tx.y1 > 840 && tx.x1 > 762);
+    if (bad) add(t, `safe area: "${tx.s}" x ${tx.x0.toFixed(0)}–${tx.x1.toFixed(0)} y ${tx.y0.toFixed(0)}–${tx.y1.toFixed(0)}`);
+  }
+  for (const l of L) for (const tx of T) if (tx.id !== l.id && segBox(l.a, l.b, tx)) add(t, `leader ${T.find((q) => q.id === l.id)?.s} crosses text "${tx.s}"`);
+  for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) if (L[a].id === L[b].id) continue; else if (cross(L[a].a, L[a].b, L[b].a, L[b].b)) add(t, `leaders cross: ${T.find((q) => q.id === L[a].id)?.s} × ${T.find((q) => q.id === L[b].id)?.s}`);
+    else if (sd(L[a], L[b]) < 24) add(t, `leaders closer than 24 px: ${T.find((q) => q.id === L[a].id)?.s} / ${T.find((q) => q.id === L[b].id)?.s}`);
+  for (let a = 0; a < T.length; a++) for (let b = a + 1; b < T.length; b++) { const p = T[a], q = T[b]; if (p.x0 < q.x1 - 2 && q.x0 < p.x1 - 2 && p.y0 < q.y1 - 2 && q.y0 < p.y1 - 2) add(t, `text overlap: "${p.s}" / "${q.s}"`); }
+}
+let n = 0;
+for (const [k, ts] of issues) { n += ts.length; console.log(`${k}  @ ${ts[0]}–${ts[ts.length - 1]} s (${ts.length} frames)`); }
+console.log(`layoutcheck: ${issues.size ? 'FAIL' : 'PASS'} (${issues.size} kinds, ${n} frame hits, step ${step} s)`);
+process.exit(issues.size ? 1 : 0);
