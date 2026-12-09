@@ -35,7 +35,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [x] Cần gạt mưa ô tô (+ ưu điểm lưỡi silicone Mita MS2) — làm theo yêu cầu 08/12
 - [x] Truyền lực chính và vi sai — vì sao hai bánh quay khác nhau khi vào cua (CN11; NGHỀ ô tô MĐ20)
 - [x] Phanh dầu và ABS — xi lanh chính, áp suất Pascal, má phanh (CN11; NGHỀ ô tô MĐ22)
-- [~] Các hệ thống treo phổ biến — MacPherson, thanh xoắn, tay đòn kép, đa liên kết; lò xo + giảm chấn (CN11 KNTT B23; NGHỀ ô tô MĐ21) — làm theo yêu cầu 09/12
+- [x] Các hệ thống treo phổ biến — MacPherson, thanh xoắn, tay đòn kép, đa liên kết; lò xo + giảm chấn (CN11 KNTT B23; NGHỀ ô tô MĐ21) — làm theo yêu cầu 09/12
 
 ### Ưu tiên 2 — Công nghệ 6: đồ dùng điện trong gia đình
 - [x] Nồi cơm điện — mâm nhiệt, nam châm mất từ tính ở ~103 °C tự ngắt (CN6 KNTT B12)
