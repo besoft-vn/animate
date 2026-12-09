@@ -24,7 +24,8 @@
     //  Reference cars: Toyota Vios 1.5G (VN): MacPherson trước / dầm xoắn sau, lốp 185/60R15 (Ø 603 mm), cơ sở 2 550 mm;
     //  Ford Ranger / Toyota Hilux: tay đòn kép trước / cầu cứng + nhíp lá sau, lốp ≈ Ø 763 mm. Everything drawn in mm → px.
     //  Spotlight: parts in focus stay bright, the rest is drawn at ~35 %. Labels ≤ 3, only while relevant, leaders from the same geometry.
-    //  Colours: YELLOW = force · ORANGE = heat (damper oil) · BLUE = oil · RED = warning (wheel tilts) · MINT = good / settled.
+    //  Colours: YELLOW = force only · ORANGE = heat (damper oil) · BLUE = oil · RED = warning (wheel tilts) · MINT = good / settled.
+    //  Families (kicker of each type scene + ending labels): PHỤ THUỘC lavender · BÁN PHỤ THUỘC teal · ĐỘC LẬP rose.
     //  Text: titles 64 px, hero 88 px, labels 36 px (sub-lines 32 px); nothing under 30 px; text only in y 288–1248.
     // =====================================================================================================
     const K = window.HT, T = K.T, S = K.S, DUR = K.DUR, TAU = Math.PI * 2, DEG = Math.PI / 180;
@@ -38,6 +39,7 @@
     const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const OUT = '#0d121c';
     const ST2 = `stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"`;
+    const F_PT = '#b99cff', F_BPT = '#3fd0c9', F_DL = '#f59fc9';   // families: phụ thuộc (lavender) · bán phụ thuộc (teal) · độc lập (rose)
     const HOT = '#ff8a3c', YEL = '#ffd25c', RED = '#ff5a5f', BLU = '#5fb4ff', MINT = '#7fe0a0', KCOL = '#9aa5b6', WH = '#eef2f7', GREY = '#c3ccd8', STEEL = '#aeb8c6';
     const op = (a, x) => (a > 0.995 ? x : a < 0.005 ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
     const poly = (pts, fill, ex = ST2) => `<polygon points="${P(pts)}" fill="${fill}" ${ex}/>`;
@@ -80,9 +82,9 @@
       const r = R * k, rr = r * rimFrac;
       let s = dot(c, r, '#1d2026', `stroke="${OUT}" stroke-width="3"`) + `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r * 0.92)}" fill="none" stroke="#2c3038" stroke-width="${f1(Math.max(1.5, r * 0.06))}"/>`;
       s += dot(c, rr, 'url(#rim)', `stroke="${OUT}" stroke-width="2"`);
-      const n = blur > 0.5 ? 5 : 1;
+      const n = 1;   // one spoke design at every speed (continuity between the real-speed shot and the replay)
       for (let j = 0; j < n; j++) {
-        const a0 = spin + j * 0.25, al = n > 1 ? 0.28 : 1;
+        const a0 = spin, al = blur > 0.5 ? 0.75 : 1;
         let sp = '';
         for (let i = 0; i < 5; i++) { const a = a0 + i * TAU / 5, b1 = [c[0] + Math.cos(a) * rr * 0.22, c[1] + Math.sin(a) * rr * 0.22], b2 = [c[0] + Math.cos(a) * rr * 0.92, c[1] + Math.sin(a) * rr * 0.92]; sp += `<line x1="${f1(b1[0])}" y1="${f1(b1[1])}" x2="${f1(b2[0])}" y2="${f1(b2[1])}" stroke="#4e5663" stroke-width="${f1(Math.max(2, rr * 0.2))}" stroke-linecap="round"/>`; }
         s += op(al, sp);
@@ -254,24 +256,30 @@
     // =============================== SCREEN TEXT ===============================
     const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
     const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
-    function title(lines, pillTxt, kicker, col = WH, ls = 3) {
+    function title(lines, pillTxt, kicker, col = WH, ls = 3, kcol = KCOL) {
       let s = '';
-      if (kicker) s += TX(120, 332, kicker, 32, KCOL, 700, 'start', `letter-spacing="${ls}"`);
+      if (kicker) s += TX(120, 332, kicker, 32, kcol, 800, 'start', `letter-spacing="${ls}"`);
       if (pillTxt) { const w = pillTxt.length * 32 * 0.57 + 36; s += `<rect x="${f1(880 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(880 - w / 2, 334, pillTxt, 32, GREY, 700, 'middle'); }
       lines.forEach((l, i) => { s += TX(120, 424 + i * 78, l, 64, col, 800, 'start', 'letter-spacing="-1"'); });
       return s;
     }
     let LID = 0;
     // label: text (36 px, optional 32 px sub-line) + leader that ends exactly on the part (px, py)
-    function label(str, x, y, px, py, al, col = WH, anchor = 'start', sub = '', lx0 = null) {
+    //   opt.via = elbow point (leader routed around a part), opt.subCol = colour of the sub-line
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', sub = '', lx0 = null, opt = {}) {
       if (al <= 0.01) return '';
       const id = ++LID, size = 36, ss = 32;
       const wd = Math.max(str.length * size * 0.57, sub.length * ss * 0.57), h = size + 8 + (sub ? ss + 8 : 0);
       const bx = anchor === 'end' ? x - wd : x, lx = lx0 ?? (anchor === 'end' ? x - 24 : x + 24), top = y - size, bot = top + h;
-      let ly = py > bot ? bot : py < top ? top - 6 : y - size / 2, lx2 = lx;
-      if (py >= top && py <= bot) lx2 = px > lx ? bx + wd + 10 : bx - 10;
-      return `<g opacity="${al.toFixed(2)}"><line class="ld" data-l="${id}" x1="${f1(lx2)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8"/><line x1="${f1(lx2)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${col}" stroke-width="3.5"/><circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` +
-        TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + (sub ? TX(x, y + ss + 10, sub, ss, GREY, 700, anchor, `data-l="${id}" ${HALO}`) : '') + '</g>';
+      const tgt = opt.via || [px, py];
+      let ly = tgt[1] > bot ? bot : tgt[1] < top ? top - 6 : y - size / 2, lx2 = lx;
+      if (tgt[1] >= top && tgt[1] <= bot) lx2 = tgt[0] > lx ? bx + wd + 10 : bx - 10;
+      const pts = [[lx2, ly], ...(opt.via ? [opt.via] : []), [px, py]];
+      let s = '';
+      for (let i = 0; i + 1 < pts.length; i++) s += `<line class="ld" data-l="${id}" x1="${f1(pts[i][0])}" y1="${f1(pts[i][1])}" x2="${f1(pts[i + 1][0])}" y2="${f1(pts[i + 1][1])}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>`;
+      s += pline(pts, col, 3.5);
+      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` +
+        TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + (sub ? TX(x, y + ss + 10, sub, ss, opt.subCol || GREY, 700, anchor, `data-l="${id}" ${HALO}`) : '') + '</g>';
     }
     // hero number (88 px) with an optional 32 px caption
     function hero(str, x, y, al, col, anchor = 'start', cap = '', size = 88) {
