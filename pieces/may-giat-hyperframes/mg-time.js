@@ -17,11 +17,11 @@
     // 3 motor: switch on "thuận" contact · switch open (rotor coasts) · switch on the other contact
     fw: 15.8, off3: 18.3, rv: 19.0,
     // 4 clutch: motor off · drain motor pulls once (valve opens, brake releases, shafts lock) · motor on, whole basket spins up
-    m4off: 25.4, lever: 25.9, m4on: 27.3,
+    m4off: 25.6, lever: 26.1, m4on: 27.5,
     // 5 spin-up 0 → 700 v/ph (fast-forward ×60), then slowed ×25
     sp0: 31.6, sp1: 33.6,
     // 6 imbalance: spin starts · tub hits the switch · beeps · clothes spread · spin again
-    u0: 40.3, hit: 42.6, beep: 42.75, fix0: 44.6, fix1: 45.3, u1: 45.4,
+    u0: 40.6, hit: 42.6, beep: 42.75, fix0: 44.3, fix1: 44.9, u1: 45.0,
     // 7 end: lid opens, the clothes fly to the line, lid closes
     lid7a: 48.3, lid7b: 48.7, lid7c: 50.6, lid7d: 51.0,
   };

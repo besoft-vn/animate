@@ -1,0 +1,2401 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vết thương tự lành ra sao?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// ---- voice.json (tools/voice.mjs): the voice-over's lines and word times
+const VOICE = {"duration":61.389,"lead":0.7,"tail":1,"lines":[{"id":"hook","text":"Lớp vảy trên vết xước không phải da mới: da mới đang mọc ngay bên dưới nó.","t0":0.7,"t1":6.815,"words":[{"w":"Lớp","t0":0.7,"t1":0.92,"est":true},{"w":"vảy","t0":0.92,"t1":1.14,"est":true},{"w":"trên","t0":1.14,"t1":1.36},{"w":"vết","t0":1.36,"t1":1.58},{"w":"xước","t0":1.58,"t1":1.86},{"w":"không","t0":1.86,"t1":2.38},{"w":"phải","t0":2.38,"t1":2.66},{"w":"da","t0":2.66,"t1":2.88},{"w":"mới:","t0":2.88,"t1":3.2},{"w":"da","t0":3.2,"t1":4.22},{"w":"mới","t0":4.22,"t1":4.6},{"w":"đang","t0":4.6,"t1":5.16},{"w":"mọc","t0":5.16,"t1":5.5},{"w":"ngay","t0":5.5,"t1":5.82},{"w":"bên","t0":5.82,"t1":6.12},{"w":"dưới","t0":6.12,"t1":6.46},{"w":"nó.","t0":6.46,"t1":6.72}]},{"id":"plug","text":"Vừa bị cắt, mạch máu co lại, tiểu cầu dính vào nhau bịt kín chỗ hở.","t0":7.165,"t1":12.205,"words":[{"w":"Vừa","t0":6.72,"t1":7.42},{"w":"bị","t0":7.42,"t1":7.6},{"w":"cắt,","t0":7.6,"t1":7.94},{"w":"mạch","t0":7.94,"t1":8.38,"est":true},{"w":"máu","t0":8.38,"t1":8.62},{"w":"co","t0":8.62,"t1":8.84},{"w":"lại,","t0":8.84,"t1":9.16},{"w":"tiểu","t0":9.16,"t1":9.78},{"w":"cầu","t0":9.78,"t1":10.04},{"w":"dính","t0":10.04,"t1":10.32},{"w":"vào","t0":10.32,"t1":10.5},{"w":"nhau","t0":10.5,"t1":10.82},{"w":"bịt","t0":11.14,"t1":11.3},{"w":"kín","t0":11.3,"t1":11.54,"est":true},{"w":"chỗ","t0":11.54,"t1":11.8},{"w":"hở.","t0":11.8,"t1":12.1}]},{"id":"clot","text":"Sợi huyết đan thành lưới giữ máu lại, rồi khô dần thành lớp vảy.","t0":12.555,"t1":18.555,"words":[{"w":"Sợi","t0":12.1,"t1":12.9},{"w":"huyết","t0":12.9,"t1":13.18},{"w":"đan","t0":13.18,"t1":13.7,"est":true},{"w":"thành","t0":13.7,"t1":13.96},{"w":"lưới","t0":13.96,"t1":14.3},{"w":"giữ","t0":14.3,"t1":14.58},{"w":"máu","t0":14.58,"t1":14.84},{"w":"lại,","t0":14.84,"t1":15.12},{"w":"rồi","t0":15.12,"t1":15.92},{"w":"khô","t0":15.92,"t1":16.2},{"w":"dần","t0":16.2,"t1":16.5},{"w":"thành","t0":16.5,"t1":16.96},{"w":"lớp","t0":16.96,"t1":17.3},{"w":"vảy.","t0":17.3,"t1":18.555,"est":true}]},{"id":"clean","text":"Bạch cầu kéo đến ăn vi khuẩn, vì thế quanh vết thương đỏ, sưng và ấm.","t0":18.905,"t1":25.087,"words":[{"w":"Bạch","t0":18.48,"t1":19.1},{"w":"cầu","t0":19.1,"t1":19.42},{"w":"kéo","t0":19.42,"t1":19.78},{"w":"đến","t0":19.78,"t1":20.02},{"w":"ăn","t0":20.02,"t1":20.28},{"w":"vi","t0":20.28,"t1":20.5},{"w":"khuẩn,","t0":20.5,"t1":20.88},{"w":"vì","t0":20.88,"t1":21.64},{"w":"thế","t0":21.64,"t1":21.88},{"w":"quanh","t0":22.02,"t1":22.52},{"w":"vết","t0":22.52,"t1":22.7},{"w":"thương","t0":22.7,"t1":23.02},{"w":"đỏ,","t0":23.02,"t1":23.56},{"w":"sưng","t0":23.94,"t1":24.16},{"w":"và","t0":24.16,"t1":24.64},{"w":"ấm.","t0":24.64,"t1":25.087,"est":true}]},{"id":"fill","text":"Nguyên bào sợi dệt cô la gen, mạch máu mới mọc vào, lấp đầy chỗ trống.","t0":25.437,"t1":30.454,"words":[{"w":"Nguyên","t0":24.98,"t1":25.7},{"w":"bào","t0":25.7,"t1":25.92},{"w":"sợi","t0":25.92,"t1":26.26},{"w":"dệt","t0":26.26,"t1":26.46},{"w":"cô","t0":26.46,"t1":26.8,"est":true},{"w":"la","t0":26.8,"t1":27.14,"est":true},{"w":"gen,","t0":27.14,"t1":27.48,"est":true},{"w":"mạch","t0":27.48,"t1":27.82,"est":true},{"w":"máu","t0":27.82,"t1":28.12},{"w":"mới","t0":28.12,"t1":28.34},{"w":"mọc","t0":28.34,"t1":28.58},{"w":"vào,","t0":28.58,"t1":28.92},{"w":"lấp","t0":28.92,"t1":29.56,"est":true},{"w":"đầy","t0":29.56,"t1":29.82},{"w":"chỗ","t0":29.82,"t1":30.06},{"w":"trống.","t0":30.06,"t1":30.36}]},{"id":"crawl","text":"Trong lúc đó, tế bào da ở hai mép bò dần vào giữa, luồn ngay dưới lớp vảy...","t0":30.804,"t1":36.484,"words":[{"w":"Trong","t0":30.36,"t1":31.06},{"w":"lúc","t0":31.06,"t1":31.26},{"w":"đó,","t0":31.26,"t1":31.56},{"w":"tế","t0":31.94,"t1":32.08},{"w":"bào","t0":32.08,"t1":32.3},{"w":"da","t0":32.3,"t1":32.56},{"w":"ở","t0":32.56,"t1":32.84},{"w":"hai","t0":32.84,"t1":33.08},{"w":"mép","t0":33.08,"t1":33.4},{"w":"bò","t0":33.4,"t1":33.78},{"w":"dần","t0":33.78,"t1":34.04},{"w":"vào","t0":34.04,"t1":34.24},{"w":"giữa,","t0":34.24,"t1":34.58},{"w":"luồn","t0":34.58,"t1":35.3},{"w":"ngay","t0":35.3,"t1":35.58},{"w":"dưới","t0":35.58,"t1":35.94},{"w":"lớp","t0":35.94,"t1":36.14},{"w":"vảy...","t0":36.14,"t1":36.484,"est":true}]},{"id":"meet","text":"Rồi chúng gặp nhau: da mới liền lại, đẩy vảy bong ra.","t0":37.884,"t1":42.604,"words":[{"w":"Rồi","t0":37.66,"t1":38.26},{"w":"chúng","t0":38.26,"t1":38.48},{"w":"gặp","t0":38.48,"t1":38.76},{"w":"nhau:","t0":38.76,"t1":39.08},{"w":"da","t0":39.08,"t1":39.78},{"w":"mới","t0":39.78,"t1":40.16},{"w":"liền","t0":40.16,"t1":40.46},{"w":"lại,","t0":40.46,"t1":40.82},{"w":"đẩy","t0":40.82,"t1":41.36,"est":true},{"w":"vảy","t0":41.36,"t1":41.9,"est":true},{"w":"bong","t0":41.9,"t1":42.14},{"w":"ra.","t0":42.14,"t1":42.48}]},{"id":"moist","text":"Giữ vết thương sạch và đủ ẩm, tế bào bò dễ hơn, nên thường lành nhanh hơn để khô.","t0":43.104,"t1":48.864,"words":[{"w":"Giữ","t0":43.104,"t1":43.42,"est":true},{"w":"vết","t0":43.42,"t1":43.6},{"w":"thương","t0":43.6,"t1":43.82},{"w":"sạch","t0":43.82,"t1":44.14},{"w":"và","t0":44.14,"t1":44.42},{"w":"đủ","t0":44.42,"t1":44.64},{"w":"ẩm,","t0":44.64,"t1":44.94},{"w":"tế","t0":44.94,"t1":45.56},{"w":"bào","t0":45.56,"t1":45.82},{"w":"bò","t0":45.82,"t1":46.08},{"w":"dễ","t0":46.08,"t1":46.3},{"w":"hơn,","t0":46.3,"t1":46.62},{"w":"nên","t0":46.62,"t1":47.1},{"w":"thường","t0":47.1,"t1":47.44},{"w":"lành","t0":47.44,"t1":47.68},{"w":"nhanh","t0":47.68,"t1":47.92},{"w":"hơn","t0":47.92,"t1":48.12},{"w":"để","t0":48.12,"t1":48.42},{"w":"khô.","t0":48.42,"t1":48.8}]},{"id":"scar","text":"Bên dưới còn được sửa cả năm, nhưng sẹo chỉ bền chừng tám mươi phần trăm da cũ.","t0":49.214,"t1":54.544,"words":[{"w":"Bên","t0":48.8,"t1":49.42},{"w":"dưới","t0":49.42,"t1":49.74},{"w":"còn","t0":49.74,"t1":49.96},{"w":"được","t0":49.96,"t1":50.14},{"w":"sửa","t0":50.14,"t1":50.44},{"w":"cả","t0":50.44,"t1":50.62},{"w":"năm,","t0":50.62,"t1":50.9},{"w":"nhưng","t0":50.9,"t1":51.86},{"w":"sẹo","t0":51.86,"t1":52.2},{"w":"chỉ","t0":52.2,"t1":52.34},{"w":"bền","t0":52.34,"t1":52.66},{"w":"chừng","t0":52.66,"t1":52.98},{"w":"tám","t0":52.98,"t1":53.215,"est":true},{"w":"mươi","t0":53.215,"t1":53.45,"est":true},{"w":"phần","t0":53.45,"t1":53.685,"est":true},{"w":"trăm","t0":53.685,"t1":53.92,"est":true},{"w":"da","t0":53.92,"t1":54.14},{"w":"cũ.","t0":54.14,"t1":54.46}]},{"id":"end","text":"Vậy đấy: vảy bong đi, để lộ làn da hồng do chính cơ thể bạn tự dệt nên.","t0":54.894,"t1":60.389,"words":[{"w":"Vậy","t0":54.46,"t1":55.12},{"w":"đấy:","t0":55.12,"t1":55.32},{"w":"vảy","t0":55.32,"t1":56.06,"est":true},{"w":"bong","t0":56.06,"t1":56.28},{"w":"đi,","t0":56.28,"t1":56.52},{"w":"để","t0":56.52,"t1":57.02},{"w":"lộ","t0":57.02,"t1":57.26},{"w":"làn","t0":57.26,"t1":57.52},{"w":"da","t0":57.52,"t1":57.7},{"w":"hồng","t0":57.7,"t1":58.04},{"w":"do","t0":58.04,"t1":58.52},{"w":"chính","t0":58.52,"t1":58.8},{"w":"cơ","t0":58.8,"t1":59.06},{"w":"thể","t0":59.06,"t1":59.2},{"w":"bạn","t0":59.2,"t1":59.48},{"w":"tự","t0":59.48,"t1":59.76},{"w":"dệt","t0":59.76,"t1":60.02},{"w":"nên.","t0":60.02,"t1":60.24}]}]};
+// =====================================================================
+//  VẠN VẬT VẬN HÀNH — "Vết thương tự lành ra sao?" — 9:16, cut-paper, voiced (vi), 24fps, 120 BPM.
+//  Format F5 (fixed-hero journey): the hero is ONE SKIN CELL ("tế bào da", a peach paper cell with a face) at the LEFT
+//  edge of a cut. Hook: a scraped knee with a brown scab — the scab is NOT new skin. Then a cut-away SKIN SLICE
+//  (props.js skinSlice): the vessel squeezes, platelets plug the gap; fibrin threads net the blood, it dries to a scab;
+//  white cells eat germs (red, swollen, warm); fibroblasts weave collagen, new vessels grow in, the hole fills; the hero
+//  and its partner from the RIGHT edge crawl in UNDER the scab ... SLAM: they meet, new skin closes, the scab lifts.
+//  Moist vs dry; the scar (≈ 80 % strength, remodelled for a year); the end is the start, changed: the same knee, the
+//  scab falls off, pink new skin, the hero waves.
+//  KHUNG HÌNH GỌN: one subject per frame, flat paper, light grain, ≤ 12 small objects, no fields of dots.
+//  Colour (one colour = one meaning): see COL in props.js.
+//  The voice is the clock: era i starts on the 8th after line i-1 ends (+0.3s). The payoff era "meet" starts on the
+//  SLAM: a hard cut inside the 1.4s pause after "crawl". Shared file: owned by the director; agents never edit it.
+// =====================================================================
+const HAND = '"Pangolin", "Comic Neue", cursive';
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const snap8 = (t) => Math.round(t / E8) * E8;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const CX = 500;
+
+// ---- the voice: VOICE is injected by tools/build.mjs from voice.json
+const VL = (id) => VOICE.lines.find((l) => l.id === id);
+const _vn = (w) => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// VW(id, word, n): when the n-th (1-based) occurrence of `word` in line `id` starts (falls back to the line start)
+function VW(id, word, n = 1) { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t0; return L.t0; }
+const VE = (id, word, n = 1) => { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t1; return L.t1; };
+
+const IDS = ['hook', 'plug', 'clot', 'clean', 'fill', 'crawl', 'meet', 'moist', 'scar', 'end'];
+const SLAM_ID = 'meet';
+const SLAM = snap8(VL('crawl').t1 + 0.85);
+const ERA_T = IDS.map((id, i) => (i === 0 ? 0 : id === SLAM_ID ? SLAM : snap8(VL(IDS[i - 1]).t1 + 0.3)));
+const DURATION = Math.ceil(VOICE.duration / E8) * E8;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const ET = (id) => ERA_T[IDS.indexOf(id)];                       // era start
+const EE = (id) => (IDS.indexOf(id) + 1 < IDS.length ? ERA_T[IDS.indexOf(id) + 1] : DURATION);   // era end
+
+// ---- the bridges' contract: where the hero (heroCell, centre, radius r) MUST be at each boundary. [x, y, r].
+// Scenes keep it exactly there during [tc - 0.5, tc + 0.5]. Cameras: identity within 0.5s of a boundary.
+// SK.edgeL = [290, 650] is the hero's home in the skin slice (the left wound edge, in the top skin row).
+const BR = {
+  hookPlug:   { a: [290, 650, 60], b: [290, 650, 60] },   // knee cut-away (hook ends with the slice in view) -> skin slice
+  plugClot:   { a: [290, 650, 60], b: [290, 650, 60] },
+  clotClean:  { a: [290, 650, 60], b: [290, 650, 60] },
+  cleanFill:  { a: [290, 650, 60], b: [290, 650, 60] },
+  fillCrawl:  { a: [290, 650, 60], b: [290, 650, 60] },
+  // crawl -> meet: SLAM (hard cut). crawl ends with the hero at ~[455, 712, 50] (stretched, crawling right) just short of
+  // the partner (~[625, 712, 50]); meet is complete on its first frame: hero [500, 712, 50] touching partner [580, 712, 50].
+  meetMoist:  { a: [500, 712, 50], b: [540, 470, 60] },   // -> narrator spot top centre over the dry/moist panels
+  moistScar:  { a: [540, 470, 60], b: [490, 650, 60] },   // -> healed slice: the hero in the closed top skin row (SK.newX[1])
+  scarEnd:    { a: [490, 650, 60], b: [540, 640, 60] },   // -> on the knee's new pink skin patch (as in the hook, changed)
+};
+const ERA_LIST = IDS.map((id, i) => [ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, () => SCENES[id]()]);
+const SCENES = {};                                               // each scene file registers SCENES.<id> = function () {...}
+const TITLES = {
+  hook: 'vảy không phải da mới', plug: 'tiểu cầu bịt chỗ hở', clot: 'sợi huyết đan lưới → vảy',
+  clean: 'bạch cầu dọn vi khuẩn', fill: 'cô-la-gen lấp chỗ trống', crawl: 'tế bào da bò dưới vảy...',
+  meet: 'gặp nhau: da liền!', moist: 'đủ ẩm lành nhanh hơn', scar: 'sẹo bền ~80%', end: 'vảy bong, da hồng mới',
+};
+const SHOTS = IDS.map((id, i) => [id, i, ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, TITLES[id]]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'fixed-hero journey (morph-joined, one slam)',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: [ET('plug'), ET('clot'), ET('clean'), ET('fill'), ET('crawl'), SLAM],   // continuations on the same cross-section
+  morphs: [ET('moist'), ET('scar'), ET('end')],                                     // the only real changes of screen
+  cues: { slam: SLAM, bloom: SLAM },
+  acts: [
+    { name: '1 Vảy không phải da', role: 'build',   t0: 0,              t1: ET('clot') },
+    { name: '2 Cơ thể tự vá',      role: 'journey', t0: ET('clot'),     t1: ET('crawl') },
+    { name: '3 Bò dưới vảy',       role: 'peak',    t0: ET('crawl'),    t1: snap8(VL('crawl').t1) },
+    { name: '4 Lặng',              role: 'silence', t0: snap8(VL('crawl').t1), t1: SLAM - 0.125 },
+    { name: '5 Gặp nhau!',         role: 'gift',    t0: SLAM,           t1: SLAM + 2.25 },
+    { name: '6 Da mới',            role: 'goodbye', t0: SLAM + 2.25,    t1: DURATION },
+  ],
+  board: IDS.map((id, i) => ({ t: +(ERA_T[i] + ((i + 1 < IDS.length ? ERA_T[i + 1] : DURATION) - ERA_T[i]) * 0.6).toFixed(2), title: TITLES[id], sound: '', next: i + 1 < IDS.length ? TITLES[IDS[i + 1]] : 'hết' })),
+  narration: VOICE.lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.text })),
+};
+window.TIMELINE = TIMELINE;
+// =====================================================================
+//  kit/core.js — seeded RNG, math, easing, palette, geometry, the hand-drawn drawing kit
+//  (wobble on the boil, ink, paint, hatch, pencil, stipple, grain), cameras, mono text.
+//  Needs from the piece head: FPS, W, H. Render state: ctx, F (frame), B (boil = floor(F/2)).
+// =====================================================================
+
+// ---------------------------------------------------------------------
+//  seeded RNG
+// ---------------------------------------------------------------------
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash(...xs) {
+  let h = 2166136261 >>> 0;
+  for (const x of xs) {
+    const s = String(x);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= 124; h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function RNG(...xs) {
+  const f = mulberry32(hash(...xs));
+  return {
+    f,
+    r: (a, b) => a + (b - a) * f(),
+    n: (amt) => (f() * 2 - 1) * amt,
+    i: (a, b) => a + Math.floor(f() * (b - a + 1)),
+    pick: (arr) => arr[Math.floor(f() * arr.length)],
+  };
+}
+
+// ---------------------------------------------------------------------
+//  math
+// ---------------------------------------------------------------------
+const TAU = Math.PI * 2, DEG = Math.PI / 180;
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+// has absolute time t reached cut time c? (cuts snap to the nearest frame, like shot boundaries)
+const past = (t, c) => Math.round(t * FPS + 1e-6) >= Math.round(c * FPS);
+const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const EZ = {
+  o2: (t) => 1 - (1 - clamp(t)) ** 2,
+  o3: (t) => 1 - (1 - clamp(t)) ** 3,
+  i2: (t) => clamp(t) ** 2,
+  i3: (t) => clamp(t) ** 3,
+  io: (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; },
+  back: (t) => { t = clamp(t) - 1; return 1 + 2.70158 * t * t * t + 1.70158 * t * t; },
+};
+
+// ---------------------------------------------------------------------
+//  render state
+// ---------------------------------------------------------------------
+let ctx = null;   // current 2d context
+let F = 0;        // absolute frame index
+let B = 0;        // boil index — reseeds every 2 frames (Math.floor(t*12))
+
+const C = {
+  ink: '#3a2417', cream: '#efe5cf', paper: '#f4ecd9', paperLine: 'rgba(90,130,190,0.32)',
+  orange: '#e58a4e', orangeD: '#c3622e', orangeL: '#f4b27c', terra: '#d97757',
+  rose: '#d98b8b', roseD: '#b0616a', roseL: '#efb9b0',
+  wood: '#d6a466', woodD: '#a8773f', woodL: '#e9c48f',
+  sky: '#9cc4d6', skyD: '#6f9fb8', skyL: '#c9e1ea',
+  teal: '#3d9f96', tealL: '#86c9be',
+  yellow: '#f0c55a', yellowL: '#f7dd92',
+  green: '#5f9c5c', greenL: '#a3cf92',
+  red: '#d4382c', redL: '#ea7a6c',
+  skin: '#ebb68f', skinD: '#c7815d', skinL: '#f7d4b4',
+  lav: 'rgba(104,112,214,0.7)', lavS: 'rgba(104,112,214,0.42)',
+  navy: '#0c0d1c', navy2: '#15173a', peri: '#c8d0f0', periD: '#7c86c4', periS: 'rgba(150,164,230,0.20)',
+  cyan: '#52d6c4', mag: '#e0368f', glow: '#5de37a', white: '#f4f6ff',
+};
+const RAINBOW = ['#f0d042', '#e050b8', '#46cde0', '#7ad866', '#a47ef0'];
+const MONO = 'Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", "Courier New", monospace';   // Windows first, then macOS / Linux
+
+// ---------------------------------------------------------------------
+//  geometry
+// ---------------------------------------------------------------------
+function ellipsePts(cx, cy, rx, ry, rot = 0, n = 64, a0 = 0, a1 = TAU) {
+  const P = [], c = Math.cos(rot), s = Math.sin(rot), full = Math.abs(a1 - a0 - TAU) < 1e-6;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (a1 - a0) * i / (full ? n : n - 1);
+    const x = Math.cos(a) * rx, y = Math.sin(a) * ry;
+    P.push([cx + x * c - y * s, cy + x * s + y * c]);
+  }
+  return P;
+}
+function rrectPts(x, y, w, h, r, n = 6) {
+  r = Math.min(r, w / 2, h / 2);
+  const P = [], cs = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]];
+  for (const [cx, cy, a0] of cs) for (let i = 0; i <= n; i++) { const a = a0 + (Math.PI / 2) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  return P;
+}
+function arcPts(cx, cy, r, a0, a1, n = 18, sy = 1) {
+  const P = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * sy]); }
+  return P;
+}
+function xform(P, tx, ty, rot = 0, sx = 1, sy = sx) {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return P.map(([x, y]) => [tx + x * sx * c - y * sy * s, ty + x * sx * s + y * sy * c]);
+}
+function bbox(P, pad = 0) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y] of P) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+}
+function resample(P, closed, step) {
+  const out = [], n = P.length, m = closed ? n : n - 1;
+  for (let i = 0; i < m; i++) {
+    const a = P[i], b = P[(i + 1) % n], k = Math.max(1, Math.ceil(dist(a, b) / step));
+    for (let j = 0; j < k; j++) out.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]);
+  }
+  if (!closed) out.push(P[n - 1]);
+  return out;
+}
+function pathLen(P) { let L = 0; for (let i = 1; i < P.length; i++) L += dist(P[i - 1], P[i]); return L; }
+function subPath(P, frac) {
+  let want = pathLen(P) * clamp(frac);
+  const out = [P[0]];
+  for (let i = 1; i < P.length; i++) {
+    const d = dist(P[i - 1], P[i]);
+    if (want >= d) { out.push(P[i]); want -= d; }
+    else { const k = want / (d || 1); out.push([lerp(P[i - 1][0], P[i][0], k), lerp(P[i - 1][1], P[i][1], k)]); break; }
+  }
+  return out;
+}
+function pointAt(P, frac) { const S = subPath(P, frac); return S[S.length - 1]; }
+
+// ---------------------------------------------------------------------
+//  drawing kit — boil, sketchy lines, hatching, stipple, pencil, grain
+// ---------------------------------------------------------------------
+// smooth hand wobble along the normal; reseeded every boil step
+function wobble(P, closed, amt, key, step = 7) {
+  const Q = resample(P, closed, step), n = Q.length;
+  const R = RNG('wob', key, B);
+  const f1 = R.r(0.012, 0.03), f2 = R.r(0.05, 0.1), p1 = R.r(0, TAU), p2 = R.r(0, TAU);
+  const sx = R.n(amt * 0.5), sy = R.n(amt * 0.5);
+  const out = new Array(n); let s = 0;
+  for (let i = 0; i < n; i++) {
+    const a = Q[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = Q[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+    const nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1;
+    if (i) s += dist(Q[i - 1], Q[i]);
+    const o = amt * (0.75 * Math.sin(s * f1 + p1) + 0.35 * Math.sin(s * f2 + p2));
+    out[i] = [Q[i][0] + nx / l * o + sx, Q[i][1] + ny / l * o + sy];
+  }
+  return out;
+}
+function trace(P, closed) {
+  ctx.beginPath();
+  const n = P.length; if (n < 2) return;
+  if (closed) {
+    ctx.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2);
+    for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.closePath();
+  } else {
+    ctx.moveTo(P[0][0], P[0][1]);
+    for (let i = 1; i < n - 1; i++) { const p = P[i], q = P[i + 1]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.lineTo(P[n - 1][0], P[n - 1][1]);
+  }
+}
+// sketchy stroke. o: closed, color, w, amt, key, alpha, frac (write-on), double
+function ink(P, o = {}) {
+  const closed = !!o.closed, key = o.key ?? 'ink';
+  let Q = o.raw ? P : wobble(P, closed, o.amt ?? 1.8, key);
+  let cl = closed;
+  if (o.frac != null && o.frac < 1) { if (o.frac <= 0) return Q; Q = subPath(closed ? [...Q, Q[0]] : Q, o.frac); cl = false; }
+  ctx.strokeStyle = o.color || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.globalAlpha = o.alpha ?? 1;
+  trace(Q, cl); ctx.stroke();
+  if (o.double) {
+    let Q2 = wobble(P, closed, (o.amt ?? 1.8) * 1.6 + 0.8, key + '~');
+    if (!cl && closed) Q2 = subPath([...Q2, Q2[0]], o.frac ?? 1);
+    ctx.lineWidth = (o.w ?? 3) * 0.4; ctx.globalAlpha = (o.alpha ?? 1) * 0.55; trace(Q2, cl); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  return Q;
+}
+// filled shape + textures (clipped) + ink outline
+function paint(P, o = {}) {
+  const key = o.key || 'paint';
+  const Q = o.raw ? P : wobble(P, true, o.amt ?? 1.6, key);
+  ctx.save();
+  trace(Q, true);
+  if (o.fill) { ctx.globalAlpha = o.fillAl ?? 1; ctx.fillStyle = o.fill; ctx.fill(); ctx.globalAlpha = 1; }
+  if (o.tex) { ctx.clip(); const bb = bbox(Q, 6); o.tex.forEach((t, i) => texture(bb, { key: key + ':' + i, ...t })); }
+  ctx.restore();
+  if (o.line !== false) {
+    ctx.strokeStyle = o.line || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.globalAlpha = o.lineAl ?? 1; trace(Q, true); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  return Q;
+}
+function texture(bb, t) {
+  if (t.k === 'hatch') hatch(bb, t);
+  else if (t.k === 'cross') { hatch(bb, t); hatch(bb, { ...t, a: (t.a ?? 0.7) + (t.a2 ?? 1.25), key: t.key + 'x' }); }
+  else if (t.k === 'pencil') pencil(bb, t);
+  else if (t.k === 'stipple') stipple(bb, t);
+  else if (t.k === 'fn') t.fn(bb);
+}
+// parallel hatching inside current clip. t: a angle, gap, c, w, al, dash [min,max], skip, dens(x,y)
+function hatch(bb, t) {
+  const a = t.a ?? 0.7, gap = t.gap ?? 7, S = RNG('hs', t.key), R = RNG('hj', t.key, B);
+  const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, rad = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2 + 4;
+  const ca = Math.cos(a), sa = Math.sin(a), dens = t.dens, jit = t.jit ?? 0.9, dash = t.dash;
+  ctx.beginPath();
+  for (let d = -rad; d <= rad; d += gap) {
+    const dd = d + S.n(gap * 0.3);
+    let u = -rad + (dash ? S.r(0, dash[1]) : 0);
+    while (u < rad) {
+      const len = dash ? S.r(dash[0], dash[1]) : rad * 2, u2 = Math.min(rad, u + len);
+      const mu = (u + u2) / 2, mx = cx + ca * mu - sa * dd, my = cy + sa * mu + ca * dd, p = S.f();
+      if (!dens || p < dens(mx, my)) {
+        const e1 = R.n(jit), e2 = R.n(jit);
+        ctx.moveTo(cx + ca * u - sa * (dd + e1), cy + sa * u + ca * (dd + e1));
+        ctx.lineTo(cx + ca * u2 - sa * (dd + e2), cy + sa * u2 + ca * (dd + e2));
+      }
+      u = u2 + (dash ? S.r(t.skip?.[0] ?? 3, t.skip?.[1] ?? 12) : 0);
+    }
+  }
+  ctx.strokeStyle = t.c || C.ink; ctx.lineWidth = t.w ?? 1.2; ctx.globalAlpha = t.al ?? 0.5; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// colored-pencil diagonal strokes
+function pencil(bb, t) {
+  const S = RNG('ps', t.key), R = RNG('pj', t.key, B);
+  const area = (bb.x1 - bb.x0) * (bb.y1 - bb.y0);
+  const n = Math.min(t.max ?? 6000, t.n ?? Math.floor(area / (t.per ?? 700)));
+  const a = t.a ?? -0.95, L = t.len ?? 14, dens = t.dens;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), aa = a + S.n(0.22), l = L * (0.5 + S.f() * 0.7);
+    if (dens && p > dens(x, y)) continue;
+    const jx = R.n(1.1), jy = R.n(1.1), dx = Math.cos(aa) * l / 2, dy = Math.sin(aa) * l / 2;
+    ctx.moveTo(x - dx + jx, y - dy + jy); ctx.lineTo(x + dx + jx, y + dy + jy);
+  }
+  ctx.strokeStyle = t.c; ctx.lineWidth = t.w ?? 1.4; ctx.globalAlpha = t.al ?? 0.45; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// square stipple dots
+function stipple(bb, t) {
+  const S = RNG('ss', t.key), R = RNG('sj', t.key, B);
+  const n = t.n ?? 400, sz = t.s ?? 2.2, dens = t.dens, jit = t.jit ?? 0.8;
+  ctx.fillStyle = t.c; ctx.globalAlpha = t.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), s = sz * (0.6 + S.f() * 0.8);
+    if (dens && p > dens(x, y)) continue;
+    ctx.rect(x + R.n(jit), y + R.n(jit), s, s);
+  }
+  ctx.fill(); ctx.globalAlpha = 1;
+}
+// screen-space paper grain, reseeded with the boil
+function grain(o = {}) {
+  ctx.save(); screen();
+  const R = RNG('grain', B), n = o.n ?? 2600;
+  ctx.fillStyle = o.dark || 'rgba(70,45,25,0.13)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.7, 1.7);
+  ctx.fill();
+  ctx.fillStyle = o.light || 'rgba(255,250,236,0.20)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.9, 1.9);
+  ctx.fill();
+  // a few paper fibres
+  ctx.strokeStyle = 'rgba(80,55,35,0.07)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 0; i < 90; i++) { const x = R.r(0, W), y = R.r(0, H), a = R.r(0, TAU), l = R.r(6, 22); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  construction lines, rulers, sparks, bursts, rainbow contours
+// ---------------------------------------------------------------------
+function construct(cx, cy, r, o = {}) {
+  const R = RNG('con', o.key ?? 'c', B);
+  ctx.save();
+  ctx.strokeStyle = o.c || C.lav; ctx.lineWidth = o.w ?? 1.4; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const a0 = (o.a0 ?? R.r(0, TAU)), sw = o.sweep ?? 1.05;
+  ctx.beginPath(); ctx.ellipse(cx + R.n(1.2), cy + R.n(1.2), r, r * (o.sq ?? 1), o.rot ?? 0, a0, a0 + TAU * sw); ctx.stroke();
+  if (o.cross) { const k = o.cross; ctx.beginPath(); ctx.moveTo(cx - k, cy); ctx.lineTo(cx + k, cy); ctx.moveTo(cx, cy - k); ctx.lineTo(cx, cy + k); ctx.stroke(); }
+  if (o.ticks) {
+    ctx.beginPath();
+    for (let i = 0; i < o.ticks; i++) { const a = i / o.ticks * TAU + (o.rot ?? 0); ctx.moveTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)); ctx.lineTo(cx + Math.cos(a) * (r + 6), cy + Math.sin(a) * (r + 6)); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function cline(x1, y1, x2, y2, o = {}) {
+  const R = RNG('cl', o.key ?? 'l', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.lavS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1;
+  ctx.beginPath(); ctx.moveTo(x1 + R.n(1), y1 + R.n(1)); ctx.lineTo(x2 + R.n(1), y2 + R.n(1)); ctx.stroke(); ctx.restore();
+}
+function ruler(x1, y1, x2, y2, o = {}) {
+  const R = RNG('rul', o.key ?? 'r', B);
+  const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
+  const frac = clamp(o.frac ?? 1), step = o.step ?? 16, tk = o.tick ?? 7, side = o.side ?? 1;
+  ctx.save(); ctx.strokeStyle = o.c || C.periD; ctx.lineWidth = o.w ?? 1.5; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const jx = R.n(0.8), jy = R.n(0.8);
+  ctx.beginPath(); ctx.moveTo(x1 + jx, y1 + jy); ctx.lineTo(x1 + ux * L * frac + jx, y1 + uy * L * frac + jy);
+  const n = Math.floor(L * frac / step);
+  for (let i = 0; i <= n; i++) {
+    const k = i % 5 === 0 ? tk * 1.9 : tk, px = x1 + ux * i * step + jx, py = y1 + uy * i * step + jy;
+    ctx.moveTo(px, py); ctx.lineTo(px + nx * k * side, py + ny * k * side);
+  }
+  ctx.moveTo(x1 - nx * tk * 1.6, y1 - ny * tk * 1.6); ctx.lineTo(x1 + nx * tk * 2.2, y1 + ny * tk * 2.2);
+  if (frac >= 1) { ctx.moveTo(x2 - nx * tk * 1.6, y2 - ny * tk * 1.6); ctx.lineTo(x2 + nx * tk * 2.2, y2 + ny * tk * 2.2); }
+  ctx.stroke(); ctx.restore();
+}
+// glowing radial spark (dark world)
+function sparkBurst(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  const R = RNG('spk', o.key ?? 's', B), n = o.n ?? 18, rays = [];
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + R.n(0.14); rays.push([a, r * R.r(0.28, 0.5), r * R.r(0.72, 1.15)]); }
+  const path = () => { ctx.beginPath(); for (const [a, r0, r1] of rays) { ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); } };
+  ctx.save(); ctx.lineCap = 'round';
+  path(); ctx.strokeStyle = o.glow || 'rgba(82,214,196,0.22)'; ctx.lineWidth = (o.w ?? 2.4) * 3.4; ctx.stroke();
+  path(); ctx.strokeStyle = o.c || '#8ff5e6'; ctx.lineWidth = o.w ?? 2.4; ctx.stroke();
+  if (o.core !== false) {
+    const cr = Math.max(2.5, r * (o.coreR ?? 0.15));
+    ctx.beginPath(); ctx.arc(cx, cy, cr * 2.2, 0, TAU); ctx.fillStyle = 'rgba(190,215,255,0.16)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, TAU); ctx.fillStyle = C.white; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.periD; ctx.stroke();
+  }
+  if (o.specks) { ctx.fillStyle = o.c || '#8ff5e6'; for (let i = 0; i < o.specks; i++) { const a = R.r(0, TAU), d = r * R.r(0.2, 1.4); ctx.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2, 2); } }
+  ctx.restore();
+}
+// radial tick burst (warm world impact)
+function burst(cx, cy, r0, r1, o = {}) {
+  const R = RNG('bur', o.key ?? 'b', B), n = o.n ?? 12;
+  ctx.save(); ctx.strokeStyle = o.c || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + R.n(0.15) + (o.rot ?? 0), a1 = r0 * R.r(0.85, 1.1), b1 = r1 * R.r(0.75, 1.15);
+    ctx.moveTo(cx + Math.cos(a) * a1, cy + Math.sin(a) * a1); ctx.lineTo(cx + Math.cos(a) * b1, cy + Math.sin(a) * b1);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function star4(x, y, s, c) {
+  ctx.save(); ctx.fillStyle = c; ctx.beginPath();
+  ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s);
+  ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill(); ctx.restore();
+}
+// rainbow contour strokes around a moving part
+function rainbow(P, o = {}) {
+  const bb = bbox(P), cx = o.cx ?? (bb.x0 + bb.x1) / 2, cy = o.cy ?? (bb.y0 + bb.y1) / 2, n = o.n ?? 3;
+  for (let i = 0; i < n; i++) {
+    const S = RNG('rb', o.key, i, B), sc = 1 + (o.spread ?? 0.07) * (i + 1) + S.n(0.02);
+    const Q = P.map(([x, y]) => [cx + (x - cx) * sc + S.n(o.drift ?? 3), cy + (y - cy) * sc + S.n(o.drift ?? 3)]);
+    ink(Q, { closed: o.closed ?? true, color: RAINBOW[(i + (o.off ?? 0)) % RAINBOW.length], w: o.w ?? 1.6, amt: o.amt ?? 3.5, key: o.key + 'rb' + i, alpha: o.al ?? 0.85 });
+  }
+}
+// hex cell grid inside current clip
+function hexGrid(bb, size, o = {}) {
+  const h = size * Math.sqrt(3), R = RNG('hex', o.key ?? 'h', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.periS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  let row = 0;
+  for (let y = bb.y0 - h; y < bb.y1 + h; y += h * 0.5, row++) {
+    for (let x = bb.x0 - size * 3 + (row % 2) * size * 1.5; x < bb.x1 + size * 3; x += size * 3) {
+      const jx = R.n(0.6), jy = R.n(0.6);
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * TAU, b = (k + 1) / 6 * TAU;
+        if (k === 0) ctx.moveTo(x + Math.cos(a) * size + jx, y + Math.sin(a) * size + jy);
+        ctx.lineTo(x + Math.cos(b) * size + jx, y + Math.sin(b) * size + jy);
+      }
+    }
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  iris, camera, text
+// ---------------------------------------------------------------------
+// ragged hatched rim; dir=+1 strokes reach outward, -1 inward
+function irisRim(cx, cy, r, dir, o = {}) {
+  const R = RNG('irisR', o.key ?? 'i', B), n = Math.min(1600, Math.floor(r * TAU / 2.0));
+  ctx.strokeStyle = o.c || '#0b0c17'; ctx.lineWidth = o.w ?? 1.6; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = R.r(0, TAU), L = R.r(3, 11) + (R.f() < 0.28 ? R.r(10, 34) : 0), sl = R.n(0.4);
+    const r0 = r - dir * R.r(2, 6), r1 = r + dir * L, ax = Math.cos(a), ay = Math.sin(a);
+    ctx.moveTo(cx + ax * r0, cy + ay * r0); ctx.lineTo(cx + ax * r1 - ay * L * sl, cy + ay * r1 + ax * L * sl);
+  }
+  ctx.stroke();
+}
+// iris into a black hole (screen space)
+function irisHole(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  ctx.save(); screen();
+  const col = o.c || '#0b0c17';
+  const P = wobble(ellipsePts(cx, cy, r, r, 0, 140), true, Math.min(4, 0.6 + r * 0.02), 'ih' + (o.key ?? ''), 9);
+  trace(P, true); ctx.fillStyle = col; ctx.fill();
+  irisRim(cx, cy, r, +1, { c: col, key: o.key });
+  if (o.inner) { ctx.save(); trace(P, true); ctx.clip(); o.inner(r); ctx.restore(); }
+  ctx.restore();
+}
+// world point (cx,cy) lands at screen centre
+function camera(cx, cy, zoom = 1, rot = 0, sx = 0, sy = 0) {
+  const c = Math.cos(rot) * zoom, s = Math.sin(rot) * zoom;
+  ctx.setTransform(c, s, -s, c, W / 2 + sx - (c * cx - s * cy), H / 2 + sy - (s * cx + c * cy));
+}
+function screen() { ctx.setTransform(1, 0, 0, 1, 0, 0); }
+function toScreen(x, y) { const p = ctx.getTransform().transformPoint(new DOMPoint(x, y)); return [p.x, p.y]; }
+function fillAll(color) { ctx.save(); screen(); ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+
+// monospace text with per-glyph hand jitter
+function monoText(str, x, y, size, color, o = {}) {
+  ctx.save();
+  ctx.font = `${o.weight ?? 700} ${size}px ${MONO}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  const cw = ctx.measureText('M').width, R = RNG('txt', o.key ?? str, TB()), jit = o.jit ?? 0.9;
+  const n = Math.min(o.count ?? str.length, str.length);
+  ctx.globalAlpha = o.al ?? 1;
+  for (let i = 0; i < n; i++) {
+    const ch = str[i]; if (ch === ' ') continue;
+    ctx.save(); ctx.translate(x + i * cw + R.n(jit), y + R.n(jit)); ctx.rotate(R.n(0.045)); ctx.fillText(ch, 0, 0); ctx.restore();
+  }
+  ctx.restore();
+  return cw;
+}
+function monoW(size) { ctx.save(); ctx.font = `700 ${size}px ${MONO}`; const w = ctx.measureText('M').width; ctx.restore(); return w; }
+
+// single-stroke hand lettering (x-height 0.5, ascender 1.0, baseline 0)
+const GLYPHS = {
+  ' ': { w: 0.26, s: [] },
+  c: { w: 0.5, s: [arcPts(0.26, -0.25, 0.25, -35 * DEG, -322 * DEG, 22)] },
+  o: { w: 0.52, s: [arcPts(0.26, -0.25, 0.25, -95 * DEG, -460 * DEG, 30)] },
+  a: { w: 0.54, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -0.5], [0.49, -0.05], [0.55, 0.0]]] },
+  d: { w: 0.56, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -1.0], [0.49, -0.05], [0.56, 0.0]]] },
+  l: { w: 0.24, s: [[[0.08, -1.0], [0.08, -0.1], [0.12, -0.01], [0.2, 0.0]]] },
+  u: { w: 0.54, s: [[[0.03, -0.5], [0.03, -0.22], ...arcPts(0.255, -0.22, 0.225, 180 * DEG, 0, 14), [0.48, -0.5]], [[0.48, -0.5], [0.48, -0.04], [0.54, 0.0]]] },
+  e: { w: 0.52, s: [[[0.03, -0.26], [0.5, -0.26], ...arcPts(0.265, -0.25, 0.245, -4 * DEG, -318 * DEG, 26)]] },
+};
+function handwrite(str, x, y, size, o = {}) {
+  const strokes = []; let pen = 0;
+  for (const ch of str) {
+    const g = GLYPHS[ch] || GLYPHS[' '];
+    for (const s of g.s) strokes.push(s.map(([u, v]) => [x + (pen + u) * size, y + v * size]));
+    pen += g.w + 0.1;
+  }
+  const lens = strokes.map(pathLen), total = lens.reduce((a, b) => a + b, 0);
+  let budget = clamp(o.frac ?? 1) * total;
+  for (let i = 0; i < strokes.length && budget > 0; i++) {
+    const f = Math.min(1, budget / lens[i]); budget -= lens[i];
+    if (o.glow) ink(strokes[i], { color: o.glow, w: (o.w ?? size * 0.06) * 3, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+    ink(strokes[i], { color: o.c, w: o.w ?? size * 0.06, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+  }
+  return pen * size;
+}
+
+// =====================================================================
+// ---- small props and helpers
+function drawPencil(tx, ty, ang, len, k = 1, key = 'pencil') {
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(ang); ctx.scale(k, k);
+  paint([[46, -16], [len, -16], [len, 16], [46, 16]], {
+    fill: C.yellow, key: key + 'b', w: 3,
+    tex: [{ k: 'hatch', a: 0.05, gap: 5, c: '#a8741d', al: 0.55, w: 1.1, dash: [20, 90], dens: (x, y) => (y > 5 ? 1 : 0.08) }, { k: 'pencil', c: '#fff1b8', al: 0.5, a: 0.05, len: 30, per: 120, dens: (x, y) => (y < -4 ? 1 : 0.1) }],
+  });
+  ink([[50, -5], [len, -5]], { w: 1.6, key: key + 'f1', alpha: 0.7 });
+  ink([[50, 6], [len, 6]], { w: 1.6, key: key + 'f2', alpha: 0.7 });
+  paint([[1, 0], [46, -15], [46, 15]], { fill: '#efcf9f', key: key + 'c', w: 2.6, tex: [{ k: 'hatch', a: 1.2, gap: 4, al: 0.35, dens: (x, y) => (y > 2 ? 1 : 0.1) }] });
+  paint([[0, 0], [15, -5], [15, 5]], { fill: '#3b3438', key: key + 't', w: 2 });
+  paint([[len, -17], [len + 26, -17], [len + 26, 17], [len, 17]], { fill: '#bcb7ab', key: key + 'fe', w: 2.6, tex: [{ k: 'hatch', a: Math.PI / 2, gap: 5, al: 0.5 }] });
+  paint(rrectPts(len + 24, -16, 34, 32, 10), { fill: '#e58f8c', key: key + 'e', w: 2.6, tex: [{ k: 'pencil', c: C.roseD, al: 0.5, per: 60 }] });
+  ctx.restore();
+}
+// smoothstep of x between a and b (NOT manim's `smooth` rate function — the math style calls that smoothM)
+const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const mod = (a, n) => ((a % n) + n) % n;
+function asterisk(x, y, r0, r1, n, rot, color, w) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + rot; ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  time (set by the renderer): TT = absolute time on the motion step (on 2s unless STYLE.ones);
+//  E0 = the current era's start; DEFER = overlay queue (captions drawn after the camera); SPARK_AT = the hero's screen spot
+//  ev(t, d) = 0..1 progress of an event at t over d seconds; popS(t) = back-eased pop-in scale
+// ---------------------------------------------------------------------
+let TT = 0, E0 = 0, DEFER = null, SPARK_AT = null;
+// Text does NOT boil by default (owner feedback: "nét chữ cứ rung rung"): letters keep a fixed hand-made irregularity
+// but stay still, so labels and terminal commands are easy to read. A piece may set TEXT_BOIL = true to bring it back.
+let TEXT_BOIL = false;
+const TB = () => (TEXT_BOIL ? B : 0);
+const ev = (t, d = 0.25) => clamp((TT - t) / d);
+const popS = (t) => (TT < t ? 0 : EZ.back(clamp((TT - t) / 0.25)));
+
+// ---------------------------------------------------------------------
+//  springs: closed-form, so any frame can be drawn on its own (deterministic, no state)
+//  springEase(t, k, d)       0 -> 1 over time t >= 0 (stiffness k, damping d): accelerates, overshoots a hair, settles
+//  springMove(t0, a, b, p)   a value moving from a to b, starting at time t0 (p = a SPRING preset)
+//  springTrack(keys, p)      a value with many targets: keys = [[t, value], ...] sorted by t. One spring per change,
+//                            added up, so a target change mid-move stays continuous (cursors, widths, positions)
+// ---------------------------------------------------------------------
+const SPRING = {
+  snappy: { k: 320, d: 30 },    // UI: buttons, toggles, leading edges
+  smooth: { k: 170, d: 26 },    // cards, containers, the camera
+  heavy: { k: 90, d: 19 },      // big type, logos, large objects
+  playful: { k: 260, d: 14 },   // mascots, stickers: visible overshoot
+};
+function springEase(t, k = 170, d = 26) {
+  if (t <= 0) return 0;
+  const w0 = Math.sqrt(k), z = d / (2 * w0);
+  if (z < 1) { const wd = w0 * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + (z * w0 / wd) * Math.sin(wd * t)); }
+  return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+}
+const springMove = (t0, a, b, p = SPRING.smooth) => a + (b - a) * springEase(TT - t0, p.k, p.d);
+function springTrack(keys, p = SPRING.smooth) {
+  let v = keys[0][1];
+  for (let i = 1; i < keys.length; i++) v += (keys[i][1] - keys[i - 1][1]) * springEase(TT - keys[i][0], p.k, p.d);
+  return v;
+}
+
+// ---------------------------------------------------------------------
+//  layout for several formats (9:16, 1:1, 16:9, 4:5 from one piece): place things by fractions of the frame,
+//  size them by UNIT (1 at 1080 on the short side). LX(0.5), LY(0.62), 120 * UNIT. PORTRAIT / WIDE pick layouts.
+// ---------------------------------------------------------------------
+const LX = (f) => f * W, LY = (f) => f * H, UNIT = Math.min(W, H) / 1080, PORTRAIT = H > W * 1.2, WIDE = W > H * 1.2;
+
+// ---------------------------------------------------------------------
+//  the user's own assets (screenshots, logos): files in <piece>/assets/ that tools/build.mjs embeds in the page.
+//  asset('logo.png') -> the Image (or null); drawAsset(name, x, y, w, h, { fit: 'contain'|'cover', r, alpha })
+//  Real product UI only: never redraw a product screen from imagination when a screenshot exists.
+// ---------------------------------------------------------------------
+const asset = (name) => (typeof ASSETS !== 'undefined' && ASSETS[name] && ASSETS[name].complete ? ASSETS[name] : null);
+function drawAsset(name, x, y, w, h, o = {}) {
+  const img = asset(name); if (!img) return false;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const s = (o.fit === 'cover' ? Math.max : Math.min)(w / iw, h / ih), dw = iw * s, dh = ih * s;
+  ctx.save(); ctx.globalAlpha *= o.alpha ?? 1;
+  if (o.r || o.fit === 'cover') { ctx.beginPath(); ctx.roundRect(x, y, w, h, o.r || 0); ctx.clip(); }
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  ctx.restore(); return true;
+}
+// =====================================================================
+//  styles/cut-paper/kit.js — the cut-paper look: torn-edge cutouts with drop shadows, paper grain, crayon, patterns;
+//  faces with moods; THE SPARK (a hero: an orange starburst with a face; idle bob, blinks, ray sway);
+//  people, hands, props (clock, cat, mug, plant, books), paper tags (year tag, caption strip).
+//  Needs from the piece head: HAND (font stack), CX (caption centre x). Built on kit/core.js (time helpers live there).
+//  handText(..., { frac }) writes text on. STYLE (at the end) is what the renderer (kit/morph.js) calls.
+// =====================================================================
+// =====================================================================
+const PAL = {
+  ink: '#2a1d18', paper: '#fbf6ea', cream: '#f3ead6', navy: '#26315f', night: '#141c40',
+  wood: '#c08048', woodD: '#97582b', woodL: '#dba26a', tweed: '#7a6650', lamp: '#2f7a5c', mustard: '#d9a441',
+  orange: '#ec7a4f', orangeD: '#c4542e', yellow: '#f6cf55', teal: '#3f9f9a', mint: '#a9d9c6', pink: '#f3a3bf', pinkL: '#f8c3d4',
+  sky: '#cfe2ee', snow: '#f6fafc', ice: '#a9c8dc', purple: '#8c7ad8', blue: '#4c6fb5', green: '#5aa05a', greenD: '#3d7c46',
+  skin1: '#efc19e', skin2: '#c68a62', skin3: '#8a5638', grey: '#8a8590', charcoal: '#4a4550', brick: '#b98576',
+};
+const HANDF = HAND;
+function handText(str, x, y, size, color, o = {}) {
+  ctx.save();
+  const R = RNG('ht', o.key ?? str, TB());   // still text (TEXT_BOIL)
+  ctx.translate(x + R.n(0.7), y + R.n(0.7)); ctx.rotate((o.rot ?? 0) + R.n(0.006));
+  ctx.font = `${o.weight ?? 400} ${size}px ${HANDF}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  const w = ctx.measureText(str).width, frac = clamp(o.frac ?? 1);
+  if (frac <= 0) { ctx.restore(); return w; }
+  if (frac < 1) { ctx.beginPath(); ctx.rect(-4, -size * 1.2, w * frac + 4, size * 1.7); ctx.clip(); }
+  ctx.globalAlpha = o.al ?? 1; ctx.fillText(str, 0, 0);
+  ctx.restore();
+  return w;
+}
+function handW(str, size, weight = 400) { ctx.save(); ctx.font = `${weight} ${size}px ${HANDF}`; const w = ctx.measureText(str).width; ctx.restore(); return w; }
+const dot = (x, y, r, c = PAL.ink) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
+function capsulePts(x1, y1, x2, y2, w, n = 8) {
+  const a = Math.atan2(y2 - y1, x2 - x1), r = w / 2, P = [];
+  for (let i = 0; i <= n; i++) { const t = a - Math.PI / 2 + Math.PI * i / n; P.push([x2 + Math.cos(t) * r, y2 + Math.sin(t) * r]); }
+  for (let i = 0; i <= n; i++) { const t = a + Math.PI / 2 + Math.PI * i / n; P.push([x1 + Math.cos(t) * r, y1 + Math.sin(t) * r]); }
+  return P;
+}
+function rot(P, cx, cy, a) { const c = Math.cos(a), s = Math.sin(a); return P.map(([x, y]) => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c]); }
+function torn(Q, key, amt) {
+  if (!amt) return Q;
+  const R = RNG('torn', key), n = Q.length;
+  return Q.map((p, i) => { const a = Q[(i + 1) % n], b = Q[(i - 1 + n) % n]; const nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1, j = R.n(amt); return [p[0] + nx / l * j, p[1] + ny / l * j]; });
+}
+function grainIn(bb, key, k = 1) {
+  const area = (bb.x1 - bb.x0) * (bb.y1 - bb.y0), n = Math.min(4500, Math.floor(area / 170 * k));
+  stipple(bb, { key: key + 'g1', c: 'rgba(255,255,255,0.30)', n, s: 1.5, jit: 0.3 });
+  stipple(bb, { key: key + 'g2', c: 'rgba(50,30,15,0.10)', n, s: 1.5, jit: 0.3 });
+  pencil(bb, { key: key + 'fb', c: '#ffffff', al: 0.10, per: 700, len: 28, w: 1, a: -0.35, max: 1500 });
+}
+// a paper cutout. o: key, tear, amt, shadow, sb/sx/sy, pat(bb), crayon (colour), grain (density), shade, line
+function cut(P, fill, o = {}) {
+  const key = o.key ?? 'cut';
+  const Q = torn(wobble(P, true, o.amt ?? 0.9, key, 5), key, o.tear ?? 1.3);
+  ctx.save();
+  if (o.shadow !== false) { ctx.shadowColor = o.shc ?? 'rgba(35,20,10,0.30)'; ctx.shadowBlur = o.sb ?? 12; ctx.shadowOffsetX = o.sx ?? 3; ctx.shadowOffsetY = o.sy ?? 7; }
+  trace(Q, true); ctx.fillStyle = fill; ctx.fill();
+  ctx.restore();
+  ctx.save(); trace(Q, true); ctx.clip(); const bb = bbox(Q, 2);
+  if (o.pat) o.pat(bb);
+  if (o.crayon) pencil(bb, { key: key + 'cr', c: o.crayon, al: o.crAl ?? 0.4, per: o.crPer ?? 45, len: o.crLen ?? 20, a: o.crA ?? -0.9, w: 1.7, max: 5000 });
+  if (o.grain !== false) grainIn(bb, key, o.grain ?? 1);
+  if (o.shade !== false) { const g = ctx.createLinearGradient(bb.x0, bb.y0, bb.x0, bb.y1); g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(1, 'rgba(30,15,5,0.13)'); ctx.fillStyle = g; ctx.fillRect(bb.x0, bb.y0, bb.x1 - bb.x0, bb.y1 - bb.y0); }
+  ctx.restore();
+  if (o.line) { ctx.strokeStyle = o.line; ctx.lineWidth = o.lw ?? 3; ctx.lineJoin = 'round'; trace(Q, true); ctx.stroke(); }
+  return Q;
+}
+const rect = (x, y, w, h, r = 4) => rrectPts(x, y, w, h, r);
+const pat = {
+  stripes: (c, w, gap, a = 0) => (bb) => {
+    ctx.save(); const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, R = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2 + 10;
+    ctx.translate(cx, cy); ctx.rotate(a); ctx.fillStyle = c; for (let x = -R; x < R; x += gap) ctx.fillRect(x, -R, w, 2 * R); ctx.restore();
+  },
+  dots: (c, r, gap) => (bb) => { ctx.fillStyle = c; ctx.beginPath(); let row = 0; for (let y = bb.y0; y < bb.y1 + gap; y += gap, row++) for (let x = bb.x0 + (row % 2) * gap / 2; x < bb.x1 + gap; x += gap) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); } ctx.fill(); },
+  gingham: (c, w) => (bb) => { pat.stripes(c, w, w * 2, 0)(bb); pat.stripes(c, w, w * 2, Math.PI / 2)(bb); },
+  lines: (c, gap, y0 = 0) => (bb) => { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); for (let y = bb.y0 + y0; y < bb.y1; y += gap) { ctx.moveTo(bb.x0, y); ctx.lineTo(bb.x1, y); } ctx.stroke(); },
+  grainWood: (c) => (bb) => { const R = RNG('wg', bb.x0, bb.y0); ctx.strokeStyle = c; ctx.lineWidth = 2.2; ctx.beginPath(); for (let y = bb.y0; y < bb.y1; y += R.r(14, 30)) { ctx.moveTo(bb.x0, y); for (let x = bb.x0; x <= bb.x1; x += 40) ctx.lineTo(x, y + Math.sin(x * 0.01 + y) * 4); } ctx.stroke(); },
+};
+// ---- faces: smile, happy (eyes closed, open mouth), wow, sad, focus
+function face(x, y, s, mood = 'smile') {
+  const I = PAL.ink;
+  const eye = (ex) => {
+    if (mood === 'happy') { ink(arcPts(ex, y + 5 * s, 8 * s, Math.PI * 1.15, Math.PI * 1.85, 8), { w: 3.6 * s, color: I, amt: 0.2, key: 'fe' + ex + mood }); return; }
+    if (mood === 'focus') { ink([[ex - 7 * s, y], [ex + 7 * s, y]], { w: 3.6 * s, color: I, amt: 0.2, key: 'ff' + ex }); return; }
+    dot(ex, y, (mood === 'wow' ? 7.5 : 6) * s, I); dot(ex + 2 * s, y - 2.4 * s, 2 * s, '#fff');
+  };
+  eye(x - 16 * s); eye(x + 16 * s);
+  ctx.fillStyle = 'rgba(240,110,120,0.45)'; ctx.beginPath(); ctx.ellipse(x - 27 * s, y + 11 * s, 7 * s, 4.5 * s, 0, 0, TAU); ctx.ellipse(x + 27 * s, y + 11 * s, 7 * s, 4.5 * s, 0, 0, TAU); ctx.fill();
+  if (mood === 'sad') {
+    ink([[x - 24 * s, y - 13 * s], [x - 10 * s, y - 9 * s]], { w: 3 * s, color: I, amt: 0.2, key: 'fbl' }); ink([[x + 24 * s, y - 13 * s], [x + 10 * s, y - 9 * s]], { w: 3 * s, color: I, amt: 0.2, key: 'fbr' });
+    ink(arcPts(x, y + 22 * s, 8 * s, Math.PI * 1.2, Math.PI * 1.8, 8), { w: 3.2 * s, color: I, amt: 0.2, key: 'fms' });
+  } else if (mood === 'wow') { ctx.fillStyle = I; ctx.beginPath(); ctx.ellipse(x, y + 16 * s, 5 * s, 7 * s, 0, 0, TAU); ctx.fill(); }
+  else if (mood === 'happy') {
+    ctx.fillStyle = I; ctx.beginPath(); ctx.arc(x, y + 10 * s, 10 * s, 0, Math.PI); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e8707a'; ctx.beginPath(); ctx.ellipse(x, y + 16 * s, 5.5 * s, 3 * s, 0, 0, TAU); ctx.fill();
+  } else ink(arcPts(x, y + 8 * s, 8 * s, Math.PI * 0.2, Math.PI * 0.8, 8), { w: 3.2 * s, color: I, amt: 0.2, key: 'fm' + mood });
+}
+// ---- THE SPARK: the machine's mind. rays grow in number with the eras (5 in 1950 ... 12 in 2025)
+function spark(x, y, r, o = {}) {
+  const sc = o.s ?? 1; if (sc <= 0.01) return; r *= sc;
+  const key = o.key ?? 'spk', ph = key.length * 1.7;
+  y += Math.sin(TT * TAU * 0.9 + ph) * r * 0.035;                       // idle bob
+  let mood = o.mood ?? 'smile';
+  if (mood !== 'happy' && mood !== 'focus' && (B + Math.round(ph * 5)) % 37 < 2) mood = 'focus';   // a blink
+  SPARK_AT = toScreen(x, y);
+  const n = o.rays ?? 9, r0 = (o.rot ?? -Math.PI / 2) + Math.sin(TT * 2.1 + ph) * 0.05, RR = RNG('rays', key);
+  for (let i = 0; i < n; i++) {
+    const a = r0 + i / n * TAU + RR.n(0.05), L = r * (0.92 + RR.f() * 0.16);
+    cut(capsulePts(x + Math.cos(a) * r * 0.25, y + Math.sin(a) * r * 0.25, x + Math.cos(a) * L, y + Math.sin(a) * L, r * 0.36), PAL.orange, { key: key + 'r' + i, crayon: PAL.orangeD, crAl: 0.4, crPer: 30, sb: 6, sy: 4, tear: 0.7, grain: 0.6 });
+  }
+  cut(ellipsePts(x, y, r * 0.52, r * 0.5, 0, 30), PAL.orange, { key: key + 'b', crayon: PAL.orangeD, crAl: 0.3, crPer: 30, shadow: false, tear: 0.5, grain: 0.6 });
+  face(x, y + r * 0.04, r / 64, mood);
+}
+// ---- people: a bust, shoulders at (x, y)
+function person(x, y, s, o = {}) {
+  const key = o.key ?? 'ps', skin = o.skin ?? PAL.skin2, hair = o.hair ?? '#2b211d';
+  cut(rect(x - 125 * s, y, 250 * s, 330 * s, 80 * s), o.shirt ?? PAL.blue, { key: key + 't', pat: o.shirtPat });
+  cut(rect(x - 24 * s, y - 46 * s, 48 * s, 66 * s, 12 * s), skin, { key: key + 'n', shadow: false });
+  cut(ellipsePts(x - 74 * s, y - 112 * s, 14 * s, 20 * s, 0, 14), skin, { key: key + 'el' });
+  cut(ellipsePts(x + 74 * s, y - 112 * s, 14 * s, 20 * s, 0, 14), skin, { key: key + 'er' });
+  cut(ellipsePts(x, y - 116 * s, 76 * s, 86 * s, 0, 30), skin, { key: key + 'h' });
+  if (o.beard) cut([[x - 74 * s, y - 120 * s], [x - 70 * s, y - 60 * s], [x - 30 * s, y - 32 * s], [x + 30 * s, y - 32 * s], [x + 70 * s, y - 60 * s], [x + 74 * s, y - 120 * s], [x + 50 * s, y - 80 * s], [x - 50 * s, y - 80 * s]], hair, { key: key + 'bd', shadow: false });
+  cut([[x - 80 * s, y - 120 * s], [x - 82 * s, y - 170 * s], [x - 40 * s, y - 214 * s], [x + 40 * s, y - 214 * s], [x + 84 * s, y - 168 * s], [x + 80 * s, y - 122 * s], [x + 60 * s, y - 160 * s], [x - 50 * s, y - 166 * s]], hair, { key: key + 'hr', sb: 4 });
+  face(x, y - 118 * s, s * 1.25, o.mood ?? 'smile');
+  if (o.glasses) { ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4 * s; ctx.beginPath(); ctx.arc(x - 21 * s, y - 118 * s, 17 * s, 0, TAU); ctx.moveTo(x + 38 * s, y - 118 * s); ctx.arc(x + 21 * s, y - 118 * s, 17 * s, 0, TAU); ctx.moveTo(x - 4 * s, y - 120 * s); ctx.lineTo(x + 4 * s, y - 120 * s); ctx.stroke(); }
+}
+// a mitten hand with a sleeve, pointing along angle a from the sleeve end (x, y)
+function hand(x, y, s, a, skin, sleeve, o = {}) {
+  const c = Math.cos(a), si = Math.sin(a);
+  cut(capsulePts(x - c * 200 * s, y - si * 200 * s, x, y, 92 * s, 4), sleeve, { key: (o.key ?? 'hd') + 's', pat: o.sleevePat });
+  cut(ellipsePts(x + c * 40 * s, y + si * 40 * s, 46 * s, 36 * s, a, 22), skin, { key: (o.key ?? 'hd') + 'h' });
+  cut(ellipsePts(x + c * 36 * s - si * 34 * s, y + si * 36 * s + c * 34 * s, 22 * s, 13 * s, a + 0.5, 14), skin, { key: (o.key ?? 'hd') + 't', sb: 4 });
+}
+// ---- props
+function clock(x, y, r, h, m, key = 'ck') {
+  cut(ellipsePts(x, y, r, r, 0, 36), PAL.woodD, { key: key + 'o' });
+  cut(ellipsePts(x, y, r * 0.84, r * 0.84, 0, 36), PAL.paper, { key: key + 'i', shadow: false });
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; ink([[x + Math.cos(a) * r * 0.66, y + Math.sin(a) * r * 0.66], [x + Math.cos(a) * r * 0.76, y + Math.sin(a) * r * 0.76]], { w: 4, color: PAL.ink, amt: 0.2, key: key + 't' + i }); }
+  const ah = (h % 12 + m / 60) / 12 * TAU - Math.PI / 2, am = m / 60 * TAU - Math.PI / 2;
+  ink([[x, y], [x + Math.cos(ah) * r * 0.42, y + Math.sin(ah) * r * 0.42]], { w: 7, color: PAL.ink, amt: 0.3, key: key + 'h' });
+  ink([[x, y], [x + Math.cos(am) * r * 0.64, y + Math.sin(am) * r * 0.64]], { w: 5, color: PAL.ink, amt: 0.3, key: key + 'm' });
+  dot(x, y, 6);
+}
+function cat(x, y, s, c = PAL.charcoal, key = 'cat') {   // a sleeping loaf
+  cut(ellipsePts(x, y, 80 * s, 40 * s, 0, 30), c, { key: key + 'b' });
+  cut(capsulePts(x + 70 * s, y + 20 * s, x - 70 * s, y + 30 * s, 20 * s), c, { key: key + 't', sb: 4 });
+  cut([[x - 96 * s, y - 34 * s], [x - 88 * s, y - 72 * s], [x - 70 * s, y - 44 * s], [x - 46 * s, y - 72 * s], [x - 40 * s, y - 30 * s], [x - 50 * s, y + 6 * s], [x - 90 * s, y + 6 * s]], c, { key: key + 'h' });
+  ink(arcPts(x - 78 * s, y - 24 * s, 6 * s, 0.2, Math.PI - 0.2, 6), { w: 2.6, color: '#d8d0c4', amt: 0.2, key: key + 'e1' });
+  ink(arcPts(x - 58 * s, y - 24 * s, 6 * s, 0.2, Math.PI - 0.2, 6), { w: 2.6, color: '#d8d0c4', amt: 0.2, key: key + 'e2' });
+  const zf = mod(TT * 18, 36);
+  handText('z', x - 30 * s, y - (70 + zf) * s, 34 * s, 'rgba(255,255,255,0.8)', { key: key + 'z1' });
+  handText('z', x - 10 * s, y - (100 + zf) * s, 26 * s, 'rgba(255,255,255,0.6)', { key: key + 'z2' });
+}
+function mug(x, y, s, c, key = 'mug', steam = true) {
+  cut(ellipsePts(x + 46 * s, y + 30 * s, 22 * s, 26 * s, 0, 18), c, { key: key + 'hd', sb: 4 });
+  cut(ellipsePts(x + 46 * s, y + 30 * s, 10 * s, 14 * s, 0, 14), 'rgba(0,0,0,0.001)', { key: key + 'hh', shadow: false, grain: false, shade: false });
+  cut(rect(x - 44 * s, y, 88 * s, 96 * s, 14 * s), c, { key: key + 'b' });
+  if (steam) for (let i = 0; i < 3; i++) { const P = []; for (let k = 0; k <= 10; k++) P.push([x - 22 * s + i * 22 * s + Math.sin(k * 0.9 + i + TT * 4) * 9 * s, y - 14 * s - k * 9 * s]); ink(P, { w: 4 * s, color: 'rgba(255,255,255,0.75)', amt: 0.8, key: key + 'st' + i }); }
+}
+function plant(x, y, s, pot = PAL.blue, key = 'pl') {
+  const R = RNG('pl', key);
+  for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + R.n(0.9), L = R.r(90, 150) * s; cut(rot(ellipsePts(x + Math.cos(a) * L * 0.5, y - 40 * s + Math.sin(a) * L * 0.5, L * 0.5, 20 * s, 0, 16), x + Math.cos(a) * L * 0.5, y - 40 * s + Math.sin(a) * L * 0.5, a), i % 2 ? PAL.green : PAL.greenD, { key: key + 'l' + i, sb: 5 }); }
+  cut([[x - 56 * s, y - 40 * s], [x + 56 * s, y - 40 * s], [x + 42 * s, y + 60 * s], [x - 42 * s, y + 60 * s]], pot, { key: key + 'p', pat: pat.stripes('rgba(255,255,255,0.18)', 8, 26) });
+}
+function books(x, y, s, key = 'bk') {
+  const cols = [PAL.teal, PAL.pink, PAL.purple, PAL.yellow, PAL.blue, PAL.green], R = RNG('bk', key);
+  let yy = y;
+  for (let i = 0; i < 4; i++) { const w = R.r(150, 200) * s, h = R.r(30, 42) * s; cut(rect(x - w / 2 + R.n(10), yy - h, w, h, 4), cols[(i + key.length) % cols.length], { key: key + i, sb: 5, pat: pat.stripes('rgba(255,255,255,0.35)', 6, 1000) }); yy -= h; }
+}
+function sparkle(x, y, s, c = '#fff8dc') { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s); ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill(); }
+function tag(str, x, y, size, o = {}) {   // a torn paper tag with handwriting
+  const w = handW(str, size) + size * 0.9, h = size * 1.45;
+  const ts = o.s ?? 1; if (ts <= 0.01) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot ?? -0.03); ctx.scale(ts, ts);
+  cut(rect(-w / 2, -h / 2, w, h, 3), o.fill ?? PAL.paper, { key: 'tag' + str, tear: 1.6 });
+  if (o.tape !== false) cut(rect(-34, -h / 2 - 16, 68, 30, 2), 'rgba(240,230,190,0.75)', { key: 'tape' + str, shadow: false, grain: 0.3, shade: false });
+  handText(str, -w / 2 + size * 0.45, size * 0.36, size, o.color ?? PAL.ink, { key: 'tagt' + str, frac: o.frac });
+  ctx.restore();
+}
+// tag and caption sit inside the format's safe area (9:16: y 330 and 1440)
+const yearTag = (str) => { const f = () => tag(str, 70 + (handW(str, 80) + 72) / 2, SAFE.top + 90, 80, { rot: -0.04, s: popS(E0 + 0.2) }); if (DEFER) DEFER.push(f); else f(); };
+const capStrip = (str) => { const f = () => tag(str, CX, H - SAFE.bottom - 60, 50, { rot: 0.012, tape: false, frac: ev(E0 + 0.45, 0.6) }); if (DEFER) DEFER.push(f); else f(); };
+
+// =====================================================================
+//  STYLE — the hooks the renderer (kit/morph.js) calls. Every styles/<name>/kit.js defines one.
+//    paper            the blank sheet a morph happens on
+//    backdrop(c)      fill the frame with colour c (behind a morph window)
+//    window(P, key, src)  draw canvas src seen through outline P (screen coords): here a torn paper hole
+//    blob(P, c, key)  the morphing shape itself, outline P, colour c
+//    hero(x, y, r, o) the hero drawn by hero-to-hero bridges (SP(...) shapes); heroColor / heroPts for its outline
+//    post()           after every frame (grain, print pass, upscale ...)
+//    ones             true = motion on 1s (TT = every frame); default on 2s
+// =====================================================================
+const STYLE = {
+  name: 'cut-paper',
+  paper: '#efe5cf',
+  backdrop(c) { cut(rect(-30, -30, W + 60, H + 60, 0), c, { key: 'backdrop', shadow: false, tear: 0, grain: 0.8, shade: false }); },
+  window(P, key, src) {   // the world seen through a hand-cut window: torn edge, paper rim, shadow
+    const Q = torn(wobble(P, true, 3, key, 9), key, 2.4);
+    ctx.save(); ctx.shadowColor = 'rgba(35,20,10,0.35)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6; trace(Q, true); ctx.fillStyle = STYLE.paper; ctx.fill(); ctx.restore();
+    ctx.save(); trace(Q, true); ctx.clip(); ctx.drawImage(src, 0, 0); ctx.restore();
+    ctx.save(); trace(Q, true); ctx.strokeStyle = '#fbf6ea'; ctx.lineWidth = 7; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore();
+  },
+  blob(P, c, key) { cut(P, c, { key, tear: 1.0, amt: 1.2 }); },
+  hero(x, y, r, o) { spark(x, y, r, o); },
+  heroColor: PAL.orange,
+  post() { grain({ n: 3000 }); },
+};
+// =====================================================================
+//  PROPS — vết thương (director's shared helpers; scene agents use them, never edit them)
+//  Style: cut-paper (torn shapes, soft shadows) — KHUNG HÌNH GỌN: flat fills, very light grain (grainIn is overridden
+//  below: no stipple dots), no dotted patterns (pat.dots banned), ≤ 12 small objects per frame, each r ≥ 18.
+//  Text: Pangolin only (Vietnamese glyphs), never boils.
+//  Colour = one meaning:  PEACH (COL.skin*)  = skin cells / the epidermis (the hero, its partner, new skin) only
+//                         RED (COL.blood*)   = blood: vessels, red cells, liquid blood, new capillaries
+//                         YELLOW (COL.plt)   = platelets (tiểu cầu) only
+//                         CREAM (COL.fib)    = fibrin threads (sợi huyết) only
+//                         BROWN (COL.scab*)  = the scab (vảy) only
+//                         LAVENDER (COL.wbc) = white blood cells (bạch cầu) only
+//                         GREEN (COL.germ)   = germs / bacteria only
+//                         ORANGE (COL.heat)  = inflammation: redness / warmth / swelling glow only
+//                         TEAL (COL.col*)    = collagen fibres + fibroblasts (nguyên bào sợi), scar fibres
+//                         BLUE (COL.water)   = moisture (water drops, a moist dressing) only
+//                         neutrals: pale-pink dermis, sky wall, cream, ink = everything else
+// =====================================================================
+const COL = {
+  skin: '#f2b48f', skinD: '#d68a63', skinL: '#f9d6bd', skinNew: '#f7c2b0',
+  blood: '#c43a45', bloodD: '#93222d', bloodL: '#e98d93',
+  plt: '#f2c94c', pltD: '#c99a1c',
+  fib: '#fff3d2', fibD: '#d9c48e',
+  scab: '#7a4a2e', scabD: '#55311d', scabL: '#a06a46',
+  wbc: '#b9a6e6', wbcD: '#8a74c8',
+  germ: '#7fb04a', germD: '#557d2c',
+  heat: '#ec7a4f', heatL: '#fbd2bd',
+  col: '#3f9f9a', colL: '#a9d9c6', colD: '#2b7470',
+  water: '#4c8fd0', waterL: '#d4e7f6',
+  dermis: '#f6dcd2', dermisD: '#e9bfb2', fat: '#f6e3a8', fatD: '#e5cb7e', gran: '#eea69a',
+  sky: '#d6e8ee', text: '#2a1d18', textD: '#6a5a50',
+};
+const VFONT = HAND;
+
+// ---- KHUNG HÌNH GỌN: replace the kit's grain (thousands of stipple dots per shape) with a few soft fibres only
+function grainIn(bb, key, k = 1) {
+  pencil(bb, { key: key + 'fb', c: '#ffffff', al: 0.08, per: 1400, len: 30, w: 1, a: -0.35, max: 260 });
+}
+STYLE.post = () => grain({ n: 220, dark: 'rgba(70,45,25,0.06)', light: 'rgba(255,250,236,0.08)' });
+
+// a spring-in 0..1 from time t0 (overshoots a hair), 0 before t0
+const pop = (t0, p = SPRING.playful) => (TT < t0 ? 0 : springEase(TT - t0, p.k, p.d));
+
+// ---- screen/world text (Pangolin, no boil). o: { col, align, al, weight }
+function vtext(str, x, y, size = 54, o = {}) {
+  ctx.save(); ctx.globalAlpha = clamp(o.al ?? 1);
+  ctx.font = `${o.weight ?? 400} ${size}px ${VFONT}`; ctx.fillStyle = o.col ?? COL.text;
+  ctx.textAlign = o.align ?? 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(str, x, y); const w = ctx.measureText(str).width; ctx.restore(); return w;
+}
+// a label that springs in at t0 (rises 14 px, fades in). Text must be ≥ 50 px and inside x 60–940.
+function vlabel(str, x, y, t0, size = 54, o = {}) {
+  const a = clamp(pop(t0, SPRING.smooth)); if (a <= 0.001) return;
+  vtext(str, x, y + (1 - a) * 14, size, { ...o, al: a * (o.al ?? 1) });
+}
+// a torn paper tag with text that pops in at t0 (kit tag); o: { fill, color, rot, tape }
+function ptag(str, x, y, t0, size = 54, o = {}) {
+  const s = pop(t0); if (s <= 0.01) return;
+  tag(str, x, y, size, { ...o, s });
+}
+
+// ---- the scene tag top-left (number + rule + label), drawn at screen size after the camera
+function viTagDraw(num, label, now) {
+  const a = now ? 1 : clamp(pop(E0 + 0.15, SPRING.smooth));
+  if (a <= 0.001) return;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.font = `400 40px ${VFONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = COL.textD; ctx.fillText(num, 70, 330); const w = ctx.measureText(num).width;
+  ctx.strokeStyle = COL.textD; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(70 + w + 16, 318); ctx.lineTo(70 + w + 16 + 50 * a, 318); ctx.stroke();
+  ctx.font = `400 54px ${VFONT}`; ctx.fillStyle = COL.text; ctx.fillText(label, 70 + w + 84, 332);
+  ctx.restore();
+}
+const viTag = (num, label) => { const f = () => viTagDraw(num, label, false); if (DEFER) DEFER.push(f); else f(); };
+const viTagNow = (num, label) => { const f = () => viTagDraw(num, label, true); if (DEFER) DEFER.push(f); else f(); };
+// ---- the caption on a cream paper strip (≤ 2 short lines, y ≈ 1300–1450; one highlighted word optional)
+// lines: ['dòng 1', 'dòng 2'], hi: [lineIndex, 'word'], o: { at (s after era start), col (highlight colour), now }
+function viCaptionDraw(lines, hi, o) {
+  const a = o.now ? 1 : clamp(pop(E0 + (o.at ?? 0.5), SPRING.smooth));
+  if (a <= 0.001) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.font = `400 60px ${VFONT}`; ctx.textBaseline = 'alphabetic';
+  const wmax = Math.max(...lines.map((s) => ctx.measureText(s).width));
+  const y0 = 1300 + (1 - a) * 16, h = 40 + lines.length * 72;
+  ctx.save(); ctx.shadowColor = 'rgba(35,20,10,0.22)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5;
+  trace(torn(rect(CX - wmax / 2 - 34, y0, wmax + 68, h, 4), 'capstrip' + lines.length, 1.4), true); ctx.fillStyle = '#fbf6ea'; ctx.fill(); ctx.restore();
+  lines.forEach((s, i) => {
+    const y = y0 + 76 + i * 72, w = ctx.measureText(s).width, x = CX - w / 2;
+    if (hi && hi[0] === i && s.includes(hi[1])) {
+      const k = s.indexOf(hi[1]), pre = ctx.measureText(s.slice(0, k)).width, hw = ctx.measureText(hi[1]).width;
+      ctx.fillStyle = o.col ?? COL.heatL; ctx.fillRect(x + pre - 8, y - 48, hw + 16, 62);
+    }
+    ctx.fillStyle = COL.text; ctx.textAlign = 'left'; ctx.fillText(s, x, y);
+  });
+  ctx.restore();
+}
+const viCaption = (lines, hi, o = {}) => { const f = () => viCaptionDraw(lines, hi, o); if (DEFER) DEFER.push(f); else f(); };
+
+
+// =====================================================================
+//  THE HERO — one skin cell ("tế bào da"): a peach paper blob (a soft rounded square) with a face.
+//  heroCell(x, y, r, { mood: 'calm'|'wow'|'happy'|'focus'|'sad', look -1..1, stretch 0..1 (crawling: longer along x,
+//  flatter), dir 1 (faces/crawls right) | -1, wave 0..1 (a little arm waving up), partner (true = the partner cell from
+//  the RIGHT edge: same peach, a small teal hair-clip so the two are told apart), key })
+//  (x, y) = centre, r = half its height. The body is ≈ 1.1 r wide each side (more when stretching).
+// =====================================================================
+function cellPts(x, y, r, stretch = 0, n = 48, dir = 1) {
+  const P = [], sx = 1.1 + 0.45 * stretch, sy = 1 - 0.22 * stretch;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU, c = Math.cos(a), s = Math.sin(a);
+    const q = 1 / Math.pow(Math.pow(Math.abs(c), 3) + Math.pow(Math.abs(s), 3), 1 / 3);   // a soft square (superellipse)
+    const lead = 1 + 0.18 * stretch * Math.max(0, c * dir);                                // the leading edge reaches out
+    P.push([x + c * q * r * sx * lead, y + s * q * r * sy]);
+  }
+  return P;
+}
+function heroCell(x, y, r = 58, o = {}) {
+  const key = o.key ?? (o.partner ? 'partner' : 'hero'), st = clamp(o.stretch ?? 0), dir = o.dir ?? (o.partner ? -1 : 1);
+  y += Math.sin(TT * TAU * 0.55 + (o.partner ? 1.7 : 0)) * r * 0.035 * (1 - st);              // idle bob
+  const P = cellPts(x, y, r, st, 48, dir);
+  cut(P, COL.skin, { key: key + 'b', tear: 0.7, sb: 9, sy: 5, grain: 0.5, crayon: COL.skinD, crAl: 0.18, crPer: 60 });
+  // nucleus hint: a soft darker peach oval behind the face (big, flat, not a dot)
+  ctx.fillStyle = 'rgba(214,138,99,0.22)'; ctx.beginPath(); ctx.ellipse(x - dir * r * 0.05, y - r * 0.05, r * 0.62, r * 0.5, 0, 0, TAU); ctx.fill();
+  const s = r / 64, lk = ((o.look ?? 0) + dir * 0.25 * st) * r * 0.14, fy = y - r * 0.08, I = PAL.ink;
+  const mood = o.mood ?? 'calm', blink = mod(TT + (o.partner ? 1.3 : 0), 3.2) < 0.1;
+  for (const ex of [-0.3, 0.3]) {
+    const cx = x + ex * r + lk;
+    if (mood === 'happy') ink(arcPts(cx, fy + 5 * s, 8 * s, Math.PI * 1.15, Math.PI * 1.85, 8), { w: 3.8 * s, color: I, amt: 0.2, key: key + 'eh' + ex });
+    else if (mood === 'focus' || blink) ink([[cx - 7 * s, fy], [cx + 7 * s, fy]], { w: 3.8 * s, color: I, amt: 0.2, key: key + 'ef' + ex });
+    else { dot(cx, fy, (mood === 'wow' ? 8 : 6.5) * s, I); dot(cx + 2.2 * s, fy - 2.4 * s, 2.2 * s, '#fff'); }
+  }
+  ctx.fillStyle = 'rgba(240,110,120,0.45)'; ctx.beginPath(); ctx.ellipse(x - r * 0.5 + lk, fy + 13 * s, 8 * s, 5 * s, 0, 0, TAU); ctx.ellipse(x + r * 0.5 + lk, fy + 13 * s, 8 * s, 5 * s, 0, 0, TAU); ctx.fill();
+  const my = fy + 20 * s;
+  if (mood === 'wow') { ctx.fillStyle = I; ctx.beginPath(); ctx.ellipse(x + lk, my + 2 * s, 5.5 * s, 7.5 * s, 0, 0, TAU); ctx.fill(); }
+  else if (mood === 'happy') { ctx.fillStyle = I; ctx.beginPath(); ctx.arc(x + lk, my - 2 * s, 10 * s, 0, Math.PI); ctx.closePath(); ctx.fill(); }
+  else if (mood === 'sad') ink(arcPts(x + lk, my + 10 * s, 9 * s, Math.PI * 1.2, Math.PI * 1.8, 8), { w: 3.4 * s, color: I, amt: 0.2, key: key + 'ms' });
+  else ink(arcPts(x + lk, my - 8 * s, 9 * s, Math.PI * 0.2, Math.PI * 0.8, 8), { w: 3.4 * s, color: I, amt: 0.2, key: key + 'mc' });
+  if (o.partner) cut(rect(x + r * 0.35, y - r * 1.02, r * 0.5, r * 0.26, 6), PAL.teal, { key: key + 'clip', tear: 0.3, sb: 3, sy: 2, grain: false });
+  const wv = clamp(o.wave ?? 0);
+  if (wv > 0.01) {                                                                          // a little arm waving
+    const ax = x - dir * r * 0.95, ay = y + r * 0.05, ang = -Math.PI / 2 - dir * (0.5 + 0.35 * Math.sin(TT * TAU * 2)) * wv;
+    cut(capsulePts(ax, ay, ax + Math.cos(ang) * r * 0.75 * wv, ay + Math.sin(ang) * r * 0.75 * wv, r * 0.26, 6), COL.skin, { key: key + 'arm', tear: 0.4, sb: 4, sy: 3, grain: 0.4 });
+  }
+  if (!o.partner) SPARK_AT = toScreen(x, y);
+}
+STYLE.hero = (x, y, r, o = {}) => heroCell(x, y, r, { key: 'hero' + (o.key ?? '') });
+STYLE.heroPts = (x, y, r, n = 96) => cellPts(x, y, r, 0, n);
+STYLE.heroColor = COL.skin;
+
+// =====================================================================
+//  CAST — big, simple, readable cells (r ≥ 18). Faces are optional (face: true) and tiny.
+// =====================================================================
+// a plain skin cell (the epidermis row): peach rounded square, no face. o.c overrides the colour (COL.skinNew = new skin)
+function skinCell(x, y, r, o = {}) { cut(cellPts(x, y, r, 0, 32), o.c ?? COL.skin, { key: o.key ?? ('sc' + Math.round(x) + '_' + Math.round(y)), tear: 0.6, sb: 5, sy: 3, grain: 0.3 }); }
+// a red blood cell: a red disc with a paler dimple (biconcave); a = tilt (rad) -> it can be seen edge-on (squashed)
+function redCell(x, y, r = 22, o = {}) {
+  const a = o.a ?? 0, sq = o.sq ?? 1;
+  cut(ellipsePts(x, y, r, r * sq, a, 20), COL.blood, { key: o.key ?? ('rc' + Math.round(x) + Math.round(y)), tear: 0.4, sb: 4, sy: 2, grain: false, shade: false });
+  ctx.fillStyle = 'rgba(255,170,170,0.35)'; ctx.beginPath(); ctx.ellipse(x, y, r * 0.45, r * 0.45 * sq, a, 0, TAU); ctx.fill();
+}
+// a platelet: a yellow lumpy disc. o.stick 0..1 -> it sprouts 4 short spiky arms (activated, sticky); o.face
+function platelet(x, y, r = 22, o = {}) {
+  const key = o.key ?? ('pl' + Math.round(x) + Math.round(y)), st = clamp(o.stick ?? 0);
+  const P = []; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; const sp = 1 + 0.5 * st * Math.max(0, Math.cos(4 * a + (o.rot ?? 0))) ** 6; P.push([x + Math.cos(a) * r * 1.15 * sp, y + Math.sin(a) * r * 0.85 * sp]); }
+  cut(P, COL.plt, { key, tear: 0.4, sb: 4, sy: 2, grain: false });
+  if (o.face) { const s = r / 30; dot(x - 8 * s, y - 2 * s, 3.2 * s, PAL.ink); dot(x + 8 * s, y - 2 * s, 3.2 * s, PAL.ink); }
+}
+// a white blood cell: a big lavender blob with a face; o.eat 0..1 opens a wide mouth (it engulfs a germ); o.look
+function wbc(x, y, r = 60, o = {}) {
+  const key = o.key ?? ('wb' + Math.round(x)), eat = clamp(o.eat ?? 0);
+  const P = []; for (let i = 0; i < 40; i++) { const a = i / 40 * TAU; const w = 1 + 0.07 * Math.sin(3 * a + TT * 3 + x) + 0.05 * Math.sin(5 * a - TT * 2); P.push([x + Math.cos(a) * r * w, y + Math.sin(a) * r * 0.9 * w]); }
+  cut(P, COL.wbc, { key, tear: 0.6, sb: 8, sy: 4, grain: 0.4 });
+  const s = r / 64, lk = (o.look ?? 0) * r * 0.15, fy = y - r * 0.15, I = PAL.ink;
+  if (eat > 0.5) for (const ex of [-0.28, 0.28]) ink([[x + ex * r + lk - 7 * s, fy], [x + ex * r + lk + 7 * s, fy]], { w: 4 * s, color: I, amt: 0.2, key: key + 'e' + ex });
+  else for (const ex of [-0.28, 0.28]) { dot(x + ex * r + lk, fy, 7 * s, I); dot(x + ex * r + lk + 2.4 * s, fy - 2.4 * s, 2.4 * s, '#fff'); }
+  if (eat > 0.02) { ctx.fillStyle = '#4b2a5c'; ctx.beginPath(); ctx.ellipse(x + lk, fy + 26 * s, lerp(8, 26, eat) * s, lerp(4, 22, eat) * s, 0, 0, TAU); ctx.fill(); }
+  else ink(arcPts(x + lk, fy + 12 * s, 10 * s, Math.PI * 0.2, Math.PI * 0.8, 8), { w: 3.6 * s, color: I, amt: 0.2, key: key + 'm' });
+}
+// a germ (bacterium): a green capsule with 4 short hairs and a grumpy face; a = angle
+function germ(x, y, r = 24, o = {}) {
+  const key = o.key ?? ('gm' + Math.round(x) + Math.round(y)), a = o.a ?? 0, c = Math.cos(a), s = Math.sin(a);
+  for (let i = 0; i < 4; i++) { const t = (i - 1.5) * 0.55, bx = x + c * r * t, by = y + s * r * t, w = Math.sin(TT * 9 + i) * 4;
+    ink([[bx - s * r * 0.55, by + c * r * 0.55], [bx - s * r * 0.95 + w, by + c * r * 0.95]], { w: 3, color: COL.germD, amt: 0.2, key: key + 'h' + i }); }
+  cut(capsulePts(x - c * r * 0.9, y - s * r * 0.9, x + c * r * 0.9, y + s * r * 0.9, r * 1.1, 6), COL.germ, { key, tear: 0.4, sb: 4, sy: 2, grain: false });
+  const k = r / 24; ink([[x - 9 * k, y - 6 * k], [x - 3 * k, y - 3 * k]], { w: 2.6 * k, color: PAL.ink, amt: 0.1, key: key + 'b1' }); ink([[x + 9 * k, y - 6 * k], [x + 3 * k, y - 3 * k]], { w: 2.6 * k, color: PAL.ink, amt: 0.1, key: key + 'b2' });
+  dot(x - 5 * k, y + 1 * k, 2.6 * k, PAL.ink); dot(x + 5 * k, y + 1 * k, 2.6 * k, PAL.ink);
+}
+// a fibroblast: a teal spindle cell with a small face; o.weave 0..1 -> it trails a collagen fibre behind it (to -x*dir)
+function fibroblast(x, y, r = 46, o = {}) {
+  const key = o.key ?? ('fb' + Math.round(x)), a = o.a ?? 0;
+  const P = []; for (let i = 0; i < 32; i++) { const t = i / 32 * TAU; const rx = r * 1.5, ry = r * 0.62 * (0.75 + 0.25 * Math.abs(Math.sin(t))); P.push([Math.cos(t) * rx * (1 + 0.25 * Math.cos(t) ** 8), Math.sin(t) * ry]); }
+  const Q = P.map(([px, py]) => [x + px * Math.cos(a) - py * Math.sin(a), y + px * Math.sin(a) + py * Math.cos(a)]);
+  cut(Q, COL.col, { key, tear: 0.5, sb: 6, sy: 3, grain: 0.3 });
+  const s = r / 46; dot(x - 9 * s, y - 4 * s, 4.2 * s, PAL.ink); dot(x + 9 * s, y - 4 * s, 4.2 * s, PAL.ink);
+  ink(arcPts(x, y + 1 * s, 7 * s, Math.PI * 0.2, Math.PI * 0.8, 8), { w: 2.8 * s, color: PAL.ink, amt: 0.2, key: key + 'm' });
+}
+// a collagen fibre: a wavy teal ribbon along polyline P, drawn from the start to fraction k (0..1)
+function collagen(P, k = 1, o = {}) {
+  if (k <= 0.01) return; const Q = subPath(resample(P, false, 8), clamp(k));
+  ink(Q, { w: o.w ?? 9, color: o.c ?? COL.col, amt: 0.4, key: o.key ?? ('cg' + Math.round(P[0][0]) + Math.round(P[0][1])) });
+}
+// fibrin threads: n cream strands criss-crossing the box (x0, y0)-(x1, y1), each growing in over k (0..1);
+// o.inCut: clip to the cut (skCutPts, o.puff); o.n, o.w, o.key
+function fibrinNet(x0, y0, x1, y1, k, o = {}) {
+  if (k <= 0.01) return; const n = o.n ?? 7, R = RNG('fib', o.key ?? 'f', Math.round(x0));
+  if (o.inCut) { ctx.save(); trace(skCutPts(o.puff ?? 0), true); ctx.clip(); }
+  for (let i = 0; i < n; i++) {
+    const ka = clamp(k * 1.4 - i * 0.4 / n); if (ka <= 0) continue;
+    const ya = lerp(y0, y1, R.f()), yb = lerp(y0, y1, R.f()), P = [[x0, ya], [lerp(x0, x1, 0.35), lerp(ya, yb, 0.3) + R.n(18)], [lerp(x0, x1, 0.7), lerp(ya, yb, 0.7) + R.n(18)], [x1, yb]];
+    const Q = subPath(resample(i % 2 ? P.slice().reverse() : P, false, 8), clamp(ka));
+    ink(Q, { w: o.w ?? 6, color: o.c ?? COL.fib, amt: 0.5, key: (o.key ?? 'fn') + i });
+  }
+  if (o.inCut) ctx.restore();
+}
+// a blue water drop (moisture), tip up
+function waterDrop(x, y, r = 30, o = {}) {
+  const P = []; for (let i = 0; i < 28; i++) { const a = i / 28 * TAU; const k = Math.sin(a) < 0 ? 1 + 0.9 * Math.pow(-Math.sin(a), 3) : 1; P.push([x + Math.cos(a) * r / k ** 0.8, y + Math.sin(a) * r * (Math.sin(a) < 0 ? 1.5 : 1)]); }
+  cut(P, COL.water, { key: o.key ?? ('wd' + Math.round(x)), tear: 0.3, sb: 5, sy: 3, grain: false });
+  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.1, r * 0.16, r * 0.3, 0.3, 0, TAU); ctx.fill();
+}
+
+// =====================================================================
+//  THE SKIN SLICE — the shared stage of plug / clot / clean / fill / crawl / meet / scar (and the hook's cut-away).
+//  Geometry (world px): sky wall above y 600 (the skin surface). Epidermis = ONE row of big peach cells (r 50) centred
+//  on y 650 (r 54), slots x = 290 − 112 k (left of the cut) and 790 + 112 k (right). The cut (wound) is a U-shaped
+//  notch: top x 340–740 at the surface y 600, bottom x 470–610 at y 1080. Dermis (pale pink) y 708–1180 with ONE
+//  horizontal blood vessel (red tube, centre y 1020, ~46 thick) that the cut severs: stubs end at x 470 / 610.
+//  Fat lobes y 1180–1240, then a plain darker band to the bottom (the caption zone stays calm).
+//  SK.edgeL = [290, 650] = the hero's home (slot left free unless o.heroX says otherwise); the partner is drawn by the
+//  slice at o.partner ([x, y, r]; default [790, 650, 60]; null = not drawn), with o.partnerO passed to heroCell.
+//  State o (all 0..1 unless said):
+//   squash   the vessel stubs narrow (vasoconstriction)          bleed   red trickle from the stubs into the cut
+//   blood    liquid red fills the cut from the bottom (1 = to the surface, a slight bulge above)
+//   scab     the clot's top turns into a brown crust (y ≈ 555–650 over the cut); scabDry 0..1: red-brown -> dark brown
+//   redness  a soft flat orange glow in the dermis around the cut (inflammation) + the cut sides puff out a little
+//   fill     new pinkish tissue (granulation) rises from the bottom: top y = lerp(1080, 760, fill); the clot above it
+//            stays dark red up to the scab; collagen 0..1 draws teal wavy fibres across the new tissue
+//   capil    new capillaries: thin red loops sprouting up from the vessel stubs into the new tissue
+//   epiL, epiR  new skin tongues under the scab: TIP x of the left tongue (from 340 toward the centre) and of the right
+//            tongue (from 740 toward the centre); trailing new-skin cells (r 32) along y 712 fill edge→tip. null = none.
+//   lift     the scab lifts off (rises ~80 px, tilts) and is gone at 1
+//   closed   1 = healed: the top row continues across with NEW skin cells (COL.skinNew) at SK.newX = 390, 490, 590, 690 (y 650),
+//            the cut is gone; scar 0..1 = straight parallel teal fibres in the old cut region (paler, denser)
+//   heroX    which top-row slot the hero occupies (left blank): default 345
+// =====================================================================
+const SK = { top: 600, row: 650, cellR: 54, step: 112, edgeL: [290, 650], edgeR: [790, 650], cutL: 340, cutR: 740,
+  botL: 470, botR: 610, bot: 1080, derm: 708, vy: 1020, vw: 46, fatY: 1180, fillTop: 760, epiY: 712, newX: [390, 490, 590, 690] };
+// the cut's outline (U notch), optional puff (inflammation) pushing the sides in a little
+function skCutPts(puff = 0) {
+  const P = [];
+  for (let i = 0; i <= 12; i++) { const u = i / 12, y = lerp(SK.top, SK.bot - 40, u); P.push([lerp(SK.cutL, SK.botL, Math.pow(u, 0.8)) + puff * 14 * Math.sin(Math.PI * u), y]); }
+  for (let i = 0; i <= 8; i++) { const a = Math.PI - i / 8 * Math.PI; P.push([(SK.botL + SK.botR) / 2 + Math.cos(a) * (SK.botR - SK.botL) / 2, SK.bot - 40 + Math.sin(a) * 40]); }
+  for (let i = 12; i >= 0; i--) { const u = i / 12, y = lerp(SK.top, SK.bot - 40, u); P.push([lerp(SK.cutR, SK.botR, Math.pow(u, 0.8)) - puff * 14 * Math.sin(Math.PI * u), y]); }
+  return P;
+}
+// x-extent of the cut at height y (for clipping fills)
+function skCutX(y, puff = 0) { const u = clamp((y - SK.top) / (SK.bot - 40 - SK.top)); const p = puff * 14 * Math.sin(Math.PI * u); return [lerp(SK.cutL, SK.botL, Math.pow(u, 0.8)) + p, lerp(SK.cutR, SK.botR, Math.pow(u, 0.8)) - p]; }
+function skinSlice(o = {}) {
+  const closed = clamp(o.closed ?? 0), puff = clamp(o.redness ?? 0);
+  // sky wall + dermis + fat + lower band
+  cut(rect(-40, -40, W + 80, SK.top + 80, 0), COL.sky, { key: 'skwall', shadow: false, tear: 0, grain: 0.3 });
+  cut(rect(-40, SK.top + 40, W + 80, SK.fatY - SK.top, 0), COL.dermis, { key: 'skderm', shadow: false, tear: 0.5, grain: 0.3 });
+  for (let i = 0; i < 6; i++) cut(ellipsePts(-20 + i * 200, SK.fatY + 40, 112, 58, 0, 24), COL.fat, { key: 'skfat' + i, tear: 0.6, sb: 4, sy: 2, grain: 0.3 });
+  cut(rect(-40, SK.fatY + 80, W + 80, H - SK.fatY, 0), COL.dermisD, { key: 'sklow', shadow: false, tear: 0.6, grain: 0.3 });
+  // inflammation glow (flat, under everything in the dermis)
+  if (puff > 0.01) { ctx.save(); ctx.globalAlpha = 0.42 * puff; ctx.fillStyle = COL.heatL; ctx.beginPath(); ctx.ellipse(540, 850, 360 + 20 * puff, 280, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 0.25 * puff; ctx.fillStyle = COL.heat; ctx.beginPath(); ctx.ellipse(540, 830, 260, 210, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+  // the vessel: full tube when closed, else two stubs that end at the cut (squash narrows the ends)
+  const sq = clamp(o.squash ?? 0);
+  const vessel = (x0, x1, endAt, key) => {
+    const P = []; for (let i = 0; i <= 20; i++) { const x = lerp(x0, x1, i / 20), near = 1 - clamp(Math.abs(x - endAt) / 150); P.push([x, SK.vy - SK.vw / 2 * (1 - 0.6 * sq * near)]); }
+    for (let i = 20; i >= 0; i--) { const x = lerp(x0, x1, i / 20), near = 1 - clamp(Math.abs(x - endAt) / 150); P.push([x, SK.vy + SK.vw / 2 * (1 - 0.6 * sq * near)]); }
+    cut(P, COL.blood, { key, tear: 0.4, sb: 5, sy: 3, grain: 0.2 });
+  };
+  if (closed > 0.5) vessel(-40, W + 40, -999, 'skvfull');
+  else { vessel(-40, SK.botL + 6, SK.botL, 'skvL'); vessel(SK.botR - 6, W + 40, SK.botR, 'skvR'); }
+  // the cut cavity (dark pink when empty), then its contents
+  if (closed < 0.5) {
+    const C = skCutPts(puff);
+    cut(C, '#e7a99d', { key: 'skcut', shadow: false, tear: 0.6, grain: false });
+    ctx.save(); trace(C, true); ctx.clip();
+    const bl = clamp(o.blood ?? 0), fl = clamp(o.fill ?? 0);
+    if (bl > 0.01) { const ty = lerp(SK.bot + 10, SK.top - 6, bl); cut(rect(250, ty, 580, SK.bot + 60 - ty, 0), COL.blood, { key: 'skbl', shadow: false, tear: 0.8, grain: false }); }
+    if (fl > 0.01) {
+      const ty = lerp(SK.bot + 10, SK.fillTop, fl);
+      cut([[250, SK.bot + 60], [250, ty + 10], [420, ty - 8], [540, ty + 6], [660, ty - 6], [830, ty + 8], [830, SK.bot + 60]], COL.gran, { key: 'skgran', shadow: false, tear: 0.8, grain: false });
+      const cg = clamp(o.collagen ?? 0);
+      for (let i = 0; i < 4; i++) { const y = lerp(SK.bot - 30, ty + 30, (i + 0.5) / 4); if (y < ty + 18) continue; const [a, b] = skCutX(y, puff);
+        collagen([[a - 10, y], [lerp(a, b, 0.33), y - 14], [lerp(a, b, 0.66), y + 12], [b + 10, y - 4]], cg * 1.3 - i * 0.1, { key: 'skcg' + i, w: 8 }); }
+      const cp = clamp(o.capil ?? 0);
+      if (cp > 0.01) for (const [sx, d] of [[SK.botL + 6, 1], [SK.botR - 6, -1]]) {
+        const top = Math.max(ty + 50, SK.fillTop + 60), P = [];
+        for (let i = 0; i <= 16; i++) { const u = i / 16, a = Math.PI * u; P.push([sx + d * (40 - 40 * Math.cos(a)) * 0.9, lerp(SK.vy - 10, top, Math.sin(a) * 0.98 + 0.02 * u)]); }
+        ink(subPath(P, cp), { w: 8, color: COL.blood, amt: 0.3, key: 'skcp' + d });
+      }
+    }
+    ctx.restore();
+    const bd = clamp(o.bleed ?? 0);
+    if (bd > 0.01 && bd < 1) for (const [sx, d] of [[SK.botL, 1], [SK.botR, -1]]) cut(capsulePts(sx, SK.vy, sx + d * 30 * bd, SK.vy - 80 * bd, 18, 6), COL.blood, { key: 'skbd' + d, shadow: false, tear: 0.4, grain: false });
+  }
+  // the epidermis row (big cells), skipping the hero's slot and the partner slot (the partner is drawn as a character)
+  const heroX = o.heroX === null ? -9999 : (o.heroX ?? SK.edgeL[0]);   // heroX: null = the hero left its slot (fill it)
+  const pSlot = o.partner === undefined || (o.partner && Math.abs(o.partner[0] - SK.edgeR[0]) < 2 && Math.abs(o.partner[1] - SK.edgeR[1]) < 2);
+  for (let k = 0; k < 5; k++) for (const x of [SK.edgeL[0] - SK.step * k, SK.edgeR[0] + SK.step * k]) {
+    if (Math.abs(x - heroX) < 2 || (Math.abs(x - SK.edgeR[0]) < 2 && pSlot)) continue;
+    skinCell(x, SK.row, SK.cellR, { key: 'skr' + x });
+  }
+  if (closed > 0.5) for (const x of SK.newX) if (Math.abs(x - heroX) > 2) skinCell(x, SK.row, SK.cellR, { key: 'skn' + x, c: COL.skinNew });
+  // the scar: straight parallel teal fibres where the cut was
+  const scr = clamp(o.scar ?? 0);
+  if (closed > 0.5 && scr > 0.01) for (let i = 0; i < 5; i++) { const y = 780 + i * 56, [a, b] = skCutX(y); collagen([[a - 30, y], [b + 30, y]], scr * 1.4 - i * 0.1, { key: 'sksc' + i, w: 8, c: COL.colL }); }
+  // new skin tongues under the scab (trailing cells from the edges to the tips)
+  if (o.epiL != null && o.epiL > SK.cutL + 10) for (let x = SK.cutL + 24; x < o.epiL - 44; x += 62) skinCell(x, SK.epiY, 32, { key: 'skeL' + x, c: COL.skinNew });
+  if (o.epiR != null && o.epiR < SK.cutR - 10) for (let x = SK.cutR - 24; x > o.epiR + 44; x -= 62) skinCell(x, SK.epiY, 32, { key: 'skeR' + x, c: COL.skinNew });
+  // the scab (a brown torn crust over the cut), lifting at the end
+  const sc = clamp(o.scab ?? 0), lf = clamp(o.lift ?? 0);
+  if (sc > 0.01 && lf < 0.999) {
+    const dry = clamp(o.scabDry ?? 1), col = mixHex(COL.bloodD, COL.scab, dry);
+    ctx.save(); ctx.translate(540, SK.top - 80 * EZ.o2(lf)); ctx.rotate(-0.12 * lf); ctx.translate(-540, -SK.top);
+    const S = [[SK.cutL - 26, SK.top + 4], [SK.cutL - 6, SK.top - 30], [470, SK.top - 44], [540, SK.top - 40], [610, SK.top - 46], [SK.cutR + 8, SK.top - 28], [SK.cutR + 26, SK.top + 6], [SK.cutR - 20, SK.top + 40], [610, SK.top + 50], [540, SK.top + 46], [470, SK.top + 52], [SK.cutL + 20, SK.top + 40]];
+    const Ssc = S.map(([x, y]) => [x, lerp(SK.top, y, sc)]);
+    cut(Ssc, col, { key: 'skscab', tear: 2.2, sb: 8, sy: 5, grain: 0.5, crayon: dry > 0.5 ? COL.scabD : undefined, crAl: 0.3, crPer: 40 });
+    ctx.restore();
+  }
+  // the partner (the cell at the RIGHT edge)
+  if (o.partner !== null) { const p = o.partner ?? [SK.edgeR[0], SK.edgeR[1], 60]; heroCell(p[0], p[1], p[2], { partner: true, ...(o.partnerO ?? {}) }); }
+}
+
+// =====================================================================
+//  SMALL PIECES
+// =====================================================================
+// a paper thermometer: bulb at (x, y), tube up to y - h. v 0..1 fill; col: COL.heat (hot) or COL.cool (cool)
+function thermo(x, y, h, v, o = {}) {
+  const c = o.col ?? COL.heat, key = o.key ?? 'th';
+  cut(capsulePts(x, y - h, x, y, 44, 6), '#fbf6ea', { key: key + 'tb', sb: 6, sy: 4 });
+  cut(ellipsePts(x, y + 6, 36, 36, 0, 22), c, { key: key + 'bu', sb: 6, sy: 4 });
+  const top = y - (h - 18) * clamp(v);
+  if (v > 0.01) cut(capsulePts(x, top, x, y, 20, 4), c, { key: key + 'fl', shadow: false, tear: 0.4 });
+  for (let i = 1; i <= 4; i++) ink([[x + 24, y - h * i / 5], [x + 36, y - h * i / 5]], { w: 3, color: COL.textD, amt: 0.2, key: key + 'tk' + i });
+}
+// a wavy arrow from (x0, y0) to (x1, y1); part 0..1 grows from the tail; col COL.heat / COL.cool / COL.blood
+function waveArrow(x0, y0, x1, y1, o = {}) {
+  const k = clamp(o.part ?? 1); if (k <= 0.01) return;
+  const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy, ny = ux;
+  const P = [], amp = o.amp ?? 10, ph = (o.ph ?? 0) + TT * 6;
+  for (let i = 0; i <= 26; i++) { const sx = (i / 26) * L * k; const w = Math.sin(sx / 24 - ph) * amp * Math.min(1, sx / 30, (L * k - sx) / 30 + 0.2); P.push([x0 + ux * sx + nx * w, y0 + uy * sx + ny * w]); }
+  ctx.save(); ctx.globalAlpha = clamp(o.al ?? 1);
+  const col = o.col ?? COL.heat, lw = o.w ?? 9;
+  ink(P, { w: lw, color: col, amt: 0.3, key: (o.key ?? 'wa') + 'l' });
+  const e = P[P.length - 1], hl = o.head ?? 26;
+  ink([[e[0] - ux * hl + nx * hl * 0.6, e[1] - uy * hl + ny * hl * 0.6], e, [e[0] - ux * hl - nx * hl * 0.6, e[1] - uy * hl - ny * hl * 0.6]], { w: lw, color: col, amt: 0.3, key: (o.key ?? 'wa') + 'h' });
+  ctx.restore();
+}
+// a straight arrow (ink by default)
+function simpleArrow(x0, y0, x1, y1, o = {}) {
+  const k = clamp(o.part ?? 1); if (k <= 0.01) return;
+  const ex = lerp(x0, x1, k), ey = lerp(y0, y1, k), L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy, ny = ux, hl = o.head ?? 24;
+  ctx.save(); ctx.globalAlpha = clamp(o.al ?? 1);
+  const col = o.col ?? COL.textD, lw = o.w ?? 7;
+  ink([[x0, y0], [ex, ey]], { w: lw, color: col, amt: 0.3, key: (o.key ?? 'sa') + 'l' });
+  ink([[ex - ux * hl + nx * hl * 0.6, ey - uy * hl + ny * hl * 0.6], [ex, ey], [ex - ux * hl - nx * hl * 0.6, ey - uy * hl - ny * hl * 0.6]], { w: lw, color: col, amt: 0.3, key: (o.key ?? 'sa') + 'h' });
+  ctx.restore();
+}
+// a full-bleed wall + floor/table for a scene (one dominant wall colour per scene; flat, no dotted pattern)
+function room(wall, floorY = 1180, floor = PAL.wood, key = 'room') {
+  cut(rect(-40, -40, W + 80, floorY + 40, 0), wall, { key: key + 'w', shadow: false, tear: 0, grain: 0.4 });
+  cut(rect(-40, floorY, W + 80, H - floorY + 40, 0), floor, { key: key + 'f', tear: 0.6, sy: -4, grain: 0.4 });
+}
+// =====================================================================
+//  sc-knee.js — the knee scenes (owned by the sc-knee agent; prefix KN_).
+//  hook  (0–7.0)       a scraped knee in a playground: a brown scab; "vảy = da mới?" crossed out; a torn cut-away window
+//                      opens on the scab and shows the skin slice (scab on top, new skin tongue under it); the window
+//                      grows to fill the frame: the slice IS the picture, hero at [290, 650, 60].
+//  moist (43.0–49.25)  mint wall, the hero narrator at [540, 470, 60] over two cards: LEFT "khô" (thick cracked crust,
+//                      a cell creeps slowly down under it), RIGHT "đủ ẩm" (plaster over a moist bed, water drops, a
+//                      cell glides across fast).
+//  end   (54.75–61.5)  the hook's knee again (ball moved, plaster box open); the hero sits on the scab, the scab peels
+//                      and falls DOWN off frame; pink new skin underneath; the hero waves from it; "da mới ✓".
+// =====================================================================
+const KN_KNEE = [540, 700];            // knee centre (hook + end)
+const KN_SCAB = [540, 560];            // scab centre on the knee (the hero tucks under its lower edge in the end)
+const KN_WIN = [540, 720];             // the cut-away window centre (top stays below y 380 until it grows)
+const KN_PATCH = [572, 612];           // the pink new-skin patch under the scab (end)
+const KN_SLICE_P0 = [540, 615];        // the slice point that sits under the knee scab when the window opens
+const KN_GRASS_Y = 1060;
+
+// ---- the scab shape on the knee (≈ 250 × 140), centred at (x, y), rotated a about its own centre
+function KN_scabPts(x, y, s = 1, a = 0) {
+  const R = [[-125, -10], [-108, -50], [-60, -68], [-5, -62], [48, -72], [100, -52], [128, -12], [118, 34], [76, 62], [18, 70], [-40, 64], [-96, 46]];
+  const c = Math.cos(a), si = Math.sin(a);
+  return R.map(([px, py]) => [x + (px * c - py * si) * s, y + (px * si + py * c) * s]);
+}
+
+// ---- the playground world + the bent leg (hook and end). o.later: the end's version (ball elsewhere, box open)
+function KN_world(o = {}) {
+  const later = !!o.later;
+  // sky wall
+  cut(rect(-40, -40, W + 80, KN_GRASS_Y + 80, 0), PAL.sky, { key: 'knsky', shadow: false, tear: 0, grain: 0.3 });
+  // two clouds drifting slowly right
+  for (const [i, cy, sp, ph] of [[0, 470, 14, 0], [1, 600, 9, 520]]) {
+    const cx = -160 + mod(ph + TT * sp + (later ? 300 : 0), 1400);
+    cut(ellipsePts(cx, cy, 90, 34, 0, 20), PAL.paper, { key: 'kncl' + i, sb: 6, sy: 3, grain: false });
+    cut(ellipsePts(cx + 40, cy - 22, 52, 32, 0, 18), PAL.paper, { key: 'kncm' + i, shadow: false, grain: false });
+  }
+  // a bike wheel edge at the right (turning slowly), behind the grass
+  const wa = TT * 0.6;
+  ctx.save(); ctx.translate(1030, 880);
+  for (let k = 0; k < 4; k++) { const a = wa + k * Math.PI / 4; ink([[-Math.cos(a) * 200, -Math.sin(a) * 200], [Math.cos(a) * 200, Math.sin(a) * 200]], { w: 6, color: PAL.grey, amt: 0.3, key: 'knsp' + k }); }
+  ctx.lineWidth = 34; ctx.strokeStyle = PAL.charcoal; ctx.beginPath(); ctx.arc(0, 0, 210, 0, TAU); ctx.stroke();
+  cut(ellipsePts(0, 0, 30, 30, 0, 16), PAL.grey, { key: 'knhub', sb: 4, sy: 2, grain: false });
+  ctx.restore();
+  // grass
+  cut(rect(-40, KN_GRASS_Y, W + 80, H - KN_GRASS_Y + 40, 0), PAL.green, { key: 'kngrass', tear: 0.8, sy: -4, grain: 0.3 });
+  // the plaster box on the grass (between the shorts and the shin); open in the end
+  const bx = 360, by = 1190;
+  cut(rect(bx - 95, by - 60, 190, 120, 8), '#e9d7b4', { key: 'knbox', sb: 6, sy: 4, grain: 0.3 });
+  if (later) {
+    cut(rot(rect(bx - 100, by - 108, 200, 40, 6), bx - 100, by - 68, -0.5 + 0.03 * Math.sin(TT * 2)), '#dcc69d', { key: 'knlid', sb: 5, sy: 3, grain: 0.3 });
+    cut(rot(rect(bx - 30, by - 100, 120, 34, 14), bx + 30, by - 83, 0.25), '#f0c9a4', { key: 'knpl', sb: 4, sy: 2, grain: false });
+  } else {
+    cut(rect(bx - 100, by - 74, 200, 30, 6), '#dcc69d', { key: 'knlid0', sb: 5, sy: 3, grain: 0.3 });
+  }
+  cut(rect(bx - 60, by - 22, 120, 40, 18), '#f0c9a4', { key: 'knplb', shadow: false, grain: false });
+  cut(rect(bx - 22, by - 16, 44, 28, 6), PAL.paper, { key: 'knplp', shadow: false, grain: false });
+  // the ball rolling on the grass (angle = x / r: rolls the right way both directions)
+  const br = 62, bxx = o.ballX ?? 900, byy = KN_GRASS_Y + 70 - br;
+  ctx.save(); ctx.translate(bxx, byy); ctx.rotate(bxx / br);
+  cut(ellipsePts(0, 0, br, br, 0, 28), PAL.paper, { key: 'knball', sb: 8, sy: 5, grain: false });
+  ctx.save(); trace(ellipsePts(0, 0, br - 2, br - 2, 0, 28), true); ctx.clip();
+  ctx.fillStyle = PAL.navy; ctx.fillRect(-br, -16, 2 * br, 32); ctx.restore();
+  ctx.restore();
+  // the bent leg (seen from the side, knee up): a tapered shin down to a sneaker, the thigh from the lower left in
+  // shorts, the round knee on top (clearly wider than the shin). The shin sways a little about the knee.
+  const sw = 0.025 * Math.sin(TT * TAU * 0.3) + (o.sway ?? 0);
+  const [kx, ky] = KN_KNEE, sl = 500, sa = 1.22 + sw;
+  const ux = Math.cos(sa), uy = Math.sin(sa), nx = -uy, ny = ux;
+  const ax = kx + ux * sl, ay = ky + uy * sl;                      // the ankle
+  const shin = [[kx + nx * 130, ky + ny * 130], [ax + nx * 72, ay + ny * 72], [ax - nx * 72, ay - ny * 72], [kx - nx * 130, ky - ny * 130]];
+  cut(shin, COL.skin, { key: 'knshin', tear: 0.6, sb: 10, sy: 6, grain: 0.3 });
+  // the sneaker: sock cuff, an L-shaped shoe (heel under the ankle, toe forward to the right), white sole, laces
+  cut(capsulePts(ax - nx * 80, ay - ny * 80, ax + nx * 80, ay + ny * 80, 46, 6), PAL.paper, { key: 'knsock', sb: 4, sy: 2, grain: false });
+  const sx0 = ax - 95, sy0 = ay + 10;
+  const shoe = [[sx0, sy0], [sx0 + 150, sy0 - 12], [sx0 + 190, sy0 + 40], [sx0 + 300, sy0 + 70], [sx0 + 318, sy0 + 118], [sx0 - 6, sy0 + 118], [sx0 - 16, sy0 + 60]];
+  cut(shoe, PAL.navy, { key: 'knshoe', tear: 0.5, sb: 8, sy: 5, grain: 0.3 });
+  cut(rect(sx0 - 22, sy0 + 108, 350, 34, 14), PAL.paper, { key: 'knsole', sb: 5, sy: 3, grain: false });
+  for (let i = 0; i < 3; i++) ink([[sx0 + 150 + i * 30, sy0 + 10 + i * 12], [sx0 + 182 + i * 30, sy0 + 28 + i * 12]], { w: 6, color: PAL.paper, amt: 0.2, key: 'knlace' + i });
+  cut(capsulePts(-160, 1000, kx, ky, 330, 10), COL.skin, { key: 'knthigh', tear: 0.6, sb: 10, sy: 6, grain: 0.3 });
+  cut(capsulePts(-220, 1080, 120, 920, 400, 10), PAL.navy, { key: 'knshorts', tear: 0.7, sb: 8, sy: 5, grain: 0.3, pat: pat.stripes('rgba(255,255,255,0.10)', 10, 46, 0.4) });
+  cut(ellipsePts(kx, ky - 10, 228, 212, -0.1, 40), COL.skin, { key: 'knknee', tear: 0.5, shadow: false, grain: 0.3, shade: false });
+  ctx.fillStyle = 'rgba(214,138,99,0.16)'; ctx.beginPath(); ctx.ellipse(kx + 40, ky + 120, 170, 64, -0.2, 0, TAU); ctx.fill();
+}
+
+// ---- the torn cut-away window: centre c, radius r; content() is drawn clipped inside
+function KN_window(c, r, content) {
+  if (r < 2) return;
+  const n = 72, P = [];
+  for (let i = 0; i < n; i++) { const a = i / n * TAU, j = 1 + 0.035 * Math.sin(5 * a + 1.3) + 0.02 * Math.sin(11 * a); P.push([c[0] + Math.cos(a) * r * j, c[1] + Math.sin(a) * r * j]); }
+  const Q = torn(P, 'knwin', Math.min(10, r * 0.03));
+  ctx.save(); ctx.shadowColor = 'rgba(35,20,10,0.35)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6; trace(Q, true); ctx.fillStyle = COL.skinD; ctx.fill(); ctx.restore();
+  ctx.save(); trace(Q, true); ctx.clip(); content(); ctx.restore();
+  ctx.save(); ctx.lineJoin = 'round';
+  ctx.strokeStyle = COL.skinD; ctx.lineWidth = 18; trace(Q, true); ctx.stroke();
+  ctx.strokeStyle = '#fbf6ea'; ctx.lineWidth = 7; trace(Q, true); ctx.stroke();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  HOOK (0–7.0) — "Lớp vảy trên vết xước không phải da mới: da mới đang mọc ngay bên dưới nó."
+// ---------------------------------------------------------------------
+SCENES.hook = function () {
+  const tVay = VW('hook', 'vảy'), tKhong = VW('hook', 'không'), tDa2 = VW('hook', 'da', 2), tMoc = VW('hook', 'mọc');
+  const tOpen = tDa2 + 0.15;                        // the window tears open on the second "da mới"
+  const tGrow = 5.55, tFull = 6.35;                 // grows to fill the frame, still well before the bridge (6.5)
+  // the ball rolls in from the right and settles
+  const ballX = lerp(1180, 860, EZ.o3(seg(TT, 0.2, 3.6))) + 10 * Math.sin(TT * 1.3) * seg(TT, 3.6, 4.5);
+  KN_world({ ballX });
+  // the scab on the knee (breathes a hair with the leg)
+  cut(KN_scabPts(KN_SCAB[0], KN_SCAB[1], 1 + 0.015 * Math.sin(TT * 2.2)), COL.scab, { key: 'knscab', tear: 2.2, sb: 8, sy: 5, grain: 0.5, crayon: COL.scabD, crAl: 0.3, crPer: 40 });
+
+  // the window: opens (spring), then breathes a little, then grows to fill the frame
+  const op = TT < tOpen ? 0 : springEase(TT - tOpen, 140, 18);
+  const g = EZ.io(seg(TT, tGrow, tFull));
+  const r = lerp(296 * op + 20 * seg(TT, tOpen + 0.5, tGrow), 1500, g);
+  const k = lerp(0.72 + 0.06 * seg(TT, tOpen, tGrow), 1, g);
+  const Q = [KN_SCAB[0], lerp(KN_SCAB[1], KN_SLICE_P0[1], g)];
+  const wc = [KN_WIN[0], lerp(KN_WIN[1], 860, g)];
+  const epiL = lerp(432, 482, EZ.io(seg(TT, tMoc - 0.4, tMoc + 0.8)));
+  const toS = (x, y) => [Q[0] + (x - KN_SLICE_P0[0]) * k, Q[1] + (y - KN_SLICE_P0[1]) * k];
+  if (op > 0.001) {
+    KN_window(wc, r, () => {
+      ctx.save(); ctx.translate(Q[0], Q[1]); ctx.scale(k, k); ctx.translate(-KN_SLICE_P0[0], -KN_SLICE_P0[1]);
+      skinSlice({ blood: 1, scab: 1, scabDry: 1, fill: 0.6, collagen: 0.6, epiL, partnerO: { look: -0.6 } });
+      // the hero: waves hello from its slot, then settles (normal, no wave) before the bridge
+      const wv = EZ.o2(seg(TT, tOpen + 0.3, tOpen + 0.8)) * (1 - EZ.io(seg(TT, 5.7, 6.25)));
+      heroCell(290, 650, 60, { mood: TT < 6.1 ? 'happy' : 'calm', wave: wv, look: TT < 6.1 ? 0.4 * Math.sin(TT * 2) : 0 });
+      ctx.restore();
+    });
+  }
+  // "da mới" points at the new skin tongue under the scab (in the window)
+  const dm = pop(tOpen + 0.55) * (1 - EZ.i2(seg(TT, 5.75, 5.95)));
+  if (dm > 0.01) {
+    const [tx, ty] = toS(364, 712), [lx, ly] = toS(470, 880);
+    simpleArrow(lx - 40, ly - 50, tx + 14, ty + 30, { col: PAL.ink, w: 6, head: 20, key: 'kndma', al: clamp(dm) });
+    tag('da mới', lx + 10, ly + 6, 54, { s: dm, rot: -0.03, fill: COL.skinL });
+  }
+  // the question tag above the knee, crossed out (red-brown ink) on "không phải"; gone as the window grows
+  const qs = pop(tVay) * (1 - EZ.i2(seg(TT, 5.3, 5.55)));
+  if (qs > 0.01) {
+    const TX = 560, TY = 452;
+    ctx.save(); ctx.translate(TX, TY); ctx.scale(qs, qs); ctx.translate(-TX, -TY);
+    tag('vảy = da mới?', TX, TY, 58, { rot: -0.03, tape: false });
+    if (TT > tKhong) {
+      const w = handW('vảy = da mới?', 58) + 52;
+      ink([[TX - w / 2 - 4, TY - 38], [TX + w / 2 + 4, TY + 42]], { w: 11, color: COL.bloodD, amt: 0.5, key: 'knx1', frac: seg(TT, tKhong, tKhong + 0.25) });
+      ink([[TX - w / 2 - 4, TY + 42], [TX + w / 2 + 4, TY - 40]], { w: 11, color: COL.bloodD, amt: 0.5, key: 'knx2', frac: seg(TT, tKhong + 0.2, tKhong + 0.45) });
+    }
+    ctx.restore();
+  }
+  viTag('1', TITLES.hook);
+};
+
+// ---------------------------------------------------------------------
+//  MOIST (43.0–49.25) — "Giữ vết thương sạch và đủ ẩm, tế bào bò dễ hơn, nên thường lành nhanh hơn để khô."
+// ---------------------------------------------------------------------
+const KN_MINT = '#cfe9dc', KN_SAND = '#ecd9a8';
+// a small skin cell in a card (a heroCell with its own key; the real hero is drawn last so it owns the anchor)
+const KN_mini = (x, y, o) => heroCell(x, y, 28, { key: 'knmini' + o.key, ...o });
+// the mini skin slice in a card at x offset ox: skin band, dermis, the notch
+function KN_cardSlice(ox, key) {
+  cut(rect(ox + 20, 880, 400, 200, 10), COL.dermis, { key: key + 'd', shadow: false, tear: 0.5, grain: false });
+  cut(rect(ox + 20, 860, 112, 52, 14), COL.skin, { key: key + 'sl', sb: 4, sy: 2, grain: false });
+  cut(rect(ox + 308, 860, 112, 52, 14), COL.skin, { key: key + 'sr', sb: 4, sy: 2, grain: false });
+  const U = [[ox + 132, 862]]; for (let i = 0; i <= 10; i++) { const a = Math.PI - i / 10 * Math.PI; U.push([ox + 220 + Math.cos(a) * 88, 930 + Math.sin(a) * 70]); } U.push([ox + 308, 862]);
+  cut(U, '#e7a99d', { key: key + 'u', shadow: false, tear: 0.4, grain: false });
+}
+function KN_cardIn(cx, fn) {
+  ctx.save(); trace(rect(cx - 210, 622, 420, 520, 18), true); ctx.clip();
+  ctx.translate(cx, 900); ctx.scale(1.25, 1.25); ctx.translate(-cx, -900); fn(); ctx.restore();
+}
+SCENES.moist = function () {
+  const tAm = VW('moist', 'ẩm'), tBo = VW('moist', 'bò'), tDe = VW('moist', 'dễ'), tNen = VW('moist', 'nên'), tNhanh = VW('moist', 'nhanh');
+  cut(rect(-40, -40, W + 80, H + 80, 0), KN_MINT, { key: 'knmw', shadow: false, tear: 0, grain: 0.3 });
+  // the two cards
+  cut(rect(70, 612, 440, 540, 20), KN_SAND, { key: 'kncl', sb: 10, sy: 6, grain: 0.3 });
+  cut(rect(570, 612, 440, 540, 20), COL.waterL, { key: 'kncr', sb: 10, sy: 6, grain: 0.3 });
+  vlabel('khô', 290, 688, E0 + 0.35, 62);
+  vlabel('đủ ẩm', 790, 688, tAm - 0.2, 62);
+
+  // LEFT: dry — a thick cracked crust, the cell creeps slowly down and under it (card content drawn 1.25x, clipped to the card)
+  KN_cardIn(290, () => {
+  KN_cardSlice(70, 'knsl');
+  const pL = [[175, 884], [212, 930], [250, 968], [300, 978], [360, 968]];
+  const uL = 0.08 * seg(TT, E0, tBo) + 0.42 * EZ.io(seg(TT, tBo, EE('moist'))) + 0.02 * Math.sin(TT * 5) * seg(TT, tBo, tBo + 0.5);
+  const [lx, ly] = pointAt(resample(pL, false, 4), clamp(uL));
+  KN_mini(lx, ly + 3 * Math.sin(TT * 7), { key: 'L', mood: TT > tBo ? 'focus' : 'calm', stretch: 0.5 + 0.3 * Math.sin(TT * 3), dir: 1 });
+  // effort marks over the struggling cell (ink, not drops)
+  if (TT > tBo) for (let i = 0; i < 2; i++) { const a = -2.2 + i * 0.6, d = 44 + 6 * Math.sin(TT * 8 + i); ink([[lx + Math.cos(a) * d, ly - 10 + Math.sin(a) * d], [lx + Math.cos(a) * (d + 18), ly - 10 + Math.sin(a) * (d + 18)]], { w: 4, color: PAL.ink, amt: 0.2, key: 'kneff' + i }); }
+  // the crust: thick, bulging, cracked (drawn over the cell: the cell is under it)
+  const crust = [[248, 826], [300, 812], [360, 818], [410, 834], [430, 868], [400, 920], [360, 946], [300, 952], [240, 946], [200, 922], [182, 878], [200, 840]].map(([x, y]) => [x, y + 1.5 * Math.sin(TT * 2 + x)]);
+  cut(crust, COL.scab, { key: 'kncrust', tear: 2.6, sb: 8, sy: 5, grain: 0.5, crayon: COL.scabD, crAl: 0.35, crPer: 36 });
+  ink([[260, 822], [278, 860], [262, 900]], { w: 5, color: COL.scabD, amt: 0.4, key: 'kncr1' });
+  ink([[350, 818], [336, 862], [362, 905], [350, 940]], { w: 5, color: COL.scabD, amt: 0.4, key: 'kncr2' });
+  });
+  // RIGHT: moist — a moist bed under a plaster, water drops, the cell glides across fast
+  KN_cardIn(790, () => {
+  KN_cardSlice(570, 'knsr');
+  const gel = []; for (let i = 0; i <= 10; i++) { const a = Math.PI - i / 10 * Math.PI; gel.push([790 + Math.cos(a) * 86, 932 + Math.sin(a) * 66]); }
+  gel.unshift([700, 876]); gel.push([880, 876]);
+  cut(gel, '#9cc6ea', { key: 'kngel', shadow: false, tear: 0.4, grain: false });
+  // the moisture stays IN the bed under the dressing: drops pop on "ẩm" and wobble inside the gel
+  for (let i = 0; i < 3; i++) {
+    const s = pop(tAm + i * 0.12); if (s <= 0.01) continue;
+    const x = [742, 792, 842][i], y = [918, 952, 918][i] + 3 * Math.sin(TT * 3 + i * 2);
+    ctx.save(); ctx.translate(x, y); ctx.scale(s * (1 + 0.06 * Math.sin(TT * 6 + i)), s * (1 - 0.06 * Math.sin(TT * 6 + i))); waterDrop(0, 0, 18, { key: 'knwd' + i }); ctx.restore();
+  }
+  const uR = EZ.io(seg(TT, tBo, tNen - 0.1));
+  const gx = lerp(662, 905, uR), gliding = uR > 0.02 && uR < 0.98;
+  const hop = TT > tNen ? Math.abs(Math.sin((TT - tNen) * 5)) * 10 * (1 - seg(TT, tNen, tNen + 2)) : 0;
+  KN_mini(gx + 6 * Math.sin(TT * 2.4) * (gliding ? 0 : 1), 852 - hop, { key: 'R', mood: TT > tBo ? 'happy' : 'calm', stretch: gliding ? 1 : 0, dir: 1 });
+  // the plaster (over the cell's top: the cell glides under it)
+  cut(rect(640, 796, 300, 40, 16), '#f0c9a4', { key: 'knpls', sb: 6, sy: 4, grain: 0.3 });
+  cut(rect(730, 800, 120, 32, 8), PAL.paper, { key: 'knplsp', shadow: false, grain: false });
+  });
+  // under the cards: "chậm" + a snail (left), "nhanh hơn ✓" (right)
+  const sn = pop(tDe, SPRING.smooth);
+  if (sn > 0.01) {
+    const sx = 140 + 14 * seg(TT, tDe, EE('moist')), sy = 1212;
+    ctx.save(); ctx.translate(sx, sy); ctx.scale(sn, sn);
+    cut(capsulePts(-34, 14, 40, 14, 22, 6), PAL.cream, { key: 'knsnb', sb: 3, sy: 2, grain: false });
+    cut(ellipsePts(0, -6, 28, 26, 0, 20), PAL.grey, { key: 'knsns', sb: 4, sy: 2, grain: false });
+    ink(arcPts(0, -6, 13, 0, TAU * 0.8, 14), { w: 4, color: PAL.ink, amt: 0.2, key: 'knsnsp' });
+    ink([[34, 6], [44, -14 + 2 * Math.sin(TT * 4)]], { w: 3, color: PAL.ink, amt: 0.2, key: 'knsna' });
+    ctx.restore();
+  }
+  vlabel('chậm', 290, 1232, tDe, 58, { col: COL.textD });
+  const nh = tNen;
+  vlabel('nhanh hơn', 760, 1232, nh, 58, { col: COL.text, weight: 700 });
+  if (TT > nh + 0.2) ink([[886, 1206], [902, 1224], [930, 1186]], { w: 8, color: PAL.ink, amt: 0.3, key: 'kncheck', frac: seg(TT, nh + 0.2, nh + 0.45) });
+
+  // the hero narrator: at [540, 470, 60] at both ends; in between drifts and looks at the cards
+  const free = EZ.io(seg(TT, E0 + 0.5, E0 + 1.1)) * (1 - EZ.io(seg(TT, EE('moist') - 1.1, EE('moist') - 0.5)));
+  const look = TT < tAm - 0.1 ? 0.6 * Math.sin(TT * 2.2) : TT < tBo ? 1 : TT < tDe + 0.2 ? -1 : TT < tNhanh + 0.6 ? 1 : 0;
+  const hx = 540 + free * (look * 34 + 10 * Math.sin(TT * 1.7));
+  heroCell(hx, 470, 60, { mood: TT > tNhanh - 0.1 && TT < EE('moist') - 0.6 ? 'happy' : TT > tAm - 0.1 && TT < tBo ? 'wow' : 'calm', look: look * free });
+  viTag('8', TITLES.moist);
+};
+
+// ---------------------------------------------------------------------
+//  END (54.75–61.5) — "Vậy đấy: vảy bong đi, để lộ làn da hồng do chính cơ thể bạn tự dệt nên."
+// ---------------------------------------------------------------------
+SCENES.end = function () {
+  const tBong = VW('end', 'bong'), tLo = VW('end', 'lộ'), tHong = VW('end', 'hồng'), tTu = VW('end', 'tự');
+  // later: the ball rests further left and rocks; the box is open
+  KN_world({ later: true, ballX: 960 + 40 * Math.sin(TT * 0.7) });
+  // the pink new skin patch under the scab (it pulses when "hồng")
+  const ps = 1 + 0.07 * Math.sin(Math.PI * seg(TT, tHong, tHong + 0.6)) + 0.012 * Math.sin(TT * 2.5);
+  cut(KN_scabPts(KN_PATCH[0], KN_PATCH[1], 1.08 * ps), COL.skinNew, { key: 'knnew', tear: 1.2, sb: 4, sy: 2, grain: 0.3 });
+  const tPeel = tBong - 0.15, tDrop = tBong + 0.3;
+  const peel = EZ.o2(seg(TT, tPeel, tDrop)), ft = Math.max(0, TT - tDrop);
+  // the two cells live UNDER the scab: the hero (contract spot [540, 640]) and the partner, peeking out below its edge.
+  // Once the scab is gone they hop for joy on the pink patch and wave.
+  const hu = seg(TT, tDrop + 0.25, tDrop + 0.85), hop = 60 * Math.sin(Math.PI * hu);
+  const pu = seg(TT, tDrop + 0.4, tDrop + 1.0), phop = 50 * Math.sin(Math.PI * pu);
+  const wave = EZ.o2(seg(TT, tLo - 0.1, tLo + 0.4));
+  const freed = TT > tDrop + 0.25;
+  const look = TT < tPeel ? 0.5 * Math.sin(TT * 1.8) : 0;
+  heroCell(668, 652 - phop, 48, { partner: true, mood: freed ? 'happy' : 'calm', wave: EZ.o2(seg(TT, tLo + 0.2, tLo + 0.7)), look: freed ? -0.5 : 0.3 * Math.sin(TT * 1.5 + 1) });
+  const drawHero = () => heroCell(540, 640 - hop, 60, { mood: hu > 0 && hu < 1 ? 'wow' : freed ? 'happy' : 'calm', wave, look });
+  drawHero();
+  // the scab (over the cells): peels up at its left edge, lets go, falls DOWN (gravity) tumbling off frame
+  if (ft < 1.3) {
+    const piv = [KN_SCAB[0] + 125, KN_SCAB[1]];
+    const th = 0.32 * peel + 2.0 * ft, dy = 0.5 * 2600 * ft * ft, dx = 70 * ft;
+    const P = KN_scabPts(KN_SCAB[0], KN_SCAB[1], 1 + 0.015 * Math.sin(TT * 2.2) * (1 - peel)).map(([x, y]) => {
+      const c = Math.cos(th), s = Math.sin(th), qx = x - piv[0], qy = y - piv[1];
+      return [piv[0] + qx * c - qy * s + dx, piv[1] + qx * s + qy * c + dy];
+    });
+    cut(P, COL.scab, { key: 'knscab', tear: 2.2, sb: 8 + 10 * peel, sy: 5 + 10 * peel, grain: 0.5, crayon: COL.scabD, crAl: 0.3, crPer: 40 });
+    if (TT < tDrop + 0.25) SPARK_AT = toScreen(540, 640);
+  }
+  // a soft sparkle on the new skin when it shows (the one effect)
+  const sp = seg(TT, tHong - 0.1, tHong + 1.1);
+  if (sp > 0 && sp < 1) for (let i = 0; i < 3; i++) { const a = -2.6 + i * 1.1, d = 150 + 40 * sp, s = 26 * Math.sin(Math.PI * sp); sparkle(KN_PATCH[0] + Math.cos(a) * d * 1.1, KN_PATCH[1] + Math.sin(a) * d * 0.6, s, '#fff4c8'); }
+  // "da mới ✓" with an arrow INTO the pink patch
+  const dm = pop(tTu);
+  if (dm > 0.01) {
+    simpleArrow(765, 498, 645, 566, { col: PAL.ink, w: 6, head: 20, key: 'knenda', part: seg(TT, tTu, tTu + 0.3) });
+    tag('da mới    ', 800, 450, 56, { s: dm, rot: -0.04, fill: COL.skinL });
+    if (TT > tTu + 0.25) ink([[860, 442], [876, 462], [906, 422]], { w: 8, color: PAL.ink, amt: 0.3, key: 'knendck', frac: seg(TT, tTu + 0.25, tTu + 0.5) });
+  }
+  viTag('10', TITLES.end);
+};
+// =====================================================================
+//  sc-wound.js — eras plug · clot · clean (owned by the sc-wound agent).
+//  ONE place: the skin slice, evolving. Every state is a function of the absolute time TT (WD_state), and ONE stage
+//  function (WD_stage) draws everything in all three eras, so the morph bridges inside this block join identical
+//  pictures. The hero never moves: [290, 650, 60] (BR.hookPlug.b ... BR.cleanFill.a); it only looks and reacts.
+//   plug  (7.0–12.5)  "cắt": blood spurts from the two vessel stubs and fills the empty cut · "co lại": the stubs
+//                     narrow (inward ink arrows), the spurts shrink · "tiểu cầu": 8 platelets float up from the stubs
+//                     · "dính vào nhau": they sprout arms and clump across the cut at the top of the blood · "bịt kín":
+//                     the last trickle stops.
+//   clot  (12.5–18.75) "sợi huyết": cream threads grow across the cut, the blood swells to the top (the plug rides up)
+//                     · 5 red cells drift out of the stubs and get caught ("giữ") · "khô dần": the top crusts into
+//                     the scab (red -> dark brown); the platelets sink into it, the trapped cells melt into the clot.
+//   clean (18.75–25.5) 3 germs wriggle in at the scab edges · "bạch cầu": 2 white cells squeeze out of the stubs and
+//                     roll to them · "ăn": one swallows a germ (it vanishes inside), then the other, then the third ·
+//                     "đỏ / sưng / ấm": the vessels widen, orange glow, the cut sides puff, a thermometer rises.
+//                     The white cells roll back into the stubs; by the end: blood 1, scab 1, dry 1, redness 1, no germs.
+// =====================================================================
+const WD_HERO = [290, 650, 60];
+let WD_Wc = null;
+function WD_W() {   // spoken-word cue times (absolute s), computed once VOICE is available
+  if (WD_Wc) return WD_Wc;
+  WD_Wc = {
+    cat: VW('plug', 'cắt'), co: VW('plug', 'co'), tieu: VW('plug', 'tiểu'), dinh: VW('plug', 'dính'), nhau: VW('plug', 'nhau'),
+    bit: VW('plug', 'bịt'),
+    soi: VW('clot', 'sợi'), huyet: VW('clot', 'huyết'), luoi: VW('clot', 'lưới'), giu: VW('clot', 'giữ'), roi: VW('clot', 'rồi'),
+    kho: VW('clot', 'khô'), vay: VW('clot', 'vảy'),
+    cau: VW('clean', 'cầu'), an: VW('clean', 'ăn'), khuan: VW('clean', 'khuẩn'), the: VW('clean', 'thế'),
+    quanh: VW('clean', 'quanh'), do: VW('clean', 'đỏ'), sung: VW('clean', 'sưng'), am: VW('clean', 'ấm'),
+    c0: ET('clean'), cEnd: EE('clean'),
+  };
+  return WD_Wc;
+}
+const WD_top = (bl) => lerp(SK.bot + 10, SK.top - 6, bl);          // y of the blood surface for a blood level
+// an ink arrow that grows and shrinks with k (ink ignores alpha, so the stroke and head scale with k instead)
+const WD_arrow = (x0, y0, x1, y1, k, o = {}) => { if (k > 0.2) simpleArrow(x0, y0, x1, y1, { ...o, part: k, w: (o.w ?? 6) * (0.4 + 0.6 * k), head: (o.head ?? 18) * k }); };
+const WD_bump = (t, a, b) => Math.sin(Math.PI * seg(t, a, b));       // 0 -> 1 -> 0 over [a, b]
+
+// ---- the slice state at time t (continuous over the three eras)
+function WD_state(t) {
+  const w = WD_W();
+  const bleed = 0.9 * EZ.o2(seg(t, w.cat, w.cat + 0.35)) * lerp(1, 0.3, EZ.io(seg(t, w.co, w.co + 0.6))) * (1 - EZ.io(seg(t, w.bit, w.bit + 0.5)));
+  const squash = EZ.io(seg(t, w.co, w.co + 0.5)) * (1 - EZ.io(seg(t, w.do - 0.1, w.do + 0.7)));   // widens again: inflammation
+  const blood = 0.6 * EZ.o2(seg(t, w.cat, w.co + 0.5)) + 0.12 * EZ.io(seg(t, w.co + 0.3, w.bit + 0.4)) + 0.28 * EZ.io(seg(t, w.huyet, w.giu + 0.4));
+  const scab = EZ.io(seg(t, w.kho, w.vay + 0.2));
+  const scabDry = EZ.io(seg(t, w.kho + 0.4, w.vay + 0.9));
+  const redness = 0.6 * EZ.io(seg(t, w.do, w.do + 0.7)) + 0.4 * EZ.io(seg(t, w.sung, w.sung + 0.6));
+  return { bleed, squash, blood, scab, scabDry, redness };
+}
+
+// ---- hero + partner reactions (shared by the three eras)
+function WD_mood(t) {
+  const w = WD_W();
+  if (t < w.cat) return ['calm', 0.5];
+  if (t < w.tieu) return ['wow', 1];
+  if (t < w.bit) return ['calm', 1];
+  if (t < w.huyet) return ['happy', 0.6];
+  if (t < w.kho) return ['calm', 1];
+  if (t < w.vay + 0.6) return ['wow', 0.8];
+  if (t < w.c0 + 0.15) return ['calm', 0.6];
+  if (t < w.khuan + 0.6) return ['sad', 1];
+  return ['happy', 0.7];
+}
+
+// ---- a red cell drawn a shade darker than the liquid blood so it reads on it; m 0..1 melts it into the clot
+function WD_redCell(x, y, r, a, m, key) {
+  if (m >= 0.999) return;
+  const rr = r * (1 - 0.35 * m);
+  cut(ellipsePts(x, y, rr, rr * 0.66, a, 20), mixHex(COL.bloodD, COL.blood, m), { key, tear: 0.4, sb: 4 * (1 - m), sy: 2 * (1 - m), sx: 1, grain: false, shade: false });
+  ctx.fillStyle = `rgba(233,141,147,${0.6 * (1 - m)})`; ctx.beginPath(); ctx.ellipse(x, y, rr * 0.45, rr * 0.3, a, 0, TAU); ctx.fill();
+}
+
+// ---- a short label that springs in at t0 and sinks away at t1 (Pangolin, coloured underline)
+function WD_label(str, x, y, t0, t1, under, size = 56) {
+  const a = clamp(pop(t0, SPRING.smooth)) * (1 - EZ.io(seg(TT, t1 - 0.3, t1)));
+  if (a <= 0.001) return;
+  const dy = (1 - clamp(pop(t0, SPRING.smooth))) * 14 + 10 * EZ.i2(seg(TT, t1 - 0.3, t1));
+  const wdt = vtext(str, x, y + dy, size, { al: a });
+  if (under && a > 0.03) { ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = under; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - wdt / 2 * a, y + 16 + dy); ctx.quadraticCurveTo(x, y + 17 + dy, x + wdt / 2 * a, y + 12 + dy); ctx.stroke(); ctx.restore(); }
+}
+
+// ---- platelets: rise from the stubs, clump across the cut at the top of the blood, sink into the scab
+const WD_PL_LY = [830, 880, 800, 860, 815, 885, 840, 805];
+function WD_platelets(t, S) {
+  const w = WD_W(), N = 8, bt = WD_top(S.blood);
+  for (let i = 0; i < N; i++) {
+    const ts = w.tieu + i * 0.11;
+    const r = 24 * EZ.o2(seg(t, ts, ts + 0.25)) * (1 - EZ.io(seg(t, w.kho + 0.1, w.kho + 1.1)));
+    if (r < 2) continue;
+    const sx = i % 2 ? 592 : 488, sy = 1005;
+    const lx = lerp(445, 635, i / (N - 1)), ly = WD_PL_LY[i];
+    const u = EZ.o3(seg(t, ts, ts + 1.0));
+    const cu = EZ.io(seg(t, w.dinh + i * 0.03, w.nhau + 0.45));
+    const cy = Math.max(bt + (i % 2 ? 44 : 16), 610 + (i % 2 ? 28 : 0)), [a, b] = skCutX(cy);
+    const sqz = 0.06 * WD_bump(t, w.bit, w.bit + 0.6);
+    let cx = lerp(a + 32, b - 32, i / (N - 1)); cx = lerp(cx, 540, sqz);
+    const wob = 1 - cu;
+    const x = lerp(lerp(sx, lx, u), cx, cu) + 12 * Math.sin(t * 3 + i * 1.9) * wob + 2.5 * Math.sin(t * 1.6 + i) * cu;
+    const y = lerp(lerp(sy, ly, u), cy, cu) + 6 * Math.cos(t * 2.4 + i) * wob + 3 * Math.sin(t * 2.1 + i * 0.7) * cu;
+    platelet(x, y, r, { stick: EZ.o2(seg(t, w.dinh + i * 0.03, w.dinh + 0.5)), rot: i * 0.6, face: i === 2 || i === 5, key: 'wdpl' + i });
+  }
+}
+
+// ---- red cells: drift out of the stubs, get caught in the net, melt into the drying clot
+const WD_RC = [[452, 748], [592, 752], [530, 818], [478, 915], [592, 902]];
+function WD_redCells(t) {
+  const w = WD_W();
+  const m = EZ.io(seg(t, w.kho + 0.3, w.vay + 0.8));
+  for (let i = 0; i < WD_RC.length; i++) {
+    const ts = w.huyet + i * 0.2;
+    const g = EZ.o2(seg(t, ts, ts + 0.25)); if (g <= 0.01 || m >= 0.999) continue;
+    const sx = i % 2 ? 594 : 486, sy = 1010, [tx, ty] = WD_RC[i];
+    const u = EZ.io(seg(t, ts, w.giu + 0.25));
+    const caught = EZ.o2(seg(t, w.giu - 0.1, w.giu + 0.4));
+    const jig = t > w.giu ? Math.sin((t - w.giu) * 16 + i) * 5 * Math.exp(-(t - w.giu) * 3) : 0;
+    const x = lerp(sx, tx, u) + 20 * Math.sin(t * 2.1 + i * 1.7) * (1 - caught) + jig;
+    const y = lerp(sy, ty, u) + 10 * Math.cos(t * 1.7 + i) * (1 - caught);
+    const a = i * 0.9 + 1.2 * Math.min(t, w.giu + 0.2);
+    WD_redCell(x, y, 22 * g, a, m, 'wdrc' + i);
+  }
+}
+
+// ---- germs + white cells
+const WD_GERMS = [   // s: start in the sky, e: rest spot in the clot under the scab edge
+  { s: [372, 470], e: [432, 706], a: 0.4 },
+  { s: [726, 455], e: [654, 716], a: -0.5 },
+  { s: [800, 515], e: [550, 834], a: 0.2 },
+];
+function WD_wbcPos(i, t) {   // [x, y, r] of white cell i at t (null = not out). They squeeze out of a stub and slip
+  const w = WD_W();           // back into it at the end (drawn clipped to the cut, so the vessel wall hides them)
+  const R0 = i === 0 ? 58 : 56, sx = i === 0 ? 400 : 680, ox = i === 0 ? 505 : 578;
+  const e0 = w.c0 + (i === 0 ? 0.2 : 0.45), k = EZ.o2(seg(t, e0, e0 + 0.6));
+  const gT0 = w.cEnd - (i === 0 ? 1.05 : 1.15), gT1 = gT0 + 0.5;
+  if (k <= 0.01 || t > gT1) return null;
+  let p = [lerp(sx, ox, k), lerp(1020, 985, k)];
+  const mv = (q, u) => { p = [lerp(p[0], q[0], u), lerp(p[1], q[1], u)]; };
+  if (i === 0) {
+    mv([474, 712], EZ.io(seg(t, e0 + 0.45, w.an - 0.02)));
+    mv([516, 820], EZ.io(seg(t, w.khuan + 0.3, w.the - 0.05)));
+    mv([ox, 985], EZ.io(seg(t, w.the + 1.0, gT0)));
+  } else {
+    mv([620, 712], EZ.io(seg(t, e0 + 0.45, w.khuan - 0.02)));
+    mv([ox, 985], EZ.io(seg(t, w.khuan + 1.2, gT0)));
+  }
+  const gone = EZ.i2(seg(t, gT0, gT1)); mv([sx, 1020], gone);
+  return [p[0], p[1], R0 * lerp(0.8, 1, k) * lerp(1, 0.85, gone)];
+}
+const WD_EATS = () => { const w = WD_W(); return [{ by: 0, te: w.an + 0.05 }, { by: 1, te: w.khuan + 0.02 }, { by: 0, te: w.the + 0.02 }]; };
+function WD_germPos(i, t) {
+  const w = WD_W(), G = WD_GERMS[i], t0 = w.c0 + 0.05 + i * 0.3, u = seg(t, t0, t0 + 1.1), eu = EZ.io(u);
+  const dx = G.e[0] - G.s[0], dy = G.e[1] - G.s[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, wig = 16 * Math.sin(u * Math.PI * 3) * (1 - u);
+  const x = lerp(G.s[0], G.e[0], eu) + nx * wig + 5 * Math.sin(t * 4 + i * 2) * u;
+  const y = lerp(G.s[1], G.e[1], eu) + ny * wig + 3 * Math.cos(t * 3.3 + i) * u;
+  return { x, y, s: EZ.o2(seg(t, t0, t0 + 0.2)), a: G.a + 0.3 * Math.sin(t * 5 + i * 1.3) };
+}
+function WD_cleaners(t, S) {
+  const w = WD_W(), E = WD_EATS();
+  if (t < w.c0 - 0.6) return;
+  const P = [WD_wbcPos(0, t), WD_wbcPos(1, t)];
+  const eatOf = (b) => { let e = 0, g = 0; for (const x of E) if (x.by === b) { e = Math.max(e, EZ.o2(seg(t, x.te - 0.15, x.te + 0.1)) * (1 - EZ.io(seg(t, x.te + 0.4, x.te + 0.62)))); g = Math.max(g, WD_bump(t, x.te + 0.4, x.te + 0.9)); } return [e, g]; };
+  // germs not yet being eaten (under the white cells)
+  const pending = [];
+  for (let i = 0; i < 3; i++) {
+    const { te, by } = E[i]; if (t >= te + 0.35) continue;
+    const g = WD_germPos(i, t); if (g.s <= 0.01) continue;
+    if (t >= te - 0.05 && P[by]) pending.push([i, g, by, te]); else germ(g.x, g.y, 26 * g.s, { a: g.a, key: 'wdg' + i });
+  }
+  ctx.save(); trace(skCutPts(S.redness), true); ctx.clip();
+  for (let b = 0; b < 2; b++) {
+    const p = P[b]; if (!p) continue;
+    const [e, gl] = eatOf(b);
+    // the target germ (closest uneaten) for the look direction
+    let look = 0; for (let i = 0; i < 3; i++) if (E[i].by === b && t < E[i].te + 0.35) { look = clamp((WD_germPos(i, t).x - p[0]) / 60, -1, 1); break; }
+    const r = p[2] * (1 + 0.08 * gl);
+    wbc(p[0], p[1], r, { eat: e, look, key: 'wdwb' + b });
+    // a swallowed germ shows faintly inside, then is digested
+    for (let i = 0; i < 3; i++) if (E[i].by === b) {
+      const d = seg(t, E[i].te + 0.35, E[i].te + 1.4); if (d <= 0 || d >= 1) continue;
+      ctx.fillStyle = `rgba(127,176,74,${0.55 * (1 - d)})`; ctx.beginPath(); ctx.ellipse(p[0] + 6, p[1] + r * 0.32, 22 * (1 - 0.6 * d), 12 * (1 - 0.6 * d), 0.3, 0, TAU); ctx.fill();
+    }
+  }
+  // germs being pulled into a mouth (drawn over the cell, shrinking into it)
+  for (const [i, g, by, te] of pending) {
+    const p = P[by], r = p[2], mouth = [p[0], p[1] - r * 0.15 + 26 * r / 64];
+    const u = EZ.io(seg(t, te - 0.05, te + 0.35));
+    germ(lerp(g.x, mouth[0], u), lerp(g.y, mouth[1], u), 26 * g.s * lerp(1, 0.35, u), { a: g.a, key: 'wdg' + i });
+  }
+  ctx.restore();
+  // "bạch cầu" pointer onto the right-hand white cell
+  const ba = seg(t, w.an + 0.2, w.an + 0.5) * (1 - seg(t, w.do - 0.8, w.do - 0.5)), q = P[1];
+  if (ba > 0.01 && q) { const ax = 730, ay = 500, L = Math.hypot(q[0] - ax, q[1] - ay); WD_arrow(ax, ay, q[0] + (ax - q[0]) / L * q[2] * 1.05, q[1] + (ay - q[1]) / L * q[2] * 1.05, ba, { w: 6, head: 18, key: 'wdba' }); }
+}
+
+// ---- the stage (everything that lives in the slice), drawn identically in all three eras
+function WD_stage() {
+  const t = TT, w = WD_W(), S = WD_state(t);
+  skinSlice({ squash: S.squash, bleed: S.bleed, blood: S.blood, scab: S.scab, scabDry: S.scabDry, redness: S.redness,
+    partnerO: { mood: WD_mood(t)[0], look: -WD_mood(t)[1] } });
+  // fibrin threads across the cut (they settle into the clot colour as the wound matures)
+  const fk = EZ.io(seg(t, w.soi + 0.4, w.luoi + 0.4));
+  if (fk > 0.01) fibrinNet(345, 660, 735, 1062, fk, { inCut: true, puff: S.redness, n: 7, w: 6, key: 'wdfn', c: mixHex(COL.fib, COL.blood, 0.85 * EZ.io(seg(t, w.do, w.cEnd - 0.6))) });
+  WD_redCells(t);
+  WD_platelets(t, S);
+  // the cut ends of the vessel stay visible (dark caps) until new vessels grow in (fill)
+  const hw = SK.vw / 2 * (1 - 0.6 * S.squash);
+  for (const x of [SK.botL + 5, SK.botR - 5]) { ctx.fillStyle = COL.bloodD; ctx.beginPath(); ctx.ellipse(x, SK.vy, 7, hw, 0, 0, TAU); ctx.fill(); }
+  WD_cleaners(t, S);
+  // "sưng": orange swelling contours bulge out on both sides of the cut, with small outward arrows
+  const sw = EZ.o2(seg(t, w.sung - 0.05, w.sung + 0.5));
+  if (sw > 0.01) for (const d of [-1, 1]) {
+    const P = []; for (let k = 0; k <= 16; k++) { const u = k / 16, y = lerp(735, 1010, u), cx = skCutX(y, S.redness)[d < 0 ? 0 : 1]; P.push([cx + d * (34 + 62 * Math.sin(Math.PI * u) * (1 + 0.06 * Math.sin(t * 5))), y]); }
+    ink(subPath(P, sw), { w: 7, color: COL.heat, amt: 0.3, key: 'wdsw' + d });
+    const ex = skCutX(825, S.redness)[d < 0 ? 0 : 1] + d * 112;
+    simpleArrow(ex, 825, ex + d * 50, 825, { part: sw, w: 6, head: 16, col: COL.heat, key: 'wdswa' + d });
+  }
+  const [mood, look] = WD_mood(t);
+  heroCell(WD_HERO[0], WD_HERO[1], WD_HERO[2], { mood, look, key: 'hero' });
+
+  // "co lại": the stubs squeeze (ink arrows pressing in on both stubs)
+  const ca = seg(t, w.co, w.co + 0.3) * (1 - seg(t, w.co + 2.0, w.co + 2.4));
+  if (ca > 0.01) for (const x of [436, 644]) {
+    WD_arrow(x, 948, x, 992, ca, { w: 6, head: 16, key: 'wdsq1' + x });
+    WD_arrow(x, 1092, x, 1048, ca, { w: 6, head: 16, key: 'wdsq2' + x });
+  }
+  WD_label('co lại', 250, 950, w.co + 0.05, w.co + 2.4, COL.bloodL);
+  // "tiểu cầu"
+  WD_label('tiểu cầu', 735, 480, w.tieu + 0.1, ET('clot') - 0.55, COL.plt);
+  const pa = seg(t, w.nhau, w.nhau + 0.4) * (1 - seg(t, ET('clot') - 0.85, ET('clot') - 0.55));
+  if (pa > 0.01) WD_arrow(705, 510, 618, 716, pa, { w: 6, head: 18, key: 'wdpa' });
+  // "sợi huyết"
+  WD_label('sợi huyết', 735, 480, w.huyet + 0.05, w.kho - 0.25, COL.fibD);
+  const fa = seg(t, w.huyet + 0.4, w.huyet + 0.8) * (1 - seg(t, w.kho - 0.55, w.kho - 0.25));
+  if (fa > 0.01) WD_arrow(700, 510, 598, 838, fa, { w: 6, head: 18, key: 'wdfa' });
+  // "vảy"
+  const vs = pop(w.kho - 0.15) * (1 - EZ.i2(seg(t, EE('clot') - 0.75, EE('clot') - 0.5)));
+  if (vs > 0.01) {
+    tag('vảy', 760, 470, 62, { s: vs, rot: 0.04, color: COL.scabD });
+    WD_arrow(722, 512, 652, 566, clamp(vs), { w: 6, head: 18, key: 'wdva' });
+  }
+  // "bạch cầu"
+  WD_label('bạch cầu', 745, 470, w.an - 0.1, w.do - 0.5, COL.wbcD);
+  // "đỏ · sưng · ấm" (orange = inflammation) + a thermometer + two heat squiggles
+  const words = [['đỏ', 175, w.do], ['·', 245, w.do], ['sưng', 330, w.sung - 0.1], ['·', 418, w.sung - 0.1], ['ấm', 485, w.am - 0.2]];
+  for (const [s, x, t0] of words) { const k = pop(t0); if (k <= 0.01) continue; ctx.save(); ctx.translate(x, 470); ctx.scale(k, k); vtext(s, 0, 0, 64, { col: COL.heat }); ctx.restore(); }
+  const th = pop(w.sung - 0.1, SPRING.smooth);
+  if (th > 0.01) {
+    ctx.save(); ctx.translate(870, 560); ctx.scale(th, th); ctx.translate(-870, -560);
+    thermo(870, 560, 170, 0.25 + 0.6 * EZ.io(seg(t, w.am - 0.1, w.am + 0.6)) + 0.03 * Math.sin(t * 4), { key: 'wdth' });
+    ctx.restore();
+  }
+  const hs = seg(t, w.am - 0.05, w.am + 0.45);
+  if (hs > 0.01) { waveArrow(625, 578, 615, 480, { part: hs, w: 7, amp: 7, head: 16, key: 'wdh1' }); waveArrow(705, 578, 715, 485, { part: hs, w: 7, amp: 7, head: 16, ph: 1.6, key: 'wdh2' }); }
+}
+
+SCENES.plug = function () { WD_stage(); viTag('2', TITLES.plug); };
+SCENES.clot = function () { WD_stage(); viTag('3', TITLES.clot); };
+SCENES.clean = function () { WD_stage(); viTag('4', TITLES.clean); };
+// =====================================================================
+//  sc-heal.js — the healing scenes (owned by the sc-heal agent; prefix HL_).
+//  fill  (25.5–30.75)   redness fades; 2 teal fibroblasts weave collagen as new tissue rises from the bottom;
+//                       capillaries sprout up from the vessel stubs; "cô-la-gen", "mạch máu mới". Hero [290,650,60].
+//  crawl (30.75–37.25)  the hero + partner hop on "tế bào da"; on "bò" they leave their slots, slide down under the
+//                       scab rim to y 712 and inch toward each other along the top of the new tissue (new skin
+//                       trailing); "luồn dưới vảy". Silence 36.5–37.25: still inching.
+//  meet  (37.25–43.0)   SLAM, complete on its first frame: hero [500,712] touching partner [580,712], happy, a soft
+//                       sparkle, "liền rồi!". On "liền lại" a hug; on "đẩy" the scab (with its dried clot) is pushed
+//                       up and flicked off, gone by 42.4: new skin underneath. Hero exact at [500,712,50] at the end.
+//  scar  (49.25–54.75)  healed slice; scar fibres messy -> straight on "sửa cả năm" + a calendar flipping 12 months,
+//                       "≈ 1 năm"; strength bars "da cũ 100%" vs "sẹo ~80%" (exactly 4/5, teal).
+// =====================================================================
+
+// ---- the fibroblasts: two teal spindle cells riding just under the front of the new tissue, weaving side to side
+function HL_fibros(fl, k1, k2, speed = 1) {
+  const front = lerp(SK.bot + 10, SK.fillTop, fl);
+  const F = [
+    { k: k1, y: clamp(front + 64, 850, 995), ph: 0, key: 'hlfbA' },
+    { k: k2, y: clamp(front + 150, 945, 1000), ph: 2.4, key: 'hlfbB' },
+  ];
+  ctx.save(); trace(skCutPts(0), true); ctx.clip();
+  for (const f of F) {
+    if (f.k <= 0.02) continue;
+    const r = 40 * Math.min(1, f.k), [a, b] = skCutX(f.y), amp = Math.min(34, Math.max(8, (b - a) / 2 - r * 1.45 - 18));
+    const s = Math.sin(TT * 1.7 * speed + f.ph), x = (a + b) / 2 - 18 + amp * s, y = f.y + (1 - Math.min(1, f.k)) * 40;
+    fibroblast(x, y, r, { key: f.key, a: 0.1 * Math.cos(TT * 1.7 * speed + f.ph) });
+    f.x = x; f.yy = y; f.r = r;
+  }
+  ctx.restore();
+  return F;
+}
+
+// ---------------------------------------------------------------------
+//  FILL (25.5–30.75) — "Nguyên bào sợi dệt cô la gen, mạch máu mới mọc vào, lấp đầy chỗ trống."
+// ---------------------------------------------------------------------
+SCENES.fill = function () {
+  const E = ET('fill'), tDet = VW('fill', 'dệt'), tCo = VW('fill', 'cô'), tMach = VW('fill', 'mạch'), tLap = VW('fill', 'lấp');
+  const fl = 0.7 * EZ.io(seg(TT, E + 0.2, tLap)) + 0.3 * EZ.io(seg(TT, tLap, tLap + 0.9));
+  const cg = EZ.io(seg(TT, tDet, tLap + 0.7));
+  const cp = EZ.io(seg(TT, tMach, tMach + 1.5));
+  const red = 1 - EZ.io(seg(TT, E, E + 1.1));
+  skinSlice({ blood: 1, scab: 1, scabDry: 1, redness: red, fill: fl, collagen: cg, capil: cp, partnerO: { look: -0.7, mood: TT > tLap + 0.4 ? 'happy' : 'calm' } });
+  const FB = HL_fibros(fl, pop(E + 0.15), pop(tDet - 0.1));
+  // labels: the CELL = "nguyên bào sợi" (left, arrow to fibroblast A); the FIBRES = "cô-la-gen" (right, arrow to a
+  // fibre's right end, clear of the cells); the new vessels = "mạch máu mới" (below the vessel, arrow up to a loop)
+  const tNg = E + 0.25, A = FB[0];
+  ptag('nguyên bào sợi', 245, 790, tNg, 50, { color: COL.colD, rot: -0.03 });
+  if (A.x != null) simpleArrow(372, 826, A.x - A.r * 1.5 - 6, A.yy - 4, { part: seg(TT, tNg + 0.15, tNg + 0.45), col: COL.colD, w: 6, head: 20, key: 'hlarf' });
+  const ty = lerp(SK.bot + 10, SK.fillTop, fl), yf = lerp(SK.bot - 30, ty + 30, 0.875), xf = skCutX(yf)[1] - 16;
+  ptag('cô-la-gen', 805, 905, tMach + 0.75, 52, { color: COL.colD, rot: 0.03 });
+  simpleArrow(672, 925, xf + 8, yf + 2, { part: seg(TT, tMach + 0.8, tMach + 1.1), col: COL.colD, w: 6, head: 20, key: 'hlarc' });
+  ptag('mạch máu mới', 240, 1092, tMach, 52, { color: COL.bloodD, rot: -0.03 });
+  // the red arrow lands on the left capillary arch's leg, in the gap between the two fibroblasts
+  const cTop = Math.max(ty + 50, SK.fillTop + 60), B2 = FB[1];
+  const ay = clamp(A.yy != null && B2.yy != null ? (A.yy + B2.yy) / 2 : 950, cTop + 25, 985);
+  const ax = SK.botL + 6 + 36 * (1 - Math.cos(Math.asin(clamp((SK.vy - 10 - ay) / (SK.vy - 10 - cTop))))) - 8;
+  simpleArrow(345, 1058, ax, ay, { part: seg(TT, tMach + 1.1, tMach + 1.4), col: COL.bloodD, w: 6, head: 20, key: 'hlarm' });
+  // the hero watches the hole fill: wow at the weavers, happy when it is full
+  const mood = TT > tLap + 0.4 ? 'happy' : TT > E + 0.4 ? 'wow' : 'calm';
+  heroCell(290, 650, 60, { mood, look: 0.5 + 0.35 * Math.sin(TT * 1.7) });
+  viTag('5', TITLES.fill);
+};
+
+// ---------------------------------------------------------------------
+//  CRAWL (30.75–37.25) — "Trong lúc đó, tế bào da ở hai mép bò dần vào giữa, luồn ngay dưới lớp vảy..."
+// ---------------------------------------------------------------------
+// the hero's crawl: [x, y, r, stretch] at time t (the partner mirrors it about x = 540)
+function HL_crawlPos(t) {
+  const tBo = VW('crawl', 'bò'), SIL = snap8(VL('crawl').t1);
+  const p1 = seg(t, tBo, tBo + 0.9);                        // down-right under the scab rim
+  const x1 = lerp(290, 385, EZ.io(p1)), y1 = lerp(650, SK.epiY, EZ.o2(p1));
+  const p2 = EZ.io(seg(t, tBo + 0.9, SIL));                  // then right along the top of the new tissue
+  const inch = 16 * seg(t, SIL, SLAM);                       // the silence: still inching closer
+  const x = x1 + 70 * p2 + inch + 4 * Math.sin(t * TAU * 1.0) * seg(t, tBo + 0.9, tBo + 1.4);
+  const st = EZ.io(p1) * (0.85 + 0.15 * Math.sin(t * TAU * 1.0));
+  return [x, y1, lerp(60, 50, EZ.io(p1)), st];
+}
+SCENES.crawl = function () {
+  const tTe = VW('crawl', 'tế'), tBo = VW('crawl', 'bò'), tLuon = VW('crawl', 'luồn');
+  const [hx, hy, hr, st] = HL_crawlPos(TT), moved = TT >= tBo;
+  const px = 1080 - hx;
+  // a little hop on "tế bào da" (both edge cells), before they set off
+  const hop = TT > tTe && TT < tBo ? -16 * Math.abs(Math.sin((TT - tTe) * Math.PI * 2.2)) * (1 - seg(TT, tBo - 0.4, tBo)) : 0;
+  const mood = moved ? 'focus' : TT > tTe ? 'wow' : 'calm';
+  skinSlice({
+    blood: 1, scab: 1, scabDry: 1, fill: 1, collagen: 1, capil: 1,
+    heroX: moved ? null : undefined,
+    epiL: moved && hx > SK.cutL ? hx : null, epiR: moved && px < SK.cutR ? px : null,
+    partner: [px, hy + hop, hr], partnerO: { stretch: st, dir: -1, mood, look: moved ? 0 : -0.6 },
+  });
+  HL_fibros(1, 1, 1, 0.6);
+  // the edge cells light up on "tế bào da": a soft white ring around each
+  const ring = seg(TT, tTe, tTe + 0.3) * (1 - seg(TT, tBo + 0.6, tBo + 1.2));
+  if (ring > 0.01) for (const [cx, cy] of [[hx, hy + hop], [px, hy + hop]]) {
+    ctx.save(); ctx.globalAlpha = 0.75 * ring; ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.ellipse(cx, cy, 92 + 5 * Math.sin(TT * 8), 76 + 4 * Math.sin(TT * 8), 0, 0, TAU); ctx.stroke(); ctx.restore();
+  }
+  // small arrows ahead of each cell, pointing to the middle (under the scab)
+  const aa = seg(TT, tBo + 0.2, tBo + 0.5) * (1 - seg(TT, 35.0, 35.4));
+  if (aa > 0.01) {
+    simpleArrow(hx + 76, SK.epiY + 4, hx + 126, SK.epiY + 4, { col: '#fff3e6', w: 7, head: 18, al: aa, key: 'hlcaL' });
+    simpleArrow(px - 76, SK.epiY + 4, px - 126, SK.epiY + 4, { col: '#fff3e6', w: 7, head: 18, al: aa, key: 'hlcaR' });
+  }
+  ptag('luồn dưới vảy', 540, 470, tLuon, 58, { rot: -0.03 });
+  heroCell(hx, hy + hop, hr, { stretch: st, dir: 1, mood, look: moved ? 0 : 0.6 });
+  viTag('6', TITLES.crawl);
+};
+
+// ---------------------------------------------------------------------
+//  MEET (37.25–43.0, SLAM) — "Rồi chúng gặp nhau: da mới liền lại, đẩy vảy bong ra."  Complete on its first frame.
+// ---------------------------------------------------------------------
+// the lid: the scab with its dried clot underneath (the same torn shape as the slice's scab), moved/rotated
+function HL_lid(dx, dy, rot) {
+  ctx.save(); ctx.translate(540 + dx, SK.top + dy); ctx.rotate(rot); ctx.translate(-540, -SK.top);
+  const S = [[SK.cutL - 26, SK.top + 4], [SK.cutL - 6, SK.top - 30], [470, SK.top - 44], [540, SK.top - 40], [610, SK.top - 46], [SK.cutR + 8, SK.top - 28], [SK.cutR + 26, SK.top + 6], [SK.cutR - 20, SK.top + 40], [610, SK.top + 50], [540, SK.top + 46], [470, SK.top + 52], [SK.cutL + 20, SK.top + 40]];
+  cut(S, COL.scab, { key: 'skscab', tear: 2.2, sb: 8, sy: 5, grain: 0.5, crayon: COL.scabD, crAl: 0.3, crPer: 40 });
+  ctx.restore();
+}
+SCENES.meet = function () {
+  const tLien = VW('meet', 'liền'), tDay = VW('meet', 'đẩy');
+  // the slice without its scab: blood only up to just under the new-skin row, the notch above it is open air
+  skinSlice({ blood: 0.776, fill: 1, collagen: 1, capil: 1, heroX: null, partner: null });
+  // under the scab the notch is already new skin (pale pink, level with the surface): revealed as the scab goes
+  ctx.save(); trace(skCutPts(0), true); ctx.clip(); cut(rect(300, SK.top - 4, 480, 736 - SK.top, 0), COL.skinNew, { key: 'hlnewskin', shadow: false, tear: 0.4, grain: 0.3 }); ctx.restore();
+  const t0 = tDay - 0.1, up = EZ.o3(seg(TT, t0, t0 + 0.8)), fall = seg(TT, t0 + 0.8, 42.4);
+  const push = -16 * Math.sin(Math.PI * seg(TT, t0, t0 + 1.1));   // the new-skin row pushes up under the scab
+  // new top cells grow into the notch once the scab is gone (level with the old surface)
+  const g = pop(42.0, SPRING.smooth);
+  if (g > 0.02) for (const [x, y, r] of [[418, 640, 36], [540, 628, 30], [662, 640, 36]]) skinCell(x, y + (1 - Math.min(1, g)) * 30, r * Math.min(1, g), { key: 'hlnt' + x, c: COL.skinNew });
+  // the new skin row: trailing cells + the two edge cells, touching; a hug on "liền lại"
+  const hug = 7 * Math.sin(Math.PI * seg(TT, tLien, tLien + 0.8));
+  const hop = TT < tLien - 0.2 ? -9 * Math.abs(Math.sin((TT - SLAM) * Math.PI * 2)) : 0;
+  // lifted and tilted (left edge up), then flicked off sideways to the RIGHT at surface level (a slight arc up), out
+  // of frame — it never goes below the skin line
+  const lid = () => HL_lid(30 * up + 860 * EZ.i2(fall), -50 * up - 30 * Math.sin(Math.PI * 0.5 * fall), 0.1 * up - 0.06 * fall);
+  if (fall <= 0) lid();                       // still on: behind the cells (the cells are under it)
+  for (const x of [364, 426]) skinCell(x, SK.epiY + push * 0.6, 32, { key: 'hlnL' + x, c: COL.skinNew });
+  for (const x of [716, 654]) skinCell(x, SK.epiY + push * 0.6, 32, { key: 'hlnR' + x, c: COL.skinNew });
+  heroCell(580 - hug, SK.epiY + hop + push, 50, { partner: true, mood: 'happy' });
+  heroCell(500 + hug, SK.epiY + hop + push, 50, { mood: 'happy' });
+  // one soft sparkle effect at the junction (3 twinkles)
+  [[540, 652, 30, 0], [508, 782, 22, 2.1], [574, 790, 24, 4.2]].forEach(([x, y, s, ph]) => {
+    const k = 0.7 + 0.3 * Math.sin(TT * 5 + ph); sparkle(x, y + push, s * k, '#fff4c8');
+  });
+  // the big tag in the sky, there from the first frame; a bounce on "liền"
+  const bump = Math.sin(Math.PI * seg(TT, tLien, tLien + 0.5)) * 0.12;
+  if (fall > 0 && fall < 0.999) lid();       // falling: in front of everything
+  tag('liền rồi!', 540, 438, 76, { rot: -0.04 + 0.025 * Math.sin(TT * 2.2), s: 1 + bump });
+  // the lid: pushed up and tilted (~0.8 s), then it tips off to the right and FALLS down out of frame (gone by 42.4)
+  viTagNow('7', TITLES.meet);
+};
+
+// ---------------------------------------------------------------------
+//  SCAR (49.25–54.75) — "Bên dưới còn được sửa cả năm, nhưng sẹo chỉ bền chừng tám mươi phần trăm da cũ."
+// ---------------------------------------------------------------------
+// a scar fibre: messy (wavy + tilted) -> straight with st 0..1, drawn in to fraction k
+function HL_fibre(i, k, st) {
+  if (k <= 0.01) return;
+  const y = 790 + i * 50, [a, b] = skCutX(y), x0 = a - 34, x1 = b + 34, R = RNG('hlsc', i);
+  const tilt = R.n(26) * (1 - st), A = 20 * (1 - st), ph = i * 1.7 + TT * 1.2 * (1 - st), P = [];
+  for (let j = 0; j <= 14; j++) {
+    const u = j / 14, x = lerp(x0, x1, u);
+    P.push([x, y + tilt * (u - 0.5) * 2 + A * (Math.sin(u * 9 + ph) + 0.5 * Math.sin(u * 17 + ph * 1.3))]);
+  }
+  collagen(P, k, { key: 'hlsc' + i, w: 9, c: COL.col });
+}
+// a wall calendar page flipping through the months (m 1..12), at (x, y)
+function HL_calendar(x, y, s, m) {
+  if (s <= 0.01) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.rotate(-0.04);
+  cut(rect(-100, -110, 200, 220, 8), PAL.paper, { key: 'hlcal', tear: 1.2, sb: 8, sy: 4 });
+  cut(rect(-100, -110, 200, 64, 8), PAL.charcoal, { key: 'hlcalt', tear: 0.6, sb: 3, sy: 2, grain: false });
+  for (const rx of [-50, 50]) cut(rect(rx - 7, -126, 14, 34, 6), PAL.grey, { key: 'hlcalr' + rx, sb: 2, sy: 1, grain: false });
+  vtext('tháng', 0, -60, 50, { col: PAL.paper });
+  const n = Math.min(12, Math.floor(m)), fr = m < 12 ? m - Math.floor(m) : 0;
+  ctx.save(); ctx.translate(0, 40); ctx.scale(1, 1 - 0.85 * Math.sin(Math.PI * Math.min(1, fr * 2.5)) * (fr < 0.4 ? 1 : 0));
+  vtext(String(Math.max(1, n)), 0, 34, 96, { col: COL.text });
+  ctx.restore();
+  ctx.restore();
+}
+SCENES.scar = function () {
+  const E = ET('scar'), tSua = VW('scar', 'sửa'), tNam = VW('scar', 'năm'), tSeo = VW('scar', 'sẹo'), tTam = VW('scar', 'tám');
+  skinSlice({ closed: 1, scar: 0, heroX: 490, partner: [598, 650, 60], partnerO: { mood: TT > VW('scar', 'tám') && TT < VW('scar', 'tám') + 1.4 ? 'wow' : 'calm', look: -0.4 } });
+  // scar fibres: messy at first, straightened on "sửa cả năm"
+  const st = EZ.io(seg(TT, tSua, tSua + 1.7));
+  for (let i = 0; i < 5; i++) HL_fibre(i, EZ.io(seg(TT, E + 0.1 + i * 0.1, E + 0.8 + i * 0.1)), st);
+  // the calendar flips through 12 months, then "≈ 1 năm"
+  const m = 1 + 11 * seg(TT, tNam, tNam + 1.3);
+  HL_calendar(188, 868, pop(tSua - 0.1), m);
+  ptag('≈ 1 năm', 192, 1092, tNam + 1.35, 56, { rot: 0.03 });
+  // strength bars in the sky: old skin 100% (peach) vs scar ~80% (teal, exactly 4/5)
+  const BX = 250, BL = 500, BH = 56, y1 = 452, y2 = 548;
+  const g1 = EZ.io(seg(TT, tSeo, tSeo + 0.5)), g2 = EZ.io(seg(TT, tSeo + 0.2, tSeo + 0.9)) * 0.8;
+  if (TT > tSeo) {
+    vlabel('da cũ', 92, y1 + 18, tSeo, 54, { align: 'left' });
+    vlabel('sẹo', 92, y2 + 18, tSeo + 0.2, 54, { align: 'left' });
+    ctx.save(); ctx.strokeStyle = 'rgba(42,29,24,0.45)'; ctx.lineWidth = 3; trace(rect(BX, y2 - BH / 2, BL, BH, 6), true); ctx.stroke(); ctx.restore();
+    if (g1 > 0.01) cut(rect(BX, y1 - BH / 2, BL * g1, BH, 6), COL.skin, { key: 'hlbar1', tear: 0.5, sb: 5, sy: 3, grain: 0.3 });
+    if (g2 > 0.01) cut(rect(BX, y2 - BH / 2, BL * g2, BH, 6), COL.col, { key: 'hlbar2', tear: 0.5, sb: 5, sy: 3, grain: 0.3 });
+    vlabel('100%', BX + BL - 16, y1 + 18, tSeo + 0.4, 52, { align: 'right' });
+    const bob = TT > tTam ? 4 * Math.sin((TT - tTam) * TAU * 0.9) : 0;
+    vlabel('~80%', BX + BL + 18, y2 + 18 + bob, tSeo + 0.8, 54, { align: 'left', col: COL.colD });
+  }
+  const mood = TT > tTam && TT < tTam + 1.4 ? 'wow' : TT > tSua && TT < tSua + 1.7 ? 'focus' : 'calm';
+  heroCell(490, 650, 60, { mood, look: TT > tSeo ? -0.4 * Math.sin(TT * 1.3) : 0.3 * Math.sin(TT * 1.5) });
+  viTag('9', TITLES.scar);
+};
+// =====================================================================
+//  ERAS, CAMERAS, BRIDGES — vết thương (director's file; read by kit/morph.js; loads AFTER the scene files)
+//  Every boundary is a 1.0s bridge (d = 0.5) on the hero (the skin cell), except "meet": a hard cut on the slam.
+// =====================================================================
+const ERA_BG = IDS.map(() => STYLE.paper);
+const CAMS = {};
+function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
+const HSP = (p) => SP(p[0], p[1], p[2], 8);
+// LIỀN MẠCH (owner feedback 29/11: "nhiều hiệu ứng chuyển cảnh không cần thiết… chỉ làm chuyển cảnh khi đổi sang màn khác
+// hoàn toàn"): hook → plug → clot → clean → fill → crawl → meet are ONE skin cross-section with the hero on the same spot,
+// so they simply continue (no bridge = the next beat's drawing takes over on the same frame; nothing moves). Only the
+// three real changes of screen keep a shape-morph: meet → moist (dry/moist panels), moist → scar (healed slice), scar → end.
+const BRIDGES = [
+  { tc: ET('plug'), d: 0.3, fade: true },   // same stage, but time jumps back (healed → "vừa bị cắt"): a 0.6 s crossfade, no morph
+  { tc: ET('moist'), d: 0.5, A: () => HSP(BR.meetMoist.a), B: () => HSP(BR.meetMoist.b) },
+  { tc: ET('scar'),  d: 0.5, A: () => HSP(BR.moistScar.a), B: () => HSP(BR.moistScar.b) },
+  { tc: ET('end'),   d: 0.5, A: () => HSP(BR.scarEnd.a),   B: () => HSP(BR.scarEnd.b) },
+];
+// KHÔNG ĐƠ: every era breathes: a slow push-in and back out (≤ 6%) with a small drift, identity within 0.5 s of both
+// boundaries. "crawl" keeps drifting in THROUGH the silence and "meet" opens at the same zoom, so the hard cut changes
+// the picture, not the scale.
+const BREATHE = (id, z = 0.05, dy = 26) => (t) => {
+  const u = seg(t, ET(id) + 0.5, EE(id) - 0.5), k = Math.sin(Math.PI * u);
+  return camOf({ z: 1 + z * k, p: [540, 860], to: [540 + 16 * Math.sin(3 * Math.PI * u), 860 + dy * Math.sin(2 * Math.PI * u)] });
+};
+const CR_U = (t) => seg(t, ET('crawl') + 0.5, SLAM);
+CAMS.crawl = (t) => camOf({ z: 1 + 0.06 * EZ.io(CR_U(t)), p: [540, 760], to: [540, 760 + 20 * Math.sin(2 * Math.PI * CR_U(t))] });
+CAMS.meet = (t) => { const u = seg(t, SLAM + 1.0, EE('meet') - 0.5); return camOf({ z: lerp(1.06, 1.0, EZ.io(seg(t, SLAM, EE('meet') - 0.5))), p: [540, 760], to: [540, 760 + 20 * Math.sin(2 * Math.PI * u)] }); };
+CAMS.hook = (t) => { const u = seg(t, 0, EE('hook') - 0.5), k = Math.sin(Math.PI * u); return camOf({ z: 1 + 0.05 * k, p: [540, 860], to: [540 + 18 * Math.sin(3 * Math.PI * u), 860 + 30 * Math.sin(2 * Math.PI * u)] }); };
+CAMS.end = (t) => { const u = seg(t, ET('end') + 0.5, DURATION); return camOf({ z: 1 + 0.06 * EZ.io(u), p: [540, 760], to: [540 + 20 * Math.sin(2 * Math.PI * u), 760 + 30 * Math.sin(1.5 * Math.PI * u)] }); };
+for (const id of IDS) if (!CAMS[id]) CAMS[id] = BREATHE(id);
+
+// =====================================================================
+//  kit/morph.js — the renderer for pieces built from ERAS (scenes) joined by SHAPE MORPHS.
+//
+//  At each bridge time tc:
+//    shrink [tc-d, tc-m]      the old era is seen through a window shaped like the bridge object (STYLE.window),
+//                             shrinking onto the object while the backdrop fades to blank paper
+//    morph  [tc-m, tc+m]      on blank paper, the object's outline blends into its counterpart's
+//                             (both resampled by angle around their centroids; colour lerped). Hero-to-hero
+//                             bridges draw the hero itself with blended position, size and ray count.
+//    grow   [tc+m, tc+d]      the new era opens out of a window shaped like the counterpart
+//    d = the bridge's half-length (default 0.6s, so a bridge costs 1.2s), m = the morph's half (default 0.2s, or d/3 when d is set).
+//    Short pieces: { tc, d: 0.4 } (0.8s) or fewer bridges — see craft.md -> Transitions.
+//  Era boundaries WITHOUT a bridge are hard cuts — on the SAME stage they read as a seamless continuation (prefer that).
+//  { tc, d, fade: true } is a soft crossfade: for a jump in time on the same stage. Shape-morphs only for a new screen.
+//
+//  The piece defines (in its head / src):
+//    ERA_LIST = [[t0, t1, () => drawScene()], ...]      scenes draw in world coords, call yearTag()/capStrip()
+//    ERA_BG   = ['#hex', ...]                          each era's dominant colour (for the fade to paper)
+//    BRIDGES  = [{ tc, A: () => shape, B: () => shape, d?, m? }]   shape = { P: points, c: '#hex' } or SP(x, y, r, rays)
+//    function pieceCam(era, t) { return null | CAM }   optional; use push() / bump() below
+//  Shapes are in each era's world coords; the bridge object must be in frame at tc (pull push-ins back first).
+//  The look comes from the style kit's STYLE hooks (paper, backdrop, window, blob, hero, post, ones):
+//  this file draws nothing itself, so the same piece structure works in any style.
+// =====================================================================
+// ---- cameras: CAM = { z, tx, ty }; camOf({ z, p, to }) puts world point p on screen point to
+const CAM0 = { z: 1, tx: 0, ty: 0 };
+const camOf = (c) => ({ z: c.z, tx: c.to[0] - c.z * c.p[0], ty: c.to[1] - c.z * c.p[1] });
+const camMix = (a, b, u) => ({ z: lerp(a.z, b.z, u), tx: lerp(a.tx, b.tx, u), ty: lerp(a.ty, b.ty, u) });
+// an eased push-in over [a, b] to cam, optionally pulled back over [oa, ob]
+function push(t, a, b, cam, oa, ob) { let u = EZ.io(seg(t, a, b)); if (oa != null) u *= 1 - EZ.io(seg(t, oa, ob)); return u > 0 ? camMix(CAM0, camOf(cam), u) : null; }
+// a zoom bump on every beat from t0, centred on point p (the hero keeps its screen spot)
+function bump(t, t0, p, amt = 0.3, every = 0.5) { return camOf({ z: 1 + amt * Math.exp(-mod(t - t0, every) * 7), p, to: p }); }
+function camAt(era, t) { return (typeof pieceCam === 'function' && pieceCam(era, t)) || CAM0; }
+const camPts = (P, c) => P.map(([x, y]) => [c.z * x + c.tx, c.z * y + c.ty]);
+// ---- bridge shapes
+function starPts(x, y, r, n, r0 = -Math.PI / 2, m = 96) {
+  const P = []; for (let i = 0; i < m; i++) { const a = i / m * TAU, k = 0.42 + 0.58 * (0.5 + 0.5 * Math.cos(n * (a - r0))) ** 3; P.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k]); }
+  return P;
+}
+const SP = (x, y, r, n) => ({ spark: [x, y, r, n] });
+const shapeOf = (s) => (s.spark ? { P: (STYLE.heroPts || starPts)(...s.spark), c: STYLE.heroColor, spark: s.spark } : s);
+function byAngle(P, m = 96) {   // resample a closed outline to m points by angle around its centroid
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]), Q = resample(P, true, 4), out = [];
+  for (let i = 0; i < m; i++) {
+    const a = -Math.PI + i / m * TAU; let best = null, bd = 1e9;
+    for (const q of Q) { let d = Math.atan2(q[1] - c[1], q[0] - c[0]) - a; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); const r = Math.hypot(q[0] - c[0], q[1] - c[1]); if (d < bd - 1e-4 || (Math.abs(d - bd) < 1e-4 && r > best[2])) { bd = d; best = [q[0], q[1], r]; } }
+    out.push([best[0], best[1]]);
+  }
+  return { P: out, c };
+}
+const mixHex = (a, b, u) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], u))).join(',')})`; };
+function maskK(P) {   // how far the window must scale about its centroid to cover the frame
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]);
+  const rmin = Math.max(8, Math.min(...byAngle(P, 48).P.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]))));
+  const far = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map((q) => Math.hypot(q[0] - c[0], q[1] - c[1])));
+  return { c, kmax: far / rmin * 1.1 };
+}
+const scaled = (P, c, k) => P.map(([x, y]) => [c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k]);
+// ---- layers and windows
+const LAYER = [];
+function layer(i) { if (!LAYER[i]) { const c = document.createElement('canvas'); c.width = W; c.height = H; LAYER[i] = c; } return LAYER[i]; }
+function renderEra(e, target) {   // draws era e into target; returns its overlay queue (year tag, caption)
+  const saved = ctx; ctx = target.getContext('2d');
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.setLineDash([]);
+  ctx.fillStyle = STYLE.paper; ctx.fillRect(0, 0, W, H);   // a clean sheet every frame: nothing carries over between frames
+  const cam = camAt(e, TT); ctx.setTransform(cam.z, 0, 0, cam.z, cam.tx, cam.ty);
+  DEFER = []; ERA_LIST[e][2](); const q = DEFER; DEFER = null;
+  ctx.restore(); ctx = saved;
+  return q;
+}
+function flush(q, e) { const keep = E0; E0 = ERA_LIST[e][0]; ctx.setTransform(1, 0, 0, 1, 0, 0); q.forEach((f) => f()); E0 = keep; }
+function shotAtFrame(fr) {
+  for (const s of TIMELINE.shots) if (fr >= Math.round(s.t0 * FPS) && fr < Math.round(s.t1 * FPS)) return s;
+  return TIMELINE.shots[TIMELINE.shots.length - 1];
+}
+const eraAt = (t) => ERA_LIST.findIndex(([a, b]) => t >= a - 1e-6 && t < b - 1e-6);
+// renderFrame(t, canvas, sub): sub = true draws the exact time t between frames (motion blur sub-frames, styles on 1s)
+function renderFrame(t, canvas, sub) {
+  const cv = canvas || document.getElementById('c');
+  ctx = cv.getContext('2d');
+  F = ((Math.floor(sub ? t * FPS + 1e-6 : Math.round(t * FPS)) % NFRAMES) + NFRAMES) % NFRAMES;
+  B = Math.floor(F / 2);
+  TT = (STYLE.ones ? (sub ? F + (t * FPS - Math.floor(t * FPS + 1e-6)) : F) : B * 2) / FPS;
+  // the era is picked by the real frame, so a cut on an odd frame (a 16th at 24fps) lands on that frame;
+  // on its first frame the new era is drawn at its own start time (motion stays on 2s inside it)
+  const s = shotAtFrame(F), e = Math.max(0, eraAt(F / FPS));
+  E0 = ERA_LIST[e][0];
+  if (TT < E0 - 1e-6) TT = E0;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]); ctx.filter = 'none';
+  SPARK_AT = null;
+  const bd = (r) => r.d ?? 0.6, bm = (r) => r.m ?? (r.d != null ? r.d / 3 : 0.2);
+  const tr = BRIDGES.find((r) => TT >= r.tc - bd(r) - 1e-6 && TT < r.tc + bd(r) - 1e-6);
+  if (!tr) {
+    const q = renderEra(e, layer(0)); ctx.drawImage(layer(0), 0, 0); flush(q, e);
+  } else if (tr.fade) {
+    // a soft crossfade (for a jump in time on the SAME stage, where a shape-morph would be too much): { tc, d, fade: true }
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01), u = EZ.io(seg(TT, tr.tc - bd(tr), tr.tc + bd(tr)));
+    const qa = renderEra(ea, layer(0)), qb = renderEra(eb, layer(1));
+    ctx.drawImage(layer(0), 0, 0); ctx.globalAlpha = u; ctx.drawImage(layer(1), 0, 0); ctx.globalAlpha = 1;
+    flush(u < 0.5 ? qa : qb, u < 0.5 ? ea : eb);
+  } else {
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01);
+    const sa = shapeOf(tr.A()), sb = shapeOf(tr.B());
+    const PA = camPts(sa.P, camAt(ea, TT)), PB = camPts(sb.P, camAt(eb, TT));
+    const D = bd(tr), M = bm(tr);
+    if (TT < tr.tc - M) {
+      const u = EZ.i2(seg(TT, tr.tc - D, tr.tc - M)), { c, kmax } = maskK(PA), k = Math.exp(lerp(Math.log(kmax), 0, u));
+      STYLE.backdrop(mixHex(ERA_BG[ea], STYLE.paper, 0.5 + u * 0.5), { eraA: ea, eraB: eb, u, phase: 'shrink' });
+      const q = renderEra(ea, layer(0));
+      STYLE.window(scaled(PA, c, k), 'mA' + tr.tc, layer(0), { c: sa.c, u, phase: 'shrink', eraA: ea, eraB: eb });
+      flush(q, ea);
+    } else if (TT < tr.tc + M) {
+      const u = EZ.io(seg(TT, tr.tc - M, tr.tc + M));
+      STYLE.backdrop(STYLE.paper, { eraA: ea, eraB: eb, u, phase: 'morph' });
+      if (sa.spark && sb.spark) {
+        const ca = camAt(ea, TT), cb = camAt(eb, TT), [ax, ay] = camPts([sa.spark.slice(0, 2)], ca)[0], [bx, by] = camPts([sb.spark.slice(0, 2)], cb)[0];
+        STYLE.hero(lerp(ax, bx, u), lerp(ay, by, u), lerp(sa.spark[2] * ca.z, sb.spark[2] * cb.z, u), { rays: Math.round(lerp(sa.spark[3], sb.spark[3], u)), mood: 'wow', key: 'morphspark' });
+      } else {
+        const A2 = byAngle(PA), B2 = byAngle(PB), M = A2.P.map((p, i) => [lerp(p[0], B2.P[i][0], u), lerp(p[1], B2.P[i][1], u)]);
+        STYLE.blob(M, mixHex(sa.c, sb.c, u), 'morph' + tr.tc, u, { eraA: ea, eraB: eb, phase: 'morph' });
+        if (sb.spark && u > 0.6) STYLE.hero(...camPts([sb.spark.slice(0, 2)], camAt(eb, TT))[0], sb.spark[2] * clamp((u - 0.6) / 0.4), { rays: sb.spark[3], mood: 'wow', key: 'morphspark2' });
+      }
+    } else {
+      const u = EZ.o2(seg(TT, tr.tc + M, tr.tc + D)), { c, kmax } = maskK(PB), k = Math.exp(lerp(0, Math.log(kmax), u));
+      STYLE.backdrop(mixHex(STYLE.paper, ERA_BG[eb], u * 0.5), { eraA: ea, eraB: eb, u, phase: 'grow' });
+      const q = renderEra(eb, layer(0));
+      STYLE.window(scaled(PB, c, k), 'mB' + tr.tc, layer(0), { c: sb.c, u, phase: 'grow', eraA: ea, eraB: eb });
+      flush(q, eb);
+    }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (STYLE.post) STYLE.post();
+  ctx.restore();
+  return s.id;
+}
+window.renderFrame = renderFrame;
+window.anchorAt = () => (SPARK_AT ? { x: SPARK_AT[0], y: SPARK_AT[1] } : null);
+
+// =====================================================================
+//  kit/board.js — the storyboard: every beat in TIMELINE.board drawn as a 9:16 key frame with its notes.
+//  The panels ARE the piece: each one is renderFrame(t) at the beat's key time, so an approved board
+//  carries straight into the video.  TIMELINE.board = [{ t, title, sound, next }]
+//  Render: node tools/storyboard.mjs <piece dir> [out.png] [panel numbers...]
+// =====================================================================
+function drawPanel(k) { renderFrame(TIMELINE.board[k].t, ctx.canvas); }
+function renderBoard() {
+  const BD = TIMELINE.board || [], COLS = 5, PW = 360, PH = Math.round(PW * H / W), GAP = 30, NOTE = 130, HEAD = 150;
+  const rows = Math.ceil(BD.length / COLS), bc = document.createElement('canvas');
+  bc.width = GAP + COLS * (PW + GAP); bc.height = HEAD + rows * (PH + NOTE + GAP);
+  const g = bc.getContext('2d'), SANS = '"Segoe UI", Arial, sans-serif';
+  g.fillStyle = '#2a211b'; g.fillRect(0, 0, bc.width, bc.height);
+  g.fillStyle = '#efe5cf'; g.font = `400 60px ${HAND}`; g.fillText(`${document.title}: storyboard`, GAP, 80);
+  g.font = `600 22px ${SANS}`; g.fillStyle = '#d9c9a8';
+  g.fillText(`${TIMELINE.duration}s · ${W}×${H} · ${TIMELINE.bpm} BPM · ${BD.length} beats. Thumbs up or down by panel number.`, GAP, 122);
+  const wrap = (str, x, y, maxW, lh) => { let line = ''; for (const w of str.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = t; } if (line) g.fillText(line, x, y); return y + lh; };
+  const pc = document.createElement('canvas'); pc.width = W; pc.height = H;
+  BD.forEach((b, k) => {
+    renderFrame(b.t, pc);
+    const x = GAP + (k % COLS) * (PW + GAP), y = HEAD + Math.floor(k / COLS) * (PH + NOTE + GAP);
+    g.drawImage(pc, x, y, PW, PH);
+    g.fillStyle = '#f0b27c'; g.font = `700 26px ${SANS}`; g.fillText(`${k + 1}`, x, y + PH + 32);
+    g.fillStyle = '#efe5cf'; g.font = `600 20px ${SANS}`;
+    let ttl = `${b.t.toFixed(1)}s · ${b.title || ''}`; while (ttl.length > 4 && g.measureText(ttl).width > PW - 44) ttl = ttl.slice(0, -2) + '…';   // fits the panel
+    g.fillText(ttl, x + 40, y + PH + 30);
+    g.font = `400 18px ${SANS}`; g.fillStyle = '#cdbd9c';
+    const yy = b.sound ? wrap('sound: ' + b.sound, x, y + PH + 58, PW, 22) : y + PH + 58;
+    if (b.next) { g.fillStyle = '#a8977a'; wrap('→ ' + b.next, x, yy + 2, PW, 22); }
+  });
+  return bc;
+}
+window.renderBoard = renderBoard; window.drawPanel = drawPanel;
+// =====================================================================
+//  kit/score-head.js — live preview (click to hear), noise/impulse/WAV helpers, and the synth.
+//  buildScore() opens here; the piece's score body follows (src/score.js), then kit/score-tail.js closes it.
+//  Helpers inside buildScore: pluck, noiseHit, sub, sweep, riser, chime, bass, blip, pad, drone, out, osc, env.
+//  Set `to = 'm'` (music bus) or `to = 's'` (sfx bus) before calling them. Notes: nz('D4').
+// =====================================================================
+// live preview: rAF on the 24fps grid; click to hear the score (?t=1.5 freezes a frame)
+const QS = new URLSearchParams(location.search);
+const LIVE = { audio: null, t0: 0, start: performance.now() };
+if (!QS.has('export')) {
+  const cv = document.getElementById('c');
+  if (QS.has('t')) renderFrame(parseFloat(QS.get('t')));
+  else {
+    const tick = () => {
+      const sec = LIVE.audio ? LIVE.audio.currentTime - LIVE.t0 : (performance.now() - LIVE.start) / 1000;
+      const t = ((sec % LOOP_T) + LOOP_T) % LOOP_T;
+      renderFrame(Math.floor(t * FPS) / FPS);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  cv.addEventListener('click', async () => {
+    if (LIVE.audio || typeof buildScore !== 'function') return;
+    const ac = new AudioContext(), score = await buildScore(ac.sampleRate);
+    const buf = ac.createBuffer(2, score.left.length, score.sampleRate);
+    buf.copyToChannel(score.left, 0); buf.copyToChannel(score.right, 1);
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(ac.destination);
+    LIVE.t0 = ac.currentTime + 0.05; src.start(LIVE.t0); LIVE.audio = ac;
+  });
+}
+
+const HZ = {
+  A1: 55.0, D2: 73.42, F2: 87.31, A2: 110.0, D3: 146.83, F3: 174.61, A3: 220.0, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
+  Fs4: 369.99, A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, Fs5: 739.99, A5: 880.0, D6: 1174.66, A6: 1760.0,
+};
+function makeNoise(ac, sec) {
+  const b = ac.createBuffer(1, Math.floor(sec * ac.sampleRate), ac.sampleRate), d = b.getChannelData(0), R = RNG('noise');
+  for (let i = 0; i < d.length; i++) d[i] = R.f() * 2 - 1;
+  return b;
+}
+function makeImpulse(ac, sec, decay) {
+  const n = Math.floor(sec * ac.sampleRate), b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), R = RNG('ir', c); for (let i = 0; i < n; i++) d[i] = (R.f() * 2 - 1) * Math.pow(1 - i / n, decay); }
+  return b;
+}
+function encodeWav(left, right, sr) {
+  const n = left.length, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+  ws(36, 'da' + 'ta'); v.setUint32(40, n * 4, true);
+  let o = 44;
+  for (let i = 0; i < n; i++) { v.setInt16(o, Math.round(clamp(left[i], -1, 1) * 32767), true); v.setInt16(o + 2, Math.round(clamp(right[i], -1, 1) * 32767), true); o += 4; }
+  return new Uint8Array(buf);
+}
+
+
+const MIDI = (m) => 440 * 2 ** ((m - 69) / 12);
+const NOTE = { D2: 38, A2: 45, D3: 50, E3: 52, Fs3: 54, A3: 57, D4: 62, E4: 64, Fs4: 66, G4: 67, A4: 69, B4: 71, Cs5: 73, D5: 74, E5: 76, Fs5: 78, A5: 81, B5: 83, D6: 86, E6: 88, Fs6: 90, A6: 93 };
+// any note name: 'D4', 'Fs4' / 'F#4' (sharp), 'Bb3' (flat); the table above is the fast path
+function noteNum(n) {
+  if (NOTE[n] != null) return NOTE[n];
+  const m = /^([A-G])(s|#|b)?(-?\d)$/.exec(n); if (!m) throw new Error(`unknown note "${n}"`);
+  return 12 * (Number(m[3]) + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === 'b' ? -1 : m[2] ? 1 : 0);
+}
+const nz = (n) => MIDI(noteNum(n));
+async function buildScore(sampleRate = 48000, part = 'mix', normIn = null) {
+  const TAIL = 3.0, len = Math.ceil((LOOP_T + TAIL) * sampleRate);
+  const ac = new OfflineAudioContext(2, len, sampleRate);
+  const master = ac.createGain(); master.gain.value = 0.8;
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.2;
+  master.connect(comp); comp.connect(ac.destination);
+  const musicBus = ac.createGain(), sfxBus = ac.createGain();
+  musicBus.gain.value = part === 'sfx' ? 0 : 1; sfxBus.gain.value = part === 'music' ? 0 : 1;
+  musicBus.connect(master); sfxBus.connect(master);
+  // ducking + presence dip, driven by the narration (lines closer than 0.29s are merged)
+  const duck = ac.createGain(), dip = ac.createBiquadFilter();
+  dip.type = 'peaking'; dip.frequency.value = 2500; dip.Q.value = 1;
+  duck.connect(dip); dip.connect(musicBus);
+  const lines = [];
+  for (const n of TIMELINE.narration) { const L = lines[lines.length - 1]; if (L && n.t0 - L.t1 < 0.29) L.t1 = n.t1; else lines.push({ t0: n.t0, t1: n.t1 }); }
+  const DUCK = 10 ** (-3 / 20);
+  duck.gain.setValueAtTime(1, 0); dip.gain.setValueAtTime(0, 0);
+  for (const L of lines) {
+    duck.gain.setValueAtTime(1, Math.max(0, L.t0 - 0.1)); duck.gain.linearRampToValueAtTime(DUCK, L.t0);
+    duck.gain.setValueAtTime(DUCK, L.t1 + 0.03); duck.gain.linearRampToValueAtTime(1, L.t1 + 0.18);
+    dip.gain.setValueAtTime(0, Math.max(0, L.t0 - 0.1)); dip.gain.linearRampToValueAtTime(-6, L.t0);
+    dip.gain.setValueAtTime(-6, L.t1 + 0.03); dip.gain.linearRampToValueAtTime(0, L.t1 + 0.18);
+  }
+  const mkVerb = (dest, sec = 1.6, decay = 2.8, level = 0.3) => { const v = ac.createConvolver(); v.buffer = makeImpulse(ac, sec, decay); const g = ac.createGain(); g.gain.value = level; v.connect(g); g.connect(dest); return v; };
+  const verbs = { m: mkVerb(duck), s: mkVerb(sfxBus) }, shortVerb = verbs.m, longVerb = mkVerb(duck, 3.6, 1.6, 0.55);
+  const noise = makeNoise(ac, 3.0);
+  let to = 'm';   // which bus the helpers below write to
+
+  // the gain is silent until the envelope starts (a GainNode defaults to 1: a note whose oscillator starts first would click)
+  const env = (g, t, a, peak, d) => { g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  const out = (node, pan = 0, send = 0) => {
+    const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); node.connect(p); p.connect(to === 'm' ? duck : sfxBus);
+    if (send) { const s = ac.createGain(); s.gain.value = send; node.connect(s); s.connect(verbs[to]); }
+  };
+  const osc = (type, f, t, stop) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(stop); return o; };
+  function pluck(t, f, vel, pan = 0, dur = 0.32, bright = 3200, send = 0.25) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2.5;
+    lp.frequency.setValueAtTime(bright, t); lp.frequency.exponentialRampToValueAtTime(380, t + dur);
+    const g = ac.createGain(); env(g, t, 0.003, vel, dur);
+    const g2 = ac.createGain(); g2.gain.value = 0.3;
+    osc('triangle', f, t, t + dur + 0.05).connect(lp);
+    osc('sine', f * 2.004, t, t + dur + 0.05).connect(g2); g2.connect(lp);
+    lp.connect(g); out(g, pan, send);
+  }
+  function noiseHit(t, dur, type, freq, q, vel, pan = 0, send = 0, sweepTo = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise;
+    const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t);
+    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+    const g = ac.createGain(); env(g, t, Math.min(0.004, dur * 0.3), vel, dur);
+    src.connect(f); f.connect(g); out(g, pan, send);
+    src.start(t, (t * 7.31) % 2.0); src.stop(t + dur + 0.05);
+  }
+  function sub(t, vel) {
+    const o = osc('sine', 120, t, t + 0.8); o.frequency.exponentialRampToValueAtTime(36, t + 0.3);
+    const g = ac.createGain(); env(g, t, 0.004, vel, 0.6); o.connect(g); out(g);
+    noiseHit(t, 0.07, 'lowpass', 1100, 0.7, vel * 0.45);
+  }
+  function sweep(t0, t1, vel, f0, f1, pan = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1;
+    f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.03); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.005);
+    src.connect(f); f.connect(g); out(g, pan, 0.2); src.start(t0, (t0 * 3.1) % 1.0); src.stop(t1 + 0.05);
+  }
+  function riser(t0, t1, vel) {
+    const o = osc('sawtooth', 110, t0, t1 + 0.02); o.frequency.exponentialRampToValueAtTime(1320, t1);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(300, t0); lp.frequency.exponentialRampToValueAtTime(5000, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.01); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.01);
+    o.connect(lp); lp.connect(g); out(g, 0, 0.3);
+    sweep(t0, t1, vel * 0.9, 400, 7000);
+  }
+  function chime(t, freqs, vel, pan = 0) {
+    freqs.forEach((f, i) => { const g = ac.createGain(), ti = t + i * 0.012; env(g, ti, 0.002, vel / (1 + i * 0.4), 1.3); osc('sine', f, ti, ti + 1.5).connect(g); out(g, pan + (i - 1) * 0.25, 0.6); });
+  }
+  function bass(t, f, vel) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; const g = ac.createGain(); env(g, t, 0.006, vel, 0.28); osc('triangle', f, t, t + 0.35).connect(lp); lp.connect(g); out(g); }
+  function blip(t, f0, f1, dur, vel, pan = 0) { const o = osc('sine', f0, t, t + dur + 0.05); o.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); env(g, t, 0.002, vel, dur); o.connect(g); out(g, pan, 0.2); }
+
+  // ---- v2 instruments built from the helpers above
+  function pad(t0, t1, notes, peak, o = {}) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.cut ?? 1200; lp.Q.value = 0.7;
+    const g = ac.createGain(), hold = o.swellTo ?? peak;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.4));
+    if (o.swellTo) g.gain.linearRampToValueAtTime(o.swellTo, o.swellAt);
+    g.gain.setValueAtTime(hold, t1 - (o.rel ?? 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    notes.forEach((n, i) => { for (const det of [-7, 7]) { const oo = osc(o.type ?? 'sawtooth', nz(n), t0, t1 + 0.05); oo.detune.value = det + i; oo.connect(lp); } });
+    lp.connect(g); out(g, o.pan ?? 0, o.send ?? 0.4);
+  }
+  function drone(t0, t1, f, peak, o = {}) {
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.5));
+    g.gain.setValueAtTime(peak, t1 - (o.rel ?? 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    osc('sine', f, t0, t1 + 0.05).connect(g); out(g, 0, 0);
+  }
+  const claudeMotif = (t, notes, vel) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, -0.15 + i * 0.1, 0.6, 1300, 0.35));
+  const childMotif = (t, notes, vel, bright = 5200, send = 0.3) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.2 - i * 0.1, 0.32, bright, send));
+  // SCORE BODY — vết thương (inside buildScore(); see kit/score-head.js). Under a voice: sparse, warm, out of the way.
+  // a gentle pad + the hero motif -> plug/clot: soft plucks gathering (platelets arriving = small ticks) -> clean: a busier
+  // pulse -> fill: a warm weaving arpeggio -> crawl: slow rising steps, a faint bed + small swell in the pause (never dead
+  // silence) -> the payoff chord BLOOMS on the SLAM (0.3 s attack, no click) -> a warm low pad -> the motif to close.
+  const each = (t0, t1, step, fn) => { for (let k = 0; t0 + k * step < t1 - 1e-6; k++) fn(t0 + k * step, k); };
+  const HERO = [['G4', 0], ['D5', E8], ['B4', BEAT]];
+  const motif = (t, vel) => HERO.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.1 - i * 0.1, 0.6, 2400, 0.35));
+  const SIL = snap8(VL('crawl').t1);
+
+  // ================= MUSIC =================
+  to = 'm';
+  pad(0.0, ET('plug') + 0.1, ['G3', 'D4', 'B4'], 0.024, { type: 'triangle', cut: 800, att: 0.3, rel: 0.3 });
+  motif(0.5, 0.11);
+  pad(ET('plug'), ET('fill') + 0.1, ['E3', 'B3', 'G4'], 0.022, { cut: 750, att: 0.4, rel: 0.1, send: 0.3 });
+  each(ET('plug'), ET('fill'), E8, (t, k) => {
+    const st = t < ET('clot') ? 0 : t < ET('clean') ? 1 : 2;
+    const on = [k % 2 === 0, k % 2 === 0, true][st];
+    if (on) pluck(t, nz([['E5', 'B4', 'G5', 'B4'], ['E5', 'B4', 'A5', 'B4'], ['E5', 'C5', 'G5', 'C5']][st][k % 4]), 0.03 + st * 0.003, Math.sin(k * 0.9) * 0.3, 0.3, 2200 + st * 300, 0.25);
+    if (k % 4 === 0) bass(t, nz(st === 2 ? 'C2' : 'E2'), 0.08);
+  });
+  pad(ET('fill'), SIL, ['C3', 'G3', 'E4'], 0.022, { cut: 900, att: 0.4, rel: 0.1, send: 0.35 });
+  each(ET('fill'), ET('crawl'), E8, (t, k) => pluck(t, nz(['C5', 'E5', 'G5', 'E5', 'D5', 'G5'][k % 6]), 0.028, Math.sin(k) * 0.4, 0.35, 2400, 0.3));
+  each(ET('crawl'), SIL, BEAT, (t, k) => pluck(t, nz(['G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F#5', 'G5', 'A5', 'B5', 'C6', 'D6'][k % 12]), 0.03, Math.sin(k) * 0.3, 0.4, 2400, 0.3));
+  // SOFT payoff: a faint bed + small swell through the pause, then a blooming chord (no stab)
+  pad(SIL - 0.6, SLAM + 0.4, ['D3', 'A3', 'E4'], 0.009, { type: 'triangle', cut: 600, att: 0.3, rel: 0.3 });
+  riser(SIL - 0.1, SLAM, 0.007);
+  ['G3', 'D4', 'G4', 'B4', 'D5', 'G5'].forEach((n, i) => pluck(SLAM + 0.05 + i * 0.06, nz(n), 0.06, (i - 2.5) * 0.15, 0.9, 2600, 0.45));
+  pad(SLAM, SLAM + 2.3, ['G3', 'D4', 'G4', 'B4'], 0.048, { cut: 2000, att: 0.35, rel: 0.7, send: 0.45 });
+  pad(SLAM + 2.0, DURATION, ['C3', 'G3', 'E4', 'B4'], 0.016, { cut: 1000, att: 0.3, rel: 0.4, send: 0.45 });
+  each(ET('end'), DURATION - 1.8, BEAT, (t, k) => pluck(t, nz(['B4', 'D5', 'G5', 'D5'][k % 4]), 0.028, Math.sin(k) * 0.3, 0.5, 2200, 0.35));
+  motif(DURATION - 1.7, 0.07);
+
+  // ================= SFX =================
+  to = 's';
+  each(VW('plug', 'tiểu'), VE('plug', 'nhau'), E16 * 2, (t, k) => blip(t, 1200 + k * 40, 1000 + k * 40, 0.03, 0.016, Math.sin(k) * 0.4));   // platelets arriving
+  sweep(VW('clot', 'đan'), VW('clot', 'đan') + 0.9, 0.005, 500, 1500, 0.1);        // the net weaving
+  blip(VW('clean', 'ăn'), 380, 240, 0.12, 0.03, 0.2);                               // a white cell gulps a germ
+  blip(VW('clean', 'khuẩn') + 0.3, 360, 230, 0.12, 0.026, -0.2);
+  chime(VW('fill', 'dệt'), [nz('E5'), nz('G5')], 0.012, 0);
+  sweep(VW('crawl', 'bò'), VW('crawl', 'bò') + 1.6, 0.004, 300, 900, 0);
+  for (const id of ['moist', 'scar', 'end']) sweep(ET(id) - 0.45, ET(id), 0.006, 600, 2200, 0);   // whoosh only on the real screen changes (morphs)
+  sub(SLAM, 0.07);
+  chime(SLAM + 0.2, [nz('B5'), nz('D6')], 0.018, 0);
+  blip(VW('moist', 'ẩm'), 900, 500, 0.15, 0.02, 0);                                 // a soft water drop
+  chime(VW('end', 'bong') + 0.1, [nz('G5'), nz('B5')], 0.016, 0);                   // the scab falls off
+  // =====================================================================
+  //  kit/score-tail.js — render, fold the tail over the loop point, loudness stage
+  //  (RMS-normalise to -17 dBFS, look-ahead limiter at -1 dBFS; stems share the mix gain curve)
+  // =====================================================================
+  const buf = await ac.startRendering();
+  // fold the tail over the loop point so the loop is seamless
+  const N = Math.round(LOOP_T * sampleRate), L = new Float32Array(N), Rr = new Float32Array(N);
+  const c0 = buf.getChannelData(0), c1 = buf.getChannelData(1);
+  for (let i = 0; i < N; i++) { L[i] = c0[i] + (i + N < len ? c0[i + N] : 0); Rr[i] = c1[i] + (i + N < len ? c1[i + N] : 0); }
+  // loudness for a phone (subagents-short): RMS-normalise to -17 dBFS, then a look-ahead limiter at -1 dBFS.
+  // Stems reuse the mix's gain and gain curve, so they sum back to the mix.
+  let k = normIn?.k, g = normIn?.g;
+  if (!g) {
+    let sum = 0; for (let i = 0; i < N; i++) sum += (L[i] * L[i] + Rr[i] * Rr[i]) / 2;
+    k = 10 ** (-17 / 20) / Math.sqrt(sum / N || 1e-12);
+    const ceil = 0.89; g = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const p = Math.max(Math.abs(L[i]), Math.abs(Rr[i])) * k; g[i] = p > ceil ? ceil / p : 1; }
+    const att = Math.exp(-1 / (0.0015 * sampleRate)), rel = Math.exp(-1 / (0.09 * sampleRate));
+    for (let i = N - 2; i >= 0; i--) g[i] = Math.min(g[i], 1 - (1 - g[i + 1]) * att);
+    let r = 1; for (let i = 0; i < N; i++) { r = Math.min(g[i], 1 - (1 - r) * rel); g[i] = r; }
+  }
+  for (let i = 0; i < N; i++) { L[i] *= k * g[i]; Rr[i] *= k * g[i]; }
+  return { left: L, right: Rr, sampleRate, norm: { k, g } };
+}
+function wavB64(s) {
+  const bytes = encodeWav(s.left, s.right, s.sampleRate);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function renderAudioWav() { return wavB64(await buildScore(48000, 'mix')); }
+async function renderAudioStems() {
+  const mix = await buildScore(48000, 'mix');
+  const music = await buildScore(48000, 'music', mix.norm), sfx = await buildScore(48000, 'sfx', mix.norm);
+  return { music: wavB64(music), sfx: wavB64(sfx) };
+}
+window.renderAudioWav = renderAudioWav;
+window.renderAudioStems = renderAudioStems;
+</script>
+</body>
+</html>

@@ -1,0 +1,2246 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vì sao ta ngáp — và vì sao ngáp lây?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// ---- voice.json (tools/voice.mjs): the voice-over's lines and word times
+const VOICE = {"duration":61.198,"lead":0.9,"tail":1,"lines":[{"id":"hook","text":"Ngáp không phải vì thiếu ô xi: cho thở ô xi tinh khiết, người ta vẫn ngáp như thường.","t0":0.9,"t1":7.46,"words":[{"w":"Ngáp","t0":0.9,"t1":1.26,"est":true},{"w":"không","t0":1.26,"t1":1.76},{"w":"phải","t0":1.76,"t1":2.1},{"w":"vì","t0":2.1,"t1":2.4},{"w":"thiếu","t0":2.4,"t1":2.74},{"w":"ô","t0":2.74,"t1":2.97,"est":true},{"w":"xi:","t0":2.97,"t1":3.2,"est":true},{"w":"cho","t0":3.2,"t1":4.1},{"w":"thở","t0":4.1,"t1":4.46},{"w":"ô","t0":4.46,"t1":4.69,"est":true},{"w":"xi","t0":4.69,"t1":4.92,"est":true},{"w":"tinh","t0":4.92,"t1":5.12},{"w":"khiết,","t0":5.12,"t1":5.42,"est":true},{"w":"người","t0":5.42,"t1":6.16},{"w":"ta","t0":6.16,"t1":6.34},{"w":"vẫn","t0":6.34,"t1":6.6},{"w":"ngáp","t0":6.6,"t1":6.88},{"w":"như","t0":6.88,"t1":7.04},{"w":"thường.","t0":7.04,"t1":7.38}]},{"id":"warm","text":"Giả thuyết mạnh nhất hiện nay: ngáp là cách bộ não tự làm mát.","t0":7.96,"t1":12.28,"words":[{"w":"Giả","t0":7.96,"t1":8.18,"est":true},{"w":"thuyết","t0":8.18,"t1":8.44},{"w":"mạnh","t0":8.44,"t1":8.66},{"w":"nhất","t0":8.66,"t1":8.88},{"w":"hiện","t0":8.88,"t1":9.04},{"w":"nay:","t0":9.04,"t1":9.38},{"w":"ngáp","t0":9.38,"t1":10.32},{"w":"là","t0":10.32,"t1":10.68},{"w":"cách","t0":10.68,"t1":10.9},{"w":"bộ","t0":10.9,"t1":11.14},{"w":"não","t0":11.14,"t1":11.3},{"w":"tự","t0":11.3,"t1":11.7},{"w":"làm","t0":11.7,"t1":11.96},{"w":"mát.","t0":11.96,"t1":12.24}]},{"id":"jaw","text":"Hàm há thật rộng, cơ mặt căng ra, đẩy thêm máu chảy qua đầu.","t0":12.78,"t1":17.98,"words":[{"w":"Hàm","t0":12.24,"t1":13.1},{"w":"há","t0":13.1,"t1":13.28},{"w":"thật","t0":13.28,"t1":13.6},{"w":"rộng,","t0":13.6,"t1":13.98},{"w":"cơ","t0":13.98,"t1":14.7},{"w":"mặt","t0":14.7,"t1":14.94},{"w":"căng","t0":14.94,"t1":15.26},{"w":"ra,","t0":15.26,"t1":15.64},{"w":"đẩy","t0":15.64,"t1":16.52},{"w":"thêm","t0":16.52,"t1":16.76},{"w":"máu","t0":16.76,"t1":17},{"w":"chảy","t0":17,"t1":17.28},{"w":"qua","t0":17.28,"t1":17.48},{"w":"đầu.","t0":17.48,"t1":17.8}]},{"id":"air","text":"Một hơi hít sâu kéo khí mát vào miệng, hút bớt nhiệt của dòng máu.","t0":18.48,"t1":23.311,"words":[{"w":"Một","t0":18.48,"t1":18.66,"est":true},{"w":"hơi","t0":18.66,"t1":18.88},{"w":"hít","t0":18.88,"t1":19.1},{"w":"sâu","t0":19.1,"t1":19.46},{"w":"kéo","t0":19.46,"t1":20.04},{"w":"khí","t0":20.04,"t1":20.3},{"w":"mát","t0":20.3,"t1":20.52},{"w":"vào","t0":20.52,"t1":20.72},{"w":"miệng,","t0":20.72,"t1":21.14},{"w":"hút","t0":21.14,"t1":21.94},{"w":"bớt","t0":21.94,"t1":22.2},{"w":"nhiệt","t0":22.2,"t1":22.46},{"w":"của","t0":22.46,"t1":22.68},{"w":"dòng","t0":22.68,"t1":22.9},{"w":"máu.","t0":22.9,"t1":23.28}]},{"id":"cool","text":"Máu mát hơn chảy lên não, như nước làm mát chảy qua động cơ.","t0":23.811,"t1":28.691,"words":[{"w":"Máu","t0":23.28,"t1":24.12},{"w":"mát","t0":24.12,"t1":24.38},{"w":"hơn","t0":24.38,"t1":24.68},{"w":"chảy","t0":24.68,"t1":24.98},{"w":"lên","t0":24.98,"t1":25.18},{"w":"não,","t0":25.18,"t1":25.5},{"w":"như","t0":25.5,"t1":26.36},{"w":"nước","t0":26.36,"t1":26.7},{"w":"làm","t0":26.7,"t1":26.94},{"w":"mát","t0":26.94,"t1":27.28},{"w":"chảy","t0":27.28,"t1":27.8},{"w":"qua","t0":27.8,"t1":28.02},{"w":"động","t0":28.02,"t1":28.22},{"w":"cơ.","t0":28.22,"t1":28.58}]},{"id":"season","text":"Ở Arizona, mùa đông gần một nửa số người ngáp lây, mùa hè chưa tới một phần tư.","t0":29.191,"t1":35.224,"words":[{"w":"Ở","t0":29.191,"t1":29.34,"est":true},{"w":"Arizona,","t0":29.34,"t1":29.84},{"w":"mùa","t0":30.38,"t1":30.54},{"w":"đông","t0":30.54,"t1":30.76},{"w":"gần","t0":30.76,"t1":31.16},{"w":"một","t0":31.16,"t1":31.3},{"w":"nửa","t0":31.3,"t1":31.62},{"w":"số","t0":31.62,"t1":31.84},{"w":"người","t0":31.84,"t1":32.12},{"w":"ngáp","t0":32.12,"t1":32.38},{"w":"lây,","t0":32.38,"t1":32.6},{"w":"mùa","t0":32.6,"t1":33.44},{"w":"hè","t0":33.44,"t1":33.68},{"w":"chưa","t0":33.68,"t1":34.08},{"w":"tới","t0":34.08,"t1":34.38},{"w":"một","t0":34.38,"t1":34.62},{"w":"phần","t0":34.62,"t1":34.84},{"w":"tư.","t0":34.84,"t1":35.1}]},{"id":"lay","text":"Lạ nhất là ngáp lây: chỉ cần thấy, nghe, thậm chí đọc chữ ngáp...","t0":35.724,"t1":41.724,"words":[{"w":"Lạ","t0":35.724,"t1":35.96,"est":true},{"w":"nhất","t0":35.96,"t1":36.22},{"w":"là","t0":36.22,"t1":36.8},{"w":"ngáp","t0":36.8,"t1":37.24},{"w":"lây:","t0":37.24,"t1":37.54},{"w":"chỉ","t0":37.54,"t1":38.46},{"w":"cần","t0":38.46,"t1":38.7},{"w":"thấy,","t0":38.7,"t1":39.04},{"w":"nghe,","t0":39.28,"t1":39.82},{"w":"thậm","t0":40.22,"t1":40.42},{"w":"chí","t0":40.42,"t1":40.78},{"w":"đọc","t0":40.78,"t1":41.2},{"w":"chữ","t0":41.2,"t1":41.4},{"w":"ngáp...","t0":41.4,"t1":41.72}]},{"id":"payoff","text":"Khoảng một nửa đến hai phần ba số người sẽ ngáp theo.","t0":43.324,"t1":46.921,"words":[{"w":"Khoảng","t0":42.96,"t1":43.56},{"w":"một","t0":43.56,"t1":43.74},{"w":"nửa","t0":43.74,"t1":44.1},{"w":"đến","t0":44.1,"t1":44.48},{"w":"hai","t0":44.48,"t1":44.76},{"w":"phần","t0":44.76,"t1":44.98},{"w":"ba","t0":44.98,"t1":45.18},{"w":"số","t0":45.18,"t1":45.44},{"w":"người","t0":45.44,"t1":45.76},{"w":"sẽ","t0":45.76,"t1":46.22},{"w":"ngáp","t0":46.22,"t1":46.52},{"w":"theo.","t0":46.52,"t1":46.8}]},{"id":"social","text":"Ngáp lây mạnh nhất giữa người thân, và trẻ thường chỉ bị lây từ khoảng bốn tuổi.","t0":47.521,"t1":52.766,"words":[{"w":"Ngáp","t0":47.521,"t1":47.74,"est":true},{"w":"lây","t0":47.74,"t1":47.96},{"w":"mạnh","t0":47.96,"t1":48.24},{"w":"nhất","t0":48.24,"t1":48.52},{"w":"giữa","t0":48.52,"t1":48.78,"est":true},{"w":"người","t0":48.78,"t1":48.96},{"w":"thân,","t0":48.96,"t1":49.32},{"w":"và","t0":49.32,"t1":49.98},{"w":"trẻ","t0":49.98,"t1":50.38},{"w":"thường","t0":50.38,"t1":50.68},{"w":"chỉ","t0":50.68,"t1":50.86},{"w":"bị","t0":50.86,"t1":51.08},{"w":"lây","t0":51.08,"t1":51.3},{"w":"từ","t0":51.3,"t1":51.58},{"w":"khoảng","t0":51.58,"t1":51.96},{"w":"bốn","t0":51.96,"t1":52.22},{"w":"tuổi.","t0":52.22,"t1":52.62}]},{"id":"end","text":"Vậy đấy: có lẽ ngáp là não đang tự hạ nhiệt, và có khi chính bạn vừa ngáp xong.","t0":53.266,"t1":60.198,"words":[{"w":"Vậy","t0":53.266,"t1":53.52,"est":true},{"w":"đấy:","t0":53.52,"t1":53.74},{"w":"có","t0":54,"t1":54.44},{"w":"lẽ","t0":54.44,"t1":54.68},{"w":"ngáp","t0":54.68,"t1":55.26},{"w":"là","t0":55.26,"t1":55.78},{"w":"não","t0":55.78,"t1":56.1},{"w":"đang","t0":56.1,"t1":56.42},{"w":"tự","t0":56.42,"t1":56.7},{"w":"hạ","t0":56.7,"t1":56.94},{"w":"nhiệt,","t0":56.94,"t1":57.24},{"w":"và","t0":57.24,"t1":57.94},{"w":"có","t0":57.94,"t1":58.24},{"w":"khi","t0":58.24,"t1":58.5},{"w":"chính","t0":58.5,"t1":58.98},{"w":"bạn","t0":58.98,"t1":59.28},{"w":"vừa","t0":59.28,"t1":59.62},{"w":"ngáp","t0":59.62,"t1":59.88},{"w":"xong.","t0":59.88,"t1":60.14}]}]};
+// =====================================================================
+//  VẠN VẬT VẬN HÀNH — "Vì sao ta ngáp — và vì sao ngáp lây?" — 9:16, cut-paper, voiced (vi), 24fps, 120 BPM.
+//  Format F5 (fixed-hero journey): the hero is THE BRAIN ("bộ não"), a pink paper cutout with a face. It floats above
+//  Minh's head while he yawns (pure oxygen does not stop it), drops into a cut-away profile head where it heats up,
+//  the jaw stretches, cool air is breathed in, cooler blood flows up and the brain cools; then the seasons study;
+//  then the contagion: Lan watches Minh yawn ... SLAM: Lan yawns too. Family > strangers, kids from ~4. The end is the
+//  start, changed: the same desk, now BOTH yawning, the brain cool with a paper fan, and a nudge at the viewer.
+//  KHUNG HÌNH GỌN: one subject per frame, flat paper, light grain, no fields of dots.
+//  Colour (one colour = one meaning): ORANGE = heat / warm; BLUE = cool air / cooling; DEEP RED = blood;
+//  PINK = the brain (the hero) only; everything else: warm neutrals (cream, wood, navy text).
+//  The voice is the clock: era i starts on the 8th after line i-1 ends (+0.3s). The payoff era "payoff" starts on the
+//  SLAM: a hard cut inside the 1.6s pause after "lay". Shared file: owned by the director; agents never edit it.
+// =====================================================================
+const HAND = '"Pangolin", "Comic Neue", cursive';
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const snap8 = (t) => Math.round(t / E8) * E8;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const CX = 500;
+
+// ---- the voice: VOICE is injected by tools/build.mjs from voice.json
+const VL = (id) => VOICE.lines.find((l) => l.id === id);
+const _vn = (w) => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// VW(id, word, n): when the n-th (1-based) occurrence of `word` in line `id` starts (falls back to the line start)
+function VW(id, word, n = 1) { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t0; return L.t0; }
+const VE = (id, word, n = 1) => { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t1; return L.t1; };
+
+const IDS = ['hook', 'warm', 'jaw', 'air', 'cool', 'season', 'lay', 'payoff', 'social', 'end'];
+const SLAM_ID = 'payoff';
+const SLAM = snap8(VL('lay').t1 + 0.85);
+const ERA_T = IDS.map((id, i) => (i === 0 ? 0 : id === SLAM_ID ? SLAM : snap8(VL(IDS[i - 1]).t1 + 0.3)));
+const DURATION = Math.ceil(VOICE.duration / E8) * E8;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const ET = (id) => ERA_T[IDS.indexOf(id)];                       // era start
+const EE = (id) => (IDS.indexOf(id) + 1 < IDS.length ? ERA_T[IDS.indexOf(id) + 1] : DURATION);   // era end
+
+// ---- the bridges' contract: where the hero (heroBrain, centre of the brain body, radius r) MUST be at each boundary.
+// [x, y, r]. Scenes keep it exactly there during [tc - 0.5, tc + 0.5]. Cameras: identity within 0.5s of a boundary.
+// The hero's temperature (heroWarmAt in props.js) is part of the contract too: warm (orange flush) through "air",
+// cooling during "cool", cool (pink) from "season" on.
+const BR = {
+  hookWarm:     { a: [540, 560, 80],  b: [470, 640, 130] },  // floating above Minh's head (desk) -> inside the profile head
+  warmJaw:      { a: [470, 640, 130], b: [470, 640, 130] },
+  jawAir:       { a: [470, 640, 130], b: [470, 640, 130] },
+  airCool:      { a: [470, 640, 130], b: [470, 640, 130] },
+  coolSeason:   { a: [470, 640, 130], b: [540, 500, 80] },   // profile head -> the narrator spot above the two seasons
+  seasonLay:    { a: [540, 500, 80],  b: [740, 560, 70] },   // -> floating above Lan's head (Lan on the right)
+  // lay -> payoff: SLAM (hard cut, no bridge); payoff is complete on its first frame, hero still at [740, 560, 70]
+  payoffSocial: { a: [740, 560, 70],  b: [540, 480, 70] },   // -> top centre over the "who catches it" chart
+  socialEnd:    { a: [540, 480, 70],  b: [540, 560, 80] },   // -> above Minh's head again (desk, as in the hook)
+};
+const ERA_LIST = IDS.map((id, i) => [ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, () => SCENES[id]()]);
+const SCENES = {};                                               // each scene file registers SCENES.<id> = function () {...}
+const TITLES = {
+  hook: 'không phải vì thiếu ô xi', warm: 'giả thuyết: não tự làm mát', jaw: 'há hàm: thêm máu qua đầu',
+  air: 'khí mát hút bớt nhiệt của máu', cool: 'máu mát hơn lên não', season: 'mùa đông ngáp lây nhiều hơn',
+  lay: 'thấy, nghe, đọc chữ ngáp...', payoff: 'ngáp theo!', social: 'người thân lây mạnh nhất', end: 'có lẽ: não tự hạ nhiệt',
+};
+const SHOTS = IDS.map((id, i) => [id, i, ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, TITLES[id]]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'fixed-hero journey (continuous stages, morphs only on screen changes, one slam)',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: [ET('jaw'), ET('air'), ET('cool'), SLAM],   // continuations on the same head cross-section (+ the slam)
+  morphs: [ET('warm'), ET('season'), ET('lay'), ET('social'), ET('end')],   // the only real changes of screen
+  cues: { slam: SLAM, bloom: SLAM },
+  acts: [
+    { name: '1 Không phải ô xi', role: 'build',   t0: 0,             t1: ET('jaw') },
+    { name: '2 Làm mát não',     role: 'journey', t0: ET('jaw'),     t1: ET('lay') },
+    { name: '3 Ngáp lây',        role: 'peak',    t0: ET('lay'),     t1: snap8(VL('lay').t1) },
+    { name: '4 Lặng',            role: 'silence', t0: snap8(VL('lay').t1), t1: SLAM - 0.125 },
+    { name: '5 Ngáp theo!',      role: 'gift',    t0: SLAM,          t1: SLAM + 2.25 },
+    { name: '6 Hạ nhiệt',        role: 'goodbye', t0: SLAM + 2.25,   t1: DURATION },
+  ],
+  board: IDS.map((id, i) => ({ t: +(ERA_T[i] + ((i + 1 < IDS.length ? ERA_T[i + 1] : DURATION) - ERA_T[i]) * 0.6).toFixed(2), title: TITLES[id], sound: '', next: i + 1 < IDS.length ? TITLES[IDS[i + 1]] : 'hết' })),
+  narration: VOICE.lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.text })),
+};
+window.TIMELINE = TIMELINE;
+// =====================================================================
+//  kit/core.js — seeded RNG, math, easing, palette, geometry, the hand-drawn drawing kit
+//  (wobble on the boil, ink, paint, hatch, pencil, stipple, grain), cameras, mono text.
+//  Needs from the piece head: FPS, W, H. Render state: ctx, F (frame), B (boil = floor(F/2)).
+// =====================================================================
+
+// ---------------------------------------------------------------------
+//  seeded RNG
+// ---------------------------------------------------------------------
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash(...xs) {
+  let h = 2166136261 >>> 0;
+  for (const x of xs) {
+    const s = String(x);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= 124; h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function RNG(...xs) {
+  const f = mulberry32(hash(...xs));
+  return {
+    f,
+    r: (a, b) => a + (b - a) * f(),
+    n: (amt) => (f() * 2 - 1) * amt,
+    i: (a, b) => a + Math.floor(f() * (b - a + 1)),
+    pick: (arr) => arr[Math.floor(f() * arr.length)],
+  };
+}
+
+// ---------------------------------------------------------------------
+//  math
+// ---------------------------------------------------------------------
+const TAU = Math.PI * 2, DEG = Math.PI / 180;
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+// has absolute time t reached cut time c? (cuts snap to the nearest frame, like shot boundaries)
+const past = (t, c) => Math.round(t * FPS + 1e-6) >= Math.round(c * FPS);
+const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const EZ = {
+  o2: (t) => 1 - (1 - clamp(t)) ** 2,
+  o3: (t) => 1 - (1 - clamp(t)) ** 3,
+  i2: (t) => clamp(t) ** 2,
+  i3: (t) => clamp(t) ** 3,
+  io: (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; },
+  back: (t) => { t = clamp(t) - 1; return 1 + 2.70158 * t * t * t + 1.70158 * t * t; },
+};
+
+// ---------------------------------------------------------------------
+//  render state
+// ---------------------------------------------------------------------
+let ctx = null;   // current 2d context
+let F = 0;        // absolute frame index
+let B = 0;        // boil index — reseeds every 2 frames (Math.floor(t*12))
+
+const C = {
+  ink: '#3a2417', cream: '#efe5cf', paper: '#f4ecd9', paperLine: 'rgba(90,130,190,0.32)',
+  orange: '#e58a4e', orangeD: '#c3622e', orangeL: '#f4b27c', terra: '#d97757',
+  rose: '#d98b8b', roseD: '#b0616a', roseL: '#efb9b0',
+  wood: '#d6a466', woodD: '#a8773f', woodL: '#e9c48f',
+  sky: '#9cc4d6', skyD: '#6f9fb8', skyL: '#c9e1ea',
+  teal: '#3d9f96', tealL: '#86c9be',
+  yellow: '#f0c55a', yellowL: '#f7dd92',
+  green: '#5f9c5c', greenL: '#a3cf92',
+  red: '#d4382c', redL: '#ea7a6c',
+  skin: '#ebb68f', skinD: '#c7815d', skinL: '#f7d4b4',
+  lav: 'rgba(104,112,214,0.7)', lavS: 'rgba(104,112,214,0.42)',
+  navy: '#0c0d1c', navy2: '#15173a', peri: '#c8d0f0', periD: '#7c86c4', periS: 'rgba(150,164,230,0.20)',
+  cyan: '#52d6c4', mag: '#e0368f', glow: '#5de37a', white: '#f4f6ff',
+};
+const RAINBOW = ['#f0d042', '#e050b8', '#46cde0', '#7ad866', '#a47ef0'];
+const MONO = 'Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", "Courier New", monospace';   // Windows first, then macOS / Linux
+
+// ---------------------------------------------------------------------
+//  geometry
+// ---------------------------------------------------------------------
+function ellipsePts(cx, cy, rx, ry, rot = 0, n = 64, a0 = 0, a1 = TAU) {
+  const P = [], c = Math.cos(rot), s = Math.sin(rot), full = Math.abs(a1 - a0 - TAU) < 1e-6;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (a1 - a0) * i / (full ? n : n - 1);
+    const x = Math.cos(a) * rx, y = Math.sin(a) * ry;
+    P.push([cx + x * c - y * s, cy + x * s + y * c]);
+  }
+  return P;
+}
+function rrectPts(x, y, w, h, r, n = 6) {
+  r = Math.min(r, w / 2, h / 2);
+  const P = [], cs = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]];
+  for (const [cx, cy, a0] of cs) for (let i = 0; i <= n; i++) { const a = a0 + (Math.PI / 2) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  return P;
+}
+function arcPts(cx, cy, r, a0, a1, n = 18, sy = 1) {
+  const P = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * sy]); }
+  return P;
+}
+function xform(P, tx, ty, rot = 0, sx = 1, sy = sx) {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return P.map(([x, y]) => [tx + x * sx * c - y * sy * s, ty + x * sx * s + y * sy * c]);
+}
+function bbox(P, pad = 0) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y] of P) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+}
+function resample(P, closed, step) {
+  const out = [], n = P.length, m = closed ? n : n - 1;
+  for (let i = 0; i < m; i++) {
+    const a = P[i], b = P[(i + 1) % n], k = Math.max(1, Math.ceil(dist(a, b) / step));
+    for (let j = 0; j < k; j++) out.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]);
+  }
+  if (!closed) out.push(P[n - 1]);
+  return out;
+}
+function pathLen(P) { let L = 0; for (let i = 1; i < P.length; i++) L += dist(P[i - 1], P[i]); return L; }
+function subPath(P, frac) {
+  let want = pathLen(P) * clamp(frac);
+  const out = [P[0]];
+  for (let i = 1; i < P.length; i++) {
+    const d = dist(P[i - 1], P[i]);
+    if (want >= d) { out.push(P[i]); want -= d; }
+    else { const k = want / (d || 1); out.push([lerp(P[i - 1][0], P[i][0], k), lerp(P[i - 1][1], P[i][1], k)]); break; }
+  }
+  return out;
+}
+function pointAt(P, frac) { const S = subPath(P, frac); return S[S.length - 1]; }
+
+// ---------------------------------------------------------------------
+//  drawing kit — boil, sketchy lines, hatching, stipple, pencil, grain
+// ---------------------------------------------------------------------
+// smooth hand wobble along the normal; reseeded every boil step
+function wobble(P, closed, amt, key, step = 7) {
+  const Q = resample(P, closed, step), n = Q.length;
+  const R = RNG('wob', key, B);
+  const f1 = R.r(0.012, 0.03), f2 = R.r(0.05, 0.1), p1 = R.r(0, TAU), p2 = R.r(0, TAU);
+  const sx = R.n(amt * 0.5), sy = R.n(amt * 0.5);
+  const out = new Array(n); let s = 0;
+  for (let i = 0; i < n; i++) {
+    const a = Q[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = Q[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+    const nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1;
+    if (i) s += dist(Q[i - 1], Q[i]);
+    const o = amt * (0.75 * Math.sin(s * f1 + p1) + 0.35 * Math.sin(s * f2 + p2));
+    out[i] = [Q[i][0] + nx / l * o + sx, Q[i][1] + ny / l * o + sy];
+  }
+  return out;
+}
+function trace(P, closed) {
+  ctx.beginPath();
+  const n = P.length; if (n < 2) return;
+  if (closed) {
+    ctx.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2);
+    for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.closePath();
+  } else {
+    ctx.moveTo(P[0][0], P[0][1]);
+    for (let i = 1; i < n - 1; i++) { const p = P[i], q = P[i + 1]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.lineTo(P[n - 1][0], P[n - 1][1]);
+  }
+}
+// sketchy stroke. o: closed, color, w, amt, key, alpha, frac (write-on), double
+function ink(P, o = {}) {
+  const closed = !!o.closed, key = o.key ?? 'ink';
+  let Q = o.raw ? P : wobble(P, closed, o.amt ?? 1.8, key);
+  let cl = closed;
+  if (o.frac != null && o.frac < 1) { if (o.frac <= 0) return Q; Q = subPath(closed ? [...Q, Q[0]] : Q, o.frac); cl = false; }
+  ctx.strokeStyle = o.color || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.globalAlpha = o.alpha ?? 1;
+  trace(Q, cl); ctx.stroke();
+  if (o.double) {
+    let Q2 = wobble(P, closed, (o.amt ?? 1.8) * 1.6 + 0.8, key + '~');
+    if (!cl && closed) Q2 = subPath([...Q2, Q2[0]], o.frac ?? 1);
+    ctx.lineWidth = (o.w ?? 3) * 0.4; ctx.globalAlpha = (o.alpha ?? 1) * 0.55; trace(Q2, cl); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  return Q;
+}
+// filled shape + textures (clipped) + ink outline
+function paint(P, o = {}) {
+  const key = o.key || 'paint';
+  const Q = o.raw ? P : wobble(P, true, o.amt ?? 1.6, key);
+  ctx.save();
+  trace(Q, true);
+  if (o.fill) { ctx.globalAlpha = o.fillAl ?? 1; ctx.fillStyle = o.fill; ctx.fill(); ctx.globalAlpha = 1; }
+  if (o.tex) { ctx.clip(); const bb = bbox(Q, 6); o.tex.forEach((t, i) => texture(bb, { key: key + ':' + i, ...t })); }
+  ctx.restore();
+  if (o.line !== false) {
+    ctx.strokeStyle = o.line || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.globalAlpha = o.lineAl ?? 1; trace(Q, true); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  return Q;
+}
+function texture(bb, t) {
+  if (t.k === 'hatch') hatch(bb, t);
+  else if (t.k === 'cross') { hatch(bb, t); hatch(bb, { ...t, a: (t.a ?? 0.7) + (t.a2 ?? 1.25), key: t.key + 'x' }); }
+  else if (t.k === 'pencil') pencil(bb, t);
+  else if (t.k === 'stipple') stipple(bb, t);
+  else if (t.k === 'fn') t.fn(bb);
+}
+// parallel hatching inside current clip. t: a angle, gap, c, w, al, dash [min,max], skip, dens(x,y)
+function hatch(bb, t) {
+  const a = t.a ?? 0.7, gap = t.gap ?? 7, S = RNG('hs', t.key), R = RNG('hj', t.key, B);
+  const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, rad = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2 + 4;
+  const ca = Math.cos(a), sa = Math.sin(a), dens = t.dens, jit = t.jit ?? 0.9, dash = t.dash;
+  ctx.beginPath();
+  for (let d = -rad; d <= rad; d += gap) {
+    const dd = d + S.n(gap * 0.3);
+    let u = -rad + (dash ? S.r(0, dash[1]) : 0);
+    while (u < rad) {
+      const len = dash ? S.r(dash[0], dash[1]) : rad * 2, u2 = Math.min(rad, u + len);
+      const mu = (u + u2) / 2, mx = cx + ca * mu - sa * dd, my = cy + sa * mu + ca * dd, p = S.f();
+      if (!dens || p < dens(mx, my)) {
+        const e1 = R.n(jit), e2 = R.n(jit);
+        ctx.moveTo(cx + ca * u - sa * (dd + e1), cy + sa * u + ca * (dd + e1));
+        ctx.lineTo(cx + ca * u2 - sa * (dd + e2), cy + sa * u2 + ca * (dd + e2));
+      }
+      u = u2 + (dash ? S.r(t.skip?.[0] ?? 3, t.skip?.[1] ?? 12) : 0);
+    }
+  }
+  ctx.strokeStyle = t.c || C.ink; ctx.lineWidth = t.w ?? 1.2; ctx.globalAlpha = t.al ?? 0.5; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// colored-pencil diagonal strokes
+function pencil(bb, t) {
+  const S = RNG('ps', t.key), R = RNG('pj', t.key, B);
+  const area = (bb.x1 - bb.x0) * (bb.y1 - bb.y0);
+  const n = Math.min(t.max ?? 6000, t.n ?? Math.floor(area / (t.per ?? 700)));
+  const a = t.a ?? -0.95, L = t.len ?? 14, dens = t.dens;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), aa = a + S.n(0.22), l = L * (0.5 + S.f() * 0.7);
+    if (dens && p > dens(x, y)) continue;
+    const jx = R.n(1.1), jy = R.n(1.1), dx = Math.cos(aa) * l / 2, dy = Math.sin(aa) * l / 2;
+    ctx.moveTo(x - dx + jx, y - dy + jy); ctx.lineTo(x + dx + jx, y + dy + jy);
+  }
+  ctx.strokeStyle = t.c; ctx.lineWidth = t.w ?? 1.4; ctx.globalAlpha = t.al ?? 0.45; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// square stipple dots
+function stipple(bb, t) {
+  const S = RNG('ss', t.key), R = RNG('sj', t.key, B);
+  const n = t.n ?? 400, sz = t.s ?? 2.2, dens = t.dens, jit = t.jit ?? 0.8;
+  ctx.fillStyle = t.c; ctx.globalAlpha = t.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), s = sz * (0.6 + S.f() * 0.8);
+    if (dens && p > dens(x, y)) continue;
+    ctx.rect(x + R.n(jit), y + R.n(jit), s, s);
+  }
+  ctx.fill(); ctx.globalAlpha = 1;
+}
+// screen-space paper grain, reseeded with the boil
+function grain(o = {}) {
+  ctx.save(); screen();
+  const R = RNG('grain', B), n = o.n ?? 2600;
+  ctx.fillStyle = o.dark || 'rgba(70,45,25,0.13)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.7, 1.7);
+  ctx.fill();
+  ctx.fillStyle = o.light || 'rgba(255,250,236,0.20)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.9, 1.9);
+  ctx.fill();
+  // a few paper fibres
+  ctx.strokeStyle = 'rgba(80,55,35,0.07)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 0; i < 90; i++) { const x = R.r(0, W), y = R.r(0, H), a = R.r(0, TAU), l = R.r(6, 22); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  construction lines, rulers, sparks, bursts, rainbow contours
+// ---------------------------------------------------------------------
+function construct(cx, cy, r, o = {}) {
+  const R = RNG('con', o.key ?? 'c', B);
+  ctx.save();
+  ctx.strokeStyle = o.c || C.lav; ctx.lineWidth = o.w ?? 1.4; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const a0 = (o.a0 ?? R.r(0, TAU)), sw = o.sweep ?? 1.05;
+  ctx.beginPath(); ctx.ellipse(cx + R.n(1.2), cy + R.n(1.2), r, r * (o.sq ?? 1), o.rot ?? 0, a0, a0 + TAU * sw); ctx.stroke();
+  if (o.cross) { const k = o.cross; ctx.beginPath(); ctx.moveTo(cx - k, cy); ctx.lineTo(cx + k, cy); ctx.moveTo(cx, cy - k); ctx.lineTo(cx, cy + k); ctx.stroke(); }
+  if (o.ticks) {
+    ctx.beginPath();
+    for (let i = 0; i < o.ticks; i++) { const a = i / o.ticks * TAU + (o.rot ?? 0); ctx.moveTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)); ctx.lineTo(cx + Math.cos(a) * (r + 6), cy + Math.sin(a) * (r + 6)); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function cline(x1, y1, x2, y2, o = {}) {
+  const R = RNG('cl', o.key ?? 'l', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.lavS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1;
+  ctx.beginPath(); ctx.moveTo(x1 + R.n(1), y1 + R.n(1)); ctx.lineTo(x2 + R.n(1), y2 + R.n(1)); ctx.stroke(); ctx.restore();
+}
+function ruler(x1, y1, x2, y2, o = {}) {
+  const R = RNG('rul', o.key ?? 'r', B);
+  const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
+  const frac = clamp(o.frac ?? 1), step = o.step ?? 16, tk = o.tick ?? 7, side = o.side ?? 1;
+  ctx.save(); ctx.strokeStyle = o.c || C.periD; ctx.lineWidth = o.w ?? 1.5; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const jx = R.n(0.8), jy = R.n(0.8);
+  ctx.beginPath(); ctx.moveTo(x1 + jx, y1 + jy); ctx.lineTo(x1 + ux * L * frac + jx, y1 + uy * L * frac + jy);
+  const n = Math.floor(L * frac / step);
+  for (let i = 0; i <= n; i++) {
+    const k = i % 5 === 0 ? tk * 1.9 : tk, px = x1 + ux * i * step + jx, py = y1 + uy * i * step + jy;
+    ctx.moveTo(px, py); ctx.lineTo(px + nx * k * side, py + ny * k * side);
+  }
+  ctx.moveTo(x1 - nx * tk * 1.6, y1 - ny * tk * 1.6); ctx.lineTo(x1 + nx * tk * 2.2, y1 + ny * tk * 2.2);
+  if (frac >= 1) { ctx.moveTo(x2 - nx * tk * 1.6, y2 - ny * tk * 1.6); ctx.lineTo(x2 + nx * tk * 2.2, y2 + ny * tk * 2.2); }
+  ctx.stroke(); ctx.restore();
+}
+// glowing radial spark (dark world)
+function sparkBurst(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  const R = RNG('spk', o.key ?? 's', B), n = o.n ?? 18, rays = [];
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + R.n(0.14); rays.push([a, r * R.r(0.28, 0.5), r * R.r(0.72, 1.15)]); }
+  const path = () => { ctx.beginPath(); for (const [a, r0, r1] of rays) { ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); } };
+  ctx.save(); ctx.lineCap = 'round';
+  path(); ctx.strokeStyle = o.glow || 'rgba(82,214,196,0.22)'; ctx.lineWidth = (o.w ?? 2.4) * 3.4; ctx.stroke();
+  path(); ctx.strokeStyle = o.c || '#8ff5e6'; ctx.lineWidth = o.w ?? 2.4; ctx.stroke();
+  if (o.core !== false) {
+    const cr = Math.max(2.5, r * (o.coreR ?? 0.15));
+    ctx.beginPath(); ctx.arc(cx, cy, cr * 2.2, 0, TAU); ctx.fillStyle = 'rgba(190,215,255,0.16)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, TAU); ctx.fillStyle = C.white; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.periD; ctx.stroke();
+  }
+  if (o.specks) { ctx.fillStyle = o.c || '#8ff5e6'; for (let i = 0; i < o.specks; i++) { const a = R.r(0, TAU), d = r * R.r(0.2, 1.4); ctx.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2, 2); } }
+  ctx.restore();
+}
+// radial tick burst (warm world impact)
+function burst(cx, cy, r0, r1, o = {}) {
+  const R = RNG('bur', o.key ?? 'b', B), n = o.n ?? 12;
+  ctx.save(); ctx.strokeStyle = o.c || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + R.n(0.15) + (o.rot ?? 0), a1 = r0 * R.r(0.85, 1.1), b1 = r1 * R.r(0.75, 1.15);
+    ctx.moveTo(cx + Math.cos(a) * a1, cy + Math.sin(a) * a1); ctx.lineTo(cx + Math.cos(a) * b1, cy + Math.sin(a) * b1);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function star4(x, y, s, c) {
+  ctx.save(); ctx.fillStyle = c; ctx.beginPath();
+  ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s);
+  ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill(); ctx.restore();
+}
+// rainbow contour strokes around a moving part
+function rainbow(P, o = {}) {
+  const bb = bbox(P), cx = o.cx ?? (bb.x0 + bb.x1) / 2, cy = o.cy ?? (bb.y0 + bb.y1) / 2, n = o.n ?? 3;
+  for (let i = 0; i < n; i++) {
+    const S = RNG('rb', o.key, i, B), sc = 1 + (o.spread ?? 0.07) * (i + 1) + S.n(0.02);
+    const Q = P.map(([x, y]) => [cx + (x - cx) * sc + S.n(o.drift ?? 3), cy + (y - cy) * sc + S.n(o.drift ?? 3)]);
+    ink(Q, { closed: o.closed ?? true, color: RAINBOW[(i + (o.off ?? 0)) % RAINBOW.length], w: o.w ?? 1.6, amt: o.amt ?? 3.5, key: o.key + 'rb' + i, alpha: o.al ?? 0.85 });
+  }
+}
+// hex cell grid inside current clip
+function hexGrid(bb, size, o = {}) {
+  const h = size * Math.sqrt(3), R = RNG('hex', o.key ?? 'h', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.periS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  let row = 0;
+  for (let y = bb.y0 - h; y < bb.y1 + h; y += h * 0.5, row++) {
+    for (let x = bb.x0 - size * 3 + (row % 2) * size * 1.5; x < bb.x1 + size * 3; x += size * 3) {
+      const jx = R.n(0.6), jy = R.n(0.6);
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * TAU, b = (k + 1) / 6 * TAU;
+        if (k === 0) ctx.moveTo(x + Math.cos(a) * size + jx, y + Math.sin(a) * size + jy);
+        ctx.lineTo(x + Math.cos(b) * size + jx, y + Math.sin(b) * size + jy);
+      }
+    }
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  iris, camera, text
+// ---------------------------------------------------------------------
+// ragged hatched rim; dir=+1 strokes reach outward, -1 inward
+function irisRim(cx, cy, r, dir, o = {}) {
+  const R = RNG('irisR', o.key ?? 'i', B), n = Math.min(1600, Math.floor(r * TAU / 2.0));
+  ctx.strokeStyle = o.c || '#0b0c17'; ctx.lineWidth = o.w ?? 1.6; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = R.r(0, TAU), L = R.r(3, 11) + (R.f() < 0.28 ? R.r(10, 34) : 0), sl = R.n(0.4);
+    const r0 = r - dir * R.r(2, 6), r1 = r + dir * L, ax = Math.cos(a), ay = Math.sin(a);
+    ctx.moveTo(cx + ax * r0, cy + ay * r0); ctx.lineTo(cx + ax * r1 - ay * L * sl, cy + ay * r1 + ax * L * sl);
+  }
+  ctx.stroke();
+}
+// iris into a black hole (screen space)
+function irisHole(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  ctx.save(); screen();
+  const col = o.c || '#0b0c17';
+  const P = wobble(ellipsePts(cx, cy, r, r, 0, 140), true, Math.min(4, 0.6 + r * 0.02), 'ih' + (o.key ?? ''), 9);
+  trace(P, true); ctx.fillStyle = col; ctx.fill();
+  irisRim(cx, cy, r, +1, { c: col, key: o.key });
+  if (o.inner) { ctx.save(); trace(P, true); ctx.clip(); o.inner(r); ctx.restore(); }
+  ctx.restore();
+}
+// world point (cx,cy) lands at screen centre
+function camera(cx, cy, zoom = 1, rot = 0, sx = 0, sy = 0) {
+  const c = Math.cos(rot) * zoom, s = Math.sin(rot) * zoom;
+  ctx.setTransform(c, s, -s, c, W / 2 + sx - (c * cx - s * cy), H / 2 + sy - (s * cx + c * cy));
+}
+function screen() { ctx.setTransform(1, 0, 0, 1, 0, 0); }
+function toScreen(x, y) { const p = ctx.getTransform().transformPoint(new DOMPoint(x, y)); return [p.x, p.y]; }
+function fillAll(color) { ctx.save(); screen(); ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+
+// monospace text with per-glyph hand jitter
+function monoText(str, x, y, size, color, o = {}) {
+  ctx.save();
+  ctx.font = `${o.weight ?? 700} ${size}px ${MONO}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  const cw = ctx.measureText('M').width, R = RNG('txt', o.key ?? str, TB()), jit = o.jit ?? 0.9;
+  const n = Math.min(o.count ?? str.length, str.length);
+  ctx.globalAlpha = o.al ?? 1;
+  for (let i = 0; i < n; i++) {
+    const ch = str[i]; if (ch === ' ') continue;
+    ctx.save(); ctx.translate(x + i * cw + R.n(jit), y + R.n(jit)); ctx.rotate(R.n(0.045)); ctx.fillText(ch, 0, 0); ctx.restore();
+  }
+  ctx.restore();
+  return cw;
+}
+function monoW(size) { ctx.save(); ctx.font = `700 ${size}px ${MONO}`; const w = ctx.measureText('M').width; ctx.restore(); return w; }
+
+// single-stroke hand lettering (x-height 0.5, ascender 1.0, baseline 0)
+const GLYPHS = {
+  ' ': { w: 0.26, s: [] },
+  c: { w: 0.5, s: [arcPts(0.26, -0.25, 0.25, -35 * DEG, -322 * DEG, 22)] },
+  o: { w: 0.52, s: [arcPts(0.26, -0.25, 0.25, -95 * DEG, -460 * DEG, 30)] },
+  a: { w: 0.54, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -0.5], [0.49, -0.05], [0.55, 0.0]]] },
+  d: { w: 0.56, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -1.0], [0.49, -0.05], [0.56, 0.0]]] },
+  l: { w: 0.24, s: [[[0.08, -1.0], [0.08, -0.1], [0.12, -0.01], [0.2, 0.0]]] },
+  u: { w: 0.54, s: [[[0.03, -0.5], [0.03, -0.22], ...arcPts(0.255, -0.22, 0.225, 180 * DEG, 0, 14), [0.48, -0.5]], [[0.48, -0.5], [0.48, -0.04], [0.54, 0.0]]] },
+  e: { w: 0.52, s: [[[0.03, -0.26], [0.5, -0.26], ...arcPts(0.265, -0.25, 0.245, -4 * DEG, -318 * DEG, 26)]] },
+};
+function handwrite(str, x, y, size, o = {}) {
+  const strokes = []; let pen = 0;
+  for (const ch of str) {
+    const g = GLYPHS[ch] || GLYPHS[' '];
+    for (const s of g.s) strokes.push(s.map(([u, v]) => [x + (pen + u) * size, y + v * size]));
+    pen += g.w + 0.1;
+  }
+  const lens = strokes.map(pathLen), total = lens.reduce((a, b) => a + b, 0);
+  let budget = clamp(o.frac ?? 1) * total;
+  for (let i = 0; i < strokes.length && budget > 0; i++) {
+    const f = Math.min(1, budget / lens[i]); budget -= lens[i];
+    if (o.glow) ink(strokes[i], { color: o.glow, w: (o.w ?? size * 0.06) * 3, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+    ink(strokes[i], { color: o.c, w: o.w ?? size * 0.06, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+  }
+  return pen * size;
+}
+
+// =====================================================================
+// ---- small props and helpers
+function drawPencil(tx, ty, ang, len, k = 1, key = 'pencil') {
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(ang); ctx.scale(k, k);
+  paint([[46, -16], [len, -16], [len, 16], [46, 16]], {
+    fill: C.yellow, key: key + 'b', w: 3,
+    tex: [{ k: 'hatch', a: 0.05, gap: 5, c: '#a8741d', al: 0.55, w: 1.1, dash: [20, 90], dens: (x, y) => (y > 5 ? 1 : 0.08) }, { k: 'pencil', c: '#fff1b8', al: 0.5, a: 0.05, len: 30, per: 120, dens: (x, y) => (y < -4 ? 1 : 0.1) }],
+  });
+  ink([[50, -5], [len, -5]], { w: 1.6, key: key + 'f1', alpha: 0.7 });
+  ink([[50, 6], [len, 6]], { w: 1.6, key: key + 'f2', alpha: 0.7 });
+  paint([[1, 0], [46, -15], [46, 15]], { fill: '#efcf9f', key: key + 'c', w: 2.6, tex: [{ k: 'hatch', a: 1.2, gap: 4, al: 0.35, dens: (x, y) => (y > 2 ? 1 : 0.1) }] });
+  paint([[0, 0], [15, -5], [15, 5]], { fill: '#3b3438', key: key + 't', w: 2 });
+  paint([[len, -17], [len + 26, -17], [len + 26, 17], [len, 17]], { fill: '#bcb7ab', key: key + 'fe', w: 2.6, tex: [{ k: 'hatch', a: Math.PI / 2, gap: 5, al: 0.5 }] });
+  paint(rrectPts(len + 24, -16, 34, 32, 10), { fill: '#e58f8c', key: key + 'e', w: 2.6, tex: [{ k: 'pencil', c: C.roseD, al: 0.5, per: 60 }] });
+  ctx.restore();
+}
+// smoothstep of x between a and b (NOT manim's `smooth` rate function — the math style calls that smoothM)
+const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const mod = (a, n) => ((a % n) + n) % n;
+function asterisk(x, y, r0, r1, n, rot, color, w) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + rot; ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  time (set by the renderer): TT = absolute time on the motion step (on 2s unless STYLE.ones);
+//  E0 = the current era's start; DEFER = overlay queue (captions drawn after the camera); SPARK_AT = the hero's screen spot
+//  ev(t, d) = 0..1 progress of an event at t over d seconds; popS(t) = back-eased pop-in scale
+// ---------------------------------------------------------------------
+let TT = 0, E0 = 0, DEFER = null, SPARK_AT = null;
+// Text does NOT boil by default (owner feedback: "nét chữ cứ rung rung"): letters keep a fixed hand-made irregularity
+// but stay still, so labels and terminal commands are easy to read. A piece may set TEXT_BOIL = true to bring it back.
+let TEXT_BOIL = false;
+const TB = () => (TEXT_BOIL ? B : 0);
+const ev = (t, d = 0.25) => clamp((TT - t) / d);
+const popS = (t) => (TT < t ? 0 : EZ.back(clamp((TT - t) / 0.25)));
+
+// ---------------------------------------------------------------------
+//  springs: closed-form, so any frame can be drawn on its own (deterministic, no state)
+//  springEase(t, k, d)       0 -> 1 over time t >= 0 (stiffness k, damping d): accelerates, overshoots a hair, settles
+//  springMove(t0, a, b, p)   a value moving from a to b, starting at time t0 (p = a SPRING preset)
+//  springTrack(keys, p)      a value with many targets: keys = [[t, value], ...] sorted by t. One spring per change,
+//                            added up, so a target change mid-move stays continuous (cursors, widths, positions)
+// ---------------------------------------------------------------------
+const SPRING = {
+  snappy: { k: 320, d: 30 },    // UI: buttons, toggles, leading edges
+  smooth: { k: 170, d: 26 },    // cards, containers, the camera
+  heavy: { k: 90, d: 19 },      // big type, logos, large objects
+  playful: { k: 260, d: 14 },   // mascots, stickers: visible overshoot
+};
+function springEase(t, k = 170, d = 26) {
+  if (t <= 0) return 0;
+  const w0 = Math.sqrt(k), z = d / (2 * w0);
+  if (z < 1) { const wd = w0 * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + (z * w0 / wd) * Math.sin(wd * t)); }
+  return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+}
+const springMove = (t0, a, b, p = SPRING.smooth) => a + (b - a) * springEase(TT - t0, p.k, p.d);
+function springTrack(keys, p = SPRING.smooth) {
+  let v = keys[0][1];
+  for (let i = 1; i < keys.length; i++) v += (keys[i][1] - keys[i - 1][1]) * springEase(TT - keys[i][0], p.k, p.d);
+  return v;
+}
+
+// ---------------------------------------------------------------------
+//  layout for several formats (9:16, 1:1, 16:9, 4:5 from one piece): place things by fractions of the frame,
+//  size them by UNIT (1 at 1080 on the short side). LX(0.5), LY(0.62), 120 * UNIT. PORTRAIT / WIDE pick layouts.
+// ---------------------------------------------------------------------
+const LX = (f) => f * W, LY = (f) => f * H, UNIT = Math.min(W, H) / 1080, PORTRAIT = H > W * 1.2, WIDE = W > H * 1.2;
+
+// ---------------------------------------------------------------------
+//  the user's own assets (screenshots, logos): files in <piece>/assets/ that tools/build.mjs embeds in the page.
+//  asset('logo.png') -> the Image (or null); drawAsset(name, x, y, w, h, { fit: 'contain'|'cover', r, alpha })
+//  Real product UI only: never redraw a product screen from imagination when a screenshot exists.
+// ---------------------------------------------------------------------
+const asset = (name) => (typeof ASSETS !== 'undefined' && ASSETS[name] && ASSETS[name].complete ? ASSETS[name] : null);
+function drawAsset(name, x, y, w, h, o = {}) {
+  const img = asset(name); if (!img) return false;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const s = (o.fit === 'cover' ? Math.max : Math.min)(w / iw, h / ih), dw = iw * s, dh = ih * s;
+  ctx.save(); ctx.globalAlpha *= o.alpha ?? 1;
+  if (o.r || o.fit === 'cover') { ctx.beginPath(); ctx.roundRect(x, y, w, h, o.r || 0); ctx.clip(); }
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  ctx.restore(); return true;
+}
+// =====================================================================
+//  styles/cut-paper/kit.js — the cut-paper look: torn-edge cutouts with drop shadows, paper grain, crayon, patterns;
+//  faces with moods; THE SPARK (a hero: an orange starburst with a face; idle bob, blinks, ray sway);
+//  people, hands, props (clock, cat, mug, plant, books), paper tags (year tag, caption strip).
+//  Needs from the piece head: HAND (font stack), CX (caption centre x). Built on kit/core.js (time helpers live there).
+//  handText(..., { frac }) writes text on. STYLE (at the end) is what the renderer (kit/morph.js) calls.
+// =====================================================================
+// =====================================================================
+const PAL = {
+  ink: '#2a1d18', paper: '#fbf6ea', cream: '#f3ead6', navy: '#26315f', night: '#141c40',
+  wood: '#c08048', woodD: '#97582b', woodL: '#dba26a', tweed: '#7a6650', lamp: '#2f7a5c', mustard: '#d9a441',
+  orange: '#ec7a4f', orangeD: '#c4542e', yellow: '#f6cf55', teal: '#3f9f9a', mint: '#a9d9c6', pink: '#f3a3bf', pinkL: '#f8c3d4',
+  sky: '#cfe2ee', snow: '#f6fafc', ice: '#a9c8dc', purple: '#8c7ad8', blue: '#4c6fb5', green: '#5aa05a', greenD: '#3d7c46',
+  skin1: '#efc19e', skin2: '#c68a62', skin3: '#8a5638', grey: '#8a8590', charcoal: '#4a4550', brick: '#b98576',
+};
+const HANDF = HAND;
+function handText(str, x, y, size, color, o = {}) {
+  ctx.save();
+  const R = RNG('ht', o.key ?? str, TB());   // still text (TEXT_BOIL)
+  ctx.translate(x + R.n(0.7), y + R.n(0.7)); ctx.rotate((o.rot ?? 0) + R.n(0.006));
+  ctx.font = `${o.weight ?? 400} ${size}px ${HANDF}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  const w = ctx.measureText(str).width, frac = clamp(o.frac ?? 1);
+  if (frac <= 0) { ctx.restore(); return w; }
+  if (frac < 1) { ctx.beginPath(); ctx.rect(-4, -size * 1.2, w * frac + 4, size * 1.7); ctx.clip(); }
+  ctx.globalAlpha = o.al ?? 1; ctx.fillText(str, 0, 0);
+  ctx.restore();
+  return w;
+}
+function handW(str, size, weight = 400) { ctx.save(); ctx.font = `${weight} ${size}px ${HANDF}`; const w = ctx.measureText(str).width; ctx.restore(); return w; }
+const dot = (x, y, r, c = PAL.ink) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
+function capsulePts(x1, y1, x2, y2, w, n = 8) {
+  const a = Math.atan2(y2 - y1, x2 - x1), r = w / 2, P = [];
+  for (let i = 0; i <= n; i++) { const t = a - Math.PI / 2 + Math.PI * i / n; P.push([x2 + Math.cos(t) * r, y2 + Math.sin(t) * r]); }
+  for (let i = 0; i <= n; i++) { const t = a + Math.PI / 2 + Math.PI * i / n; P.push([x1 + Math.cos(t) * r, y1 + Math.sin(t) * r]); }
+  return P;
+}
+function rot(P, cx, cy, a) { const c = Math.cos(a), s = Math.sin(a); return P.map(([x, y]) => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c]); }
+function torn(Q, key, amt) {
+  if (!amt) return Q;
+  const R = RNG('torn', key), n = Q.length;
+  return Q.map((p, i) => { const a = Q[(i + 1) % n], b = Q[(i - 1 + n) % n]; const nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1, j = R.n(amt); return [p[0] + nx / l * j, p[1] + ny / l * j]; });
+}
+function grainIn(bb, key, k = 1) {
+  const area = (bb.x1 - bb.x0) * (bb.y1 - bb.y0), n = Math.min(4500, Math.floor(area / 170 * k));
+  stipple(bb, { key: key + 'g1', c: 'rgba(255,255,255,0.30)', n, s: 1.5, jit: 0.3 });
+  stipple(bb, { key: key + 'g2', c: 'rgba(50,30,15,0.10)', n, s: 1.5, jit: 0.3 });
+  pencil(bb, { key: key + 'fb', c: '#ffffff', al: 0.10, per: 700, len: 28, w: 1, a: -0.35, max: 1500 });
+}
+// a paper cutout. o: key, tear, amt, shadow, sb/sx/sy, pat(bb), crayon (colour), grain (density), shade, line
+function cut(P, fill, o = {}) {
+  const key = o.key ?? 'cut';
+  const Q = torn(wobble(P, true, o.amt ?? 0.9, key, 5), key, o.tear ?? 1.3);
+  ctx.save();
+  if (o.shadow !== false) { ctx.shadowColor = o.shc ?? 'rgba(35,20,10,0.30)'; ctx.shadowBlur = o.sb ?? 12; ctx.shadowOffsetX = o.sx ?? 3; ctx.shadowOffsetY = o.sy ?? 7; }
+  trace(Q, true); ctx.fillStyle = fill; ctx.fill();
+  ctx.restore();
+  ctx.save(); trace(Q, true); ctx.clip(); const bb = bbox(Q, 2);
+  if (o.pat) o.pat(bb);
+  if (o.crayon) pencil(bb, { key: key + 'cr', c: o.crayon, al: o.crAl ?? 0.4, per: o.crPer ?? 45, len: o.crLen ?? 20, a: o.crA ?? -0.9, w: 1.7, max: 5000 });
+  if (o.grain !== false) grainIn(bb, key, o.grain ?? 1);
+  if (o.shade !== false) { const g = ctx.createLinearGradient(bb.x0, bb.y0, bb.x0, bb.y1); g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(1, 'rgba(30,15,5,0.13)'); ctx.fillStyle = g; ctx.fillRect(bb.x0, bb.y0, bb.x1 - bb.x0, bb.y1 - bb.y0); }
+  ctx.restore();
+  if (o.line) { ctx.strokeStyle = o.line; ctx.lineWidth = o.lw ?? 3; ctx.lineJoin = 'round'; trace(Q, true); ctx.stroke(); }
+  return Q;
+}
+const rect = (x, y, w, h, r = 4) => rrectPts(x, y, w, h, r);
+const pat = {
+  stripes: (c, w, gap, a = 0) => (bb) => {
+    ctx.save(); const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, R = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2 + 10;
+    ctx.translate(cx, cy); ctx.rotate(a); ctx.fillStyle = c; for (let x = -R; x < R; x += gap) ctx.fillRect(x, -R, w, 2 * R); ctx.restore();
+  },
+  dots: (c, r, gap) => (bb) => { ctx.fillStyle = c; ctx.beginPath(); let row = 0; for (let y = bb.y0; y < bb.y1 + gap; y += gap, row++) for (let x = bb.x0 + (row % 2) * gap / 2; x < bb.x1 + gap; x += gap) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); } ctx.fill(); },
+  gingham: (c, w) => (bb) => { pat.stripes(c, w, w * 2, 0)(bb); pat.stripes(c, w, w * 2, Math.PI / 2)(bb); },
+  lines: (c, gap, y0 = 0) => (bb) => { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); for (let y = bb.y0 + y0; y < bb.y1; y += gap) { ctx.moveTo(bb.x0, y); ctx.lineTo(bb.x1, y); } ctx.stroke(); },
+  grainWood: (c) => (bb) => { const R = RNG('wg', bb.x0, bb.y0); ctx.strokeStyle = c; ctx.lineWidth = 2.2; ctx.beginPath(); for (let y = bb.y0; y < bb.y1; y += R.r(14, 30)) { ctx.moveTo(bb.x0, y); for (let x = bb.x0; x <= bb.x1; x += 40) ctx.lineTo(x, y + Math.sin(x * 0.01 + y) * 4); } ctx.stroke(); },
+};
+// ---- faces: smile, happy (eyes closed, open mouth), wow, sad, focus
+function face(x, y, s, mood = 'smile') {
+  const I = PAL.ink;
+  const eye = (ex) => {
+    if (mood === 'happy') { ink(arcPts(ex, y + 5 * s, 8 * s, Math.PI * 1.15, Math.PI * 1.85, 8), { w: 3.6 * s, color: I, amt: 0.2, key: 'fe' + ex + mood }); return; }
+    if (mood === 'focus') { ink([[ex - 7 * s, y], [ex + 7 * s, y]], { w: 3.6 * s, color: I, amt: 0.2, key: 'ff' + ex }); return; }
+    dot(ex, y, (mood === 'wow' ? 7.5 : 6) * s, I); dot(ex + 2 * s, y - 2.4 * s, 2 * s, '#fff');
+  };
+  eye(x - 16 * s); eye(x + 16 * s);
+  ctx.fillStyle = 'rgba(240,110,120,0.45)'; ctx.beginPath(); ctx.ellipse(x - 27 * s, y + 11 * s, 7 * s, 4.5 * s, 0, 0, TAU); ctx.ellipse(x + 27 * s, y + 11 * s, 7 * s, 4.5 * s, 0, 0, TAU); ctx.fill();
+  if (mood === 'sad') {
+    ink([[x - 24 * s, y - 13 * s], [x - 10 * s, y - 9 * s]], { w: 3 * s, color: I, amt: 0.2, key: 'fbl' }); ink([[x + 24 * s, y - 13 * s], [x + 10 * s, y - 9 * s]], { w: 3 * s, color: I, amt: 0.2, key: 'fbr' });
+    ink(arcPts(x, y + 22 * s, 8 * s, Math.PI * 1.2, Math.PI * 1.8, 8), { w: 3.2 * s, color: I, amt: 0.2, key: 'fms' });
+  } else if (mood === 'wow') { ctx.fillStyle = I; ctx.beginPath(); ctx.ellipse(x, y + 16 * s, 5 * s, 7 * s, 0, 0, TAU); ctx.fill(); }
+  else if (mood === 'happy') {
+    ctx.fillStyle = I; ctx.beginPath(); ctx.arc(x, y + 10 * s, 10 * s, 0, Math.PI); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e8707a'; ctx.beginPath(); ctx.ellipse(x, y + 16 * s, 5.5 * s, 3 * s, 0, 0, TAU); ctx.fill();
+  } else ink(arcPts(x, y + 8 * s, 8 * s, Math.PI * 0.2, Math.PI * 0.8, 8), { w: 3.2 * s, color: I, amt: 0.2, key: 'fm' + mood });
+}
+// ---- THE SPARK: the machine's mind. rays grow in number with the eras (5 in 1950 ... 12 in 2025)
+function spark(x, y, r, o = {}) {
+  const sc = o.s ?? 1; if (sc <= 0.01) return; r *= sc;
+  const key = o.key ?? 'spk', ph = key.length * 1.7;
+  y += Math.sin(TT * TAU * 0.9 + ph) * r * 0.035;                       // idle bob
+  let mood = o.mood ?? 'smile';
+  if (mood !== 'happy' && mood !== 'focus' && (B + Math.round(ph * 5)) % 37 < 2) mood = 'focus';   // a blink
+  SPARK_AT = toScreen(x, y);
+  const n = o.rays ?? 9, r0 = (o.rot ?? -Math.PI / 2) + Math.sin(TT * 2.1 + ph) * 0.05, RR = RNG('rays', key);
+  for (let i = 0; i < n; i++) {
+    const a = r0 + i / n * TAU + RR.n(0.05), L = r * (0.92 + RR.f() * 0.16);
+    cut(capsulePts(x + Math.cos(a) * r * 0.25, y + Math.sin(a) * r * 0.25, x + Math.cos(a) * L, y + Math.sin(a) * L, r * 0.36), PAL.orange, { key: key + 'r' + i, crayon: PAL.orangeD, crAl: 0.4, crPer: 30, sb: 6, sy: 4, tear: 0.7, grain: 0.6 });
+  }
+  cut(ellipsePts(x, y, r * 0.52, r * 0.5, 0, 30), PAL.orange, { key: key + 'b', crayon: PAL.orangeD, crAl: 0.3, crPer: 30, shadow: false, tear: 0.5, grain: 0.6 });
+  face(x, y + r * 0.04, r / 64, mood);
+}
+// ---- people: a bust, shoulders at (x, y)
+function person(x, y, s, o = {}) {
+  const key = o.key ?? 'ps', skin = o.skin ?? PAL.skin2, hair = o.hair ?? '#2b211d';
+  cut(rect(x - 125 * s, y, 250 * s, 330 * s, 80 * s), o.shirt ?? PAL.blue, { key: key + 't', pat: o.shirtPat });
+  cut(rect(x - 24 * s, y - 46 * s, 48 * s, 66 * s, 12 * s), skin, { key: key + 'n', shadow: false });
+  cut(ellipsePts(x - 74 * s, y - 112 * s, 14 * s, 20 * s, 0, 14), skin, { key: key + 'el' });
+  cut(ellipsePts(x + 74 * s, y - 112 * s, 14 * s, 20 * s, 0, 14), skin, { key: key + 'er' });
+  cut(ellipsePts(x, y - 116 * s, 76 * s, 86 * s, 0, 30), skin, { key: key + 'h' });
+  if (o.beard) cut([[x - 74 * s, y - 120 * s], [x - 70 * s, y - 60 * s], [x - 30 * s, y - 32 * s], [x + 30 * s, y - 32 * s], [x + 70 * s, y - 60 * s], [x + 74 * s, y - 120 * s], [x + 50 * s, y - 80 * s], [x - 50 * s, y - 80 * s]], hair, { key: key + 'bd', shadow: false });
+  cut([[x - 80 * s, y - 120 * s], [x - 82 * s, y - 170 * s], [x - 40 * s, y - 214 * s], [x + 40 * s, y - 214 * s], [x + 84 * s, y - 168 * s], [x + 80 * s, y - 122 * s], [x + 60 * s, y - 160 * s], [x - 50 * s, y - 166 * s]], hair, { key: key + 'hr', sb: 4 });
+  face(x, y - 118 * s, s * 1.25, o.mood ?? 'smile');
+  if (o.glasses) { ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4 * s; ctx.beginPath(); ctx.arc(x - 21 * s, y - 118 * s, 17 * s, 0, TAU); ctx.moveTo(x + 38 * s, y - 118 * s); ctx.arc(x + 21 * s, y - 118 * s, 17 * s, 0, TAU); ctx.moveTo(x - 4 * s, y - 120 * s); ctx.lineTo(x + 4 * s, y - 120 * s); ctx.stroke(); }
+}
+// a mitten hand with a sleeve, pointing along angle a from the sleeve end (x, y)
+function hand(x, y, s, a, skin, sleeve, o = {}) {
+  const c = Math.cos(a), si = Math.sin(a);
+  cut(capsulePts(x - c * 200 * s, y - si * 200 * s, x, y, 92 * s, 4), sleeve, { key: (o.key ?? 'hd') + 's', pat: o.sleevePat });
+  cut(ellipsePts(x + c * 40 * s, y + si * 40 * s, 46 * s, 36 * s, a, 22), skin, { key: (o.key ?? 'hd') + 'h' });
+  cut(ellipsePts(x + c * 36 * s - si * 34 * s, y + si * 36 * s + c * 34 * s, 22 * s, 13 * s, a + 0.5, 14), skin, { key: (o.key ?? 'hd') + 't', sb: 4 });
+}
+// ---- props
+function clock(x, y, r, h, m, key = 'ck') {
+  cut(ellipsePts(x, y, r, r, 0, 36), PAL.woodD, { key: key + 'o' });
+  cut(ellipsePts(x, y, r * 0.84, r * 0.84, 0, 36), PAL.paper, { key: key + 'i', shadow: false });
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; ink([[x + Math.cos(a) * r * 0.66, y + Math.sin(a) * r * 0.66], [x + Math.cos(a) * r * 0.76, y + Math.sin(a) * r * 0.76]], { w: 4, color: PAL.ink, amt: 0.2, key: key + 't' + i }); }
+  const ah = (h % 12 + m / 60) / 12 * TAU - Math.PI / 2, am = m / 60 * TAU - Math.PI / 2;
+  ink([[x, y], [x + Math.cos(ah) * r * 0.42, y + Math.sin(ah) * r * 0.42]], { w: 7, color: PAL.ink, amt: 0.3, key: key + 'h' });
+  ink([[x, y], [x + Math.cos(am) * r * 0.64, y + Math.sin(am) * r * 0.64]], { w: 5, color: PAL.ink, amt: 0.3, key: key + 'm' });
+  dot(x, y, 6);
+}
+function cat(x, y, s, c = PAL.charcoal, key = 'cat') {   // a sleeping loaf
+  cut(ellipsePts(x, y, 80 * s, 40 * s, 0, 30), c, { key: key + 'b' });
+  cut(capsulePts(x + 70 * s, y + 20 * s, x - 70 * s, y + 30 * s, 20 * s), c, { key: key + 't', sb: 4 });
+  cut([[x - 96 * s, y - 34 * s], [x - 88 * s, y - 72 * s], [x - 70 * s, y - 44 * s], [x - 46 * s, y - 72 * s], [x - 40 * s, y - 30 * s], [x - 50 * s, y + 6 * s], [x - 90 * s, y + 6 * s]], c, { key: key + 'h' });
+  ink(arcPts(x - 78 * s, y - 24 * s, 6 * s, 0.2, Math.PI - 0.2, 6), { w: 2.6, color: '#d8d0c4', amt: 0.2, key: key + 'e1' });
+  ink(arcPts(x - 58 * s, y - 24 * s, 6 * s, 0.2, Math.PI - 0.2, 6), { w: 2.6, color: '#d8d0c4', amt: 0.2, key: key + 'e2' });
+  const zf = mod(TT * 18, 36);
+  handText('z', x - 30 * s, y - (70 + zf) * s, 34 * s, 'rgba(255,255,255,0.8)', { key: key + 'z1' });
+  handText('z', x - 10 * s, y - (100 + zf) * s, 26 * s, 'rgba(255,255,255,0.6)', { key: key + 'z2' });
+}
+function mug(x, y, s, c, key = 'mug', steam = true) {
+  cut(ellipsePts(x + 46 * s, y + 30 * s, 22 * s, 26 * s, 0, 18), c, { key: key + 'hd', sb: 4 });
+  cut(ellipsePts(x + 46 * s, y + 30 * s, 10 * s, 14 * s, 0, 14), 'rgba(0,0,0,0.001)', { key: key + 'hh', shadow: false, grain: false, shade: false });
+  cut(rect(x - 44 * s, y, 88 * s, 96 * s, 14 * s), c, { key: key + 'b' });
+  if (steam) for (let i = 0; i < 3; i++) { const P = []; for (let k = 0; k <= 10; k++) P.push([x - 22 * s + i * 22 * s + Math.sin(k * 0.9 + i + TT * 4) * 9 * s, y - 14 * s - k * 9 * s]); ink(P, { w: 4 * s, color: 'rgba(255,255,255,0.75)', amt: 0.8, key: key + 'st' + i }); }
+}
+function plant(x, y, s, pot = PAL.blue, key = 'pl') {
+  const R = RNG('pl', key);
+  for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + R.n(0.9), L = R.r(90, 150) * s; cut(rot(ellipsePts(x + Math.cos(a) * L * 0.5, y - 40 * s + Math.sin(a) * L * 0.5, L * 0.5, 20 * s, 0, 16), x + Math.cos(a) * L * 0.5, y - 40 * s + Math.sin(a) * L * 0.5, a), i % 2 ? PAL.green : PAL.greenD, { key: key + 'l' + i, sb: 5 }); }
+  cut([[x - 56 * s, y - 40 * s], [x + 56 * s, y - 40 * s], [x + 42 * s, y + 60 * s], [x - 42 * s, y + 60 * s]], pot, { key: key + 'p', pat: pat.stripes('rgba(255,255,255,0.18)', 8, 26) });
+}
+function books(x, y, s, key = 'bk') {
+  const cols = [PAL.teal, PAL.pink, PAL.purple, PAL.yellow, PAL.blue, PAL.green], R = RNG('bk', key);
+  let yy = y;
+  for (let i = 0; i < 4; i++) { const w = R.r(150, 200) * s, h = R.r(30, 42) * s; cut(rect(x - w / 2 + R.n(10), yy - h, w, h, 4), cols[(i + key.length) % cols.length], { key: key + i, sb: 5, pat: pat.stripes('rgba(255,255,255,0.35)', 6, 1000) }); yy -= h; }
+}
+function sparkle(x, y, s, c = '#fff8dc') { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s); ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill(); }
+function tag(str, x, y, size, o = {}) {   // a torn paper tag with handwriting
+  const w = handW(str, size) + size * 0.9, h = size * 1.45;
+  const ts = o.s ?? 1; if (ts <= 0.01) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot ?? -0.03); ctx.scale(ts, ts);
+  cut(rect(-w / 2, -h / 2, w, h, 3), o.fill ?? PAL.paper, { key: 'tag' + str, tear: 1.6 });
+  if (o.tape !== false) cut(rect(-34, -h / 2 - 16, 68, 30, 2), 'rgba(240,230,190,0.75)', { key: 'tape' + str, shadow: false, grain: 0.3, shade: false });
+  handText(str, -w / 2 + size * 0.45, size * 0.36, size, o.color ?? PAL.ink, { key: 'tagt' + str, frac: o.frac });
+  ctx.restore();
+}
+// tag and caption sit inside the format's safe area (9:16: y 330 and 1440)
+const yearTag = (str) => { const f = () => tag(str, 70 + (handW(str, 80) + 72) / 2, SAFE.top + 90, 80, { rot: -0.04, s: popS(E0 + 0.2) }); if (DEFER) DEFER.push(f); else f(); };
+const capStrip = (str) => { const f = () => tag(str, CX, H - SAFE.bottom - 60, 50, { rot: 0.012, tape: false, frac: ev(E0 + 0.45, 0.6) }); if (DEFER) DEFER.push(f); else f(); };
+
+// =====================================================================
+//  STYLE — the hooks the renderer (kit/morph.js) calls. Every styles/<name>/kit.js defines one.
+//    paper            the blank sheet a morph happens on
+//    backdrop(c)      fill the frame with colour c (behind a morph window)
+//    window(P, key, src)  draw canvas src seen through outline P (screen coords): here a torn paper hole
+//    blob(P, c, key)  the morphing shape itself, outline P, colour c
+//    hero(x, y, r, o) the hero drawn by hero-to-hero bridges (SP(...) shapes); heroColor / heroPts for its outline
+//    post()           after every frame (grain, print pass, upscale ...)
+//    ones             true = motion on 1s (TT = every frame); default on 2s
+// =====================================================================
+const STYLE = {
+  name: 'cut-paper',
+  paper: '#efe5cf',
+  backdrop(c) { cut(rect(-30, -30, W + 60, H + 60, 0), c, { key: 'backdrop', shadow: false, tear: 0, grain: 0.8, shade: false }); },
+  window(P, key, src) {   // the world seen through a hand-cut window: torn edge, paper rim, shadow
+    const Q = torn(wobble(P, true, 3, key, 9), key, 2.4);
+    ctx.save(); ctx.shadowColor = 'rgba(35,20,10,0.35)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6; trace(Q, true); ctx.fillStyle = STYLE.paper; ctx.fill(); ctx.restore();
+    ctx.save(); trace(Q, true); ctx.clip(); ctx.drawImage(src, 0, 0); ctx.restore();
+    ctx.save(); trace(Q, true); ctx.strokeStyle = '#fbf6ea'; ctx.lineWidth = 7; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore();
+  },
+  blob(P, c, key) { cut(P, c, { key, tear: 1.0, amt: 1.2 }); },
+  hero(x, y, r, o) { spark(x, y, r, o); },
+  heroColor: PAL.orange,
+  post() { grain({ n: 3000 }); },
+};
+// =====================================================================
+//  PROPS — ngáp (director's shared helpers; scene agents use them, never edit them)
+//  Style: cut-paper (torn shapes, soft shadows) — but KHUNG HÌNH GỌN: flat fills, very light grain (grainIn is
+//  overridden below: no stipple dots), no dotted patterns. Text: Pangolin only (Vietnamese glyphs), never boils.
+//  Colour = one meaning:  ORANGE (COL.heat*) = heat / warm only (warm brain flush, heat wisps, hot readouts)
+//                         BLUE (COL.cool*)  = cool air / cooling only (breathed-in air, cool readouts, winter)
+//                         DEEP RED (COL.blood*) = blood only (vessels, flowing blood dashes)
+//                         PINK (COL.brain*) = the brain = the hero only
+//                         neutrals (cream, wood, navy text, PAL.ink lines) = everything else
+// =====================================================================
+const COL = {
+  heat: '#ec7a4f', heatD: '#c4542e', heatL: '#fbd2bd',
+  cool: '#4c8fd0', coolD: '#2f6aa8', coolL: '#d4e7f6',
+  blood: '#b8323f', bloodL: '#e48a92',
+  brain: '#f3a3bf', brainD: '#d9789b', brainL: '#f8c3d4',
+  text: '#2a1d18', textD: '#6a5a50', mouth: '#5a1f26', tongue: '#e8707a',
+};
+const VFONT = HAND;
+
+// ---- KHUNG HÌNH GỌN: replace the kit's grain (thousands of stipple dots per shape) with a few soft fibres only
+function grainIn(bb, key, k = 1) {
+  pencil(bb, { key: key + 'fb', c: '#ffffff', al: 0.08, per: 1400, len: 30, w: 1, a: -0.35, max: 260 });
+}
+STYLE.post = () => grain({ n: 220, dark: 'rgba(70,45,25,0.06)', light: 'rgba(255,250,236,0.08)' });
+
+// a spring-in 0..1 from time t0 (overshoots a hair), 0 before t0
+const pop = (t0, p = SPRING.playful) => (TT < t0 ? 0 : springEase(TT - t0, p.k, p.d));
+
+// ---- screen/world text (Pangolin, no boil). o: { col, align, al, weight }
+function vtext(str, x, y, size = 54, o = {}) {
+  ctx.save(); ctx.globalAlpha = clamp(o.al ?? 1);
+  ctx.font = `${o.weight ?? 400} ${size}px ${VFONT}`; ctx.fillStyle = o.col ?? COL.text;
+  ctx.textAlign = o.align ?? 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(str, x, y); const w = ctx.measureText(str).width; ctx.restore(); return w;
+}
+// a label that springs in at t0 (rises 14 px, fades in). Text must be ≥ 50 px and inside x 60–940.
+function vlabel(str, x, y, t0, size = 54, o = {}) {
+  const a = clamp(pop(t0, SPRING.smooth)); if (a <= 0.001) return;
+  vtext(str, x, y + (1 - a) * 14, size, { ...o, al: a * (o.al ?? 1) });
+}
+// a torn paper tag with text that pops in at t0 (kit tag); o: { fill, color, rot, tape }
+function ptag(str, x, y, t0, size = 54, o = {}) {
+  const s = pop(t0); if (s <= 0.01) return;
+  tag(str, x, y, size, { ...o, s });
+}
+
+// ---- the scene tag top-left (number + rule + label), drawn at screen size after the camera
+function viTagDraw(num, label, now) {
+  const a = now ? 1 : clamp(pop(E0 + 0.15, SPRING.smooth));
+  if (a <= 0.001) return;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.font = `400 40px ${VFONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = COL.textD; ctx.fillText(num, 70, 330); const w = ctx.measureText(num).width;
+  ctx.strokeStyle = COL.textD; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(70 + w + 16, 318); ctx.lineTo(70 + w + 16 + 50 * a, 318); ctx.stroke();
+  ctx.font = `400 54px ${VFONT}`; ctx.fillStyle = COL.text; ctx.fillText(label, 70 + w + 84, 332);
+  ctx.restore();
+}
+const viTag = (num, label) => { const f = () => viTagDraw(num, label, false); if (DEFER) DEFER.push(f); else f(); };
+const viTagNow = (num, label) => { const f = () => viTagDraw(num, label, true); if (DEFER) DEFER.push(f); else f(); };
+// ---- the caption on a cream paper strip (≤ 2 short lines, y ≈ 1300–1450; one highlighted word optional)
+// lines: ['dòng 1', 'dòng 2'], hi: [lineIndex, 'word'], o: { at (s after era start), col (highlight colour), now }
+function viCaptionDraw(lines, hi, o) {
+  const a = o.now ? 1 : clamp(pop(E0 + (o.at ?? 0.5), SPRING.smooth));
+  if (a <= 0.001) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.font = `400 60px ${VFONT}`; ctx.textBaseline = 'alphabetic';
+  const wmax = Math.max(...lines.map((s) => ctx.measureText(s).width));
+  const y0 = 1300 + (1 - a) * 16, h = 40 + lines.length * 72;
+  ctx.save(); ctx.shadowColor = 'rgba(35,20,10,0.22)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5;
+  trace(torn(rect(CX - wmax / 2 - 34, y0, wmax + 68, h, 4), 'capstrip' + lines.length, 1.4), true); ctx.fillStyle = '#fbf6ea'; ctx.fill(); ctx.restore();
+  lines.forEach((s, i) => {
+    const y = y0 + 76 + i * 72, w = ctx.measureText(s).width, x = CX - w / 2;
+    if (hi && hi[0] === i && s.includes(hi[1])) {
+      const k = s.indexOf(hi[1]), pre = ctx.measureText(s.slice(0, k)).width, hw = ctx.measureText(hi[1]).width;
+      ctx.fillStyle = o.col ?? COL.heatL; ctx.fillRect(x + pre - 8, y - 48, hw + 16, 62);
+    }
+    ctx.fillStyle = COL.text; ctx.textAlign = 'left'; ctx.fillText(s, x, y);
+  });
+  ctx.restore();
+}
+const viCaption = (lines, hi, o = {}) => { const f = () => viCaptionDraw(lines, hi, o); if (DEFER) DEFER.push(f); else f(); };
+
+// =====================================================================
+//  THE HERO — the brain ("bộ não"): a pink paper cutout, wider than tall, with two folds and a face.
+//  heroBrain(x, y, r, { warm 0..1, yawn 0..1, mood: 'calm'|'wow'|'happy'|'hot', look -1..1, fan 0..1, key })
+//  (x, y) = centre of the brain body, r = half its height-ish (outline ≈ 1.2r wide each side, 0.9r tall each side).
+//  warm 1 = flushed orange-pink with 3 small orange heat wisps rising from the top; 0 = plain pink.
+//  yawn 1 = the brain's own mouth wide open, eyes squeezed shut. fan 1 = a small paper fan waving beside it (the end).
+// =====================================================================
+function brainPts(x, y, r, n = 64) {
+  const P = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU, bump = 1 + 0.055 * Math.cos(7 * a + 0.4) + 0.03 * Math.cos(3 * a);
+    const flat = Math.sin(a) > 0 ? 0.82 : 1;          // a flatter underside
+    P.push([x + Math.cos(a) * r * 1.2 * bump, y + Math.sin(a) * r * 0.9 * bump * flat]);
+  }
+  return P;
+}
+function heroBrain(x, y, r = 80, o = {}) {
+  const warm = clamp(o.warm ?? 0), yw = clamp(o.yawn ?? 0), key = o.key ?? 'brain';
+  y += Math.sin(TT * TAU * 0.6 + (o.ph ?? 0)) * r * 0.04;                       // idle bob
+  const fill = mixHex(COL.brain, '#f2946f', warm * 0.75);
+  cut(brainPts(x, y, r), fill, { key: key + 'b', tear: 0.8, sb: 10, sy: 6, grain: 0.5 });
+  // folds: a centre line and two curls (darker pink / orange when warm)
+  const fc = mixHex(COL.brainD, COL.heatD, warm * 0.7), lw = Math.max(3, r * 0.05);
+  ink([[x - r * 0.05, y - r * 0.82], [x + r * 0.02, y - r * 0.55], [x - r * 0.04, y - r * 0.32]], { w: lw, color: fc, amt: 0.3, key: key + 'f0' });
+  ink(arcPts(x - r * 0.62, y - r * 0.28, r * 0.28, Math.PI * 1.0, Math.PI * 1.9, 10), { w: lw, color: fc, amt: 0.3, key: key + 'f1' });
+  ink(arcPts(x + r * 0.62, y - r * 0.28, r * 0.28, Math.PI * 1.1, Math.PI * 2.0, 10), { w: lw, color: fc, amt: 0.3, key: key + 'f2' });
+  // face
+  const s = r / 80, lk = (o.look ?? 0) * r * 0.12, fy = y + r * 0.12, I = PAL.ink;
+  const mood = o.mood ?? (warm > 0.6 ? 'hot' : 'calm');
+  const blink = mod(TT + (o.ph ?? 0) * 0.3, 3.1) < 0.1;
+  for (const ex of [-0.3, 0.3]) {
+    const cx = x + ex * r + lk;
+    if (yw > 0.4 || mood === 'happy') ink(arcPts(cx, fy + 6 * s, 9 * s, Math.PI * 1.15, Math.PI * 1.85, 8), { w: 4 * s, color: I, amt: 0.2, key: key + 'e' + ex });
+    else if (blink) ink([[cx - 8 * s, fy], [cx + 8 * s, fy]], { w: 4 * s, color: I, amt: 0.2, key: key + 'bl' + ex });
+    else { dot(cx, fy, (mood === 'wow' ? 8.5 : 7) * s, I); dot(cx + 2.4 * s, fy - 2.6 * s, 2.4 * s, '#fff'); }
+  }
+  ctx.fillStyle = 'rgba(240,110,120,0.45)'; ctx.beginPath(); ctx.ellipse(x - r * 0.52, fy + 14 * s, 9 * s, 5.5 * s, 0, 0, TAU); ctx.ellipse(x + r * 0.52, fy + 14 * s, 9 * s, 5.5 * s, 0, 0, TAU); ctx.fill();
+  const my = fy + 24 * s;
+  if (yw > 0.05) {                                   // the yawn: a tall dark oval
+    ctx.fillStyle = COL.mouth; ctx.beginPath(); ctx.ellipse(x + lk, my + 6 * s * yw, lerp(5, 15, yw) * s, lerp(4, 22, yw) * s, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = COL.tongue; ctx.beginPath(); ctx.ellipse(x + lk, my + 6 * s * yw + lerp(2, 12, yw) * s, lerp(3, 9, yw) * s, lerp(1.5, 6, yw) * s, 0, 0, TAU); ctx.fill();
+  } else if (mood === 'wow') { ctx.fillStyle = I; ctx.beginPath(); ctx.ellipse(x + lk, my, 6 * s, 8 * s, 0, 0, TAU); ctx.fill(); }
+  else if (mood === 'hot') ink([[x - 12 * s + lk, my], [x - 4 * s + lk, my - 3 * s], [x + 4 * s + lk, my + 1 * s], [x + 12 * s + lk, my - 2 * s]], { w: 3.6 * s, color: I, amt: 0.2, key: key + 'mh' });
+  else ink(arcPts(x + lk, my - 8 * s, 10 * s, Math.PI * 0.2, Math.PI * 0.8, 8), { w: 3.6 * s, color: I, amt: 0.2, key: key + 'mc' });
+  // heat wisps (warm) — 3 short orange wavy strokes rising above
+  if (warm > 0.4) {
+    const al = clamp((warm - 0.4) / 0.4);
+    for (let i = 0; i < 3; i++) {
+      const bx = x + (i - 1) * r * 0.55, P = [];
+      for (let k = 0; k <= 8; k++) P.push([bx + Math.sin(k * 0.9 + TT * 5 + i) * 6 * s, y - r * 1.0 - k * 6 * s]);
+      ctx.save(); ctx.globalAlpha = al; ink(P, { w: 5 * s, color: COL.heat, amt: 0.3, key: key + 'hw' + i }); ctx.restore();
+    }
+  }
+  // a little paper fan held to the right (the end): waves
+  const fan = clamp(o.fan ?? 0);
+  if (fan > 0.01) {
+    const fx = x + r * 1.35, fyy = y - r * 0.1, a0 = -0.5 + Math.sin(TT * TAU * 1.6) * 0.35;
+    ctx.save(); ctx.translate(fx, fyy); ctx.rotate(a0); ctx.scale(fan, fan);
+    const F = [[0, 30 * s]]; for (let k = 0; k <= 10; k++) { const a = -Math.PI * 0.85 + k / 10 * Math.PI * 0.7; F.push([Math.cos(a) * 62 * s, 30 * s + Math.sin(a) * 62 * s]); }
+    cut(F, COL.coolL, { key: key + 'fan', tear: 0.5, sb: 5, sy: 3, pat: pat.stripes('rgba(76,143,208,0.35)', 3, 14, 0.0) });
+    ctx.restore();
+  }
+  SPARK_AT = toScreen(x, y);
+}
+// the hero's temperature on any bridge (also the value scenes should use): warm from "warm" on, cooling in "cool"
+function heroWarmAt(t) {
+  if (t < ET('warm') + 0.6) return 0.25;
+  if (t < VW('cool', 'lên')) return 1;
+  if (t < ET('season')) return 1 - seg(t, VW('cool', 'lên'), VW('cool', 'lên') + 1.2);
+  return 0;
+}
+STYLE.hero = (x, y, r, o = {}) => heroBrain(x, y, r, { warm: heroWarmAt(TT), mood: 'calm', key: 'hero' + (o.key ?? '') });
+STYLE.heroPts = (x, y, r, n = 96) => brainPts(x, y, r, n);
+STYLE.heroColor = COL.brain;
+
+// =====================================================================
+//  PEOPLE — busts that can yawn. Minh (blue shirt, short hair, left/centre) and Lan (mustard shirt, long hair, right).
+//  bust(x, y, s, { who: 'minh'|'lan'|'mom'|'kid'|'stranger', yawn 0..1, look -1..1, tilt (rad), mood, key })
+//  (x, y) = the shoulders' top centre; head centre ≈ (x, y - 118 s); the mouth ≈ (x, y - 88 s).
+//  yawn: 0 neutral smile → 1 jaw wide open (tall dark oval + tongue), eyes squeezed shut, head tipped back a little,
+//  a tear at 1. Drive it with yawnCurve(t, t0, dur) for a believable yawn (slow open, hold, quick close).
+// =====================================================================
+const WHO = {
+  minh: { skin: PAL.skin1, hair: '#2b211d', shirt: PAL.blue, style: 'short' },
+  lan: { skin: PAL.skin2, hair: '#3a2420', shirt: PAL.mustard, style: 'long' },
+  mom: { skin: PAL.skin2, hair: '#4a3028', shirt: PAL.purple, style: 'bun' },
+  kid: { skin: PAL.skin1, hair: '#2b211d', shirt: PAL.green, style: 'short' },
+  stranger: { skin: PAL.skin3, hair: '#1e1714', shirt: PAL.charcoal, style: 'short' },
+};
+// a yawn over time: open slowly (~45%), hold at the peak (~25%), close fast (~30%) — research: inhale long, exhale short
+function yawnCurve(t, t0, dur = 2.4) {
+  const u = (t - t0) / dur; if (u <= 0 || u >= 1) return 0;
+  if (u < 0.45) return EZ.io(u / 0.45);
+  if (u < 0.7) return 1;
+  return 1 - EZ.io((u - 0.7) / 0.3);
+}
+function bust(x, y, s, o = {}) {
+  const who = WHO[o.who ?? 'minh'], key = o.key ?? ('bs' + (o.who ?? 'minh')), yw = clamp(o.yawn ?? 0);
+  const skin = who.skin, hair = who.hair;
+  cut(rect(x - 125 * s, y, 250 * s, 330 * s, 80 * s), who.shirt, { key: key + 't' });
+  cut(rect(x - 24 * s, y - 46 * s, 48 * s, 66 * s, 12 * s), skin, { key: key + 'n', shadow: false });
+  ctx.save();
+  const tilt = (o.tilt ?? 0) - 0.1 * yw;              // head tips back a little at the peak
+  ctx.translate(x, y - 30 * s); ctx.rotate(tilt); ctx.translate(-x, -(y - 30 * s));
+  if (who.style === 'long') cut(rect(x - 92 * s, y - 200 * s, 184 * s, 230 * s, 70 * s), hair, { key: key + 'hb', sb: 6 });
+  cut(ellipsePts(x - 74 * s, y - 112 * s, 14 * s, 20 * s, 0, 14), skin, { key: key + 'el' });
+  cut(ellipsePts(x + 74 * s, y - 112 * s, 14 * s, 20 * s, 0, 14), skin, { key: key + 'er' });
+  cut(ellipsePts(x, y - 116 * s + 6 * s * yw, 76 * s, 86 * s + 8 * s * yw, 0, 30), skin, { key: key + 'h' });
+  cut([[x - 80 * s, y - 120 * s], [x - 82 * s, y - 170 * s], [x - 40 * s, y - 214 * s], [x + 40 * s, y - 214 * s], [x + 84 * s, y - 168 * s], [x + 80 * s, y - 122 * s], [x + 60 * s, y - 160 * s], [x - 50 * s, y - 166 * s]], hair, { key: key + 'hr', sb: 4 });
+  if (who.style === 'bun') cut(ellipsePts(x, y - 222 * s, 34 * s, 28 * s, 0, 18), hair, { key: key + 'bun', sb: 4 });
+  // face
+  const fy = y - 122 * s, lk = (o.look ?? 0) * 10 * s, I = PAL.ink;
+  const blink = mod(TT + key.length * 0.37, 3.3) < 0.1;
+  for (const ex of [-22, 22]) {
+    const cx = x + ex * s + lk;
+    if (yw > 0.45) ink(arcPts(cx, fy + 4 * s, 10 * s, Math.PI * 1.1, Math.PI * 1.9, 8), { w: 4.2 * s, color: I, amt: 0.2, key: key + 'ey' + ex });
+    else if (blink || o.mood === 'sleepy') ink([[cx - 9 * s, fy], [cx + 9 * s, fy]], { w: 4.2 * s, color: I, amt: 0.2, key: key + 'eb' + ex });
+    else { dot(cx, fy, (o.mood === 'wow' ? 9 : 7.5) * s, I); dot(cx + 2.5 * s, fy - 3 * s, 2.5 * s, '#fff'); }
+  }
+  ctx.fillStyle = 'rgba(240,110,120,0.4)'; ctx.beginPath(); ctx.ellipse(x - 40 * s, fy + 20 * s, 10 * s, 6 * s, 0, 0, TAU); ctx.ellipse(x + 40 * s, fy + 20 * s, 10 * s, 6 * s, 0, 0, TAU); ctx.fill();
+  const my = y - 86 * s;
+  if (yw > 0.04) {
+    ctx.fillStyle = COL.mouth; ctx.beginPath(); ctx.ellipse(x + lk * 0.5, my + 6 * s * yw, lerp(8, 24, yw) * s, lerp(5, 36, yw) * s, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = COL.tongue; ctx.beginPath(); ctx.ellipse(x + lk * 0.5, my + 6 * s * yw + lerp(2, 20, yw) * s, lerp(4, 14, yw) * s, lerp(2, 9, yw) * s, 0, 0, TAU); ctx.fill();
+    if (yw > 0.9) { ctx.fillStyle = 'rgba(160,210,240,0.9)'; ctx.beginPath(); ctx.ellipse(x - 34 * s, fy + 16 * s, 4 * s, 6 * s, 0, 0, TAU); ctx.fill(); }   // a tear
+  } else if (o.mood === 'wow') { ctx.fillStyle = I; ctx.beginPath(); ctx.ellipse(x + lk, my, 6 * s, 8 * s, 0, 0, TAU); ctx.fill(); }
+  else ink(arcPts(x + lk, my - 10 * s, 12 * s, Math.PI * 0.2, Math.PI * 0.8, 8), { w: 3.8 * s, color: I, amt: 0.2, key: key + 'm' });
+  ctx.restore();
+}
+// a hand coming up to cover the yawn (optional): call after bust with the same x, y, s and yawn value
+function yawnHand(x, y, s, yw, skin = PAL.skin1, sleeve = PAL.blue, key = 'yh') {
+  const k = clamp((yw - 0.3) / 0.4); if (k <= 0.01) return;
+  hand(x - 40 * s + 0, y + 200 * s - 230 * s * EZ.o2(k), s * 0.7, -Math.PI / 2 + 0.25, skin, sleeve, { key });
+}
+
+// =====================================================================
+//  SMALL PIECES
+// =====================================================================
+// a paper thermometer: bulb at (x, y), tube up to y - h. v 0..1 fill; col: COL.heat (hot) or COL.cool (cool)
+function thermo(x, y, h, v, o = {}) {
+  const c = o.col ?? COL.heat, key = o.key ?? 'th';
+  cut(capsulePts(x, y - h, x, y, 44, 6), '#fbf6ea', { key: key + 'tb', sb: 6, sy: 4 });
+  cut(ellipsePts(x, y + 6, 36, 36, 0, 22), c, { key: key + 'bu', sb: 6, sy: 4 });
+  const top = y - (h - 18) * clamp(v);
+  if (v > 0.01) cut(capsulePts(x, top, x, y, 20, 4), c, { key: key + 'fl', shadow: false, tear: 0.4 });
+  for (let i = 1; i <= 4; i++) ink([[x + 24, y - h * i / 5], [x + 36, y - h * i / 5]], { w: 3, color: COL.textD, amt: 0.2, key: key + 'tk' + i });
+}
+// a wavy arrow from (x0, y0) to (x1, y1); part 0..1 grows from the tail; col COL.heat / COL.cool / COL.blood
+function waveArrow(x0, y0, x1, y1, o = {}) {
+  const k = clamp(o.part ?? 1); if (k <= 0.01) return;
+  const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy, ny = ux;
+  const P = [], amp = o.amp ?? 10, ph = (o.ph ?? 0) + TT * 6;
+  for (let i = 0; i <= 26; i++) { const sx = (i / 26) * L * k; const w = Math.sin(sx / 24 - ph) * amp * Math.min(1, sx / 30, (L * k - sx) / 30 + 0.2); P.push([x0 + ux * sx + nx * w, y0 + uy * sx + ny * w]); }
+  ctx.save(); ctx.globalAlpha = clamp(o.al ?? 1);
+  const col = o.col ?? COL.heat, lw = o.w ?? 9;
+  ink(P, { w: lw, color: col, amt: 0.3, key: (o.key ?? 'wa') + 'l' });
+  const e = P[P.length - 1], hl = o.head ?? 26;
+  ink([[e[0] - ux * hl + nx * hl * 0.6, e[1] - uy * hl + ny * hl * 0.6], e, [e[0] - ux * hl - nx * hl * 0.6, e[1] - uy * hl - ny * hl * 0.6]], { w: lw, color: col, amt: 0.3, key: (o.key ?? 'wa') + 'h' });
+  ctx.restore();
+}
+// a straight arrow (ink by default)
+function simpleArrow(x0, y0, x1, y1, o = {}) {
+  const k = clamp(o.part ?? 1); if (k <= 0.01) return;
+  const ex = lerp(x0, x1, k), ey = lerp(y0, y1, k), L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy, ny = ux, hl = o.head ?? 24;
+  ctx.save(); ctx.globalAlpha = clamp(o.al ?? 1);
+  const col = o.col ?? COL.textD, lw = o.w ?? 7;
+  ink([[x0, y0], [ex, ey]], { w: lw, color: col, amt: 0.3, key: (o.key ?? 'sa') + 'l' });
+  ink([[ex - ux * hl + nx * hl * 0.6, ey - uy * hl + ny * hl * 0.6], [ex, ey], [ex - ux * hl - nx * hl * 0.6, ey - uy * hl - ny * hl * 0.6]], { w: lw, color: col, amt: 0.3, key: (o.key ?? 'sa') + 'h' });
+  ctx.restore();
+}
+// a full-bleed wall + floor/table for a scene (one dominant wall colour per scene; flat, no dotted pattern)
+function room(wall, floorY = 1180, floor = PAL.wood, key = 'room') {
+  cut(rect(-40, -40, W + 80, floorY + 40, 0), wall, { key: key + 'w', shadow: false, tear: 0, grain: 0.4 });
+  cut(rect(-40, floorY, W + 80, H - floorY + 40, 0), floor, { key: key + 'f', tear: 0.6, sy: -4, grain: 0.4 });
+}
+// =====================================================================
+//  sc-people.js — the people scenes (owned by the sc-people agent; prefix PE_).
+//  hook   (0–7.75)     desk: Minh with an O₂ 100% mask still yawns; "thiếu ô xi?" crossed out. Brain [540,560,80].
+//  lay    (35.5–42.5)  living room: Minh (left) yawns, Lan (right) sees / hears / reads "ngáp"; silence: Lan twitches.
+//  payoff (42.5–47.25) SLAM: Lan yawns huge, the brain above her too; "ngáp lây!", "1/2 – 2/3 số người".
+//  end    (53.0–end)   the hook's desk again, later on the clock; Minh + Lan; the brain fans itself; "bạn?" to the viewer.
+//  Colour: pink = the brain only, orange = heat only, blue = cool only; props are neutrals (wood, cream, green tank).
+// =====================================================================
+const PE_WALL_DESK = PAL.sky, PE_WALL_LIVING = '#f1dfb0';
+const PE_DESK_Y = 1140;
+const PE_MINH = { x: 540, y: 1020, s: 1.6 };          // hook / end start: head centre ≈ (540, 831), hair top ≈ 678
+const PE_HERO_HOOK = [540, 560, 80];
+const PE_HERO_LAY = [740, 560, 70];
+
+// ---- the desk set (hook + end): sky wall, wall clock, desk lamp, mug with steam, wooden desk
+function PE_deskBack(hh, mm) {
+  room(PE_WALL_DESK, PE_DESK_Y, PAL.wood, 'pedr');
+  // a skirting strip of slightly darker wall low down (flat, quiet)
+  clock(860, 520, 80, hh, mm, 'peck');
+  // the lamp: base on the desk at the far right, arm up, shade over the desk
+  cut(capsulePts(990, PE_DESK_Y - 10, 1010, 760, 26, 6), PAL.charcoal, { key: 'pelarm1', sb: 6 });
+  cut(capsulePts(1010, 760, 950, 700, 24, 6), PAL.charcoal, { key: 'pelarm2', sb: 6 });
+  cut([[890, 730], [925, 650], [985, 650], [1030, 730]], PAL.lamp, { key: 'pelshade', sb: 8 });
+  cut(ellipsePts(960, 736, 26, 14, 0, 14), PAL.yellow, { key: 'pelbulb', sb: 4, grain: false });
+  cut(ellipsePts(990, PE_DESK_Y - 8, 60, 16, 0, 22), PAL.charcoal, { key: 'pelbase', sb: 5 });
+}
+function PE_deskFront(mugX = 885) {
+  cut(rect(-40, PE_DESK_Y, W + 80, 900, 6), PAL.wood, { key: 'pedesk', tear: 0.6, sy: -6, pat: pat.grainWood('rgba(120,70,30,0.18)') });
+  cut(rect(-40, PE_DESK_Y - 6, W + 80, 26, 6), PAL.woodL, { key: 'pedeskedge', tear: 0.5, sb: 6, sy: 4 });
+  cut(rect(150, 1215, 780, 230, 14), PAL.woodL, { key: 'pedrawer', sb: 6, sy: 3, grain: 0.3 });
+  cut(capsulePts(490, 1250, 590, 1250, 22, 6), PAL.woodD, { key: 'peknob', sb: 4 });
+  mug(mugX, PE_DESK_Y - 92, 0.95, PAL.yellow, 'pemug');
+}
+
+// ---- an oxygen tank (green, neutral prop) rising from behind the desk; returns the valve point
+function PE_tank(x, k) {
+  const dy = (1 - k) * 420, top = 860 + dy;
+  cut(capsulePts(x, top + 40, x, PE_DESK_Y + 60, 118, 10), PAL.green, { key: 'petank', sb: 10 });
+  ink([[x - 30, top + 70], [x - 30, PE_DESK_Y - 20]], { w: 6, color: 'rgba(255,255,255,0.35)', amt: 0.3, key: 'petanksh' });
+  cut(rect(x - 20, top - 10, 40, 34, 6), PAL.grey, { key: 'petankv', sb: 4 });
+  cut(ellipsePts(x + 28, top + 2, 16, 16, 0, 16), PAL.paper, { key: 'petankg', sb: 3 });
+  ink([[x + 28, top + 2], [x + 28 + 9 * Math.cos(-0.6 + Math.sin(TT * 7) * 0.05), top + 2 + 9 * Math.sin(-0.6)]], { w: 3, color: PAL.ink, amt: 0.1, key: 'petankn' });
+  return [x, top - 6];
+}
+// the tank label "O₂ 100%" (subscript drawn by hand: the font has no ₂)
+function PE_o2tag(x, y, k) {
+  if (k <= 0.01) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-0.05); ctx.scale(k, k);
+  const w1 = handW('O', 56), w2 = handW('2', 36), w3 = handW(' 100%', 56), w = w1 + w2 + w3 + 50;
+  cut(rect(-w / 2, -42, w, 84, 3), PAL.paper, { key: 'peo2', tear: 1.6 });
+  let xx = -w / 2 + 25;
+  handText('O', xx, 20, 56, PAL.ink, { key: 'peo2a' }); xx += w1;
+  handText('2', xx, 32, 36, PAL.ink, { key: 'peo2b' }); xx += w2;
+  handText(' 100%', xx, 20, 56, PAL.ink, { key: 'peo2c' });
+  ctx.restore();
+}
+// the clear mask (over nose + mouth) at (mx, my), rotated a; tube from the valve
+function PE_mask(mx, my, a, valve, strap, ears = null, stretch = 0) {
+  const [vx, vy] = valve;
+  // the tube: a soft sag from the valve up to the mask's bottom
+  const ex = mx + Math.sin(a) * 40, ey = my + Math.cos(a) * 42;
+  const P = []; for (let i = 0; i <= 20; i++) { const u = i / 20, cx = lerp(vx, ex, 0.45), cy = Math.max(vy, ey) + 110; const x = (1 - u) ** 2 * vx + 2 * u * (1 - u) * cx + u * u * ex, y = (1 - u) ** 2 * vy + 2 * u * (1 - u) * cy + u * u * ey; P.push([x, y]); }
+  ink(P, { w: 13, color: '#9aa9ae', amt: 0.4, key: 'petube' });
+  ink(P, { w: 5, color: 'rgba(255,255,255,0.55)', amt: 0.4, key: 'petubeh' });
+  if (strap > 0.01) {
+    ctx.save(); ctx.globalAlpha = clamp(strap);
+    const eL = ears ? ears[0] : [PE_MINH.x - 118, PE_MINH.y - 190], eR = ears ? ears[1] : [PE_MINH.x + 118, PE_MINH.y - 190];
+    ink([[mx - 52, my - 14], eL], { w: 5, color: '#7f8f95', amt: 0.3, key: 'pestl' });
+    ink([[mx + 52, my - 14], eR], { w: 5, color: '#7f8f95', amt: 0.3, key: 'pestr' });
+    ctx.restore();
+  }
+  ctx.save(); ctx.translate(mx, my); ctx.rotate(a);
+  const M = ellipsePts(0, 0, 58 + 6 * stretch, 44 + 16 * stretch, 0, 30);
+  trace(M, true); ctx.fillStyle = 'rgba(236,246,248,0.42)'; ctx.fill();
+  ctx.strokeStyle = '#7f9aa5'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; trace(M, true); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(-14, -10, 26, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke();
+  cut(rect(-14, 36 + 16 * stretch, 28, 18, 4), '#b8c4c8', { key: 'pemaskv', sb: 3, grain: false });
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  HOOK (0–7.75) — "Ngáp không phải vì thiếu ô xi: cho thở ô xi tinh khiết, người ta vẫn ngáp như thường."
+// ---------------------------------------------------------------------
+SCENES.hook = function () {
+  const tO = VW('hook', 'ô'), tCho = VW('hook', 'cho'), tTho = VW('hook', 'thở'), tO2 = VW('hook', 'ô', 2);
+  const tVan = VW('hook', 'vẫn');
+  const yT0 = tVan - 0.35, yawnM = yawnCurve(TT, yT0, 2.0);   // open 6.0–6.9, hold to 7.4, close by 8.0
+  PE_deskBack(3, 8 + Math.floor(TT * 2) * 0.5);
+  // the tank comes up from behind the desk on "cho"
+  const tk = pop(tCho, SPRING.smooth);
+  const valve = PE_tank(175, tk);
+  // Minh: breathes; looks at the tag, then drowsy with the mask, then yawns anyway
+  const breath = Math.sin(TT * TAU * 0.35) * 5;
+  const look = TT < tO ? 0.3 * Math.sin(TT * 1.6) : TT < tTho ? -0.8 : 0;
+  const mood = TT > tO2 + 0.4 && TT < yT0 ? 'sleepy' : undefined;
+  bust(PE_MINH.x, PE_MINH.y + breath, PE_MINH.s, { who: 'minh', yawn: yawnM, look, mood, key: 'peminh' });
+  // the mask: from the tank to the face (on "thở") and it STAYS ON — the yawn happens behind the clear plastic.
+  // It follows the head's tip-back (bust rotates the head by -0.1·yawn about the neck) and stretches with the jaw.
+  if (tk > 0.02) {
+    const mk = TT < tTho - 0.6 ? 0 : springEase(TT - (tTho - 0.6), 150, 24);
+    const piv = [PE_MINH.x, PE_MINH.y + breath - 30 * PE_MINH.s], ang = -0.1 * yawnM;
+    const rp = (x, y) => { const c = Math.cos(ang), si = Math.sin(ang), dx = x - piv[0], dy = y - piv[1]; return [piv[0] + dx * c - dy * si, piv[1] + dx * si + dy * c]; };
+    const [fx, fy] = rp(PE_MINH.x, PE_MINH.y - 130 + breath + 14 * yawnM);   // over nose + mouth, below the eyes
+    const ears = [rp(PE_MINH.x - 118, PE_MINH.y - 190 + breath), rp(PE_MINH.x + 118, PE_MINH.y - 190 + breath)];
+    const mx = lerp(valve[0] + 40, fx, mk), my = lerp(valve[1] + 30, fy, mk);
+    PE_mask(mx, my, lerp(-0.4, 0, mk) + ang, valve, clamp((mk - 0.85) / 0.15), ears, yawnM);
+  }
+  PE_deskFront();
+  // tank label (≥ 50 px) — in front of the desk edge
+  PE_o2tag(200, 1010, pop(tO2));
+  // the question tag, then the strike on "vẫn"
+  ptag('thiếu ô xi?', 260, 520, tO, 60, { rot: -0.04 });
+  if (TT > tVan) {
+    const w = handW('thiếu ô xi?', 60) + 54;
+    ink([[260 - w / 2 - 6, 490], [260 + w / 2 + 6, 552]], { w: 10, color: PAL.ink, amt: 0.5, key: 'pex1', frac: seg(TT, tVan, tVan + 0.25) });
+    ink([[260 - w / 2 - 6, 552], [260 + w / 2 + 6, 488]], { w: 10, color: PAL.ink, amt: 0.5, key: 'pex2', frac: seg(TT, tVan + 0.18, tVan + 0.43) });
+  }
+  // the hero: bobs/looks around, exactly at [540,560,80] from 7.25; yawns a little with Minh
+  const free = 1 - EZ.io(seg(TT, 6.0, 7.2));
+  const hx = PE_HERO_HOOK[0] + 22 * Math.sin(TT * 1.4) * free;
+  const hlook = TT < tO ? Math.sin(TT * 1.8) * 0.6 : TT < tTho + 0.3 ? -1 : TT < tVan ? 0.2 * Math.sin(TT * 3) : 0;
+  const hmood = TT > tTho && TT < tVan ? 'wow' : 'calm';
+  heroBrain(hx, PE_HERO_HOOK[1], PE_HERO_HOOK[2], { warm: heroWarmAt(TT), yawn: 0.65 * yawnCurve(TT, yT0 + 0.15, 1.35), look: hlook * free, mood: hmood, key: 'hero' });
+  viTag('01', TITLES.hook);
+};
+
+// ---------------------------------------------------------------------
+//  the living room (lay + payoff): mustard-cream wall, window with a drifting cloud, a plant, a sage sofa
+// ---------------------------------------------------------------------
+const PE_LMINH = { x: 300, y: 1000, s: 1.45 }, PE_LLAN = { x: 740, y: 1000, s: 1.45 };
+function PE_livingBack() {
+  room(PE_WALL_LIVING, 1180, PAL.woodL, 'pelr');
+  // window (upper left)
+  // window (upper right, clear of the tags on the left and of the brain above Lan)
+  cut(rect(866, 380, 230, 250, 6), PAL.paper, { key: 'pewin', sb: 8 });
+  ctx.save(); trace(rect(884, 398, 200, 214, 3), true); ctx.clip();
+  ctx.fillStyle = PAL.sky; ctx.fillRect(876, 390, 220, 230);
+  const cx = 840 + mod(TT * 22, 280);
+  cut(ellipsePts(cx, 480, 46, 20, 0, 18), PAL.paper, { key: 'pecl1', shadow: false, grain: false });
+  cut(ellipsePts(cx + 30, 467, 30, 18, 0, 16), PAL.paper, { key: 'pecl2', shadow: false, grain: false });
+  ctx.restore();
+  ink([[984, 398], [984, 612]], { w: 8, color: PAL.paper, amt: 0.2, key: 'pewb1' });
+  ink([[884, 505], [1084, 505]], { w: 8, color: PAL.paper, amt: 0.2, key: 'pewb2' });
+  // plant (far right)
+  plant(985, 860, 0.85, PAL.charcoal, 'peplant');
+  // sofa back + arms
+  cut(rect(30, 900, 1020, 360, 70), '#6f8a74', { key: 'pesofa', sb: 12, pat: pat.stripes('rgba(255,255,255,0.08)', 10, 60) });
+  cut(rect(-20, 1010, 120, 300, 50), '#5e7863', { key: 'pesofaL', sb: 10 });
+  cut(rect(980, 1010, 120, 300, 50), '#5e7863', { key: 'pesofaR', sb: 10 });
+}
+function PE_livingFront() {
+  cut(rect(-20, 1250, 1120, 260, 40), '#6f8a74', { key: 'peseat', sb: 12, sy: -6 });
+  cut(rect(-40, 1470, 1160, 500, 0), PAL.woodL, { key: 'pefloor2', tear: 0.5, sy: -4 });
+}
+// the phone in Lan's hand showing "ngáp" (k: 0 hidden below, 1 up)
+function PE_phone(k, wob = 0) {
+  if (k <= 0.01) return;
+  const dy = (1 - k) * 420;
+  hand(726, 1172 + dy, 0.72, -2.55, PE_LLAN_SKIN, PAL.mustard, { key: 'pephh' });   // forearm from her side, palm under the phone
+  ctx.save(); ctx.translate(660, 1105 + dy); ctx.rotate(-0.08 + wob);
+  cut(rect(-110, -72, 220, 144, 18), PAL.navy, { key: 'peph', sb: 10 });
+  cut(rect(-96, -58, 192, 116, 8), PAL.paper, { key: 'pephs', shadow: false, grain: false });
+  if (k > 0.8) vtext('ngáp', 0, 18, 60, { col: COL.text });
+  ctx.restore();
+}
+const PE_LLAN_SKIN = PAL.skin2;
+// an icon card (eye / ear) with its word, popping at t0
+function PE_iconCard(kind, word, x, y, t0) {
+  const s = pop(t0); if (s <= 0.01) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(kind === 'ear' ? 0.05 : -0.05); ctx.scale(s * 0.86, s * 0.86);
+  cut(rect(-92, -84, 184, 168, 6), PAL.paper, { key: 'pec' + kind, tear: 1.4, sb: 8 });
+  cut(rect(-30, -98, 60, 26, 2), 'rgba(240,230,190,0.8)', { key: 'pect' + kind, shadow: false, grain: 0.3, shade: false });
+  const I = PAL.ink;
+  if (kind === 'eye') {
+    const bl = mod(TT, 2.6) < 0.12 ? 0.15 : 1;
+    ctx.save(); ctx.translate(0, -26); ctx.scale(1, bl);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-52, 0); ctx.quadraticCurveTo(0, -40, 52, 0); ctx.quadraticCurveTo(0, 40, -52, 0); ctx.fill();
+    ctx.strokeStyle = I; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.stroke();
+    dot(Math.sin(TT * 2) * 6, 0, 16, PAL.navy); dot(Math.sin(TT * 2) * 6 + 5, -5, 5, '#fff');
+    ctx.restore();
+  } else if (kind === 'book') {
+    const fl = Math.sin(TT * 4) * 4;
+    cut([[0, -6], [-58, -14], [-58, -58 + fl], [0, -50]], PAL.paper, { key: 'pebk1', sb: 4, grain: false, line: PAL.ink, lw: 4 });
+    cut([[0, -6], [58, -14], [58, -58 - fl], [0, -50]], PAL.paper, { key: 'pebk2', sb: 4, grain: false, line: PAL.ink, lw: 4 });
+    for (let i = 0; i < 3; i++) { ink([[-48, -46 + i * 11], [-10, -42 + i * 11]], { w: 3, color: COL.textD, amt: 0.2, key: 'pebl' + i }); ink([[10, -42 + i * 11], [48, -46 + i * 11]], { w: 3, color: COL.textD, amt: 0.2, key: 'pebr' + i }); }
+  } else {
+    cut(ellipsePts(0, -26, 30, 42, 0, 22), PAL.skin1, { key: 'peear', sb: 4, grain: false });
+    ink(arcPts(2, -28, 16, Math.PI * 0.6, Math.PI * 1.9, 10), { w: 5, color: '#a96f4f', amt: 0.2, key: 'peeari' });
+    for (let i = 0; i < 2; i++) { const r = 50 + i * 16 + mod(TT * 30, 16); ctx.save(); ctx.globalAlpha = 0.8 - i * 0.3; ink(arcPts(-20, -26, r, Math.PI * 0.75, Math.PI * 1.25, 8), { w: 5, color: COL.textD, amt: 0.2, key: 'peeaw' + i }); ctx.restore(); }
+  }
+  vtext(word, 0, 64, 60, { col: COL.text });
+  ctx.restore();
+}
+
+// a held yawn: opens t0→t1, held wide t1→t2, closes t2→t3
+function PE_yawnHold(t, t0, t1, t2, t3) {
+  if (t <= t0 || t >= t3) return 0;
+  if (t < t1) return EZ.io(seg(t, t0, t1));
+  if (t < t2) return 1;
+  return 1 - EZ.io(seg(t, t2, t3));
+}
+// Minh's arms stretching up behind his shoulders (k 0..1), drawn BEFORE the bust so they come out from behind it
+function PE_stretch(x, y, k) {
+  if (k <= 0.02) return;
+  const s = 1.1, L = 200 * s;
+  for (const sd of [-1, 1]) {
+    const a = -Math.PI / 2 + sd * 0.42, sx = x + sd * 120, sy = y + 20;
+    hand(sx + Math.cos(a) * L * k, sy + Math.sin(a) * L * k, s, a, PAL.skin1, PAL.blue, { key: 'pestr' + sd });
+  }
+}
+
+// ---------------------------------------------------------------------
+//  LAY (35.5–42.5) — "Lạ nhất là ngáp lây: chỉ cần thấy, nghe, thậm chí đọc chữ ngáp..."  (silence 41.75–42.375)
+// ---------------------------------------------------------------------
+SCENES.lay = function () {
+  const tNgap = VW('lay', 'ngáp'), tThay = VW('lay', 'thấy'), tNghe = VW('lay', 'nghe'), tDoc = VW('lay', 'đọc');
+  const tSil = VL('lay').t1;
+  PE_livingBack();
+  // Minh yawns BIG on "ngáp lây": open by ~37.2, held wide (≥ 0.9) to ~39.3, closes; arms stretch up meanwhile
+  const ym = PE_yawnHold(TT, tNgap - 0.3, tNgap + 0.4, tNgap + 2.5, tNgap + 3.0);
+  const mb = Math.sin(TT * TAU * 0.4) * 4;
+  const st = EZ.io(seg(TT, tNgap, tNgap + 0.6)) * (1 - EZ.io(seg(TT, tNgap + 1.7, tNgap + 2.2)));
+  PE_stretch(PE_LMINH.x, PE_LMINH.y + mb, st);
+  bust(PE_LMINH.x, PE_LMINH.y + mb, PE_LMINH.s, { who: 'minh', yawn: ym, look: TT < tNgap ? 0.6 : TT > tNgap + 2.5 ? 1 : 0.2, key: 'pelminh' });
+  // Lan watches him; her mouth twitches once she has read the word, trembling through the silence
+  const tw = TT > tDoc + 0.5 ? 0.06 + 0.09 * (0.5 + 0.5 * Math.sin(TT * 23)) * (0.6 + 0.4 * Math.sin(TT * 7.3)) : 0;
+  const lb = Math.sin(TT * TAU * 0.33 + 1) * 4;
+  const ltilt = TT > tSil ? Math.sin(TT * 31) * 0.012 : 0;
+  bust(PE_LLAN.x, PE_LLAN.y + lb, PE_LLAN.s, { who: 'lan', yawn: tw, look: TT < tDoc ? -1 : TT < tDoc + 0.6 ? -0.3 : -0.1, tilt: ltilt, mood: TT > tNgap && TT < tNgap + 2.4 ? 'wow' : undefined, key: 'pellan' });
+  PE_phone(pop(tDoc - 0.15, SPRING.smooth), TT > tSil ? Math.sin(TT * 27) * 0.012 : 0);
+  PE_livingFront();
+  // the senses: eye on "thấy", ear on "nghe", book on "đọc"
+  PE_iconCard('eye', 'thấy', 520, 498, tThay);
+  PE_iconCard('ear', 'nghe', 520, 655, tNghe);
+  PE_iconCard('book', 'đọc', 520, 812, tDoc);
+  // the hero above Lan: exact at [740,560,70] at the start; looks at Minh; anxious (wow + shiver) at the end
+  const anx = TT > tDoc + 0.4;
+  const shiver = TT > tSil ? Math.sin(TT * 40) * 2.5 : 0;
+  const hl = TT < tNgap ? 0 : anx ? (Math.sin(TT * 5) > 0 ? -1 : 0.6) : -1;
+  heroBrain(PE_HERO_LAY[0] + shiver * seg(TT, ET('lay') + 0.6, ET('lay') + 1), PE_HERO_LAY[1], PE_HERO_LAY[2], { warm: heroWarmAt(TT), look: hl, mood: anx || (TT > tNgap && TT < tNgap + 2.4) ? 'wow' : 'calm', yawn: TT > tSil ? 0.06 + 0.06 * Math.abs(Math.sin(TT * 19)) : 0, key: 'hero' });
+  viTag('07', TITLES.lay);
+};
+
+// ---------------------------------------------------------------------
+//  PAYOFF (42.5–47.25, SLAM) — "Khoảng một nửa đến hai phần ba số người sẽ ngáp theo."  Complete on its first frame.
+// ---------------------------------------------------------------------
+SCENES.payoff = function () {
+  const tHalf = VW('payoff', 'một'), tTheo = VW('payoff', 'ngáp');
+  PE_livingBack();
+  // Minh laughs (bouncing, little open mouth)
+  const laugh = 1 - seg(TT, 45.6, 46.6);
+  const bnc = Math.abs(Math.sin(TT * TAU * 2.4)) * 7 * laugh;
+  bust(PE_LMINH.x, PE_LMINH.y - bnc, PE_LMINH.s, { who: 'minh', yawn: 0, look: 1, tilt: 0.04 * Math.sin(TT * TAU * 1.2) * laugh, key: 'pelminh' });
+  // Lan: a huge yawn already near full at the SLAM
+  const yl = yawnCurve(TT, SLAM - 1.0, 3.2);
+  bust(PE_LLAN.x, PE_LLAN.y + Math.sin(TT * TAU * 0.33 + 1) * 4, PE_LLAN.s, { who: 'lan', yawn: yl, look: TT > SLAM + 2.3 ? -1 : 0, key: 'pellan' });
+  PE_phone(1 - EZ.io(seg(TT, SLAM + 0.6, SLAM + 1.6)));
+  PE_livingFront();
+  // the brain above Lan yawns with her; exactly at [740,560,70] all along
+  const yb = yawnCurve(TT, SLAM - 0.8, 3.0);
+  heroBrain(PE_HERO_LAY[0], PE_HERO_LAY[1], PE_HERO_LAY[2], { warm: heroWarmAt(TT), yawn: yb, mood: TT > SLAM + 2.4 ? 'happy' : 'calm', look: TT > SLAM + 3.2 ? -0.8 * Math.sin(TT * 1.5) : 0, key: 'hero' });
+  // tags: "ngáp lây!" from the first frame (a bounce on "ngáp theo"), "1/2 – 2/3 số người" on "một nửa"
+  const bump = TT > tTheo ? Math.sin(seg(TT, tTheo, tTheo + 0.5) * Math.PI) * 0.12 : 0;
+  tag('ngáp lây!', 320, 480, 84, { rot: -0.05 + 0.02 * Math.sin(TT * 2.2), s: 1 + bump });
+  ptag('1/2 – 2/3 số người', 345, 618, tHalf, 54, { rot: 0.03 });
+  viTagNow('08', TITLES.payoff);
+};
+
+// ---------------------------------------------------------------------
+//  END (53.0–end) — "Vậy đấy: có lẽ ngáp là não đang tự hạ nhiệt, và có khi chính bạn vừa ngáp xong."
+// ---------------------------------------------------------------------
+SCENES.end = function () {
+  const E = ET('end'), tLe = VW('end', 'lẽ'), tTu = VW('end', 'tự'), tBan = VW('end', 'chính'), tNg1 = VW('end', 'ngáp'), tNg2 = VW('end', 'ngáp', 2);
+  // the clock is later now (4:40 instead of 3:10), still ticking
+  PE_deskBack(4, 40 + Math.floor((TT - E) * 2) * 0.5);
+  // Minh starts exactly as in the hook, then makes room for Lan
+  const mv = springEase(TT - (E + 0.5), 110, 22);
+  const mx = lerp(PE_MINH.x, 360, mv), my = lerp(PE_MINH.y, 1035, mv), ms = lerp(PE_MINH.s, 1.45, mv);
+  const lx = lerp(1320, 765, springEase(TT - (E + 0.55), 110, 22));
+  const atYou = TT > tBan;
+  // Lan (behind Minh's shoulder), yawns on the first "ngáp"
+  const yl = yawnCurve(TT, tNg1 - 0.3, 2.6);
+  bust(lx, 1040 + Math.sin(TT * TAU * 0.33) * 4, 1.45, { who: 'lan', yawn: yl, look: atYou ? 0 : -0.8, mood: atYou ? 'wow' : undefined, key: 'peelan' });
+  const ym = yawnCurve(TT, tNg2 - 0.2, 1.9);
+  bust(mx, my + Math.sin(TT * TAU * 0.35) * 4, ms, { who: 'minh', yawn: ym, look: atYou ? 0 : mv * 0.8, mood: atYou ? 'wow' : undefined, key: 'peeminh' });
+  PE_deskFront(165);
+  // the hero: [540,560,80] at the start, then above Minh; on "tự hạ nhiệt" it fans itself, happy and cool
+  const fan = pop(tTu - 0.1);
+  heroBrain(lerp(PE_HERO_HOOK[0], 360, mv), PE_HERO_HOOK[1], PE_HERO_HOOK[2], { warm: heroWarmAt(TT), fan, mood: atYou ? 'wow' : TT > tTu - 0.1 ? 'happy' : 'calm', look: atYou ? 0 : TT < tTu ? 0.6 * Math.sin(TT * 1.7) : 0, yawn: 0.4 * yawnCurve(TT, tNg2 - 0.1, 1.7), key: 'hero' });
+  // "giả thuyết" beside the brain on "có lẽ"; "bạn?" between the heads (no face covered) on "chính"
+  ptag('giả thuyết', 215, 668, tLe, 52, { rot: -0.04 });
+  ptag('còn bạn?', 540, 1150, tBan, 72, { rot: 0.05 + 0.03 * Math.sin(TT * 2.5) });
+  viCaption(['ngáp: não tự', 'hạ nhiệt?'], [1, 'hạ nhiệt?'], { at: tTu - E, col: COL.coolL });
+  viTag('10', TITLES.end);
+};
+// =====================================================================
+//  sc-head.js — the cut-away PROFILE head (facing RIGHT) with the brain hero in its skull (owned by the sc-head agent).
+//  Eras: warm (giả thuyết: não tự làm mát) · jaw (há hàm -> máu chảy qua đầu) · air (hít khí mát, hút nhiệt của máu) ·
+//  cool (máu mát hơn lên não, như nước làm mát động cơ). All four are ONE picture (HD_head) with different states, on the
+//  same soft teal-cream wall, so the morph bridges inside this block read as one place. The hero stays at
+//  [470, 640, 130] the whole time (BR.hookWarm.b ... BR.coolSeason.a).
+//  Geometry: nose -> +x (~800, 800); mouth line from the jaw hinge (455, 868) to the lips (~740, 880); the lower jaw
+//  rotates CLOCKWISE about the hinge (= opens DOWN / right). Blood: neck (452, 1215) -> up behind the jaw, past the back
+//  of the mouth -> underside of the brain (472, 738); dashes move along it neck -> brain (UP). Air: from the right edge
+//  (x 930) pointing LEFT into the open mouth. Heat wisps: from the vessel into the air stream.
+// =====================================================================
+const HD_WALL = '#cfe6df';
+const HD_SKIN = PAL.skin1, HD_SKIN_D = '#dda784', HD_HAIR = '#2b211d', HD_SHIRT = PAL.tweed;
+const HD_HINGE = [455, 868];
+const HD_JAW_ANG = 0.42;                      // jaw = 1 -> 0.42 rad clockwise (≈ 24°)
+const HD_JMAX = 1.08;                         // a bit wider on the deep breath ("hít")
+const HD_HERO = [470, 640, 130];
+// the vessel (neck -> brain underside)
+const HD_VES = [[440, 1215], [438, 1100], [430, 1000], [423, 920], [421, 860], [428, 800], [447, 760], [468, 738]];
+const HD_VES_R = resample(HD_VES, false, 6);
+
+// rotate points about the jaw hinge by the jaw opening
+const HD_rotJ = (P, jaw) => rot(P, HD_HINGE[0], HD_HINGE[1], HD_JAW_ANG * jaw);
+
+// a label on a soft cream pill (Pangolin), springing in at t0; al fades it
+function HD_label(str, x, y, t0, col, size = 56, al = 1) {
+  const a = clamp(pop(t0, SPRING.smooth)) * clamp(al); if (a <= 0.001) return;
+  const dy = (1 - clamp(pop(t0, SPRING.smooth))) * 14;
+  ctx.save(); ctx.font = `400 ${size}px ${VFONT}`; const w = ctx.measureText(str).width; ctx.restore();
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.shadowColor = 'rgba(35,20,10,0.18)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
+  trace(rrectPts(x - w / 2 - 18, y - size * 0.86 + dy, w + 36, size * 1.14, size * 0.32, 4), true); ctx.fillStyle = '#fbf6ea'; ctx.fill();
+  ctx.restore();
+  vtext(str, x, y + dy, size, { col, al: a });
+}
+
+// phase of the blood dashes (cycles along the vessel), continuous over all four eras
+function HD_bloodPhase(t) {
+  const tD = VW('jaw', 'đẩy'), tM = VW('jaw', 'máu');
+  return 0.2 * Math.max(0, t - tD) + 0.28 * Math.max(0, t - tM);
+}
+
+// ---------------------------------------------------------------------
+//  THE HEAD. o: jaw 0..1.08, blood 0..1 (vessel drawn from the neck up), bw (vessel width), air 0..1 (blue arrows),
+//  airAl, heatX 0..1 (orange wisps), cooled 0..1 (blue tint in the upper dashes), therm (thermometer level),
+//  thermCool 0..1 (orange -> blue), arcs 0..1 (stretch arcs on the cheek)
+// ---------------------------------------------------------------------
+function HD_head(o) {
+  const jaw = o.jaw ?? 0;
+  // wall (full-bleed, flat)
+  cut(rect(-40, -40, W + 80, H + 80, 0), HD_WALL, { key: 'hdwall', shadow: false, tear: 0, grain: 0.4 });
+  // thermometer (left)
+  thermo(150, 1010, 300, o.therm ?? 0.4, { col: mixHex(COL.heat, COL.cool, clamp(o.thermCool ?? 0)), key: 'hdth' });
+  // shoulders (a paper bust) + neck
+  cut(rrectPts(215, 1140, 480, 150, 70), HD_SHIRT, { key: 'hdsh', tear: 0.8 });
+  cut([[340, 900], [530, 950], [548, 1170], [352, 1170]], HD_SKIN_D, { key: 'hdnk', sb: 6, sy: 3 });
+  // mouth cavity (shows between the lips when the jaw drops)
+  if (jaw > 0.02) {
+    const C = [[HD_HINGE[0] + 10, HD_HINGE[1]], [600, 874], [745, 878], ...HD_rotJ([[744, 880], [600, 872], [470, 868]], jaw)];
+    cut(C, COL.mouth, { key: 'hdcav', shadow: false, tear: 0.3, grain: false });
+  }
+  // upper head (cranium + face, profile facing right)
+  const U = [[300, 955], [252, 830], [232, 700], [248, 565], [305, 470], [400, 418], [510, 402], [620, 428], [700, 488], [746, 568],
+    [754, 648], [738, 690], [758, 740], [800, 800], [776, 826], [748, 834], [752, 860], [744, 878], [600, 876], [HD_HINGE[0] + 5, HD_HINGE[1] - 4], [400, 905]];
+  cut(U, HD_SKIN, { key: 'hdhead', sb: 14, sy: 8 });
+  // hair cap over the back/top
+  cut([[236, 700], [244, 572], [300, 474], [398, 420], [510, 404], [618, 430], [690, 482], [650, 500], [540, 480], [400, 500], [300, 590], [266, 700]], HD_HAIR, { key: 'hdhair', sb: 4, sy: 3, tear: 1.2 });
+  // lower jaw (rotates about the hinge; drawn over the upper face so a closed jaw is one continuous profile)
+  const J = [[HD_HINGE[0] - 5, HD_HINGE[1] - 2], [600, 868], [728, 872], [744, 886], [745, 908], [738, 948], [712, 980], [650, 994], [570, 990], [490, 958], [446, 912]];
+  ctx.save(); ctx.translate(HD_HINGE[0], HD_HINGE[1]); ctx.rotate(HD_JAW_ANG * jaw); ctx.translate(-HD_HINGE[0], -HD_HINGE[1]);
+  if (jaw > 0.05) { ctx.fillStyle = COL.tongue; ctx.beginPath(); ctx.ellipse(615, 872, 80, 13, 0.02, 0, TAU); ctx.fill(); }
+  cut(J, HD_SKIN, { key: 'hdjaw', sb: lerp(0, 8, clamp(jaw * 3)), sy: lerp(0, 5, clamp(jaw * 3)), sx: lerp(0, 3, clamp(jaw * 3)) });
+  ink([[728, 886], [744, 890], [743, 910]], { w: 5, color: '#c98466', amt: 0.3, key: 'hdll' });    // lower lip
+  // stretch arcs on the cheek (the face muscles pull)
+  const ar = clamp(o.arcs ?? 0);
+  if (ar > 0.01) {
+    const sh = Math.sin(TT * 14) * 2 * ar;
+    for (let i = 0; i < 3; i++) {
+      const k = clamp(ar * 3 - i); if (k <= 0) continue;
+      const cx = 585 + i * 42, cy = 945 + i * 8;
+      ctx.save(); ctx.globalAlpha = k;
+      ink(arcPts(cx + sh, cy, 26, -0.9, 0.9, 10), { w: 5, color: '#9a5a40', amt: 0.3, key: 'hdarc' + i });
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+  // the cut-away skull: bone ring + light window around the brain
+  cut(ellipsePts(470, 636, 206, 168, 0, 48), '#eadcc0', { key: 'hdbone', sb: 6, sy: 3, tear: 1.4 });
+  cut(ellipsePts(470, 636, 188, 152, 0, 48), '#fdf7ea', { key: 'hdwin', shadow: false, tear: 1.0, grain: 0.3 });
+  // ear
+  cut(ellipsePts(368, 838, 30, 46, -0.1, 18), HD_SKIN_D, { key: 'hdear', sb: 4, sy: 3 });
+  ink(arcPts(372, 838, 17, Math.PI * 0.6, Math.PI * 1.5, 8), { w: 4, color: '#a8664a', amt: 0.3, key: 'hdear2' });
+  // eye + brow (squeezed shut while the jaw is wide open)
+  const I = PAL.ink;
+  if (jaw > 0.55) ink(arcPts(704, 690, 14, Math.PI * 1.1, Math.PI * 1.9, 8), { w: 5, color: I, amt: 0.2, key: 'hdeyc' });
+  else if (mod(TT, 3.4) < 0.1) ink([[692, 688], [716, 688]], { w: 5, color: I, amt: 0.2, key: 'hdeyb' });
+  else { dot(706, 688, 8, I); dot(709, 685, 2.6, '#fff'); }
+  ink(arcPts(704, 676 - 6 * clamp(jaw), 24, Math.PI * 1.15, Math.PI * 1.8, 8), { w: 5, color: HD_HAIR, amt: 0.2, key: 'hdbrow' });
+  ink([[748, 836], [752, 860], [742, 876]], { w: 5, color: '#c98466', amt: 0.3, key: 'hdul' });    // upper lip
+  if (jaw < 0.12) { ctx.save(); ctx.globalAlpha = 1 - jaw / 0.12; ink([[690, 877], [718, 879], [744, 878]], { w: 4, color: '#9a5a40', amt: 0.2, key: 'hdml' }); ctx.restore(); }   // closed mouth line
+  ink([[770, 806], [784, 812]], { w: 4, color: '#b07050', amt: 0.2, key: 'hdnos' });               // nostril
+  ctx.fillStyle = 'rgba(240,110,120,0.30)'; ctx.beginPath(); ctx.ellipse(670, 770, 26, 15, 0, 0, TAU); ctx.fill();
+
+  // ---- the blood vessel (neck -> brain), drawn on from the neck
+  const bp = clamp(o.blood ?? 0);
+  if (bp > 0.01) {
+    const P = subPath(HD_VES_R, bp), bw = o.bw ?? 34;
+    ink(P, { w: bw + 8, color: '#7e1f2a', amt: 0.6, key: 'hdves0' });
+    ink(P, { w: bw, color: COL.blood, amt: 0.6, key: 'hdves1' });
+    // dashes flowing UP (neck -> brain)
+    const ph = HD_bloodPhase(TT), N = 7, cooled = clamp(o.cooled ?? 0);
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = Math.max(8, bw * 0.34);
+    for (let k = 0; k < N; k++) {
+      const f = mod(k / N + ph, 1), f2 = f + 0.045;
+      if (f2 > bp - 0.01 || f < 0.01) continue;
+      const a = pointAt(HD_VES_R, f), b = pointAt(HD_VES_R, f2);
+      const tint = cooled * EZ.io(seg(f, 0.3, 0.75));
+      ctx.strokeStyle = tint > 0.01 ? mixHex(COL.bloodL, COL.cool, 0.85 * tint) : COL.bloodL;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // ---- the breathed-in air: 3 blue wave arrows from the right, pointing LEFT into the mouth
+  const air = clamp(o.air ?? 0), aal = clamp(o.airAl ?? 1);
+  if (air > 0.01 && aal > 0.01) {
+    for (let i = 0; i < 3; i++) {
+      const y0 = 868 + i * 46, y1 = 885 + i * 13;
+      waveArrow(930, y0, 585 + i * 8, y1 + (jaw - 1) * 6, { col: COL.cool, part: clamp(air * 1.25 - i * 0.12), w: 9, amp: 7, head: 22, ph: i * 1.3, al: aal, key: 'hdair' + i });
+    }
+  }
+  // ---- heat leaving the blood INTO the air: 3 small orange wave arrows from the vessel (x ≈ 445) to the air heads
+  const hx = clamp(o.heatX ?? 0);
+  if (hx > 0.01) {
+    for (let i = 0; i < 3; i++) {
+      const y0 = 852 + i * 34, y1 = 862 + i * 22;
+      waveArrow(450, y0, 548, y1, { col: COL.heat, part: clamp(hx * 1.3 - i * 0.15), w: 7, amp: 5, head: 15, ph: i * 1.7, al: hx, key: 'hdhx' + i });
+    }
+  }
+}
+
+// the hero, always at [470, 640, 130]
+function HD_hero(o = {}) {
+  const w = heroWarmAt(TT);
+  const mood = w > 0.55 ? 'hot' : (TT > VW('cool', 'lên') ? 'happy' : 'calm');
+  heroBrain(HD_HERO[0], HD_HERO[1], HD_HERO[2], { warm: w, mood, key: 'hero', look: o.look ?? 0 });
+}
+
+// the engine + radiator inset card (cool, on "như nước làm mát")
+function HD_engineCard(t0) {
+  const s = pop(t0); if (s <= 0.01) return;
+  const cx = 840, cy = 450;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(0.03); ctx.scale(s, s); ctx.translate(-cx, -cy);
+  cut(rect(742, 350, 196, 198, 6), '#fbf6ea', { key: 'hdcard', tear: 1.2 });
+  cut(rect(808, 336, 60, 26, 2), 'rgba(240,230,190,0.8)', { key: 'hdcardtape', shadow: false, grain: 0.3, shade: false });
+  // engine block (grey) with 2 cylinders
+  cut(rect(756, 400, 66, 62, 8), PAL.grey, { key: 'hdeng', sb: 4, sy: 3 });
+  for (let i = 0; i < 2; i++) cut(rect(764 + i * 28, 382, 20, 22, 4), PAL.charcoal, { key: 'hdcyl' + i, sb: 3, sy: 2 });
+  // radiator (grill)
+  cut(rect(874, 388, 50, 82, 4), '#c9ccd2', { key: 'hdrad', sb: 4, sy: 3, pat: pat.stripes('rgba(74,69,80,0.45)', 3, 10, 0) });
+  // the coolant loop: blue arrows engine -> radiator (top) and back (bottom), moving
+  const k = clamp(seg(TT, t0 + 0.2, t0 + 0.9));
+  if (k > 0) {
+    simpleArrow(828, 408, 866, 408, { col: COL.cool, w: 6, head: 12, part: k, key: 'hdcl1' });
+    simpleArrow(866, 452, 828, 452, { col: COL.cool, w: 6, head: 12, part: k, key: 'hdcl2' });
+    const u = mod(TT * 0.9, 1);
+    dot(lerp(828, 866, u), 408, 5, COL.coolD); dot(lerp(866, 828, u), 452, 5, COL.coolD);
+  }
+  vtext('làm mát', 818, 528, 50, { col: COL.coolD });
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  WARM (7.75–12.5) — "Giả thuyết mạnh nhất hiện nay: ngáp là cách bộ não tự làm mát."
+//  the brain flushes (heroWarmAt), the thermometer rises orange; tag "giả thuyết"; on "làm mát" a blue "?".
+// ---------------------------------------------------------------------
+SCENES.warm = function () {
+  const t0 = ET('warm'), tG = VW('warm', 'giả'), tL = VW('warm', 'làm');
+  const therm = lerp(0.35, 0.82, EZ.io(seg(TT, t0 + 0.4, t0 + 2.2))) + 0.015 * Math.sin(TT * 3);
+  HD_head({ jaw: 0, therm });
+  HD_hero();
+  ptag('giả thuyết', 762, 470, tG, 54, { rot: 0.04 });
+  const q = pop(tL); if (q > 0.01) {
+    ctx.save(); ctx.translate(875, 640); ctx.scale(q, q); ctx.rotate(0.12 + Math.sin(TT * 3) * 0.06);
+    vtext('?', 0, 0, 110, { col: COL.cool }); ctx.restore();
+  }
+  viTag('02', TITLES.warm);
+  viCaption(['ngáp = làm mát', 'bộ não?'], [0, 'làm mát'], { at: VW('warm', 'ngáp') - t0, col: COL.coolL });
+};
+
+// ---------------------------------------------------------------------
+//  JAW (12.5–18.25) — "Hàm há thật rộng, cơ mặt căng ra, đẩy thêm máu chảy qua đầu."
+//  "há": the jaw swings DOWN open (spring) · "cơ mặt căng": stretch arcs · "đẩy": the red vessel draws on from the neck
+//  up · "máu": it thickens, the dashes speed up, label "máu".
+// ---------------------------------------------------------------------
+SCENES.jaw = function () {
+  const t0 = ET('jaw'), tH = VW('jaw', 'há'), tC = VW('jaw', 'cơ'), tD = VW('jaw', 'đẩy'), tM = VW('jaw', 'máu');
+  const jaw = springEase(TT - tH, 90, 13);
+  const arcs = clamp(seg(TT, tC, tC + 1.2));
+  const blood = EZ.io(seg(TT, tD, tD + 1.0));
+  const bw = 30 + 8 * EZ.io(seg(TT, tM, tM + 0.6));
+  const fade = 1 - ev(t0 + 0.5, 0.4);                      // the warm era's tag/? leave after the bridge
+  HD_head({ jaw, arcs, blood, bw, therm: 0.82 + 0.015 * Math.sin(TT * 3) });
+  HD_hero();
+  if (fade > 0.01) {
+    ctx.save(); ctx.globalAlpha = fade;
+    tag('giả thuyết', 762, 470, 54, { rot: 0.04 });
+    ctx.save(); ctx.translate(875, 640); ctx.rotate(0.12 + Math.sin(TT * 3) * 0.06); vtext('?', 0, 0, 110, { col: COL.cool }); ctx.restore();
+    ctx.restore();
+  }
+  HD_label('máu', 245, 1090, tM - 0.1, COL.blood, 62);
+  if (TT > tM - 0.1) simpleArrow(300, 1070, 405, 1045, { col: COL.blood, w: 5, head: 16, part: ev(tM, 0.4), key: 'hdmauar' });
+  viTag('03', TITLES.jaw);
+  viCaption(['há hàm:', 'nhiều máu qua đầu'], [1, 'máu'], { at: 0.6, col: COL.bloodL });
+};
+
+// ---------------------------------------------------------------------
+//  AIR (18.25–23.5) — "Một hơi hít sâu kéo khí mát vào miệng, hút bớt nhiệt của dòng máu."
+//  "hít": 3 blue arrows flow in from the right INTO the mouth (jaw opens a hair more) · label "khí mát" ·
+//  "hút": orange wisps leave the vessel into the air stream · label "nhiệt". The brain is still warm.
+// ---------------------------------------------------------------------
+SCENES.air = function () {
+  const tH = VW('air', 'hít'), tK = VW('air', 'khí'), tU = VW('air', 'hút');
+  const jaw = 1 + (HD_JMAX - 1) * EZ.io(seg(TT, tH, tH + 0.8));
+  const air = EZ.o2(seg(TT, tH, tH + 0.9));
+  const heatX = EZ.io(seg(TT, tU, tU + 0.6));
+  HD_head({ jaw, blood: 1, bw: 38, air, heatX, therm: 0.82 + 0.015 * Math.sin(TT * 3) });
+  HD_hero();
+  HD_label('máu', 245, 1090, -1, COL.blood, 62);
+  simpleArrow(300, 1070, 405, 1045, { col: COL.blood, w: 5, head: 16, key: 'hdmauar' });
+  HD_label('khí mát', 830, 1100, Math.min(tK, tH + 0.6), COL.coolD, 58);
+  HD_label('nhiệt', 600, 800, tU + 0.2, COL.heatD, 56);
+  viTag('04', TITLES.air);
+  viCaption(['hít khí mát vào', 'hút bớt nhiệt'], [0, 'khí mát'], { at: 0.6, col: COL.coolL });
+};
+
+// ---------------------------------------------------------------------
+//  COOL (23.5–29.0) — "Máu mát hơn chảy lên não, như nước làm mát chảy qua động cơ."
+//  the jaw closes slowly, the air/heat fade; the rising dashes turn blue-tinted near the top; "lên": the brain cools
+//  (heroWarmAt) and smiles, the thermometer falls and turns blue; "như": the engine + radiator inset card.
+// ---------------------------------------------------------------------
+SCENES.cool = function () {
+  const t0 = ET('cool'), tL = VW('cool', 'lên'), tN = VW('cool', 'như');
+  const jaw = HD_JMAX * (1 - EZ.io(seg(TT, t0 + 0.55, t0 + 3.2)));
+  const out = 1 - EZ.io(seg(TT, t0 + 0.55, t0 + 1.6));
+  const cooled = EZ.io(seg(TT, t0 + 0.5, tL + 0.4));
+  const tc = EZ.io(seg(TT, tL, tL + 1.2));
+  HD_head({ jaw, blood: 1, bw: 38, air: 1, airAl: out, heatX: out, cooled, therm: lerp(0.82, 0.3, tc) + 0.015 * Math.sin(TT * 3), thermCool: tc });
+  HD_hero();
+  HD_label('máu', 245, 1090, -1, COL.blood, 62);
+  simpleArrow(300, 1070, 405, 1045, { col: COL.blood, w: 5, head: 16, key: 'hdmauar' });
+  if (out > 0.01) { HD_label('khí mát', 830, 1100, -1, COL.coolD, 58, out); HD_label('nhiệt', 600, 800, -1, COL.heatD, 56, out); }
+  HD_engineCard(tN);
+  viTag('05', TITLES.cool);
+  viCaption(['máu mát hơn', 'lên não'], [0, 'mát hơn'], { at: 0.6, col: COL.coolL });
+};
+// =====================================================================
+//  sc-charts.js — the two "study" charts (owned by the sc-charts agent). Prefix CH_.
+//  season (06): Arizona — winter card (blue, 22°C) vs summer card (sand, sun, 37°C); 8 small faces each;
+//               4/8 winter faces yawn on "nửa" + "45%" (blue bar), 2/8 summer faces yawn on "hè" + "24%" (orange bar).
+//  social (09): who catches it — người thân (mom) > bạn bè (Lan) > người lạ (stranger): bars grow on "mạnh" (no
+//               numbers: an order, not values), each person yawns as its bar grows; on "trẻ" a kid + "từ ~4 tuổi".
+//  The hero stays exactly at its BR spot the whole era (only `look` changes), cool (pink).
+// =====================================================================
+
+// a small round face (r ≥ 26): skin disc, hair cap, blinking eyes, smile or a held yawn; breathes gently
+function CH_face(x, y, r, i, yw, o = {}) {
+  const skins = [PAL.skin1, PAL.skin2, PAL.skin3], hairs = ['#2b211d', '#3a2420', '#1e1714', '#4a3028'];
+  const br = 1 + 0.025 * Math.sin(TT * TAU * 0.45 + i * 1.7);
+  const rr = r * br, key = (o.key ?? 'chf') + i;
+  y += -yw * r * 0.06;
+  cut(ellipsePts(x, y, rr, rr * 1.04, 0, 22), skins[i % 3], { key: key + 's', sb: 5, sy: 3, tear: 0.5, grain: false });
+  const H = arcPts(x, y, rr * 1.03, Math.PI * 1.0, Math.PI * 2.0, 14);
+  H.push([x + rr * 0.9, y - rr * 0.45], [x + rr * 0.2, y - rr * 0.62], [x - rr * 0.7, y - rr * 0.5]);
+  cut(H, hairs[(i * 3 + 1) % 4], { key: key + 'h', shadow: false, tear: 0.5, grain: false });
+  const I = PAL.ink, ey = y - rr * 0.02, s = rr / 34;
+  const blink = mod(TT * 0.9 + i * 0.77, 3.4) < 0.11;
+  for (const ex of [-0.36, 0.36]) {
+    const cx = x + ex * rr;
+    if (yw > 0.4) ink(arcPts(cx, ey + 3 * s, 6 * s, Math.PI * 1.15, Math.PI * 1.85, 6), { w: 3.4 * s, color: I, amt: 0.2, key: key + 'ec' + ex });
+    else if (blink) ink([[cx - 6 * s, ey], [cx + 6 * s, ey]], { w: 3.4 * s, color: I, amt: 0.2, key: key + 'eb' + ex });
+    else dot(cx, ey, 4.6 * s, I);
+  }
+  const my = y + rr * 0.42;
+  if (yw > 0.05) {
+    ctx.fillStyle = COL.mouth; ctx.beginPath(); ctx.ellipse(x, my + 2 * s * yw, lerp(4, 10, yw) * s, lerp(3, 14, yw) * s, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = COL.tongue; ctx.beginPath(); ctx.ellipse(x, my + lerp(2, 9, yw) * s, lerp(2, 6, yw) * s, lerp(1, 3.5, yw) * s, 0, 0, TAU); ctx.fill();
+  } else ink(arcPts(x, my - 8 * s, 8 * s, Math.PI * 0.25, Math.PI * 0.75, 6), { w: 3 * s, color: I, amt: 0.2, key: key + 'm' });
+}
+// a yawn that opens slowly and stays (gently "breathing") open — so the count stays readable
+const CH_held = (t0, i) => { const k = EZ.io(seg(TT, t0, t0 + 0.9)); return k * (0.82 + 0.18 * Math.sin((TT - t0) * 2.2 + i)); };
+// a big number popping (scale spring)
+function CH_num(str, x, y, t0, size, col) {
+  const s = pop(t0); if (s <= 0.01) return;
+  ctx.save(); ctx.translate(x, y - size * 0.35); ctx.scale(s, s); ctx.translate(-x, -(y - size * 0.35));
+  vtext(str, x, y, size, { col, al: clamp(s * 1.6) });
+  ctx.restore();
+}
+// a horizontal paper bar: pale track (0..100%) + filled part growing from t0
+function CH_pctBar(x, y, w, frac, t0, col, key) {
+  cut(rect(x, y, w, 34, 6), 'rgba(255,255,255,0.55)', { key: key + 'tr', shadow: false, tear: 0.5, grain: false, shade: false });
+  const g = clamp(springEase(TT - t0, 120, 18), 0, 1.05);
+  if (g > 0.01) cut(rect(x, y, w * frac * g, 34, 6), col, { key: key + 'b', sb: 5, sy: 3, tear: 0.6 });
+}
+function CH_card(x, y, w, h, fill, key) { cut(rect(x, y, w, h, 10), fill, { key, sb: 14, sy: 8, tear: 1.1 }); }
+
+// ---------------------------------------------------------------------
+//  SEASON 29.0–35.5 — "Ở Arizona, mùa đông gần một nửa số người ngáp lây, mùa hè chưa tới một phần tư."
+// ---------------------------------------------------------------------
+SCENES.season = function () {
+  const tA = VW('season', 'arizona'), tW = VW('season', 'đông'), tN = VW('season', 'nửa');
+  const tS = VW('season', 'hè'), tS2 = VW('season', 'chưa');
+  // NOTE: 'tư' falls 0.66 s before the outgoing bridge — the summer yawns + "24%" land on "hè" so they stay ≥ 2 s.
+  room('#efe5cf', 2000, '#efe5cf', 'chs');
+  // ---- LEFT: winter
+  const L = { x: 60, w: 455 }, R = { x: 545, w: 455 }, cy0 = 600, ch = 625;
+  const Lc = L.x + L.w / 2, Rc = R.x + R.w / 2;
+  CH_card(L.x, cy0, L.w, ch, COL.coolL, 'chcw');
+  CH_card(R.x, cy0, R.w, ch, '#f4e3b5', 'chcs');
+  vtext('mùa đông', Lc, 678, 54, { col: COL.coolD });
+  vtext('mùa hè', Rc, 678, 54, { col: '#8a6a2a' });
+  // bare winter tree (sways a hair)
+  const sw = Math.sin(TT * 1.3) * 3, tx = L.x + 95, tb = 905;
+  ink([[tx, tb], [tx + 2, tb - 70], [tx - 1 + sw * 0.3, tb - 150]], { w: 12, color: PAL.woodD, amt: 0.3, key: 'chtr0' });
+  ink([[tx + 1, tb - 80], [tx + 40 + sw, tb - 130], [tx + 58 + sw, tb - 165]], { w: 7, color: PAL.woodD, amt: 0.3, key: 'chtr1' });
+  ink([[tx, tb - 100], [tx - 38 + sw, tb - 145], [tx - 50 + sw, tb - 178]], { w: 7, color: PAL.woodD, amt: 0.3, key: 'chtr2' });
+  ink([[tx - 1 + sw * 0.3, tb - 150], [tx + 14 + sw, tb - 190]], { w: 5, color: PAL.woodD, amt: 0.3, key: 'chtr3' });
+  ink([[tx + 40 + sw, tb - 130], [tx + 72 + sw, tb - 128]], { w: 5, color: PAL.woodD, amt: 0.3, key: 'chtr4' });
+  ink([[L.x + 30, tb + 2], [L.x + 200, tb - 4]], { w: 6, color: COL.coolD, amt: 0.3, key: 'chgr' });
+  thermo(L.x + 245, 880, 150, 0.32, { col: COL.cool, key: 'chtw' });
+  vtext('22°C', L.x + 360, 845, 60, { col: COL.coolD });
+  // summer sun (rays turn slowly)
+  const sx = R.x + 95, sy = 790, rot = TT * 0.35;
+  for (let k = 0; k < 8; k++) {
+    const a = rot + k * TAU / 8;
+    ink([[sx + Math.cos(a) * 62, sy + Math.sin(a) * 62], [sx + Math.cos(a) * 84, sy + Math.sin(a) * 84]], { w: 8, color: '#e2ac2c', amt: 0.3, key: 'chsr' + k });
+  }
+  cut(ellipsePts(sx, sy, 50, 50, 0, 24), PAL.yellow, { key: 'chsun', sb: 6, sy: 4 });
+  thermo(R.x + 225, 880, 150, 0.86, { col: COL.heat, key: 'chts' });
+  vtext('37°C', R.x + 318, 845, 56, { col: COL.heatD });
+  // faces: 2 rows × 4
+  const winterY = [0, 2, 5, 7], summerY = [1, 6];
+  for (let i = 0; i < 8; i++) {
+    const col = i % 4, row = (i / 4) | 0, fx = col * 102 - 153, fy = 965 + row * 90;
+    const wi = winterY.indexOf(i), si = summerY.indexOf(i);
+    CH_face(Lc + fx, fy, 34, i, wi >= 0 ? CH_held(tN + 0.1 * wi, i) : 0, { key: 'chfw' });
+    CH_face(Rc + fx, fy, 34, i + 3, si >= 0 ? CH_held(tS + 0.15 + 0.1 * si, i) : 0, { key: 'chfs' });
+  }
+  // the numbers + bars (bar length ∝ %, track = 100%)
+  CH_num('45%', L.x + 92, 1180, tN + 0.25, 72, COL.coolD);
+  CH_pctBar(L.x + 175, 1145, 255, 0.45, tN + 0.3, COL.cool, 'chbw');
+  CH_num('24%', R.x + 92, 1180, tS + 0.4, 72, COL.heatD);
+  CH_pctBar(R.x + 175, 1145, 255, 0.24, tS + 0.45, COL.heat, 'chbs');
+  // tag Arizona (top right, below the scene tag line)
+  ptag('Arizona', 800, 430, tA, 54, { rot: 0.04 });
+  // the hero: exact spot all era, looks at winter then at summer
+  const look = springTrack([[0, 0], [tW - 0.1, -1], [tS - 0.15, 1], [EE('season') - 1.0, 0]], SPRING.smooth);
+  heroBrain(540, 500, 80, { warm: heroWarmAt(TT), mood: 'calm', look, key: 'hero' });
+  viTag('06', TITLES.season);
+  viCaption(['trời mát hơn', 'ngáp lây nhiều hơn'], [1, 'nhiều hơn'], { col: COL.coolL });
+};
+
+// ---------------------------------------------------------------------
+//  SOCIAL 47.25–53.0 — "Ngáp lây mạnh nhất giữa người thân, và trẻ thường chỉ bị lây từ khoảng bốn tuổi."
+// ---------------------------------------------------------------------
+// a round portrait: a bust clipped into a circle (head + shoulders)
+function CH_avatar(x, y, R, who, yw, bg, key, sc = 0.44) {
+  cut(ellipsePts(x, y, R + 6, R + 6, 0, 26), '#fbf6ea', { key: key + 'rim', sb: 6, sy: 4, tear: 0.5, grain: false });
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.clip();
+  ctx.fillStyle = bg; ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
+  bust(x, y + 118 * sc - 2, sc, { who, yawn: yw, key });
+  ctx.restore();
+}
+SCENES.social = function () {
+  const tM = VW('social', 'mạnh'), tK = VW('social', 'trẻ');
+  room('#cfe3c4', 2000, '#cfe3c4', 'chso');
+  CH_card(70, 595, 940, 640, '#fbf6ea', 'chsc');
+  const rows = [
+    { who: 'mom', lab: 'người thân', len: 600, amp: 1.0 },
+    { who: 'lan', lab: 'bạn bè', len: 390, amp: 0.7 },
+    { who: 'stranger', lab: 'người lạ', len: 180, amp: 0.38 },
+  ];
+  rows.forEach((r, i) => {
+    const yc = 680 + i * 152, t0 = tM + 0.1 + i * 0.3;
+    const yw = yawnCurve(TT, t0 + 0.15, 2.6 - i * 0.3) * r.amp;
+    CH_avatar(165, yc, 62, r.who, yw, '#e6efdc', 'chav' + r.who);
+    vtext(r.lab, 270, yc - 12, 54, { align: 'left' });
+    cut(rect(270, yc + 18, 620, 40, 6), '#ece4d0', { key: 'chtrk' + i, shadow: false, tear: 0.5, grain: false, shade: false });
+    const g = clamp(springEase(TT - t0, 90, 17), 0, 1.04);
+    if (g > 0.01) cut(rect(270, yc + 18, r.len * g, 40, 6), PAL.greenD, { key: 'chbar' + i, sb: 5, sy: 3, tear: 0.6 });
+  });
+  // the kid (lower right of the card) + "từ ~4 tuổi"
+  const kp = pop(tK);
+  if (kp > 0.01) {
+    const kx = 868, ky = 1155;
+    ctx.save(); ctx.translate(kx, ky); ctx.scale(kp, kp); ctx.translate(-kx, -ky);
+    const kyw = yawnCurve(TT, tK + 1.0, 2.2) * 0.75;
+    CH_avatar(kx, ky, 60, 'kid', kyw, '#e6efdc', 'chavkid', 0.4);
+    ctx.restore();
+    ptag('từ ~4 tuổi', 630, 1158, tK + 0.15, 52, { rot: -0.03 });
+  }
+  // hero: exact spot all era; glances at the kid when he arrives
+  const look = springTrack([[0, 0], [tM, -0.6], [tK, 1], [EE('social') - 1.0, 0]], SPRING.smooth);
+  heroBrain(540, 480, 70, { warm: heroWarmAt(TT), mood: 'calm', look, key: 'hero' });
+  viTag('09', TITLES.social);
+  viCaption(['người thân', 'lây mạnh nhất'], [0, 'người thân'], { col: '#d7e9c8' });
+};
+// =====================================================================
+//  ERAS, CAMERAS, BRIDGES — ngáp (director's file; read by kit/morph.js)
+//  LIỀN MẠCH (owner feedback 29/11: "chỉ làm chuyển cảnh khi đổi sang màn khác hoàn toàn"): warm -> jaw -> air -> cool
+//  are ONE side-view head cross-section with the brain in place: they simply continue (no bridge; every camera is
+//  identity at the boundaries). Shape-morphs on the brain only at the real changes of screen: hook (office) -> warm
+//  (head), cool -> season (charts), season -> lay (the couch), payoff -> social (the ranking card), social -> end
+//  (the office again). "payoff" stays a hard cut on the slam.
+// =====================================================================
+const ERA_BG = IDS.map(() => STYLE.paper);
+const CAMS = {};                                                 // scene files may set CAMS.<id> = (t) => null | camOf(...)
+function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
+const HSP = (p) => SP(p[0], p[1], p[2], 8);
+const BRIDGES = [
+  { tc: ET('warm'),   d: 0.5, A: () => HSP(BR.hookWarm.a),     B: () => HSP(BR.hookWarm.b) },
+  // warm -> jaw -> air -> cool: same head cross-section, no bridge
+  { tc: ET('season'), d: 0.5, A: () => HSP(BR.coolSeason.a),   B: () => HSP(BR.coolSeason.b) },
+  { tc: ET('lay'),    d: 0.5, A: () => HSP(BR.seasonLay.a),    B: () => HSP(BR.seasonLay.b) },
+  { tc: ET('social'), d: 0.5, A: () => HSP(BR.payoffSocial.a), B: () => HSP(BR.payoffSocial.b) },
+  { tc: ET('end'),    d: 0.5, A: () => HSP(BR.socialEnd.a),    B: () => HSP(BR.socialEnd.b) },
+];
+// KHÔNG ĐƠ: every era breathes: a slow push-in and back out (≤ 6%) with a small drift, identity within 0.5 s of both
+// boundaries. "lay" keeps drifting THROUGH the silence and "payoff" opens at the same zoom, so the hard cut changes the
+// picture, not the scale.
+const BREATHE = (id, z = 0.05, dy = 26) => (t) => {
+  const u = seg(t, ET(id) + 0.5, EE(id) - 0.5), k = Math.sin(Math.PI * u);
+  return camOf({ z: 1 + z * k, p: [540, 900], to: [540, 900 + dy * Math.sin(2 * Math.PI * u)] });
+};
+const LAY_U = (t) => seg(t, ET('lay') + 0.5, SLAM);
+CAMS.lay = (t) => camOf({ z: 1 + 0.06 * LAY_U(t), p: [640, 800], to: [640, 800 + 30 * Math.sin(2 * Math.PI * LAY_U(t))] });
+CAMS.payoff = (t) => { const u = seg(t, SLAM + 1.0, EE('payoff') - 0.5); return camOf({ z: lerp(1.06, 1.0, EZ.io(seg(t, SLAM, EE('payoff') - 0.5))), p: [640, 800], to: [640, 800 + 24 * Math.sin(2 * Math.PI * u)] }); };
+CAMS.hook = (t) => { const u = seg(t, 0, EE('hook') - 0.5), k = Math.sin(Math.PI * u); return camOf({ z: 1 + 0.06 * k, p: [540, 900], to: [540 + 20 * Math.sin(3 * Math.PI * u), 900 + 40 * Math.sin(2 * Math.PI * u)] }); };
+CAMS.end = (t) => { const u = seg(t, ET('end') + 0.5, DURATION); return camOf({ z: 1 + 0.07 * EZ.io(u), p: [540, 820], to: [540 + 30 * Math.sin(3 * Math.PI * u), 820 + 50 * Math.sin(2.5 * Math.PI * u)] }); };
+for (const id of IDS) if (!CAMS[id]) CAMS[id] = BREATHE(id);
+
+// =====================================================================
+//  kit/morph.js — the renderer for pieces built from ERAS (scenes) joined by SHAPE MORPHS.
+//
+//  At each bridge time tc:
+//    shrink [tc-d, tc-m]      the old era is seen through a window shaped like the bridge object (STYLE.window),
+//                             shrinking onto the object while the backdrop fades to blank paper
+//    morph  [tc-m, tc+m]      on blank paper, the object's outline blends into its counterpart's
+//                             (both resampled by angle around their centroids; colour lerped). Hero-to-hero
+//                             bridges draw the hero itself with blended position, size and ray count.
+//    grow   [tc+m, tc+d]      the new era opens out of a window shaped like the counterpart
+//    d = the bridge's half-length (default 0.6s, so a bridge costs 1.2s), m = the morph's half (default 0.2s, or d/3 when d is set).
+//    Short pieces: { tc, d: 0.4 } (0.8s) or fewer bridges — see craft.md -> Transitions.
+//  Era boundaries WITHOUT a bridge are hard cuts — on the SAME stage they read as a seamless continuation (prefer that).
+//  { tc, d, fade: true } is a soft crossfade: for a jump in time on the same stage. Shape-morphs only for a new screen.
+//
+//  The piece defines (in its head / src):
+//    ERA_LIST = [[t0, t1, () => drawScene()], ...]      scenes draw in world coords, call yearTag()/capStrip()
+//    ERA_BG   = ['#hex', ...]                          each era's dominant colour (for the fade to paper)
+//    BRIDGES  = [{ tc, A: () => shape, B: () => shape, d?, m? }]   shape = { P: points, c: '#hex' } or SP(x, y, r, rays)
+//    function pieceCam(era, t) { return null | CAM }   optional; use push() / bump() below
+//  Shapes are in each era's world coords; the bridge object must be in frame at tc (pull push-ins back first).
+//  The look comes from the style kit's STYLE hooks (paper, backdrop, window, blob, hero, post, ones):
+//  this file draws nothing itself, so the same piece structure works in any style.
+// =====================================================================
+// ---- cameras: CAM = { z, tx, ty }; camOf({ z, p, to }) puts world point p on screen point to
+const CAM0 = { z: 1, tx: 0, ty: 0 };
+const camOf = (c) => ({ z: c.z, tx: c.to[0] - c.z * c.p[0], ty: c.to[1] - c.z * c.p[1] });
+const camMix = (a, b, u) => ({ z: lerp(a.z, b.z, u), tx: lerp(a.tx, b.tx, u), ty: lerp(a.ty, b.ty, u) });
+// an eased push-in over [a, b] to cam, optionally pulled back over [oa, ob]
+function push(t, a, b, cam, oa, ob) { let u = EZ.io(seg(t, a, b)); if (oa != null) u *= 1 - EZ.io(seg(t, oa, ob)); return u > 0 ? camMix(CAM0, camOf(cam), u) : null; }
+// a zoom bump on every beat from t0, centred on point p (the hero keeps its screen spot)
+function bump(t, t0, p, amt = 0.3, every = 0.5) { return camOf({ z: 1 + amt * Math.exp(-mod(t - t0, every) * 7), p, to: p }); }
+function camAt(era, t) { return (typeof pieceCam === 'function' && pieceCam(era, t)) || CAM0; }
+const camPts = (P, c) => P.map(([x, y]) => [c.z * x + c.tx, c.z * y + c.ty]);
+// ---- bridge shapes
+function starPts(x, y, r, n, r0 = -Math.PI / 2, m = 96) {
+  const P = []; for (let i = 0; i < m; i++) { const a = i / m * TAU, k = 0.42 + 0.58 * (0.5 + 0.5 * Math.cos(n * (a - r0))) ** 3; P.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k]); }
+  return P;
+}
+const SP = (x, y, r, n) => ({ spark: [x, y, r, n] });
+const shapeOf = (s) => (s.spark ? { P: (STYLE.heroPts || starPts)(...s.spark), c: STYLE.heroColor, spark: s.spark } : s);
+function byAngle(P, m = 96) {   // resample a closed outline to m points by angle around its centroid
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]), Q = resample(P, true, 4), out = [];
+  for (let i = 0; i < m; i++) {
+    const a = -Math.PI + i / m * TAU; let best = null, bd = 1e9;
+    for (const q of Q) { let d = Math.atan2(q[1] - c[1], q[0] - c[0]) - a; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); const r = Math.hypot(q[0] - c[0], q[1] - c[1]); if (d < bd - 1e-4 || (Math.abs(d - bd) < 1e-4 && r > best[2])) { bd = d; best = [q[0], q[1], r]; } }
+    out.push([best[0], best[1]]);
+  }
+  return { P: out, c };
+}
+const mixHex = (a, b, u) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], u))).join(',')})`; };
+function maskK(P) {   // how far the window must scale about its centroid to cover the frame
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]);
+  const rmin = Math.max(8, Math.min(...byAngle(P, 48).P.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]))));
+  const far = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map((q) => Math.hypot(q[0] - c[0], q[1] - c[1])));
+  return { c, kmax: far / rmin * 1.1 };
+}
+const scaled = (P, c, k) => P.map(([x, y]) => [c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k]);
+// ---- layers and windows
+const LAYER = [];
+function layer(i) { if (!LAYER[i]) { const c = document.createElement('canvas'); c.width = W; c.height = H; LAYER[i] = c; } return LAYER[i]; }
+function renderEra(e, target) {   // draws era e into target; returns its overlay queue (year tag, caption)
+  const saved = ctx; ctx = target.getContext('2d');
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.setLineDash([]);
+  ctx.fillStyle = STYLE.paper; ctx.fillRect(0, 0, W, H);   // a clean sheet every frame: nothing carries over between frames
+  const cam = camAt(e, TT); ctx.setTransform(cam.z, 0, 0, cam.z, cam.tx, cam.ty);
+  DEFER = []; ERA_LIST[e][2](); const q = DEFER; DEFER = null;
+  ctx.restore(); ctx = saved;
+  return q;
+}
+function flush(q, e) { const keep = E0; E0 = ERA_LIST[e][0]; ctx.setTransform(1, 0, 0, 1, 0, 0); q.forEach((f) => f()); E0 = keep; }
+function shotAtFrame(fr) {
+  for (const s of TIMELINE.shots) if (fr >= Math.round(s.t0 * FPS) && fr < Math.round(s.t1 * FPS)) return s;
+  return TIMELINE.shots[TIMELINE.shots.length - 1];
+}
+const eraAt = (t) => ERA_LIST.findIndex(([a, b]) => t >= a - 1e-6 && t < b - 1e-6);
+// renderFrame(t, canvas, sub): sub = true draws the exact time t between frames (motion blur sub-frames, styles on 1s)
+function renderFrame(t, canvas, sub) {
+  const cv = canvas || document.getElementById('c');
+  ctx = cv.getContext('2d');
+  F = ((Math.floor(sub ? t * FPS + 1e-6 : Math.round(t * FPS)) % NFRAMES) + NFRAMES) % NFRAMES;
+  B = Math.floor(F / 2);
+  TT = (STYLE.ones ? (sub ? F + (t * FPS - Math.floor(t * FPS + 1e-6)) : F) : B * 2) / FPS;
+  // the era is picked by the real frame, so a cut on an odd frame (a 16th at 24fps) lands on that frame;
+  // on its first frame the new era is drawn at its own start time (motion stays on 2s inside it)
+  const s = shotAtFrame(F), e = Math.max(0, eraAt(F / FPS));
+  E0 = ERA_LIST[e][0];
+  if (TT < E0 - 1e-6) TT = E0;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]); ctx.filter = 'none';
+  SPARK_AT = null;
+  const bd = (r) => r.d ?? 0.6, bm = (r) => r.m ?? (r.d != null ? r.d / 3 : 0.2);
+  const tr = BRIDGES.find((r) => TT >= r.tc - bd(r) - 1e-6 && TT < r.tc + bd(r) - 1e-6);
+  if (!tr) {
+    const q = renderEra(e, layer(0)); ctx.drawImage(layer(0), 0, 0); flush(q, e);
+  } else if (tr.fade) {
+    // a soft crossfade (for a jump in time on the SAME stage, where a shape-morph would be too much): { tc, d, fade: true }
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01), u = EZ.io(seg(TT, tr.tc - bd(tr), tr.tc + bd(tr)));
+    const qa = renderEra(ea, layer(0)), qb = renderEra(eb, layer(1));
+    ctx.drawImage(layer(0), 0, 0); ctx.globalAlpha = u; ctx.drawImage(layer(1), 0, 0); ctx.globalAlpha = 1;
+    flush(u < 0.5 ? qa : qb, u < 0.5 ? ea : eb);
+  } else {
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01);
+    const sa = shapeOf(tr.A()), sb = shapeOf(tr.B());
+    const PA = camPts(sa.P, camAt(ea, TT)), PB = camPts(sb.P, camAt(eb, TT));
+    const D = bd(tr), M = bm(tr);
+    if (TT < tr.tc - M) {
+      const u = EZ.i2(seg(TT, tr.tc - D, tr.tc - M)), { c, kmax } = maskK(PA), k = Math.exp(lerp(Math.log(kmax), 0, u));
+      STYLE.backdrop(mixHex(ERA_BG[ea], STYLE.paper, 0.5 + u * 0.5), { eraA: ea, eraB: eb, u, phase: 'shrink' });
+      const q = renderEra(ea, layer(0));
+      STYLE.window(scaled(PA, c, k), 'mA' + tr.tc, layer(0), { c: sa.c, u, phase: 'shrink', eraA: ea, eraB: eb });
+      flush(q, ea);
+    } else if (TT < tr.tc + M) {
+      const u = EZ.io(seg(TT, tr.tc - M, tr.tc + M));
+      STYLE.backdrop(STYLE.paper, { eraA: ea, eraB: eb, u, phase: 'morph' });
+      if (sa.spark && sb.spark) {
+        const ca = camAt(ea, TT), cb = camAt(eb, TT), [ax, ay] = camPts([sa.spark.slice(0, 2)], ca)[0], [bx, by] = camPts([sb.spark.slice(0, 2)], cb)[0];
+        STYLE.hero(lerp(ax, bx, u), lerp(ay, by, u), lerp(sa.spark[2] * ca.z, sb.spark[2] * cb.z, u), { rays: Math.round(lerp(sa.spark[3], sb.spark[3], u)), mood: 'wow', key: 'morphspark' });
+      } else {
+        const A2 = byAngle(PA), B2 = byAngle(PB), M = A2.P.map((p, i) => [lerp(p[0], B2.P[i][0], u), lerp(p[1], B2.P[i][1], u)]);
+        STYLE.blob(M, mixHex(sa.c, sb.c, u), 'morph' + tr.tc, u, { eraA: ea, eraB: eb, phase: 'morph' });
+        if (sb.spark && u > 0.6) STYLE.hero(...camPts([sb.spark.slice(0, 2)], camAt(eb, TT))[0], sb.spark[2] * clamp((u - 0.6) / 0.4), { rays: sb.spark[3], mood: 'wow', key: 'morphspark2' });
+      }
+    } else {
+      const u = EZ.o2(seg(TT, tr.tc + M, tr.tc + D)), { c, kmax } = maskK(PB), k = Math.exp(lerp(0, Math.log(kmax), u));
+      STYLE.backdrop(mixHex(STYLE.paper, ERA_BG[eb], u * 0.5), { eraA: ea, eraB: eb, u, phase: 'grow' });
+      const q = renderEra(eb, layer(0));
+      STYLE.window(scaled(PB, c, k), 'mB' + tr.tc, layer(0), { c: sb.c, u, phase: 'grow', eraA: ea, eraB: eb });
+      flush(q, eb);
+    }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (STYLE.post) STYLE.post();
+  ctx.restore();
+  return s.id;
+}
+window.renderFrame = renderFrame;
+window.anchorAt = () => (SPARK_AT ? { x: SPARK_AT[0], y: SPARK_AT[1] } : null);
+
+// =====================================================================
+//  kit/board.js — the storyboard: every beat in TIMELINE.board drawn as a 9:16 key frame with its notes.
+//  The panels ARE the piece: each one is renderFrame(t) at the beat's key time, so an approved board
+//  carries straight into the video.  TIMELINE.board = [{ t, title, sound, next }]
+//  Render: node tools/storyboard.mjs <piece dir> [out.png] [panel numbers...]
+// =====================================================================
+function drawPanel(k) { renderFrame(TIMELINE.board[k].t, ctx.canvas); }
+function renderBoard() {
+  const BD = TIMELINE.board || [], COLS = 5, PW = 360, PH = Math.round(PW * H / W), GAP = 30, NOTE = 130, HEAD = 150;
+  const rows = Math.ceil(BD.length / COLS), bc = document.createElement('canvas');
+  bc.width = GAP + COLS * (PW + GAP); bc.height = HEAD + rows * (PH + NOTE + GAP);
+  const g = bc.getContext('2d'), SANS = '"Segoe UI", Arial, sans-serif';
+  g.fillStyle = '#2a211b'; g.fillRect(0, 0, bc.width, bc.height);
+  g.fillStyle = '#efe5cf'; g.font = `400 60px ${HAND}`; g.fillText(`${document.title}: storyboard`, GAP, 80);
+  g.font = `600 22px ${SANS}`; g.fillStyle = '#d9c9a8';
+  g.fillText(`${TIMELINE.duration}s · ${W}×${H} · ${TIMELINE.bpm} BPM · ${BD.length} beats. Thumbs up or down by panel number.`, GAP, 122);
+  const wrap = (str, x, y, maxW, lh) => { let line = ''; for (const w of str.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = t; } if (line) g.fillText(line, x, y); return y + lh; };
+  const pc = document.createElement('canvas'); pc.width = W; pc.height = H;
+  BD.forEach((b, k) => {
+    renderFrame(b.t, pc);
+    const x = GAP + (k % COLS) * (PW + GAP), y = HEAD + Math.floor(k / COLS) * (PH + NOTE + GAP);
+    g.drawImage(pc, x, y, PW, PH);
+    g.fillStyle = '#f0b27c'; g.font = `700 26px ${SANS}`; g.fillText(`${k + 1}`, x, y + PH + 32);
+    g.fillStyle = '#efe5cf'; g.font = `600 20px ${SANS}`;
+    let ttl = `${b.t.toFixed(1)}s · ${b.title || ''}`; while (ttl.length > 4 && g.measureText(ttl).width > PW - 44) ttl = ttl.slice(0, -2) + '…';   // fits the panel
+    g.fillText(ttl, x + 40, y + PH + 30);
+    g.font = `400 18px ${SANS}`; g.fillStyle = '#cdbd9c';
+    const yy = b.sound ? wrap('sound: ' + b.sound, x, y + PH + 58, PW, 22) : y + PH + 58;
+    if (b.next) { g.fillStyle = '#a8977a'; wrap('→ ' + b.next, x, yy + 2, PW, 22); }
+  });
+  return bc;
+}
+window.renderBoard = renderBoard; window.drawPanel = drawPanel;
+// =====================================================================
+//  kit/score-head.js — live preview (click to hear), noise/impulse/WAV helpers, and the synth.
+//  buildScore() opens here; the piece's score body follows (src/score.js), then kit/score-tail.js closes it.
+//  Helpers inside buildScore: pluck, noiseHit, sub, sweep, riser, chime, bass, blip, pad, drone, out, osc, env.
+//  Set `to = 'm'` (music bus) or `to = 's'` (sfx bus) before calling them. Notes: nz('D4').
+// =====================================================================
+// live preview: rAF on the 24fps grid; click to hear the score (?t=1.5 freezes a frame)
+const QS = new URLSearchParams(location.search);
+const LIVE = { audio: null, t0: 0, start: performance.now() };
+if (!QS.has('export')) {
+  const cv = document.getElementById('c');
+  if (QS.has('t')) renderFrame(parseFloat(QS.get('t')));
+  else {
+    const tick = () => {
+      const sec = LIVE.audio ? LIVE.audio.currentTime - LIVE.t0 : (performance.now() - LIVE.start) / 1000;
+      const t = ((sec % LOOP_T) + LOOP_T) % LOOP_T;
+      renderFrame(Math.floor(t * FPS) / FPS);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  cv.addEventListener('click', async () => {
+    if (LIVE.audio || typeof buildScore !== 'function') return;
+    const ac = new AudioContext(), score = await buildScore(ac.sampleRate);
+    const buf = ac.createBuffer(2, score.left.length, score.sampleRate);
+    buf.copyToChannel(score.left, 0); buf.copyToChannel(score.right, 1);
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(ac.destination);
+    LIVE.t0 = ac.currentTime + 0.05; src.start(LIVE.t0); LIVE.audio = ac;
+  });
+}
+
+const HZ = {
+  A1: 55.0, D2: 73.42, F2: 87.31, A2: 110.0, D3: 146.83, F3: 174.61, A3: 220.0, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
+  Fs4: 369.99, A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, Fs5: 739.99, A5: 880.0, D6: 1174.66, A6: 1760.0,
+};
+function makeNoise(ac, sec) {
+  const b = ac.createBuffer(1, Math.floor(sec * ac.sampleRate), ac.sampleRate), d = b.getChannelData(0), R = RNG('noise');
+  for (let i = 0; i < d.length; i++) d[i] = R.f() * 2 - 1;
+  return b;
+}
+function makeImpulse(ac, sec, decay) {
+  const n = Math.floor(sec * ac.sampleRate), b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), R = RNG('ir', c); for (let i = 0; i < n; i++) d[i] = (R.f() * 2 - 1) * Math.pow(1 - i / n, decay); }
+  return b;
+}
+function encodeWav(left, right, sr) {
+  const n = left.length, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+  ws(36, 'da' + 'ta'); v.setUint32(40, n * 4, true);
+  let o = 44;
+  for (let i = 0; i < n; i++) { v.setInt16(o, Math.round(clamp(left[i], -1, 1) * 32767), true); v.setInt16(o + 2, Math.round(clamp(right[i], -1, 1) * 32767), true); o += 4; }
+  return new Uint8Array(buf);
+}
+
+
+const MIDI = (m) => 440 * 2 ** ((m - 69) / 12);
+const NOTE = { D2: 38, A2: 45, D3: 50, E3: 52, Fs3: 54, A3: 57, D4: 62, E4: 64, Fs4: 66, G4: 67, A4: 69, B4: 71, Cs5: 73, D5: 74, E5: 76, Fs5: 78, A5: 81, B5: 83, D6: 86, E6: 88, Fs6: 90, A6: 93 };
+// any note name: 'D4', 'Fs4' / 'F#4' (sharp), 'Bb3' (flat); the table above is the fast path
+function noteNum(n) {
+  if (NOTE[n] != null) return NOTE[n];
+  const m = /^([A-G])(s|#|b)?(-?\d)$/.exec(n); if (!m) throw new Error(`unknown note "${n}"`);
+  return 12 * (Number(m[3]) + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === 'b' ? -1 : m[2] ? 1 : 0);
+}
+const nz = (n) => MIDI(noteNum(n));
+async function buildScore(sampleRate = 48000, part = 'mix', normIn = null) {
+  const TAIL = 3.0, len = Math.ceil((LOOP_T + TAIL) * sampleRate);
+  const ac = new OfflineAudioContext(2, len, sampleRate);
+  const master = ac.createGain(); master.gain.value = 0.8;
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.2;
+  master.connect(comp); comp.connect(ac.destination);
+  const musicBus = ac.createGain(), sfxBus = ac.createGain();
+  musicBus.gain.value = part === 'sfx' ? 0 : 1; sfxBus.gain.value = part === 'music' ? 0 : 1;
+  musicBus.connect(master); sfxBus.connect(master);
+  // ducking + presence dip, driven by the narration (lines closer than 0.29s are merged)
+  const duck = ac.createGain(), dip = ac.createBiquadFilter();
+  dip.type = 'peaking'; dip.frequency.value = 2500; dip.Q.value = 1;
+  duck.connect(dip); dip.connect(musicBus);
+  const lines = [];
+  for (const n of TIMELINE.narration) { const L = lines[lines.length - 1]; if (L && n.t0 - L.t1 < 0.29) L.t1 = n.t1; else lines.push({ t0: n.t0, t1: n.t1 }); }
+  const DUCK = 10 ** (-3 / 20);
+  duck.gain.setValueAtTime(1, 0); dip.gain.setValueAtTime(0, 0);
+  for (const L of lines) {
+    duck.gain.setValueAtTime(1, Math.max(0, L.t0 - 0.1)); duck.gain.linearRampToValueAtTime(DUCK, L.t0);
+    duck.gain.setValueAtTime(DUCK, L.t1 + 0.03); duck.gain.linearRampToValueAtTime(1, L.t1 + 0.18);
+    dip.gain.setValueAtTime(0, Math.max(0, L.t0 - 0.1)); dip.gain.linearRampToValueAtTime(-6, L.t0);
+    dip.gain.setValueAtTime(-6, L.t1 + 0.03); dip.gain.linearRampToValueAtTime(0, L.t1 + 0.18);
+  }
+  const mkVerb = (dest, sec = 1.6, decay = 2.8, level = 0.3) => { const v = ac.createConvolver(); v.buffer = makeImpulse(ac, sec, decay); const g = ac.createGain(); g.gain.value = level; v.connect(g); g.connect(dest); return v; };
+  const verbs = { m: mkVerb(duck), s: mkVerb(sfxBus) }, shortVerb = verbs.m, longVerb = mkVerb(duck, 3.6, 1.6, 0.55);
+  const noise = makeNoise(ac, 3.0);
+  let to = 'm';   // which bus the helpers below write to
+
+  // the gain is silent until the envelope starts (a GainNode defaults to 1: a note whose oscillator starts first would click)
+  const env = (g, t, a, peak, d) => { g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  const out = (node, pan = 0, send = 0) => {
+    const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); node.connect(p); p.connect(to === 'm' ? duck : sfxBus);
+    if (send) { const s = ac.createGain(); s.gain.value = send; node.connect(s); s.connect(verbs[to]); }
+  };
+  const osc = (type, f, t, stop) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(stop); return o; };
+  function pluck(t, f, vel, pan = 0, dur = 0.32, bright = 3200, send = 0.25) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2.5;
+    lp.frequency.setValueAtTime(bright, t); lp.frequency.exponentialRampToValueAtTime(380, t + dur);
+    const g = ac.createGain(); env(g, t, 0.003, vel, dur);
+    const g2 = ac.createGain(); g2.gain.value = 0.3;
+    osc('triangle', f, t, t + dur + 0.05).connect(lp);
+    osc('sine', f * 2.004, t, t + dur + 0.05).connect(g2); g2.connect(lp);
+    lp.connect(g); out(g, pan, send);
+  }
+  function noiseHit(t, dur, type, freq, q, vel, pan = 0, send = 0, sweepTo = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise;
+    const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t);
+    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+    const g = ac.createGain(); env(g, t, Math.min(0.004, dur * 0.3), vel, dur);
+    src.connect(f); f.connect(g); out(g, pan, send);
+    src.start(t, (t * 7.31) % 2.0); src.stop(t + dur + 0.05);
+  }
+  function sub(t, vel) {
+    const o = osc('sine', 120, t, t + 0.8); o.frequency.exponentialRampToValueAtTime(36, t + 0.3);
+    const g = ac.createGain(); env(g, t, 0.004, vel, 0.6); o.connect(g); out(g);
+    noiseHit(t, 0.07, 'lowpass', 1100, 0.7, vel * 0.45);
+  }
+  function sweep(t0, t1, vel, f0, f1, pan = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1;
+    f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.03); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.005);
+    src.connect(f); f.connect(g); out(g, pan, 0.2); src.start(t0, (t0 * 3.1) % 1.0); src.stop(t1 + 0.05);
+  }
+  function riser(t0, t1, vel) {
+    const o = osc('sawtooth', 110, t0, t1 + 0.02); o.frequency.exponentialRampToValueAtTime(1320, t1);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(300, t0); lp.frequency.exponentialRampToValueAtTime(5000, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.01); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.01);
+    o.connect(lp); lp.connect(g); out(g, 0, 0.3);
+    sweep(t0, t1, vel * 0.9, 400, 7000);
+  }
+  function chime(t, freqs, vel, pan = 0) {
+    freqs.forEach((f, i) => { const g = ac.createGain(), ti = t + i * 0.012; env(g, ti, 0.002, vel / (1 + i * 0.4), 1.3); osc('sine', f, ti, ti + 1.5).connect(g); out(g, pan + (i - 1) * 0.25, 0.6); });
+  }
+  function bass(t, f, vel) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; const g = ac.createGain(); env(g, t, 0.006, vel, 0.28); osc('triangle', f, t, t + 0.35).connect(lp); lp.connect(g); out(g); }
+  function blip(t, f0, f1, dur, vel, pan = 0) { const o = osc('sine', f0, t, t + dur + 0.05); o.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); env(g, t, 0.002, vel, dur); o.connect(g); out(g, pan, 0.2); }
+
+  // ---- v2 instruments built from the helpers above
+  function pad(t0, t1, notes, peak, o = {}) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.cut ?? 1200; lp.Q.value = 0.7;
+    const g = ac.createGain(), hold = o.swellTo ?? peak;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.4));
+    if (o.swellTo) g.gain.linearRampToValueAtTime(o.swellTo, o.swellAt);
+    g.gain.setValueAtTime(hold, t1 - (o.rel ?? 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    notes.forEach((n, i) => { for (const det of [-7, 7]) { const oo = osc(o.type ?? 'sawtooth', nz(n), t0, t1 + 0.05); oo.detune.value = det + i; oo.connect(lp); } });
+    lp.connect(g); out(g, o.pan ?? 0, o.send ?? 0.4);
+  }
+  function drone(t0, t1, f, peak, o = {}) {
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.5));
+    g.gain.setValueAtTime(peak, t1 - (o.rel ?? 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    osc('sine', f, t0, t1 + 0.05).connect(g); out(g, 0, 0);
+  }
+  const claudeMotif = (t, notes, vel) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, -0.15 + i * 0.1, 0.6, 1300, 0.35));
+  const childMotif = (t, notes, vel, bright = 5200, send = 0.3) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.2 - i * 0.1, 0.32, bright, send));
+  // SCORE BODY — ngáp (inside buildScore(); see kit/score-head.js). Under a voice: sparse, warm, sleepy, out of the way.
+  // a lazy afternoon pad -> the head: a soft pulse that warms through warm/jaw/air, a cool airy turn on "cool" ->
+  // the seasons: light plucks -> "lay": a faint bed + small swell in the pause (never dead silence) -> the payoff chord
+  // BLOOMS on the SLAM (0.3 s attack, no click) -> a warm low pad to the end, the yawn motif (a slow falling slide) to close.
+  const each = (t0, t1, step, fn) => { for (let k = 0; t0 + k * step < t1 - 1e-6; k++) fn(t0 + k * step, k); };
+  const HERO = [['A4', 0], ['E5', E8], ['C5', BEAT]];                         // the brain motif: a little rising-falling turn
+  const motif = (t, vel) => HERO.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.1 - i * 0.1, 0.6, 2400, 0.35));
+  const yawnSlide = (t, vel) => blip(t, 520, 260, 1.1, vel, 0);              // a soft downward "aaah" for each yawn
+  const SIL = snap8(VL('lay').t1);                                         // the pause starts here, ends on SLAM
+
+  // ================= MUSIC =================
+  to = 'm';
+  pad(0.0, ET('jaw') + 0.1, ['F3', 'C4', 'A4'], 0.026, { type: 'triangle', cut: 800, att: 0.3, rel: 0.3 });
+  motif(0.4, 0.13);
+  // the head: a soft 8th pulse that warms (jaw/air), then an airy cool turn
+  pad(ET('jaw'), ET('season') + 0.1, ['D3', 'A3', 'F4'], 0.024, { cut: 750, att: 0.4, rel: 0.1, send: 0.3 });
+  each(ET('jaw'), ET('season'), E8, (t, k) => {
+    const st = t < ET('air') ? 0 : t < ET('cool') ? 1 : 2;
+    const on = [k % 2 === 0, true, k % 2 === 0][st];
+    if (on) pluck(t, nz([['D5', 'A4', 'F5', 'A4'], ['D5', 'A4', 'G5', 'A4'], ['E5', 'B4', 'G5', 'D5']][st][k % 4]), 0.032 + st * 0.003, Math.sin(k * 0.9) * 0.3, 0.3, 2200 + st * 400, 0.25);
+    if (k % 4 === 0) bass(t, nz(st === 2 ? 'E2' : 'D2'), 0.08);
+  });
+  // seasons + lay: light plucks, a pad that builds a little toward the pause
+  pad(ET('season'), SIL, ['C3', 'G3', 'E4'], 0.022, { cut: 900, att: 0.4, rel: 0.1, send: 0.35 });
+  each(ET('season'), SIL, BEAT, (t, k) => pluck(t, nz(['G4', 'C5', 'E5', 'C5'][k % 4]), 0.03, Math.sin(k) * 0.3, 0.4, 2400, 0.3));
+  // SOFT payoff: a faint bed + small swell through the pause, then a blooming chord (no stab)
+  pad(SIL - 0.6, SLAM + 0.4, ['C3', 'G3', 'D4'], 0.009, { type: 'triangle', cut: 600, att: 0.3, rel: 0.3 });
+  riser(SIL - 0.1, SLAM, 0.007);
+  ['C4', 'G4', 'C5', 'E5', 'G5', 'C6'].forEach((n, i) => pluck(SLAM + 0.05 + i * 0.06, nz(n), 0.06, (i - 2.5) * 0.15, 0.9, 2600, 0.45));
+  pad(SLAM, SLAM + 2.3, ['C4', 'G4', 'C5', 'E5'], 0.048, { cut: 2000, att: 0.35, rel: 0.7, send: 0.45 });
+  pad(SLAM + 2.0, DURATION, ['F3', 'C4', 'A4', 'E5'], 0.016, { cut: 1000, att: 0.3, rel: 0.4, send: 0.45 });
+  each(ET('end'), DURATION - 1.8, BEAT, (t, k) => pluck(t, nz(['A4', 'C5', 'E5', 'C5'][k % 4]), 0.028, Math.sin(k) * 0.3, 0.5, 2200, 0.35));
+  motif(DURATION - 1.7, 0.07);
+
+  // ================= SFX =================
+  to = 's';
+  yawnSlide(VW('hook', 'ngáp', 2) - 0.2, 0.02);               // Minh yawns despite the oxygen
+  sweep(VW('air', 'hít'), VW('air', 'hít') + 1.2, 0.007, 400, 1600, 0.2);   // the deep breath in (airy)
+  chime(VW('cool', 'lên'), [nz('E5'), nz('B5')], 0.016, 0);    // the brain cools
+  for (const id of ['warm', 'season', 'lay', 'social', 'end']) sweep(ET(id) - 0.45, ET(id), 0.006, 600, 2200, 0);   // whoosh only on the real screen changes (morphs)
+  sub(SLAM, 0.07);   // a soft low bloom under the chord (no click)
+  yawnSlide(SLAM + 0.1, 0.022);                                // Lan's contagious yawn
+  chime(SLAM + 0.2, [nz('G5'), nz('C6')], 0.018, 0);
+  yawnSlide(VW('end', 'ngáp', 2) - 0.1, 0.018);
+  // =====================================================================
+  //  kit/score-tail.js — render, fold the tail over the loop point, loudness stage
+  //  (RMS-normalise to -17 dBFS, look-ahead limiter at -1 dBFS; stems share the mix gain curve)
+  // =====================================================================
+  const buf = await ac.startRendering();
+  // fold the tail over the loop point so the loop is seamless
+  const N = Math.round(LOOP_T * sampleRate), L = new Float32Array(N), Rr = new Float32Array(N);
+  const c0 = buf.getChannelData(0), c1 = buf.getChannelData(1);
+  for (let i = 0; i < N; i++) { L[i] = c0[i] + (i + N < len ? c0[i + N] : 0); Rr[i] = c1[i] + (i + N < len ? c1[i + N] : 0); }
+  // loudness for a phone (subagents-short): RMS-normalise to -17 dBFS, then a look-ahead limiter at -1 dBFS.
+  // Stems reuse the mix's gain and gain curve, so they sum back to the mix.
+  let k = normIn?.k, g = normIn?.g;
+  if (!g) {
+    let sum = 0; for (let i = 0; i < N; i++) sum += (L[i] * L[i] + Rr[i] * Rr[i]) / 2;
+    k = 10 ** (-17 / 20) / Math.sqrt(sum / N || 1e-12);
+    const ceil = 0.89; g = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const p = Math.max(Math.abs(L[i]), Math.abs(Rr[i])) * k; g[i] = p > ceil ? ceil / p : 1; }
+    const att = Math.exp(-1 / (0.0015 * sampleRate)), rel = Math.exp(-1 / (0.09 * sampleRate));
+    for (let i = N - 2; i >= 0; i--) g[i] = Math.min(g[i], 1 - (1 - g[i + 1]) * att);
+    let r = 1; for (let i = 0; i < N; i++) { r = Math.min(g[i], 1 - (1 - r) * rel); g[i] = r; }
+  }
+  for (let i = 0; i < N; i++) { L[i] *= k * g[i]; Rr[i] *= k * g[i]; }
+  return { left: L, right: Rr, sampleRate, norm: { k, g } };
+}
+function wavB64(s) {
+  const bytes = encodeWav(s.left, s.right, s.sampleRate);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function renderAudioWav() { return wavB64(await buildScore(48000, 'mix')); }
+async function renderAudioStems() {
+  const mix = await buildScore(48000, 'mix');
+  const music = await buildScore(48000, 'music', mix.norm), sfx = await buildScore(48000, 'sfx', mix.norm);
+  return { music: wavB64(music), sfx: wavB64(sfx) };
+}
+window.renderAudioWav = renderAudioWav;
+window.renderAudioStems = renderAudioStems;
+</script>
+</body>
+</html>

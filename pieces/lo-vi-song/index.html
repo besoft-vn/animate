@@ -1,0 +1,2059 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lò vi sóng làm nóng thức ăn ra sao?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// ---- voice.json (tools/voice.mjs): the voice-over's lines and word times
+const VOICE = {"duration":56.854,"lead":0.9,"tail":2,"lines":[{"id":"hook","text":"Lò vi sóng không có lửa, cũng chẳng có dây đốt nóng, vậy mà thức ăn tự nóng lên.","t0":0.9,"t1":6.646,"words":[{"w":"Lò","t0":0.9,"t1":1.1,"est":true},{"w":"vi","t0":1.1,"t1":1.26},{"w":"sóng","t0":1.26,"t1":1.56},{"w":"không","t0":1.56,"t1":1.74},{"w":"có","t0":1.74,"t1":1.94},{"w":"lửa,","t0":1.94,"t1":2.34},{"w":"cũng","t0":2.48,"t1":2.82},{"w":"chẳng","t0":2.82,"t1":3.14},{"w":"có","t0":3.14,"t1":3.28},{"w":"dây","t0":3.28,"t1":3.48},{"w":"đốt","t0":3.48,"t1":3.7},{"w":"nóng,","t0":3.7,"t1":4.02},{"w":"vậy","t0":4.02,"t1":4.7},{"w":"mà","t0":4.7,"t1":5},{"w":"thức","t0":5,"t1":5.4},{"w":"ăn","t0":5.4,"t1":5.64},{"w":"tự","t0":5.64,"t1":6},{"w":"nóng","t0":6,"t1":6.32},{"w":"lên.","t0":6.32,"t1":6.56}]},{"id":"magnet","text":"Ở góc lò, ống magnetron phát ra vi sóng, một loại sóng vô tuyến.","t0":7.146,"t1":12.186,"words":[{"w":"Ở","t0":7.146,"t1":7.4,"est":true},{"w":"góc","t0":7.4,"t1":7.62},{"w":"lò,","t0":7.62,"t1":7.92},{"w":"ống","t0":8.48,"t1":8.62},{"w":"magnetron","t0":8.62,"t1":9.3},{"w":"phát","t0":9.3,"t1":9.84},{"w":"ra","t0":9.84,"t1":10.04},{"w":"vi","t0":10.04,"t1":10.26},{"w":"sóng,","t0":10.26,"t1":10.6},{"w":"một","t0":11.02,"t1":11.14},{"w":"loại","t0":11.14,"t1":11.34},{"w":"sóng","t0":11.34,"t1":11.6},{"w":"vô","t0":11.6,"t1":11.82},{"w":"tuyến.","t0":11.82,"t1":12.12}]},{"id":"bounce","text":"Vi sóng dội qua lại giữa các vách kim loại, tràn khắp khoang lò.","t0":12.686,"t1":16.446,"words":[{"w":"Vi","t0":12.686,"t1":12.88,"est":true},{"w":"sóng","t0":12.88,"t1":13.22},{"w":"dội","t0":13.22,"t1":13.48,"est":true},{"w":"qua","t0":13.48,"t1":13.7},{"w":"lại","t0":13.7,"t1":13.98},{"w":"giữa","t0":13.98,"t1":14.2},{"w":"các","t0":14.2,"t1":14.34},{"w":"vách","t0":14.34,"t1":14.52},{"w":"kim","t0":14.52,"t1":14.7},{"w":"loại,","t0":14.7,"t1":15.06},{"w":"tràn","t0":15.06,"t1":15.64,"est":true},{"w":"khắp","t0":15.64,"t1":15.9},{"w":"khoang","t0":15.9,"t1":16.16},{"w":"lò.","t0":16.16,"t1":16.42}]},{"id":"water","text":"Thức ăn chứa nhiều nước, mà mỗi phân tử nước có một đầu hơi dương, một đầu hơi âm.","t0":16.946,"t1":22.499,"words":[{"w":"Thức","t0":16.946,"t1":17.12,"est":true},{"w":"ăn","t0":17.12,"t1":17.34},{"w":"chứa","t0":17.34,"t1":17.68},{"w":"nhiều","t0":17.68,"t1":17.82},{"w":"nước,","t0":17.82,"t1":18.12},{"w":"mà","t0":18.42,"t1":18.76},{"w":"mỗi","t0":18.76,"t1":19.06},{"w":"phân","t0":19.06,"t1":19.26},{"w":"tử","t0":19.26,"t1":19.44},{"w":"nước","t0":19.44,"t1":19.72},{"w":"có","t0":19.72,"t1":20.2},{"w":"một","t0":20.2,"t1":20.46},{"w":"đầu","t0":20.46,"t1":20.66},{"w":"hơi","t0":20.66,"t1":20.88},{"w":"dương,","t0":20.88,"t1":21.18},{"w":"một","t0":21.4,"t1":21.68},{"w":"đầu","t0":21.68,"t1":21.92},{"w":"hơi","t0":21.92,"t1":22.2},{"w":"âm.","t0":22.2,"t1":22.499,"est":true}]},{"id":"flip","text":"Điện trường của vi sóng đổi chiều hàng tỷ lần mỗi giây, kéo chúng xoay theo.","t0":22.999,"t1":27.879,"words":[{"w":"Điện","t0":22.999,"t1":23.26,"est":true},{"w":"trường","t0":23.26,"t1":23.54},{"w":"của","t0":23.54,"t1":23.7},{"w":"vi","t0":23.7,"t1":23.88},{"w":"sóng","t0":23.88,"t1":24.22},{"w":"đổi","t0":24.22,"t1":24.68},{"w":"chiều","t0":24.68,"t1":24.96},{"w":"hàng","t0":24.96,"t1":25.18},{"w":"tỷ","t0":25.18,"t1":25.46},{"w":"lần","t0":25.46,"t1":25.68},{"w":"mỗi","t0":25.68,"t1":25.9},{"w":"giây,","t0":25.9,"t1":26.18},{"w":"kéo","t0":26.7,"t1":26.9},{"w":"chúng","t0":26.9,"t1":27.14},{"w":"xoay","t0":27.14,"t1":27.48},{"w":"theo.","t0":27.48,"t1":27.8}]},{"id":"jostle","text":"Vô số phân tử nước xoay qua xoay lại, chen lấn, va vào nhau.","t0":28.379,"t1":33.157,"words":[{"w":"Vô","t0":28.379,"t1":28.62,"est":true},{"w":"số","t0":28.62,"t1":28.84},{"w":"phân","t0":28.84,"t1":29.04},{"w":"tử","t0":29.04,"t1":29.24},{"w":"nước","t0":29.24,"t1":29.52},{"w":"xoay","t0":29.52,"t1":30.1},{"w":"qua","t0":30.1,"t1":30.36},{"w":"xoay","t0":30.36,"t1":30.72},{"w":"lại,","t0":30.72,"t1":31.04},{"w":"chen","t0":31.04,"t1":31.72,"est":true},{"w":"lấn,","t0":31.72,"t1":32.4,"est":true},{"w":"va","t0":32.4,"t1":32.5},{"w":"vào","t0":32.5,"t1":32.76},{"w":"nhau.","t0":32.76,"t1":33.08}]},{"id":"heat","text":"Sự rung lắc hỗn loạn ấy chính là nhiệt.","t0":34.757,"t1":37.317,"words":[{"w":"Sự","t0":34.42,"t1":35},{"w":"rung","t0":35,"t1":35.24},{"w":"lắc","t0":35.24,"t1":35.48},{"w":"hỗn","t0":35.48,"t1":35.74},{"w":"loạn","t0":35.74,"t1":35.94,"est":true},{"w":"ấy","t0":35.94,"t1":36.26},{"w":"chính","t0":36.26,"t1":36.68},{"w":"là","t0":36.68,"t1":36.94},{"w":"nhiệt.","t0":36.94,"t1":37.24}]},{"id":"depth","text":"Vi sóng chỉ thấm vào lớp ngoài chừng một xăng-ti-mét, phần lõi nóng dần nhờ nhiệt lan vào.","t0":37.917,"t1":43.708,"words":[{"w":"Vi","t0":37.917,"t1":38.18,"est":true},{"w":"sóng","t0":38.18,"t1":38.5},{"w":"chỉ","t0":38.5,"t1":38.74},{"w":"thấm","t0":38.74,"t1":39.06},{"w":"vào","t0":39.06,"t1":39.22},{"w":"lớp","t0":39.22,"t1":39.48},{"w":"ngoài","t0":39.48,"t1":39.8},{"w":"chừng","t0":39.8,"t1":40.06},{"w":"một","t0":40.06,"t1":40.61,"est":true},{"w":"xăng-ti-mét,","t0":40.61,"t1":41.16,"est":true},{"w":"phần","t0":41.16,"t1":41.56},{"w":"lõi","t0":41.56,"t1":41.86},{"w":"nóng","t0":41.86,"t1":42.14},{"w":"dần","t0":42.14,"t1":42.44},{"w":"nhờ","t0":42.44,"t1":42.9},{"w":"nhiệt","t0":42.9,"t1":43.2},{"w":"lan","t0":43.2,"t1":43.38},{"w":"vào.","t0":43.38,"t1":43.66}]},{"id":"table","text":"Sóng có chỗ mạnh chỗ yếu, nên đĩa xoay đưa món ăn đi khắp lượt.","t0":44.208,"t1":48.848,"words":[{"w":"Sóng","t0":43.66,"t1":44.52},{"w":"có","t0":44.52,"t1":44.7},{"w":"chỗ","t0":44.7,"t1":44.9},{"w":"mạnh","t0":44.9,"t1":45.14},{"w":"chỗ","t0":45.14,"t1":45.42},{"w":"yếu,","t0":45.42,"t1":45.74},{"w":"nên","t0":46.24,"t1":46.42},{"w":"đĩa","t0":46.42,"t1":46.7,"est":true},{"w":"xoay","t0":46.7,"t1":47.12},{"w":"đưa","t0":47.12,"t1":47.46},{"w":"món","t0":47.46,"t1":47.64},{"w":"ăn","t0":47.64,"t1":47.88},{"w":"đi","t0":47.88,"t1":48.16},{"w":"khắp","t0":48.16,"t1":48.54},{"w":"lượt.","t0":48.54,"t1":48.84}]},{"id":"end","text":"Lần tới hâm cơm, hãy nhớ: hơi nóng sinh ra từ chính những giọt nước trong cơm.","t0":49.348,"t1":54.854,"words":[{"w":"Lần","t0":48.84,"t1":49.56},{"w":"tới","t0":49.56,"t1":49.76},{"w":"hâm","t0":49.76,"t1":50.02,"est":true},{"w":"cơm,","t0":50.02,"t1":50.36},{"w":"hãy","t0":50.5,"t1":50.7},{"w":"nhớ:","t0":50.7,"t1":51.02},{"w":"hơi","t0":51.38,"t1":51.72},{"w":"nóng","t0":51.72,"t1":52.04},{"w":"sinh","t0":52.04,"t1":52.68},{"w":"ra","t0":52.68,"t1":52.86},{"w":"từ","t0":52.86,"t1":53.16},{"w":"chính","t0":53.16,"t1":53.46},{"w":"những","t0":53.46,"t1":53.72},{"w":"giọt","t0":53.72,"t1":53.94,"est":true},{"w":"nước","t0":53.94,"t1":54.14},{"w":"trong","t0":54.14,"t1":54.42},{"w":"cơm.","t0":54.42,"t1":54.8}]}]};
+// =====================================================================
+//  VẠN VẬT VẬN HÀNH — "Lò vi sóng làm nóng thức ăn ra sao?" — 9:16, crosshatch, voiced (vi), 24fps, 120 BPM grid.
+//  Format F5 (fixed-hero journey): the hero dot IS one water molecule in a bowl of rice (dotHero + two small H ears,
+//  propsheroMol). We see the cold oven, the magnetron's waves bouncing, then dive into the rice: the field flips,
+//  the molecules spin and jostle -> SLAM (hard cut) -> that jostling IS heat; heat soaks inward; the turntable; the
+//  same oven at the end, the rice now steaming.
+//  KHUNG HÌNH GỌN: few, large objects; no fields of dots/specks; at most ~10 molecules on screen, r >= 18.
+//  Colour code (one colour = one meaning): TERRACOTTA = the hero molecule AND heat (warm glow, steam tint, hot spots);
+//  YELLOW (C.yellow) = microwaves / the electric field ONLY; CYAN = cold (cold rice, cold thermometer). The other water
+//  molecules are periwinkle/cream and warm toward terracotta (tempCol) as they heat. Ink/paper draw everything else.
+//  The voice is the clock: era i starts on the 8th after line i-1 ends (+0.3s). The payoff era "heat" starts on the
+//  SLAM: a hard cut inside the 1.6s pause after "jostle". Shared file: owned by the director; agents never edit it.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const snap8 = (t) => Math.round(t / E8) * E8;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+// Vietnamese-capable handwriting: Pangolin (installed by channel/setup.sh), then system fallbacks with Vietnamese glyphs
+const HAND = '"Pangolin", "Segoe Print", "Comic Sans MS", "DejaVu Sans", sans-serif';
+const CX = 500;
+
+// ---- the voice: VOICE is injected by tools/build.mjs from voice.json
+const VL = (id) => VOICE.lines.find((l) => l.id === id);
+const _vn = (w) => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// VW(id, word, n): when the n-th (1-based) occurrence of `word` in line `id` starts (falls back to the line start)
+function VW(id, word, n = 1) { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t0; return L.t0; }
+const VE = (id, word, n = 1) => { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t1; return L.t1; };
+
+const IDS = ['hook', 'magnet', 'bounce', 'water', 'flip', 'jostle', 'heat', 'depth', 'table', 'end'];
+const SLAM_ID = 'heat';
+// era starts: 0, then the 8th after the previous line ends + 0.3s; the payoff era starts on the SLAM (a hard cut on the
+// soft chord bloom, inside the pause after "jostle", before the line that names the answer)
+const SLAM = snap8(VL('jostle').t1 + 0.85);
+const ERA_T = IDS.map((id, i) => (i === 0 ? 0 : id === SLAM_ID ? SLAM : snap8(VL(IDS[i - 1]).t1 + 0.3)));
+const DURATION = Math.ceil(VOICE.duration / E8) * E8;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const ET = (id) => ERA_T[IDS.indexOf(id)];                       // era start
+const EE = (id) => (IDS.indexOf(id) + 1 < IDS.length ? ERA_T[IDS.indexOf(id) + 1] : DURATION);   // era end
+
+// ---- colours beyond the kit's C palette
+const COL = { wave: '#f0c55a', waveD: '#c99a2a', cold: '#6fb6c9', steam: 'rgba(217,119,87,0.45)', rice: '#fbf6ea', metal: '#cfcabd', metalD: '#9d978a' };
+// ---- the oven, in the same place in hook / magnet / bounce / end: a counter-top microwave seen from the front.
+// OVEN = the whole box; CAV = the cooking cavity (behind the door window); PANEL = the control strip on the right;
+// BOWL = the rice bowl on the turntable inside the cavity (centre x, rim y, radius). Scenes draw with props.ovenFront().
+const OVEN = { x: 80, y: 560, w: 920, h: 680 };
+const CAV = { x: 130, y: 610, w: 620, h: 580 };
+const PANEL = { x: 790, y: 610, w: 170, h: 580 };
+const BOWL = { x: 440, y: 1060, r: 150 };
+// ---- the bridges' contract: where the hero (dotHero radius HR) or the bridge object MUST be at each boundary.
+// Scenes keep it exactly there during [tc - 0.5, tc + 0.5]. Circles are (x, y, r). Cameras: identity (or CAMS-mapped,
+// same zoom on both sides) within 0.5s of a boundary.
+const HR = 80;
+const BR = {
+  hookMagnet:  { a: 'cav', b: 'cav' },                            // the oven cavity rect CAV (window -> cut-away)
+  magnetBounce:{ a: 'cav', b: 'cav' },                            // the same cavity
+  bounceWater: { a: [440, 960],  b: [540, 860] },                 // hero pops up out of the rice -> hero in the navy close-up
+  waterFlip:   { a: [540, 860],  b: [540, 860] },                 // hero
+  flipJostle:  { a: [540, 860],  b: [540, 860] },                 // hero
+  // jostle -> heat: SLAM (hard cut, no bridge); heat is complete on its first frame
+  heatDepth:   { a: [540, 900, 300], b: [540, 900, 300] },        // the steaming rice mound seen as a circle -> a cross-section disc
+  depthTable:  { a: [540, 900, 300], b: [540, 900, 300] },        // the cross-section disc -> the turntable plate seen from above
+  tableEnd:    { a: [540, 900, 300], b: [440, 1060, 150] },       // the plate from above -> the bowl BOWL inside the oven (hook framing)
+};
+const ERA_LIST = IDS.map((id, i) => [ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, () => SCENES[id]()]);
+const SCENES = {};                                               // each scene file registers SCENES.<id> = function () {...}
+const TITLES = {
+  hook: 'lò không nóng, cơm tự nóng', magnet: 'magnetron phát vi sóng', bounce: 'vi sóng dội khắp khoang lò',
+  water: 'phân tử nước: đầu +, đầu −', flip: 'điện trường đảo chiều tỷ lần/giây', jostle: 'xoay, chen, va nhau',
+  heat: 'rung lắc = nhiệt', depth: 'vào sâu vài cm, rồi lan vào lõi', table: 'đĩa xoay: đi qua chỗ mạnh, chỗ yếu',
+  end: 'hơi nóng sinh ra từ giọt nước',
+};
+const SHOTS = IDS.map((id, i) => [id, i, ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, TITLES[id]]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'fixed-hero journey (continuous stages, morphs only on screen changes, one slam)',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: [ET('magnet'), ET('bounce'), ET('flip'), ET('jostle'), SLAM, ET('depth')],   // continuations on the same stage (+ the slam; magnet/depth = crossfades)
+  morphs: [ET('water'), ET('table'), ET('end')],                                     // the only real changes of screen
+  cues: { slam: SLAM, bloom: SLAM },
+  acts: [
+    { name: '1 Lò lạnh',   role: 'build',   t0: 0,            t1: ET('water') },
+    { name: '2 Phân tử',   role: 'journey', t0: ET('water'),  t1: ET('jostle') },
+    { name: '3 Chen lấn',  role: 'peak',    t0: ET('jostle'), t1: snap8(VL('jostle').t1) },
+    { name: '4 Lặng',      role: 'silence', t0: snap8(VL('jostle').t1), t1: SLAM - 0.125 },
+    { name: '5 Nhiệt!',    role: 'gift',    t0: SLAM,         t1: SLAM + 2.25 },
+    { name: '6 Lan vào, đĩa xoay', role: 'goodbye', t0: SLAM + 2.25, t1: DURATION },
+  ],
+  board: IDS.map((id, i) => ({ t: +(ERA_T[i] + ((i + 1 < IDS.length ? ERA_T[i + 1] : DURATION) - ERA_T[i]) * 0.6).toFixed(2), title: TITLES[id], sound: '', next: i + 1 < IDS.length ? TITLES[IDS[i + 1]] : 'hết' })),
+  narration: VOICE.lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.text })),
+};
+window.TIMELINE = TIMELINE;
+// =====================================================================
+//  kit/core.js — seeded RNG, math, easing, palette, geometry, the hand-drawn drawing kit
+//  (wobble on the boil, ink, paint, hatch, pencil, stipple, grain), cameras, mono text.
+//  Needs from the piece head: FPS, W, H. Render state: ctx, F (frame), B (boil = floor(F/2)).
+// =====================================================================
+
+// ---------------------------------------------------------------------
+//  seeded RNG
+// ---------------------------------------------------------------------
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash(...xs) {
+  let h = 2166136261 >>> 0;
+  for (const x of xs) {
+    const s = String(x);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= 124; h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function RNG(...xs) {
+  const f = mulberry32(hash(...xs));
+  return {
+    f,
+    r: (a, b) => a + (b - a) * f(),
+    n: (amt) => (f() * 2 - 1) * amt,
+    i: (a, b) => a + Math.floor(f() * (b - a + 1)),
+    pick: (arr) => arr[Math.floor(f() * arr.length)],
+  };
+}
+
+// ---------------------------------------------------------------------
+//  math
+// ---------------------------------------------------------------------
+const TAU = Math.PI * 2, DEG = Math.PI / 180;
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+// has absolute time t reached cut time c? (cuts snap to the nearest frame, like shot boundaries)
+const past = (t, c) => Math.round(t * FPS + 1e-6) >= Math.round(c * FPS);
+const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const EZ = {
+  o2: (t) => 1 - (1 - clamp(t)) ** 2,
+  o3: (t) => 1 - (1 - clamp(t)) ** 3,
+  i2: (t) => clamp(t) ** 2,
+  i3: (t) => clamp(t) ** 3,
+  io: (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; },
+  back: (t) => { t = clamp(t) - 1; return 1 + 2.70158 * t * t * t + 1.70158 * t * t; },
+};
+
+// ---------------------------------------------------------------------
+//  render state
+// ---------------------------------------------------------------------
+let ctx = null;   // current 2d context
+let F = 0;        // absolute frame index
+let B = 0;        // boil index — reseeds every 2 frames (Math.floor(t*12))
+
+const C = {
+  ink: '#3a2417', cream: '#efe5cf', paper: '#f4ecd9', paperLine: 'rgba(90,130,190,0.32)',
+  orange: '#e58a4e', orangeD: '#c3622e', orangeL: '#f4b27c', terra: '#d97757',
+  rose: '#d98b8b', roseD: '#b0616a', roseL: '#efb9b0',
+  wood: '#d6a466', woodD: '#a8773f', woodL: '#e9c48f',
+  sky: '#9cc4d6', skyD: '#6f9fb8', skyL: '#c9e1ea',
+  teal: '#3d9f96', tealL: '#86c9be',
+  yellow: '#f0c55a', yellowL: '#f7dd92',
+  green: '#5f9c5c', greenL: '#a3cf92',
+  red: '#d4382c', redL: '#ea7a6c',
+  skin: '#ebb68f', skinD: '#c7815d', skinL: '#f7d4b4',
+  lav: 'rgba(104,112,214,0.7)', lavS: 'rgba(104,112,214,0.42)',
+  navy: '#0c0d1c', navy2: '#15173a', peri: '#c8d0f0', periD: '#7c86c4', periS: 'rgba(150,164,230,0.20)',
+  cyan: '#52d6c4', mag: '#e0368f', glow: '#5de37a', white: '#f4f6ff',
+};
+const RAINBOW = ['#f0d042', '#e050b8', '#46cde0', '#7ad866', '#a47ef0'];
+const MONO = 'Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", "Courier New", monospace';   // Windows first, then macOS / Linux
+
+// ---------------------------------------------------------------------
+//  geometry
+// ---------------------------------------------------------------------
+function ellipsePts(cx, cy, rx, ry, rot = 0, n = 64, a0 = 0, a1 = TAU) {
+  const P = [], c = Math.cos(rot), s = Math.sin(rot), full = Math.abs(a1 - a0 - TAU) < 1e-6;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (a1 - a0) * i / (full ? n : n - 1);
+    const x = Math.cos(a) * rx, y = Math.sin(a) * ry;
+    P.push([cx + x * c - y * s, cy + x * s + y * c]);
+  }
+  return P;
+}
+function rrectPts(x, y, w, h, r, n = 6) {
+  r = Math.min(r, w / 2, h / 2);
+  const P = [], cs = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]];
+  for (const [cx, cy, a0] of cs) for (let i = 0; i <= n; i++) { const a = a0 + (Math.PI / 2) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  return P;
+}
+function arcPts(cx, cy, r, a0, a1, n = 18, sy = 1) {
+  const P = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * sy]); }
+  return P;
+}
+function xform(P, tx, ty, rot = 0, sx = 1, sy = sx) {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return P.map(([x, y]) => [tx + x * sx * c - y * sy * s, ty + x * sx * s + y * sy * c]);
+}
+function bbox(P, pad = 0) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y] of P) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+}
+function resample(P, closed, step) {
+  const out = [], n = P.length, m = closed ? n : n - 1;
+  for (let i = 0; i < m; i++) {
+    const a = P[i], b = P[(i + 1) % n], k = Math.max(1, Math.ceil(dist(a, b) / step));
+    for (let j = 0; j < k; j++) out.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]);
+  }
+  if (!closed) out.push(P[n - 1]);
+  return out;
+}
+function pathLen(P) { let L = 0; for (let i = 1; i < P.length; i++) L += dist(P[i - 1], P[i]); return L; }
+function subPath(P, frac) {
+  let want = pathLen(P) * clamp(frac);
+  const out = [P[0]];
+  for (let i = 1; i < P.length; i++) {
+    const d = dist(P[i - 1], P[i]);
+    if (want >= d) { out.push(P[i]); want -= d; }
+    else { const k = want / (d || 1); out.push([lerp(P[i - 1][0], P[i][0], k), lerp(P[i - 1][1], P[i][1], k)]); break; }
+  }
+  return out;
+}
+function pointAt(P, frac) { const S = subPath(P, frac); return S[S.length - 1]; }
+
+// ---------------------------------------------------------------------
+//  drawing kit — boil, sketchy lines, hatching, stipple, pencil, grain
+// ---------------------------------------------------------------------
+// smooth hand wobble along the normal; reseeded every boil step
+function wobble(P, closed, amt, key, step = 7) {
+  const Q = resample(P, closed, step), n = Q.length;
+  const R = RNG('wob', key, B);
+  const f1 = R.r(0.012, 0.03), f2 = R.r(0.05, 0.1), p1 = R.r(0, TAU), p2 = R.r(0, TAU);
+  const sx = R.n(amt * 0.5), sy = R.n(amt * 0.5);
+  const out = new Array(n); let s = 0;
+  for (let i = 0; i < n; i++) {
+    const a = Q[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = Q[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+    const nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1;
+    if (i) s += dist(Q[i - 1], Q[i]);
+    const o = amt * (0.75 * Math.sin(s * f1 + p1) + 0.35 * Math.sin(s * f2 + p2));
+    out[i] = [Q[i][0] + nx / l * o + sx, Q[i][1] + ny / l * o + sy];
+  }
+  return out;
+}
+function trace(P, closed) {
+  ctx.beginPath();
+  const n = P.length; if (n < 2) return;
+  if (closed) {
+    ctx.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2);
+    for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.closePath();
+  } else {
+    ctx.moveTo(P[0][0], P[0][1]);
+    for (let i = 1; i < n - 1; i++) { const p = P[i], q = P[i + 1]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.lineTo(P[n - 1][0], P[n - 1][1]);
+  }
+}
+// sketchy stroke. o: closed, color, w, amt, key, alpha, frac (write-on), double
+function ink(P, o = {}) {
+  const closed = !!o.closed, key = o.key ?? 'ink';
+  let Q = o.raw ? P : wobble(P, closed, o.amt ?? 1.8, key);
+  let cl = closed;
+  if (o.frac != null && o.frac < 1) { if (o.frac <= 0) return Q; Q = subPath(closed ? [...Q, Q[0]] : Q, o.frac); cl = false; }
+  ctx.strokeStyle = o.color || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.globalAlpha = o.alpha ?? 1;
+  trace(Q, cl); ctx.stroke();
+  if (o.double) {
+    let Q2 = wobble(P, closed, (o.amt ?? 1.8) * 1.6 + 0.8, key + '~');
+    if (!cl && closed) Q2 = subPath([...Q2, Q2[0]], o.frac ?? 1);
+    ctx.lineWidth = (o.w ?? 3) * 0.4; ctx.globalAlpha = (o.alpha ?? 1) * 0.55; trace(Q2, cl); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  return Q;
+}
+// filled shape + textures (clipped) + ink outline
+function paint(P, o = {}) {
+  const key = o.key || 'paint';
+  const Q = o.raw ? P : wobble(P, true, o.amt ?? 1.6, key);
+  ctx.save();
+  trace(Q, true);
+  if (o.fill) { ctx.globalAlpha = o.fillAl ?? 1; ctx.fillStyle = o.fill; ctx.fill(); ctx.globalAlpha = 1; }
+  if (o.tex) { ctx.clip(); const bb = bbox(Q, 6); o.tex.forEach((t, i) => texture(bb, { key: key + ':' + i, ...t })); }
+  ctx.restore();
+  if (o.line !== false) {
+    ctx.strokeStyle = o.line || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.globalAlpha = o.lineAl ?? 1; trace(Q, true); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  return Q;
+}
+function texture(bb, t) {
+  if (t.k === 'hatch') hatch(bb, t);
+  else if (t.k === 'cross') { hatch(bb, t); hatch(bb, { ...t, a: (t.a ?? 0.7) + (t.a2 ?? 1.25), key: t.key + 'x' }); }
+  else if (t.k === 'pencil') pencil(bb, t);
+  else if (t.k === 'stipple') stipple(bb, t);
+  else if (t.k === 'fn') t.fn(bb);
+}
+// parallel hatching inside current clip. t: a angle, gap, c, w, al, dash [min,max], skip, dens(x,y)
+function hatch(bb, t) {
+  const a = t.a ?? 0.7, gap = t.gap ?? 7, S = RNG('hs', t.key), R = RNG('hj', t.key, B);
+  const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, rad = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2 + 4;
+  const ca = Math.cos(a), sa = Math.sin(a), dens = t.dens, jit = t.jit ?? 0.9, dash = t.dash;
+  ctx.beginPath();
+  for (let d = -rad; d <= rad; d += gap) {
+    const dd = d + S.n(gap * 0.3);
+    let u = -rad + (dash ? S.r(0, dash[1]) : 0);
+    while (u < rad) {
+      const len = dash ? S.r(dash[0], dash[1]) : rad * 2, u2 = Math.min(rad, u + len);
+      const mu = (u + u2) / 2, mx = cx + ca * mu - sa * dd, my = cy + sa * mu + ca * dd, p = S.f();
+      if (!dens || p < dens(mx, my)) {
+        const e1 = R.n(jit), e2 = R.n(jit);
+        ctx.moveTo(cx + ca * u - sa * (dd + e1), cy + sa * u + ca * (dd + e1));
+        ctx.lineTo(cx + ca * u2 - sa * (dd + e2), cy + sa * u2 + ca * (dd + e2));
+      }
+      u = u2 + (dash ? S.r(t.skip?.[0] ?? 3, t.skip?.[1] ?? 12) : 0);
+    }
+  }
+  ctx.strokeStyle = t.c || C.ink; ctx.lineWidth = t.w ?? 1.2; ctx.globalAlpha = t.al ?? 0.5; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// colored-pencil diagonal strokes
+function pencil(bb, t) {
+  const S = RNG('ps', t.key), R = RNG('pj', t.key, B);
+  const area = (bb.x1 - bb.x0) * (bb.y1 - bb.y0);
+  const n = Math.min(t.max ?? 6000, t.n ?? Math.floor(area / (t.per ?? 700)));
+  const a = t.a ?? -0.95, L = t.len ?? 14, dens = t.dens;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), aa = a + S.n(0.22), l = L * (0.5 + S.f() * 0.7);
+    if (dens && p > dens(x, y)) continue;
+    const jx = R.n(1.1), jy = R.n(1.1), dx = Math.cos(aa) * l / 2, dy = Math.sin(aa) * l / 2;
+    ctx.moveTo(x - dx + jx, y - dy + jy); ctx.lineTo(x + dx + jx, y + dy + jy);
+  }
+  ctx.strokeStyle = t.c; ctx.lineWidth = t.w ?? 1.4; ctx.globalAlpha = t.al ?? 0.45; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// square stipple dots
+function stipple(bb, t) {
+  const S = RNG('ss', t.key), R = RNG('sj', t.key, B);
+  const n = t.n ?? 400, sz = t.s ?? 2.2, dens = t.dens, jit = t.jit ?? 0.8;
+  ctx.fillStyle = t.c; ctx.globalAlpha = t.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), s = sz * (0.6 + S.f() * 0.8);
+    if (dens && p > dens(x, y)) continue;
+    ctx.rect(x + R.n(jit), y + R.n(jit), s, s);
+  }
+  ctx.fill(); ctx.globalAlpha = 1;
+}
+// screen-space paper grain, reseeded with the boil
+function grain(o = {}) {
+  ctx.save(); screen();
+  const R = RNG('grain', B), n = o.n ?? 2600;
+  ctx.fillStyle = o.dark || 'rgba(70,45,25,0.13)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.7, 1.7);
+  ctx.fill();
+  ctx.fillStyle = o.light || 'rgba(255,250,236,0.20)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.9, 1.9);
+  ctx.fill();
+  // a few paper fibres
+  ctx.strokeStyle = 'rgba(80,55,35,0.07)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 0; i < 90; i++) { const x = R.r(0, W), y = R.r(0, H), a = R.r(0, TAU), l = R.r(6, 22); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  construction lines, rulers, sparks, bursts, rainbow contours
+// ---------------------------------------------------------------------
+function construct(cx, cy, r, o = {}) {
+  const R = RNG('con', o.key ?? 'c', B);
+  ctx.save();
+  ctx.strokeStyle = o.c || C.lav; ctx.lineWidth = o.w ?? 1.4; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const a0 = (o.a0 ?? R.r(0, TAU)), sw = o.sweep ?? 1.05;
+  ctx.beginPath(); ctx.ellipse(cx + R.n(1.2), cy + R.n(1.2), r, r * (o.sq ?? 1), o.rot ?? 0, a0, a0 + TAU * sw); ctx.stroke();
+  if (o.cross) { const k = o.cross; ctx.beginPath(); ctx.moveTo(cx - k, cy); ctx.lineTo(cx + k, cy); ctx.moveTo(cx, cy - k); ctx.lineTo(cx, cy + k); ctx.stroke(); }
+  if (o.ticks) {
+    ctx.beginPath();
+    for (let i = 0; i < o.ticks; i++) { const a = i / o.ticks * TAU + (o.rot ?? 0); ctx.moveTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)); ctx.lineTo(cx + Math.cos(a) * (r + 6), cy + Math.sin(a) * (r + 6)); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function cline(x1, y1, x2, y2, o = {}) {
+  const R = RNG('cl', o.key ?? 'l', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.lavS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1;
+  ctx.beginPath(); ctx.moveTo(x1 + R.n(1), y1 + R.n(1)); ctx.lineTo(x2 + R.n(1), y2 + R.n(1)); ctx.stroke(); ctx.restore();
+}
+function ruler(x1, y1, x2, y2, o = {}) {
+  const R = RNG('rul', o.key ?? 'r', B);
+  const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
+  const frac = clamp(o.frac ?? 1), step = o.step ?? 16, tk = o.tick ?? 7, side = o.side ?? 1;
+  ctx.save(); ctx.strokeStyle = o.c || C.periD; ctx.lineWidth = o.w ?? 1.5; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const jx = R.n(0.8), jy = R.n(0.8);
+  ctx.beginPath(); ctx.moveTo(x1 + jx, y1 + jy); ctx.lineTo(x1 + ux * L * frac + jx, y1 + uy * L * frac + jy);
+  const n = Math.floor(L * frac / step);
+  for (let i = 0; i <= n; i++) {
+    const k = i % 5 === 0 ? tk * 1.9 : tk, px = x1 + ux * i * step + jx, py = y1 + uy * i * step + jy;
+    ctx.moveTo(px, py); ctx.lineTo(px + nx * k * side, py + ny * k * side);
+  }
+  ctx.moveTo(x1 - nx * tk * 1.6, y1 - ny * tk * 1.6); ctx.lineTo(x1 + nx * tk * 2.2, y1 + ny * tk * 2.2);
+  if (frac >= 1) { ctx.moveTo(x2 - nx * tk * 1.6, y2 - ny * tk * 1.6); ctx.lineTo(x2 + nx * tk * 2.2, y2 + ny * tk * 2.2); }
+  ctx.stroke(); ctx.restore();
+}
+// glowing radial spark (dark world)
+function sparkBurst(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  const R = RNG('spk', o.key ?? 's', B), n = o.n ?? 18, rays = [];
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + R.n(0.14); rays.push([a, r * R.r(0.28, 0.5), r * R.r(0.72, 1.15)]); }
+  const path = () => { ctx.beginPath(); for (const [a, r0, r1] of rays) { ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); } };
+  ctx.save(); ctx.lineCap = 'round';
+  path(); ctx.strokeStyle = o.glow || 'rgba(82,214,196,0.22)'; ctx.lineWidth = (o.w ?? 2.4) * 3.4; ctx.stroke();
+  path(); ctx.strokeStyle = o.c || '#8ff5e6'; ctx.lineWidth = o.w ?? 2.4; ctx.stroke();
+  if (o.core !== false) {
+    const cr = Math.max(2.5, r * (o.coreR ?? 0.15));
+    ctx.beginPath(); ctx.arc(cx, cy, cr * 2.2, 0, TAU); ctx.fillStyle = 'rgba(190,215,255,0.16)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, TAU); ctx.fillStyle = C.white; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.periD; ctx.stroke();
+  }
+  if (o.specks) { ctx.fillStyle = o.c || '#8ff5e6'; for (let i = 0; i < o.specks; i++) { const a = R.r(0, TAU), d = r * R.r(0.2, 1.4); ctx.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2, 2); } }
+  ctx.restore();
+}
+// radial tick burst (warm world impact)
+function burst(cx, cy, r0, r1, o = {}) {
+  const R = RNG('bur', o.key ?? 'b', B), n = o.n ?? 12;
+  ctx.save(); ctx.strokeStyle = o.c || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + R.n(0.15) + (o.rot ?? 0), a1 = r0 * R.r(0.85, 1.1), b1 = r1 * R.r(0.75, 1.15);
+    ctx.moveTo(cx + Math.cos(a) * a1, cy + Math.sin(a) * a1); ctx.lineTo(cx + Math.cos(a) * b1, cy + Math.sin(a) * b1);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function star4(x, y, s, c) {
+  ctx.save(); ctx.fillStyle = c; ctx.beginPath();
+  ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s);
+  ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill(); ctx.restore();
+}
+// rainbow contour strokes around a moving part
+function rainbow(P, o = {}) {
+  const bb = bbox(P), cx = o.cx ?? (bb.x0 + bb.x1) / 2, cy = o.cy ?? (bb.y0 + bb.y1) / 2, n = o.n ?? 3;
+  for (let i = 0; i < n; i++) {
+    const S = RNG('rb', o.key, i, B), sc = 1 + (o.spread ?? 0.07) * (i + 1) + S.n(0.02);
+    const Q = P.map(([x, y]) => [cx + (x - cx) * sc + S.n(o.drift ?? 3), cy + (y - cy) * sc + S.n(o.drift ?? 3)]);
+    ink(Q, { closed: o.closed ?? true, color: RAINBOW[(i + (o.off ?? 0)) % RAINBOW.length], w: o.w ?? 1.6, amt: o.amt ?? 3.5, key: o.key + 'rb' + i, alpha: o.al ?? 0.85 });
+  }
+}
+// hex cell grid inside current clip
+function hexGrid(bb, size, o = {}) {
+  const h = size * Math.sqrt(3), R = RNG('hex', o.key ?? 'h', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.periS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  let row = 0;
+  for (let y = bb.y0 - h; y < bb.y1 + h; y += h * 0.5, row++) {
+    for (let x = bb.x0 - size * 3 + (row % 2) * size * 1.5; x < bb.x1 + size * 3; x += size * 3) {
+      const jx = R.n(0.6), jy = R.n(0.6);
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * TAU, b = (k + 1) / 6 * TAU;
+        if (k === 0) ctx.moveTo(x + Math.cos(a) * size + jx, y + Math.sin(a) * size + jy);
+        ctx.lineTo(x + Math.cos(b) * size + jx, y + Math.sin(b) * size + jy);
+      }
+    }
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  iris, camera, text
+// ---------------------------------------------------------------------
+// ragged hatched rim; dir=+1 strokes reach outward, -1 inward
+function irisRim(cx, cy, r, dir, o = {}) {
+  const R = RNG('irisR', o.key ?? 'i', B), n = Math.min(1600, Math.floor(r * TAU / 2.0));
+  ctx.strokeStyle = o.c || '#0b0c17'; ctx.lineWidth = o.w ?? 1.6; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = R.r(0, TAU), L = R.r(3, 11) + (R.f() < 0.28 ? R.r(10, 34) : 0), sl = R.n(0.4);
+    const r0 = r - dir * R.r(2, 6), r1 = r + dir * L, ax = Math.cos(a), ay = Math.sin(a);
+    ctx.moveTo(cx + ax * r0, cy + ay * r0); ctx.lineTo(cx + ax * r1 - ay * L * sl, cy + ay * r1 + ax * L * sl);
+  }
+  ctx.stroke();
+}
+// iris into a black hole (screen space)
+function irisHole(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  ctx.save(); screen();
+  const col = o.c || '#0b0c17';
+  const P = wobble(ellipsePts(cx, cy, r, r, 0, 140), true, Math.min(4, 0.6 + r * 0.02), 'ih' + (o.key ?? ''), 9);
+  trace(P, true); ctx.fillStyle = col; ctx.fill();
+  irisRim(cx, cy, r, +1, { c: col, key: o.key });
+  if (o.inner) { ctx.save(); trace(P, true); ctx.clip(); o.inner(r); ctx.restore(); }
+  ctx.restore();
+}
+// world point (cx,cy) lands at screen centre
+function camera(cx, cy, zoom = 1, rot = 0, sx = 0, sy = 0) {
+  const c = Math.cos(rot) * zoom, s = Math.sin(rot) * zoom;
+  ctx.setTransform(c, s, -s, c, W / 2 + sx - (c * cx - s * cy), H / 2 + sy - (s * cx + c * cy));
+}
+function screen() { ctx.setTransform(1, 0, 0, 1, 0, 0); }
+function toScreen(x, y) { const p = ctx.getTransform().transformPoint(new DOMPoint(x, y)); return [p.x, p.y]; }
+function fillAll(color) { ctx.save(); screen(); ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+
+// monospace text with per-glyph hand jitter
+function monoText(str, x, y, size, color, o = {}) {
+  ctx.save();
+  ctx.font = `${o.weight ?? 700} ${size}px ${MONO}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  const cw = ctx.measureText('M').width, R = RNG('txt', o.key ?? str, TB()), jit = o.jit ?? 0.9;
+  const n = Math.min(o.count ?? str.length, str.length);
+  ctx.globalAlpha = o.al ?? 1;
+  for (let i = 0; i < n; i++) {
+    const ch = str[i]; if (ch === ' ') continue;
+    ctx.save(); ctx.translate(x + i * cw + R.n(jit), y + R.n(jit)); ctx.rotate(R.n(0.045)); ctx.fillText(ch, 0, 0); ctx.restore();
+  }
+  ctx.restore();
+  return cw;
+}
+function monoW(size) { ctx.save(); ctx.font = `700 ${size}px ${MONO}`; const w = ctx.measureText('M').width; ctx.restore(); return w; }
+
+// single-stroke hand lettering (x-height 0.5, ascender 1.0, baseline 0)
+const GLYPHS = {
+  ' ': { w: 0.26, s: [] },
+  c: { w: 0.5, s: [arcPts(0.26, -0.25, 0.25, -35 * DEG, -322 * DEG, 22)] },
+  o: { w: 0.52, s: [arcPts(0.26, -0.25, 0.25, -95 * DEG, -460 * DEG, 30)] },
+  a: { w: 0.54, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -0.5], [0.49, -0.05], [0.55, 0.0]]] },
+  d: { w: 0.56, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -1.0], [0.49, -0.05], [0.56, 0.0]]] },
+  l: { w: 0.24, s: [[[0.08, -1.0], [0.08, -0.1], [0.12, -0.01], [0.2, 0.0]]] },
+  u: { w: 0.54, s: [[[0.03, -0.5], [0.03, -0.22], ...arcPts(0.255, -0.22, 0.225, 180 * DEG, 0, 14), [0.48, -0.5]], [[0.48, -0.5], [0.48, -0.04], [0.54, 0.0]]] },
+  e: { w: 0.52, s: [[[0.03, -0.26], [0.5, -0.26], ...arcPts(0.265, -0.25, 0.245, -4 * DEG, -318 * DEG, 26)]] },
+};
+function handwrite(str, x, y, size, o = {}) {
+  const strokes = []; let pen = 0;
+  for (const ch of str) {
+    const g = GLYPHS[ch] || GLYPHS[' '];
+    for (const s of g.s) strokes.push(s.map(([u, v]) => [x + (pen + u) * size, y + v * size]));
+    pen += g.w + 0.1;
+  }
+  const lens = strokes.map(pathLen), total = lens.reduce((a, b) => a + b, 0);
+  let budget = clamp(o.frac ?? 1) * total;
+  for (let i = 0; i < strokes.length && budget > 0; i++) {
+    const f = Math.min(1, budget / lens[i]); budget -= lens[i];
+    if (o.glow) ink(strokes[i], { color: o.glow, w: (o.w ?? size * 0.06) * 3, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+    ink(strokes[i], { color: o.c, w: o.w ?? size * 0.06, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+  }
+  return pen * size;
+}
+
+// =====================================================================
+// ---- small props and helpers
+function drawPencil(tx, ty, ang, len, k = 1, key = 'pencil') {
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(ang); ctx.scale(k, k);
+  paint([[46, -16], [len, -16], [len, 16], [46, 16]], {
+    fill: C.yellow, key: key + 'b', w: 3,
+    tex: [{ k: 'hatch', a: 0.05, gap: 5, c: '#a8741d', al: 0.55, w: 1.1, dash: [20, 90], dens: (x, y) => (y > 5 ? 1 : 0.08) }, { k: 'pencil', c: '#fff1b8', al: 0.5, a: 0.05, len: 30, per: 120, dens: (x, y) => (y < -4 ? 1 : 0.1) }],
+  });
+  ink([[50, -5], [len, -5]], { w: 1.6, key: key + 'f1', alpha: 0.7 });
+  ink([[50, 6], [len, 6]], { w: 1.6, key: key + 'f2', alpha: 0.7 });
+  paint([[1, 0], [46, -15], [46, 15]], { fill: '#efcf9f', key: key + 'c', w: 2.6, tex: [{ k: 'hatch', a: 1.2, gap: 4, al: 0.35, dens: (x, y) => (y > 2 ? 1 : 0.1) }] });
+  paint([[0, 0], [15, -5], [15, 5]], { fill: '#3b3438', key: key + 't', w: 2 });
+  paint([[len, -17], [len + 26, -17], [len + 26, 17], [len, 17]], { fill: '#bcb7ab', key: key + 'fe', w: 2.6, tex: [{ k: 'hatch', a: Math.PI / 2, gap: 5, al: 0.5 }] });
+  paint(rrectPts(len + 24, -16, 34, 32, 10), { fill: '#e58f8c', key: key + 'e', w: 2.6, tex: [{ k: 'pencil', c: C.roseD, al: 0.5, per: 60 }] });
+  ctx.restore();
+}
+// smoothstep of x between a and b (NOT manim's `smooth` rate function — the math style calls that smoothM)
+const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const mod = (a, n) => ((a % n) + n) % n;
+function asterisk(x, y, r0, r1, n, rot, color, w) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + rot; ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  time (set by the renderer): TT = absolute time on the motion step (on 2s unless STYLE.ones);
+//  E0 = the current era's start; DEFER = overlay queue (captions drawn after the camera); SPARK_AT = the hero's screen spot
+//  ev(t, d) = 0..1 progress of an event at t over d seconds; popS(t) = back-eased pop-in scale
+// ---------------------------------------------------------------------
+let TT = 0, E0 = 0, DEFER = null, SPARK_AT = null;
+// Text does NOT boil by default (owner feedback: "nét chữ cứ rung rung"): letters keep a fixed hand-made irregularity
+// but stay still, so labels and terminal commands are easy to read. A piece may set TEXT_BOIL = true to bring it back.
+let TEXT_BOIL = false;
+const TB = () => (TEXT_BOIL ? B : 0);
+const ev = (t, d = 0.25) => clamp((TT - t) / d);
+const popS = (t) => (TT < t ? 0 : EZ.back(clamp((TT - t) / 0.25)));
+
+// ---------------------------------------------------------------------
+//  springs: closed-form, so any frame can be drawn on its own (deterministic, no state)
+//  springEase(t, k, d)       0 -> 1 over time t >= 0 (stiffness k, damping d): accelerates, overshoots a hair, settles
+//  springMove(t0, a, b, p)   a value moving from a to b, starting at time t0 (p = a SPRING preset)
+//  springTrack(keys, p)      a value with many targets: keys = [[t, value], ...] sorted by t. One spring per change,
+//                            added up, so a target change mid-move stays continuous (cursors, widths, positions)
+// ---------------------------------------------------------------------
+const SPRING = {
+  snappy: { k: 320, d: 30 },    // UI: buttons, toggles, leading edges
+  smooth: { k: 170, d: 26 },    // cards, containers, the camera
+  heavy: { k: 90, d: 19 },      // big type, logos, large objects
+  playful: { k: 260, d: 14 },   // mascots, stickers: visible overshoot
+};
+function springEase(t, k = 170, d = 26) {
+  if (t <= 0) return 0;
+  const w0 = Math.sqrt(k), z = d / (2 * w0);
+  if (z < 1) { const wd = w0 * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + (z * w0 / wd) * Math.sin(wd * t)); }
+  return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+}
+const springMove = (t0, a, b, p = SPRING.smooth) => a + (b - a) * springEase(TT - t0, p.k, p.d);
+function springTrack(keys, p = SPRING.smooth) {
+  let v = keys[0][1];
+  for (let i = 1; i < keys.length; i++) v += (keys[i][1] - keys[i - 1][1]) * springEase(TT - keys[i][0], p.k, p.d);
+  return v;
+}
+
+// ---------------------------------------------------------------------
+//  layout for several formats (9:16, 1:1, 16:9, 4:5 from one piece): place things by fractions of the frame,
+//  size them by UNIT (1 at 1080 on the short side). LX(0.5), LY(0.62), 120 * UNIT. PORTRAIT / WIDE pick layouts.
+// ---------------------------------------------------------------------
+const LX = (f) => f * W, LY = (f) => f * H, UNIT = Math.min(W, H) / 1080, PORTRAIT = H > W * 1.2, WIDE = W > H * 1.2;
+
+// ---------------------------------------------------------------------
+//  the user's own assets (screenshots, logos): files in <piece>/assets/ that tools/build.mjs embeds in the page.
+//  asset('logo.png') -> the Image (or null); drawAsset(name, x, y, w, h, { fit: 'contain'|'cover', r, alpha })
+//  Real product UI only: never redraw a product screen from imagination when a screenshot exists.
+// ---------------------------------------------------------------------
+const asset = (name) => (typeof ASSETS !== 'undefined' && ASSETS[name] && ASSETS[name].complete ? ASSETS[name] : null);
+function drawAsset(name, x, y, w, h, o = {}) {
+  const img = asset(name); if (!img) return false;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const s = (o.fit === 'cover' ? Math.max : Math.min)(w / iw, h / ih), dw = iw * s, dh = ih * s;
+  ctx.save(); ctx.globalAlpha *= o.alpha ?? 1;
+  if (o.r || o.fit === 'cover') { ctx.beginPath(); ctx.roundRect(x, y, w, h, o.r || 0); ctx.clip(); }
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  ctx.restore(); return true;
+}
+// =====================================================================
+//  styles/crosshatch/kit.js — sketchy ink on warm paper. The drawing primitives live in kit/core.js
+//  (ink, paint with hatch / cross / pencil / stipple textures, wobble on the boil, grain, monoText, handwrite,
+//  drawPencil, irisHole, hexGrid, construct); this file adds the look's surfaces, props, hero, captions and STYLE.
+//  Needs from the piece head: HAND (font stack), CX (caption centre x).
+//  Shade with density functions (dens(x, y) -> 0..1), never flat fills; world-anchor textures when the camera pans.
+// =====================================================================
+const HANDF = HAND;
+function handText(str, x, y, size, color, o = {}) {
+  ctx.save();
+  const R = RNG('ht', o.key ?? str, TB());   // still text (TEXT_BOIL)
+  ctx.translate(x + R.n(0.7), y + R.n(0.7)); ctx.rotate((o.rot ?? 0) + R.n(0.006));
+  ctx.font = `${o.weight ?? 400} ${size}px ${HANDF}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  const w = ctx.measureText(str).width, frac = clamp(o.frac ?? 1);
+  if (frac <= 0) { ctx.restore(); return w; }
+  if (frac < 1) { ctx.beginPath(); ctx.rect(-4, -size * 1.2, w * frac + 4, size * 1.7); ctx.clip(); }
+  ctx.globalAlpha = o.al ?? 1; ctx.fillText(str, 0, 0);
+  ctx.restore();
+  return w;
+}
+function handW(str, size, weight = 400) { ctx.save(); ctx.font = `${weight} ${size}px ${HANDF}`; const w = ctx.measureText(str).width; ctx.restore(); return w; }
+const box = (x, y, w, h) => resample([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], true, 30);   // dense, so trace() keeps the corners
+
+// ---- surfaces: a full-bleed world in ink (paper, wood, cloth, the dark "inside the machine")
+function paperSheet(key = 'sheet', o = {}) {   // warm paper with faint ruled lines
+  paint(box(-40, -40, W + 80, H + 80), { raw: true, line: false, fill: o.fill || C.paper, key: key + 'b', tex: [{ k: 'pencil', c: '#fffaf0', al: 0.45, per: 700, a: -0.6 }] });
+  if (o.ruled !== false) { ctx.save(); ctx.strokeStyle = C.paperLine; ctx.lineWidth = 1.4; ctx.beginPath(); for (let y = 260; y < H; y += 64) { ctx.moveTo(0, y); ctx.lineTo(W, y + RNG('rl', key, y).n(2)); } ctx.stroke(); ctx.restore(); }
+}
+function woodSurface(x0, y0, x1, y1, key, o = {}) {
+  const S = RNG('woodS', key), R = RNG('woodR', key, B);
+  paint(box(x0, y0, x1 - x0, y1 - y0), {
+    raw: true, line: false, fill: o.fill || C.wood, key,
+    tex: [{ k: 'pencil', c: C.woodL, al: 0.32, a: 0.02, len: 46, per: 900 }, { k: 'pencil', c: C.woodD, al: 0.16, a: -0.03, len: 30, per: 1400 }],
+  });
+  ctx.beginPath();
+  for (let y = y0; y < y1; y += S.r(11, 24)) {
+    const f = S.r(0.002, 0.006), ph = S.r(0, TAU), A = S.r(1, 5);
+    let down = S.f() < 0.8, left = S.r(40, 420);
+    for (let x = x0; x <= x1; x += 22) {
+      const yy = y + Math.sin(x * f + ph) * A + R.n(0.5);
+      if (down) ctx.lineTo(x, yy); else ctx.moveTo(x, yy);
+      left -= 22;
+      if (left <= 0) { down = !down; left = down ? S.r(60, 480) : S.r(10, 70); if (down) ctx.moveTo(x, yy); }
+    }
+  }
+  ctx.strokeStyle = C.ink; ctx.lineWidth = o.gw ?? 1.3; ctx.globalAlpha = o.gal ?? 0.42; ctx.stroke(); ctx.globalAlpha = 1;
+}
+function darkWorld(key, o = {}) {   // navy, dust specks and tiny crosses: inside the computer
+  fillAll(o.fill || C.navy);
+  const R = RNG('dust', key), J = RNG('dustj', key, B);
+  ctx.save(); screen();
+  ctx.fillStyle = 'rgba(150,160,220,0.28)'; ctx.beginPath();
+  for (let i = 0; i < (o.dust ?? 260); i++) ctx.rect(R.r(0, W) + J.n(0.6), R.r(0, H) + J.n(0.6), R.r(1, 2.4), R.r(1, 2.4));
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(40,44,90,0.5)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 0; i < 70; i++) { const x = R.r(0, W), y = R.r(0, H); ctx.moveTo(x - 4, y); ctx.lineTo(x + 4, y); ctx.moveTo(x, y - 4); ctx.lineTo(x, y + 4); }
+  ctx.stroke(); ctx.restore();
+}
+function stripedCloth(key, o = {}) {
+  paint(box(-600, -600, 2300, 2300 + H), { raw: true, line: false, fill: o.base || C.cream, key: key + 'b', tex: [{ k: 'pencil', c: '#fffaf0', al: 0.5, per: 500, a: -0.8 }] });
+  for (let k = -12; k < 12; k++) {
+    const x = k * 190, P = [[x, -600], [x + 95, -600], [x + 95 + 2300, 1700 + H], [x + 2300, 1700 + H]];
+    paint(P, { raw: true, line: false, fill: o.stripe || 'rgba(240,205,120,0.45)', key: key + 's' + k, tex: [{ k: 'hatch', a: Math.atan2(2300, 2300), gap: 4, c: o.hatchC || '#d9a441', al: 0.35, w: 1, dash: [30, 140] }] });
+  }
+}
+
+// ---- props
+function inkMug(x, y, r, key = 'mug', o = {}) {   // a mug seen from above; the coffee is a good bridge object
+  paint(ellipsePts(x + 16, y + 20, r, r, 0, 40), { fill: 'rgba(92,55,28,0.25)', line: false, key: key + 'sh', tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.4 }] });
+  paint(rrectPts(x + r * 0.7, y - 20, r * 0.75, 40, 18), { fill: '#f2ede2', key: key + 'h', w: 3 });
+  paint(ellipsePts(x, y, r, r, 0, 44), { fill: '#f2ede2', key: key + 'b', w: 3.2, tex: [{ k: 'pencil', c: '#d9cdb8', al: 0.6, per: 60 }, { k: 'hatch', gap: 4, a: 0.7, al: 0.3, dash: [8, 24], dens: (px, py) => clamp((px - x + py - y) / r) }] });
+  ink(ellipsePts(x, y, r * 0.84, r * 0.84, 0, 40), { closed: true, w: 2, key: key + 'rim' });
+  paint(ellipsePts(x, y, r * 0.78, r * 0.78, 0, 40), { fill: '#6e4128', key: key + 'c', w: 1.6, tex: [{ k: 'cross', c: '#2e170b', al: 0.35, gap: 5 }] });
+  if (o.steam !== false) for (let i = 0; i < 3; i++) { const P = []; for (let k = 0; k <= 10; k++) P.push([x - 30 + i * 30 + Math.sin(k * 0.8 + TT * 3 + i) * 10, y - r - 20 - k * 14]); ink(P, { w: 2.4, color: 'rgba(58,36,23,0.45)', key: key + 'st' + i }); }
+}
+function toolPill(label, arg, x, y, t, o = {}) {   // a hand-painted tool-call tag: Read(notes.md). Keep them true.
+  const size = o.size ?? 30, cw = monoW(size), text = label + '(' + arg + ')';
+  const w = 70 + cw * text.length, h = size * 1.75, pop = EZ.back(seg(TT, t, t + 0.12));
+  if (pop <= 0) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(pop, pop); ctx.rotate(o.rot ?? -0.02);
+  paint(rrectPts(4, 6, w, h, 14), { fill: 'rgba(58,36,23,0.35)', line: false, key: 'pillsh' + label });
+  paint(rrectPts(0, 0, w, h, 14), { fill: C.paper, key: 'pill' + label, w: 3, tex: [{ k: 'pencil', c: '#e8d6b0', al: 0.6, per: 90 }] });
+  ctx.beginPath(); ctx.arc(30, h / 2, 9, 0, TAU); ctx.fillStyle = o.dot || C.green; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.ink; ctx.stroke();
+  monoText(label, 50, h / 2 + size * 0.36, size, C.ink, { key: 'pl' + label });
+  monoText('(' + arg + ')', 50 + cw * label.length, h / 2 + size * 0.36, size, '#8a5a3a', { key: 'pa' + label, weight: 400 });
+  ctx.restore();
+}
+function planInk(P, o = {}) {   // the plan: red pencil dashes, written on
+  if ((o.frac ?? 1) <= 0) return;
+  ctx.save(); ctx.setLineDash(o.dash ?? [16, 11]);
+  ink(P, { closed: o.closed, color: o.c ?? 'rgba(212,56,44,0.92)', w: o.w ?? 3.4, amt: o.amt ?? 2.2, key: o.key ?? 'plan', frac: o.frac, alpha: o.al ?? 1 });
+  ctx.restore();
+}
+
+// ---- the hero: a terracotta dot with a cream asterisk and a pair of eyes; works on paper and on navy
+function dotHero(x, y, r, o = {}) {
+  const key = o.key ?? 'hero', dark = !!o.dark;
+  y += Math.sin(TT * TAU * 0.9 + key.length) * r * 0.04;                  // idle bob
+  SPARK_AT = toScreen(x, y);
+  if (!dark && o.shadow !== false) paint(ellipsePts(x + r * 0.55, y + r * 0.75, r * 1.08, r, 0, 28), { fill: 'rgba(58,36,23,0.3)', line: false, key: key + 'sh', tex: [{ k: 'hatch', a: 0.8, gap: 4, al: 0.6 }] });
+  const P = ellipsePts(x, y, r, r, 0, 30);
+  if (dark) { ink(P, { closed: true, color: 'rgba(240,150,110,0.18)', w: r * 0.7, key: key + 'g' }); ink(P, { closed: true, color: 'rgba(200,208,240,0.2)', w: 16, key: key + 'g2' }); }
+  paint(P, {
+    fill: C.terra, key, line: dark ? C.peri : C.ink, w: dark ? 5 : Math.max(3, r * 0.08),
+    tex: [{ k: 'cross', c: C.orangeD, al: 0.5, gap: 5 }, { k: 'pencil', c: C.orangeL, al: 0.35, per: 60, dens: (px, py) => clamp((x - px + y - py) / r) }],
+  });
+  asterisk(x, y - r * 0.38, r * 0.06, r * 0.26, 8, o.spin ?? TT * 0.5, C.cream, Math.max(2, r * 0.06));
+  const blink = (B + key.length * 7) % 41 < 2, ey = y + r * 0.08;
+  for (const s of [-1, 1]) {
+    if (blink) ink([[x + s * r * 0.28 - r * 0.08, ey], [x + s * r * 0.28 + r * 0.08, ey]], { w: r * 0.06, color: C.ink, key: key + 'bl' + s, amt: 0.3 });
+    else { ctx.fillStyle = C.ink; ctx.beginPath(); ctx.ellipse(x + s * r * 0.28, ey, r * 0.075, r * (o.mood === 'wow' ? 0.12 : 0.1), 0, 0, TAU); ctx.fill(); }
+  }
+  if (o.mood === 'happy') ink(arcPts(x, y + r * 0.3, r * 0.2, Math.PI * 0.15, Math.PI * 0.85, 10), { w: r * 0.06, color: C.ink, key: key + 'm', amt: 0.4 });
+  return P;
+}
+
+// ---- captions: a paper card with an ink outline, drawn after the camera (DEFER)
+function inkCard(str, x, y, size, o = {}) {
+  const w = handW(str, size) + size * 0.9, h = size * 1.45, s = o.s ?? 1; if (s <= 0.01) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot ?? -0.02); ctx.scale(s, s);
+  paint(rrectPts(-w / 2 + 6, -h / 2 + 8, w, h, 10), { fill: 'rgba(58,36,23,0.3)', line: false, key: 'cardsh' + str, tex: [{ k: 'hatch', a: 0.8, gap: 4, al: 0.5 }] });
+  paint(rrectPts(-w / 2, -h / 2, w, h, 10), { fill: C.paper, key: 'card' + str, w: 3, tex: [{ k: 'pencil', c: '#e8d6b0', al: 0.5, per: 90 }] });
+  handText(str, -w / 2 + size * 0.45, size * 0.36, size, o.color ?? C.ink, { key: 'cardt' + str, frac: o.frac });
+  ctx.restore();
+}
+const inkTag = (str) => { const f = () => inkCard(str, 70 + (handW(str, 80) + 72) / 2, 330, 80, { rot: -0.04, s: popS(E0 + 0.2) }); if (DEFER) DEFER.push(f); else f(); };
+const inkCaption = (str) => { const f = () => inkCard(str, CX, 1440, 50, { rot: 0.012, frac: ev(E0 + 0.45, 0.6) }); if (DEFER) DEFER.push(f); else f(); };
+
+// =====================================================================
+//  STYLE — the renderer's hooks (see styles/cut-paper/kit.js for the contract)
+// =====================================================================
+const STYLE = {
+  name: 'crosshatch',
+  paper: C.paper,
+  backdrop(c) { paint(box(-40, -40, W + 80, H + 80), { raw: true, line: false, fill: c, key: 'backdrop', tex: [{ k: 'pencil', c: '#fffaf0', al: 0.35, per: 700, a: -0.6 }] }); },
+  window(P, key, src) {   // the world seen through an inked hole with a hatched shadow
+    const Q = wobble(P, true, 2.5, key, 9);
+    ctx.save(); ctx.translate(10, 14); trace(Q, true); ctx.clip(); hatch(bbox(Q, 20), { key: key + 'sh', a: 0.8, gap: 5, al: 0.45 }); ctx.restore();
+    ctx.save(); trace(Q, true); ctx.clip(); ctx.drawImage(src, 0, 0); ctx.restore();
+    ink(P, { closed: true, w: 4.5, key: key + 'rim', double: true });
+  },
+  blob(P, c, key) { paint(P, { fill: c, key, w: 4, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.35 }, { k: 'pencil', c: '#fff6e0', al: 0.3, per: 80 }] }); },
+  hero(x, y, r, o) { dotHero(x, y, r * 0.6, { ...o, key: o.key }); },
+  heroColor: C.terra,
+  heroPts: (x, y, r) => ellipsePts(x, y, r * 0.6, r * 0.6, 0, 96),
+  post() { grain({ n: 2600 }); },
+};
+// =====================================================================
+//  PROPS — lò vi sóng (director's shared helpers; scene agents use them, never edit them)
+//  Colour code: TERRACOTTA = hero + heat, YELLOW (COL.wave) = microwaves / field ONLY, CYAN-ish (COL.cold) = cold.
+//  tempCol(u): u = 0 cool (periwinkle on navy / cold blue on paper) .. 1 hot (terracotta).
+// =====================================================================
+function tempCol(u, dark = true) {
+  const a = dark ? [200, 208, 240] : [111, 182, 201], b = [217, 119, 87];
+  const k = clamp(u), c = a.map((v, i) => lerp(v, b[i], k));
+  return `rgb(${c.map(Math.round).join(',')})`;
+}
+// a microwave: a yellow sine line from (ax, ay) to (bx, by). o: { lam (px, 120), amp (28), phase (px, moves it), frac
+// (write-on 0..1), w (7), key, al }. Keep it to ONE or a few waves per frame (khung hình gọn).
+function mwave(ax, ay, bx, by, o = {}) {
+  const L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L, lam = o.lam ?? 120, amp = o.amp ?? 28, ph = o.phase ?? 0;
+  const P = [];
+  for (let s = 0; s <= L * clamp(o.frac ?? 1); s += 6) { const off = Math.sin((s - ph) / lam * TAU) * amp; P.push([ax + ux * s - uy * off, ay + uy * s + ux * off]); }
+  if (P.length < 2) return;
+  ink(P, { w: (o.w ?? 7) + 5, color: 'rgba(58,36,23,0.55)', key: (o.key || 'mw') + 'o', amt: 0.8 });
+  ink(P, { w: o.w ?? 7, color: o.color || COL.wave, key: (o.key || 'mw'), amt: 0.8, alpha: o.al ?? 1 });
+}
+// a field arrow (the electric field's direction): a fat yellow arrow centred (x, y), length len, angle ang (rad)
+function fieldArrow(x, y, len, ang, o = {}) {
+  const dx = Math.cos(ang) * len / 2, dy = Math.sin(ang) * len / 2, h = o.head ?? 34;
+  const tip = [x + dx, y + dy], tail = [x - dx, y - dy];
+  const l = [tip[0] - Math.cos(ang - 0.5) * h, tip[1] - Math.sin(ang - 0.5) * h], r = [tip[0] - Math.cos(ang + 0.5) * h, tip[1] - Math.sin(ang + 0.5) * h];
+  const dark = o.dark !== false, line = dark ? C.peri : C.ink;
+  ink([tail, tip], { w: (o.w ?? 12) + 6, color: line, key: (o.key || 'fa') + 'o' });
+  ink([l, tip, r], { w: (o.w ?? 12) + 6, color: line, key: (o.key || 'fa') + 'ho' });
+  ink([tail, tip], { w: o.w ?? 12, color: COL.wave, key: (o.key || 'fa') });
+  ink([l, tip, r], { w: o.w ?? 12, color: COL.wave, key: (o.key || 'fa') + 'h' });
+}
+// the two hydrogen "ears" of a water molecule (104.5° apart) pointing toward angle ang. Returns the + end point.
+function _hEars(x, y, r, ang, o) {
+  const d = r * 1.12, hr = r * 0.44, line = o.dark ? C.peri : C.ink;
+  for (const s of [-1, 1]) {
+    const a = ang + s * 0.912, hx = x + Math.cos(a) * d, hy = y + Math.sin(a) * d;
+    paint(ellipsePts(hx, hy, hr, hr, 0, 20), { fill: o.hFill || '#f4f1ea', key: (o.key || 'm') + 'h' + s, line, w: o.dark ? 3 : 2.6, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.3 }] });
+  }
+  return [x + Math.cos(ang) * r * 1.35, y + Math.sin(ang) * r * 1.35];
+}
+// charge marks: "+" beyond the H ears, "−" on the far side of the O. size ≥ 50 px when they must read.
+function _charges(x, y, r, ang, o) {
+  const k = clamp(o.charges ?? 0); if (k <= 0) return;
+  const col = o.dark ? C.white : C.ink, sz = o.chargeSize ?? Math.max(50, r * 0.7);
+  const px = x + Math.cos(ang) * r * 1.85, py = y + Math.sin(ang) * r * 1.85, mx = x - Math.cos(ang) * r * 1.45, my = y - Math.sin(ang) * r * 1.45;
+  ctx.save(); ctx.globalAlpha = k;
+  handText('+', px - handW('+', sz) / 2, py + sz * 0.36, sz, col, { key: (o.key || 'm') + 'cp' });
+  handText('−', mx - handW('−', sz) / 2, my + sz * 0.36, sz, col, { key: (o.key || 'm') + 'cm' });
+  ctx.restore();
+}
+// THE HERO: our water molecule = dotHero (the O) + two H ears toward ang. o: { dark, mood, charges (0..1), key, heat (0..1:
+// a terracotta glow ring that grows with heat) }
+function heroMol(x, y, r, ang, o = {}) {
+  const key = o.key || 'hero';
+  if ((o.heat ?? 0) > 0) ink(ellipsePts(x, y, r * 1.5, r * 1.5, 0, 30), { closed: true, color: `rgba(217,119,87,${0.25 * clamp(o.heat)})`, w: r * 0.5 * clamp(o.heat), key: key + 'gl' });
+  _hEars(x, y, r, ang, { ...o, key });
+  dotHero(x, y, r, { dark: o.dark, mood: o.mood, key, shadow: false });
+  _charges(x, y, r, ang, { ...o, key });
+}
+// another water molecule (no face): O disc in tempCol(u) + two H ears. Use at most ~10 on screen, r ≥ 18 (≥ 40 preferred).
+function waterMol(x, y, r, ang, o = {}) {
+  const key = o.key || 'wm', dark = o.dark !== false;
+  _hEars(x, y, r, ang, { ...o, dark, key });
+  paint(ellipsePts(x, y, r, r, 0, 26), { fill: tempCol(o.u ?? 0, dark), key: key + 'o', line: dark ? C.peri : C.ink, w: dark ? 3.5 : 3, tex: [{ k: 'cross', c: 'rgba(0,0,0,0.25)', al: 0.35, gap: 6 }] });
+  _charges(x, y, r, ang, { ...o, dark, key });
+}
+// a bowl of rice seen from the front-ish: bowl body + rice dome. o: { heat 0..1 (rice tint), steam 0..1, key }
+function riceBowl(x, y, r, o = {}) {
+  const key = o.key || 'bowl', h = clamp(o.heat ?? 0);
+  // rice dome above the rim
+  paint(arcPts(x, y, r * 0.92, Math.PI, TAU, 22, 0.55).concat([[x + r * 0.92, y]]), { fill: h > 0 ? `rgb(${Math.round(lerp(251, 250, h))},${Math.round(lerp(246, 222, h))},${Math.round(lerp(234, 200, h))})` : COL.rice, key: key + 'r', w: 3, tex: [{ k: 'pencil', c: '#e6dcc4', al: 0.6, per: 70 }] });
+  // bowl body
+  const body = [[x - r, y], [x + r, y], [x + r * 0.62, y + r * 0.72], [x - r * 0.62, y + r * 0.72]];
+  paint(body, { fill: '#f2ede2', key: key + 'b', w: 3.4, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.4, dens: (px) => clamp((px - x) / r + 0.4) }] });
+  ink([[x - r * 0.8, y + r * 0.22], [x + r * 0.8, y + r * 0.22]], { w: 4, color: COL.cold, key: key + 'stripe' });
+  if ((o.steam ?? 0) > 0) steam(x, y - r * 0.55, { n: 3, amt: o.steam, key: key + 'st', spread: r * 0.4 });
+}
+// steam wisps rising from (x, y): terracotta-tinted (it is heat). o: { n (3), amt 0..1 (height/opacity), spread, key, w }
+function steam(x, y, o = {}) {
+  const n = o.n ?? 3, a = clamp(o.amt ?? 1), sp = o.spread ?? 50;
+  for (let i = 0; i < n; i++) {
+    const P = [], ox = x - sp + (n > 1 ? i * 2 * sp / (n - 1) : sp);
+    for (let k = 0; k <= Math.round(10 * a); k++) P.push([ox + Math.sin(k * 0.8 + TT * 3 + i * 1.7) * 14, y - k * 18]);
+    if (P.length > 1) ink(P, { w: o.w ?? 6, color: `rgba(217,119,87,${0.25 + 0.45 * a})`, key: (o.key || 'st') + i });
+  }
+}
+// a thermometer on paper with a hand-lettered reading: thermo(860, 700, 70)
+function thermo(x, y, val, o = {}) {
+  const hgt = o.h ?? 280, u = clamp(val / 90), key = o.key || 'th', dark = !!o.dark, line = dark ? C.peri : C.ink;
+  paint(rrectPts(x - 24, y - hgt, 48, hgt + 20, 24), { fill: dark ? C.navy2 : '#fffaf0', line, w: 3, key: key + 'b' });
+  paint(ellipsePts(x, y + 28, 40, 40, 0, 30), { fill: tempCol(u, false), line, w: 3, key: key + 'bulb', tex: [{ k: 'cross', c: 'rgba(0,0,0,0.25)', al: 0.4, gap: 5 }] });
+  ink([[x, y + 10], [x, y - 20 - (hgt - 50) * u]], { w: 18, color: tempCol(u, false), key: key + 'col', amt: 0.6 });
+  const s = Math.round(val) + '°C';
+  handText(s, x + (o.labelLeft ? -56 - handW(s, 64) : 56), y - hgt * 0.55, 64, dark ? C.white : C.ink, { key: key + 't' });
+}
+// THE OVEN (hook / magnet / bounce / end, same place every time). o: {
+//   mode: 'door' (closed door, cavity seen through a dark glass window) | 'cut' (door removed: the cavity's metal walls,
+//          the magnetron box + waveguide in the panel area visible, labelled by the scene),
+//   bowl: { heat, steam } (the rice bowl at BOWL), plate (turntable angle, rad), light (0..1 cavity lamp), key }
+function ovenFront(o = {}) {
+  const key = o.key || 'oven', cut = o.mode === 'cut';
+  // body
+  paint(rrectPts(OVEN.x + 14, OVEN.y + 20, OVEN.w, OVEN.h, 34), { fill: 'rgba(58,36,23,0.3)', line: false, key: key + 'sh', tex: [{ k: 'hatch', a: 0.8, gap: 4, al: 0.5 }] });
+  paint(rrectPts(OVEN.x, OVEN.y, OVEN.w, OVEN.h, 34), { fill: '#e9e3d6', key: key + 'body', w: 4.5, tex: [{ k: 'pencil', c: '#d7cfbd', al: 0.6, per: 80 }, { k: 'hatch', a: 0.8, gap: 6, al: 0.3, dens: (px, py) => clamp((px - OVEN.x) / OVEN.w * 0.6 + (py - OVEN.y) / OVEN.h * 0.6 - 0.3) }] });
+  // feet
+  for (const fx of [OVEN.x + 90, OVEN.x + OVEN.w - 90]) paint(rrectPts(fx - 40, OVEN.y + OVEN.h - 4, 80, 26, 8), { fill: '#5a4a3c', key: key + 'ft' + fx, w: 3 });
+  // cavity
+  const lit = clamp(o.light ?? 0);
+  const cavFill = cut ? '#d9d4c8' : `rgb(${Math.round(lerp(58, 120, lit))},${Math.round(lerp(53, 104, lit))},${Math.round(lerp(48, 70, lit))})`;
+  paint(rrectPts(CAV.x, CAV.y, CAV.w, CAV.h, 26), { fill: cavFill, key: key + 'cav', w: 4, tex: cut ? [{ k: 'hatch', a: 0.8, gap: 7, al: 0.35, dens: (px, py) => clamp((py - CAV.y) / CAV.h) }] : [{ k: 'hatch', a: -0.7, gap: 6, al: 0.25 }] });
+  if (cut) {   // perspective lines of the box interior
+    const ix = CAV.x + 60, iy = CAV.y + 50, iw = CAV.w - 120, ih = CAV.h - 110;
+    ink(rrectPts(ix, iy, iw, ih, 10), { closed: true, w: 2.4, key: key + 'back', color: 'rgba(58,36,23,0.6)' });
+    for (const [a, b] of [[[CAV.x, CAV.y], [ix, iy]], [[CAV.x + CAV.w, CAV.y], [ix + iw, iy]], [[CAV.x, CAV.y + CAV.h], [ix, iy + ih]], [[CAV.x + CAV.w, CAV.y + CAV.h], [ix + iw, iy + ih]]]) ink([a, b], { w: 2.4, key: key + 'pl' + a[0] + a[1], color: 'rgba(58,36,23,0.6)' });
+  }
+  // turntable + bowl
+  const pa = o.plate ?? 0;
+  paint(ellipsePts(BOWL.x, BOWL.y + BOWL.r * 0.75, BOWL.r * 1.55, BOWL.r * 0.32, 0, 40), { fill: '#eef3f2', key: key + 'plate', w: 3, tex: [{ k: 'pencil', c: '#cfdcdb', al: 0.6, per: 60 }] });
+  const mk = [BOWL.x + Math.cos(pa) * BOWL.r * 1.3, BOWL.y + BOWL.r * 0.75 + Math.sin(pa) * BOWL.r * 0.27];
+  ink([[mk[0] - 10, mk[1]], [mk[0] + 10, mk[1]]], { w: 5, key: key + 'pm', color: 'rgba(58,36,23,0.6)' });
+  riceBowl(BOWL.x, BOWL.y, BOWL.r, { heat: o.bowl?.heat, steam: o.bowl?.steam, key: key + 'bowl' });
+  if (!cut) {   // the door glass: dark, a little shine, the mesh suggested by a few faint lines (not dots)
+    ink(rrectPts(CAV.x - 18, CAV.y - 18, CAV.w + 36, CAV.h + 36, 34), { closed: true, w: 5, key: key + 'door' });
+    ctx.save(); ctx.globalAlpha = 0.18; ink([[CAV.x + 60, CAV.y + 80], [CAV.x + 220, CAV.y + 40]], { w: 16, color: '#fff', key: key + 'shine' }); ctx.restore();
+    ink([[CAV.x + CAV.w - 10, CAV.y + 160], [CAV.x + CAV.w - 10, CAV.y + CAV.h - 160]], { w: 12, key: key + 'handle', color: '#5a4a3c' });
+  }
+  // panel: a small display + a dial + a button (the cut-away shows the magnetron there instead)
+  if (cut) return;
+  paint(rrectPts(PANEL.x + 20, PANEL.y + 40, PANEL.w - 40, 90, 12), { fill: '#2c3a33', key: key + 'disp', w: 3 });
+  if (o.display) handText(o.display, PANEL.x + 26, PANEL.y + 100, 42, '#9fe3a8', { key: key + 'dt' });
+  paint(ellipsePts(PANEL.x + PANEL.w / 2, PANEL.y + 260, 56, 56, 0, 30), { fill: '#d8d0c0', key: key + 'dial', w: 3.5, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.4, dens: (px, py) => clamp((px - PANEL.x - 60) / 100) }] });
+  const da = o.dial ?? -0.6;
+  ink([[PANEL.x + PANEL.w / 2, PANEL.y + 260], [PANEL.x + PANEL.w / 2 + Math.cos(da) * 44, PANEL.y + 260 + Math.sin(da) * 44]], { w: 6, key: key + 'dn' });
+  paint(rrectPts(PANEL.x + 35, PANEL.y + 400, PANEL.w - 70, 70, 14), { fill: '#d8d0c0', key: key + 'btn', w: 3.2 });
+}
+// the magnetron (in the panel area, 'cut' mode): a hatched metal cylinder with fins + the waveguide into the cavity top.
+// Returns the waveguide mouth [x, y] (where waves enter the cavity).
+function magnetron(o = {}) {
+  const key = o.key || 'mag', x = PANEL.x + PANEL.w / 2, y = PANEL.y + 170;
+  paint(rrectPts(x - 66, y - 90, 132, 180, 18), { fill: COL.metal, key: key + 'b', w: 4, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.45, dens: (px) => clamp((px - x + 40) / 90) }] });
+  for (let i = 0; i < 5; i++) ink([[x - 82, y - 64 + i * 32], [x + 82, y - 64 + i * 32]], { w: 4, key: key + 'fin' + i });
+  const glow = clamp(o.on ?? 0);
+  if (glow > 0) paint(ellipsePts(x, y, 30, 30, 0, 20), { fill: `rgba(240,197,90,${0.5 + 0.5 * glow})`, key: key + 'core', w: 3 });
+  // waveguide: a rectangular duct from the magnetron top, over into the cavity's upper right
+  const mouth = [CAV.x + CAV.w - 120, CAV.y + 30];
+  paint([[x - 30, y - 90], [x + 30, y - 90], [x + 30, CAV.y - 40], [mouth[0] - 40, CAV.y - 40], [mouth[0] - 40, CAV.y + 10], [x - 30, CAV.y + 10]].map((p) => p), { fill: COL.metalD, key: key + 'wg', w: 3.5, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.35 }] });
+  return mouth;
+}
+// =====================================================================
+//  SCENES — hook, magnet, bounce, end (the oven on the counter, front view). World 1080x1920.
+//  Colour code: terracotta = hero + heat (steam, warm thermometer), yellow COL.wave = microwaves only,
+//  COL.cold = cold (the cold thermometer). Red pencil (planInk) = the wrong guesses, crossed out.
+//  Bridges: hook -> magnet -> bounce share the cavity rect CAV; bounce ends with the hero popped up out of the
+//  rice at BR.bounceWater.a (440, 960); end opens on the bowl circle BR.tableEnd.b (440, 1060, 150) = BOWL.
+// =====================================================================
+
+const OV_COUNTER_Y = 1250;                                     // counter top (wood), under the oven feet
+const OV_V = 240;                                              // microwave travel speed (px/s), the phase
+
+// ---- the plain wall + wood counter, identical in every oven era
+function OV_room(key) {
+  paperSheet(key, { ruled: false });
+  woodSurface(-40, OV_COUNTER_Y, W + 40, H + 40, key + 'ct');
+  paint(box(-20, OV_COUNTER_Y - 6, W + 40, 30), { fill: C.woodL, key: key + 'edge', w: 3, tex: [{ k: 'pencil', c: C.wood, al: 0.5, per: 90, a: 0.02, len: 40 }] });
+}
+
+// ---- a probe thermometer stuck in the rice, its reading hand-lettered to the left (inside the cavity)
+function OV_thermo(x, y, val, o = {}) {
+  const hgt = o.h ?? 150, u = clamp(val / 90), key = o.key || 'ovth', dark = !!o.dark, line = dark ? C.peri : C.ink;
+  paint(rrectPts(x - 20, y - hgt, 40, hgt + 16, 20), { fill: dark ? C.navy2 : '#fffaf0', line, w: 3, key: key + 'b' });
+  paint(ellipsePts(x, y + 24, 32, 32, 0, 26), { fill: tempCol(u, false), line, w: 3, key: key + 'bulb', tex: [{ k: 'cross', c: 'rgba(0,0,0,0.25)', al: 0.4, gap: 5 }] });
+  ink([[x, y + 8], [x, y - 14 - (hgt - 40) * u]], { w: 15, color: tempCol(u, false), key: key + 'col', amt: 0.6 });
+  for (let i = 1; i < 4; i++) ink([[x + 6, y - i * hgt / 4.4], [x + 16, y - i * hgt / 4.4]], { w: 2, color: line, key: key + 'tk' + i, amt: 0.3 });
+  const s = Math.round(val) + '°C', sz = 56;
+  handText(s, x - 34 - handW(s, sz), y - hgt * 0.45, sz, o.tc || (dark ? C.white : C.ink), { key: key + 't', frac: o.frac });
+}
+
+// ---- a microwave like props.mwave, but its alpha fades the whole stroke (underlay too)
+function OV_wave(ax, ay, bx, by, o = {}) {
+  const L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L, lam = o.lam ?? 120, amp = o.amp ?? 28, ph = o.phase ?? 0;
+  const P = [];
+  for (let s = 0; s <= L * clamp(o.frac ?? 1); s += 6) { const off = Math.sin((s - ph) / lam * TAU) * amp; P.push([ax + ux * s - uy * off, ay + uy * s + ux * off]); }
+  if (P.length < 2) return;
+  const al = o.al ?? 1;
+  ink(P, { w: (o.w ?? 7) + 5, color: 'rgba(58,36,23,0.55)', key: (o.key || 'ovw') + 'o', amt: 0.8, alpha: al });
+  ink(P, { w: o.w ?? 7, color: COL.wave, key: o.key || 'ovw', amt: 0.8, alpha: al });
+}
+
+// ---- one wave along a polyline, written on (f 0..1 of the whole length), its phase travelling along the path
+function OV_path(P, f, key, o = {}) {
+  const lens = P.slice(1).map((p, i) => dist(P[i], p)), tot = lens.reduce((a, b) => a + b, 0);
+  let cum = 0;
+  for (let i = 0; i < lens.length; i++) {
+    const fr = clamp((f * tot - cum) / lens[i]);
+    if (fr > 0) OV_wave(P[i][0], P[i][1], P[i + 1][0], P[i + 1][1], { frac: fr, phase: TT * OV_V - cum, key: key + i, lam: o.lam, amp: o.amp, w: o.w, al: o.al });
+    cum += lens[i];
+  }
+  return tot;
+}
+
+// ---- the path of the microwaves: magnetron -> up the waveguide -> across -> out of the mouth, then the bounces
+const OV_DUCT = [[875, 770], [875, 595], [615, 595]];
+const OV_ZIG = [[615, 632], [150, 780], [736, 905], [150, 1030], [736, 1160]];
+
+// ---- red-pencil sketches over the oven (the wrong guesses)
+function OV_flame(cx, cy, f, key) {
+  const P = [];
+  for (let i = 0; i <= 40; i++) {
+    const a = i / 40 * TAU, r = 1 - 0.55 * Math.max(0, -Math.sin(a)) ** 3;
+    P.push([cx + Math.cos(a) * 62 * r * (1 - 0.35 * Math.max(0, -Math.sin(a))), cy + 40 + Math.sin(a) * (Math.sin(a) < 0 ? 120 : 34)]);
+  }
+  planInk(P, { key: key + 'o', frac: f, w: 6, dash: [400, 1] });
+  const Q = [[cx - 10, cy + 60], [cx - 24, cy + 30], [cx - 4, cy - 16], [cx + 14, cy + 22], [cx + 6, cy + 60]];
+  planInk(Q, { key: key + 'i', frac: clamp(f * 2 - 1), w: 5, dash: [400, 1] });
+}
+function OV_coil(cx, cy, f, key) {
+  const P = [];
+  for (let i = 0; i <= 90; i++) { const t = i / 90, a = t * 5 * TAU; P.push([cx - 120 + t * 240 + Math.cos(a) * 26, cy + Math.sin(a) * 52]); }
+  planInk([[cx - 175, cy + 50], [cx - 175, cy], [cx - 120, cy]], { key: key + 'l', frac: clamp(f * 4), w: 6, dash: [400, 1] });
+  planInk(P, { key: key + 'c', frac: f, w: 6, dash: [400, 1] });
+  planInk([[cx + 120, cy], [cx + 175, cy], [cx + 175, cy + 50]], { key: key + 'r', frac: clamp(f * 4 - 3), w: 6, dash: [400, 1] });
+  // glow rays
+  const g = clamp(f * 2 - 1);
+  for (let i = 0; i < 4; i++) { const x = cx - 90 + i * 60; planInk([[x, cy - 70], [x + 6, cy - 98]], { key: key + 'g' + i, frac: g, w: 4, dash: [400, 1] }); }
+}
+function OV_cross(cx, cy, hw, hh, f, key) {
+  planInk([[cx - hw, cy - hh], [cx + hw, cy + hh]], { key: key + '1', frac: clamp(f * 2), w: 9, dash: [400, 1] });
+  planInk([[cx - hw, cy + hh], [cx + hw, cy - hh]], { key: key + '2', frac: clamp(f * 2 - 1), w: 9, dash: [400, 1] });
+}
+
+// ---- an ink arrow (a label's pointer)
+function OV_arrow(a, b, f, key) {
+  if (f <= 0) return;
+  ink([a, b], { w: 4.5, key: key, frac: f });
+  if (f >= 1) { const an = Math.atan2(b[1] - a[1], b[0] - a[0]); ink([[b[0] - Math.cos(an - 0.5) * 26, b[1] - Math.sin(an - 0.5) * 26], b, [b[0] - Math.cos(an + 0.5) * 26, b[1] - Math.sin(an + 0.5) * 26]], { w: 4.5, key: key + 'h' }); }
+}
+
+// a card that writes on and pops (drawn in world coords so it rides the camera)
+function OV_card(str, x, y, t, o = {}) { if (TT < t) return; inkCard(str, x, y, o.size ?? 58, { rot: o.rot ?? -0.03, frac: ev(t, 0.5), s: popS(t - 0.05) }); }
+
+// =====================================================================
+//  1 HOOK — "Lò vi sóng không có lửa, cũng chẳng có dây đốt nóng, vậy mà thức ăn tự nóng lên."
+// =====================================================================
+SCENES.hook = function () {
+  OV_room('hk');
+  const tFire = VW('hook', 'lửa'), tCoil = VW('hook', 'dây'), tYet = VW('hook', 'vậy'), tOn = VW('hook', 'tự'), tHot = VW('hook', 'nóng', 2);
+  const on = ev(tOn, 0.35);
+  ovenFront({ mode: 'door', light: on, display: TT >= tOn ? '1:00' : undefined, plate: TT > tOn ? (TT - tOn) * 1.4 : 0, dial: lerp(-0.6, 0.4, EZ.o2(ev(tOn - 0.15, 0.3))), bowl: { heat: 0, steam: 0 } });
+  // the cold probe thermometer in the rice: its reading sinks to 5°C as we arrive
+  const val = lerp(22, 5, EZ.io(seg(TT, 0.2, 1.6)));
+  OV_thermo(318, 1000, val, { dark: true, tc: COL.cold, key: 'hkth' });
+  // a couple of cold breath curls over the cold rice (cold blue), before the lamp comes on
+  if (on < 1) for (let i = 0; i < 2; i++) {
+    const P = []; for (let k = 0; k <= 6; k++) P.push([500 + i * 50 + Math.sin(k * 1.1 + TT * 2.5 + i) * 8, 960 - k * 12 - mod(TT * 14 + i * 20, 30)]);
+    ink(P, { w: 4, color: COL.cold, key: 'hkcb' + i, amt: 0.6, alpha: 0.8 * (1 - on) });
+  }
+  // the wrong guesses: a flame ("lửa"), a glowing coil ("dây đốt nóng"), each crossed out
+  OV_flame(230, 440, ev(tFire - 0.05, 0.5), 'hkfl');
+  OV_cross(230, 470, 95, 95, ev(tFire + 0.5, 0.4), 'hkflx');
+  OV_coil(560, 470, ev(tCoil - 0.05, 0.6), 'hkco');
+  OV_cross(560, 470, 200, 90, ev(tCoil + 0.6, 0.4), 'hkcox');
+  // "vậy mà…": a big ink question mark, wobbling
+  const q = popS(tYet);
+  if (q > 0) { ctx.save(); ctx.translate(855, 520); ctx.rotate(0.1 + Math.sin(TT * 3) * 0.06); ctx.scale(q, q); handText('?', -32, 0, 150, C.ink, { key: 'hkq' }); ctx.restore(); }
+  // the lamp: a soft warm-white glow over the plate once it is on (not terracotta: it is light, not heat)
+  if (on > 0) { ctx.save(); ctx.globalAlpha = 0.18 * on; ink([[CAV.x + 70, CAV.y + 40], [CAV.x + CAV.w - 70, CAV.y + 40]], { w: 26, color: '#fff6d8', key: 'hklamp' }); ctx.restore(); }
+  // on "nóng lên": a little ink hum over the oven (it is running)
+  if (TT > tHot) for (let i = 0; i < 3; i++) if ((B + i * 2) % 6 < 4) ink([[300 + i * 140, 548], [312 + i * 140, 524]], { w: 4, key: 'hkhum' + i, amt: 0.6 });
+  inkTag('lò vi sóng');
+};
+
+// =====================================================================
+//  2 MAGNET — "Ở góc lò, ống magnetron phát ra vi sóng, một loại sóng vô tuyến."
+// =====================================================================
+SCENES.magnet = function () {
+  OV_room('mg');
+  const tCorner = VW('magnet', 'góc'), tMag = VW('magnet', 'magnetron'), tEmit = VW('magnet', 'phát'), tRadio = VW('magnet', 'vô');
+  const plate = (TT - VW('hook', 'tự')) * 1.4;
+  ovenFront({ mode: 'cut', plate, display: '1:00', dial: 0.4 });
+  const glow = 0.55 + 0.45 * Math.sin(TT * 7) * ev(tCorner, 0.4);
+  magnetron({ on: glow });
+  // its hum: little ink ticks beside the magnetron
+  for (let i = 0; i < 3; i++) if ((B + i * 3) % 8 < 5) ink([[790 - i * 4, 720 + i * 50], [770 - i * 4, 720 + i * 50 + 6]], { w: 4, key: 'mghum' + i, amt: 0.6 });
+  // the label, on "magnetron", pointing at it
+  OV_card('magnetron', 735, 470, tMag, { rot: 0.03 });
+  OV_arrow([800, 520], [828, 680], ev(tMag + 0.3, 0.3), 'mgar');
+  // on "phát": one wave from the magnetron up the waveguide, out of the mouth, down into the cavity
+  const fD = ev(tEmit, 0.5), fC = ev(tEmit + 0.5, 0.8);
+  OV_path(OV_DUCT, fD, 'mgd', { amp: 11, lam: 60, w: 6 });
+  if (fC > 0) OV_path([OV_ZIG[0], OV_ZIG[1]], fC, 'mgz');
+  // on "vô tuyến": the card
+  OV_card('sóng vô tuyến', 290, 470, tRadio - 0.1, { rot: -0.03 });
+  OV_arrow([330, 520], [330, 700], ev(tRadio + 0.35, 0.3), 'mgar2');
+  inkTag('bên trong lò');
+};
+
+// =====================================================================
+//  3 BOUNCE — "Vi sóng dội qua lại giữa các vách kim loại, tràn khắp khoang lò."
+// =====================================================================
+SCENES.bounce = function () {
+  OV_room('bn');
+  const tBounce = VW('bounce', 'dội'), tFill = VW('bounce', 'tràn'), tc = ET('water'), tPop = tc - 1.2;
+  const plate = (TT - VW('hook', 'tự')) * 1.4;
+  ovenFront({ mode: 'cut', plate, display: '1:00', dial: 0.4 });
+  magnetron({ on: 0.55 + 0.45 * Math.sin(TT * 7) });
+  const dim = 1 - 0.55 * ev(tPop, 0.5);
+  // on "tràn": faint wave bands across the whole cavity (fade in, then breathe)
+  const fb = ev(tFill, 0.6);
+  if (fb > 0) [700, 850, 1110].forEach((y, i) => {
+    OV_wave(CAV.x + 20, y, CAV.x + CAV.w - 20, y, { phase: TT * OV_V * (i % 2 ? -1 : 1) + i * 40, amp: 18 + 6 * Math.sin(TT * 3 + i), lam: 110, w: 5, al: fb * 0.38 * dim, key: 'bnb' + i, frac: clamp(fb * 1.6 - i * 0.2) });
+  });
+  // the duct wave keeps running; the first leg is already there; from "dội" the bounces write on
+  OV_path(OV_DUCT, 1, 'mgd', { amp: 11, lam: 60, w: 6, al: dim });
+  const lens = OV_ZIG.slice(1).map((p, i) => dist(OV_ZIG[i], p)), tot = lens.reduce((a, b) => a + b, 0);
+  const f = (lens[0] + (tot - lens[0]) * EZ.io(seg(TT, tBounce, tFill + 0.2))) / tot;
+  OV_path(OV_ZIG, f, 'bnz', { al: dim });
+  // a small ink flash at each wall hit, as the wave reaches it
+  let cum = 0;
+  for (let i = 1; i < OV_ZIG.length - 1; i++) {
+    cum += lens[i - 1];
+    const tHit = tBounce + (tFill + 0.2 - tBounce) * (cum - lens[0]) / (tot - lens[0]);
+    const k = seg(TT, tHit, tHit + 0.5);
+    if (i > 1 && k > 0 && k < 1) { const [x, y] = OV_ZIG[i], s = x < 400 ? 1 : -1; for (let j = -1; j <= 1; j++) ink([[x + s * 12, y + j * 22], [x + s * (30 + 30 * k), y + j * (30 + 26 * k)]], { w: 4, key: 'bnfl' + i + j, amt: 0.5, alpha: 1 - k }); }
+  }
+  // the hero pops up out of the rice and sits at (440, 960) for the bridge
+  const [hx, hy] = BR.bounceWater.a;
+  const s = popS(tPop);
+  if (s > 0) {
+    const jump = Math.sin(Math.PI * seg(TT, tPop, tPop + 0.45)) * 70;
+    ctx.save(); ctx.translate(hx, hy - jump); ctx.scale(s, s);
+    heroMol(0, 0, HR, -Math.PI / 2 + Math.sin(TT * 2.2) * 0.12 * ev(tPop + 0.5, 0.3), { mood: 'wow', key: 'hero' });
+    ctx.restore();
+    const k = seg(TT, tPop, tPop + 0.45);
+    if (k > 0 && k < 1) for (let j = 0; j < 5; j++) { const a = -Math.PI * (0.15 + j * 0.175); ink([[hx + Math.cos(a) * 110, hy + 30 + Math.sin(a) * 60], [hx + Math.cos(a) * (130 + 50 * k), hy + 30 + Math.sin(a) * (80 + 40 * k)]], { w: 4.5, key: 'bnpop' + j, amt: 0.5, alpha: 1 - k }); }
+  }
+  inkTag('vi sóng dội');
+};
+
+// =====================================================================
+//  10 END — "Lần tới hâm cơm, hãy nhớ: hơi nóng sinh ra từ chính những giọt nước trong cơm."
+//  the hook framing again: door shut, lamp off, "0:00", the rice steaming, the hero warm and happy on top
+// =====================================================================
+SCENES.end = function () {
+  OV_room('hk');
+  const tHeat = VW('end', 'hơi'), tDrop = VW('end', 'giọt'), t0 = ET('end');
+  const blink = TT < t0 + 1.6 && (B % 6) >= 3;                 // the "ding": 0:00 blinks
+  const stm = 0.75 + 0.25 * ev(tHeat, 0.6);
+  ovenFront({ mode: 'door', light: 0, display: blink ? ' ' : '0:00', plate: 0.9, dial: -0.6, bowl: { heat: 1, steam: stm } });
+  // a little extra steam curling up beside the hero (heat = terracotta)
+  steam(BOWL.x, BOWL.y - 120, { n: 2, amt: 0.6 + 0.4 * ev(tHeat, 0.6), spread: 125, key: 'enst', w: 7 });
+  // the thermometer in the rice now reads 70°C
+  OV_thermo(318, 1000, 70, { dark: true, tc: C.terra, key: 'enth' });
+  // the hero: warm and happy on the rice, its glow breathing (stronger from "hơi nóng")
+  const heat = (0.6 + 0.25 * ev(tHeat, 0.5)) * (0.85 + 0.15 * Math.sin(TT * 3));
+  heroMol(BOWL.x, 960, HR, -Math.PI / 2 + Math.sin(TT * 1.6) * 0.1, { mood: 'happy', heat, key: 'hero' });
+  // on "giọt nước": a small tag pointing down at the hero
+  OV_card('từ giọt nước', 440, 470, tDrop - 0.1, { size: 60, rot: -0.03 });
+  OV_arrow([440, 525], [440, 855], ev(tDrop + 0.35, 0.4), 'enar');
+  inkTag('cơm nóng rồi!');
+};
+// =====================================================================
+//  SCENES water / flip / jostle — "inside the rice" close-ups (navy world). Owned by the molecule agent.
+//  Colour code: terracotta = the hero + heat (glow), yellow COL.wave = the electric field ONLY, other water molecules
+//  periwinkle warming toward terracotta (tempCol) in jostle. The hero sits at (540, 860) at every boundary.
+//  KHUNG HÌNH GỌN: flat navy, a few big faint rice-grain silhouettes at the edges, ≤ 10 molecules (r ≥ 44), no specks.
+// =====================================================================
+
+// the other water molecules: home [x, y, r]; the same homes in all three eras (continuity across the morphs)
+const MO_HOME = {
+  A: [205, 610, 55], B: [865, 620, 52], G: [180, 885, 50], F: [885, 890, 50],
+  C: [195, 1170, 54], D: [875, 1170, 50], E: [540, 1200, 50], H: [540, 545, 50],
+};
+const MO_HX = 540, MO_HY = 860;   // the hero, pinned (BR.bounceWater.b = waterFlip = flipJostle)
+
+// background: flat navy + a soft lighter middle + three big faint rice grains at the edges ("inside the rice")
+function MO_bg(key) {
+  fillAll(C.navy);
+  ctx.save(); screen();
+  const g = ctx.createRadialGradient(540, 880, 120, 540, 880, 760);
+  g.addColorStop(0, 'rgba(36,40,92,0.55)'); g.addColorStop(1, 'rgba(12,13,28,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+  const grains = [[-30, 330, 300, 120, 0.35], [1110, 470, 280, 115, -0.5], [-60, 1440, 320, 125, -0.25], [1120, 1380, 300, 120, 0.4]];
+  grains.forEach(([x, y, rx, ry, a], i) => {
+    const dx = Math.sin(TT * 0.35 + i * 1.7) * 10, dy = Math.cos(TT * 0.3 + i) * 8;
+    paint(ellipsePts(x + dx, y + dy, rx, ry, a + Math.sin(TT * 0.2 + i) * 0.03, 40), {
+      fill: 'rgba(36,40,88,0.65)', line: 'rgba(124,134,196,0.45)', w: 3, key: 'mo_g' + key + i,
+      tex: [{ k: 'hatch', c: 'rgba(124,134,196,0.5)', a: 0.8, gap: 9, al: 0.35, dens: (px, py) => clamp(((px - x) + (py - y)) / rx + 0.3) }],
+    });
+  });
+}
+// a big hand-lettered charge sign, centred at (x, y), popped by scale s
+function MO_sign(str, x, y, size, s, key) {
+  if (s <= 0.01) return;
+  const a = size * 0.36 * s, w = Math.max(6, size * 0.13);
+  ink([[x - a, y], [x + a, y]], { w, color: C.white, key: key + 'h', amt: 0.5 });
+  if (str === '+') ink([[x, y - a], [x, y + a]], { w, color: C.white, key: key + 'v', amt: 0.5 });
+}
+// the hero's + (beyond the H ears) and − (far side of the O), each with its own pop scale
+function MO_charges(ang, sp, sm, size = 96) {
+  const r = HR;
+  MO_sign('+', MO_HX + Math.cos(ang) * r * 1.9, MO_HY + Math.sin(ang) * r * 1.9, size, sp, 'mo_cp');
+  MO_sign('−', MO_HX - Math.cos(ang) * r * 1.5, MO_HY - Math.sin(ang) * r * 1.5, size, sm, 'mo_cm');
+}
+// a molecule drawn at scale s around its centre (pop-in)
+function MO_mol(x, y, r, ang, s, o) {
+  if (s <= 0.01) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  waterMol(0, 0, r, ang, { dark: true, ...o });
+  ctx.restore();
+}
+// small paper card (≥ 56 px text) popped in at t
+function MO_card(str, x, y, t, size = 58, rot = -0.03) { inkCard(str, x, y, size, { rot, s: popS(t), frac: ev(t + 0.05, 0.35) }); }
+// each molecule's slow drifting/turning in calm water
+const MO_wanderAng = (k, t) => { const S = RNG('mo_w', k); return S.r(-Math.PI, Math.PI) + t * S.r(-0.35, 0.35) + Math.sin(t * 0.9 + S.r(0, 6)) * 0.25; };
+const MO_drift = (k, t) => { const S = RNG('mo_d', k), a = S.r(0, 6), b = S.r(0, 6); return [Math.sin(t * 0.55 + a) * 14, Math.cos(t * 0.47 + b) * 12]; };
+const MO_heroWater = (t) => 0.14 * Math.sin((t - ET('water')) * 1.7);
+
+// ---------------------------------------------------------------------
+//  4 · WATER — the hero up close, with its H ears; water molecules drift in; "+" on "dương", "−" on "âm"
+// ---------------------------------------------------------------------
+SCENES.water = function () {
+  const tN = VW('water', 'nước'), tP = VW('water', 'dương'), tM = VW('water', 'đầu', 2);
+  MO_bg('w');
+  ['A', 'B', 'G', 'F', 'C', 'D'].forEach((k, i) => {
+    const [x, y, r] = MO_HOME[k], [dx, dy] = MO_drift(k, TT);
+    MO_mol(x + dx, y + dy, r, MO_wanderAng(k, TT), popS(tN + i * 0.14), { key: 'mo_' + k });
+  });
+  const ang = MO_heroWater(TT);
+  heroMol(MO_HX, MO_HY, HR, ang, { dark: true, mood: TT > tP ? 'wow' : undefined });
+  MO_charges(ang, popS(tP), popS(tM));
+  if (TT >= tP) MO_card('đầu +', 720, 1020, tP + 0.15, 58, -0.03);
+  if (TT >= tM) MO_card('đầu −', 370, 1020, tM + 0.15, 58, 0.03);
+};
+
+// ---------------------------------------------------------------------
+//  5 · FLIP — a big yellow field arrow flips left/right on the beat (faster from "tỷ"); every molecule's + end follows
+// ---------------------------------------------------------------------
+const MO_FLIPS = (() => {
+  const a = snap8(VW('flip', 'đổi')), b = snap8(VW('flip', 'tỷ')), out = [];
+  for (let t = a; t < b - 1e-6; t += 0.5) out.push(t);
+  for (let t = b; t < EE('flip') + 1.5; t += 0.25) out.push(t);
+  return out;
+})();
+const MO_ARROW_T = () => ET('flip') + 0.5;
+const MO_ALIGN_T = () => ET('flip') + 0.75;
+// signed field: +1 → pointing right, −1 → left; eased through 0 on each flip (0.16 s)
+function MO_field(t) {
+  let n = 0; while (n < MO_FLIPS.length && MO_FLIPS[n] <= t) n++;
+  if (n === 0) return 1;
+  const p = EZ.io(clamp((t - MO_FLIPS[n - 1]) / 0.16)), prev = n % 2 === 1 ? 1 : -1;
+  return prev * Math.cos(Math.PI * p);
+}
+const MO_wrap = (a) => mod(a + Math.PI, TAU) - Math.PI;
+// molecule angle in flip: wander until the field appears, then a spring per flip (alternating ±π: back and forth)
+function MO_flipAng(k, a0fn, t) {
+  const tA = MO_ALIGN_T(), S = RNG('mo_f', k), sgn = S.f() < 0.5 ? -1 : 1, kk = S.r(150, 230), dd = S.r(16, 22);
+  const a0 = a0fn(Math.min(t, tA));
+  if (t < tA) return a0;
+  const base = a0fn(tA), T0 = base + MO_wrap(0 - base);
+  let v = base + (T0 - base) * springEase(t - tA, 90, 16);
+  MO_FLIPS.forEach((tf, i) => { if (t > tf) v += (i % 2 === 0 ? 1 : -1) * sgn * Math.PI * springEase(t - tf - 0.03 * S.f(), kk, dd); });
+  return v;
+}
+const MO_heroFlipAng = (t) => MO_flipAng('hero', MO_heroWater, t);
+SCENES.flip = function () {
+  const tTy = VW('flip', 'tỷ');
+  MO_bg('f');
+  // the field arrow: writes on (grows) at "trường", then flips
+  const grow = EZ.o3(ev(MO_ARROW_T(), 0.5)), f = MO_field(TT) * grow, L = 560 * Math.abs(f);
+  if (L > 60) fieldArrow(540, 440, L, f >= 0 ? 0 : Math.PI, { dark: true, w: 16, head: 44, key: 'mo_fa' });
+  ['A', 'B', 'G', 'F', 'C', 'D'].forEach((k) => {
+    const [x, y, r] = MO_HOME[k], [dx, dy] = MO_drift(k, TT);
+    MO_mol(x + dx, y + dy, r, MO_flipAng(k, (t) => MO_wanderAng(k, t), TT), 1, { key: 'mo_' + k });
+  });
+  const ang = MO_heroFlipAng(TT);
+  heroMol(MO_HX, MO_HY, HR, ang, { dark: true, mood: 'wow' });
+  MO_charges(ang, 1, 1);
+  if (TT >= tTy) MO_card('hàng tỷ lần / giây', 540, 1215, tTy, 56, -0.02);
+};
+
+// ---------------------------------------------------------------------
+//  6 · JOSTLE — faster back-and-forth spinning, jitter, bumps (white impact strokes), warming toward terracotta.
+//  CAMS.jostle (bridges.js) pushes in 5% to the SLAM; the pause after the voice keeps everything moving, slower.
+// ---------------------------------------------------------------------
+const MO_JO_KEYS = ['O', 'A', 'B', 'G', 'F', 'C', 'D', 'E', 'H'];
+// spin speed (rad/s of the back-and-forth phase), integrated so speed changes never jump
+function MO_omega(t) {
+  const t0 = ET('jostle'), tc = VW('jostle', 'chen'), te = VL('jostle').t1;
+  if (t < tc) return lerp(4.5, 11, seg(t, t0, tc));
+  if (t < te) return lerp(11, 14, seg(t, tc, te));
+  return lerp(14, 6, EZ.o2(seg(t, te, te + 0.6)));
+}
+function MO_phase(t) { const t0 = ET('jostle'); let s = 0; for (let u = t0; u < t; u += 0.02) s += MO_omega(u) * Math.min(0.02, t - u); return s; }
+// bumps: [time, a, b] — at most 2–3 overlapping (each 0.55 s, every ~0.36 s); slower in the pause
+const MO_BUMPS = (() => {
+  const pairs = [['O', 'G'], ['A', 'H'], ['F', 'D'], ['O', 'H'], ['C', 'E'], ['B', 'F'], ['O', 'F'], ['G', 'C'], ['E', 'D'], ['A', 'G'], ['O', 'E'], ['H', 'B']];
+  const out = [], tS = VW('jostle', 'xoay', 2), te = VL('jostle').t1;
+  let t = tS, i = 0;
+  while (t < SLAM + 0.5) { out.push([t, ...pairs[i % pairs.length]]); t += t < te ? 0.36 : 0.5; i++; }
+  return out;
+})();
+const MO_bumpCurve = (k) => (k <= 0 || k >= 1 ? 0 : k < 0.4 ? EZ.i2(k / 0.4) : 1 - EZ.o3((k - 0.4) / 0.6));
+SCENES.jostle = function () {
+  const t0 = ET('jostle'), tChen = VW('jostle', 'chen'), tVa = VW('jostle', 'va'), te = VL('jostle').t1;
+  MO_bg('j');
+  const ramp = seg(TT, t0 + 0.3, te), u = 0.7 * ramp, Phi = MO_phase(TT);
+  const crowd = 0.12 * EZ.io(seg(TT, t0 + 0.5, tChen + 0.5));
+  // pre-bump positions
+  const P = {};
+  for (const k of MO_JO_KEYS) {
+    if (k === 'O') { P.O = [MO_HX, MO_HY, HR]; continue; }
+    const [x, y, r] = MO_HOME[k], [dx, dy] = MO_drift(k, TT), S = RNG('mo_j', k), jt = (3 + 9 * ramp) * (TT > te ? 0.6 : 1);
+    P[k] = [lerp(x, MO_HX, crowd) + dx + Math.sin(TT * 13 + S.r(0, 6)) * jt, lerp(y, MO_HY, crowd) + dy + Math.cos(TT * 11 + S.r(0, 6)) * jt, r];
+  }
+  // the hero only jitters after the boundary window (it is pinned at (540, 860) for t0 ± 0.5)
+  const hj = (2 + 6 * ramp) * seg(TT, t0 + 0.5, t0 + 1.2);
+  P.O[0] += Math.sin(TT * 12) * hj; P.O[1] += Math.cos(TT * 10.5) * hj;
+  // bumps
+  const D = {}, marks = [];
+  for (const k of MO_JO_KEYS) D[k] = [0, 0];
+  for (const [tb, a, b] of MO_BUMPS) {
+    const k = (TT - tb) / 0.55; if (k <= 0 || k >= 1) continue;
+    const pa = P[a], pb = P[b], d = dist(pa, pb), ux = (pb[0] - pa[0]) / d, uy = (pb[1] - pa[1]) / d;
+    const gap = Math.max(0, d - (pa[2] + pb[2]) * 1.1), m = (gap / 2) * MO_bumpCurve(k), wa = a === 'O' ? 0.6 : 1, wb = b === 'O' ? 0.6 : 1;
+    D[a][0] += ux * m * wa; D[a][1] += uy * m * wa; D[b][0] -= ux * m * wb; D[b][1] -= uy * m * wb;
+    if (k > 0.36 && k < 0.8) marks.push({ x: (pa[0] + D[a][0] + pb[0] + D[b][0]) / 2, y: (pa[1] + D[a][1] + pb[1] + D[b][1]) / 2, ux, uy, k: (k - 0.36) / 0.44, key: 'mo_k' + tb.toFixed(2) });
+  }
+  // the molecules: back-and-forth spin, warming
+  const amp = lerp(0.5, 1.1, ramp) * (TT > te ? lerp(1, 0.75, seg(TT, te, te + 0.6)) : 1);
+  const heroBase = MO_heroFlipAng(t0);
+  for (const k of MO_JO_KEYS) {
+    if (k === 'O') continue;
+    const S = RNG('mo_s', k), [x, y, r] = P[k], base = MO_flipAng(k, (t) => MO_wanderAng(k, t), t0);
+    const ang = base + amp * Math.sin(Phi * S.r(0.8, 1.2) + S.r(0, 6));
+    const s = k === 'E' || k === 'H' ? popS(t0 + 0.55 + (k === 'H' ? 0.12 : 0)) : 1;
+    MO_mol(x + D[k][0], y + D[k][1], r, ang, s, { key: 'mo_' + k, u: u * S.r(0.85, 1.1) });
+  }
+  // impact marks: short white strokes splaying out sideways from the contact
+  for (const mk of marks) {
+    const g = EZ.o2(mk.k), nx = -mk.uy, ny = mk.ux;
+    for (const [s, a] of [[1, 0], [1, 0.5], [1, -0.5], [-1, 0], [-1, 0.5], [-1, -0.5]]) {
+      const dx = (nx * Math.cos(a) - ny * Math.sin(a)) * s, dy = (ny * Math.cos(a) + nx * Math.sin(a)) * s;
+      const r0 = 26 + 24 * g, r1 = r0 + 38 * (1 - mk.k * 0.5);
+      ink([[mk.x + dx * r0, mk.y + dy * r0], [mk.x + dx * r1, mk.y + dy * r1]], { w: 8, color: C.white, key: mk.key + s + a, amt: 0.5 });
+    }
+  }
+  // the hero: spins too (a little less), heat glow rising, pulsing in the pause
+  const hAmp = amp * 0.8 * seg(TT, t0 + 0.3, t0 + 1.0);
+  const hang = heroBase + hAmp * Math.sin(Phi + 0.4);
+  const heat = TT < te ? lerp(0.05, 0.75, ramp) : 0.75 + 0.2 * Math.sin((TT - te) * 7);
+  heroMol(P.O[0] + D.O[0], P.O[1] + D.O[1], HR, hang, { dark: true, mood: 'wow', heat });
+  if (TT >= tChen) MO_card('chen lấn', 285, 455, tChen, 58, -0.04);
+  if (TT >= tVa) MO_card('va nhau!', 790, 455, tVa, 58, 0.04);
+};
+// =====================================================================
+//  SCENES — heat, depth, table (beats 7–9). Paper world, time TT on 2s.
+//  heat  : hard cut (SLAM) to a big warm rice ball (540,900,300), steam, the hero glowing on top, a thermometer rising;
+//          tag "rung lắc = nhiệt" finished on the first frame. Settles into a clean warm disc for the bridge.
+//  depth : the rice ball cut open (disc 540,900,300): microwaves stop in the outer ring (≈ 1 cm), the core stays cold,
+//          then the warm front creeps inward with inward ink arrows until the whole disc is warm.
+//  table : top-down cavity: the turntable plate (540,900,300) with the bowl off-centre; fixed yellow strong spots and
+//          cool gaps; on "đĩa xoay" the plate turns, the bowl warms each time it crosses a spot.
+//  Colour: terracotta = hero + heat, yellow COL.wave = microwaves/field only, COL.cold = cold.
+// =====================================================================
+const HT_CX = 540, HT_CY = 900, HT_R = 300;
+
+// ---- a thermometer whose reading sits ABOVE the tube (so it never runs into the rice)
+function HT_thermo(x, y, val, o = {}) {
+  const hgt = o.h ?? 280, u = clamp(val / 90), key = o.key || 'htth';
+  paint(rrectPts(x - 24, y - hgt, 48, hgt + 20, 24), { fill: '#fffaf0', w: 3, key: key + 'b' });
+  for (let i = 1; i < 6; i++) ink([[x + 10, y - i * hgt / 6], [x + 24, y - i * hgt / 6]], { w: 2.4, key: key + 'tk' + i, amt: 0.5 });
+  paint(ellipsePts(x, y + 28, 40, 40, 0, 30), { fill: tempCol(u, false), w: 3, key: key + 'bulb', tex: [{ k: 'cross', c: 'rgba(0,0,0,0.25)', al: 0.4, gap: 5 }] });
+  ink([[x, y + 10], [x, y - 20 - (hgt - 50) * u]], { w: 18, color: tempCol(u, false), key: key + 'col', amt: 0.6 });
+  const s = Math.round(val) + '°C', sz = o.size ?? 64;
+  handText(s, x - handW(s, sz) / 2, y - hgt - 26, sz, C.ink, { key: key + 't' });
+}
+// ---- one big rice grain (an elongated outline), fill by temperature u (0 cold .. 1 hot) or plain rice
+function HT_grain(x, y, a, key, o = {}) {
+  const P = ellipsePts(x, y, o.rx ?? 34, o.ry ?? 15, a, 18);
+  paint(P, { fill: o.fill || COL.rice, key, w: 2.6, tex: o.tex || [{ k: 'hatch', a: 0.8, gap: 4, al: 0.3 }] });
+}
+// ---- a small ink arrow from a to b (head at b)
+function HT_arrow(a, b, key, o = {}) {
+  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), h = o.head ?? 18, w = o.w ?? 5;
+  const fr = clamp(o.frac ?? 1); if (fr <= 0) return;
+  const tip = [lerp(a[0], b[0], fr), lerp(a[1], b[1], fr)];
+  ink([a, tip], { w, key: key + 's', color: o.color, amt: 0.8 });
+  ink([[tip[0] - Math.cos(ang - 0.5) * h, tip[1] - Math.sin(ang - 0.5) * h], tip, [tip[0] - Math.cos(ang + 0.5) * h, tip[1] - Math.sin(ang + 0.5) * h]], { w, key: key + 'h', color: o.color, amt: 0.6 });
+}
+// ---- a soft hatched shadow under a round object
+function HT_shadow(x, y, r, key) {
+  paint(ellipsePts(x + r * 0.07, y + r * 0.1, r * 1.0, r * 1.0, 0, 48), { fill: 'rgba(58,36,23,0.25)', line: false, key, tex: [{ k: 'hatch', a: 0.8, gap: 4, al: 0.5 }] });
+}
+const HT_GRAINS = [[-150, -60, 0.4], [-40, -170, -0.3], [110, -110, 0.9], [190, 40, -0.6], [60, 60, 0.2], [-110, 110, -1.1], [-210, 10, 1.3], [20, 200, 0.7], [160, 170, -0.2]];
+
+// =====================================================================
+//  7 HEAT — "Sự rung lắc hỗn loạn ấy chính là nhiệt."  (starts on the SLAM: complete on its first frame)
+// =====================================================================
+SCENES.heat = function () {
+  paperSheet('htp', { ruled: false });
+  const t0 = ET('heat'), tEnd = EE('heat'), tRung = VW('heat', 'rung'), tHeat = VW('heat', 'nhiệt');
+  const settle = EZ.io(seg(TT, tEnd - 0.75, tEnd - 0.5));          // 0 -> 1: the busy mound -> a clean warm disc
+  const busy = 1 - settle;
+  const bloom = 0.45 + 0.55 * EZ.o2(seg(TT, t0, t0 + 1.6));        // warm hatching already there on frame 1, then spreads
+  const shake = 0.35 + 0.65 * ev(tRung - 0.1, 0.4);                // the jiggle grows on "rung"
+  // the rice ball: shadow, rice, shading, blooming terracotta hatching
+  HT_shadow(HT_CX + 18, HT_CY + 22, HT_R, 'htsh');
+  const rd = (px, py) => Math.hypot(px - HT_CX, py - HT_CY) / HT_R;
+  paint(ellipsePts(HT_CX, HT_CY, HT_R, HT_R, 0, 72), {
+    fill: COL.rice, key: 'htball', w: 5,
+    tex: [
+      { k: 'pencil', c: '#e6dcc4', al: 0.6, per: 70 },
+      { k: 'hatch', a: 0.8, gap: 6, al: 0.35, dens: (px, py) => clamp((px - HT_CX + py - HT_CY) / HT_R * 0.8 + 0.1) },
+      { k: 'hatch', a: -0.7, gap: 6, c: C.terra, al: 0.75, w: 2, dens: (px, py) => busy * clamp(bloom * 1.5 - rd(px, py) * 0.6) },
+      { k: 'hatch', a: 0.75, gap: 8, c: C.orangeD, al: 0.5, w: 1.6, dens: (px, py) => busy * clamp(bloom * 1.3 - 0.35 - rd(px, py) * 0.5) },
+    ],
+  });
+  // the settled disc: a clean warm face (the bridge object, terracotta)
+  if (settle > 0) { ctx.save(); ctx.globalAlpha = settle; paint(ellipsePts(HT_CX, HT_CY, HT_R, HT_R, 0, 72), { fill: '#eeb596', key: 'htdisc', w: 5, tex: [{ k: 'hatch', a: 0.8, gap: 7, c: C.orangeD, al: 0.35 }] }); ctx.restore(); }
+  // big rice grains, jiggling (the jostling IS the heat)
+  if (busy > 0.02) {
+    ctx.save(); ctx.globalAlpha = busy;
+    HT_GRAINS.forEach(([dx, dy, a], i) => {
+      const R = RNG('htgj', i, B), k = 7 * shake;
+      HT_grain(HT_CX + dx + R.n(k), HT_CY + dy + 40 + R.n(k), a + R.n(0.12 * shake), 'htg' + i, { fill: '#f9e3d2', tex: [{ k: 'hatch', a: 0.8, gap: 4, c: C.terra, al: 0.45 }] });
+    });
+    // little jiggle ticks beside a few grains (motion marks, ink)
+    for (let i = 0; i < 3; i++) {
+      const [dx, dy] = HT_GRAINS[i * 3 + 1], on = (B + i * 2) % 6 < 3;
+      if (on) for (const s of [-1, 1]) ink([[HT_CX + dx + s * 40, HT_CY + dy + 30], [HT_CX + dx + s * 52, HT_CY + dy + 50]], { w: 3.4, key: 'htmk' + i + s, amt: 0.6 });
+    }
+    ctx.restore();
+  }
+  // steam rising off the top (terracotta: it is heat)
+  const st = busy * (0.75 + 0.25 * Math.sin(TT * 2.2));
+  if (st > 0.05) { steam(395, 650, { n: 2, amt: st, spread: 34, key: 'htstL', w: 7 }); steam(690, 650, { n: 2, amt: st, spread: 34, key: 'htstR', w: 7 }); }
+  // the hero sits on top, glowing, jiggling happily; sinks into the disc as it settles
+  const hs = 1 - EZ.i2(seg(TT, tEnd - 0.85, tEnd - 0.55));
+  if (hs > 0.02) {
+    const R = RNG('hthj', B), j = 5 * shake;
+    const hx = HT_CX + R.n(j), hy = 610 + R.n(j) + (1 - hs) * 60;
+    heroMol(hx, hy, HR * hs, -Math.PI / 2 + Math.sin(TT * 9) * 0.25 * shake, { heat: 1, mood: 'happy', key: 'hthero' });
+  }
+  // the thermometer: cold -> hot, 70 on "nhiệt"
+  const tv = lerp(5, 70, EZ.io(seg(TT, t0 + 0.1, tHeat)));
+  HT_thermo(130, 1150, tv, { h: 300, key: 'htth' });
+  // the tag, finished on the first frame (hard cut), a small nod on "nhiệt"
+  const tg = 'rung lắc = nhiệt', nod = 1 + 0.08 * Math.sin(Math.PI * seg(TT, tHeat, tHeat + 0.4));
+  const f = () => inkCard(tg, 70 + (handW(tg, 80) + 72) / 2, 330, 80, { rot: -0.04, s: nod });
+  if (DEFER) DEFER.push(f); else f();
+};
+
+// =====================================================================
+//  8 DEPTH — "Vi sóng chỉ thấm vào lớp ngoài chừng một xăng-ti-mét, phần lõi nóng dần nhờ nhiệt lan vào."
+// =====================================================================
+const HT_RING = 60;                                                 // ≈ 1/5 of the radius: "≈ 1 cm"
+function HT_front() {                                               // the radius of the still-cold core
+  const tOut = VW('depth', 'lớp'), tCore = VW('depth', 'lõi'), tEnd = EE('depth');
+  const ring = HT_R - HT_RING * EZ.io(seg(TT, tOut - 0.1, tOut + 0.7));
+  // KHÔNG ĐƠ: the front already creeps a little while the "1 cm" is named, then speeds up on "lõi"
+  const u = 0.18 * EZ.io(seg(TT, tOut + 0.8, tCore)) + 0.82 * EZ.i2(seg(TT, tCore - 0.1, tEnd - 0.6)) ** 0.8;
+  return lerp(ring, 0, u);
+}
+SCENES.depth = function () {
+  paperSheet('dpp', { ruled: false });
+  const tWave = VW('depth', 'vi'), tCm = VW('depth', 'chừng'), tCore = VW('depth', 'lõi');
+  const tLan = VW('depth', 'lan');
+  const rf = HT_front();
+  // the cut-open rice ball: shadow, the warm outside, the cold core on top
+  HT_shadow(HT_CX + 18, HT_CY + 22, HT_R, 'dpsh');
+  paint(ellipsePts(HT_CX, HT_CY, HT_R, HT_R, 0, 72), { fill: '#f1c3a8', key: 'dpwarm', w: 5, tex: [{ k: 'hatch', a: -0.7, gap: 6, c: C.terra, al: 0.7, w: 2 }, { k: 'pencil', c: '#f7dccb', al: 0.5, per: 80 }] });
+  if (rf > 4) {
+    const coreLine = rf > HT_R - 6 ? C.ink : 'rgba(58,36,23,0.55)';
+    paint(ellipsePts(HT_CX, HT_CY, rf, rf, 0, 72), { fill: '#dbecf0', key: 'dpcold', w: rf > HT_R - 6 ? 5 : 2.6, line: coreLine, tex: [{ k: 'hatch', a: 0.75, gap: 7, c: COL.cold, al: 0.75, w: 1.8 }, { k: 'pencil', c: '#c3dfe7', al: 0.5, per: 90 }] });
+  }
+  // the crust: a second outline just inside the edge, so it reads as the cut face of a ball
+  ink(ellipsePts(HT_CX, HT_CY, HT_R - 10, HT_R - 10, 0, 72), { closed: true, w: 2, key: 'dpcrust', color: 'rgba(58,36,23,0.5)' });
+  // rice grains on the cut face, coloured by where the warmth has reached; warm ones jiggle
+  HT_GRAINS.forEach(([dx, dy, a], i) => {
+    const d = Math.hypot(dx, dy * 1.0 + 40), u = clamp((d - rf + 20) / 40), R = RNG('dpgj', i, B), k = 5 * u;
+    const x = HT_CX + dx * 1.12 + R.n(k), y = HT_CY + dy * 1.12 + 40 + R.n(k);
+    HT_grain(x, y, a + R.n(0.1 * u), 'dpg' + i, { fill: u > 0.5 ? '#f9e3d2' : '#eef6f8', tex: [{ k: 'hatch', a: 0.8, gap: 4, c: tempCol(u, false), al: 0.7 }] });
+  });
+  // microwaves: small yellow waves come in from outside and stop inside the outer ring (never reach the core)
+  const dirs = [Math.PI * 1.06, -0.12, Math.PI * 0.62, Math.PI * 0.2];
+  dirs.forEach((ang, i) => {
+    const per = 1.5, s0 = tWave + 0.05 + i * 0.37, tStop = tLan + 0.2;
+    if (TT < s0 || TT > tStop + per) return;
+    const ph = mod(TT - s0, per), cyc = Math.floor((TT - s0) / per), startC = s0 + cyc * per;
+    if (startC > tStop) return;
+    const r0 = 450, r1 = HT_R - 30, ca = Math.cos(ang), sa = Math.sin(ang);
+    const frac = EZ.o2(seg(ph, 0, 0.6)), al = 1 - seg(ph, 1.0, 1.4);
+    if (al <= 0) return;
+    ctx.save(); ctx.globalAlpha = al;
+    mwave(HT_CX + ca * r0, HT_CY + sa * r0, HT_CX + ca * r1, HT_CY + sa * r1, { lam: 58, amp: 19, w: 8, frac, phase: TT * 80, key: 'dpw' + i });
+    if (frac > 0.97) {   // absorbed: a warm splash in the ring
+      const k = seg(ph, 0.6, 1.2);
+      ink(ellipsePts(HT_CX + ca * r1, HT_CY + sa * r1, 18 + 26 * k, 18 + 26 * k, 0, 20), { closed: true, w: 5, color: `rgba(217,119,87,${0.9 * (1 - k)})`, key: 'dpsp' + i });
+    }
+    ctx.restore();
+  });
+  // dimension "≈ 1 cm" across the ring at the top
+  const dm = ev(tCm - 0.15, 0.4) * (1 - ev(tCore - 0.2, 0.4));
+  if (dm > 0) {
+    ctx.save(); ctx.globalAlpha = dm;
+    const xa = HT_CX, ya = HT_CY - HT_R, yb = HT_CY - HT_R + HT_RING;
+    ink([[xa - 32, ya], [xa + 32, ya]], { w: 3.4, key: 'dmt1' }); ink([[xa - 32, yb], [xa + 32, yb]], { w: 3.4, key: 'dmt2' });
+    HT_arrow([xa, (ya + yb) / 2], [xa, ya + 3], 'dma1', { head: 14, w: 4.5, frac: ev(tCm - 0.15, 0.3) });
+    HT_arrow([xa, (ya + yb) / 2], [xa, yb - 3], 'dma2', { head: 14, w: 4.5, frac: ev(tCm - 0.15, 0.3) });
+    ctx.restore();
+    const f = () => inkCard('≈ 1 cm', HT_CX, 525, 60, { rot: -0.03, frac: ev(tCm, 0.5), s: popS(tCm - 0.1) * (1 - ev(tCore - 0.2, 0.4)) });
+    if (DEFER) DEFER.push(f); else f();
+  }
+  // the warm front creeps in: ink arrows riding just outside it, pointing to the core
+  const tAr = VW('depth', 'lớp') + 0.9, ar = ev(tAr, 0.3) * clamp((rf - 20) / 40);
+  if (ar > 0) {
+    const big = 1 + 0.25 * Math.sin(Math.PI * seg(TT, tLan - 0.1, tLan + 0.4));
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + i * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), ro = rf + 55 * big, ri = Math.max(14, rf - 25);
+      ctx.save(); ctx.globalAlpha = ar;
+      HT_arrow([HT_CX + ca * ro, HT_CY + sa * ro], [HT_CX + ca * ri, HT_CY + sa * ri], 'dpin' + i, { head: 22, w: 6.5, frac: ev(tAr + i * 0.08, 0.35) });
+      ctx.restore();
+    }
+  }
+};
+
+// =====================================================================
+//  9 TABLE — "Sóng có chỗ mạnh chỗ yếu, nên đĩa xoay đưa món ăn đi khắp lượt."  (top-down cavity)
+// =====================================================================
+const HT_PATH = 170, HT_BOWL_R = 95;
+const HT_ANG = (deg) => deg * Math.PI / 180;
+const HT_SPOTS = [[HT_CX + HT_PATH * Math.cos(HT_ANG(150)), HT_CY + HT_PATH * Math.sin(HT_ANG(150)), 80],
+  [HT_CX + HT_PATH * Math.cos(HT_ANG(270)), HT_CY + HT_PATH * Math.sin(HT_ANG(270)), 78],
+  [HT_CX + HT_PATH * Math.cos(HT_ANG(30)), HT_CY + HT_PATH * Math.sin(HT_ANG(30)), 82],
+  [262, 640, 66]];
+const HT_GAPS = [[HT_CX + HT_PATH * Math.cos(HT_ANG(210)), HT_CY + HT_PATH * Math.sin(HT_ANG(210))],
+  [HT_CX + HT_PATH * Math.cos(HT_ANG(330)), HT_CY + HT_PATH * Math.sin(HT_ANG(330))]];
+function HT_plateAng(t) { return HT_ANG(90) + TAU * EZ.io(seg(t, VW('table', 'đĩa') - 0.05, EE('table') - 0.15)); }
+function HT_bowlAt(t) { const a = HT_plateAng(t); return [HT_CX + Math.cos(a) * HT_PATH, HT_CY + Math.sin(a) * HT_PATH]; }
+function HT_inSpot(p) { let k = 0; for (const [x, y, r] of HT_SPOTS) k = Math.max(k, clamp((r + 20 - Math.hypot(p[0] - x, p[1] - y)) / 60)); return k; }
+function HT_bowlHeat() {   // accumulates while the bowl sits in a strong spot (deterministic: re-integrated each frame)
+  const t0 = VW('table', 'đĩa') - 0.05; let h = 0;
+  for (let t = t0; t < TT; t += 1 / 24) h += HT_inSpot(HT_bowlAt(t)) * 1.7 / 24;
+  return clamp(h);
+}
+SCENES.table = function () {
+  paperSheet('tbp', { ruled: false });
+  const tStrong = VW('table', 'mạnh'), tWeak = VW('table', 'yếu'), tTurn = VW('table', 'đĩa'), tSpin = VW('table', 'xoay');
+  // the cavity from above: the walls slope down to a square metal floor
+  const O = [130, 490, 950, 1310], I = [195, 555, 885, 1245];
+  paint(box(O[0], O[1], O[2] - O[0], O[3] - O[1]), { fill: COL.metalD, key: 'tbwall', w: 4.5, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.45 }] });
+  paint(box(I[0], I[1], I[2] - I[0], I[3] - I[1]), { fill: COL.metal, key: 'tbfloor', w: 3.5, tex: [{ k: 'hatch', a: -0.7, gap: 8, al: 0.25 }, { k: 'pencil', c: '#e2ddd1', al: 0.5, per: 120 }] });
+  for (const [a, b] of [[[O[0], O[1]], [I[0], I[1]]], [[O[2], O[1]], [I[2], I[1]]], [[O[0], O[3]], [I[0], I[3]]], [[O[2], O[3]], [I[2], I[3]]]]) ink([a, b], { w: 3, key: 'tbc' + a[0] + a[1] });
+  // the turntable plate (the bridge disc), turning on "đĩa xoay"
+  const pa = HT_plateAng(TT);
+  HT_shadow(HT_CX + 10, HT_CY + 12, HT_R, 'tbpsh');
+  paint(ellipsePts(HT_CX, HT_CY, HT_R, HT_R, 0, 72), { fill: '#eef3f2', key: 'tbplate', w: 4.5, tex: [{ k: 'pencil', c: '#cfdcdb', al: 0.6, per: 70 }, { k: 'hatch', a: 0.8, gap: 7, al: 0.25, dens: (px, py) => clamp((px - HT_CX + py - HT_CY) / HT_R * 0.7 + 0.2) }] });
+  ink(ellipsePts(HT_CX, HT_CY, HT_R - 26, HT_R - 26, 0, 72), { closed: true, w: 2.2, key: 'tbprim', color: 'rgba(58,36,23,0.55)' });
+  paint(ellipsePts(HT_CX, HT_CY, 26, 26, 0, 20), { fill: '#d8d0c0', key: 'tbhub', w: 3 });
+  for (let i = 0; i < 3; i++) {   // three notches on the rim: they ride round with the plate
+    const a = pa + i * TAU / 3 + 0.5, r0 = HT_R - 26, r1 = HT_R - 6;
+    ink([[HT_CX + Math.cos(a) * r0, HT_CY + Math.sin(a) * r0], [HT_CX + Math.cos(a) * r1, HT_CY + Math.sin(a) * r1]], { w: 5, key: 'tbn' + i });
+  }
+  // the rice bowl from above, off-centre; its rice warms each time it crosses a strong spot
+  const [bx, by] = HT_bowlAt(TT), heat = HT_bowlHeat(), inside = TT > tTurn ? HT_inSpot([bx, by]) : 0;
+  HT_shadow(bx + 6, by + 8, HT_BOWL_R, 'tbbsh');
+  paint(ellipsePts(bx, by, HT_BOWL_R, HT_BOWL_R, 0, 40), { fill: '#f2ede2', key: 'tbbowl', w: 4, tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.35, dens: (px, py) => clamp((px - bx + py - by) / HT_BOWL_R) }] });
+  ink(ellipsePts(bx, by, HT_BOWL_R - 10, HT_BOWL_R - 10, 0, 40), { closed: true, w: 4, color: COL.cold, key: 'tbbst' });
+  paint(ellipsePts(bx, by, HT_BOWL_R * 0.74, HT_BOWL_R * 0.74, 0, 36), { fill: heat > 0.02 ? `rgb(${Math.round(lerp(251, 240, heat))},${Math.round(lerp(246, 190, heat))},${Math.round(lerp(234, 160, heat))})` : COL.rice, key: 'tbrice', w: 3, tex: [{ k: 'hatch', a: -0.7, gap: 5, c: tempCol(heat, false), al: 0.85, w: 1.8 }, { k: 'pencil', c: '#e6dcc4', al: 0.5, per: 60 }] });
+  if (inside > 0.05) ink(ellipsePts(bx, by, HT_BOWL_R + 16, HT_BOWL_R + 16, 0, 40), { closed: true, w: 12 * inside, color: `rgba(217,119,87,${0.6 * inside})`, key: 'tbbgl' });
+  if (heat > 0.3) steam(bx, by - 30, { n: 2, amt: clamp((heat - 0.3) * 1.6), spread: 26, key: 'tbst', w: 5 });
+  // the strong spots: fixed in the cavity (they don't turn), breathing; pulse in on "mạnh"
+  HT_SPOTS.forEach(([x, y, r], i) => {
+    const s = popS(tStrong - 0.25 + i * 0.12); if (s <= 0) return;
+    const rr = r * s * (1 + 0.06 * Math.sin(TT * 5 + i * 1.7));
+    paint(ellipsePts(x, y, rr, rr, 0, 36), { fill: 'rgba(240,197,90,0.38)', line: COL.waveD, w: 3, lineAl: 0.7, key: 'tbsp' + i, tex: [{ k: 'hatch', a: 0.8, gap: 7, c: COL.waveD, al: 0.35, dens: (px, py) => clamp(1 - Math.hypot(px - x, py - y) / rr * 0.9) }] });
+    ink(ellipsePts(x, y, rr * 0.45, rr * 0.45, 0, 24), { closed: true, w: 3, color: COL.waveD, key: 'tbspc' + i, alpha: 0.6 });
+  });
+  // the cool gaps: dashed cold rings, marked on "yếu"
+  HT_GAPS.forEach(([x, y], i) => {
+    const s = popS(tWeak - 0.1 + i * 0.15); if (s <= 0) return;
+    const rr = 52 * s * (1 + 0.04 * Math.sin(TT * 4 + i));
+    ctx.save(); ctx.setLineDash([12, 10]);
+    ink(ellipsePts(x, y, rr, rr, 0, 32), { closed: true, w: 4.5, color: COL.cold, key: 'tbgap' + i });
+    ctx.restore();
+  });
+  // the turning arrow on the rim, from "xoay"
+  const ta = ev(tSpin - 0.1, 0.4);
+  if (ta > 0) {
+    const a0 = pa - 0.9, a1 = pa - 0.25, rr = HT_R + 28;
+    const P = arcPts(HT_CX, HT_CY, rr, a0, a1, 14);
+    ink(P, { w: 6, key: 'tbrot', frac: ta, amt: 0.8 });
+    if (ta >= 1) HT_arrow(P[P.length - 3], P[P.length - 1], 'tbroth', { head: 20, w: 6 });
+  }
+  // the cards: "chỗ mạnh" pointing at the corner spot, "chỗ yếu" at a gap
+  const cS = ev(tStrong - 0.1, 0.5), cW = ev(tWeak - 0.05, 0.5);
+  if (cS > 0) ink([[300, 470], [HT_SPOTS[3][0] + 10, HT_SPOTS[3][1] - HT_SPOTS[3][2] + 8]], { w: 4, key: 'tbls', frac: cS });
+  if (cW > 0) ink([[770, 470], [HT_GAPS[1][0] + 18, HT_GAPS[1][1] - 46]], { w: 4, key: 'tblw', frac: cW });
+  const f = () => {
+    if (cS > 0) inkCard('chỗ mạnh', 300, 440, 58, { rot: -0.04, frac: cS, s: popS(tStrong - 0.15) });
+    if (cW > 0) inkCard('chỗ yếu', 770, 440, 58, { rot: 0.03, frac: cW, s: popS(tWeak - 0.1) });
+  };
+  if (DEFER) DEFER.push(f); else f();
+};
+// =====================================================================
+//  ERAS, CAMERAS, BRIDGES — lò vi sóng (director's file; read by kit/morph.js)
+//  LIỀN MẠCH (owner feedback 29/11: "chỉ làm chuyển cảnh khi đổi sang màn khác hoàn toàn"): hook -> magnet -> bounce
+//  are one microwave in the same spot (hook -> magnet dissolves: the closed door gives way to the cutaway), and
+//  water -> flip -> jostle one molecule field with the hero pinned: those simply continue (no bridge). heat -> depth
+//  is the same rice-ball close-up but rewinds to cold: a 0.6s crossfade. Shape-morphs only at the three real changes
+//  of screen: bounce -> water (into the molecules), depth -> table (top-down turntable), table -> end (the oven again).
+//  "heat" stays a hard cut on the payoff (the slam).
+// =====================================================================
+//            hook       magnet     bounce     water      flip       jostle     heat       depth      table      end
+const ERA_BG = ['#f4ecd9', '#f4ecd9', '#f4ecd9', '#0c0d1c', '#0c0d1c', '#0c0d1c', '#f4ecd9', '#f4ecd9', '#f4ecd9', '#f4ecd9'];
+const CAMS = {};                                                 // scene files may set CAMS.<id> = (t) => null | push(...)
+function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
+const HSP = (p) => SP(p[0], p[1], HR / 0.6, 8);                // STYLE.heroPts draws r * 0.6
+const CIRC = (s, c) => ({ P: ellipsePts(s[0], s[1], s[2], s[2], 0, 64), c });
+const cavPts = () => rrectPts(CAV.x, CAV.y, CAV.w, CAV.h, 26, 12);
+const BRIDGES = [
+  { tc: ET('magnet'), d: 0.3, fade: true },   // same oven, same spot, but the closed door opens into the cutaway: dissolve, no morph
+  { tc: ET('water'),  d: 0.5, A: () => HSP(BR.bounceWater.a), B: () => HSP(BR.bounceWater.b) },
+  { tc: ET('depth'),  d: 0.3, fade: true },   // same close-up, time jumps back (hot -> cold rice): crossfade, no morph
+  { tc: ET('table'),  d: 0.5, A: () => CIRC(BR.depthTable.a, COL.metal), B: () => CIRC(BR.depthTable.b, COL.metal) },
+  { tc: ET('end'),    d: 0.5, A: () => CIRC(BR.tableEnd.a, COL.rice),   B: () => CIRC(BR.tableEnd.b, COL.rice) },
+];
+// KHUNG HÌNH GỌN: the kit's grain (2600 specks a frame) reads as noise on a phone — keep it faint
+STYLE.post = () => grain({ n: 300 });
+// KHÔNG ĐƠ: slow push-ins (≤ 5%) on quiet stretches, centred, linear; jostle keeps drifting THROUGH the silence and heat
+// opens at the same zoom, so the hard cut changes the picture, not the scale
+const DRIFT = (t0, t1, z = 1.04) => (t) => camOf({ z: 1 + (z - 1) * EZ.io(seg(t, t0, t1)), p: [540, 900], to: [540, 900] });
+
+const JO_Z = (t) => 1 + 0.05 * seg(t, ET('jostle') + 0.5, SLAM);
+CAMS.jostle = (t) => camOf({ z: JO_Z(t), p: [540, 900], to: [540, 900] });
+CAMS.heat = (t) => camOf({ z: lerp(1.05, 1.0, EZ.io(seg(t, SLAM, SLAM + 3.0))), p: [540, 900], to: [540, 900] });
+// centred right of the panel display, so the push never carries the "0:00" under the phone UI (x > 940)
+CAMS.end = (t) => camOf({ z: 1 + 0.05 * seg(t, ET('end') + 0.5, DURATION - 1), p: [880, 900], to: [880, 900] });
+// KHÔNG ĐƠ on the continuous stages (no bridge window to hide a still stretch any more): a gentle push in and back out,
+// z = 1 at both ends of the scene, so the neighbouring beats still meet at the same scale (no pop at the boundary)
+const BREATHE = (id, z) => (t) => camOf({ z: 1 + (z - 1) * Math.sin(Math.PI * seg(t, ET(id), EE(id))), p: [540, 900], to: [540, 900] });
+CAMS.magnet = BREATHE('magnet', 1.04);
+CAMS.depth = BREATHE('depth', 1.04);
+
+// =====================================================================
+//  kit/morph.js — the renderer for pieces built from ERAS (scenes) joined by SHAPE MORPHS.
+//
+//  At each bridge time tc:
+//    shrink [tc-d, tc-m]      the old era is seen through a window shaped like the bridge object (STYLE.window),
+//                             shrinking onto the object while the backdrop fades to blank paper
+//    morph  [tc-m, tc+m]      on blank paper, the object's outline blends into its counterpart's
+//                             (both resampled by angle around their centroids; colour lerped). Hero-to-hero
+//                             bridges draw the hero itself with blended position, size and ray count.
+//    grow   [tc+m, tc+d]      the new era opens out of a window shaped like the counterpart
+//    d = the bridge's half-length (default 0.6s, so a bridge costs 1.2s), m = the morph's half (default 0.2s, or d/3 when d is set).
+//    Short pieces: { tc, d: 0.4 } (0.8s) or fewer bridges — see craft.md -> Transitions.
+//  Era boundaries WITHOUT a bridge are hard cuts — on the SAME stage they read as a seamless continuation (prefer that).
+//  { tc, d, fade: true } is a soft crossfade: for a jump in time on the same stage. Shape-morphs only for a new screen.
+//
+//  The piece defines (in its head / src):
+//    ERA_LIST = [[t0, t1, () => drawScene()], ...]      scenes draw in world coords, call yearTag()/capStrip()
+//    ERA_BG   = ['#hex', ...]                          each era's dominant colour (for the fade to paper)
+//    BRIDGES  = [{ tc, A: () => shape, B: () => shape, d?, m? }]   shape = { P: points, c: '#hex' } or SP(x, y, r, rays)
+//    function pieceCam(era, t) { return null | CAM }   optional; use push() / bump() below
+//  Shapes are in each era's world coords; the bridge object must be in frame at tc (pull push-ins back first).
+//  The look comes from the style kit's STYLE hooks (paper, backdrop, window, blob, hero, post, ones):
+//  this file draws nothing itself, so the same piece structure works in any style.
+// =====================================================================
+// ---- cameras: CAM = { z, tx, ty }; camOf({ z, p, to }) puts world point p on screen point to
+const CAM0 = { z: 1, tx: 0, ty: 0 };
+const camOf = (c) => ({ z: c.z, tx: c.to[0] - c.z * c.p[0], ty: c.to[1] - c.z * c.p[1] });
+const camMix = (a, b, u) => ({ z: lerp(a.z, b.z, u), tx: lerp(a.tx, b.tx, u), ty: lerp(a.ty, b.ty, u) });
+// an eased push-in over [a, b] to cam, optionally pulled back over [oa, ob]
+function push(t, a, b, cam, oa, ob) { let u = EZ.io(seg(t, a, b)); if (oa != null) u *= 1 - EZ.io(seg(t, oa, ob)); return u > 0 ? camMix(CAM0, camOf(cam), u) : null; }
+// a zoom bump on every beat from t0, centred on point p (the hero keeps its screen spot)
+function bump(t, t0, p, amt = 0.3, every = 0.5) { return camOf({ z: 1 + amt * Math.exp(-mod(t - t0, every) * 7), p, to: p }); }
+function camAt(era, t) { return (typeof pieceCam === 'function' && pieceCam(era, t)) || CAM0; }
+const camPts = (P, c) => P.map(([x, y]) => [c.z * x + c.tx, c.z * y + c.ty]);
+// ---- bridge shapes
+function starPts(x, y, r, n, r0 = -Math.PI / 2, m = 96) {
+  const P = []; for (let i = 0; i < m; i++) { const a = i / m * TAU, k = 0.42 + 0.58 * (0.5 + 0.5 * Math.cos(n * (a - r0))) ** 3; P.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k]); }
+  return P;
+}
+const SP = (x, y, r, n) => ({ spark: [x, y, r, n] });
+const shapeOf = (s) => (s.spark ? { P: (STYLE.heroPts || starPts)(...s.spark), c: STYLE.heroColor, spark: s.spark } : s);
+function byAngle(P, m = 96) {   // resample a closed outline to m points by angle around its centroid
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]), Q = resample(P, true, 4), out = [];
+  for (let i = 0; i < m; i++) {
+    const a = -Math.PI + i / m * TAU; let best = null, bd = 1e9;
+    for (const q of Q) { let d = Math.atan2(q[1] - c[1], q[0] - c[0]) - a; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); const r = Math.hypot(q[0] - c[0], q[1] - c[1]); if (d < bd - 1e-4 || (Math.abs(d - bd) < 1e-4 && r > best[2])) { bd = d; best = [q[0], q[1], r]; } }
+    out.push([best[0], best[1]]);
+  }
+  return { P: out, c };
+}
+const mixHex = (a, b, u) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], u))).join(',')})`; };
+function maskK(P) {   // how far the window must scale about its centroid to cover the frame
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]);
+  const rmin = Math.max(8, Math.min(...byAngle(P, 48).P.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]))));
+  const far = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map((q) => Math.hypot(q[0] - c[0], q[1] - c[1])));
+  return { c, kmax: far / rmin * 1.1 };
+}
+const scaled = (P, c, k) => P.map(([x, y]) => [c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k]);
+// ---- layers and windows
+const LAYER = [];
+function layer(i) { if (!LAYER[i]) { const c = document.createElement('canvas'); c.width = W; c.height = H; LAYER[i] = c; } return LAYER[i]; }
+function renderEra(e, target) {   // draws era e into target; returns its overlay queue (year tag, caption)
+  const saved = ctx; ctx = target.getContext('2d');
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.setLineDash([]);
+  ctx.fillStyle = STYLE.paper; ctx.fillRect(0, 0, W, H);   // a clean sheet every frame: nothing carries over between frames
+  const cam = camAt(e, TT); ctx.setTransform(cam.z, 0, 0, cam.z, cam.tx, cam.ty);
+  DEFER = []; ERA_LIST[e][2](); const q = DEFER; DEFER = null;
+  ctx.restore(); ctx = saved;
+  return q;
+}
+function flush(q, e) { const keep = E0; E0 = ERA_LIST[e][0]; ctx.setTransform(1, 0, 0, 1, 0, 0); q.forEach((f) => f()); E0 = keep; }
+function shotAtFrame(fr) {
+  for (const s of TIMELINE.shots) if (fr >= Math.round(s.t0 * FPS) && fr < Math.round(s.t1 * FPS)) return s;
+  return TIMELINE.shots[TIMELINE.shots.length - 1];
+}
+const eraAt = (t) => ERA_LIST.findIndex(([a, b]) => t >= a - 1e-6 && t < b - 1e-6);
+// renderFrame(t, canvas, sub): sub = true draws the exact time t between frames (motion blur sub-frames, styles on 1s)
+function renderFrame(t, canvas, sub) {
+  const cv = canvas || document.getElementById('c');
+  ctx = cv.getContext('2d');
+  F = ((Math.floor(sub ? t * FPS + 1e-6 : Math.round(t * FPS)) % NFRAMES) + NFRAMES) % NFRAMES;
+  B = Math.floor(F / 2);
+  TT = (STYLE.ones ? (sub ? F + (t * FPS - Math.floor(t * FPS + 1e-6)) : F) : B * 2) / FPS;
+  // the era is picked by the real frame, so a cut on an odd frame (a 16th at 24fps) lands on that frame;
+  // on its first frame the new era is drawn at its own start time (motion stays on 2s inside it)
+  const s = shotAtFrame(F), e = Math.max(0, eraAt(F / FPS));
+  E0 = ERA_LIST[e][0];
+  if (TT < E0 - 1e-6) TT = E0;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]); ctx.filter = 'none';
+  SPARK_AT = null;
+  const bd = (r) => r.d ?? 0.6, bm = (r) => r.m ?? (r.d != null ? r.d / 3 : 0.2);
+  const tr = BRIDGES.find((r) => TT >= r.tc - bd(r) - 1e-6 && TT < r.tc + bd(r) - 1e-6);
+  if (!tr) {
+    const q = renderEra(e, layer(0)); ctx.drawImage(layer(0), 0, 0); flush(q, e);
+  } else if (tr.fade) {
+    // a soft crossfade (for a jump in time on the SAME stage, where a shape-morph would be too much): { tc, d, fade: true }
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01), u = EZ.io(seg(TT, tr.tc - bd(tr), tr.tc + bd(tr)));
+    const qa = renderEra(ea, layer(0)), qb = renderEra(eb, layer(1));
+    ctx.drawImage(layer(0), 0, 0); ctx.globalAlpha = u; ctx.drawImage(layer(1), 0, 0); ctx.globalAlpha = 1;
+    flush(u < 0.5 ? qa : qb, u < 0.5 ? ea : eb);
+  } else {
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01);
+    const sa = shapeOf(tr.A()), sb = shapeOf(tr.B());
+    const PA = camPts(sa.P, camAt(ea, TT)), PB = camPts(sb.P, camAt(eb, TT));
+    const D = bd(tr), M = bm(tr);
+    if (TT < tr.tc - M) {
+      const u = EZ.i2(seg(TT, tr.tc - D, tr.tc - M)), { c, kmax } = maskK(PA), k = Math.exp(lerp(Math.log(kmax), 0, u));
+      STYLE.backdrop(mixHex(ERA_BG[ea], STYLE.paper, 0.5 + u * 0.5), { eraA: ea, eraB: eb, u, phase: 'shrink' });
+      const q = renderEra(ea, layer(0));
+      STYLE.window(scaled(PA, c, k), 'mA' + tr.tc, layer(0), { c: sa.c, u, phase: 'shrink', eraA: ea, eraB: eb });
+      flush(q, ea);
+    } else if (TT < tr.tc + M) {
+      const u = EZ.io(seg(TT, tr.tc - M, tr.tc + M));
+      STYLE.backdrop(STYLE.paper, { eraA: ea, eraB: eb, u, phase: 'morph' });
+      if (sa.spark && sb.spark) {
+        const ca = camAt(ea, TT), cb = camAt(eb, TT), [ax, ay] = camPts([sa.spark.slice(0, 2)], ca)[0], [bx, by] = camPts([sb.spark.slice(0, 2)], cb)[0];
+        STYLE.hero(lerp(ax, bx, u), lerp(ay, by, u), lerp(sa.spark[2] * ca.z, sb.spark[2] * cb.z, u), { rays: Math.round(lerp(sa.spark[3], sb.spark[3], u)), mood: 'wow', key: 'morphspark' });
+      } else {
+        const A2 = byAngle(PA), B2 = byAngle(PB), M = A2.P.map((p, i) => [lerp(p[0], B2.P[i][0], u), lerp(p[1], B2.P[i][1], u)]);
+        STYLE.blob(M, mixHex(sa.c, sb.c, u), 'morph' + tr.tc, u, { eraA: ea, eraB: eb, phase: 'morph' });
+        if (sb.spark && u > 0.6) STYLE.hero(...camPts([sb.spark.slice(0, 2)], camAt(eb, TT))[0], sb.spark[2] * clamp((u - 0.6) / 0.4), { rays: sb.spark[3], mood: 'wow', key: 'morphspark2' });
+      }
+    } else {
+      const u = EZ.o2(seg(TT, tr.tc + M, tr.tc + D)), { c, kmax } = maskK(PB), k = Math.exp(lerp(0, Math.log(kmax), u));
+      STYLE.backdrop(mixHex(STYLE.paper, ERA_BG[eb], u * 0.5), { eraA: ea, eraB: eb, u, phase: 'grow' });
+      const q = renderEra(eb, layer(0));
+      STYLE.window(scaled(PB, c, k), 'mB' + tr.tc, layer(0), { c: sb.c, u, phase: 'grow', eraA: ea, eraB: eb });
+      flush(q, eb);
+    }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (STYLE.post) STYLE.post();
+  ctx.restore();
+  return s.id;
+}
+window.renderFrame = renderFrame;
+window.anchorAt = () => (SPARK_AT ? { x: SPARK_AT[0], y: SPARK_AT[1] } : null);
+
+// =====================================================================
+//  kit/board.js — the storyboard: every beat in TIMELINE.board drawn as a 9:16 key frame with its notes.
+//  The panels ARE the piece: each one is renderFrame(t) at the beat's key time, so an approved board
+//  carries straight into the video.  TIMELINE.board = [{ t, title, sound, next }]
+//  Render: node tools/storyboard.mjs <piece dir> [out.png] [panel numbers...]
+// =====================================================================
+function drawPanel(k) { renderFrame(TIMELINE.board[k].t, ctx.canvas); }
+function renderBoard() {
+  const BD = TIMELINE.board || [], COLS = 5, PW = 360, PH = Math.round(PW * H / W), GAP = 30, NOTE = 130, HEAD = 150;
+  const rows = Math.ceil(BD.length / COLS), bc = document.createElement('canvas');
+  bc.width = GAP + COLS * (PW + GAP); bc.height = HEAD + rows * (PH + NOTE + GAP);
+  const g = bc.getContext('2d'), SANS = '"Segoe UI", Arial, sans-serif';
+  g.fillStyle = '#2a211b'; g.fillRect(0, 0, bc.width, bc.height);
+  g.fillStyle = '#efe5cf'; g.font = `400 60px ${HAND}`; g.fillText(`${document.title}: storyboard`, GAP, 80);
+  g.font = `600 22px ${SANS}`; g.fillStyle = '#d9c9a8';
+  g.fillText(`${TIMELINE.duration}s · ${W}×${H} · ${TIMELINE.bpm} BPM · ${BD.length} beats. Thumbs up or down by panel number.`, GAP, 122);
+  const wrap = (str, x, y, maxW, lh) => { let line = ''; for (const w of str.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = t; } if (line) g.fillText(line, x, y); return y + lh; };
+  const pc = document.createElement('canvas'); pc.width = W; pc.height = H;
+  BD.forEach((b, k) => {
+    renderFrame(b.t, pc);
+    const x = GAP + (k % COLS) * (PW + GAP), y = HEAD + Math.floor(k / COLS) * (PH + NOTE + GAP);
+    g.drawImage(pc, x, y, PW, PH);
+    g.fillStyle = '#f0b27c'; g.font = `700 26px ${SANS}`; g.fillText(`${k + 1}`, x, y + PH + 32);
+    g.fillStyle = '#efe5cf'; g.font = `600 20px ${SANS}`;
+    let ttl = `${b.t.toFixed(1)}s · ${b.title || ''}`; while (ttl.length > 4 && g.measureText(ttl).width > PW - 44) ttl = ttl.slice(0, -2) + '…';   // fits the panel
+    g.fillText(ttl, x + 40, y + PH + 30);
+    g.font = `400 18px ${SANS}`; g.fillStyle = '#cdbd9c';
+    const yy = b.sound ? wrap('sound: ' + b.sound, x, y + PH + 58, PW, 22) : y + PH + 58;
+    if (b.next) { g.fillStyle = '#a8977a'; wrap('→ ' + b.next, x, yy + 2, PW, 22); }
+  });
+  return bc;
+}
+window.renderBoard = renderBoard; window.drawPanel = drawPanel;
+// =====================================================================
+//  kit/score-head.js — live preview (click to hear), noise/impulse/WAV helpers, and the synth.
+//  buildScore() opens here; the piece's score body follows (src/score.js), then kit/score-tail.js closes it.
+//  Helpers inside buildScore: pluck, noiseHit, sub, sweep, riser, chime, bass, blip, pad, drone, out, osc, env.
+//  Set `to = 'm'` (music bus) or `to = 's'` (sfx bus) before calling them. Notes: nz('D4').
+// =====================================================================
+// live preview: rAF on the 24fps grid; click to hear the score (?t=1.5 freezes a frame)
+const QS = new URLSearchParams(location.search);
+const LIVE = { audio: null, t0: 0, start: performance.now() };
+if (!QS.has('export')) {
+  const cv = document.getElementById('c');
+  if (QS.has('t')) renderFrame(parseFloat(QS.get('t')));
+  else {
+    const tick = () => {
+      const sec = LIVE.audio ? LIVE.audio.currentTime - LIVE.t0 : (performance.now() - LIVE.start) / 1000;
+      const t = ((sec % LOOP_T) + LOOP_T) % LOOP_T;
+      renderFrame(Math.floor(t * FPS) / FPS);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  cv.addEventListener('click', async () => {
+    if (LIVE.audio || typeof buildScore !== 'function') return;
+    const ac = new AudioContext(), score = await buildScore(ac.sampleRate);
+    const buf = ac.createBuffer(2, score.left.length, score.sampleRate);
+    buf.copyToChannel(score.left, 0); buf.copyToChannel(score.right, 1);
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(ac.destination);
+    LIVE.t0 = ac.currentTime + 0.05; src.start(LIVE.t0); LIVE.audio = ac;
+  });
+}
+
+const HZ = {
+  A1: 55.0, D2: 73.42, F2: 87.31, A2: 110.0, D3: 146.83, F3: 174.61, A3: 220.0, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
+  Fs4: 369.99, A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, Fs5: 739.99, A5: 880.0, D6: 1174.66, A6: 1760.0,
+};
+function makeNoise(ac, sec) {
+  const b = ac.createBuffer(1, Math.floor(sec * ac.sampleRate), ac.sampleRate), d = b.getChannelData(0), R = RNG('noise');
+  for (let i = 0; i < d.length; i++) d[i] = R.f() * 2 - 1;
+  return b;
+}
+function makeImpulse(ac, sec, decay) {
+  const n = Math.floor(sec * ac.sampleRate), b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), R = RNG('ir', c); for (let i = 0; i < n; i++) d[i] = (R.f() * 2 - 1) * Math.pow(1 - i / n, decay); }
+  return b;
+}
+function encodeWav(left, right, sr) {
+  const n = left.length, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+  ws(36, 'da' + 'ta'); v.setUint32(40, n * 4, true);
+  let o = 44;
+  for (let i = 0; i < n; i++) { v.setInt16(o, Math.round(clamp(left[i], -1, 1) * 32767), true); v.setInt16(o + 2, Math.round(clamp(right[i], -1, 1) * 32767), true); o += 4; }
+  return new Uint8Array(buf);
+}
+
+
+const MIDI = (m) => 440 * 2 ** ((m - 69) / 12);
+const NOTE = { D2: 38, A2: 45, D3: 50, E3: 52, Fs3: 54, A3: 57, D4: 62, E4: 64, Fs4: 66, G4: 67, A4: 69, B4: 71, Cs5: 73, D5: 74, E5: 76, Fs5: 78, A5: 81, B5: 83, D6: 86, E6: 88, Fs6: 90, A6: 93 };
+// any note name: 'D4', 'Fs4' / 'F#4' (sharp), 'Bb3' (flat); the table above is the fast path
+function noteNum(n) {
+  if (NOTE[n] != null) return NOTE[n];
+  const m = /^([A-G])(s|#|b)?(-?\d)$/.exec(n); if (!m) throw new Error(`unknown note "${n}"`);
+  return 12 * (Number(m[3]) + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === 'b' ? -1 : m[2] ? 1 : 0);
+}
+const nz = (n) => MIDI(noteNum(n));
+async function buildScore(sampleRate = 48000, part = 'mix', normIn = null) {
+  const TAIL = 3.0, len = Math.ceil((LOOP_T + TAIL) * sampleRate);
+  const ac = new OfflineAudioContext(2, len, sampleRate);
+  const master = ac.createGain(); master.gain.value = 0.8;
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.2;
+  master.connect(comp); comp.connect(ac.destination);
+  const musicBus = ac.createGain(), sfxBus = ac.createGain();
+  musicBus.gain.value = part === 'sfx' ? 0 : 1; sfxBus.gain.value = part === 'music' ? 0 : 1;
+  musicBus.connect(master); sfxBus.connect(master);
+  // ducking + presence dip, driven by the narration (lines closer than 0.29s are merged)
+  const duck = ac.createGain(), dip = ac.createBiquadFilter();
+  dip.type = 'peaking'; dip.frequency.value = 2500; dip.Q.value = 1;
+  duck.connect(dip); dip.connect(musicBus);
+  const lines = [];
+  for (const n of TIMELINE.narration) { const L = lines[lines.length - 1]; if (L && n.t0 - L.t1 < 0.29) L.t1 = n.t1; else lines.push({ t0: n.t0, t1: n.t1 }); }
+  const DUCK = 10 ** (-3 / 20);
+  duck.gain.setValueAtTime(1, 0); dip.gain.setValueAtTime(0, 0);
+  for (const L of lines) {
+    duck.gain.setValueAtTime(1, Math.max(0, L.t0 - 0.1)); duck.gain.linearRampToValueAtTime(DUCK, L.t0);
+    duck.gain.setValueAtTime(DUCK, L.t1 + 0.03); duck.gain.linearRampToValueAtTime(1, L.t1 + 0.18);
+    dip.gain.setValueAtTime(0, Math.max(0, L.t0 - 0.1)); dip.gain.linearRampToValueAtTime(-6, L.t0);
+    dip.gain.setValueAtTime(-6, L.t1 + 0.03); dip.gain.linearRampToValueAtTime(0, L.t1 + 0.18);
+  }
+  const mkVerb = (dest, sec = 1.6, decay = 2.8, level = 0.3) => { const v = ac.createConvolver(); v.buffer = makeImpulse(ac, sec, decay); const g = ac.createGain(); g.gain.value = level; v.connect(g); g.connect(dest); return v; };
+  const verbs = { m: mkVerb(duck), s: mkVerb(sfxBus) }, shortVerb = verbs.m, longVerb = mkVerb(duck, 3.6, 1.6, 0.55);
+  const noise = makeNoise(ac, 3.0);
+  let to = 'm';   // which bus the helpers below write to
+
+  // the gain is silent until the envelope starts (a GainNode defaults to 1: a note whose oscillator starts first would click)
+  const env = (g, t, a, peak, d) => { g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  const out = (node, pan = 0, send = 0) => {
+    const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); node.connect(p); p.connect(to === 'm' ? duck : sfxBus);
+    if (send) { const s = ac.createGain(); s.gain.value = send; node.connect(s); s.connect(verbs[to]); }
+  };
+  const osc = (type, f, t, stop) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(stop); return o; };
+  function pluck(t, f, vel, pan = 0, dur = 0.32, bright = 3200, send = 0.25) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2.5;
+    lp.frequency.setValueAtTime(bright, t); lp.frequency.exponentialRampToValueAtTime(380, t + dur);
+    const g = ac.createGain(); env(g, t, 0.003, vel, dur);
+    const g2 = ac.createGain(); g2.gain.value = 0.3;
+    osc('triangle', f, t, t + dur + 0.05).connect(lp);
+    osc('sine', f * 2.004, t, t + dur + 0.05).connect(g2); g2.connect(lp);
+    lp.connect(g); out(g, pan, send);
+  }
+  function noiseHit(t, dur, type, freq, q, vel, pan = 0, send = 0, sweepTo = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise;
+    const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t);
+    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+    const g = ac.createGain(); env(g, t, Math.min(0.004, dur * 0.3), vel, dur);
+    src.connect(f); f.connect(g); out(g, pan, send);
+    src.start(t, (t * 7.31) % 2.0); src.stop(t + dur + 0.05);
+  }
+  function sub(t, vel) {
+    const o = osc('sine', 120, t, t + 0.8); o.frequency.exponentialRampToValueAtTime(36, t + 0.3);
+    const g = ac.createGain(); env(g, t, 0.004, vel, 0.6); o.connect(g); out(g);
+    noiseHit(t, 0.07, 'lowpass', 1100, 0.7, vel * 0.45);
+  }
+  function sweep(t0, t1, vel, f0, f1, pan = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1;
+    f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.03); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.005);
+    src.connect(f); f.connect(g); out(g, pan, 0.2); src.start(t0, (t0 * 3.1) % 1.0); src.stop(t1 + 0.05);
+  }
+  function riser(t0, t1, vel) {
+    const o = osc('sawtooth', 110, t0, t1 + 0.02); o.frequency.exponentialRampToValueAtTime(1320, t1);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(300, t0); lp.frequency.exponentialRampToValueAtTime(5000, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.01); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.01);
+    o.connect(lp); lp.connect(g); out(g, 0, 0.3);
+    sweep(t0, t1, vel * 0.9, 400, 7000);
+  }
+  function chime(t, freqs, vel, pan = 0) {
+    freqs.forEach((f, i) => { const g = ac.createGain(), ti = t + i * 0.012; env(g, ti, 0.002, vel / (1 + i * 0.4), 1.3); osc('sine', f, ti, ti + 1.5).connect(g); out(g, pan + (i - 1) * 0.25, 0.6); });
+  }
+  function bass(t, f, vel) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; const g = ac.createGain(); env(g, t, 0.006, vel, 0.28); osc('triangle', f, t, t + 0.35).connect(lp); lp.connect(g); out(g); }
+  function blip(t, f0, f1, dur, vel, pan = 0) { const o = osc('sine', f0, t, t + dur + 0.05); o.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); env(g, t, 0.002, vel, dur); o.connect(g); out(g, pan, 0.2); }
+
+  // ---- v2 instruments built from the helpers above
+  function pad(t0, t1, notes, peak, o = {}) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.cut ?? 1200; lp.Q.value = 0.7;
+    const g = ac.createGain(), hold = o.swellTo ?? peak;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.4));
+    if (o.swellTo) g.gain.linearRampToValueAtTime(o.swellTo, o.swellAt);
+    g.gain.setValueAtTime(hold, t1 - (o.rel ?? 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    notes.forEach((n, i) => { for (const det of [-7, 7]) { const oo = osc(o.type ?? 'sawtooth', nz(n), t0, t1 + 0.05); oo.detune.value = det + i; oo.connect(lp); } });
+    lp.connect(g); out(g, o.pan ?? 0, o.send ?? 0.4);
+  }
+  function drone(t0, t1, f, peak, o = {}) {
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.5));
+    g.gain.setValueAtTime(peak, t1 - (o.rel ?? 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    osc('sine', f, t0, t1 + 0.05).connect(g); out(g, 0, 0);
+  }
+  const claudeMotif = (t, notes, vel) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, -0.15 + i * 0.1, 0.6, 1300, 0.35));
+  const childMotif = (t, notes, vel, bright = 5200, send = 0.3) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.2 - i * 0.1, 0.32, bright, send));
+  // SCORE BODY — lò vi sóng (inside buildScore(); see kit/score-head.js). Under a voice: sparse, low, out of the way.
+  // the cold oven: a thin pad + a low hum when it switches on -> the molecules: a soft 8th pulse that thickens through
+  // flip/jostle -> a faint bed + a small swell in the pause (never dead silence) -> the payoff chord BLOOMS on the SLAM
+  // (0.3 s attack, no click) -> a warm flat pad to the end, the hero motif to close.
+  const T = TIMELINE, R = RNG('score');
+  const each = (t0, t1, step, fn) => { for (let k = 0; t0 + k * step < t1 - 1e-6; k++) fn(t0 + k * step, k); };
+  const HERO = [['E4', 0], ['B4', E8]];                                   // the hero (water molecule) motif: a rising fifth
+  const motif = (t, vel) => HERO.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.1 - i * 0.1, 0.6, 2600, 0.35));
+  const SIL = snap8(VL('jostle').t1);                                      // the pause starts here, ends on SLAM
+
+  // ================= MUSIC =================
+  to = 'm';
+  pad(0.0, ET('water') + 0.1, ['E3', 'B3', 'Gs4'], 0.028, { type: 'triangle', cut: 850, att: 0.2, rel: 0.3 });
+  motif(0.5, 0.15);
+  motif(ET('magnet') + E8, 0.12);
+  each(ET('bounce'), ET('water'), BEAT, (t, k) => pluck(t, nz(['Gs4', 'B4', 'Fs4', 'B4'][k % 4]), 0.04, Math.sin(k) * 0.3, 0.5, 2200, 0.35));
+  // the molecules: navy world, a soft pulse that thickens water -> flip -> jostle
+  pad(ET('water'), SIL, ['E3', 'B3', 'Fs4'], 0.026, { cut: 700, att: 0.4, rel: 0.05, send: 0.3 });
+  each(ET('water'), SIL, E8, (t, k) => {
+    const st = t < ET('flip') ? 0 : t < ET('jostle') ? 1 : 2;
+    const on = [k % 4 === 0, k % 2 === 0, true][st];
+    if (on) pluck(t, nz(['E4', 'B4', 'Fs4', 'B4', 'Gs4', 'B4', 'Fs4', 'Cs5'][k % 8]), 0.038 + st * 0.004, Math.sin(k * 0.9) * 0.3, t >= SIL - E8 ? 0.15 : 0.3, 2400 + st * 300, 0.2);
+    if (st >= 1 && k % 2 === 0) bass(t, nz(Math.floor(k / 8) % 2 ? 'B2' : 'E2'), 0.09 + st * 0.01);
+  });
+  // SOFT payoff (owner feedback "âm thanh to đột ngột"): a faint bed + small swell through the pause, then a blooming chord
+  pad(SIL - 0.4, SLAM + 0.4, ['E3', 'B3', 'Fs4'], 0.016, { type: 'triangle', cut: 600, att: 0.3, rel: 0.3 });
+  riser(SIL - 0.1, SLAM, 0.013);
+  ['E3', 'B3', 'E4', 'Gs4', 'B4', 'E5'].forEach((n, i) => pluck(SLAM + 0.05 + i * 0.06, nz(n), 0.065, (i - 2.5) * 0.15, 0.9, 2600, 0.45));
+  pad(SLAM, SLAM + 2.3, ['E3', 'B3', 'E4', 'Gs4', 'B4'], 0.05, { cut: 2000, att: 0.35, rel: 0.7, send: 0.45 });
+  pad(SLAM + 2.0, DURATION, ['E3', 'B3', 'E4', 'Gs4'], 0.016, { cut: 1000, att: 0.3, rel: 0.4, send: 0.45 });
+  motif(DURATION - 1.6, 0.07);
+
+  // ================= SFX =================
+  to = 's';
+  // the oven hum from the magnet line until the molecules (the magnetron is on)
+  drone(VW('magnet', 'phát'), ET('water') + 0.3, 60, 0.012, { att: 0.4, rel: 0.4 });
+  // the waves bouncing: two soft sweeps
+  sweep(VW('bounce', 'dội'), VW('bounce', 'dội') + 0.6, 0.008, 900, 2200, -0.3);
+  sweep(VW('bounce', 'tràn'), VW('bounce', 'tràn') + 0.6, 0.008, 1200, 2600, 0.3);
+  // flip: tiny ticks as the field flips
+  each(VW('flip', 'đổi'), ET('jostle') - 0.2, E16 * 2, (t, k) => blip(t, 900 + (k % 2) * 300, 1300, 0.03, 0.012, k % 2 ? 0.3 : -0.3));
+  // jostle: a few soft knocks (molecules bumping), stopping before the pause
+  for (let i = 0; i < 10; i++) { const t = VW('jostle', 'chen') + i * 0.14 + R.f() * 0.05; if (t < SIL - 0.2) blip(t, 500 + R.f() * 500, 700, 0.03, 0.02, R.n(0.6)); }
+  // bridge whooshes: only on the real screen changes (morphs), not on continuations, the crossfade or the slam
+  for (const id of ['water', 'table', 'end']) sweep(ET(id) - 0.45, ET(id), 0.007, 600, 2200, 0);
+  sub(SLAM, 0.08);   // a soft low bloom under the chord (no click)
+  // the turntable: a low hum + the end "ding" (soft chime) when the oven finishes, on the last line
+  drone(ET('table'), ET('end') + 0.5, 60, 0.01, { att: 0.3, rel: 0.4 });
+  chime(ET('end') + 0.2, [nz('E6'), nz('B6')], 0.03, 0);
+  // =====================================================================
+  //  kit/score-tail.js — render, fold the tail over the loop point, loudness stage
+  //  (RMS-normalise to -17 dBFS, look-ahead limiter at -1 dBFS; stems share the mix gain curve)
+  // =====================================================================
+  const buf = await ac.startRendering();
+  // fold the tail over the loop point so the loop is seamless
+  const N = Math.round(LOOP_T * sampleRate), L = new Float32Array(N), Rr = new Float32Array(N);
+  const c0 = buf.getChannelData(0), c1 = buf.getChannelData(1);
+  for (let i = 0; i < N; i++) { L[i] = c0[i] + (i + N < len ? c0[i + N] : 0); Rr[i] = c1[i] + (i + N < len ? c1[i + N] : 0); }
+  // loudness for a phone (subagents-short): RMS-normalise to -17 dBFS, then a look-ahead limiter at -1 dBFS.
+  // Stems reuse the mix's gain and gain curve, so they sum back to the mix.
+  let k = normIn?.k, g = normIn?.g;
+  if (!g) {
+    let sum = 0; for (let i = 0; i < N; i++) sum += (L[i] * L[i] + Rr[i] * Rr[i]) / 2;
+    k = 10 ** (-17 / 20) / Math.sqrt(sum / N || 1e-12);
+    const ceil = 0.89; g = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const p = Math.max(Math.abs(L[i]), Math.abs(Rr[i])) * k; g[i] = p > ceil ? ceil / p : 1; }
+    const att = Math.exp(-1 / (0.0015 * sampleRate)), rel = Math.exp(-1 / (0.09 * sampleRate));
+    for (let i = N - 2; i >= 0; i--) g[i] = Math.min(g[i], 1 - (1 - g[i + 1]) * att);
+    let r = 1; for (let i = 0; i < N; i++) { r = Math.min(g[i], 1 - (1 - r) * rel); g[i] = r; }
+  }
+  for (let i = 0; i < N; i++) { L[i] *= k * g[i]; Rr[i] *= k * g[i]; }
+  return { left: L, right: Rr, sampleRate, norm: { k, g } };
+}
+function wavB64(s) {
+  const bytes = encodeWav(s.left, s.right, s.sampleRate);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function renderAudioWav() { return wavB64(await buildScore(48000, 'mix')); }
+async function renderAudioStems() {
+  const mix = await buildScore(48000, 'mix');
+  const music = await buildScore(48000, 'music', mix.norm), sfx = await buildScore(48000, 'sfx', mix.norm);
+  return { music: wavB64(music), sfx: wavB64(sfx) };
+}
+window.renderAudioWav = renderAudioWav;
+window.renderAudioStems = renderAudioStems;
+</script>
+</body>
+</html>

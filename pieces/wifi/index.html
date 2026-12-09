@@ -1,0 +1,2313 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wi‑Fi truyền dữ liệu qua không khí thế nào?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #050506; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// ---- voice.json (tools/voice.mjs): the voice-over's lines and word times
+const VOICE = {"duration":63.429,"lead":0.7,"tail":1,"lines":[{"id":"hook","text":"Wi-Fi cùng một họ với ánh sáng, chỉ là loại sóng mà mắt ta không nhìn thấy.","t0":0.7,"t1":6.865,"words":[{"w":"Wi-Fi","t0":0.7,"t1":1.22,"est":true},{"w":"cùng","t0":1.22,"t1":1.78},{"w":"một","t0":1.78,"t1":2},{"w":"họ","t0":2,"t1":2.22},{"w":"với","t0":2.22,"t1":2.5},{"w":"ánh","t0":2.5,"t1":2.7,"est":true},{"w":"sáng,","t0":2.7,"t1":3.06},{"w":"chỉ","t0":3.28,"t1":3.78},{"w":"là","t0":3.78,"t1":4.04},{"w":"loại","t0":4.04,"t1":4.38,"est":true},{"w":"sóng","t0":4.38,"t1":4.7},{"w":"mà","t0":4.7,"t1":5.3},{"w":"mắt","t0":5.3,"t1":5.62},{"w":"ta","t0":5.62,"t1":5.88},{"w":"không","t0":5.88,"t1":6.18},{"w":"nhìn","t0":6.18,"t1":6.42},{"w":"thấy.","t0":6.42,"t1":6.72}]},{"id":"bits","text":"Bức ảnh bạn gửi trước hết được biến thành một dãy số không và số một.","t0":7.215,"t1":13.135,"words":[{"w":"Bức","t0":7.14,"t1":7.46},{"w":"ảnh","t0":7.46,"t1":7.64},{"w":"bạn","t0":7.64,"t1":7.86},{"w":"gửi","t0":7.86,"t1":8.22},{"w":"trước","t0":8.38,"t1":8.7},{"w":"hết","t0":8.7,"t1":9},{"w":"được","t0":9,"t1":9.4},{"w":"biến","t0":9.4,"t1":9.66},{"w":"thành","t0":9.66,"t1":9.92},{"w":"một","t0":9.92,"t1":10.18},{"w":"dãy","t0":10.18,"t1":10.42,"est":true},{"w":"số","t0":10.42,"t1":10.62},{"w":"không","t0":10.62,"t1":10.86,"est":true},{"w":"và","t0":10.86,"t1":11.34},{"w":"số","t0":11.34,"t1":11.7},{"w":"một.","t0":11.7,"t1":13.135,"est":true}]},{"id":"wave","text":"Router làm electron trong ăng-ten rung hai tỷ bốn trăm triệu lần mỗi giây, tỏa ra sóng.","t0":13.485,"t1":19.514,"words":[{"w":"Router","t0":13.3,"t1":13.86},{"w":"làm","t0":13.86,"t1":14.4},{"w":"electron","t0":14.4,"t1":14.88},{"w":"trong","t0":14.88,"t1":15.24},{"w":"ăng-ten","t0":15.24,"t1":15.54,"est":true},{"w":"rung","t0":15.54,"t1":16.3},{"w":"hai","t0":16.3,"t1":16.62,"est":true},{"w":"tỷ","t0":16.62,"t1":16.88},{"w":"bốn","t0":16.88,"t1":17.08,"est":true},{"w":"trăm","t0":17.08,"t1":17.28,"est":true},{"w":"triệu","t0":17.28,"t1":17.56},{"w":"lần","t0":17.56,"t1":17.78},{"w":"mỗi","t0":17.78,"t1":18.02},{"w":"giây,","t0":18.02,"t1":18.3},{"w":"tỏa","t0":18.78,"t1":18.96},{"w":"ra","t0":18.96,"t1":19.18},{"w":"sóng.","t0":19.18,"t1":19.46}]},{"id":"mod","text":"Nó khẽ đổi độ cao và độ lệch của sóng; mỗi kiểu sóng là một nhóm bit.","t0":19.864,"t1":25.464,"words":[{"w":"Nó","t0":19.7,"t1":20.14},{"w":"khẽ","t0":20.14,"t1":20.42},{"w":"đổi","t0":20.42,"t1":20.66},{"w":"độ","t0":20.66,"t1":20.86},{"w":"cao","t0":20.86,"t1":21.26},{"w":"và","t0":21.26,"t1":21.6},{"w":"độ","t0":21.6,"t1":21.88},{"w":"lệch","t0":21.88,"t1":22.16},{"w":"của","t0":22.16,"t1":22.32},{"w":"sóng;","t0":22.32,"t1":22.64},{"w":"mỗi","t0":23.2,"t1":23.72},{"w":"kiểu","t0":23.72,"t1":23.96},{"w":"sóng","t0":23.96,"t1":24.28},{"w":"là","t0":24.28,"t1":24.72},{"w":"một","t0":24.72,"t1":25},{"w":"nhóm","t0":25,"t1":25.22},{"w":"bit.","t0":25.22,"t1":25.464,"est":true}]},{"id":"qam","text":"Wi-Fi sáu có một nghìn không trăm hai mươi bốn kiểu, mỗi kiểu chở mười bit.","t0":25.814,"t1":30.187,"words":[{"w":"Wi-Fi","t0":25.814,"t1":26.033,"est":true},{"w":"sáu","t0":26.033,"t1":26.251,"est":true},{"w":"có","t0":26.251,"t1":26.47,"est":true},{"w":"một","t0":26.47,"t1":26.688,"est":true},{"w":"nghìn","t0":26.688,"t1":26.907,"est":true},{"w":"không","t0":26.907,"t1":27.126,"est":true},{"w":"trăm","t0":27.126,"t1":27.344,"est":true},{"w":"hai","t0":27.344,"t1":27.563,"est":true},{"w":"mươi","t0":27.563,"t1":27.781,"est":true},{"w":"bốn","t0":27.781,"t1":28,"est":true},{"w":"kiểu,","t0":28,"t1":28.4},{"w":"mỗi","t0":28.68,"t1":28.98},{"w":"kiểu","t0":28.98,"t1":29.26},{"w":"chở","t0":29.26,"t1":29.6},{"w":"mười","t0":29.6,"t1":29.894,"est":true},{"w":"bit.","t0":29.894,"t1":30.187,"est":true}]},{"id":"ofdm","text":"Hơn hai trăm sóng con như thế chạy song song, cùng lúc chở rất nhiều bit.","t0":30.537,"t1":35.383,"words":[{"w":"Hơn","t0":30.34,"t1":30.78},{"w":"hai","t0":30.78,"t1":30.94,"est":true},{"w":"trăm","t0":30.94,"t1":31.1,"est":true},{"w":"sóng","t0":31.1,"t1":31.4},{"w":"con","t0":31.4,"t1":31.66},{"w":"như","t0":31.66,"t1":31.88},{"w":"thế","t0":31.88,"t1":32.16},{"w":"chạy","t0":32.16,"t1":32.74},{"w":"song","t0":32.74,"t1":32.94},{"w":"song,","t0":32.94,"t1":33.24},{"w":"cùng","t0":33.52,"t1":33.86},{"w":"lúc","t0":33.86,"t1":34.16},{"w":"chở","t0":34.16,"t1":34.62},{"w":"rất","t0":34.62,"t1":34.86},{"w":"nhiều","t0":34.86,"t1":35.12},{"w":"bit.","t0":35.12,"t1":35.383,"est":true}]},{"id":"fly","text":"Sóng lao đi với tốc độ ánh sáng, xuyên qua tường, chạm vào ăng-ten điện thoại...","t0":35.733,"t1":41.013,"words":[{"w":"Sóng","t0":35.78,"t1":36.06},{"w":"lao","t0":36.06,"t1":36.26},{"w":"đi","t0":36.26,"t1":36.42},{"w":"với","t0":36.42,"t1":36.66},{"w":"tốc","t0":36.66,"t1":36.86},{"w":"độ","t0":36.86,"t1":37.02},{"w":"ánh","t0":37.02,"t1":37.24,"est":true},{"w":"sáng,","t0":37.24,"t1":37.58},{"w":"xuyên","t0":38.02,"t1":38.24},{"w":"qua","t0":38.24,"t1":38.42},{"w":"tường,","t0":38.42,"t1":38.72},{"w":"chạm","t0":39.16,"t1":39.36},{"w":"vào","t0":39.36,"t1":39.58},{"w":"ăng-ten","t0":39.58,"t1":39.9,"est":true},{"w":"điện","t0":39.9,"t1":40.2},{"w":"thoại...","t0":40.2,"t1":40.52}]},{"id":"read","text":"Electron trong đó rung theo, và điện thoại dịch ngược ra số không, số một!","t0":42.413,"t1":49.613,"words":[{"w":"Electron","t0":42.48,"t1":43.04},{"w":"trong","t0":43.04,"t1":43.24},{"w":"đó","t0":43.24,"t1":43.44},{"w":"rung","t0":43.44,"t1":43.66},{"w":"theo,","t0":43.66,"t1":43.94},{"w":"và","t0":44.2,"t1":44.7},{"w":"điện","t0":44.7,"t1":44.98},{"w":"thoại","t0":44.98,"t1":45.26},{"w":"dịch","t0":45.26,"t1":45.52},{"w":"ngược","t0":45.52,"t1":45.78},{"w":"ra","t0":45.78,"t1":46.06},{"w":"số","t0":46.06,"t1":46.34},{"w":"không,","t0":46.34,"t1":46.84,"est":true},{"w":"số","t0":46.84,"t1":47.18},{"w":"một!","t0":47.18,"t1":49.613,"est":true}]},{"id":"ack","text":"Mỗi gói đến nơi, điện thoại báo lại đã nhận; gói nào hỏng, router gửi lại.","t0":50.113,"t1":55.599,"words":[{"w":"Mỗi","t0":49.74,"t1":50.3},{"w":"gói","t0":50.3,"t1":50.54},{"w":"đến","t0":50.54,"t1":50.68},{"w":"nơi,","t0":50.68,"t1":50.98},{"w":"điện","t0":51.3,"t1":51.46},{"w":"thoại","t0":51.46,"t1":51.7},{"w":"báo","t0":51.7,"t1":52.04},{"w":"lại","t0":52.26,"t1":52.52},{"w":"đã","t0":52.52,"t1":52.7},{"w":"nhận;","t0":52.7,"t1":52.98},{"w":"gói","t0":52.98,"t1":53.86},{"w":"nào","t0":53.86,"t1":54.04},{"w":"hỏng,","t0":54.04,"t1":54.4},{"w":"router","t0":54.66,"t1":54.88},{"w":"gửi","t0":54.88,"t1":55.34},{"w":"lại.","t0":55.34,"t1":55.56}]},{"id":"end","text":"Vậy đấy: bức ảnh của bạn vừa bay qua căn phòng, trên một làn sóng vô hình.","t0":55.949,"t1":62.429,"words":[{"w":"Vậy","t0":55.8,"t1":56.24},{"w":"đấy:","t0":56.24,"t1":56.42},{"w":"bức","t0":56.82,"t1":56.96},{"w":"ảnh","t0":56.96,"t1":57.14},{"w":"của","t0":57.14,"t1":57.26},{"w":"bạn","t0":57.26,"t1":57.5},{"w":"vừa","t0":57.5,"t1":57.78},{"w":"bay","t0":57.78,"t1":57.98},{"w":"qua","t0":57.98,"t1":58.14},{"w":"căn","t0":58.14,"t1":58.34},{"w":"phòng,","t0":58.34,"t1":58.6},{"w":"trên","t0":58.78,"t1":59.2},{"w":"một","t0":59.2,"t1":59.44},{"w":"làn","t0":59.44,"t1":59.64},{"w":"sóng","t0":59.64,"t1":59.86},{"w":"vô","t0":59.86,"t1":60.12},{"w":"hình.","t0":60.12,"t1":60.32}]}]};
+// =====================================================================
+//  VẠN VẬT VẬN HÀNH — "Wi‑Fi truyền dữ liệu qua không khí thế nào?" — 9:16, math (manim look), voiced (vi), 24fps, 120 BPM.
+//  Format F5 (fixed-hero journey): the hero is the little pi creature (piHero) who watches the photo's journey from a
+//  fixed spot low right (BR.home) and reacts. Hook: a phone + a router, blue Wi‑Fi arcs; the arcs slide onto a spectrum
+//  strip: radio ... the small visible rainbow: same family, we only see that sliver. bits: the gold photo -> yellow 0/1.
+//  wave: an electron jiggles in the antenna, a blue sine leaves it (2,4 GHz, λ ≈ 12,5 cm). mod: the sine changes height
+//  (red) and shift (green); each shape = a bit group. qam: the shapes as points on a plane: 4 -> 16 -> "1024 = 2^10 ->
+//  10 bit". ofdm: 6 stacked sub-waves (stand-ins for 234) carry bit groups side by side. fly: the wave crosses the room,
+//  through a wall, reaches the phone's antenna ... SLAM: the phone's electron jiggles, the shapes decode to 0/1 and the
+//  photo builds on the screen. ack: the phone answers "đã nhận" (teal); a broken packet is re-sent. end: the hook's room
+//  again, changed: the photo is on the phone and the arcs carry tiny bit groups.
+//  KHUNG HÌNH GỌN: one subject per frame, flat stage, ≤ 12 small objects, no fields of dots.
+//  Colour (one colour = one meaning): see COL in props.js.
+//  The voice is the clock: era i starts on the 8th after line i-1 ends (+0.3s). The payoff era "read" starts on the
+//  SLAM: a hard cut inside the 1.4s pause after "fly". Shared file: owned by the director; agents never edit it.
+// =====================================================================
+const HAND = 'Cambria, "Cambria Math", "Latin Modern Roman", "CMU Serif", "STIX Two Text", "Times New Roman", Georgia, serif';
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const snap8 = (t) => Math.round(t / E8) * E8;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const CX = 500;
+
+// ---- the voice: VOICE is injected by tools/build.mjs from voice.json
+const VL = (id) => VOICE.lines.find((l) => l.id === id);
+const _vn = (w) => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// VW(id, word, n): when the n-th (1-based) occurrence of `word` in line `id` starts (falls back to the line start)
+function VW(id, word, n = 1) { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t0; return L.t0; }
+const VE = (id, word, n = 1) => { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t1; return L.t1; };
+
+const IDS = ['hook', 'bits', 'wave', 'mod', 'qam', 'ofdm', 'fly', 'read', 'ack', 'end'];
+const SLAM_ID = 'read';
+const SLAM = snap8(VL('fly').t1 + 0.85);
+const ERA_T = IDS.map((id, i) => (i === 0 ? 0 : id === SLAM_ID ? SLAM : snap8(VL(IDS[i - 1]).t1 + 0.3)));
+const DURATION = Math.ceil(VOICE.duration / E8) * E8;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const ET = (id) => ERA_T[IDS.indexOf(id)];                       // era start
+const EE = (id) => (IDS.indexOf(id) + 1 < IDS.length ? ERA_T[IDS.indexOf(id) + 1] : DURATION);   // era end
+
+// ---- the bridges' contract: where the hero (heroAt / STYLE.hero: centre x, y, size r) MUST be at each boundary.
+// Scenes keep it exactly there during [tc - 0.5, tc + 0.5] (still, calm or happy mood allowed). Cameras: identity within
+// 0.5 s of a boundary. Between boundaries the hero may move, hop, look — but return in time.
+const HOME = [820, 1100, 90];
+const BR = {
+  hookBits: { a: HOME, b: HOME },
+  bitsWave: { a: HOME, b: HOME },
+  waveMod:  { a: HOME, b: HOME },
+  modQam:   { a: HOME, b: HOME },
+  qamOfdm:  { a: HOME, b: HOME },
+  ofdmFly:  { a: HOME, b: HOME },
+  // fly -> read: SLAM (hard cut, same camera zoom). fly ends with the wave touching the phone's antenna (sc-room decides
+  // the layout); read is complete on its first frame (same room, the phone's electron starts to jiggle).
+  readAck:  { a: HOME, b: HOME },
+  ackEnd:   { a: HOME, b: HOME },
+};
+const ERA_LIST = IDS.map((id, i) => [ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, () => SCENES[id]()]);
+const SCENES = {};                                               // each scene file registers SCENES.<id> = function () {...}
+const TITLES = {
+  hook: 'cùng họ ánh sáng', bits: 'ảnh → số 0 và 1', wave: 'sóng 2,4 GHz', mod: 'đổi độ cao, độ lệch',
+  qam: '1024 kiểu = 10 bit', ofdm: 'hơn 200 sóng con', fly: 'bay tới điện thoại...', read: 'đọc ra 0 và 1!',
+  ack: 'báo nhận, gửi lại', end: 'ảnh đã tới',
+};
+const SHOTS = IDS.map((id, i) => [id, i, ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, TITLES[id]]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'fixed-hero journey (morph-joined, one slam)',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: [ET('mod'), ET('qam'), ET('ofdm'), SLAM, ET('end')],        // same act, joined by 0.6 s crossfades (no morph)
+  morphs: [ET('bits'), ET('wave'), ET('fly'), ET('ack')],           // the only real changes of screen
+  cues: { slam: SLAM, bloom: SLAM },
+  acts: [
+    { name: '1 Cùng họ ánh sáng', role: 'build',   t0: 0,              t1: ET('wave') },
+    { name: '2 Chở bit trên sóng', role: 'journey', t0: ET('wave'),     t1: ET('fly') },
+    { name: '3 Bay tới',           role: 'peak',    t0: ET('fly'),      t1: snap8(VL('fly').t1) },
+    { name: '4 Lặng',              role: 'silence', t0: snap8(VL('fly').t1), t1: SLAM - 0.125 },
+    { name: '5 Đọc ra!',           role: 'gift',    t0: SLAM,           t1: SLAM + 2.25 },
+    { name: '6 Ảnh đã tới',        role: 'goodbye', t0: SLAM + 2.25,    t1: DURATION },
+  ],
+  board: IDS.map((id, i) => ({ t: +(ERA_T[i] + ((i + 1 < IDS.length ? ERA_T[i + 1] : DURATION) - ERA_T[i]) * 0.6).toFixed(2), title: TITLES[id], sound: '', next: i + 1 < IDS.length ? TITLES[IDS[i + 1]] : 'hết' })),
+  narration: VOICE.lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.text })),
+};
+window.TIMELINE = TIMELINE;
+// =====================================================================
+//  kit/core.js — seeded RNG, math, easing, palette, geometry, the hand-drawn drawing kit
+//  (wobble on the boil, ink, paint, hatch, pencil, stipple, grain), cameras, mono text.
+//  Needs from the piece head: FPS, W, H. Render state: ctx, F (frame), B (boil = floor(F/2)).
+// =====================================================================
+
+// ---------------------------------------------------------------------
+//  seeded RNG
+// ---------------------------------------------------------------------
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash(...xs) {
+  let h = 2166136261 >>> 0;
+  for (const x of xs) {
+    const s = String(x);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= 124; h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function RNG(...xs) {
+  const f = mulberry32(hash(...xs));
+  return {
+    f,
+    r: (a, b) => a + (b - a) * f(),
+    n: (amt) => (f() * 2 - 1) * amt,
+    i: (a, b) => a + Math.floor(f() * (b - a + 1)),
+    pick: (arr) => arr[Math.floor(f() * arr.length)],
+  };
+}
+
+// ---------------------------------------------------------------------
+//  math
+// ---------------------------------------------------------------------
+const TAU = Math.PI * 2, DEG = Math.PI / 180;
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+// has absolute time t reached cut time c? (cuts snap to the nearest frame, like shot boundaries)
+const past = (t, c) => Math.round(t * FPS + 1e-6) >= Math.round(c * FPS);
+const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const EZ = {
+  o2: (t) => 1 - (1 - clamp(t)) ** 2,
+  o3: (t) => 1 - (1 - clamp(t)) ** 3,
+  i2: (t) => clamp(t) ** 2,
+  i3: (t) => clamp(t) ** 3,
+  io: (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; },
+  back: (t) => { t = clamp(t) - 1; return 1 + 2.70158 * t * t * t + 1.70158 * t * t; },
+};
+
+// ---------------------------------------------------------------------
+//  render state
+// ---------------------------------------------------------------------
+let ctx = null;   // current 2d context
+let F = 0;        // absolute frame index
+let B = 0;        // boil index — reseeds every 2 frames (Math.floor(t*12))
+
+const C = {
+  ink: '#3a2417', cream: '#efe5cf', paper: '#f4ecd9', paperLine: 'rgba(90,130,190,0.32)',
+  orange: '#e58a4e', orangeD: '#c3622e', orangeL: '#f4b27c', terra: '#d97757',
+  rose: '#d98b8b', roseD: '#b0616a', roseL: '#efb9b0',
+  wood: '#d6a466', woodD: '#a8773f', woodL: '#e9c48f',
+  sky: '#9cc4d6', skyD: '#6f9fb8', skyL: '#c9e1ea',
+  teal: '#3d9f96', tealL: '#86c9be',
+  yellow: '#f0c55a', yellowL: '#f7dd92',
+  green: '#5f9c5c', greenL: '#a3cf92',
+  red: '#d4382c', redL: '#ea7a6c',
+  skin: '#ebb68f', skinD: '#c7815d', skinL: '#f7d4b4',
+  lav: 'rgba(104,112,214,0.7)', lavS: 'rgba(104,112,214,0.42)',
+  navy: '#0c0d1c', navy2: '#15173a', peri: '#c8d0f0', periD: '#7c86c4', periS: 'rgba(150,164,230,0.20)',
+  cyan: '#52d6c4', mag: '#e0368f', glow: '#5de37a', white: '#f4f6ff',
+};
+const RAINBOW = ['#f0d042', '#e050b8', '#46cde0', '#7ad866', '#a47ef0'];
+const MONO = 'Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", "Courier New", monospace';   // Windows first, then macOS / Linux
+
+// ---------------------------------------------------------------------
+//  geometry
+// ---------------------------------------------------------------------
+function ellipsePts(cx, cy, rx, ry, rot = 0, n = 64, a0 = 0, a1 = TAU) {
+  const P = [], c = Math.cos(rot), s = Math.sin(rot), full = Math.abs(a1 - a0 - TAU) < 1e-6;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (a1 - a0) * i / (full ? n : n - 1);
+    const x = Math.cos(a) * rx, y = Math.sin(a) * ry;
+    P.push([cx + x * c - y * s, cy + x * s + y * c]);
+  }
+  return P;
+}
+function rrectPts(x, y, w, h, r, n = 6) {
+  r = Math.min(r, w / 2, h / 2);
+  const P = [], cs = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]];
+  for (const [cx, cy, a0] of cs) for (let i = 0; i <= n; i++) { const a = a0 + (Math.PI / 2) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  return P;
+}
+function arcPts(cx, cy, r, a0, a1, n = 18, sy = 1) {
+  const P = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * sy]); }
+  return P;
+}
+function xform(P, tx, ty, rot = 0, sx = 1, sy = sx) {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return P.map(([x, y]) => [tx + x * sx * c - y * sy * s, ty + x * sx * s + y * sy * c]);
+}
+function bbox(P, pad = 0) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y] of P) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+}
+function resample(P, closed, step) {
+  const out = [], n = P.length, m = closed ? n : n - 1;
+  for (let i = 0; i < m; i++) {
+    const a = P[i], b = P[(i + 1) % n], k = Math.max(1, Math.ceil(dist(a, b) / step));
+    for (let j = 0; j < k; j++) out.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]);
+  }
+  if (!closed) out.push(P[n - 1]);
+  return out;
+}
+function pathLen(P) { let L = 0; for (let i = 1; i < P.length; i++) L += dist(P[i - 1], P[i]); return L; }
+function subPath(P, frac) {
+  let want = pathLen(P) * clamp(frac);
+  const out = [P[0]];
+  for (let i = 1; i < P.length; i++) {
+    const d = dist(P[i - 1], P[i]);
+    if (want >= d) { out.push(P[i]); want -= d; }
+    else { const k = want / (d || 1); out.push([lerp(P[i - 1][0], P[i][0], k), lerp(P[i - 1][1], P[i][1], k)]); break; }
+  }
+  return out;
+}
+function pointAt(P, frac) { const S = subPath(P, frac); return S[S.length - 1]; }
+
+// ---------------------------------------------------------------------
+//  drawing kit — boil, sketchy lines, hatching, stipple, pencil, grain
+// ---------------------------------------------------------------------
+// smooth hand wobble along the normal; reseeded every boil step
+function wobble(P, closed, amt, key, step = 7) {
+  const Q = resample(P, closed, step), n = Q.length;
+  const R = RNG('wob', key, B);
+  const f1 = R.r(0.012, 0.03), f2 = R.r(0.05, 0.1), p1 = R.r(0, TAU), p2 = R.r(0, TAU);
+  const sx = R.n(amt * 0.5), sy = R.n(amt * 0.5);
+  const out = new Array(n); let s = 0;
+  for (let i = 0; i < n; i++) {
+    const a = Q[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = Q[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+    const nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1;
+    if (i) s += dist(Q[i - 1], Q[i]);
+    const o = amt * (0.75 * Math.sin(s * f1 + p1) + 0.35 * Math.sin(s * f2 + p2));
+    out[i] = [Q[i][0] + nx / l * o + sx, Q[i][1] + ny / l * o + sy];
+  }
+  return out;
+}
+function trace(P, closed) {
+  ctx.beginPath();
+  const n = P.length; if (n < 2) return;
+  if (closed) {
+    ctx.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2);
+    for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.closePath();
+  } else {
+    ctx.moveTo(P[0][0], P[0][1]);
+    for (let i = 1; i < n - 1; i++) { const p = P[i], q = P[i + 1]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.lineTo(P[n - 1][0], P[n - 1][1]);
+  }
+}
+// sketchy stroke. o: closed, color, w, amt, key, alpha, frac (write-on), double
+function ink(P, o = {}) {
+  const closed = !!o.closed, key = o.key ?? 'ink';
+  let Q = o.raw ? P : wobble(P, closed, o.amt ?? 1.8, key);
+  let cl = closed;
+  if (o.frac != null && o.frac < 1) { if (o.frac <= 0) return Q; Q = subPath(closed ? [...Q, Q[0]] : Q, o.frac); cl = false; }
+  ctx.strokeStyle = o.color || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.globalAlpha = o.alpha ?? 1;
+  trace(Q, cl); ctx.stroke();
+  if (o.double) {
+    let Q2 = wobble(P, closed, (o.amt ?? 1.8) * 1.6 + 0.8, key + '~');
+    if (!cl && closed) Q2 = subPath([...Q2, Q2[0]], o.frac ?? 1);
+    ctx.lineWidth = (o.w ?? 3) * 0.4; ctx.globalAlpha = (o.alpha ?? 1) * 0.55; trace(Q2, cl); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  return Q;
+}
+// filled shape + textures (clipped) + ink outline
+function paint(P, o = {}) {
+  const key = o.key || 'paint';
+  const Q = o.raw ? P : wobble(P, true, o.amt ?? 1.6, key);
+  ctx.save();
+  trace(Q, true);
+  if (o.fill) { ctx.globalAlpha = o.fillAl ?? 1; ctx.fillStyle = o.fill; ctx.fill(); ctx.globalAlpha = 1; }
+  if (o.tex) { ctx.clip(); const bb = bbox(Q, 6); o.tex.forEach((t, i) => texture(bb, { key: key + ':' + i, ...t })); }
+  ctx.restore();
+  if (o.line !== false) {
+    ctx.strokeStyle = o.line || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.globalAlpha = o.lineAl ?? 1; trace(Q, true); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  return Q;
+}
+function texture(bb, t) {
+  if (t.k === 'hatch') hatch(bb, t);
+  else if (t.k === 'cross') { hatch(bb, t); hatch(bb, { ...t, a: (t.a ?? 0.7) + (t.a2 ?? 1.25), key: t.key + 'x' }); }
+  else if (t.k === 'pencil') pencil(bb, t);
+  else if (t.k === 'stipple') stipple(bb, t);
+  else if (t.k === 'fn') t.fn(bb);
+}
+// parallel hatching inside current clip. t: a angle, gap, c, w, al, dash [min,max], skip, dens(x,y)
+function hatch(bb, t) {
+  const a = t.a ?? 0.7, gap = t.gap ?? 7, S = RNG('hs', t.key), R = RNG('hj', t.key, B);
+  const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, rad = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2 + 4;
+  const ca = Math.cos(a), sa = Math.sin(a), dens = t.dens, jit = t.jit ?? 0.9, dash = t.dash;
+  ctx.beginPath();
+  for (let d = -rad; d <= rad; d += gap) {
+    const dd = d + S.n(gap * 0.3);
+    let u = -rad + (dash ? S.r(0, dash[1]) : 0);
+    while (u < rad) {
+      const len = dash ? S.r(dash[0], dash[1]) : rad * 2, u2 = Math.min(rad, u + len);
+      const mu = (u + u2) / 2, mx = cx + ca * mu - sa * dd, my = cy + sa * mu + ca * dd, p = S.f();
+      if (!dens || p < dens(mx, my)) {
+        const e1 = R.n(jit), e2 = R.n(jit);
+        ctx.moveTo(cx + ca * u - sa * (dd + e1), cy + sa * u + ca * (dd + e1));
+        ctx.lineTo(cx + ca * u2 - sa * (dd + e2), cy + sa * u2 + ca * (dd + e2));
+      }
+      u = u2 + (dash ? S.r(t.skip?.[0] ?? 3, t.skip?.[1] ?? 12) : 0);
+    }
+  }
+  ctx.strokeStyle = t.c || C.ink; ctx.lineWidth = t.w ?? 1.2; ctx.globalAlpha = t.al ?? 0.5; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// colored-pencil diagonal strokes
+function pencil(bb, t) {
+  const S = RNG('ps', t.key), R = RNG('pj', t.key, B);
+  const area = (bb.x1 - bb.x0) * (bb.y1 - bb.y0);
+  const n = Math.min(t.max ?? 6000, t.n ?? Math.floor(area / (t.per ?? 700)));
+  const a = t.a ?? -0.95, L = t.len ?? 14, dens = t.dens;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), aa = a + S.n(0.22), l = L * (0.5 + S.f() * 0.7);
+    if (dens && p > dens(x, y)) continue;
+    const jx = R.n(1.1), jy = R.n(1.1), dx = Math.cos(aa) * l / 2, dy = Math.sin(aa) * l / 2;
+    ctx.moveTo(x - dx + jx, y - dy + jy); ctx.lineTo(x + dx + jx, y + dy + jy);
+  }
+  ctx.strokeStyle = t.c; ctx.lineWidth = t.w ?? 1.4; ctx.globalAlpha = t.al ?? 0.45; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// square stipple dots
+function stipple(bb, t) {
+  const S = RNG('ss', t.key), R = RNG('sj', t.key, B);
+  const n = t.n ?? 400, sz = t.s ?? 2.2, dens = t.dens, jit = t.jit ?? 0.8;
+  ctx.fillStyle = t.c; ctx.globalAlpha = t.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), s = sz * (0.6 + S.f() * 0.8);
+    if (dens && p > dens(x, y)) continue;
+    ctx.rect(x + R.n(jit), y + R.n(jit), s, s);
+  }
+  ctx.fill(); ctx.globalAlpha = 1;
+}
+// screen-space paper grain, reseeded with the boil
+function grain(o = {}) {
+  ctx.save(); screen();
+  const R = RNG('grain', B), n = o.n ?? 2600;
+  ctx.fillStyle = o.dark || 'rgba(70,45,25,0.13)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.7, 1.7);
+  ctx.fill();
+  ctx.fillStyle = o.light || 'rgba(255,250,236,0.20)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.9, 1.9);
+  ctx.fill();
+  // a few paper fibres
+  ctx.strokeStyle = 'rgba(80,55,35,0.07)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 0; i < 90; i++) { const x = R.r(0, W), y = R.r(0, H), a = R.r(0, TAU), l = R.r(6, 22); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  construction lines, rulers, sparks, bursts, rainbow contours
+// ---------------------------------------------------------------------
+function construct(cx, cy, r, o = {}) {
+  const R = RNG('con', o.key ?? 'c', B);
+  ctx.save();
+  ctx.strokeStyle = o.c || C.lav; ctx.lineWidth = o.w ?? 1.4; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const a0 = (o.a0 ?? R.r(0, TAU)), sw = o.sweep ?? 1.05;
+  ctx.beginPath(); ctx.ellipse(cx + R.n(1.2), cy + R.n(1.2), r, r * (o.sq ?? 1), o.rot ?? 0, a0, a0 + TAU * sw); ctx.stroke();
+  if (o.cross) { const k = o.cross; ctx.beginPath(); ctx.moveTo(cx - k, cy); ctx.lineTo(cx + k, cy); ctx.moveTo(cx, cy - k); ctx.lineTo(cx, cy + k); ctx.stroke(); }
+  if (o.ticks) {
+    ctx.beginPath();
+    for (let i = 0; i < o.ticks; i++) { const a = i / o.ticks * TAU + (o.rot ?? 0); ctx.moveTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)); ctx.lineTo(cx + Math.cos(a) * (r + 6), cy + Math.sin(a) * (r + 6)); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function cline(x1, y1, x2, y2, o = {}) {
+  const R = RNG('cl', o.key ?? 'l', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.lavS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1;
+  ctx.beginPath(); ctx.moveTo(x1 + R.n(1), y1 + R.n(1)); ctx.lineTo(x2 + R.n(1), y2 + R.n(1)); ctx.stroke(); ctx.restore();
+}
+function ruler(x1, y1, x2, y2, o = {}) {
+  const R = RNG('rul', o.key ?? 'r', B);
+  const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
+  const frac = clamp(o.frac ?? 1), step = o.step ?? 16, tk = o.tick ?? 7, side = o.side ?? 1;
+  ctx.save(); ctx.strokeStyle = o.c || C.periD; ctx.lineWidth = o.w ?? 1.5; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const jx = R.n(0.8), jy = R.n(0.8);
+  ctx.beginPath(); ctx.moveTo(x1 + jx, y1 + jy); ctx.lineTo(x1 + ux * L * frac + jx, y1 + uy * L * frac + jy);
+  const n = Math.floor(L * frac / step);
+  for (let i = 0; i <= n; i++) {
+    const k = i % 5 === 0 ? tk * 1.9 : tk, px = x1 + ux * i * step + jx, py = y1 + uy * i * step + jy;
+    ctx.moveTo(px, py); ctx.lineTo(px + nx * k * side, py + ny * k * side);
+  }
+  ctx.moveTo(x1 - nx * tk * 1.6, y1 - ny * tk * 1.6); ctx.lineTo(x1 + nx * tk * 2.2, y1 + ny * tk * 2.2);
+  if (frac >= 1) { ctx.moveTo(x2 - nx * tk * 1.6, y2 - ny * tk * 1.6); ctx.lineTo(x2 + nx * tk * 2.2, y2 + ny * tk * 2.2); }
+  ctx.stroke(); ctx.restore();
+}
+// glowing radial spark (dark world)
+function sparkBurst(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  const R = RNG('spk', o.key ?? 's', B), n = o.n ?? 18, rays = [];
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + R.n(0.14); rays.push([a, r * R.r(0.28, 0.5), r * R.r(0.72, 1.15)]); }
+  const path = () => { ctx.beginPath(); for (const [a, r0, r1] of rays) { ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); } };
+  ctx.save(); ctx.lineCap = 'round';
+  path(); ctx.strokeStyle = o.glow || 'rgba(82,214,196,0.22)'; ctx.lineWidth = (o.w ?? 2.4) * 3.4; ctx.stroke();
+  path(); ctx.strokeStyle = o.c || '#8ff5e6'; ctx.lineWidth = o.w ?? 2.4; ctx.stroke();
+  if (o.core !== false) {
+    const cr = Math.max(2.5, r * (o.coreR ?? 0.15));
+    ctx.beginPath(); ctx.arc(cx, cy, cr * 2.2, 0, TAU); ctx.fillStyle = 'rgba(190,215,255,0.16)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, TAU); ctx.fillStyle = C.white; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.periD; ctx.stroke();
+  }
+  if (o.specks) { ctx.fillStyle = o.c || '#8ff5e6'; for (let i = 0; i < o.specks; i++) { const a = R.r(0, TAU), d = r * R.r(0.2, 1.4); ctx.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2, 2); } }
+  ctx.restore();
+}
+// radial tick burst (warm world impact)
+function burst(cx, cy, r0, r1, o = {}) {
+  const R = RNG('bur', o.key ?? 'b', B), n = o.n ?? 12;
+  ctx.save(); ctx.strokeStyle = o.c || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + R.n(0.15) + (o.rot ?? 0), a1 = r0 * R.r(0.85, 1.1), b1 = r1 * R.r(0.75, 1.15);
+    ctx.moveTo(cx + Math.cos(a) * a1, cy + Math.sin(a) * a1); ctx.lineTo(cx + Math.cos(a) * b1, cy + Math.sin(a) * b1);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function star4(x, y, s, c) {
+  ctx.save(); ctx.fillStyle = c; ctx.beginPath();
+  ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s);
+  ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill(); ctx.restore();
+}
+// rainbow contour strokes around a moving part
+function rainbow(P, o = {}) {
+  const bb = bbox(P), cx = o.cx ?? (bb.x0 + bb.x1) / 2, cy = o.cy ?? (bb.y0 + bb.y1) / 2, n = o.n ?? 3;
+  for (let i = 0; i < n; i++) {
+    const S = RNG('rb', o.key, i, B), sc = 1 + (o.spread ?? 0.07) * (i + 1) + S.n(0.02);
+    const Q = P.map(([x, y]) => [cx + (x - cx) * sc + S.n(o.drift ?? 3), cy + (y - cy) * sc + S.n(o.drift ?? 3)]);
+    ink(Q, { closed: o.closed ?? true, color: RAINBOW[(i + (o.off ?? 0)) % RAINBOW.length], w: o.w ?? 1.6, amt: o.amt ?? 3.5, key: o.key + 'rb' + i, alpha: o.al ?? 0.85 });
+  }
+}
+// hex cell grid inside current clip
+function hexGrid(bb, size, o = {}) {
+  const h = size * Math.sqrt(3), R = RNG('hex', o.key ?? 'h', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.periS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  let row = 0;
+  for (let y = bb.y0 - h; y < bb.y1 + h; y += h * 0.5, row++) {
+    for (let x = bb.x0 - size * 3 + (row % 2) * size * 1.5; x < bb.x1 + size * 3; x += size * 3) {
+      const jx = R.n(0.6), jy = R.n(0.6);
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * TAU, b = (k + 1) / 6 * TAU;
+        if (k === 0) ctx.moveTo(x + Math.cos(a) * size + jx, y + Math.sin(a) * size + jy);
+        ctx.lineTo(x + Math.cos(b) * size + jx, y + Math.sin(b) * size + jy);
+      }
+    }
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  iris, camera, text
+// ---------------------------------------------------------------------
+// ragged hatched rim; dir=+1 strokes reach outward, -1 inward
+function irisRim(cx, cy, r, dir, o = {}) {
+  const R = RNG('irisR', o.key ?? 'i', B), n = Math.min(1600, Math.floor(r * TAU / 2.0));
+  ctx.strokeStyle = o.c || '#0b0c17'; ctx.lineWidth = o.w ?? 1.6; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = R.r(0, TAU), L = R.r(3, 11) + (R.f() < 0.28 ? R.r(10, 34) : 0), sl = R.n(0.4);
+    const r0 = r - dir * R.r(2, 6), r1 = r + dir * L, ax = Math.cos(a), ay = Math.sin(a);
+    ctx.moveTo(cx + ax * r0, cy + ay * r0); ctx.lineTo(cx + ax * r1 - ay * L * sl, cy + ay * r1 + ax * L * sl);
+  }
+  ctx.stroke();
+}
+// iris into a black hole (screen space)
+function irisHole(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  ctx.save(); screen();
+  const col = o.c || '#0b0c17';
+  const P = wobble(ellipsePts(cx, cy, r, r, 0, 140), true, Math.min(4, 0.6 + r * 0.02), 'ih' + (o.key ?? ''), 9);
+  trace(P, true); ctx.fillStyle = col; ctx.fill();
+  irisRim(cx, cy, r, +1, { c: col, key: o.key });
+  if (o.inner) { ctx.save(); trace(P, true); ctx.clip(); o.inner(r); ctx.restore(); }
+  ctx.restore();
+}
+// world point (cx,cy) lands at screen centre
+function camera(cx, cy, zoom = 1, rot = 0, sx = 0, sy = 0) {
+  const c = Math.cos(rot) * zoom, s = Math.sin(rot) * zoom;
+  ctx.setTransform(c, s, -s, c, W / 2 + sx - (c * cx - s * cy), H / 2 + sy - (s * cx + c * cy));
+}
+function screen() { ctx.setTransform(1, 0, 0, 1, 0, 0); }
+function toScreen(x, y) { const p = ctx.getTransform().transformPoint(new DOMPoint(x, y)); return [p.x, p.y]; }
+function fillAll(color) { ctx.save(); screen(); ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+
+// monospace text with per-glyph hand jitter
+function monoText(str, x, y, size, color, o = {}) {
+  ctx.save();
+  ctx.font = `${o.weight ?? 700} ${size}px ${MONO}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  const cw = ctx.measureText('M').width, R = RNG('txt', o.key ?? str, TB()), jit = o.jit ?? 0.9;
+  const n = Math.min(o.count ?? str.length, str.length);
+  ctx.globalAlpha = o.al ?? 1;
+  for (let i = 0; i < n; i++) {
+    const ch = str[i]; if (ch === ' ') continue;
+    ctx.save(); ctx.translate(x + i * cw + R.n(jit), y + R.n(jit)); ctx.rotate(R.n(0.045)); ctx.fillText(ch, 0, 0); ctx.restore();
+  }
+  ctx.restore();
+  return cw;
+}
+function monoW(size) { ctx.save(); ctx.font = `700 ${size}px ${MONO}`; const w = ctx.measureText('M').width; ctx.restore(); return w; }
+
+// single-stroke hand lettering (x-height 0.5, ascender 1.0, baseline 0)
+const GLYPHS = {
+  ' ': { w: 0.26, s: [] },
+  c: { w: 0.5, s: [arcPts(0.26, -0.25, 0.25, -35 * DEG, -322 * DEG, 22)] },
+  o: { w: 0.52, s: [arcPts(0.26, -0.25, 0.25, -95 * DEG, -460 * DEG, 30)] },
+  a: { w: 0.54, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -0.5], [0.49, -0.05], [0.55, 0.0]]] },
+  d: { w: 0.56, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -1.0], [0.49, -0.05], [0.56, 0.0]]] },
+  l: { w: 0.24, s: [[[0.08, -1.0], [0.08, -0.1], [0.12, -0.01], [0.2, 0.0]]] },
+  u: { w: 0.54, s: [[[0.03, -0.5], [0.03, -0.22], ...arcPts(0.255, -0.22, 0.225, 180 * DEG, 0, 14), [0.48, -0.5]], [[0.48, -0.5], [0.48, -0.04], [0.54, 0.0]]] },
+  e: { w: 0.52, s: [[[0.03, -0.26], [0.5, -0.26], ...arcPts(0.265, -0.25, 0.245, -4 * DEG, -318 * DEG, 26)]] },
+};
+function handwrite(str, x, y, size, o = {}) {
+  const strokes = []; let pen = 0;
+  for (const ch of str) {
+    const g = GLYPHS[ch] || GLYPHS[' '];
+    for (const s of g.s) strokes.push(s.map(([u, v]) => [x + (pen + u) * size, y + v * size]));
+    pen += g.w + 0.1;
+  }
+  const lens = strokes.map(pathLen), total = lens.reduce((a, b) => a + b, 0);
+  let budget = clamp(o.frac ?? 1) * total;
+  for (let i = 0; i < strokes.length && budget > 0; i++) {
+    const f = Math.min(1, budget / lens[i]); budget -= lens[i];
+    if (o.glow) ink(strokes[i], { color: o.glow, w: (o.w ?? size * 0.06) * 3, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+    ink(strokes[i], { color: o.c, w: o.w ?? size * 0.06, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+  }
+  return pen * size;
+}
+
+// =====================================================================
+// ---- small props and helpers
+function drawPencil(tx, ty, ang, len, k = 1, key = 'pencil') {
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(ang); ctx.scale(k, k);
+  paint([[46, -16], [len, -16], [len, 16], [46, 16]], {
+    fill: C.yellow, key: key + 'b', w: 3,
+    tex: [{ k: 'hatch', a: 0.05, gap: 5, c: '#a8741d', al: 0.55, w: 1.1, dash: [20, 90], dens: (x, y) => (y > 5 ? 1 : 0.08) }, { k: 'pencil', c: '#fff1b8', al: 0.5, a: 0.05, len: 30, per: 120, dens: (x, y) => (y < -4 ? 1 : 0.1) }],
+  });
+  ink([[50, -5], [len, -5]], { w: 1.6, key: key + 'f1', alpha: 0.7 });
+  ink([[50, 6], [len, 6]], { w: 1.6, key: key + 'f2', alpha: 0.7 });
+  paint([[1, 0], [46, -15], [46, 15]], { fill: '#efcf9f', key: key + 'c', w: 2.6, tex: [{ k: 'hatch', a: 1.2, gap: 4, al: 0.35, dens: (x, y) => (y > 2 ? 1 : 0.1) }] });
+  paint([[0, 0], [15, -5], [15, 5]], { fill: '#3b3438', key: key + 't', w: 2 });
+  paint([[len, -17], [len + 26, -17], [len + 26, 17], [len, 17]], { fill: '#bcb7ab', key: key + 'fe', w: 2.6, tex: [{ k: 'hatch', a: Math.PI / 2, gap: 5, al: 0.5 }] });
+  paint(rrectPts(len + 24, -16, 34, 32, 10), { fill: '#e58f8c', key: key + 'e', w: 2.6, tex: [{ k: 'pencil', c: C.roseD, al: 0.5, per: 60 }] });
+  ctx.restore();
+}
+// smoothstep of x between a and b (NOT manim's `smooth` rate function — the math style calls that smoothM)
+const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const mod = (a, n) => ((a % n) + n) % n;
+function asterisk(x, y, r0, r1, n, rot, color, w) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + rot; ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  time (set by the renderer): TT = absolute time on the motion step (on 2s unless STYLE.ones);
+//  E0 = the current era's start; DEFER = overlay queue (captions drawn after the camera); SPARK_AT = the hero's screen spot
+//  ev(t, d) = 0..1 progress of an event at t over d seconds; popS(t) = back-eased pop-in scale
+// ---------------------------------------------------------------------
+let TT = 0, E0 = 0, DEFER = null, SPARK_AT = null;
+// Text does NOT boil by default (owner feedback: "nét chữ cứ rung rung"): letters keep a fixed hand-made irregularity
+// but stay still, so labels and terminal commands are easy to read. A piece may set TEXT_BOIL = true to bring it back.
+let TEXT_BOIL = false;
+const TB = () => (TEXT_BOIL ? B : 0);
+const ev = (t, d = 0.25) => clamp((TT - t) / d);
+const popS = (t) => (TT < t ? 0 : EZ.back(clamp((TT - t) / 0.25)));
+
+// ---------------------------------------------------------------------
+//  springs: closed-form, so any frame can be drawn on its own (deterministic, no state)
+//  springEase(t, k, d)       0 -> 1 over time t >= 0 (stiffness k, damping d): accelerates, overshoots a hair, settles
+//  springMove(t0, a, b, p)   a value moving from a to b, starting at time t0 (p = a SPRING preset)
+//  springTrack(keys, p)      a value with many targets: keys = [[t, value], ...] sorted by t. One spring per change,
+//                            added up, so a target change mid-move stays continuous (cursors, widths, positions)
+// ---------------------------------------------------------------------
+const SPRING = {
+  snappy: { k: 320, d: 30 },    // UI: buttons, toggles, leading edges
+  smooth: { k: 170, d: 26 },    // cards, containers, the camera
+  heavy: { k: 90, d: 19 },      // big type, logos, large objects
+  playful: { k: 260, d: 14 },   // mascots, stickers: visible overshoot
+};
+function springEase(t, k = 170, d = 26) {
+  if (t <= 0) return 0;
+  const w0 = Math.sqrt(k), z = d / (2 * w0);
+  if (z < 1) { const wd = w0 * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + (z * w0 / wd) * Math.sin(wd * t)); }
+  return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+}
+const springMove = (t0, a, b, p = SPRING.smooth) => a + (b - a) * springEase(TT - t0, p.k, p.d);
+function springTrack(keys, p = SPRING.smooth) {
+  let v = keys[0][1];
+  for (let i = 1; i < keys.length; i++) v += (keys[i][1] - keys[i - 1][1]) * springEase(TT - keys[i][0], p.k, p.d);
+  return v;
+}
+
+// ---------------------------------------------------------------------
+//  layout for several formats (9:16, 1:1, 16:9, 4:5 from one piece): place things by fractions of the frame,
+//  size them by UNIT (1 at 1080 on the short side). LX(0.5), LY(0.62), 120 * UNIT. PORTRAIT / WIDE pick layouts.
+// ---------------------------------------------------------------------
+const LX = (f) => f * W, LY = (f) => f * H, UNIT = Math.min(W, H) / 1080, PORTRAIT = H > W * 1.2, WIDE = W > H * 1.2;
+
+// ---------------------------------------------------------------------
+//  the user's own assets (screenshots, logos): files in <piece>/assets/ that tools/build.mjs embeds in the page.
+//  asset('logo.png') -> the Image (or null); drawAsset(name, x, y, w, h, { fit: 'contain'|'cover', r, alpha })
+//  Real product UI only: never redraw a product screen from imagination when a screenshot exists.
+// ---------------------------------------------------------------------
+const asset = (name) => (typeof ASSETS !== 'undefined' && ASSETS[name] && ASSETS[name].complete ? ASSETS[name] : null);
+function drawAsset(name, x, y, w, h, o = {}) {
+  const img = asset(name); if (!img) return false;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const s = (o.fit === 'cover' ? Math.max : Math.min)(w / iw, h / ih), dw = iw * s, dh = ih * s;
+  ctx.save(); ctx.globalAlpha *= o.alpha ?? 1;
+  if (o.r || o.fit === 'cover') { ctx.beginPath(); ctx.roundRect(x, y, w, h, o.r || 0); ctx.clip(); }
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  ctx.restore(); return true;
+}
+// =====================================================================
+//  styles/math/kit.js — a manim-style math explainer look: a near-black stage, manim's palette, serif
+//  LaTeX-like type that is Written on (outline, then fill, lagged per glyph), manim's `smooth` sigmoid,
+//  ShowCreation sweeps, Transform between equations and shapes, axes / number planes / graphs, a tracking
+//  dot with a live decimal readout, Flash, braces and arrows, and a pi-shaped hero with eyes.
+//  Built on kit/core.js (RNG, clamp, lerp, ev, subPath, pathLen, ellipsePts, toScreen, fillAll, DEFER, SPARK_AT).
+//  Needs from the piece head: W, H, FPS, CX (caption centre x). Motion is on 1s (STYLE.ones = true).
+//  Names here are distinct from core's on purpose: core's `smooth(a, b, x)` is a smoothstep, manim's is `smoothM(u)`.
+// =====================================================================
+
+// ---- palette: manim's colour constants (value = what the colour usually means in a piece)
+const MC = {
+  bg: '#0E0E10',                                      // the stage: near-black, never pure #000 in a gradient
+  white: '#FFFFFF', greyA: '#DDDDDD', grey: '#BBBBBB', greyC: '#888888', greyD: '#444444', greyE: '#222222',
+  blue: '#58C4DD', blueD: '#29ABCA', blueE: '#1C758A', // BLUE_C / BLUE_D (number-plane lines) / BLUE_E
+  teal: '#5CD0B3', green: '#83C167', yellow: '#F7D96F', yellowP: '#FFFF00', gold: '#F0AC5F',
+  red: '#FC6255', maroon: '#C55F73', purple: '#9A72AC', pink: '#D147BD', orange: '#FF862F',
+  pi: '#2E86AB', piD: '#1C5A75',                       // the hero's body and its edge
+};
+// fonts: local system fonts only (Windows, then TeX fonts if installed, then macOS / Linux serifs)
+const MATH_SERIF = 'Cambria, "Cambria Math", "Latin Modern Roman", "CMU Serif", "STIX Two Text", "Times New Roman", Georgia, serif';
+const MATH_MONO = 'Consolas, Menlo, "DejaVu Sans Mono", "Courier New", monospace';
+
+// ---- easing: manim's rate functions
+const sigM = (x) => 1 / (1 + Math.exp(-x));
+const smoothM = (u) => { u = clamp(u); return (sigM(10 * (u - 0.5)) - sigM(-5)) / (sigM(5) - sigM(-5)); };   // manim `smooth`
+const thereBack = (u) => smoothM(u < 0.5 ? 2 * u : 2 - 2 * u);                                                  // manim `there_and_back`
+const runS = (t0, d = 1) => smoothM((TT - t0) / d);   // progress of a play(..., run_time=d) that starts at t0
+// LaggedStart: sub-progress of item i of n when the whole group has progress p (lag = how much the starts spread)
+const lagged = (p, i, n, lag = 0.5) => { if (n <= 1) return clamp(p); const span = 1 / (1 + lag * (n - 1)); return clamp((p - i * lag * span) / span); };
+// keyframed value [[t, v], ...], smooth between keys (absolute times on TT)
+function keysM(ks, t = TT) {
+  if (t <= ks[0][0]) return ks[0][1];
+  for (let i = 1; i < ks.length; i++) if (t < ks[i][0]) return lerp(ks[i - 1][1], ks[i][1], smoothM((t - ks[i - 1][0]) / (ks[i][0] - ks[i - 1][0])));
+  return ks[ks.length - 1][1];
+}
+const rgbaM = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
+const fmtNum = (v, d = 2) => (v < -0.5 * 10 ** -d ? '−' : '') + Math.abs(v).toFixed(d);   // a true minus sign
+
+// ---- text: one glyph drawn mid-Write (pi 0..1: the outline draws on over the first half, the fill fades in over the second)
+function writeGlyph(ch, x, y, size, c, pi, alpha = 1) {
+  if (pi <= 0 || alpha <= 0) return;
+  const dashP = smoothM(pi * 2), fillA = smoothM(pi * 2 - 1);
+  if (fillA < 1) {
+    ctx.globalAlpha = alpha * (1 - fillA * 0.85);
+    ctx.setLineDash([dashP * size * 4, 99999]); ctx.lineWidth = Math.max(1.2, size * 0.022); ctx.strokeStyle = c;
+    ctx.strokeText(ch, x, y); ctx.setLineDash([]);
+  }
+  if (fillA > 0) { ctx.globalAlpha = alpha * fillA; ctx.fillStyle = c; ctx.fillText(ch, x, y); }
+  ctx.globalAlpha = 1;
+}
+const fontM = (size, o = {}) => `${o.it ? 'italic ' : ''}${o.bold ? '700 ' : ''}${size}px ${o.font || MATH_SERIF}`;
+function textW(str, size, o = {}) { ctx.save(); ctx.font = fontM(size, o); const w = ctx.measureText(str).width; ctx.restore(); return w; }
+// manim Write. segs: a string or [{ s, c, it }]. p: 0..1 progress (use runS). o: color, align, alpha, lag, it, font
+function writeText(segs, x, y, size, p, o = {}) {
+  if (typeof segs === 'string') segs = [{ s: segs, c: o.color || MC.white }];
+  ctx.save(); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const chars = []; let tw = 0;
+  for (const sg of segs) { const f = fontM(size, { ...o, it: sg.it ?? o.it }); ctx.font = f; for (const ch of sg.s) { const w = ctx.measureText(ch).width; chars.push({ ch, c: sg.c || o.color || MC.white, f, x: tw }); tw += w; } }
+  // kerning-free per-glyph advance keeps Write's per-glyph timing simple; fine at display sizes
+  const x0 = o.align === 'left' ? x : o.align === 'right' ? x - tw : x - tw / 2, alpha = o.alpha ?? 1, L = o.lag ?? 1.4;
+  if (p > 0 && alpha > 0) {
+    const vis = chars.filter((c) => c.ch !== ' '), n = vis.length;
+    vis.forEach((c, i) => { ctx.font = c.f; writeGlyph(c.ch, x0 + c.x, y, size, c.c, clamp(p * (1 + L) - (L * i) / Math.max(1, n - 1)), alpha); });
+  }
+  ctx.restore();
+  return tw;
+}
+// plain (already written) text
+function mText(segs, x, y, size, o = {}) { return writeText(segs, x, y, size, (o.alpha ?? 1) > 0 ? 1 : 0, o); }
+
+// ---- typesetting: a tiny TeX. A formula is a list of tokens:
+//   '+', '=', '−', '<', '×', '·' ...          operators (upright, spaced like TeX's binary / relation spacing)
+//   mv('a', MC.red, { sup: '2', id: 'a' })    an italic variable  (mn(...) is the upright version: digits, cos, sin)
+//   { frac: [numTokens, denTokens], c, id }   a fraction with a bar
+//   { sp: 0.3 }                               extra space, in ems
+// Every token has an id (default: its text + the occurrence); transformTex matches tokens by id.
+const mv = (s, c = MC.white, o = {}) => ({ s, c, it: true, ...o });
+const mn = (s, c = MC.white, o = {}) => ({ s, c, it: false, ...o });
+const OPS = '+=−-<>×·≈∝≤≥';
+function texLayout(toks, size) {
+  const items = [], seen = {}; let x = 0, top = -size * 0.75, bot = size * 0.25;
+  const add = (ch, gx, gy, gs, c, it, id) => { ctx.font = fontM(gs, { it }); const w = ctx.measureText(ch).width; items.push({ ch, x: gx, y: gy, size: gs, c, it, id, w }); return w; };
+  ctx.save();
+  for (let t of toks) {
+    if (typeof t === 'string') t = { s: t, it: false, op: OPS.includes(t) };
+    if (t.sp != null) { x += t.sp * size; continue; }
+    const base = t.frac ? 'frac' : t.s, id = t.id ?? (base + '#' + (seen[base] = (seen[base] ?? -1) + 1));
+    const c = t.c || MC.white;
+    if (t.frac) {
+      const fs = size * 0.8, num = texLayout(t.frac[0], fs), den = texLayout(t.frac[1], fs), bw = Math.max(num.w, den.w) + size * 0.24, axis = -size * 0.27;
+      x += size * 0.08;
+      for (const g of num.items) items.push({ ...g, x: x + (bw - num.w) / 2 + g.x, y: axis - size * 0.2 + g.y, id });
+      items.push({ bar: true, x, x1: x + bw, y: axis, c, id, w: bw, size });
+      for (const g of den.items) items.push({ ...g, x: x + (bw - den.w) / 2 + g.x, y: axis + size * 0.2 + fs * 0.72 + g.y, id });
+      top = Math.min(top, axis - size * 0.2 + num.top); bot = Math.max(bot, axis + size * 0.2 + fs * 0.72 + den.bot);
+      x += bw + size * 0.08; continue;
+    }
+    const pad = t.op ? size * 0.22 : 0;
+    x += pad;
+    x += add(t.s, x, 0, size, c, t.it, id) + (t.it ? size * 0.04 : 0);
+    let adv = 0;   // a superscript and a subscript stack on the same spot
+    if (t.sup) { adv = Math.max(adv, add(t.sup, x, -size * 0.42, size * 0.6, t.supC || c, false, id)); top = Math.min(top, -size * 1.05); }
+    if (t.sub) { adv = Math.max(adv, add(t.sub, x, size * 0.2, size * 0.6, t.subC || c, false, id)); bot = Math.max(bot, size * 0.4); }
+    x += (adv ? adv + size * 0.03 : 0) + pad;
+  }
+  ctx.restore();
+  return { items, w: x, top, bot };
+}
+// Write a formula at (x, y) (baseline; centred unless o.align). Returns the layout in screen-space (items carry absolute x, y).
+function writeTex(toks, x, y, size, p, o = {}) {
+  const L = texLayout(toks, size), x0 = o.align === 'left' ? x : o.align === 'right' ? x - L.w : x - L.w / 2;
+  const alpha = o.alpha ?? 1, lag = o.lag ?? 1.2, n = L.items.length;
+  ctx.save(); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  L.items.forEach((g, i) => {
+    const pi = clamp(p * (1 + lag) - (lag * i) / Math.max(1, n - 1));
+    if (g.bar) { const u = smoothM(pi * 1.6); if (u > 0 && alpha > 0) { ctx.globalAlpha = alpha; ctx.strokeStyle = g.c; ctx.lineWidth = Math.max(2, g.size * 0.045); ctx.beginPath(); ctx.moveTo(x0 + g.x, y + g.y); ctx.lineTo(x0 + lerp(g.x, g.x1, u), y + g.y); ctx.stroke(); } }
+    else { ctx.font = fontM(g.size, { it: g.it }); writeGlyph(g.ch, x0 + g.x, y + g.y, g.size, g.c, pi, alpha * (o.dim?.[g.id] ?? 1)); }
+  });
+  ctx.restore();
+  return { ...L, x0, y, items: L.items.map((g) => ({ ...g, x: x0 + g.x, y: y + g.y })) };
+}
+// the screen box of the tokens with id `id` in a layout from writeTex (for braces, flashes, arrows to a term)
+function texBox(lay, id) {
+  const its = lay.items.filter((g) => g.id === id); if (!its.length) return null;
+  const x0 = Math.min(...its.map((g) => g.x)), x1 = Math.max(...its.map((g) => g.x + g.w));
+  const y0 = Math.min(...its.map((g) => g.y - (g.bar ? 2 : g.size * 0.72))), y1 = Math.max(...its.map((g) => g.y + (g.bar ? 2 : g.size * 0.22)));
+  return { x0, x1, y0, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+}
+// Transform one formula into another (manim TransformMatchingTex): tokens with the same id glide from their place in A
+// to their place in B (colour and size blend); a group whose text differs cross-fades while it moves; the rest fade.
+function transformTex(A, B, x, y, size, u, o = {}) {
+  const LA = texLayout(A, size), LB = texLayout(B, size), alpha = o.alpha ?? 1;
+  const xa = o.align === 'left' ? x : x - LA.w / 2, xb = o.align === 'left' ? x : x - LB.w / 2, s = smoothM(u);
+  const groups = (L) => { const m = {}; for (const g of L.items) (m[g.id] = m[g.id] || []).push(g); return m; };
+  const GA = groups(LA), GB = groups(LB);
+  const ctr = (gs, x0) => { const b = bbox(gs.map((g) => [x0 + g.x + (g.w || 0) / 2, y + g.y])); return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]; };
+  const text = (gs) => gs.map((g) => (g.bar ? '/' : g.ch)).join('');
+  ctx.save(); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.lineCap = 'round';
+  const draw = (g, dx, dy, c, a) => {
+    if (a <= 0.003) return;
+    ctx.globalAlpha = a * alpha;
+    if (g.bar) { ctx.strokeStyle = c; ctx.lineWidth = Math.max(2, g.size * 0.045); ctx.beginPath(); ctx.moveTo(g.x + dx, g.y + dy); ctx.lineTo(g.x1 + dx, g.y + dy); ctx.stroke(); }
+    else { ctx.font = fontM(g.size, { it: g.it }); ctx.fillStyle = c; ctx.fillText(g.ch, g.x + dx, g.y + dy); }
+  };
+  for (const id of new Set([...Object.keys(GA), ...Object.keys(GB)])) {
+    const a = GA[id], b = GB[id];
+    if (a && b) {
+      const ca = ctr(a, xa), cb = ctr(b, xb);
+      if (text(a) === text(b)) a.forEach((g, i) => draw(g, lerp(xa, xb + b[i].x - g.x, s), y + lerp(0, b[i].y - g.y, s), mixHex(g.c, b[i].c, s), 1));
+      else {
+        a.forEach((g) => draw(g, xa + (cb[0] - ca[0]) * s, y + (cb[1] - ca[1]) * s, g.c, 1 - clamp(s * 1.6)));
+        b.forEach((g) => draw(g, xb + (ca[0] - cb[0]) * (1 - s), y + (ca[1] - cb[1]) * (1 - s), g.c, clamp(s * 1.6 - 0.6)));
+      }
+    } else if (a) a.forEach((g) => draw(g, xa, y, g.c, 1 - clamp(s * 2)));
+    else b.forEach((g) => draw(g, xb, y, g.c, clamp(s * 2 - 1)));
+  }
+  ctx.restore();
+}
+
+// ---- strokes and marks (screen or world coords: whatever ctx's transform is)
+// a line segment drawn on from (x1, y1): p 0..1
+function segLine(x1, y1, x2, y2, c, w = 4, p = 1, al = 1) {
+  if (p <= 0 || al <= 0) return;
+  ctx.save(); ctx.globalAlpha = al; ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(lerp(x1, x2, p), lerp(y1, y2, p)); ctx.stroke(); ctx.restore();
+}
+// ShowCreation of any outline: the stroke sweeps along P; with o.fill the fill then fades up (manim DrawBorderThenFill).
+// o: c, w, closed, fill (final fill alpha), fillC, al, dash
+function showCreation(P, p, o = {}) {
+  if (p <= 0 || P.length < 2) return;
+  const c = o.c || MC.white, al = o.al ?? 1, closed = !!o.closed;
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (o.fill && p > 0.5) { ctx.globalAlpha = al * o.fill * smoothM((p - 0.5) * 2); ctx.fillStyle = o.fillC || c; ctx.beginPath(); P.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill(); }
+  const Q = subPath(closed ? [...P, P[0]] : P, clamp(o.fill ? p * 2 : p));
+  if (o.dash) ctx.setLineDash(o.dash);
+  ctx.globalAlpha = al; ctx.strokeStyle = c; ctx.lineWidth = o.w ?? 4;
+  ctx.beginPath(); Q.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+  ctx.restore();
+}
+// a square standing on the segment (x1, y1) -> (x2, y2), on its left (side = -1: its right)
+function squareOn(x1, y1, x2, y2, side = 1) { const dx = x2 - x1, dy = y2 - y1, nx = dy * side, ny = -dx * side; return [[x1, y1], [x2, y2], [x2 + nx, y2 + ny], [x1 + nx, y1 + ny]]; }
+// the n x n unit cells inside a quad from squareOn, as thin lines (the counting proof's cells)
+function cellGrid(Q, n, c, al = 0.5, w = 1.5) {
+  if (al <= 0) return;
+  ctx.save(); ctx.globalAlpha = al; ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath();
+  for (let i = 1; i < n; i++) {
+    const k = i / n;
+    ctx.moveTo(lerp(Q[0][0], Q[1][0], k), lerp(Q[0][1], Q[1][1], k)); ctx.lineTo(lerp(Q[3][0], Q[2][0], k), lerp(Q[3][1], Q[2][1], k));
+    ctx.moveTo(lerp(Q[0][0], Q[3][0], k), lerp(Q[0][1], Q[3][1], k)); ctx.lineTo(lerp(Q[1][0], Q[2][0], k), lerp(Q[1][1], Q[2][1], k));
+  }
+  ctx.stroke(); ctx.restore();
+}
+function mDot(x, y, r, c, al = 1) { if (al <= 0 || r <= 0) return; ctx.save(); ctx.globalAlpha = al; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.restore(); }
+function glowAt(x, y, r, c, a) {
+  if (a <= 0 || r <= 0) return;
+  ctx.save(); const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgbaM(c, a)); g.addColorStop(1, rgbaM(c, 0));
+  ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); ctx.restore();
+}
+// an arrow drawn on: the shaft grows and the tip rides its end
+function mArrow(x1, y1, x2, y2, c, w = 4, p = 1, al = 1) {
+  if (p <= 0 || al <= 0) return;
+  const a = Math.atan2(y2 - y1, x2 - x1), hs = 10 + w * 2.4, xe = lerp(x1, x2, p), ye = lerp(y1, y2, p);
+  segLine(x1, y1, xe - Math.cos(a) * hs * 0.6, ye - Math.sin(a) * hs * 0.6, c, w, 1, al);
+  ctx.save(); ctx.globalAlpha = al; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(xe, ye);
+  ctx.lineTo(xe - hs * Math.cos(a - 0.42), ye - hs * Math.sin(a - 0.42)); ctx.lineTo(xe - hs * Math.cos(a + 0.42), ye - hs * Math.sin(a + 0.42));
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+// a curly brace beside the segment (x1, y1) -> (x2, y2), bulging to its left (o.side = -1: its right), growing from the middle.
+// o: c, w, h (depth), p, al, label (tokens), size, lp (label Write progress). Returns the tip point.
+function mBrace(x1, y1, x2, y2, o = {}) {
+  const L = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1), side = o.side ?? 1, h = o.h ?? 22, p = smoothM(o.p ?? 1), al = o.al ?? 1;
+  const nx = Math.sin(a) * side, ny = -Math.cos(a) * side, tip = [(x1 + x2) / 2 + nx * h * 1.15, (y1 + y2) / 2 + ny * h * 1.15];
+  if (p <= 0 || al <= 0) return tip;
+  ctx.save(); ctx.translate((x1 + x2) / 2, (y1 + y2) / 2); ctx.rotate(a); ctx.scale(p, side);
+  ctx.globalAlpha = al; ctx.strokeStyle = o.c || MC.white; ctx.lineWidth = o.w ?? 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const m = L / 2;
+  ctx.beginPath(); ctx.moveTo(-m, 0); ctx.quadraticCurveTo(-m, -h / 2, -m + 14, -h / 2); ctx.lineTo(-12, -h / 2); ctx.quadraticCurveTo(-2, -h / 2, 0, -h);
+  ctx.quadraticCurveTo(2, -h / 2, 12, -h / 2); ctx.lineTo(m - 14, -h / 2); ctx.quadraticCurveTo(m, -h / 2, m, 0); ctx.stroke();
+  ctx.restore();
+  if (o.label) { const sz = o.size ?? 44; writeTex(o.label, tip[0] + nx * sz * 0.75, tip[1] + ny * sz * 0.75 + sz * 0.3, sz, o.lp ?? 1, { alpha: al }); }
+  return tip;
+}
+// the little square that marks a right angle at corner (x, y) between unit directions d1 and d2
+function rightAngle(x, y, d1, d2, s, c = MC.white, al = 1) {
+  if (al <= 0) return;
+  ctx.save(); ctx.globalAlpha = al; ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath();
+  ctx.moveTo(x + d1[0] * s, y + d1[1] * s); ctx.lineTo(x + (d1[0] + d2[0]) * s, y + (d1[1] + d2[1]) * s); ctx.lineTo(x + d2[0] * s, y + d2[1] * s); ctx.stroke(); ctx.restore();
+}
+// an angle arc at (x, y) from screen angle a0 to a1, drawn on with p
+function angleArc(x, y, r, a0, a1, c, p = 1, w = 4) { if (p > 0) showCreation(arcPts(x, y, r, a0, lerp(a0, a1, p), 28), 1, { c, w }); }
+// manim Flash: 12 short lines burst outward and vanish. u: 0..1 over its run time (~0.4s)
+function flashAt(x, y, u, c = MC.yellowP, r = 34, w = 4) {
+  if (u <= 0 || u >= 1) return;
+  const r0 = r + r * 1.3 * smoothM(u), r1 = r + r * 2.5 * smoothM(u * 1.4);
+  for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; segLine(x + r0 * Math.cos(a), y + r0 * Math.sin(a), x + r1 * Math.cos(a), y + r1 * Math.sin(a), c, w, 1, 1 - u); }
+}
+// manim Indicate: a there-and-back scale for a term (apply around its centre)
+const indicateS = (u, k = 0.2) => 1 + k * thereBack(clamp(u));
+// a straight-edged closed path (core's trace() rounds corners; squares and triangles want them sharp)
+function polyPath(P) { ctx.beginPath(); P.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); }
+
+// ---- axes, planes, graphs
+// axes2(o) draws a pair of axes and returns the mapper. o: at [ox, oy] (screen origin), u (px per unit) or ux / uy,
+//   x [min, max], y [min, max], ext (how far the axes run past the range, in units), p (ShowCreation progress), c, w,
+//   step (tick spacing), tick (half-length px), labels (font size or 0), dp (label decimals), tips, al
+function axes2(o) {
+  const [ox, oy] = o.at, ux = o.ux ?? o.u ?? 100, uy = o.uy ?? o.u ?? 100, [x0, x1] = o.x ?? [-1, 1], [y0, y1] = o.y ?? [-1, 1];
+  const A = { ox, oy, ux, uy, x: [x0, x1], y: [y0, y1], to: (x, y) => [ox + x * ux, oy - y * uy] };
+  const p = o.p ?? 1, al = o.al ?? 1, c = o.c || MC.grey, w = o.w ?? 3, step = o.step ?? 1, ext = o.ext ?? 0.25;
+  if (p <= 0 || al <= 0) return A;
+  const ex = lagged(p, 0, 2, 0.4), ey = lagged(p, 1, 2, 0.4);
+  const [ax0, ay] = A.to(x0 - ext, 0), [ax1] = A.to(x1 + ext, 0), [axx, ay0] = A.to(0, y0 - ext), [, ay1] = A.to(0, y1 + ext);
+  segLine(ax0, ay, ax1, ay, c, w, smoothM(ex), al); segLine(axx, ay0, axx, ay1, c, w, smoothM(ey), al);
+  if (o.tips !== false) { if (ex > 0.98) mArrow(ax1 - 1, ay, ax1 + 14, ay, c, w, 1, al); if (ey > 0.98) mArrow(axx, ay1 + 1, axx, ay1 - 14, c, w, 1, al); }
+  const ta = al * smoothM((p - 0.5) * 2); if (ta <= 0) return A;
+  const tk = o.tick ?? 10, lab = o.labels ?? 0;
+  for (let v = Math.ceil(x0 / step) * step; v <= x1 + 1e-9; v += step) if (Math.abs(v) > 1e-9) { const [x, y] = A.to(v, 0); segLine(x, y - tk, x, y + tk, c, 2.5, 1, ta); if (lab) mText(fmtNum(v, o.dp ?? 0), x, y + tk + lab * 1.05, lab, { color: c, alpha: ta }); }
+  for (let v = Math.ceil(y0 / step) * step; v <= y1 + 1e-9; v += step) if (Math.abs(v) > 1e-9) { const [x, y] = A.to(0, v); segLine(x - tk, y, x + tk, y, c, 2.5, 1, ta); if (lab) mText(fmtNum(v, o.dp ?? 0), x - tk - lab * 0.35, y + lab * 0.35, lab, { color: c, alpha: ta, align: 'right' }); }
+  return A;
+}
+// manim NumberPlane: faint BLUE_D lines on every unit, fainter ones between; p sweeps them in from the centre out
+function numberPlane(A, o = {}) {
+  const p = o.p ?? 1, al = o.al ?? 1, step = o.step ?? 1, sub = o.sub ?? 2; if (p <= 0 || al <= 0) return;
+  const [x0, x1] = o.x ?? A.x, [y0, y1] = o.y ?? A.y;
+  for (let k = 0; k <= sub * Math.ceil(Math.max(x1 - x0, y1 - y0) / step); k++) {
+    const v = k * step / sub, major = k % sub === 0, a = al * (major ? 0.42 : 0.14) * smoothM(p * 2 - k / (sub * 8)), w = major ? 2 : 1.2;
+    if (a <= 0) continue;
+    for (const s of [1, -1]) {
+      const vv = v * s; if (s < 0 && k === 0) continue;
+      if (vv >= x0 && vv <= x1) { const [x, ya] = A.to(vv, y0), [, yb] = A.to(vv, y1); segLine(x, ya, x, yb, MC.blueD, w, 1, a); }
+      if (vv >= y0 && vv <= y1) { const [xa, y] = A.to(x0, vv), [xb] = A.to(x1, vv); segLine(xa, y, xb, y, MC.blueD, w, 1, a); }
+    }
+  }
+}
+// graph of f over [x0, x1] on axes A, drawn on with p. o: c, w, n (samples), area (alpha of the fill down to y = 0), al
+function graphM(A, f, x0, x1, p = 1, o = {}) {
+  const n = o.n ?? 160, P = [];
+  for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n), y = f(x); if (Number.isFinite(y)) P.push(A.to(x, y)); }
+  if (o.area && p > 0) {
+    const m = Math.max(1, Math.round(P.length * clamp(p))), Q = P.slice(0, m);
+    ctx.save(); ctx.globalAlpha = (o.al ?? 1) * o.area; ctx.fillStyle = o.c || MC.blue; ctx.beginPath(); ctx.moveTo(Q[0][0], A.oy);
+    Q.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.lineTo(Q[Q.length - 1][0], A.oy); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  showCreation(P, p, { c: o.c || MC.blue, w: o.w ?? 5, al: o.al ?? 1 });
+  return P;
+}
+
+// ---- the tracking dot and its live readout (manim Dot + DecimalNumber with an updater)
+function trackDot(x, y, c = MC.yellow, o = {}) { const al = o.al ?? 1, r = o.r ?? 12; glowAt(x, y, r * 3, c, 0.45 * al); mDot(x, y, r, c, al); }
+// writes  <label> = <value>  with the number in colour; the number re-typesets every frame (a pure function of TT)
+function readout(label, v, d, x, y, size, o = {}) {
+  const toks = [...(typeof label === 'string' ? [mv(label, o.lc || MC.white)] : label), '=', mn(fmtNum(v, d), o.c || MC.yellow, { id: 'value' })];
+  return writeTex(toks, x, y, size, o.p ?? 1, { align: o.align ?? 'left', alpha: o.al ?? 1 });
+}
+// a dashed drop line from a point to the x-axis (and/or y-axis) of axes A
+function dropLines(A, x, y, o = {}) {
+  const [px, py] = A.to(x, y), [, oy] = A.to(x, 0), [ox] = A.to(0, y), al = o.al ?? 0.8;
+  ctx.save(); ctx.setLineDash([8, 8]);
+  if (o.x !== false) segLine(px, py, px, oy, o.c || MC.grey, 2.5, 1, al);
+  if (o.y) segLine(px, py, ox, py, o.c || MC.grey, 2.5, 1, al);
+  ctx.restore();
+}
+
+// ---- the hero: a pi-shaped creature with two eyes (body = the letter pi). (x, y) = between its feet; s = 1 is ~150px tall.
+// o: look [x, y] (a point it looks at, same coords), mood 'calm' | 'wow' | 'happy', hop (0..1 there-and-back), color, key, al
+function piHero(x, y, s = 1, o = {}) {
+  const al = o.al ?? 1; if (al <= 0 || s <= 0) return;
+  const key = o.key ?? 'pi', mood = o.mood ?? 'calm', body = o.color || MC.pi, edge = o.edge || MC.piD;
+  y -= 34 * s * thereBack(clamp(o.hop ?? 0));
+  SPARK_AT = toScreen(x, y - 75 * s);
+  const ph = (F + (hash('blink', key) % 47)) % 66, blink = ph < 5 ? thereBack(ph / 5) : 0;
+  ctx.save(); ctx.globalAlpha = al; ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = body; ctx.strokeStyle = edge; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+  // legs: the left one curls outward, the right one kicks
+  ctx.beginPath(); ctx.moveTo(-46, -96); ctx.lineTo(-14, -96); ctx.quadraticCurveTo(-12, -40, -24, -8); ctx.quadraticCurveTo(-36, 6, -58, -2); ctx.quadraticCurveTo(-42, -40, -46, -96); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(12, -96); ctx.lineTo(42, -96); ctx.quadraticCurveTo(36, -40, 52, -12); ctx.quadraticCurveTo(58, 4, 32, 0); ctx.quadraticCurveTo(10, -30, 12, -96); ctx.fill(); ctx.stroke();
+  // the bar
+  ctx.beginPath(); ctx.moveTo(-66, -98); ctx.quadraticCurveTo(-68, -124, -44, -124); ctx.lineTo(52, -126); ctx.quadraticCurveTo(72, -126, 68, -108);
+  ctx.quadraticCurveTo(64, -94, 48, -95); ctx.lineTo(-50, -92); ctx.quadraticCurveTo(-64, -90, -66, -98); ctx.fill(); ctx.stroke();
+  // eyes sit on the bar; pupils look at o.look
+  const er = mood === 'wow' ? 18 : 15, ey = -136 - (er - 15);
+  let lx = 0, ly = 0;
+  if (o.look) { const [sx, sy] = toScreen(x, y - 136 * s), [tx, ty] = toScreen(o.look[0], o.look[1]), d = Math.hypot(tx - sx, ty - sy) || 1; lx = (tx - sx) / d; ly = (ty - sy) / d; }
+  for (const ex of [-14, 18]) {
+    ctx.fillStyle = MC.white; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(ex, ey, er, er * (1 - blink * 0.92), 0, 0, TAU); ctx.fill(); ctx.stroke();
+    if (blink < 0.5) {
+      const pr = mood === 'wow' ? 6.5 : 7.5, px = ex + lx * (er - pr - 2), py = ey + ly * (er - pr - 2);
+      ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(px, py, pr, 0, TAU); ctx.fill();
+      ctx.fillStyle = MC.white; ctx.beginPath(); ctx.arc(px + 2.4, py - 2.4, 2.2, 0, TAU); ctx.fill();
+    }
+  }
+  // mouth, on the bar
+  ctx.strokeStyle = '#0b2430'; ctx.fillStyle = '#0b2430'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+  if (mood === 'wow') { ctx.beginPath(); ctx.ellipse(4, -107, 6.5, 8, 0, 0, TAU); ctx.fill(); }
+  else { const k = mood === 'happy' ? 7 : 3.5; ctx.beginPath(); ctx.moveTo(-8, -110); ctx.quadraticCurveTo(4, -110 + k * 1.6, 16, -110); ctx.stroke(); }
+  ctx.restore();
+}
+
+// ---- captions and tags: drawn after the camera, at screen size (DEFER)
+// a caption: a manim BackgroundRectangle (black, 75%) behind serif text that is Written on. segs: string or [{ s, c, it }]
+function mathCard(segs, x, y, size, p, o = {}) {
+  if (p <= 0) return;
+  const str = typeof segs === 'string' ? segs : segs.map((s) => s.s).join(''), w = textW(str, size) + size * 0.9, h = size * 1.5;
+  ctx.save(); ctx.globalAlpha = 0.75 * smoothM(p * 3); ctx.fillStyle = '#000'; ctx.fillRect(x - w / 2, y - h * 0.62, w, h); ctx.restore();
+  writeText(segs, x, y + size * 0.05, size, p, { color: o.color || MC.white, lag: 1.0 });
+}
+const mathCaption = (segs) => { const f = () => mathCard(segs, CX, 1440, 50, runS(E0 + 0.45, 0.9)); if (DEFER) DEFER.push(f); else f(); };
+// a small grey section tag, top left, with an underline that draws on
+const mathTag = (str) => {
+  const f = () => { const p = runS(E0 + 0.15, 0.7), w = textW(str, 40, { it: true }); writeText(str, 70, 300, 40, p, { align: 'left', it: true, color: MC.grey }); segLine(70, 318, 70 + w, 318, MC.greyD, 2.5, smoothM(p * 1.3 - 0.3)); };
+  if (DEFER) DEFER.push(f); else f();
+};
+
+// =====================================================================
+//  STYLE — the renderer's hooks (see styles/README.md)
+//    window: the old / new world seen through the bridge outline, rimmed in the bridge shape's own colour
+//    blob:   the morphing shape as manim draws a Transform: a coloured stroke over a translucent fill
+// =====================================================================
+function rimOf(key) {   // the colour of the bridge shape a window key ('mA3' / 'mB3') belongs to
+  const m = /^m([AB])(.+)$/.exec(key), br = m && typeof BRIDGES !== 'undefined' && BRIDGES.find((b) => String(b.tc) === m[2]);
+  if (!br) return MC.white;
+  const s = br[m[1]](); return s.spark ? STYLE.heroColor : s.c || MC.white;
+}
+const STYLE = {
+  name: 'math',
+  paper: MC.bg,
+  ones: true,
+  backdrop(c) { fillAll(c); },
+  window(P, key, src) {
+    ctx.save(); polyPath(P); ctx.clip(); ctx.drawImage(src, 0, 0); ctx.restore();
+    ctx.save(); polyPath(P); ctx.strokeStyle = rimOf(key); ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore();
+  },
+  blob(P, c, key) {
+    ctx.save(); polyPath(P); ctx.globalAlpha = 0.32; ctx.fillStyle = c; ctx.fill();
+    ctx.globalAlpha = 1; ctx.strokeStyle = c; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore();
+  },
+  hero(x, y, r, o = {}) { piHero(x, y + r * 0.68, r / 110, { mood: o.mood, key: o.key }); },
+  heroColor: MC.pi,
+  heroPts: (x, y, r, n) => ellipsePts(x, y, r * 0.62, r * 0.7, 0, 96),
+};
+// =====================================================================
+//  PROPS — wifi (director's shared helpers; scene agents use them, never edit them)
+//  Style: math (manim look: near-black flat stage, clean vector strokes, serif type that is Written on, no grain,
+//  no boil). KHUNG HÌNH GỌN: one subject per frame, ≤ 12 small objects, each r ≥ 18; never fields of dots.
+//  Text: serif (MATH_SERIF renders Vietnamese), ≥ 50 px, inside x 60–940, never below y 1260.
+//  Colour = one meaning (keep it everywhere: figure, labels, readouts):
+//    YELLOW (COL.bit)   = data: the bits 0 / 1, bit groups, the decoded data             only
+//    BLUE   (COL.wave)  = the radio wave (sóng vô tuyến / sóng mang) and the Wi‑Fi arcs  only
+//    RED    (COL.amp)   = amplitude (độ cao của sóng): its brace, its label               only
+//    GREEN  (COL.phase) = phase (độ lệch / thời điểm của sóng): its marks, its label      only
+//    PURPLE (COL.elec)  = electrons (the charges that jiggle in an antenna)               only
+//    GOLD   (COL.photo) = the photo being sent (bức ảnh: sun + hills)                     only
+//    TEAL   (COL.ack)   = the receiver's "đã nhận" (ACK) reply                            only
+//    greys = devices (router, phone, wall), axes, guides.  pi-blue = the hero only.
+//    The visible-light rainbow appears ONLY in the spectrum strip (hook / end).
+// =====================================================================
+const COL = {
+  bit: MC.yellow, wave: MC.blue, amp: MC.red, phase: MC.green, elec: MC.purple, photo: MC.gold, ack: MC.teal,
+  dev: MC.grey, devD: MC.greyC, guide: MC.greyD, text: MC.white, textD: MC.grey,
+};
+const VFONT = MATH_SERIF;
+
+// ---- text (serif, never boils). vt = Written text (p 0..1 from runS), vtNow = already written
+const vt = (str, x, y, size, p, o = {}) => writeText(typeof str === 'string' ? [{ s: str, c: o.col ?? COL.text, it: o.it }] : str, x, y, size, p, { align: o.align ?? 'center', alpha: o.al ?? 1, lag: o.lag ?? 0.8 });
+const vtNow = (str, x, y, size, o = {}) => vt(str, x, y, size, 1, o);
+
+// ---- the section tag top-left: grey number + rule + white label (≥ 50 px), Written at era start, drawn after the camera
+function viTagDraw(num, label, now) {
+  const p = now ? 1 : runS(E0 + 0.15, 0.8);
+  if (p <= 0.001) return;
+  ctx.save(); ctx.font = fontM(44); const w = ctx.measureText(num).width; ctx.restore();
+  writeText([{ s: num, c: MC.greyC }], 70, 330, 44, p, { align: 'left' });
+  segLine(70 + w + 14, 316, 70 + w + 14 + 44 * smoothM(p), 316, MC.greyD, 3, 1);
+  writeText([{ s: label, c: COL.text }], 70 + w + 74, 332, 52, p, { align: 'left', lag: 0.8 });
+}
+const viTag = (num, label) => { const f = () => viTagDraw(num, label, false); if (DEFER) DEFER.push(f); else f(); };
+const viTagNow = (num, label) => { const f = () => viTagDraw(num, label, true); if (DEFER) DEFER.push(f); else f(); };
+
+// ---- a caption card (manim BackgroundRectangle), at screen size, y ≈ 1180 (above the burnt-caption zone; we ship
+// no captions, but keep it ≤ 1250). segs: string or [{ s, c }]. at: seconds after the era start.
+function viCaption(segs, at = 0.5, y = 1190, size = 56) { const f = () => mathCard(segs, CX, y, size, runS(E0 + at, 0.9)); if (DEFER) DEFER.push(f); else f(); }
+
+// ---- a bit digit / a row of bits (yellow). bits: '0110…'. Each digit is Written; returns the digit centres.
+function bitRow(bits, x, y, size = 60, p = 1, o = {}) {
+  const gap = o.gap ?? size * 0.62, n = bits.length, x0 = x - (gap * (n - 1)) / 2, out = [];
+  for (let i = 0; i < n; i++) {
+    const pi = lagged(p, i, n, o.lag ?? 0.35), cx = x0 + i * gap;
+    if (pi > 0) writeText([{ s: bits[i], c: o.col ?? COL.bit }], cx, y, size, pi, { align: 'center', alpha: o.al ?? 1 });
+    out.push([cx, y - size * 0.35]);
+  }
+  return out;
+}
+
+// ---- the photo (gold): a framed picture of a sun over two hills. (x, y) centre, w × h. p: ShowCreation progress.
+function photoCard(x, y, w, h, p = 1, o = {}) {
+  if (p <= 0) return;
+  const al = o.al ?? 1, c = COL.photo, l = x - w / 2, t = y - h / 2;
+  ctx.save(); ctx.globalAlpha = al;
+  showCreation([[l, t], [l + w, t], [l + w, t + h], [l, t + h]], clamp(p * 1.6), { c, w: 5, closed: true, fill: 0.12 });
+  const q = clamp(p * 1.6 - 0.5);
+  if (q > 0) {
+    showCreation(arcPts(l + w * 0.68, t + h * 0.36, Math.min(w, h) * 0.14, 0, TAU, 40), q, { c, w: 5, closed: true, fill: 0.5 });
+    const hill = []; for (let i = 0; i <= 30; i++) { const u = i / 30; hill.push([l + u * w, t + h * (0.78 - 0.22 * Math.sin(Math.PI * Math.min(1, u * 1.4)) - 0.1 * Math.sin(Math.PI * Math.max(0, u * 1.6 - 0.6)))]); }
+    showCreation(hill, q, { c, w: 5 });
+  }
+  ctx.restore();
+}
+
+// ---- an electron: a purple disc with a minus sign (r ≥ 18)
+function electron(x, y, r = 22, al = 1) {
+  if (al <= 0) return;
+  glowAt(x, y, r * 2.2, COL.elec, 0.35 * al); mDot(x, y, r, COL.elec, al);
+  ctx.save(); ctx.globalAlpha = al; ctx.strokeStyle = MC.white; ctx.lineWidth = Math.max(3, r * 0.16); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - r * 0.45, y); ctx.lineTo(x + r * 0.45, y); ctx.stroke(); ctx.restore();
+}
+
+// ---- the router (grey): a box with two antennas and a blinking LED. (x, y) = centre of the box's bottom edge.
+// s = 1 is a 300 × 110 box with 170-px antennas. Returns { tips: [[x, y], [x, y]], box: [l, t, r, b] }.
+function router(x, y, s = 1, o = {}) {
+  const al = o.al ?? 1, p = o.p ?? 1, w = 300 * s, h = 110 * s, l = x - w / 2, t = y - h, ah = 170 * s;
+  const ax = [l + 50 * s, l + w - 50 * s], tips = ax.map((a) => [a, t - ah]);
+  if (al <= 0 || p <= 0) return { tips, box: [l, t, l + w, y] };
+  ctx.save(); ctx.globalAlpha = al;
+  showCreation([[l, t], [l + w, t], [l + w, y], [l, y]], clamp(p * 1.5), { c: COL.dev, w: 5, closed: true, fill: 0.08 });
+  ax.forEach((a) => segLine(a, t, a, t - ah * clamp(p * 1.5 - 0.3), COL.dev, 8 * s));
+  ax.forEach((a) => mDot(a, t - ah * clamp(p * 1.5 - 0.3), 9 * s, COL.dev, clamp(p * 2 - 1)));
+  const led = 0.55 + 0.45 * Math.sin(TT * 9);
+  [0, 1, 2].forEach((i) => mDot(l + w * 0.62 + i * 34 * s, t + h * 0.5, 9 * s, i === 0 ? MC.green : COL.devD, (i === 0 ? led : 0.7) * clamp(p * 2 - 1)));
+  ctx.restore();
+  return { tips, box: [l, t, l + w, y] };
+}
+
+// ---- the phone (grey outline). (x, y) centre, s = 1 is 260 × 500. screen(l, t, w, h) draws inside the screen (clipped).
+function phone(x, y, s = 1, o = {}) {
+  const al = o.al ?? 1, p = o.p ?? 1, w = 260 * s, h = 500 * s, l = x - w / 2, t = y - h / 2, r = 34 * s;
+  if (al <= 0 || p <= 0) return { l, t, w, h };
+  ctx.save(); ctx.globalAlpha = al;
+  const P = [...arcPts(l + w - r, t + r, r, -Math.PI / 2, 0, 8), ...arcPts(l + w - r, t + h - r, r, 0, Math.PI / 2, 8), ...arcPts(l + r, t + h - r, r, Math.PI / 2, Math.PI, 8), ...arcPts(l + r, t + r, r, Math.PI, 1.5 * Math.PI, 8)];
+  showCreation(P, clamp(p * 1.4), { c: COL.dev, w: 6, closed: true, fill: 0.06 });
+  if (o.screen && p > 0.6) {
+    const sl = l + 18 * s, st = t + 58 * s, sw = w - 36 * s, sh = h - 116 * s;
+    ctx.save(); ctx.beginPath(); ctx.rect(sl, st, sw, sh); ctx.clip(); ctx.globalAlpha = al * clamp(p * 2.5 - 1.5);
+    o.screen(sl, st, sw, sh); ctx.restore();
+  }
+  segLine(x - 30 * s, t + 30 * s, x + 30 * s, t + 30 * s, COL.devD, 5 * s, clamp(p * 2 - 1));
+  ctx.restore();
+  return { l, t, w, h };
+}
+
+// ---- the Wi‑Fi wave fronts (blue): n arcs spreading from (x, y) over the angle span [a0, a1] (radians, 0 = right).
+// t = time; arcs move out at `speed` px/s from radius r0 to r1, fading out. Few, thick arcs (never many thin ones).
+function wifiArcs(x, y, t, o = {}) {
+  const n = o.n ?? 3, r0 = o.r0 ?? 40, r1 = o.r1 ?? 520, sp = o.speed ?? 260, a0 = o.a0 ?? -Math.PI * 0.85, a1 = o.a1 ?? -Math.PI * 0.15, al = o.al ?? 1;
+  if (al <= 0) return;
+  const span = r1 - r0, gap = span / n;
+  for (let i = 0; i < n; i++) {
+    const r = r0 + mod(t * sp + i * gap, span), f = 1 - (r - r0) / span;
+    const k = Math.min(1, (r - r0) / 40) * f;
+    if (k > 0.02) showCreation(arcPts(x, y, r, a0, a1, 36), 1, { c: o.c ?? COL.wave, w: o.w ?? 7, al: al * k });
+  }
+}
+
+// ---- a sine wave (blue) along x from x0 to x1 around baseline y. The wave can be MODULATED: segs = [{ x0, x1, amp, ph }]
+// gives the amplitude (px) and phase (radians) for pieces of the line; between pieces they blend over `blend` px.
+// lam = wavelength in px; drift = how far the wave has travelled (px, positive = to the right). p = ShowCreation.
+function sineWave(x0, x1, y, o = {}) {
+  const lam = o.lam ?? 160, drift = o.drift ?? 0, p = o.p ?? 1, segs = o.segs, blend = o.blend ?? 30;
+  const ampAt = (x) => {
+    if (!segs) return [o.amp ?? 60, o.ph ?? 0];
+    let a = segs[0].amp, ph = segs[0].ph ?? 0;
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i]; if (x >= s.x0 - blend / 2) { const u = i === 0 ? 1 : smoothM((x - (s.x0 - blend / 2)) / blend); a = lerp(segs[Math.max(0, i - 1)].amp, s.amp, u); ph = lerp(segs[Math.max(0, i - 1)].ph ?? 0, s.ph ?? 0, u); }
+    }
+    return [a, ph];
+  };
+  const P = []; for (let x = x0; x <= x1 + 0.1; x += 4) { const [a, ph] = ampAt(x); P.push([x, y - a * Math.sin(TAU * (x - drift) / lam + ph)]); }
+  showCreation(P, p, { c: o.c ?? COL.wave, w: o.w ?? 6, al: o.al ?? 1 });
+  return P;
+}
+
+// ---- a brick wall (grey) between y0 and y1 at x (width w): drawn as a few large bricks (no texture)
+function wall(x, y0, y1, w = 90, o = {}) {
+  const al = o.al ?? 1, p = o.p ?? 1; if (al <= 0 || p <= 0) return;
+  ctx.save(); ctx.globalAlpha = al;
+  showCreation([[x - w / 2, y0], [x + w / 2, y0], [x + w / 2, y1], [x - w / 2, y1]], clamp(p * 1.4), { c: COL.dev, w: 5, closed: true, fill: 0.1 });
+  const bh = 70, q = clamp(p * 1.4 - 0.4);
+  for (let yy = y0 + bh, k = 0; yy < y1 - 4; yy += bh, k++) {
+    segLine(x - w / 2, yy, x + w / 2, yy, COL.guide, 3, q);
+    const bx = x + (k % 2 ? -w / 4 : w / 4); segLine(bx, yy, bx, Math.min(y1, yy + bh), COL.guide, 3, q);
+  }
+  ctx.restore();
+}
+
+// ---- the hero at its contract spot: (x, y, r) as in BR. Same drawing as the bridge (STYLE.hero), so joins are seamless.
+function heroAt(x, y, r = 100, o = {}) { piHero(x, y + r * 0.68, r / 110, { key: 'hero', ...o }); }
+// =====================================================================
+//  sc-room.js — the room scenes (owned by the sc-room agent; prefix RM_).
+//  hook (0–7.25)       router (left) sends 3 blue arcs to the phone (right); a blue "Wi‑Fi" label glides down onto a
+//                      spectrum strip drawn on "ánh sáng": a long blue radio band ("sóng vô tuyến", Wi‑Fi tick) … a
+//                      NARROW rainbow slit ("mắt thấy"). On "không nhìn thấy" the rest dims and the slit is boxed.
+//  fly  (35.75–41.75)  room: router | wall | phone. A blue sine leaves the router's antenna and runs RIGHT, through the
+//                      wall (a little weaker after it), and touches the phone's antenna on "chạm". "≈ 300 000 km/s".
+//                      Pause: the crests keep arriving, the antenna tip pulses.
+//  read (41.75–50, SLAM) close-up of the phone: the (modulated) wave arrives at the antenna; the purple electron rides
+//                      the wave's value at the antenna; 4 yellow bit groups are written; the gold photo builds band by
+//                      band on the screen; flash; the hero hops (happy).
+//  end  (56–63.5)      the hook's room, changed: the photo is on the phone; the arcs carry small bit groups; on "sóng vô
+//                      hình" the spectrum strip comes back (Wi‑Fi far from the visible slit).
+// =====================================================================
+
+// ---- the shared room (hook / end): router left, phone right
+const RM_R = { x: 220, y: 720, s: 0.8 }, RM_P = { x: 760, y: 600, s: 0.72 };
+const RM_TIP = () => [RM_R.x + (300 * RM_R.s) / 2 - 50 * RM_R.s, RM_R.y - 110 * RM_R.s - 170 * RM_R.s];   // right antenna tip
+
+// ---- the spectrum strip: one continuous band (same family): radio (blue, long) … a narrow visible slit (rainbow)
+const RM_SP = { x0: 70, x1: 700, y: 990, h: 50, radio: 470, v0: 600, v1: 636, wifi: 430 };
+function RM_spectrum(p, o = {}) {
+  if (p <= 0) return;
+  const S = RM_SP, dim = o.dim ?? 0, xe = lerp(S.x0, S.x1, clamp(p));
+  ctx.save(); ctx.beginPath(); ctx.rect(S.x0 - 10, S.y - 20, xe - S.x0 + 20, S.h + 40); ctx.clip();
+  // fills: radio = blue; the rest of the invisible spectrum = grey; the visible slit = rainbow
+  ctx.globalAlpha = 0.55; ctx.fillStyle = COL.wave; ctx.fillRect(S.x0, S.y, S.radio - S.x0, S.h);
+  ctx.globalAlpha = 0.22 * (1 - 0.5 * dim); ctx.fillStyle = COL.dev;
+  ctx.fillRect(S.radio, S.y, S.v0 - S.radio, S.h); ctx.fillRect(S.v1, S.y, S.x1 - S.v1, S.h);
+  const g = ctx.createLinearGradient(S.v0, 0, S.v1, 0);
+  ['#ff3b30', '#ff9500', '#ffd60a', '#34c759', '#0a84ff', '#5e5ce6', '#bf5af2'].forEach((c, i) => g.addColorStop(i / 6, c));
+  ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(S.v0, S.y, S.v1 - S.v0, S.h);
+  ctx.restore();
+  showCreation([[S.x0, S.y], [S.x1, S.y], [S.x1, S.y + S.h], [S.x0, S.y + S.h]], clamp(p), { c: COL.devD, w: 3, closed: true });
+  // the Wi‑Fi tick under the radio band
+  segLine(S.wifi, S.y + S.h, S.wifi, S.y + S.h + 22, COL.wave, 5, seg(p, 0.6, 0.8));
+}
+// the labels of the strip (each with its own Write progress)
+function RM_spLabels(pRadio, pEye, pWifi, box = 0, o = {}) {
+  const S = RM_SP;
+  if (pRadio > 0) vt('sóng vô tuyến', (S.x0 + S.radio) / 2, S.y - 26, 52, pRadio, { col: COL.wave });
+  if (pEye > 0) vt('mắt thấy', (S.v0 + S.v1) / 2 - 4, S.y + S.h + 76, 52, pEye);
+  if (o.freq > 0) { vt('tần số', 565, S.y - 26, 50, o.freq, { col: COL.textD }); mArrow(645, S.y - 42, 715, S.y - 42, COL.textD, 4, seg(o.freq, 0.5, 1)); }
+  if (pWifi > 0) vt('Wi‑Fi', S.wifi - 40, S.y + S.h + 76, 52, pWifi, { col: COL.wave });
+  if (box > 0) {   // the narrow slit, boxed: "only this sliver is visible"
+    const pad = 10, P = [[S.v0 - pad, S.y - pad], [S.v1 + pad, S.y - pad], [S.v1 + pad, S.y + S.h + pad], [S.v0 - pad, S.y + S.h + pad]];
+    showCreation(P, box, { c: COL.text, w: 4, closed: true });
+  }
+}
+
+// ---- arcs from (x, y) to the right; o.bits: a bit group rides in a gap at the middle of each arc
+function RM_arcs(x, y, t, o = {}) {
+  const n = 3, r0 = o.r0 ?? 40, r1 = o.r1 ?? 400, sp = o.speed ?? 150, A = o.span ?? 0.42, al = o.al ?? 1, span = r1 - r0, gap = span / n;
+  if (al <= 0) return;
+  for (let i = 0; i < n; i++) {
+    const k0 = Math.floor((t * sp + i * gap) / span), r = r0 + mod(t * sp + i * gap, span), f = 1 - (r - r0) / span;
+    const k = Math.min(1, (r - r0) / 40) * Math.min(1, f * 3) * al; if (k <= 0.02) continue;
+    if (o.bits && r > 90) {
+      const ga = Math.asin(Math.min(1, 34 / r));
+      showCreation(arcPts(x, y, r, -A, -ga, 18), 1, { c: COL.wave, w: 12, al: k });
+      showCreation(arcPts(x, y, r, ga, A, 18), 1, { c: COL.wave, w: 12, al: k });
+      const B = ['01', '10', '11', '00', '10', '01'][mod(k0 * 3 + i, 6)];
+      mText([{ s: B, c: COL.bit }], x + r, y + 17, 50, { align: 'center', alpha: Math.min(1, k * 1.6) });
+    } else showCreation(arcPts(x, y, r, -A, A, 24), 1, { c: COL.wave, w: 12, al: k });
+  }
+}
+
+// ---- a travelling wave with an amplitude envelope in the wave's own frame. Crests move RIGHT at v px/s.
+// value(x) = A(x − v t) · sin(2π (x − v t) / lam). xFront: the wave exists only left of it (taper over 40 px).
+function RM_waveVal(x, t, o) {
+  const u = x - o.v * t, A = typeof o.amp === 'function' ? o.amp(u, x) : o.amp;
+  return A * Math.sin(TAU * u / o.lam);
+}
+function RM_wave(x0, x1, y, t, o) {
+  if (x1 <= x0 + 2) return;
+  const P = [];
+  for (let x = x0; x <= x1 + 0.1; x += 3) {
+    const tap = o.front != null ? clamp((o.front - x) / 40) : 1, tl = clamp((x - x0) / 30);
+    P.push([x, y - RM_waveVal(x, t, o) * tap * (o.tail === false ? 1 : tl)]);
+  }
+  RM_fill(P, y, o.al ?? 1);
+  showCreation(P, 1, { c: COL.wave, w: o.w ?? 8, al: o.al ?? 1 });
+}
+function RM_fill(P, base, al = 1) {
+  ctx.save(); ctx.globalAlpha = 0.22 * al; ctx.fillStyle = COL.wave; ctx.beginPath(); ctx.moveTo(P[0][0], typeof base === 'function' ? base(P[0][0]) : base);
+  P.forEach(([x, y]) => ctx.lineTo(x, y)); for (let i = P.length - 1; i >= 0; i--) ctx.lineTo(P[i][0], typeof base === 'function' ? base(P[i][0]) : base);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+// the receiver lights up each time a wave front arrives (period = arc gap / speed)
+const RM_pulse = (t, period) => 0.5 + 0.5 * Math.cos(TAU * t / period);
+
+// ---- a phone antenna: a grey rod standing on the phone's top-left, with a tip ball. Returns [x, yTop, yBot].
+function RM_rod(ph, s, p = 1, glow = 0) {
+  const x = ph.l + 40 * s, yb = ph.t + 4, yt = ph.t - 100 * s;
+  segLine(x, yb, x, lerp(yb, yt, p), COL.dev, 8 * s, 1);
+  if (p > 0.95) mDot(x, yt, 9 * s, COL.dev);
+  if (glow > 0) glowAt(x, (yt + ph.t) / 2, 60 * s, COL.wave, 0.5 * glow);
+  return [x, yt, yb];
+}
+
+// =====================================================================
+//  HOOK (0–7.25) — "Wi‑Fi cùng một họ với ánh sáng, chỉ là loại sóng mà mắt ta không nhìn thấy."
+// =====================================================================
+SCENES.hook = function () {
+  const tWifi = VW('hook', 'Wi-Fi'), tAnh = VW('hook', 'ánh'), tChi = VW('hook', 'chỉ'), tKhong = VW('hook', 'không');
+  router(RM_R.x, RM_R.y, RM_R.s);
+  const ph = phone(RM_P.x, RM_P.y, RM_P.s);
+  const [tx, ty] = RM_TIP();
+  // the arcs fade a little (not out) on "không nhìn thấy": still there, just not for our eyes
+  RM_arcs(tx, ty, TT, { r1: 360, speed: 160, al: clamp(TT / 0.4) * (1 - 0.35 * seg(TT, tKhong, tKhong + 0.6)) });
+  // a soft blue glow at the phone: the arcs reach it
+  glowAt(RM_P.x, RM_P.y - 40, 190, COL.wave, clamp(TT / 0.6) * (0.08 + 0.3 * RM_pulse(TT - 0.33, 320 / 3 / 160)));
+  // "Wi‑Fi" is written over the arcs, then glides down onto the strip's Wi‑Fi tick
+  const g = EZ.io(seg(TT, tAnh + 0.4, tAnh + 1.3));
+  vt('Wi‑Fi', lerp(480, RM_SP.wifi - 40, g), lerp(770, RM_SP.y + RM_SP.h + 76, g), 56 - 4 * g, runS(tWifi, 0.7), { col: COL.wave });
+  // the spectrum strip on "ánh sáng"
+  const sp = runS(tAnh, 1.0), dim = seg(TT, tKhong, tKhong + 0.5);
+  RM_spectrum(sp, { dim });
+  RM_spLabels(runS(tAnh + 0.7, 0.9), runS(tChi, 0.9), 0, runS(tKhong, 0.6), { freq: runS(tChi + 0.6, 0.8) });
+  // the hero: looks at the arcs, then at the strip, then at the slit; wow from "ánh sáng"
+  const look = TT < tAnh ? [ph.l, RM_P.y - 80] : TT < tKhong ? [RM_SP.wifi, RM_SP.y] : [(RM_SP.v0 + RM_SP.v1) / 2, RM_SP.y];
+  heroAt(...HOME, { look, mood: TT > tAnh + 0.2 && TT < EE('hook') - 0.5 ? 'wow' : 'calm' });
+  viTag('1', TITLES.hook);
+};
+
+// =====================================================================
+//  FLY (35.75–41.75) — "Sóng lao đi với tốc độ ánh sáng, xuyên qua tường, chạm vào ăng-ten điện thoại..."
+// =====================================================================
+const RM_F = { rx: 190, ry: 700, rs: 0.8, wx: 500, wy0: 410, wy1: 1000, ww: 80, px: 780, py: 720, ps: 0.78 };
+function RM_flyFront(t) {
+  return keysM([[VW('fly', 'lao') - 0.1, RM_F.rx + 80], [VW('fly', 'xuyên'), RM_F.wx - 20], [VW('fly', 'chạm'), 712]], t);
+}
+SCENES.fly = function () {
+  const E = ET('fly'), tLao = VW('fly', 'lao'), tToc = VW('fly', 'tốc'), tXuyen = VW('fly', 'xuyên'), tCham = VW('fly', 'chạm'), tAng = VW('fly', 'ăng-ten');
+  const F = RM_F, pb = runS(E + 0.05, 0.9);
+  const rt = router(F.rx, F.ry, F.rs, { p: lagged(pb, 0, 3, 0.5) });
+  wall(F.wx, F.wy0, F.wy1, F.ww, { p: lagged(pb, 1, 3, 0.5) });
+  const ph = phone(F.px, F.py, F.ps, { p: lagged(pb, 2, 3, 0.5) });
+  const hit = seg(TT, tCham - 0.05, tCham + 0.25);
+  const [ax, ayt, ayb] = RM_rod(ph, F.ps, lagged(pb, 2, 3, 0.5), hit * (0.75 + 0.25 * Math.sin(TT * 7.1)));
+  const [sx, sy] = rt.tips[1], wy = (ayt + ayb) / 2 - 8;
+  // the wave: leaves the router tip, bends to the antenna's height, runs RIGHT; weaker after the wall
+  const front = Math.min(RM_flyFront(TT), ax);
+  const amp = (u, x) => lerp(58, 36, smoothM((x - (F.wx - F.ww / 2)) / F.ww));
+  const yOf = (x) => lerp(sy, wy, smoothM((x - sx) / 60));
+  if (TT > tLao - 0.1 && front > sx + 4) {
+    const P = [], o = { v: 225, lam: 150, amp };
+    for (let x = sx; x <= front; x += 3) P.push([x, yOf(x) - RM_waveVal(x, TT, o) * clamp((front - x) / 40) * clamp((x - sx) / 30)]);
+    RM_fill(P, yOf); showCreation(P, 1, { c: COL.wave, w: 8 });
+  }
+  // the router's antenna rings at the wave's own rhythm while it sends
+  if (TT > tLao - 0.1) glowAt(sx, sy, 120, COL.wave, 0.12 + 0.3 * RM_pulse(TT, 150 / 225));
+  // direction: a blue arrow under the wave, router -> phone
+  mArrow(300, 590, 420, 590, COL.wave, 5, runS(tLao, 0.6));
+  // labels
+  vt('tường', F.wx, F.wy1 + 64, 52, runS(tXuyen, 0.7), { col: COL.dev });
+  vt('ăng-ten', ax + 112, ayt - 6, 52, runS(tAng - 0.1, 0.7), { col: COL.dev });
+  vt('≈ 300 000 km/s', 330, 1160, 58, runS(tToc, 0.9));
+  if (hit > 0) flashAt(ax, wy, seg(TT, tCham, tCham + 0.45), COL.wave, 34);
+  // the hero: follows the wave front, wow; a little hop when it touches
+  const hop = seg(TT, tCham + 0.1, tCham + 0.7);
+  heroAt(...HOME, { look: [front, wy], mood: TT > tLao && TT < EE('fly') ? 'wow' : 'calm', hop: TT > E + 0.6 ? hop : 0 });
+  viTag('7', TITLES.fly);
+};
+
+// =====================================================================
+//  READ (41.75–50, SLAM) — "Electron trong đó rung theo, và điện thoại dịch ngược ra số không, số một!"
+// =====================================================================
+const RM_D = { px: 580, py: 810, ps: 1.2, lam: 150, v: 225, L: 225 };
+const RM_GROUPS = ['0110', '1011', '0010', '1101'];
+const RM_AMPS = [62, 34, 50, 40];
+function RM_readAmp(u) {   // symbol amplitudes in the wave's frame, blended over 50 px
+  const L = RM_D.L, i = Math.floor(u / L), f = u / L - i, a = RM_AMPS[mod(i, 4)], b = RM_AMPS[mod(i + 1, 4)];
+  return lerp(a, b, smoothM((f - 0.85) / 0.15));
+}
+SCENES.read = function () {
+  const tE = VW('read', 'Electron'), tDich = VW('read', 'dịch'), tMot = VW('read', 'một');
+  const D = RM_D, ph = phone(D.px, D.py, D.ps, { screen: RM_screen });
+  const [ax, ayt, ayb] = RM_rod(ph, D.ps, 1, 0.55 + 0.2 * Math.sin(TT * 4.3));
+  const wy = (ayt + ayb) / 2;
+  const o = { v: D.v, lam: D.lam, amp: RM_readAmp };
+  RM_wave(60, ax, wy, TT, o);
+  // the electron rides the wave's value right at the antenna (scaled to the rod)
+  const ey = wy - 0.5 * RM_waveVal(ax, TT, o);
+  glowAt(ax, ey, 110, COL.elec, 0.45);
+  electron(ax, ey, 24);
+  vt('electron', ax + 170, wy + 10, 54, runS(tE - 0.1, 0.8), { col: COL.elec });
+  // the decoded bit groups: one per wave shape, each is born at the antenna's foot (inside the phone, under the
+  // electron) and flows DOWN-right into its slot at the top of the screen; the photo band below builds as it lands
+  RM_GROUPS.forEach((b, i) => {
+    const t0 = tDich + i * 0.5, u = EZ.io(seg(TT, t0 + 0.1, t0 + 0.55));
+    // a queue: each new group lands in the TOP slot and pushes the older ones down one slot (no group ever
+    // passes through another)
+    let k = 0; for (let j = i + 1; j < RM_GROUPS.length; j++) k += EZ.io(seg(TT, tDich + j * 0.5 + 0.1, tDich + j * 0.5 + 0.55));
+    const [sx, sy0] = RM_SLOT(0), sy = sy0 + 58 * k, x = lerp(ax + 46, sx, u), y = lerp(ayb + 82, sy, u);
+    bitRow(b, x, y, 50, runS(t0, 0.45), { gap: 30 });
+  });
+  // done: flash on the photo
+  const done = RM_bandT(3) + 0.55;
+  if (TT > done) flashAt(D.px, 930, seg(TT, done, done + 0.5), COL.photo, 60);
+  // the hero: happy, looks at the screen; two little hops on "số một!" (back home well before 49.5)
+  const h = seg(TT, tMot + 0.1, tMot + 0.6), h2 = seg(TT, tMot + 0.75, tMot + 1.25);
+  heroAt(...HOME, { look: [D.px, 800], mood: 'happy', hop: TT < EE('read') - 0.6 ? Math.max(h < 1 ? h : 0, h2 < 1 ? h2 : 0) : 0 });
+  viTagNow('8', TITLES.read);
+};
+const RM_bandT = (i) => VW('read', 'dịch') + i * 0.5 + 0.55;
+const RM_SLOT = (i) => [RM_D.px, 640 + 58 * i];   // a column of 4 rows at the top of the screen
+function RM_screen(l, t, w, h) {
+  // the photo builds band by band (4 bands = 4 bit groups); a faint dashed frame waits for it
+  const pw = 220, phh = 170, cx = l + w / 2, cy = t + 350, pl = cx - pw / 2, pt = cy - phh / 2;
+  ctx.save(); ctx.setLineDash([10, 10]); ctx.globalAlpha = 0.5; ctx.strokeStyle = COL.devD; ctx.lineWidth = 3; ctx.strokeRect(pl, pt, pw, phh); ctx.restore();
+  let k = 0; for (let i = 0; i < 4; i++) k += 0.25 * smoothM(seg(TT, RM_bandT(i), RM_bandT(i) + 0.4));
+  if (k > 0.001) {
+    ctx.save(); ctx.beginPath(); ctx.rect(pl - 10, pt - 10, pw + 20, (phh + 20) * k); ctx.clip();
+    photoCard(cx, cy, pw, phh, 1); ctx.restore();
+  }
+}
+
+// =====================================================================
+//  END (56–63.5) — "Vậy đấy: bức ảnh của bạn vừa bay qua căn phòng, trên một làn sóng vô hình."
+// =====================================================================
+SCENES.end = function () {
+  const E = ET('end'), tAnh = VW('end', 'ảnh'), tBay = VW('end', 'bay'), tSong = VW('end', 'sóng'), tVo = VW('end', 'vô');
+  router(RM_R.x, RM_R.y, RM_R.s);
+  const ph = phone(RM_P.x, RM_P.y, RM_P.s, {
+    screen: (l, t, w, h) => {
+      const s = indicateS(seg(TT, tAnh, tAnh + 0.6), 0.12);
+      ctx.save(); ctx.translate(l + w / 2, t + 120); ctx.scale(s, s); photoCard(0, 0, w - 30, (w - 30) * 0.77, 1); ctx.restore();
+    },
+  });
+  const [tx, ty] = RM_TIP();
+  RM_arcs(tx, ty, TT, { bits: true, r1: 350, speed: 155 });
+  glowAt(RM_P.x, RM_P.y - 40, 190, COL.wave, 0.08 + 0.3 * RM_pulse(TT - 0.33, 310 / 3 / 155));
+  // the spectrum comes back on "sóng vô hình": Wi‑Fi sits far from the narrow visible slit
+  RM_spectrum(runS(tSong, 0.9), { dim: seg(TT, tVo + 0.6, tVo + 1.1) });
+  RM_spLabels(0, runS(tVo + 0.3, 0.8), runS(tSong + 0.3, 0.8), runS(tVo + 0.7, 0.6), { freq: runS(tSong + 0.6, 0.8) });
+  // the hero: happy; hops on "bay qua căn phòng" (clear of the bridge at 56)
+  const h = seg(TT, tBay, tBay + 0.55);
+  heroAt(...HOME, { look: TT < tSong ? [ph.l + 40, RM_P.y] : [RM_SP.wifi, RM_SP.y], mood: TT > E + 0.5 ? 'happy' : 'calm', hop: h < 1 ? h : 0 });
+  viTag('10', TITLES.end);
+};
+// =====================================================================
+//  sc-wave.js — eras bits · wave · mod (owned by the sc-wave agent).
+//  Every state is a pure function of TT. The hero stays at HOME the whole time (looks, one hop mid-era, moods);
+//  within 0.6 s of an era boundary it is calm, looks straight and does not hop (the bridge contract).
+//   bits (7.25–13.5)  the gold photo is drawn · "trước hết": a grid splits it into 2 × 8 cells · "biến thành": each
+//                     cell flies down, shrinks and becomes a yellow digit: 01101001 / 11001010 · the photo dims.
+//   wave (13.5–19.75) a grey antenna on a small router (left) · "electron": one purple electron in it · "rung": it
+//                     jiggles up and down (slow motion, note "quay chậm") and a blue sine leaves it to the right; the
+//                     wave at the antenna always equals the electron's offset · "hai tỷ…": f = 2,4 GHz and
+//                     = 2 400 000 000 lần / giây · brace "λ ≈ 12,5 cm" · "tỏa ra sóng": a blue arrow to the right.
+//   mod  (19.75–25.75) a drifting carrier split into 4 parts by faint dividers · "độ cao": part 2 gets lower
+//                     (red envelope + red double arrow "độ cao") · "độ lệch": part 3 slides (grey ghost, green arrow, green
+//                     brace "độ lệch") · part 4 does both · the bit groups 00 01 11 10 under the parts (one SHAPE =
+//                     one GROUP; never "big = 1") · "nhóm bit": a yellow box closes round each group.
+// =====================================================================
+let WV_Cc = null;
+function WV_C() {   // spoken-word cue times (absolute s)
+  if (WV_Cc) return WV_Cc;
+  WV_Cc = {
+    truoc: VW('bits', 'trước'), bien: VW('bits', 'biến'), mot: VW('bits', 'một', 2),
+    elec: VW('wave', 'electron'), rung: VW('wave', 'rung'), hai: VW('wave', 'hai'), lan: VW('wave', 'lần'), toa: VW('wave', 'tỏa'),
+    doi: VW('mod', 'đổi'), cao: VW('mod', 'cao'), lech: VW('mod', 'lệch'), song: VW('mod', 'sóng'), moi: VW('mod', 'mỗi'), nhom: VW('mod', 'nhóm'),
+  };
+  return WV_Cc;
+}
+const WV_bump = (t, a, b) => Math.sin(Math.PI * seg(t, a, b));
+// the hero at HOME; near either end of era `id` it is calm, looks ahead, never hops
+function WV_hero(id, look, mood, hop) {
+  const t = TT, near = t < ET(id) + 0.6 || t > EE(id) - 0.6;
+  heroAt(HOME[0], HOME[1], HOME[2], near ? { mood: 'calm' } : { look, mood: mood || 'calm', hop: hop || 0 });
+}
+function WV_rect(cx, cy, w, h, c, lw, al, fill) {
+  if (al <= 0.001) return;
+  ctx.save(); ctx.globalAlpha = al; ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+  if (fill) { ctx.fillStyle = rgbaM(c, fill); ctx.fillRect(cx - w / 2, cy - h / 2, w, h); }
+  ctx.strokeRect(cx - w / 2, cy - h / 2, w, h); ctx.restore();
+}
+
+// =====================================================================  bits
+const WV_BITS = ['01101001', '11001010'];
+const WV_PH = { x: 440, y: 620, w: 560, h: 340 };          // the photo
+const WV_DIG = { size: 86, y: [1000, 1115] };               // digit rows (baselines)
+const WV_digX = (c) => { const g = WV_DIG.size * 0.62; return WV_PH.x - g * 3.5 + c * g; };
+const WV_flyT = (k) => WV_C().bien + 0.05 + k * 0.085;      // when cell k (row-major) leaves the photo
+SCENES.bits = function () {
+  const t = TT, C = WV_C(), P = WV_PH, l = P.x - P.w / 2, tp = P.y - P.h / 2, cw = P.w / 8, ch = P.h / 2;
+  // the photo: drawn, then dims as it is turned into digits
+  const dim = lerp(1, 0.42, EZ.io(seg(t, C.bien + 0.3, C.mot + 0.8)));
+  photoCard(P.x, P.y, P.w, P.h, runS(ET('bits') + 0.1, 1.1), { al: dim });
+  // "trước hết": the grid that splits it into 2 × 8 cells
+  for (let i = 1; i < 8; i++) segLine(l + i * cw, tp, l + i * cw, tp + P.h, COL.devD, 3, runS(C.truoc + i * 0.06, 0.5), 0.85 * dim);
+  segLine(l, P.y, l + P.w, P.y, COL.devD, 3, runS(C.truoc, 0.6), 0.85 * dim);
+  // "biến thành": every cell flies down, shrinks into a digit box, and the digit is Written
+  let lookAt = [P.x, P.y];
+  for (let k = 0; k < 16; k++) {
+    const r = Math.floor(k / 8), c = k % 8, t0 = WV_flyT(k), u = EZ.io(seg(t, t0, t0 + 0.55));
+    const sx = l + cw * (c + 0.5), sy = tp + ch * (r + 0.5), ex = WV_digX(c), ey = WV_DIG.y[r] - WV_DIG.size * 0.34;
+    if (t >= t0 && t < t0 + 0.9) {
+      const x = lerp(sx, ex, u), y = lerp(sy, ey, u) - 40 * Math.sin(Math.PI * u), w = lerp(cw - 8, 44, u), h = lerp(ch - 8, 64, u);
+      const out = 1 - seg(t, t0 + 0.5, t0 + 0.85);
+      WV_rect(x, y, w, h, COL.photo, 4, out * (1 - u * 0.6), 0.22);
+      WV_rect(x, y, w, h, COL.bit, 4, out * u * 0.6, 0);
+      if (u < 1) lookAt = [x, y];
+    }
+    const p = runS(t0 + 0.45, 0.5);
+    if (p > 0) writeText([{ s: WV_BITS[r][c], c: COL.bit }], ex, WV_DIG.y[r], WV_DIG.size, p, { align: 'center' });
+  }
+  // the finished string is read out in order: a thin yellow frame steps along the 16 digits
+  const ts = WV_flyT(15) + 1.0, sk = Math.floor(seg(t, ts, EE('bits') - 0.35) * 16 - 1e-6);
+  if (t > ts && t < EE('bits') - 0.35) { const r = Math.floor(sk / 8), c = sk % 8, ka = clamp((t - ts) / 0.2) * clamp((EE('bits') - 0.35 - t) / 0.2); WV_rect(WV_digX(c), WV_DIG.y[r] - WV_DIG.size * 0.32, 54, 84, COL.bit, 3, 0.85 * ka, 0.35); WV_rect(l + cw * (c + 0.5), tp + ch * (r + 0.5), cw - 8, ch - 8, COL.bit, 4, 0.9 * ka, 0.3); }
+  if (t > WV_flyT(15) + 0.6) lookAt = [WV_PH.x, 990];
+  const mood = t > C.bien + 0.4 && t < C.mot + 0.9 ? 'wow' : t > C.mot + 0.9 ? 'happy' : 'calm';
+  WV_hero('bits', lookAt, mood, thereBack(seg(t, C.mot + 0.6, C.mot + 1.1)));
+  viTag('2', TITLES.bits);
+};
+
+// =====================================================================  wave
+const WV_W = { ax: 130, y: 760, A: 120, x0: 160, x1: 920, lam: 200, f: 0.75 };   // slow motion: 0.75 jiggles per second
+const WV_ramp = (tau) => EZ.io(clamp(tau / 0.35));
+function WV_waveState(t) {
+  const C = WV_C(), tr = C.elec + 0.3, w = TAU * WV_W.f, v = WV_W.lam * WV_W.f;
+  const ey = WV_W.y - WV_W.A * WV_ramp(t - tr) * Math.sin(w * (t - tr)) * (t > tr ? 1 : 0);
+  return { tr, w, v, ey };
+}
+SCENES.wave = function () {
+  const t = TT, C = WV_C(), S = WV_waveState(t), Wv = WV_W, e0 = ET('wave');
+  // the router (small box) and the antenna (a tall bar) — grey devices
+  const pr = runS(e0 + 0.15, 0.9);
+  showCreation([[62, 928], [198, 928], [198, 996], [62, 996]], pr, { c: COL.dev, w: 5, closed: true, fill: 0.08 });
+  const led = 0.55 + 0.45 * Math.sin(t * 9);
+  mDot(150, 962, 9, MC.green, led * clamp(pr * 2 - 1)); mDot(176, 962, 9, COL.devD, 0.7 * clamp(pr * 2 - 1));
+  const pa = runS(e0 + 0.35, 0.9);
+  showCreation([[Wv.ax - 30, 910], [Wv.ax - 30, 610], [Wv.ax + 30, 610], [Wv.ax + 30, 910]], pa, { c: COL.dev, w: 5, closed: true, fill: 0.1 });
+  segLine(Wv.ax, 910, Wv.ax, 928, COL.dev, 5, pa);
+  // the electron: appears on "electron", jiggles from "rung"
+  const ep = EZ.o2(seg(t, C.elec, C.elec + 0.35));
+  if (ep > 0) electron(Wv.ax, S.ey, 26 * ep, ep);
+  // the wave: emitted at the antenna from t = tr; the value at x is the electron's offset (x - x0) / v seconds ago
+  if (t > S.tr) {
+    const xf = Math.min(Wv.x1, Wv.x0 + S.v * (t - S.tr)), P = [];
+    for (let x = Wv.x0; x <= xf + 0.1; x += 4) { const tau = t - S.tr - (x - Wv.x0) / S.v; P.push([x, Wv.y - Wv.A * WV_ramp(tau) * Math.sin(S.w * tau)]); }
+    if (P.length > 1) showCreation(P, 1, { c: COL.wave, w: 7 });
+  }
+  // a faint baseline guide
+  segLine(Wv.x0, Wv.y, Wv.x1, Wv.y, COL.guide, 2, runS(C.rung - 0.2, 0.8), 0.7);
+  // "quay chậm" note under the router
+  vt('(quay chậm)', 70, 1075, 54, runS(C.elec + 0.8, 0.8), { col: COL.textD, align: 'left' });
+  // readouts on "hai tỷ…"
+  writeText([{ s: 'f', c: COL.wave, it: true }, { s: ' = ', c: COL.text }, { s: '2,4 GHz', c: COL.wave }], 90, 445, 70, runS(C.rung, 0.8), { align: 'left' });
+  writeText([{ s: '= ', c: COL.text }, { s: '2 400 000 000', c: COL.wave }, { s: ' lần / giây', c: COL.text }], 120, 528, 54, runS(C.hai + 0.35, 1.1), { align: 'left', lag: 1.0 });
+  // one wavelength: brace under the wave, x 280 -> 440
+  const bt = Math.max(C.hai + 0.6, S.tr + (480 - Wv.x0) / S.v + 0.1), bp = runS(bt, 0.6);
+  segLine(280, 900, 280, 922, COL.devD, 3, bp); segLine(480, 900, 480, 922, COL.devD, 3, bp);
+  mBrace(480, 912, 280, 912, { c: COL.text, p: bp, h: 22, w: 3.5 });
+  writeText([{ s: 'λ', c: COL.wave, it: true }, { s: ' ≈ 12,5 cm', c: COL.text }], 380, 992, 52, runS(bt + 0.25, 0.8), { align: 'center' });
+  // "tỏa ra sóng": a blue arrow pointing away from the antenna
+  const ap = runS(C.toa - 0.05, 0.6);
+  mArrow(660, 592, 920, 592, COL.wave, 6, ap);
+  // the hero
+  const look = t < C.elec ? [Wv.ax, 760] : t < C.hai ? [Wv.ax, S.ey] : t < C.toa ? [200, 500] : [920, 592];
+  const mood = t > C.rung + 0.2 && t < C.toa ? 'wow' : 'calm';
+  WV_hero('wave', look, mood, thereBack(seg(t, C.toa + 0.05, C.toa + 0.55)));
+  viTag('3', TITLES.wave);
+};
+
+// =====================================================================  mod
+const WV_M = { y: 720, xs: [100, 300, 500, 700, 900], lam: 160, hi: 90, lo: 50, ph: -0.75 * Math.PI, sp: 25 };
+const WV_GROUPS = ['00', '01', '11', '10'];
+function WV_modState(t) {
+  const C = WV_C(), M = WV_M;
+  const a2 = EZ.io(seg(t, C.cao - 0.15, C.cao + 0.45));            // part 2: lower
+  const p3 = EZ.io(seg(t, C.lech - 0.15, C.lech + 0.45));          // part 3: slid
+  const b4 = EZ.io(seg(t, C.song - 0.1, C.song + 0.5));             // part 4: both
+  const segs = [
+    { x0: M.xs[0], x1: M.xs[1], amp: M.hi, ph: 0 },
+    { x0: M.xs[1], x1: M.xs[2], amp: lerp(M.hi, M.lo, a2), ph: 0 },
+    { x0: M.xs[2], x1: M.xs[3], amp: M.hi, ph: M.ph * p3 },
+    { x0: M.xs[3], x1: M.xs[4], amp: lerp(M.hi, M.lo, b4), ph: M.ph * b4 },
+  ];
+  return { segs, drift: 85 + M.sp * (t - (C.lech + 0.3)),   // a ghost trough sits at x 525 when the arrow appears
+ a2, p3, b4 };
+}
+SCENES.mod = function () {
+  const t = TT, C = WV_C(), M = WV_M, S = WV_modState(t), e0 = ET('mod');
+  // faint dividers between the 4 parts
+  for (let i = 1; i < 4; i++) { ctx.save(); ctx.setLineDash([10, 10]); segLine(M.xs[i], 615, M.xs[i], 830, COL.guide, 3, runS(e0 + 0.3 + i * 0.08, 0.6)); ctx.restore(); }
+  segLine(M.xs[0], M.y, M.xs[4], M.y, COL.guide, 2, 1, 0.6);
+  // part 3's ghost: where the unshifted wave would be (grey, dashed)
+  const gA = EZ.io(seg(t, C.lech - 0.3, C.lech + 0.1));
+  if (gA > 0) {
+    const G = []; for (let x = M.xs[2] + 12; x <= M.xs[3] - 12; x += 4) G.push([x, M.y - M.hi * Math.sin(TAU * (x - S.drift) / M.lam)]);
+    ctx.save(); ctx.setLineDash([9, 9]); showCreation(G, 1, { c: COL.dev, w: 3, al: 0.55 * gA }); ctx.restore();
+  }
+  // the carrier, modulated
+  sineWave(M.xs[0], M.xs[4], M.y, { lam: M.lam, drift: S.drift, segs: S.segs, blend: 26, w: 6 });
+  // "độ cao" (red): part 2's envelope + brace + label
+  const rA = runS(C.cao + 0.1, 0.6);
+  if (rA > 0) {
+    const a = S.segs[1].amp;
+    ctx.save(); ctx.setLineDash([12, 10]);
+    segLine(M.xs[1] + 12, M.y - a, M.xs[2] - 12, M.y - a, COL.amp, 3, rA, 0.9);
+    segLine(M.xs[1] + 12, M.y + a, M.xs[2] - 12, M.y + a, COL.amp, 3, rA, 0.9);
+    ctx.restore();
+  }
+  // a vertical red double arrow: baseline -> crest level of the lowered part (its height), label beside it
+  const vp = runS(C.cao + 0.2, 0.5);
+  if (vp > 0) {
+    const ax = M.xs[1] + 18, a = S.segs[1].amp, yt = M.y - a, ym = M.y - a / 2, h = (a / 2) * vp;
+    segLine(ax, ym - h + 6, ax, ym + h - 6, COL.amp, 4);
+    ctx.save(); ctx.fillStyle = COL.amp; ctx.globalAlpha = vp;
+    for (const [yy, d] of [[ym - h, -1], [ym + h, 1]]) { ctx.beginPath(); ctx.moveTo(ax, yy); ctx.lineTo(ax - 9, yy - d * 14); ctx.lineTo(ax + 9, yy - d * 14); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
+  vt('độ cao', M.xs[1] + 92, 618, 54, runS(C.cao + 0.3, 0.8), { col: COL.amp });
+  // "độ lệch" (green): an arrow from the ghost's trough to the slid trough, brace + label
+  const xg = M.xs[2] + 12 + mod(S.drift + 0.75 * M.lam - (M.xs[2] + 12), M.lam), shift = -M.ph / TAU * M.lam;    // ghost trough, slide (px)
+  const arA = runS(C.lech + 0.3, 0.5) * clamp((xg - (M.xs[2] + 12)) / 12) * clamp((M.xs[3] - 12 - (xg + shift)) / 12);
+  if (arA > 0) {
+    segLine(xg, M.y + M.hi + 6, xg, M.y + M.hi + 34, COL.dev, 3, 1, 0.7 * arA);
+    segLine(xg + shift, M.y + M.hi + 6, xg + shift, M.y + M.hi + 34, COL.phase, 4, 1, arA);
+    mArrow(xg, M.y + M.hi + 22, xg + shift, M.y + M.hi + 22, COL.phase, 4, runS(C.lech + 0.35, 0.4), arA);
+  }
+  mBrace(M.xs[2] + 14, 606, M.xs[3] - 14, 606, { c: COL.phase, p: runS(C.lech + 0.15, 0.6), h: 22, w: 4 });
+  vt('độ lệch', 612, 552, 54, runS(C.lech + 0.25, 0.8), { col: COL.phase });
+  // one shape = one bit GROUP, under each part; on "nhóm bit" a yellow box closes round each group
+  for (let i = 0; i < 4; i++) {
+    const cx = (M.xs[i] + M.xs[i + 1]) / 2, tw = C.song + 0.35 + i * 0.2;
+    writeText([{ s: WV_GROUPS[i], c: COL.bit }], cx, 918, 68, runS(tw, 0.55), { align: 'center', lag: 0.6 });
+    const bp = runS(C.nhom - 0.15 + i * 0.08, 0.5);
+    if (bp > 0) showCreation([[cx - 56, 857], [cx + 56, 857], [cx + 56, 937], [cx - 56, 937]], bp, { c: COL.bit, w: 3, closed: true, al: 0.8 });
+  }
+  // the hero
+  const look = t < C.cao ? [400, 720] : t < C.lech ? [400, 680] : t < C.song + 0.3 ? [600, 760] : [500, 900];
+  const mood = t > C.cao && t < C.song + 0.3 ? 'wow' : t >= C.song + 0.3 ? 'happy' : 'calm';
+  WV_hero('mod', look, mood, thereBack(seg(t, C.moi + 0.9, C.moi + 1.4)));
+  viTag('4', TITLES.mod);
+};
+// =====================================================================
+//  sc-code.js — eras qam · ofdm · ack (owned by the sc-code agent). Every state is a function of TT.
+//   qam  (25.75–30.5)  a plane (faint axes): each wave shape = a point; distance from the centre = height (red
+//                      segment), angle = shift (green arc). 4 points -> they split into the 4×4 grid (16 big points)
+//                      -> "nghìn": the grid shrinks into a tinted square "32 × 32 = 1024 kiểu" (no 1024 dots) ->
+//                      "1024 = 2¹⁰" -> one point is picked (yellow track dot) and carries a row of 10 yellow bits.
+//   ofdm (30.5–35.75)  6 blue sub-waves stacked (slightly different frequencies, "⋮" between the 5th and 6th for the
+//                      hundreds), each labelled "10 bit" (yellow); all drift RIGHT together; a brace "hơn 200 /
+//                      sóng con" and a small line "Wi-Fi 6: 234 / kênh 20 MHz". "cùng lúc": all bit groups pulse at once.
+//   ack  (50.0–56.0)   small router left, phone right; packets (box + 3 yellow bits) fly router -> phone; each arrival
+//                      sends a teal "đã nhận ✓" block back LEFT. Packet 3 breaks (grey, cracked, ✗), no teal; the router
+//                      re-sends it -> arrives -> teal ✓. The phone's screen shows 3 slots filling (slot 3 waits).
+//  The hero stays at HOME at every boundary (±0.5 s); in between it looks, changes mood, hops once.
+// =====================================================================
+let CD_Wc = null;
+function CD_W() {
+  if (CD_Wc) return CD_Wc;
+  CD_Wc = {
+    q0: ET('qam'), q1: EE('qam'), co: VW('qam', 'có'), nghin: VW('qam', 'nghìn'), kieu: VW('qam', 'kiểu'),
+    moi: VW('qam', 'mỗi'), muoi: VW('qam', 'mười'),
+    o0: ET('ofdm'), o1: EE('ofdm'), song: VW('ofdm', 'sóng'), chay: VW('ofdm', 'chạy'), cung: VW('ofdm', 'cùng'),
+    nhieu: VW('ofdm', 'nhiều'),
+    a0: ET('ack'), a1: EE('ack'), dien: VW('ack', 'điện'), da: VW('ack', 'đã'), hong: VW('ack', 'hỏng'),
+    gui: VW('ack', 'gửi'),
+  };
+  return CD_Wc;
+}
+const CD_hero = (o = {}) => heroAt(...HOME, o);
+// a stroked check mark / cross (no font dependency)
+function CD_check(x, y, s, c, p = 1, w = 6, al = 1) {
+  if (p <= 0) return;
+  const P = [[x - 0.5 * s, y], [x - 0.15 * s, y + 0.35 * s], [x + 0.55 * s, y - 0.4 * s]];
+  showCreation(P, p, { c, w, al });
+}
+function CD_cross(x, y, s, c, p = 1, w = 6, al = 1) {
+  if (p <= 0) return;
+  segLine(x - s / 2, y - s / 2, x + s / 2, y + s / 2, c, w, smoothM(p * 2), al);
+  segLine(x + s / 2, y - s / 2, x - s / 2, y + s / 2, c, w, smoothM(p * 2 - 1), al);
+}
+
+// =====================================================================  QAM
+const CD_Q4 = [[2, 2], [-2, 2], [-2, -2], [2, -2]];
+const CD_BITS = '1011001110';
+SCENES.qam = function () {
+  const w = CD_W(), t = TT;
+  // the plane slides left and scales once it becomes the square
+  const us = EZ.io(seg(t, w.nghin + 0.05, w.nghin + 0.8));
+  const ox = lerp(470, 300, us), oy = lerp(740, 720, us), u = lerp(68, 52, us);
+  // polar framing: the centre + a grey reference ray (angle 0); the vertical guide fades once the square comes
+  const axp = runS(w.q0, 0.7), R = 4.45 * u;
+  segLine(ox - R, oy, ox + R, oy, MC.grey, 3, smoothM(axp), 0.55);
+  if (axp > 0.98) mArrow(ox + R - 1, oy, ox + R + 14, oy, MC.grey, 3, 1, 0.55);
+  segLine(ox, oy + R, ox, oy - R, MC.grey, 3, smoothM(axp), 0.55 * (1 - us));
+  mDot(ox, oy, 7, MC.grey, axp);
+  const to = (x, y) => [ox + x * u, oy - y * u];
+  // the square (1024 shapes) fades up while the 16 points shrink into it
+  const sq = EZ.io(seg(t, w.nghin + 0.1, w.nghin + 0.8));
+  if (sq > 0) {
+    const [l, tp] = to(-4, 4), [r, b] = to(4, -4);
+    ctx.save(); ctx.globalAlpha = 0.2 * sq; ctx.fillStyle = COL.wave; ctx.fillRect(l, tp, r - l, b - tp); ctx.restore();
+  }
+  // the points: 4 (QAM-4) -> split into 16 (4×4) -> shrink into the square
+  const split = EZ.io(seg(t, w.co - 0.05, w.co + 0.45));
+  const gone = EZ.io(seg(t, w.nghin + 0.05, w.nghin + 0.6));
+  const SAMPLE = [2, 0, 0, 1];   // parent 0 (upper right), child (3, 1)
+  CD_Q4.forEach(([px, py], i) => {
+    const app = EZ.o2(seg(t, w.q0 + 0.1 + i * 0.08, w.q0 + 0.45 + i * 0.08));
+    for (let j = 0; j < 4; j++) {
+      const cx = px + Math.sign(px) * (j % 2 ? 1 : -1), cy = py + Math.sign(py) * (j < 2 ? 1 : -1);
+      if (split <= 0 && j > 0) continue;
+      const isS = i === 0 && cx === 3 && cy === 1;
+      if (isS) continue;
+      const x = lerp(px, cx, split) * (1 - 0.15 * gone), y = lerp(py, cy, split) * (1 - 0.15 * gone);
+      const [sx, sy] = to(x, y);
+      mDot(sx, sy, 20 * app * lerp(1, 0.3, gone), COL.wave, 1 - gone);
+    }
+  });
+  // the sample point: white, with its height (red, from the centre) and its shift (green angle arc)
+  const pick = EZ.io(seg(t, w.kieu + 0.5, w.moi + 0.2));
+  let spx = lerp(2, 3, split), spy = lerp(2, 1, split);
+  const mv = EZ.io(seg(t, w.nghin + 0.1, w.nghin + 0.8));
+  spx = lerp(spx, 3.125, mv); spy = lerp(spy, 1.875, mv);
+  const [sx, sy] = to(spx, spy), app0 = EZ.o2(seg(t, w.q0 + 0.1, w.q0 + 0.45));
+  const rp = runS(w.q0 + 0.35, 0.6), gp = runS(w.q0 + 0.6, 0.6);
+  segLine(ox, oy, sx, sy, COL.amp, 6, rp);
+  const ang = Math.atan2(-(sy - oy), sx - ox);
+  angleArc(ox, oy, lerp(62, 100, mv), 0, -ang, COL.phase, gp, 6);
+  if (pick < 1) mDot(sx, sy, lerp(20, 14, mv) * app0, COL.text, 1 - pick);
+  if (pick > 0) trackDot(sx, sy, COL.bit, { r: lerp(14, 16, pick) * (1 + 0.12 * Math.sin(t * 5)), al: pick });
+  // the two meanings, Written right beside their marks once the plane is clean (the square):
+  // "độ cao" above-left of the red radius, "độ lệch" inside the wedge, just past the green arc
+  vt([{ s: 'độ cao', c: COL.amp }], ox - 10, oy - 85, 54, runS(w.nghin + 0.55, 0.7));
+  vt([{ s: 'độ lệch', c: COL.phase }], ox + 200, oy - 22, 50, runS(w.nghin + 0.75, 0.7));
+  // the count
+  vt([{ s: '32 × 32 = ', c: COL.text }, { s: '1024', c: COL.wave }, { s: ' kiểu', c: COL.text }], 470, 1035, 60, runS(w.nghin + 0.3, 0.9));
+  const ftx = writeTex([mn('1024', COL.wave), '=', mn('2', MC.white, { sup: '10', supC: COL.bit })], 470, 1140, 72, runS(w.kieu - 0.05, 0.8));
+  // the picked point carries 10 bits
+  const bp = runS(w.kieu + 0.45, 0.8);
+  if (bp > 0) segLine(sx + 20, sy - 4, 585, 630, COL.bit, 3, smoothM(bp * 2), 0.8);
+  const fl = seg(t, w.muoi, w.muoi + 0.45);
+  ctx.save();
+  const k = indicateS(seg(t, w.muoi, w.muoi + 0.6), 0.12);
+  ctx.translate(752, 640); ctx.scale(k, k); ctx.translate(-752, -640);
+  bitRow(CD_BITS, 752, 660, 54, bp, { gap: 33 });
+  ctx.restore();
+  flashAt(sx, sy, fl, MC.yellowP, 24, 4);
+  // brace under the bits: 10 of them
+  mBrace(610, 690, 910, 690, { side: -1, p: runS(w.moi + 0.25, 0.6), c: COL.bit, w: 3, h: 20, al: 0.9 });
+  // hero: watches the plane, "wow" at a thousand, a hop at "mười bit" (home again by q1 - 0.5)
+  const mood = t < w.nghin ? 'calm' : t < w.kieu + 0.4 ? 'wow' : t < w.muoi ? 'calm' : 'happy';
+  CD_hero({ look: t < w.kieu + 0.4 ? [ox, oy] : [sx, sy], mood, hop: seg(t, w.muoi, Math.min(w.muoi + 0.4, w.q1 - 0.55)) });
+  viTag('5', TITLES.qam);
+};
+
+// =====================================================================  OFDM
+const CD_ROWS = [480, 572, 664, 756, 848, 1010];
+const CD_LAM = [150, 132, 118, 104, 92, 80];
+SCENES.ofdm = function () {
+  const w = CD_W(), t = TT;
+  const sp = lerp(70, 150, EZ.io(seg(t, w.chay - 0.2, w.chay + 0.5)));
+  const drift = 70 * (t - w.o0) + (sp - 70) * Math.max(0, t - w.chay);
+  const pulse = seg(t, w.cung, w.cung + 0.7);
+  CD_ROWS.forEach((y, i) => {
+    const t0 = w.o0 + 0.05 + i * 0.12;
+    const p = runS(t0, 0.7);
+    const amp = 24 * (1 + 0.35 * thereBack(pulse));
+    sineWave(232, 650, y, { lam: CD_LAM[i], amp, drift: drift + i * 23, p, w: 5, al: 0.95 });
+    // a small arrow at the right end: the waves travel right
+    if (p > 0.95) mArrow(662, y, 690, y, COL.wave, 3, 1, 0.6);
+    // the bit group this sub-wave carries (Written, then all pulse together at "cùng lúc")
+    const k = indicateS(pulse, 0.18), cx = 150, cy = y;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-cx, -cy);
+    vt([{ s: '10 bit', c: COL.bit }], cx, y + 17, 50, runS(t0 + 0.35, 0.7));
+    ctx.restore();
+  });
+  // the hundreds in between: a vertical ellipsis
+  const ep = runS(w.o0 + 0.9, 0.6);
+  [0, 1, 2].forEach((j) => mDot(440, 912 + j * 20 + (1 - ep) * 6, 6, COL.wave, ep * 0.85));
+  // the brace + label
+  const bp = runS(w.song - 0.05, 0.6);
+  mBrace(712, 450, 712, 1040, { side: 1, h: 26, p: bp, c: MC.white, w: 3.5 });
+  vt('hơn 200', 820, 730, 54, runS(w.song + 0.2, 0.8));
+  vt('sóng con', 820, 800, 54, runS(w.song + 0.4, 0.8));
+  vt([{ s: 'Wi-Fi 6: ', c: COL.textD }, { s: '234', c: COL.text }, { s: ' / kênh 20 MHz', c: COL.textD }], 400, 1150, 50, runS(w.chay - 0.1, 0.9));
+  const mood = t < w.cung ? 'calm' : t < w.o1 - 0.6 ? 'happy' : 'calm';
+  CD_hero({ look: [440, 700 + 200 * Math.sin(t * 1.3)], mood });
+  viTag('6', TITLES.ofdm);
+};
+
+// =====================================================================  ACK
+const CD_RT = [200, 870, 0.85], CD_PH = [770, 640, 0.8];
+const CD_LANE = 600, CD_ALANE = 820, CD_PX0 = 370, CD_PX1 = 572;
+function CD_packet(x, y, bits, o = {}) {
+  const al = o.al ?? 1, br = o.broken ?? 0, wd = 150, h = 78;
+  if (al <= 0) return;
+  ctx.save(); ctx.globalAlpha = al;
+  const c = br > 0.5 ? COL.devD : COL.dev;
+  // broken: the box splits into two halves that tilt apart
+  const halves = br > 0 ? [[-1, -br * 0.18], [1, br * 0.22]] : [[0, 0]];
+  halves.forEach(([sd, rot]) => {
+    ctx.save();
+    ctx.translate(x + sd * br * 14, y + Math.abs(sd) * br * 10);
+    ctx.rotate(rot);
+    const l = sd > 0 ? 0 : -wd / 2, r = sd < 0 ? 0 : wd / 2;
+    showCreation([[l, -h / 2], [r, -h / 2], [r, h / 2], [l, h / 2]], 1, { c, w: 4, closed: true, fill: br > 0 ? 0.06 : 0.1, fillC: br > 0 ? COL.devD : COL.bit, al });
+    ctx.restore();
+  });
+  ctx.restore();
+  bitRow(bits, x, y + 18, 50, o.bp ?? 1, { gap: 34, col: br > 0 ? mixHex(COL.bit, COL.devD, clamp(br * 1.5)) : COL.bit, al });
+}
+function CD_ackBlock(x, y, al = 1) {
+  if (al <= 0) return;
+  ctx.save(); ctx.globalAlpha = al;
+  showCreation([[x - 40, y - 30], [x + 44, y - 30], [x + 44, y + 30], [x - 40, y + 30]], 1, { c: COL.ack, w: 4, closed: true, fill: 0.22, al });
+  ctx.fillStyle = COL.ack; ctx.beginPath(); ctx.moveTo(x - 66, y); ctx.lineTo(x - 42, y - 18); ctx.lineTo(x - 42, y + 18); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  CD_check(x + 2, y, 40, COL.ack, 1, 6, al);
+}
+// the flights: [depart, arrive, bits, slot, broken?]
+function CD_flights() {
+  const w = CD_W();
+  return [
+    { d: w.a0 + 0.1, a: w.a0 + 0.85, bits: '101', slot: 0 },
+    { d: w.a0 + 0.95, a: w.a0 + 1.7, bits: '011', slot: 1 },
+    { d: w.da + 0.15, a: w.hong - 0.05, bits: '110', slot: 2, broken: true },
+    { d: w.gui - 0.5, a: w.gui - 0.05, bits: '110', slot: 2, rd: 0.45, r0: 0.1 },
+  ];
+}
+SCENES.ack = function () {
+  const w = CD_W(), t = TT, F = CD_flights();
+  const rt = router(CD_RT[0], CD_RT[1], CD_RT[2]);
+  // the phone, with 3 slots on its screen that fill as packets arrive
+  phone(CD_PH[0], CD_PH[1], CD_PH[2], {
+    screen: (l, tp, sw) => {
+      for (let s = 0; s < 3; s++) {
+        const y = tp + 50 + s * 80, x0 = l + 16, x1 = l + sw - 16;
+        const fl = F.filter((f) => f.slot === s && !f.broken).map((f) => EZ.o2(seg(t, f.a, f.a + 0.3)));
+        const k = Math.max(0, ...fl);
+        const wait = s === 2 ? EZ.io(seg(t, F[2].d, F[2].d + 0.3)) * (0.5 + 0.5 * Math.sin((t - F[2].d) * 7)) : 0;
+        ctx.save(); ctx.setLineDash([10, 8]); segLine(x0, y, x1, y, COL.devD, 3, 1, 1 - k); ctx.restore();
+        if (wait > 0 && k < 1) { ctx.save(); ctx.setLineDash([10, 8]); showCreation([[x0, y - 18], [x1, y - 18], [x1, y + 18], [x0, y + 18]], 1, { c: COL.dev, w: 3, closed: true, al: wait * (1 - k) }); ctx.restore(); }
+        if (k > 0) { ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = rgbaM(COL.bit, 0.85); ctx.fillRect(x0, y - 18, (x1 - x0) * k, 36); ctx.restore(); }
+      }
+    },
+  });
+  // the packets
+  let look = [CD_PX0, CD_LANE];
+  F.forEach((f) => {
+    if (t < f.d) return;
+    const u = EZ.io(seg(t, f.d, f.a));
+    if (f.broken) {
+      const xb = lerp(CD_PX0, CD_PX1 - 40, u);
+      const br = EZ.o2(seg(t, f.a - 0.1, f.a + 0.25));
+      const al = 1 - EZ.io(seg(t, w.hong + 0.3, w.hong + 0.6)), drop = 170 * EZ.io(seg(t, w.hong + 0.2, w.hong + 0.65));
+      CD_packet(xb, CD_LANE + br * 16 + drop, f.bits, { broken: br, al });
+      if (br > 0) CD_cross(xb, CD_LANE - 84 + drop, 56, MC.white, seg(t, f.a + 0.05, f.a + 0.4), 7, al);
+      if (t < f.a + 0.6) look = [xb, CD_LANE];
+      return;
+    }
+    const x = lerp(CD_PX0, CD_PX1, u), into = EZ.io(seg(t, f.a, f.a + 0.2));
+    if (into < 1) {
+      ctx.save(); const s = 1 - 0.6 * into; ctx.translate(x, CD_LANE); ctx.scale(s, s); ctx.translate(-x, -CD_LANE);
+      CD_packet(x + 60 * into, CD_LANE, f.bits, { al: 1 - into, bp: runS(f.d - 0.15, 0.4) });
+      ctx.restore();
+    }
+    if (t < f.a + 0.2) look = [x, CD_LANE];
+    // the reply: teal block flies back LEFT to the router
+    const r0 = f.a + (f.r0 ?? 0.15), r1 = r0 + (f.rd ?? 0.65), ru = EZ.io(seg(t, r0, r1));
+    if (t >= r0) {
+      const al = EZ.o2(seg(t, r0, r0 + 0.15)) * (1 - EZ.io(seg(t, r1, r1 + 0.3)));
+      CD_ackBlock(lerp(600, 385, ru), CD_ALANE, al);
+      if (t < r1) look = [lerp(640, 360, ru), CD_ALANE];
+      flashAt(rt.box[2] - 10, CD_ALANE, seg(t, r1 - 0.05, r1 + 0.4), COL.ack, 26, 4);
+    }
+  });
+  // the router "re-sends": a small flash on it
+  flashAt(CD_RT[0], CD_RT[1] - 40, seg(t, w.gui - 0.55, w.gui - 0.1), MC.white, 40, 4);
+  // the meaning of teal, Written once
+  const lp = runS(w.dien - 0.1, 0.8);
+  const lw = textW('đã nhận', 60);
+  vt([{ s: 'đã nhận', c: COL.ack }], 430, 960, 60, lp);
+  CD_check(430 + lw / 2 + 42, 940, 44, COL.ack, smoothM(lp * 2 - 1), 6);
+  const bad = t > F[2].a - 0.1 && t < w.gui + 0.1;
+  const happy = F.some((f) => !f.broken && t > f.a + 0.8 && t < f.a + 1.4);
+  CD_hero({ look, mood: bad ? 'wow' : happy ? 'happy' : 'calm', hop: seg(t, w.hong - 0.05, w.hong + 0.4) });
+  viTag('9', TITLES.ack);
+};
+// =====================================================================
+//  ERAS, CAMERAS, BRIDGES — wifi (director's file; read by kit/morph.js; loads AFTER the scene files)
+//  Every boundary is a 1.0s bridge (d = 0.5) on the hero (the pi creature at HOME), except "read": a hard cut on the slam.
+//  Math style: the camera stays nearly still — a slow push (≤ 4%) and back inside each era, identity near boundaries.
+// =====================================================================
+const ERA_BG = IDS.map(() => STYLE.paper);
+const CAMS = {};
+function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
+const HSP = (p) => SP(p[0], p[1], p[2], 8);
+// LIỀN MẠCH (owner feedback 29/11, DAILY 5e): wave → mod → qam → ofdm are one wave-diagram act and ack → end the same
+// router + phone, but each beat redraws its layout (the wave / router / phone sit a little elsewhere), so instead of a
+// morph they get a short 0.6 s crossfade (no visible jump, no shape-morph). Shape-morphs
+// only on the real screen changes: room → bits, bits → wave diagrams, diagrams → room, inside the phone → room.
+const BRIDGES = [
+  { tc: ET('bits'), d: 0.5, A: () => HSP(BR.hookBits.a), B: () => HSP(BR.hookBits.b) },
+  { tc: ET('wave'), d: 0.5, A: () => HSP(BR.bitsWave.a), B: () => HSP(BR.bitsWave.b) },
+  { tc: ET('mod'),  d: 0.3, fade: true },   // same wave, layout shifts slightly: a 0.6 s crossfade
+  { tc: ET('qam'),  d: 0.3, fade: true },   // same diagram act, the wave becomes dots: a 0.6 s crossfade
+  { tc: ET('ofdm'), d: 0.3, fade: true },   // same diagram act, dots → many small waves: a 0.6 s crossfade
+  { tc: ET('fly'),  d: 0.5, A: () => HSP(BR.ofdmFly.a),  B: () => HSP(BR.ofdmFly.b) },
+  { tc: ET('ack'),  d: 0.5, A: () => HSP(BR.readAck.a),  B: () => HSP(BR.readAck.b) },
+  { tc: ET('end'),  d: 0.3, fade: true },   // same router + phone, re-laid out: a 0.6 s crossfade
+];
+const BREATHE = (id, z = 0.035) => (t) => {
+  const u = seg(t, ET(id) + 0.5, EE(id) - 0.5), k = Math.sin(Math.PI * u);
+  return camOf({ z: 1 + z * k, p: [500, 800], to: [500, 800] });
+};
+// fly keeps pushing in THROUGH the silence; read opens at the same zoom and eases back, so the cut changes the picture,
+// not the scale.
+const FL_U = (t) => seg(t, ET('fly') + 0.5, SLAM);
+CAMS.fly = (t) => camOf({ z: 1 + 0.04 * EZ.io(FL_U(t)), p: [500, 800], to: [500, 800] });
+CAMS.read = (t) => camOf({ z: lerp(1.04, 1.0, EZ.io(seg(t, SLAM + 1.0, EE('read') - 0.5))), p: [500, 800], to: [500, 800] });
+CAMS.hook = (t) => { const u = seg(t, 0, EE('hook') - 0.5); return camOf({ z: 1 + 0.035 * Math.sin(Math.PI * u), p: [500, 800], to: [500, 800] }); };
+CAMS.end = (t) => { const u = seg(t, ET('end') + 0.5, DURATION); return camOf({ z: 1 + 0.04 * EZ.io(u), p: [500, 800], to: [500, 800] }); };
+for (const id of IDS) if (!CAMS[id]) CAMS[id] = BREATHE(id);
+
+// =====================================================================
+//  kit/morph.js — the renderer for pieces built from ERAS (scenes) joined by SHAPE MORPHS.
+//
+//  At each bridge time tc:
+//    shrink [tc-d, tc-m]      the old era is seen through a window shaped like the bridge object (STYLE.window),
+//                             shrinking onto the object while the backdrop fades to blank paper
+//    morph  [tc-m, tc+m]      on blank paper, the object's outline blends into its counterpart's
+//                             (both resampled by angle around their centroids; colour lerped). Hero-to-hero
+//                             bridges draw the hero itself with blended position, size and ray count.
+//    grow   [tc+m, tc+d]      the new era opens out of a window shaped like the counterpart
+//    d = the bridge's half-length (default 0.6s, so a bridge costs 1.2s), m = the morph's half (default 0.2s, or d/3 when d is set).
+//    Short pieces: { tc, d: 0.4 } (0.8s) or fewer bridges — see craft.md -> Transitions.
+//  Era boundaries WITHOUT a bridge are hard cuts — on the SAME stage they read as a seamless continuation (prefer that).
+//  { tc, d, fade: true } is a soft crossfade: for a jump in time on the same stage. Shape-morphs only for a new screen.
+//
+//  The piece defines (in its head / src):
+//    ERA_LIST = [[t0, t1, () => drawScene()], ...]      scenes draw in world coords, call yearTag()/capStrip()
+//    ERA_BG   = ['#hex', ...]                          each era's dominant colour (for the fade to paper)
+//    BRIDGES  = [{ tc, A: () => shape, B: () => shape, d?, m? }]   shape = { P: points, c: '#hex' } or SP(x, y, r, rays)
+//    function pieceCam(era, t) { return null | CAM }   optional; use push() / bump() below
+//  Shapes are in each era's world coords; the bridge object must be in frame at tc (pull push-ins back first).
+//  The look comes from the style kit's STYLE hooks (paper, backdrop, window, blob, hero, post, ones):
+//  this file draws nothing itself, so the same piece structure works in any style.
+// =====================================================================
+// ---- cameras: CAM = { z, tx, ty }; camOf({ z, p, to }) puts world point p on screen point to
+const CAM0 = { z: 1, tx: 0, ty: 0 };
+const camOf = (c) => ({ z: c.z, tx: c.to[0] - c.z * c.p[0], ty: c.to[1] - c.z * c.p[1] });
+const camMix = (a, b, u) => ({ z: lerp(a.z, b.z, u), tx: lerp(a.tx, b.tx, u), ty: lerp(a.ty, b.ty, u) });
+// an eased push-in over [a, b] to cam, optionally pulled back over [oa, ob]
+function push(t, a, b, cam, oa, ob) { let u = EZ.io(seg(t, a, b)); if (oa != null) u *= 1 - EZ.io(seg(t, oa, ob)); return u > 0 ? camMix(CAM0, camOf(cam), u) : null; }
+// a zoom bump on every beat from t0, centred on point p (the hero keeps its screen spot)
+function bump(t, t0, p, amt = 0.3, every = 0.5) { return camOf({ z: 1 + amt * Math.exp(-mod(t - t0, every) * 7), p, to: p }); }
+function camAt(era, t) { return (typeof pieceCam === 'function' && pieceCam(era, t)) || CAM0; }
+const camPts = (P, c) => P.map(([x, y]) => [c.z * x + c.tx, c.z * y + c.ty]);
+// ---- bridge shapes
+function starPts(x, y, r, n, r0 = -Math.PI / 2, m = 96) {
+  const P = []; for (let i = 0; i < m; i++) { const a = i / m * TAU, k = 0.42 + 0.58 * (0.5 + 0.5 * Math.cos(n * (a - r0))) ** 3; P.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k]); }
+  return P;
+}
+const SP = (x, y, r, n) => ({ spark: [x, y, r, n] });
+const shapeOf = (s) => (s.spark ? { P: (STYLE.heroPts || starPts)(...s.spark), c: STYLE.heroColor, spark: s.spark } : s);
+function byAngle(P, m = 96) {   // resample a closed outline to m points by angle around its centroid
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]), Q = resample(P, true, 4), out = [];
+  for (let i = 0; i < m; i++) {
+    const a = -Math.PI + i / m * TAU; let best = null, bd = 1e9;
+    for (const q of Q) { let d = Math.atan2(q[1] - c[1], q[0] - c[0]) - a; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); const r = Math.hypot(q[0] - c[0], q[1] - c[1]); if (d < bd - 1e-4 || (Math.abs(d - bd) < 1e-4 && r > best[2])) { bd = d; best = [q[0], q[1], r]; } }
+    out.push([best[0], best[1]]);
+  }
+  return { P: out, c };
+}
+const mixHex = (a, b, u) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], u))).join(',')})`; };
+function maskK(P) {   // how far the window must scale about its centroid to cover the frame
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]);
+  const rmin = Math.max(8, Math.min(...byAngle(P, 48).P.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]))));
+  const far = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map((q) => Math.hypot(q[0] - c[0], q[1] - c[1])));
+  return { c, kmax: far / rmin * 1.1 };
+}
+const scaled = (P, c, k) => P.map(([x, y]) => [c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k]);
+// ---- layers and windows
+const LAYER = [];
+function layer(i) { if (!LAYER[i]) { const c = document.createElement('canvas'); c.width = W; c.height = H; LAYER[i] = c; } return LAYER[i]; }
+function renderEra(e, target) {   // draws era e into target; returns its overlay queue (year tag, caption)
+  const saved = ctx; ctx = target.getContext('2d');
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.setLineDash([]);
+  ctx.fillStyle = STYLE.paper; ctx.fillRect(0, 0, W, H);   // a clean sheet every frame: nothing carries over between frames
+  const cam = camAt(e, TT); ctx.setTransform(cam.z, 0, 0, cam.z, cam.tx, cam.ty);
+  DEFER = []; ERA_LIST[e][2](); const q = DEFER; DEFER = null;
+  ctx.restore(); ctx = saved;
+  return q;
+}
+function flush(q, e) { const keep = E0; E0 = ERA_LIST[e][0]; ctx.setTransform(1, 0, 0, 1, 0, 0); q.forEach((f) => f()); E0 = keep; }
+function shotAtFrame(fr) {
+  for (const s of TIMELINE.shots) if (fr >= Math.round(s.t0 * FPS) && fr < Math.round(s.t1 * FPS)) return s;
+  return TIMELINE.shots[TIMELINE.shots.length - 1];
+}
+const eraAt = (t) => ERA_LIST.findIndex(([a, b]) => t >= a - 1e-6 && t < b - 1e-6);
+// renderFrame(t, canvas, sub): sub = true draws the exact time t between frames (motion blur sub-frames, styles on 1s)
+function renderFrame(t, canvas, sub) {
+  const cv = canvas || document.getElementById('c');
+  ctx = cv.getContext('2d');
+  F = ((Math.floor(sub ? t * FPS + 1e-6 : Math.round(t * FPS)) % NFRAMES) + NFRAMES) % NFRAMES;
+  B = Math.floor(F / 2);
+  TT = (STYLE.ones ? (sub ? F + (t * FPS - Math.floor(t * FPS + 1e-6)) : F) : B * 2) / FPS;
+  // the era is picked by the real frame, so a cut on an odd frame (a 16th at 24fps) lands on that frame;
+  // on its first frame the new era is drawn at its own start time (motion stays on 2s inside it)
+  const s = shotAtFrame(F), e = Math.max(0, eraAt(F / FPS));
+  E0 = ERA_LIST[e][0];
+  if (TT < E0 - 1e-6) TT = E0;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]); ctx.filter = 'none';
+  SPARK_AT = null;
+  const bd = (r) => r.d ?? 0.6, bm = (r) => r.m ?? (r.d != null ? r.d / 3 : 0.2);
+  const tr = BRIDGES.find((r) => TT >= r.tc - bd(r) - 1e-6 && TT < r.tc + bd(r) - 1e-6);
+  if (!tr) {
+    const q = renderEra(e, layer(0)); ctx.drawImage(layer(0), 0, 0); flush(q, e);
+  } else if (tr.fade) {
+    // a soft crossfade (for a jump in time on the SAME stage, where a shape-morph would be too much): { tc, d, fade: true }
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01), u = EZ.io(seg(TT, tr.tc - bd(tr), tr.tc + bd(tr)));
+    const qa = renderEra(ea, layer(0)), qb = renderEra(eb, layer(1));
+    ctx.drawImage(layer(0), 0, 0); ctx.globalAlpha = u; ctx.drawImage(layer(1), 0, 0); ctx.globalAlpha = 1;
+    flush(u < 0.5 ? qa : qb, u < 0.5 ? ea : eb);
+  } else {
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01);
+    const sa = shapeOf(tr.A()), sb = shapeOf(tr.B());
+    const PA = camPts(sa.P, camAt(ea, TT)), PB = camPts(sb.P, camAt(eb, TT));
+    const D = bd(tr), M = bm(tr);
+    if (TT < tr.tc - M) {
+      const u = EZ.i2(seg(TT, tr.tc - D, tr.tc - M)), { c, kmax } = maskK(PA), k = Math.exp(lerp(Math.log(kmax), 0, u));
+      STYLE.backdrop(mixHex(ERA_BG[ea], STYLE.paper, 0.5 + u * 0.5), { eraA: ea, eraB: eb, u, phase: 'shrink' });
+      const q = renderEra(ea, layer(0));
+      STYLE.window(scaled(PA, c, k), 'mA' + tr.tc, layer(0), { c: sa.c, u, phase: 'shrink', eraA: ea, eraB: eb });
+      flush(q, ea);
+    } else if (TT < tr.tc + M) {
+      const u = EZ.io(seg(TT, tr.tc - M, tr.tc + M));
+      STYLE.backdrop(STYLE.paper, { eraA: ea, eraB: eb, u, phase: 'morph' });
+      if (sa.spark && sb.spark) {
+        const ca = camAt(ea, TT), cb = camAt(eb, TT), [ax, ay] = camPts([sa.spark.slice(0, 2)], ca)[0], [bx, by] = camPts([sb.spark.slice(0, 2)], cb)[0];
+        STYLE.hero(lerp(ax, bx, u), lerp(ay, by, u), lerp(sa.spark[2] * ca.z, sb.spark[2] * cb.z, u), { rays: Math.round(lerp(sa.spark[3], sb.spark[3], u)), mood: 'wow', key: 'morphspark' });
+      } else {
+        const A2 = byAngle(PA), B2 = byAngle(PB), M = A2.P.map((p, i) => [lerp(p[0], B2.P[i][0], u), lerp(p[1], B2.P[i][1], u)]);
+        STYLE.blob(M, mixHex(sa.c, sb.c, u), 'morph' + tr.tc, u, { eraA: ea, eraB: eb, phase: 'morph' });
+        if (sb.spark && u > 0.6) STYLE.hero(...camPts([sb.spark.slice(0, 2)], camAt(eb, TT))[0], sb.spark[2] * clamp((u - 0.6) / 0.4), { rays: sb.spark[3], mood: 'wow', key: 'morphspark2' });
+      }
+    } else {
+      const u = EZ.o2(seg(TT, tr.tc + M, tr.tc + D)), { c, kmax } = maskK(PB), k = Math.exp(lerp(0, Math.log(kmax), u));
+      STYLE.backdrop(mixHex(STYLE.paper, ERA_BG[eb], u * 0.5), { eraA: ea, eraB: eb, u, phase: 'grow' });
+      const q = renderEra(eb, layer(0));
+      STYLE.window(scaled(PB, c, k), 'mB' + tr.tc, layer(0), { c: sb.c, u, phase: 'grow', eraA: ea, eraB: eb });
+      flush(q, eb);
+    }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (STYLE.post) STYLE.post();
+  ctx.restore();
+  return s.id;
+}
+window.renderFrame = renderFrame;
+window.anchorAt = () => (SPARK_AT ? { x: SPARK_AT[0], y: SPARK_AT[1] } : null);
+
+// =====================================================================
+//  kit/board.js — the storyboard: every beat in TIMELINE.board drawn as a 9:16 key frame with its notes.
+//  The panels ARE the piece: each one is renderFrame(t) at the beat's key time, so an approved board
+//  carries straight into the video.  TIMELINE.board = [{ t, title, sound, next }]
+//  Render: node tools/storyboard.mjs <piece dir> [out.png] [panel numbers...]
+// =====================================================================
+function drawPanel(k) { renderFrame(TIMELINE.board[k].t, ctx.canvas); }
+function renderBoard() {
+  const BD = TIMELINE.board || [], COLS = 5, PW = 360, PH = Math.round(PW * H / W), GAP = 30, NOTE = 130, HEAD = 150;
+  const rows = Math.ceil(BD.length / COLS), bc = document.createElement('canvas');
+  bc.width = GAP + COLS * (PW + GAP); bc.height = HEAD + rows * (PH + NOTE + GAP);
+  const g = bc.getContext('2d'), SANS = '"Segoe UI", Arial, sans-serif';
+  g.fillStyle = '#2a211b'; g.fillRect(0, 0, bc.width, bc.height);
+  g.fillStyle = '#efe5cf'; g.font = `400 60px ${HAND}`; g.fillText(`${document.title}: storyboard`, GAP, 80);
+  g.font = `600 22px ${SANS}`; g.fillStyle = '#d9c9a8';
+  g.fillText(`${TIMELINE.duration}s · ${W}×${H} · ${TIMELINE.bpm} BPM · ${BD.length} beats. Thumbs up or down by panel number.`, GAP, 122);
+  const wrap = (str, x, y, maxW, lh) => { let line = ''; for (const w of str.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = t; } if (line) g.fillText(line, x, y); return y + lh; };
+  const pc = document.createElement('canvas'); pc.width = W; pc.height = H;
+  BD.forEach((b, k) => {
+    renderFrame(b.t, pc);
+    const x = GAP + (k % COLS) * (PW + GAP), y = HEAD + Math.floor(k / COLS) * (PH + NOTE + GAP);
+    g.drawImage(pc, x, y, PW, PH);
+    g.fillStyle = '#f0b27c'; g.font = `700 26px ${SANS}`; g.fillText(`${k + 1}`, x, y + PH + 32);
+    g.fillStyle = '#efe5cf'; g.font = `600 20px ${SANS}`;
+    let ttl = `${b.t.toFixed(1)}s · ${b.title || ''}`; while (ttl.length > 4 && g.measureText(ttl).width > PW - 44) ttl = ttl.slice(0, -2) + '…';   // fits the panel
+    g.fillText(ttl, x + 40, y + PH + 30);
+    g.font = `400 18px ${SANS}`; g.fillStyle = '#cdbd9c';
+    const yy = b.sound ? wrap('sound: ' + b.sound, x, y + PH + 58, PW, 22) : y + PH + 58;
+    if (b.next) { g.fillStyle = '#a8977a'; wrap('→ ' + b.next, x, yy + 2, PW, 22); }
+  });
+  return bc;
+}
+window.renderBoard = renderBoard; window.drawPanel = drawPanel;
+// =====================================================================
+//  kit/score-head.js — live preview (click to hear), noise/impulse/WAV helpers, and the synth.
+//  buildScore() opens here; the piece's score body follows (src/score.js), then kit/score-tail.js closes it.
+//  Helpers inside buildScore: pluck, noiseHit, sub, sweep, riser, chime, bass, blip, pad, drone, out, osc, env.
+//  Set `to = 'm'` (music bus) or `to = 's'` (sfx bus) before calling them. Notes: nz('D4').
+// =====================================================================
+// live preview: rAF on the 24fps grid; click to hear the score (?t=1.5 freezes a frame)
+const QS = new URLSearchParams(location.search);
+const LIVE = { audio: null, t0: 0, start: performance.now() };
+if (!QS.has('export')) {
+  const cv = document.getElementById('c');
+  if (QS.has('t')) renderFrame(parseFloat(QS.get('t')));
+  else {
+    const tick = () => {
+      const sec = LIVE.audio ? LIVE.audio.currentTime - LIVE.t0 : (performance.now() - LIVE.start) / 1000;
+      const t = ((sec % LOOP_T) + LOOP_T) % LOOP_T;
+      renderFrame(Math.floor(t * FPS) / FPS);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  cv.addEventListener('click', async () => {
+    if (LIVE.audio || typeof buildScore !== 'function') return;
+    const ac = new AudioContext(), score = await buildScore(ac.sampleRate);
+    const buf = ac.createBuffer(2, score.left.length, score.sampleRate);
+    buf.copyToChannel(score.left, 0); buf.copyToChannel(score.right, 1);
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(ac.destination);
+    LIVE.t0 = ac.currentTime + 0.05; src.start(LIVE.t0); LIVE.audio = ac;
+  });
+}
+
+const HZ = {
+  A1: 55.0, D2: 73.42, F2: 87.31, A2: 110.0, D3: 146.83, F3: 174.61, A3: 220.0, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
+  Fs4: 369.99, A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, Fs5: 739.99, A5: 880.0, D6: 1174.66, A6: 1760.0,
+};
+function makeNoise(ac, sec) {
+  const b = ac.createBuffer(1, Math.floor(sec * ac.sampleRate), ac.sampleRate), d = b.getChannelData(0), R = RNG('noise');
+  for (let i = 0; i < d.length; i++) d[i] = R.f() * 2 - 1;
+  return b;
+}
+function makeImpulse(ac, sec, decay) {
+  const n = Math.floor(sec * ac.sampleRate), b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), R = RNG('ir', c); for (let i = 0; i < n; i++) d[i] = (R.f() * 2 - 1) * Math.pow(1 - i / n, decay); }
+  return b;
+}
+function encodeWav(left, right, sr) {
+  const n = left.length, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+  ws(36, 'da' + 'ta'); v.setUint32(40, n * 4, true);
+  let o = 44;
+  for (let i = 0; i < n; i++) { v.setInt16(o, Math.round(clamp(left[i], -1, 1) * 32767), true); v.setInt16(o + 2, Math.round(clamp(right[i], -1, 1) * 32767), true); o += 4; }
+  return new Uint8Array(buf);
+}
+
+
+const MIDI = (m) => 440 * 2 ** ((m - 69) / 12);
+const NOTE = { D2: 38, A2: 45, D3: 50, E3: 52, Fs3: 54, A3: 57, D4: 62, E4: 64, Fs4: 66, G4: 67, A4: 69, B4: 71, Cs5: 73, D5: 74, E5: 76, Fs5: 78, A5: 81, B5: 83, D6: 86, E6: 88, Fs6: 90, A6: 93 };
+// any note name: 'D4', 'Fs4' / 'F#4' (sharp), 'Bb3' (flat); the table above is the fast path
+function noteNum(n) {
+  if (NOTE[n] != null) return NOTE[n];
+  const m = /^([A-G])(s|#|b)?(-?\d)$/.exec(n); if (!m) throw new Error(`unknown note "${n}"`);
+  return 12 * (Number(m[3]) + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === 'b' ? -1 : m[2] ? 1 : 0);
+}
+const nz = (n) => MIDI(noteNum(n));
+async function buildScore(sampleRate = 48000, part = 'mix', normIn = null) {
+  const TAIL = 3.0, len = Math.ceil((LOOP_T + TAIL) * sampleRate);
+  const ac = new OfflineAudioContext(2, len, sampleRate);
+  const master = ac.createGain(); master.gain.value = 0.8;
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.2;
+  master.connect(comp); comp.connect(ac.destination);
+  const musicBus = ac.createGain(), sfxBus = ac.createGain();
+  musicBus.gain.value = part === 'sfx' ? 0 : 1; sfxBus.gain.value = part === 'music' ? 0 : 1;
+  musicBus.connect(master); sfxBus.connect(master);
+  // ducking + presence dip, driven by the narration (lines closer than 0.29s are merged)
+  const duck = ac.createGain(), dip = ac.createBiquadFilter();
+  dip.type = 'peaking'; dip.frequency.value = 2500; dip.Q.value = 1;
+  duck.connect(dip); dip.connect(musicBus);
+  const lines = [];
+  for (const n of TIMELINE.narration) { const L = lines[lines.length - 1]; if (L && n.t0 - L.t1 < 0.29) L.t1 = n.t1; else lines.push({ t0: n.t0, t1: n.t1 }); }
+  const DUCK = 10 ** (-3 / 20);
+  duck.gain.setValueAtTime(1, 0); dip.gain.setValueAtTime(0, 0);
+  for (const L of lines) {
+    duck.gain.setValueAtTime(1, Math.max(0, L.t0 - 0.1)); duck.gain.linearRampToValueAtTime(DUCK, L.t0);
+    duck.gain.setValueAtTime(DUCK, L.t1 + 0.03); duck.gain.linearRampToValueAtTime(1, L.t1 + 0.18);
+    dip.gain.setValueAtTime(0, Math.max(0, L.t0 - 0.1)); dip.gain.linearRampToValueAtTime(-6, L.t0);
+    dip.gain.setValueAtTime(-6, L.t1 + 0.03); dip.gain.linearRampToValueAtTime(0, L.t1 + 0.18);
+  }
+  const mkVerb = (dest, sec = 1.6, decay = 2.8, level = 0.3) => { const v = ac.createConvolver(); v.buffer = makeImpulse(ac, sec, decay); const g = ac.createGain(); g.gain.value = level; v.connect(g); g.connect(dest); return v; };
+  const verbs = { m: mkVerb(duck), s: mkVerb(sfxBus) }, shortVerb = verbs.m, longVerb = mkVerb(duck, 3.6, 1.6, 0.55);
+  const noise = makeNoise(ac, 3.0);
+  let to = 'm';   // which bus the helpers below write to
+
+  // the gain is silent until the envelope starts (a GainNode defaults to 1: a note whose oscillator starts first would click)
+  const env = (g, t, a, peak, d) => { g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  const out = (node, pan = 0, send = 0) => {
+    const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); node.connect(p); p.connect(to === 'm' ? duck : sfxBus);
+    if (send) { const s = ac.createGain(); s.gain.value = send; node.connect(s); s.connect(verbs[to]); }
+  };
+  const osc = (type, f, t, stop) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(stop); return o; };
+  function pluck(t, f, vel, pan = 0, dur = 0.32, bright = 3200, send = 0.25) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2.5;
+    lp.frequency.setValueAtTime(bright, t); lp.frequency.exponentialRampToValueAtTime(380, t + dur);
+    const g = ac.createGain(); env(g, t, 0.003, vel, dur);
+    const g2 = ac.createGain(); g2.gain.value = 0.3;
+    osc('triangle', f, t, t + dur + 0.05).connect(lp);
+    osc('sine', f * 2.004, t, t + dur + 0.05).connect(g2); g2.connect(lp);
+    lp.connect(g); out(g, pan, send);
+  }
+  function noiseHit(t, dur, type, freq, q, vel, pan = 0, send = 0, sweepTo = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise;
+    const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t);
+    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+    const g = ac.createGain(); env(g, t, Math.min(0.004, dur * 0.3), vel, dur);
+    src.connect(f); f.connect(g); out(g, pan, send);
+    src.start(t, (t * 7.31) % 2.0); src.stop(t + dur + 0.05);
+  }
+  function sub(t, vel) {
+    const o = osc('sine', 120, t, t + 0.8); o.frequency.exponentialRampToValueAtTime(36, t + 0.3);
+    const g = ac.createGain(); env(g, t, 0.004, vel, 0.6); o.connect(g); out(g);
+    noiseHit(t, 0.07, 'lowpass', 1100, 0.7, vel * 0.45);
+  }
+  function sweep(t0, t1, vel, f0, f1, pan = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1;
+    f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.03); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.005);
+    src.connect(f); f.connect(g); out(g, pan, 0.2); src.start(t0, (t0 * 3.1) % 1.0); src.stop(t1 + 0.05);
+  }
+  function riser(t0, t1, vel) {
+    const o = osc('sawtooth', 110, t0, t1 + 0.02); o.frequency.exponentialRampToValueAtTime(1320, t1);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(300, t0); lp.frequency.exponentialRampToValueAtTime(5000, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.01); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.01);
+    o.connect(lp); lp.connect(g); out(g, 0, 0.3);
+    sweep(t0, t1, vel * 0.9, 400, 7000);
+  }
+  function chime(t, freqs, vel, pan = 0) {
+    freqs.forEach((f, i) => { const g = ac.createGain(), ti = t + i * 0.012; env(g, ti, 0.002, vel / (1 + i * 0.4), 1.3); osc('sine', f, ti, ti + 1.5).connect(g); out(g, pan + (i - 1) * 0.25, 0.6); });
+  }
+  function bass(t, f, vel) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; const g = ac.createGain(); env(g, t, 0.006, vel, 0.28); osc('triangle', f, t, t + 0.35).connect(lp); lp.connect(g); out(g); }
+  function blip(t, f0, f1, dur, vel, pan = 0) { const o = osc('sine', f0, t, t + dur + 0.05); o.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); env(g, t, 0.002, vel, dur); o.connect(g); out(g, pan, 0.2); }
+
+  // ---- v2 instruments built from the helpers above
+  function pad(t0, t1, notes, peak, o = {}) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.cut ?? 1200; lp.Q.value = 0.7;
+    const g = ac.createGain(), hold = o.swellTo ?? peak;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.4));
+    if (o.swellTo) g.gain.linearRampToValueAtTime(o.swellTo, o.swellAt);
+    g.gain.setValueAtTime(hold, t1 - (o.rel ?? 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    notes.forEach((n, i) => { for (const det of [-7, 7]) { const oo = osc(o.type ?? 'sawtooth', nz(n), t0, t1 + 0.05); oo.detune.value = det + i; oo.connect(lp); } });
+    lp.connect(g); out(g, o.pan ?? 0, o.send ?? 0.4);
+  }
+  function drone(t0, t1, f, peak, o = {}) {
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.5));
+    g.gain.setValueAtTime(peak, t1 - (o.rel ?? 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    osc('sine', f, t0, t1 + 0.05).connect(g); out(g, 0, 0);
+  }
+  const claudeMotif = (t, notes, vel) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, -0.15 + i * 0.1, 0.6, 1300, 0.35));
+  const childMotif = (t, notes, vel, bright = 5200, send = 0.3) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.2 - i * 0.1, 0.32, bright, send));
+  // SCORE BODY — wifi (inside buildScore(); see kit/score-head.js). Under a voice: sparse, clean, out of the way.
+  // a cool pad + the hero motif -> bits: tiny blips as digits are written -> wave: a steady pulse (the carrier) ->
+  // mod/qam: plucks that change pitch with each wave shape -> ofdm: a layered arpeggio (many sub-waves) -> fly: rising
+  // steps, a faint bed + a small swell in the pause (never dead silence) -> the payoff chord BLOOMS on the SLAM (0.3 s
+  // attack, no click) -> a warm low pad -> ack: two soft "received" chimes -> the motif to close.
+  const each = (t0, t1, step, fn) => { for (let k = 0; t0 + k * step < t1 - 1e-6; k++) fn(t0 + k * step, k); };
+  const HERO = [['E4', 0], ['B4', E8], ['G#4', BEAT]];
+  const motif = (t, vel) => HERO.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.1 - i * 0.1, 0.6, 2400, 0.35));
+  const SIL = snap8(VL('fly').t1);
+
+  // ================= MUSIC =================
+  to = 'm';
+  pad(0.0, ET('wave') + 0.1, ['E3', 'B3', 'G#4'], 0.024, { type: 'triangle', cut: 800, att: 0.3, rel: 0.3 });
+  motif(0.5, 0.11);
+  pad(ET('wave'), ET('ofdm') + 0.1, ['C#3', 'G#3', 'E4'], 0.022, { cut: 750, att: 0.4, rel: 0.1, send: 0.3 });
+  each(ET('wave'), ET('ofdm'), E8, (t, k) => {
+    const st = t < ET('mod') ? 0 : t < ET('qam') ? 1 : 2;
+    const on = [k % 2 === 0, true, true][st];
+    if (on) pluck(t, nz([['E5', 'B4', 'E5', 'B4'], ['E5', 'B4', 'G#5', 'C#5'], ['E5', 'C#5', 'B5', 'G#5']][st][k % 4]), 0.03 + st * 0.003, Math.sin(k * 0.9) * 0.3, 0.3, 2200 + st * 300, 0.25);
+    if (k % 4 === 0) bass(t, nz(st === 2 ? 'A2' : 'C#3'), 0.08);
+  });
+  pad(ET('ofdm'), SIL, ['A2', 'E3', 'C#4'], 0.022, { cut: 900, att: 0.4, rel: 0.1, send: 0.35 });
+  each(ET('ofdm'), ET('fly'), E16 * 2, (t, k) => pluck(t, nz(['A4', 'C#5', 'E5', 'A5', 'E5', 'C#5', 'B4', 'E5'][k % 8]), 0.024, Math.sin(k) * 0.5, 0.3, 2600, 0.3));
+  each(ET('fly'), SIL, BEAT, (t, k) => pluck(t, nz(['E4', 'F#4', 'G#4', 'A4', 'B4', 'C#5', 'D#5', 'E5', 'F#5', 'G#5', 'A5', 'B5'][k % 12]), 0.03, Math.sin(k) * 0.3, 0.4, 2400, 0.3));
+  // SOFT payoff: a faint bed + small swell through the pause, then a blooming chord (no stab)
+  pad(SIL - 0.6, SLAM + 0.4, ['B2', 'F#3', 'C#4'], 0.009, { type: 'triangle', cut: 600, att: 0.3, rel: 0.3 });
+  riser(SIL - 0.1, SLAM, 0.007);
+  ['E3', 'B3', 'E4', 'G#4', 'B4', 'E5'].forEach((n, i) => pluck(SLAM + 0.05 + i * 0.06, nz(n), 0.06, (i - 2.5) * 0.15, 0.9, 2600, 0.45));
+  pad(SLAM, SLAM + 2.3, ['E3', 'B3', 'E4', 'G#4'], 0.048, { cut: 2000, att: 0.35, rel: 0.7, send: 0.45 });
+  pad(SLAM + 2.0, DURATION, ['A2', 'E3', 'C#4', 'G#4'], 0.016, { cut: 1000, att: 0.3, rel: 0.4, send: 0.45 });
+  each(ET('end'), DURATION - 1.8, BEAT, (t, k) => pluck(t, nz(['G#4', 'B4', 'E5', 'B4'][k % 4]), 0.028, Math.sin(k) * 0.3, 0.5, 2200, 0.35));
+  motif(DURATION - 1.7, 0.07);
+
+  // ================= SFX =================
+  to = 's';
+  each(VW('bits', 'dãy'), VE('bits', 'một', 2), E16 * 2, (t, k) => blip(t, k % 2 ? 1500 : 1100, k % 2 ? 1300 : 950, 0.03, 0.014, Math.sin(k) * 0.4));   // digits written
+  sweep(VW('wave', 'rung'), VW('wave', 'rung') + 1.2, 0.004, 400, 1400, 0);       // the antenna starts to ring
+  chime(VW('mod', 'nhóm'), [nz('B5'), nz('E6')], 0.012, 0);
+  chime(VW('qam', 'mười'), [nz('E5'), nz('G#5')], 0.012, 0);
+  sweep(VW('fly', 'lao'), VW('fly', 'lao') + 1.4, 0.005, 300, 1800, 0);
+  for (const id of ['bits', 'wave', 'fly', 'ack']) sweep(ET(id) - 0.45, ET(id), 0.006, 600, 2200, 0);
+  sub(SLAM, 0.07);
+  chime(SLAM + 0.2, [nz('G#5'), nz('B5')], 0.018, 0);
+  chime(VW('ack', 'nhận'), [nz('E5'), nz('B5')], 0.014, 0.2);                       // "đã nhận"
+  blip(VW('ack', 'hỏng'), 300, 200, 0.12, 0.02, -0.2);                             // a broken packet
+  chime(VW('end', 'vô') , [nz('E5'), nz('G#5')], 0.014, 0);
+  // =====================================================================
+  //  kit/score-tail.js — render, fold the tail over the loop point, loudness stage
+  //  (RMS-normalise to -17 dBFS, look-ahead limiter at -1 dBFS; stems share the mix gain curve)
+  // =====================================================================
+  const buf = await ac.startRendering();
+  // fold the tail over the loop point so the loop is seamless
+  const N = Math.round(LOOP_T * sampleRate), L = new Float32Array(N), Rr = new Float32Array(N);
+  const c0 = buf.getChannelData(0), c1 = buf.getChannelData(1);
+  for (let i = 0; i < N; i++) { L[i] = c0[i] + (i + N < len ? c0[i + N] : 0); Rr[i] = c1[i] + (i + N < len ? c1[i + N] : 0); }
+  // loudness for a phone (subagents-short): RMS-normalise to -17 dBFS, then a look-ahead limiter at -1 dBFS.
+  // Stems reuse the mix's gain and gain curve, so they sum back to the mix.
+  let k = normIn?.k, g = normIn?.g;
+  if (!g) {
+    let sum = 0; for (let i = 0; i < N; i++) sum += (L[i] * L[i] + Rr[i] * Rr[i]) / 2;
+    k = 10 ** (-17 / 20) / Math.sqrt(sum / N || 1e-12);
+    const ceil = 0.89; g = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const p = Math.max(Math.abs(L[i]), Math.abs(Rr[i])) * k; g[i] = p > ceil ? ceil / p : 1; }
+    const att = Math.exp(-1 / (0.0015 * sampleRate)), rel = Math.exp(-1 / (0.09 * sampleRate));
+    for (let i = N - 2; i >= 0; i--) g[i] = Math.min(g[i], 1 - (1 - g[i + 1]) * att);
+    let r = 1; for (let i = 0; i < N; i++) { r = Math.min(g[i], 1 - (1 - r) * rel); g[i] = r; }
+  }
+  for (let i = 0; i < N; i++) { L[i] *= k * g[i]; Rr[i] *= k * g[i]; }
+  return { left: L, right: Rr, sampleRate, norm: { k, g } };
+}
+function wavB64(s) {
+  const bytes = encodeWav(s.left, s.right, s.sampleRate);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function renderAudioWav() { return wavB64(await buildScore(48000, 'mix')); }
+async function renderAudioStems() {
+  const mix = await buildScore(48000, 'mix');
+  const music = await buildScore(48000, 'music', mix.norm), sfx = await buildScore(48000, 'sfx', mix.norm);
+  return { music: wavB64(music), sfx: wavB64(sfx) };
+}
+window.renderAudioWav = renderAudioWav;
+window.renderAudioStems = renderAudioStems;
+</script>
+</body>
+</html>
