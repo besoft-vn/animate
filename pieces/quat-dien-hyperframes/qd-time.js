@@ -2,11 +2,11 @@
 // Everything is a pure function of t (s). Numbers from research.md:
 //   764–1 172 vòng/phút for speeds 1 → 3 [V retailer]; speed 2 ≈960 [E, in between] · 3 blades → blade pass 58,6 Hz [C]
 //   4-pole PSC motor: synchronous 1 500 vòng/phút [C] → slip at speed 3 = 22 % [C]
-//   oscillation: worm 44:1 × spur 40:12 ≈ 147:1 [V, one teardown] → 7,5 s per cycle at 1 172 rpm [C]; swing ≈90° [V search-reported]
+//   oscillation: worm 44:1 × spur 40:12 ≈ 147:1 [V, one teardown] → shown as ≈150:1 → 7,7 s (≈8 s) per cycle at 1 172 rpm [C]; swing ≈90° [V]
 //   four-bar linkage (top view, mm): pivot P0 = (0,0), crank centre C = (0,50) on the head, crank r = 18,
 //   link L = 50 to the fixed neck lug A = (25,5) → swing −45,2° … +46,6° (≈90°) [C, geometry chosen to give the real swing]
 // Scene map (s): 1 hook 0–5,5 · 2 parts 5,5–11 · 3 one winding 11–16,5 · 4 rotating field 16,5–23,5 · 5 rotor/slip 23,5–28,5
-//   6 dead capacitor 28,5–34 · 7 speeds 34–39 · 8 tuốc năng 39–46,5 · 9 outside 46,5–51 · card 51–56,5
+//   6 dead capacitor (one motor, 2 tries) 28,5–34 · 7 speeds 34–39 · 8 tuốc năng 39–46,5 · 9 outside 46,5–51 · card 51–56,5
 (function (G) {
   const DUR = 56.5;
   const T = {
@@ -14,11 +14,11 @@
     f1a: 0.6, f1b: 1.3, p1: 1.6, f1c: 2.0,          // hook: finger arrives, presses key 3 (motor on at p1), leaves
     ex0: 6.0, ex1: 7.2, ex2: 9.9, ex3: 10.8,         // parts: explode / put back
     cap: 17.0,                                       // rotating field: capacitor connected (aux current starts)
-    pushL: 30.0, pushR: 31.4,                        // dead capacitor: hand pushes (left motor forward, right motor backward)
+    pushL: 29.7, off1: 31.0, try2: 31.3, pushR: 32.4, // dead capacitor, ONE motor: try 1 push forward (CCW) … unplug … try 2 push backward
     k1: 34.4, k2: 35.9, k3: 37.4,                    // speeds: key 1, key 2, key 3
     cl0: 43.0, cl1: 44.8,                            // tuốc năng: knob pulled up (swing stops) … pushed down again
   };
-  const RPM = [0, 764, 960, 1172], SYNC = 1500, RATIO = 147, SLOW = 125;   // SLOW: electrical scenes drawn ×125 slower (50 Hz → 0,4 Hz)
+  const RPM = [0, 764, 960, 1172], SYNC = 1500, RATIO = 150, SLOW = 125;   // SLOW: electrical scenes drawn ×125 slower (50 Hz → 0,4 Hz)
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const seg = (t, a, b) => clamp((t - a) / (b - a));
   const sm = (u) => u * u * (3 - 2 * u);
@@ -69,15 +69,23 @@
   const SLIPR = 1172 / SYNC;                                          // rotor / field speed
   function rotorAng(t) {
     if (t < T.s5) return 0.035 * Math.sin(2 * elec(t)) * (t < T.s4 ? 1 : 0);   // one winding: only shudders at 2 × mains frequency
-    return 0.6 - SLIPR * (elec(t) - elec(T.s5));
+    return -Math.PI / 2 - SLIPR * (elec(t) - elec(T.s5));   // starts aligned with the field, then lags (slip)
   }
-  // dead capacitor: rotor speed (rev/s on screen) after a push, sign = direction (+ CW for the forward push)
+  // dead capacitor (one motor, two tries): screen rotor speed (rev/s, illustrative), + = forward = CCW on screen (same as scenes 4–5)
   const W6 = 0.25;
-  function rot6(t, tp, dir) {
-    if (t < tp) return 0.03 * Math.sin(2 * elec(t));
-    const u = t - tp, sp = (x) => W6 * (x - 0.55 * (1 - Math.exp(-x / 0.55)));   // integral of a 0,55 s spin-up
-    return dir * 2 * Math.PI * sp(u) + 0.0;
+  function w6(t) {
+    const up = (u) => 1 - Math.exp(-Math.max(0, u) / 0.45);
+    if (t < T.pushL) return 0;
+    if (t < T.off1) return W6 * up(t - T.pushL);
+    if (t < T.pushR) return W6 * up(T.off1 - T.pushL) * Math.exp(-(t - T.off1) / 0.12);     // unplugged: stops
+    return -W6 * up(t - T.pushR);
   }
+  const R6 = new Float64Array(NT);
+  for (let i = 1; i < NT; i++) { const tm = (i - 0.5) * DT; R6[i] = R6[i - 1] + w6(tm) * DT; }
+  const stalled6 = (t) => t < T.pushL || (t >= T.try2 && t < T.pushR);
+  // rotor angle (screen rad; CCW = negative). Shudders at 2 × mains frequency while stalled.
+  const rot6 = (t) => -2 * Math.PI * look(R6, t) + (stalled6(t) ? 0.035 * Math.sin(2 * elec(t)) : 0);
+  const try6 = (t) => (t < T.try2 ? 1 : 2);
   G.QD = { DUR, T, RPM, SYNC, RATIO, SLOW, FE, FB, MID, SLIPR, W6,
-    keyAt, rpm, clutch, bladeRev, crankRev, crankAngle, headAngle, theta, elec, capOn, capA, iMain, iAux, rotorAng, rot6 };
+    keyAt, rpm, clutch, bladeRev, crankRev, crankAngle, headAngle, theta, elec, capOn, capA, iMain, iAux, rotorAng, rot6, w6, stalled6, try6 };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,5 +1,6 @@
 // Geometry check of every frame (every 0,1 s): calls render(t) from index.html in Node and tests the SVG it writes.
 //   1. no leader line crosses the text of another label (or any other text), 2. no two leaders cross,
+//   2b. no two leaders closer than 24 px (task: ≥ 20) anywhere (no 'double lines'),
 //   3. text inside the safe area (x 120–888, y 288–1248; below y 840 only to x 770), 4. font size ≥ 22 px, 5. no text–text overlap.
 // usage: node tools/layoutcheck.mjs [step]
 import fs from 'node:fs';
@@ -37,6 +38,8 @@ function segBox(a, b, B, pad = 3) {
   for (let i = 0; i < 4; i++) if (cross(a, b, C[i], C[(i + 1) % 4])) return true;
   return false;
 }
+const pd = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)) : 0; return Math.hypot(p[0] - a[0] - u * dx, p[1] - a[1] - u * dy); };
+const sd = (A, B) => Math.min(pd(A.a, B.a, B.b), pd(A.b, B.a, B.b), pd(B.a, A.a, A.b), pd(B.b, A.a, A.b));
 const issues = new Map();
 const add = (t, k) => { if (!issues.has(k)) issues.set(k, []); issues.get(k).push(t); };
 for (let i = 0; i * step <= DUR - 0.01; i++) {
@@ -49,6 +52,7 @@ for (let i = 0; i * step <= DUR - 0.01; i++) {
   }
   for (const l of L) for (const tx of T) if (tx.id !== l.id && segBox(l.a, l.b, tx)) add(t, `leader ${T.find((q) => q.id === l.id)?.s} crosses text "${tx.s}"`);
   for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) if (cross(L[a].a, L[a].b, L[b].a, L[b].b)) add(t, `leaders cross: ${T.find((q) => q.id === L[a].id)?.s} × ${T.find((q) => q.id === L[b].id)?.s}`);
+    else if (sd(L[a], L[b]) < 24) add(t, `leaders closer than 24 px: ${T.find((q) => q.id === L[a].id)?.s} / ${T.find((q) => q.id === L[b].id)?.s}`);
   for (let a = 0; a < T.length; a++) for (let b = a + 1; b < T.length; b++) { const p = T[a], q = T[b]; if (p.x0 < q.x1 - 2 && q.x0 < p.x1 - 2 && p.y0 < q.y1 - 2 && q.y0 < p.y1 - 2) add(t, `text overlap: "${p.s}" / "${q.s}"`); }
 }
 let n = 0;

@@ -2,7 +2,7 @@
 //   motor hum: 100 Hz (mains 50 Hz × 2) + 200/300 Hz, louder when the rotor is stalled (one winding, dead capacitor).
 //   blade-pass tone: 3 blades × rpm / 60 (58,6 Hz at speed 3) + harmonics, only where the real fan is shown; panned with the head swing.
 //   field tone (×125 slow scenes): soft E4; pulses with |i| in the one-winding scene, steady and panned with the field angle once it rotates.
-//   events: key clicks, capacitor chime, push glides, gear ticks (big gear, 40 teeth) in the tuốc năng scene, clutch clicks.
+//   events: key clicks, capacitor chime, push glides (dead capacitor, two tries), unplug glide, gear ticks (big gear, 40 teeth) in the tuốc năng scene, clutch clicks.
 //   Light music bed (D major, 88 BPM) throughout, pitched glides at the cuts.
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -41,7 +41,7 @@ function humLevel(t) {
   if (t < T.s3) return 0;
   if (t < T.s4) return 1.4;                                     // one winding: stalled, loud hum
   if (t < T.s6) return 0.7;
-  if (t < T.s7) return Math.max(t < T.pushL ? 1.6 : 1.0, 0.7);   // dead capacitor: buzz until pushed
+  if (t < T.s7) return K.stalled6(t) ? 1.6 : t >= T.off1 && t < T.try2 ? 0.2 : 1.0;   // dead capacitor: buzz while stalled, quiet when unplugged
   return 0.8;
 }
 const realFan = (t) => (t < T.s2 || t >= T.s7);                  // scenes with the real fan running (blade-pass tone)
@@ -72,7 +72,7 @@ const realFan = (t) => (t < T.s2 || t >= T.s7);                  // scenes with 
 click(T.p1, 2100, 0.07, 0.9); thump(T.p1, 160, 0.08);                                   // key 3 (hook)
 for (const tk of [T.k1, T.k2, T.k3]) { click(tk, 2100, 0.07, 0.9); thump(tk, 160, 0.07); }
 for (let k = 0; k < 3; k++) pluck(T.cap + k * 0.12, n(['A4', 'C#5', 'E5'][k]), 0.03, 0.5, 0, false);   // capacitor connected
-glide(T.pushL - 0.3, T.pushL + 0.3, n('A3'), n('E4'), 0.035, -0.5); glide(T.pushR - 0.3, T.pushR + 0.3, n('A3'), n('E4'), 0.035, 0.5);
+glide(T.pushL - 0.3, T.pushL + 0.3, n('A3'), n('E4'), 0.035, -0.4); glide(T.off1, T.off1 + 0.3, n('E4'), n('A3'), 0.025); glide(T.pushR - 0.3, T.pushR + 0.3, n('A3'), n('E4'), 0.035, 0.4);
 { // gear ticks: one per big-gear tooth (40 per crank turn), only while the clutch is engaged
   let last = Math.floor(K.crankRev(T.s8) * 40);
   for (let i = Math.round(T.s8 * SR); i < Math.round((T.s9 - 0.05) * SR); i += 48) {
