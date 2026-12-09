@@ -10,7 +10,7 @@
   const S = [0, 6.5, 15, 22.5, 30, 38.5, 45, 55];
   const DUR = S[7], NS = 7;
   const T = {
-    f1a: 1.0, l1a: 1.8, p1: 2.2, f1c: 2.9,            // 1: finger arrives, lever goes down 1,8–2,2 (contacts close at p1), finger leaves
+    f1a: 1.0, l1a: 1.8, p1: 2.2, f1c: 2.5,            // 1: fingertip lands on the lever at l1a, pushes it down with the lever 1,8–2,2 (contacts close at p1), holds, leaves at f1c
     z2a: 6.75, z2b: 8.25,                            // 2: zoom from the whole cooker into the switch
     pr2: 8.6, l2a: 9.0, p2: 9.8, rel2: 11.8,         // 2: press arrow, lever down 9,0–9,8 (magnet meets ferrite, contacts close), finger lets go
     dry3: 21.6,                                      // 3: last free water gone (×45: 5 min in 6,6 s)
@@ -18,7 +18,7 @@
     w5a: 31.8, w5b: 33.2, trip5: 33.4, fall: 0.2,    // 5: pull weakens, magnet falls at 33,4 (0,2 s on screen ≈ ×4 slower than real)
     pb5a: 34.9, pb5b: 36.1,                          // 5: pull back from the magnifier to show the knob and the lamps
     kw: [[40.0, 41.0], [41.9, 42.9], [43.8, 44.8]],  // 6: keep-warm bimetal closed intervals
-    lid7a: 47.0, lid7b: 48.3,                        // 7: lid opens on the cooked rice
+    lid7a: 47.0, lid7b: 48.2,                        // 7: removable lid lifted straight up (47,0–47,45) then carried off to the right
   };
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const seg = (t, a, b) => clamp((t - a) / (b - a));
