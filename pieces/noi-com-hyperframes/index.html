@@ -104,9 +104,18 @@
     function geo(cx, base, k) { return { X: (x) => cx + x * k, Y: (y) => base - y * k, M: (x, y) => [cx + x * k, base - y * k], k, cx, base }; }
     // a view = mm point F drawn at screen point Q with scale k
     const view = (F, Q, k) => geo(Q[0] - F[0] * k, Q[1] + F[1] * k, k);
-    const VF = { F: [55, 60], Qfull: [720, 1320], kfull: 3.6, Qsw: [508, 1200], ksw: 4.8 };   // FULL: whole cooker, pot bottom at y 1320 · SW: the switch
+    // FULL: whole cooker, pot bottom at y 1376, table at y 1610 · WIDE: switch + knob + lamps · MAG: the switch alone in a rounded magnifier
+    const VF = { F: [55, 60], Qfull: [735.5, 1376], kfull: 3.9, Qsw: [508, 1230], ksw: 4.8 };
     const gFull = (push = 0) => view(VF.F, VF.Qfull, VF.kfull * (1 + push));
     const gSw = (push = 0) => view([70, 60], [VF.Qsw[0] + (70 - VF.F[0]) * VF.ksw, VF.Qsw[1]], VF.ksw * (1 + push));   // push about a point near the knob so it stays in frame
+    const gMag = (push = 0) => view([0, 50], [540, 1094], 9 * (1 + push));                 // magnet 22 mm ≈ 200 px wide, centred
+    const gOut = (push = 0) => view([60, 60], [560, 1470], 3.5 * (1 + push));            // switch + knob + lamps, left half of the pot cropped
+    const zoomGeo = (gA, gB, F, u) => { const A = gA.M(...F), B = gB.M(...F); return view(F, [lerp(A[0], B[0], u), lerp(A[1], B[1], u)], gA.k * Math.pow(gB.k / gA.k, u)); };
+    // magnifier viewport (rounded) and the open stage it grows from / shrinks back to
+    const VP = { x: 40, y: 560, w: 1000, h: 1240, r: 44 }, OPEN = { x: -10, y: 545, w: 1100, h: 1400, r: 0 };
+    const lerpR = (a, b, u) => ({ x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), w: lerp(a.w, b.w, u), h: lerp(a.h, b.h, u), r: lerp(a.r, b.r, u) });
+    const clipped = (r, x, border) => `<defs><clipPath id="vp"><rect x="${f1(r.x)}" y="${f1(r.y)}" width="${f1(r.w)}" height="${f1(r.h)}" rx="${f1(r.r)}"/></clipPath></defs><g clip-path="url(#vp)">${x}</g>` +
+      (border > 0.01 ? `<rect x="${f1(r.x)}" y="${f1(r.y)}" width="${f1(r.w)}" height="${f1(r.h)}" rx="${f1(r.r)}" fill="none" stroke="#7d8aa0" stroke-width="4" opacity="${border.toFixed(2)}"/>` : '');
     const RM = (g, x0, y0, x1, y1, fill, extra = ST2) => `<rect x="${f1(g.X(Math.min(x0, x1)))}" y="${f1(g.Y(Math.max(y0, y1)))}" width="${f1(Math.abs(x1 - x0) * g.k)}" height="${f1(Math.abs(y1 - y0) * g.k)}" fill="${fill}" ${extra}/>`;
     const PM = (g, pts) => P(pts.map((p) => g.M(p[0], p[1])));
     // switch geometry (mm): magnet 22 × 8 under the ferrite; drops 8 mm; rod 22 mm to the collar; lever pivot (43,18), arms 45 / 105
@@ -239,24 +248,33 @@
 
     // =============================== EXTERIOR (front view) ===============================
     function extParts(g, o) {
-      const k = g.k, parts = [];
+      const k = g.k, parts = [], lid = o.lid || 0;
       let s = `<ellipse cx="${f1(g.X(0))}" cy="${f1(g.Y(0) + 3)}" rx="${f1(145 * k)}" ry="${f1(5 * k)}" fill="#000" opacity="0.5"/>`;
+      // open lid (hinged at the back): its inside faces us, standing up behind the body
+      if (lid > 0.001) { const ry = 80 * lid; s += `<ellipse cx="${f1(g.X(0))}" cy="${f1(g.Y(205 + ry))}" rx="${f1(127 * k)}" ry="${f1(ry * k)}" fill="#8e97a6" stroke="#0d121c" stroke-width="3"/><ellipse cx="${f1(g.X(0))}" cy="${f1(g.Y(205 + ry))}" rx="${f1(112 * k)}" ry="${f1(ry * 0.86 * k)}" fill="#b4bcc8" stroke="#6d7686" stroke-width="2"/>`; }
       for (const fx of [-105, 90]) s += RM(g, fx, 0, fx + 15, 10, '#2a2e36');
       s += `<rect x="${f1(g.X(-130))}" y="${f1(g.Y(205))}" width="${f1(260 * k)}" height="${f1(195 * k)}" rx="${f1(12 * k)}" fill="url(#bodyG)" stroke="#0d121c" stroke-width="3"/>`;
       s += RM(g, -130, 192, 130, 205, '#7b8494', 'stroke="#0d121c" stroke-width="2"');
+      // the pot opening with the cooked rice (seen slightly from above)
+      const ra = seg(lid, 0.15, 0.6);
+      if (ra > 0.005) {
+        let r = `<ellipse cx="${f1(g.X(0))}" cy="${f1(g.Y(205))}" rx="${f1(118 * k)}" ry="${f1(20 * k)}" fill="#2a2f38" stroke="#0d121c" stroke-width="3"/><ellipse cx="${f1(g.X(0))}" cy="${f1(g.Y(207))}" rx="${f1(106 * k)}" ry="${f1(15 * k)}" fill="${RICE}"/>`;
+        for (let i = 0; i < 44; i++) { const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / 44); const [px, py] = g.M(98 * rr * Math.cos(a), 207 + 13 * rr * Math.sin(a)); r += `<ellipse cx="${f1(px)}" cy="${f1(py)}" rx="${f1(3 * k)}" ry="${f1(1.4 * k)}" fill="#fffaf0" transform="rotate(${(i * 37) % 60 - 30} ${f1(px)} ${f1(py)})"/>`; }
+        s += op(ra, r);
+      }
       const dome = `M${f1(g.X(-128))},${f1(g.Y(205))} C${f1(g.X(-128))},${f1(g.Y(236))} ${f1(g.X(-60))},${f1(g.Y(244))} ${f1(g.X(0))},${f1(g.Y(244))} C${f1(g.X(60))},${f1(g.Y(244))} ${f1(g.X(128))},${f1(g.Y(236))} ${f1(g.X(128))},${f1(g.Y(205))} Z`;
-      s += `<path d="${dome}" fill="url(#lidG)" stroke="#0d121c" stroke-width="3"/>`;
-      s += `<rect x="${f1(g.X(-18))}" y="${f1(g.Y(252))}" width="${f1(36 * k)}" height="${f1(9 * k)}" rx="${f1(4 * k)}" fill="#3a414d" ${ST2}/>`;
-      s += RM(g, 58, 236, 70, 245, '#59606d');
+      s += op(1 - seg(lid, 0, 0.3), `<path d="${dome}" fill="url(#lidG)" stroke="#0d121c" stroke-width="3"/><rect x="${f1(g.X(-18))}" y="${f1(g.Y(252))}" width="${f1(36 * k)}" height="${f1(9 * k)}" rx="${f1(4 * k)}" fill="#3a414d" ${ST2}/>` + RM(g, 58, 236, 70, 245, '#59606d'));
       s += `<rect x="${f1(g.X(-40))}" y="${f1(g.Y(102))}" width="${f1(80 * k)}" height="${f1(80 * k)}" rx="${f1(8 * k)}" fill="#2a313d" stroke="#0d121c" stroke-width="2.5"/>`;
       s += `<rect x="${f1(g.X(-4))}" y="${f1(g.Y(70))}" width="${f1(8 * k)}" height="${f1(42 * k)}" rx="${f1(4 * k)}" fill="#11151c"/>`;
       parts.push(['body', s]);
-      parts.push(['lampC', lamp(g.X(-18), g.Y(88), 5 * k, !!o.lampC, HOT, 'glowO')]);
-      parts.push(['lampW', lamp(g.X(18), g.Y(88), 5 * k, !!o.lampW, MINT, 'glowM')]);
+      parts.push(['lampC', lamp(g.X(-24), g.Y(92), 5 * k, !!o.lampC, HOT, 'glowO')]);
+      parts.push(['lampW', lamp(g.X(-24), g.Y(76), 5 * k, !!o.lampW, MINT, 'glowM')]);
       const ky = 62 - 26 * (o.lever || 0);
       parts.push(['knob', `<rect x="${f1(g.X(-15))}" y="${f1(g.Y(ky + 5))}" width="${f1(30 * k)}" height="${f1(10 * k)}" rx="${f1(3 * k)}" fill="#c9cfd8" ${ST2}/>`]);
-      return { parts, knob: g.M(0, ky), lampC: g.M(-18, 88), lampW: g.M(18, 88), vent: g.M(64, 246) };
+      return { parts, knob: g.M(0, ky), knobL: g.M(-15, ky), lampC: g.M(-24, 92), lampW: g.M(-24, 76), vent: g.M(64, 246), rice: g.M(0, 210) };
     }
+    // power cord out of the back-right to the wall (off frame)
+    function cord(g, t, on) { const cp = g.M(130, 30), c = []; for (let i = 0; i <= 20; i++) { const v = i / 20; c.push([lerp(cp[0], 1110, v), lerp(cp[1], g.Y(0) + 150, v) + 60 * Math.sin(Math.PI * v)]); } return flow(c, t, on, 9, 80); }
     function finger(tip, al) {
       if (al < 0.01) return '';
       const [x, y] = tip;
@@ -270,16 +288,16 @@
     const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
     function title(lines, pillTxt, kicker, col = WH) {
       let s = '';
-      if (kicker) s += TX(120, 332, kicker, 30, KCOL, 700, 'start', 'letter-spacing="3"');
-      if (pillTxt) { const w = pillTxt.length * 30 * 0.56 + 36; s += `<rect x="${f1(888 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="#0d121c" stroke="#5a6b86" stroke-width="2"/>` + TX(888 - w / 2, 333, pillTxt, 30, '#c3ccd8', 700, 'middle'); }
+      if (kicker) s += TX(120, 332, kicker, 32, KCOL, 700, 'start', 'letter-spacing="3"');
+      if (pillTxt) { const w = pillTxt.length * 32 * 0.57 + 36; s += `<rect x="${f1(888 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="#0d121c" stroke="#5a6b86" stroke-width="2"/>` + TX(888 - w / 2, 334, pillTxt, 32, '#c3ccd8', 700, 'middle'); }
       lines.forEach((l, i) => { s += TX(120, 422 + i * 80, l, 68, col, 800, 'start', 'letter-spacing="-1"'); });
       return s;
     }
     let LID = 0;
-    // label: text (34 px, optional 30 px sub-line) + leader that ends exactly on the part (px, py)
+    // label: text (36 px, optional 32 px sub-line) + leader that ends exactly on the part (px, py)
     function label(str, x, y, px, py, al, col = WH, anchor = 'start', sub = '', lx0 = null) {
       if (al <= 0.01) return '';
-      const id = ++LID, size = 34, ss = 30;
+      const id = ++LID, size = 36, ss = 32;
       const wd = Math.max(str.length * size * 0.57, sub.length * ss * 0.57), h = size + 8 + (sub ? ss + 8 : 0);
       const bx = anchor === 'end' ? x - wd : x, lx = lx0 ?? (anchor === 'end' ? x - 24 : x + 24), top = y - size, bot = top + h;
       let ly = py > bot ? bot : py < top ? top - 6 : y - size / 2, lx2 = lx;
@@ -287,53 +305,52 @@
       return `<g opacity="${al.toFixed(2)}"><line class="ld" data-l="${id}" x1="${f1(lx2)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="#0d121c" stroke-width="8"/><line x1="${f1(lx2)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${col}" stroke-width="3.5"/><circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="#0d121c" stroke-width="2"/>` +
         TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + (sub ? TX(x, y + ss + 10, sub, ss, '#c3ccd8', 700, anchor, `data-l="${id}" ${HALO}`) : '') + '</g>';
     }
-    // hero number (88 px) with an optional 30 px caption and an optional leader to what it describes
+    // hero number (88 px) with an optional 32 px caption and an optional leader to what it describes
     function hero(str, x, y, al, col, anchor = 'start', cap = '', to = null, size = 88) {
       if (al <= 0.01) return '';
       const id = ++LID, w = str.length * size * 0.57, x0 = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x;
       let s = '';
       if (to) { const fx = clamp(to[0], x0 + 30, x0 + w - 30), fy = to[1] > y ? y + (cap ? 52 : 22) : y - size * 0.8; s += `<line class="ld" data-l="${id}" x1="${f1(fx)}" y1="${f1(fy)}" x2="${f1(to[0])}" y2="${f1(to[1])}" stroke="#0d121c" stroke-width="8"/><line x1="${f1(fx)}" y1="${f1(fy)}" x2="${f1(to[0])}" y2="${f1(to[1])}" stroke="${col}" stroke-width="3.5"/><circle cx="${f1(to[0])}" cy="${f1(to[1])}" r="7" fill="${col}" stroke="#0d121c" stroke-width="2"/>`; }
       s += TX(x, y, str, size, col, 900, anchor, `data-l="${id}" letter-spacing="-2" ${HALO}`);
-      if (cap) s += TX(x, y + 44, cap, 30, '#c3ccd8', 700, anchor, `data-l="${id}" ${HALO}`);
+      if (cap) s += TX(x, y + 46, cap, 32, '#c3ccd8', 700, anchor, `data-l="${id}" ${HALO}`);
       return op(al, s);
     }
 
     // =============================== SCENE 4: the graph (its own scene) ===============================
     // y: 95–105 °C linear, 50 px/°C. x: the 5-min plateau (already happened) compressed into 210–440 with an axis break; the dry rise is live (×5).
-    // the whole graph grows slowly about the y axis (one-way push, G4S = 1 → 1,10); text keeps its size
+    // the graph fills the safe width; it grows slowly about the 100 °C point of the y axis (G4S = 1 → 1,08); text keeps its size
     let G4S = 1;
-    const sx = (x) => 200 + (x - 200) * G4S, sy = (y) => 900 + (y - 900) * G4S;
-    const GY = (Tc) => sy(870 - (Tc - 100) * 50), GX0 = 210, GX1 = 440, GR0 = 480, GR1 = 700;
+    const sx = (x) => 200 + (x - 200) * G4S, sy = (y) => 905 + (y - 905) * G4S;
+    const GY = (Tc) => sy(905 - (Tc - 100) * 57), GX0 = 210, GX1 = 440, GR0 = 490, GR1 = 830, GAX = 1190;
     const gxRise = (m) => sx(GR0 + (m - K.M_DRY) / (K.M_TRIP - K.M_DRY) * (GR1 - GR0));
     const LN = (x1, y1, x2, y2, extra) => `<line x1="${f1(sx(x1))}" y1="${f1(sy(y1))}" x2="${f1(sx(x2))}" y2="${f1(sy(y2))}" ${extra}/>`;
     function graph4(t, al) {
-      const mNow = K.cookMin4(t), Tn = K.tempM(mNow), AX = `stroke="#5a6b86" stroke-width="3"`;
-      const rise = seg(t, T.dry4 - 0.3, T.dry4);                           // plateau dims as the rise begins
-      const y100 = 870, y103 = 720;
-      let s = LN(200, 610, 200, 1130, AX) + LN(200, 1130, 452, 1130, AX) + LN(470, 1130, 716, 1130, AX) + LN(450, 1142, 460, 1118, AX) + LN(462, 1142, 472, 1118, AX);
-      s += LN(192, y100, 200, y100, AX) + TX(sx(186), sy(y100) + 11, '100', 30, '#9aa5b6', 700, 'end');
-      s += TX(sx(700), sy(1130) + 50, 'thời gian →', 30, '#9aa5b6', 700, 'end');
-      // threshold line + its label (part of the visual)
-      s += LN(200, y103, 716, y103, `stroke="${WH}" stroke-width="3" stroke-dasharray="14 9" opacity="${t >= K.T_HIT4 ? 1 : 0.75}"`);
-      s += TX(sx(212), sy(y103) - 50, 'ngắt ≈103 °C', 34, WH, 800) + TX(sx(212), sy(y103) - 14, 'nồi cơ phổ biến', 30, '#c3ccd8', 700);
-      // plateau (history, blue) then the live rise (orange)
-      s += op(1 - 0.65 * rise, LN(GX0, y100, GX1, y100, `stroke="${BLU}" stroke-width="7" stroke-linecap="round"`) + LN(GX1, y100, GR0, y100, `stroke="${BLU}" stroke-width="7" stroke-dasharray="4 10" stroke-linecap="round"`));
-      s += op(1 - 0.65 * rise, `<polygon points="${P([[sx(GX0), GY(100)], [sx(GR0), GY(100)], [sx(GR0), sy(1130)], [sx(GX0), sy(1130)]])}" fill="${BLU}" opacity="0.16"/>`);
+      const mNow = K.cookMin4(t), Tn = K.tempM(mNow), AX = `stroke="#7d8aa0" stroke-width="4"`;
+      const rise = seg(t, T.dry4 - 0.3, T.dry4);
+      const y100 = 905, y103 = 734;
+      let s = LN(200, 600, 200, GAX, AX) + LN(200, GAX, 452, GAX, AX) + LN(472, GAX, 880, GAX, AX) + LN(450, GAX + 13, 461, GAX - 13, AX) + LN(463, GAX + 13, 474, GAX - 13, AX);
+      s += `<polygon points="${P([[sx(200), sy(586)], [sx(191), sy(606)], [sx(209), sy(606)]])}" fill="#7d8aa0"/><polygon points="${P([[sx(896), sy(GAX)], [sx(876), sy(GAX - 9)], [sx(876), sy(GAX + 9)]])}" fill="#7d8aa0"/>`;
+      s += LN(190, y100, 200, y100, AX) + TX(sx(184), sy(y100) + 11, '100', 32, '#c3ccd8', 700, 'end');
+      s += TX(sx(220), sy(632), 'đáy nồi (°C)', 32, '#c3ccd8', 700);
+      s += LN(200, y103, 860, y103, `stroke="${WH}" stroke-width="3" stroke-dasharray="14 9" opacity="${t >= K.T_HIT4 ? 1 : 0.75}"`);
+      s += TX(sx(220), sy(y103) - 50, 'ngắt ≈103 °C', 36, WH, 800) + TX(sx(220), sy(y103) - 12, 'nồi cơ phổ biến', 32, '#c3ccd8', 700);
+      s += op(1 - 0.65 * rise, `<polygon points="${P([[sx(GX0), GY(100)], [sx(GR0), GY(100)], [sx(GR0), sy(GAX)], [sx(GX0), sy(GAX)]])}" fill="${BLU}" opacity="0.16"/>` + LN(GX0, y100, GX1, y100, `stroke="${BLU}" stroke-width="8" stroke-linecap="round"`) + LN(GX1, y100, GR0, y100, `stroke="${BLU}" stroke-width="8" stroke-dasharray="4 11" stroke-linecap="round"`));
       const pts = [];
       for (let m = K.M_DRY; ; m = Math.min(mNow, m + 0.004)) { pts.push([gxRise(m), GY(K.tempM(m))]); if (m >= mNow) break; }
-      if (pts.length > 1) s += `<polygon points="${P([...pts, [pts[pts.length - 1][0], sy(1130)], [pts[0][0], sy(1130)]])}" fill="${HOT}" opacity="0.22"/>`;
-      if (pts.length > 1) s += `<polyline points="${P(pts)}" fill="none" stroke="${HOT}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>`;
+      if (pts.length > 1) s += `<polygon points="${P([...pts, [pts[pts.length - 1][0], sy(GAX)], [pts[0][0], sy(GAX)]])}" fill="${HOT}" opacity="0.22"/><polyline points="${P(pts)}" fill="none" stroke="${HOT}" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>`;
       const cx = gxRise(mNow), cy = GY(Tn), cc = t < T.dry4 ? BLU : HOT;
-      const heat = Math.sqrt(seg(Tn, 100, 103));                                   // the bottom heating up: an orange glow that follows the point
-      if (heat > 0.005) s = `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(160 + 140 * heat)}" fill="url(#glowO)" opacity="${(0.45 * heat).toFixed(3)}"/>` + s;
-      s += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="20" fill="${cc}" opacity="0.28"/><circle cx="${f1(cx)}" cy="${f1(cy)}" r="10" fill="${cc}" stroke="#0d121c" stroke-width="3"/>`;
+      const heat = Math.sqrt(seg(Tn, 100, 103));
+      if (heat > 0.005) s = `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(170 + 150 * heat)}" fill="url(#glowO)" opacity="${(0.45 * heat).toFixed(3)}"/>` + s;
+      s += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="22" fill="${cc}" opacity="0.28"/><circle cx="${f1(cx)}" cy="${f1(cy)}" r="11" fill="${cc}" stroke="#0d121c" stroke-width="3"/>`;
       if (t >= K.T_HIT4) { const u = seg(t, K.T_HIT4, K.T_HIT4 + 0.6); s += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(12 + 50 * u)}" fill="none" stroke="${WH}" stroke-width="3" opacity="${(1 - u).toFixed(2)}"/>`; }
       return op(al, s);
     }
 
     // =============================== RENDER ===============================
-    const DA = (t, i) => Math.min(seg(t, S[i - 1] + 0.1, S[i - 1] + 0.4), clamp((S[i] - t) / 0.25));   // drawings: fade in after the title, fade out before the cut
+    const DA = (t, i) => Math.min(seg(t, S[i - 1] + 0.05, S[i - 1] + 0.25), clamp((S[i] - t) / 0.15));   // drawings: in right after the title, out just before the cut
     const SPOT = (t, a) => sm(seg(t, a, a + 0.45));
+    // a point on the lever at mm x (for arrows on the visible part of the lever)
+    const leverAt = (Sg, x) => [x, Sg.inner[1] + (x - Sg.inner[0]) * (Sg.outer[1] - Sg.inner[1]) / (Sg.outer[0] - Sg.inner[0])];
     function render(t) {
       LID = 0;
       let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.5"/>`;
@@ -341,106 +358,101 @@
       const Lw = (c) => sm(seg(t, c, c + 0.3));
       let D = '', O = '', tt = '';
 
-      if (sc === 1) {          // ---- 1. press the lever: cooking starts (outside view, real speed)
-        const g = view([0, 100], [560, 1400], 2.9 * (1 + 0.16 * u));
+      if (sc === 1) {          // ---- 1. the question; press the lever: cooking starts (outside view, real speed)
+        const g = view([0, 100], [560, 1400], 3.2 * (1 + 0.14 * u));
         const on = K.cook(t), ex = extParts(g, { lever: K.lever1(t), lampC: on, lampW: false });
         let q = `<rect x="0" y="${f1(g.Y(0))}" width="1080" height="${f1(1920 - g.Y(0))}" fill="url(#counter)"/>`;
-        // cord out of the back-right to the wall (off frame); orange current once the switch closes
-        const cp = g.M(130, 30), cord = [];
-        for (let i = 0; i <= 20; i++) { const v = i / 20; cord.push([lerp(cp[0], 1110, v), lerp(cp[1], g.Y(0) + 150, v) + 60 * Math.sin(Math.PI * v)]); }
-        const parts = [['cord', flow(cord, t, on ? 1 : 0, 9, 80)], ...ex.parts];
+        const parts = [['cord', cord(g, t, on ? 1 : 0)], ...ex.parts];
         const knob = ex.knob, fa = seg(t, T.f1a, T.l1a), fl = seg(t, T.f1c, T.f1c + 0.6);
         const tip = [knob[0] + 110 * (1 - sm(fa)) + 300 * sm(fl), knob[1] - 12 * g.k - 70 * (1 - sm(fa)) - 80 * sm(fl)];
         parts.push(['finger', finger(tip, t < T.f1c + 0.6 ? 1 : 0)]);
         if (t >= T.p1 && t < T.p1 + 0.5) { const v = seg(t, T.p1, T.p1 + 0.5); parts.push(['finger', `<circle cx="${f1(knob[0])}" cy="${f1(knob[1])}" r="${f1(20 + 60 * v)}" fill="none" stroke="${WH}" stroke-width="3" opacity="${(1 - v).toFixed(2)}"/>`]); }
-        q += compose(parts, SPOT(t, 0.6), { knob: 1, finger: 1, lampC: 1, cord: on ? 1 : 0.3 });
+        q += compose(parts, 0.6 * SPOT(t, 0.8), { knob: 1, finger: 1, lampC: 1, cord: on ? 1 : 0.3 });
         D = op(a, q);
-        tt = title(['Ấn cần gạt:', 'nồi bắt đầu nấu'], 'tốc độ thật', 'ĐỒ DÙNG ĐIỆN');
-        O += label('Cần gạt', 760, 1236, knob[0] + 15 * g.k, knob[1], Lw(1.0), WH, 'end');
-        O += label('Đèn NẤU', 120, 1236, ex.lampC[0] - 5 * g.k, ex.lampC[1], Lw(2.4), on ? HOT : WH, 'start');
-        O += hero('700 W', 560, 890, Lw(2.9), HOT, 'middle');
+        tt = title(['Sao nồi biết', 'cơm đã chín?'], 'tốc độ thật', 'ĐỒ DÙNG ĐIỆN');
+        O += label('Đèn NẤU', 760, 1228, ex.lampC[0] + 5 * g.k, ex.lampC[1], Lw(2.4), on ? HOT : WH, 'end');
+        O += label('Ấn cần gạt', 120, 1228, ex.knobL[0], ex.knobL[1], Lw(1.1), WH, 'start');
+        O += hero('700 W', 560, 860, Lw(2.9), HOT, 'middle');
       } else if (sc === 2) {   // ---- 2. inside: pressing pushes the magnet onto the ferrite; it stays there and holds the contacts closed
-        const z = sm(seg(t, T.z2a, T.z2b)), k = VF.kfull * Math.pow(VF.ksw / VF.kfull, z);
-        const g = t >= T.z2b ? gSw(0.14 * seg(t, T.z2b, t1)) : view(VF.F, [lerp(VF.Qfull[0], VF.Qsw[0], z), lerp(VF.Qfull[1], VF.Qsw[1], z)], k);
+        const z = sm(seg(t, T.z2a, T.z2b));
+        const g = t >= T.z2b ? gMag(0.2 * seg(t, T.z2b, t1)) : zoomGeo(gFull(0), gMag(0), [0, 50], z);
         const on = K.cook(t), C = cutParts(g, cutO(t, { heatA: 0, steam: 0 })), Sg = C.S;
-        const spot = SPOT(t, T.z2b), focus = { ferrite: 1, magnet: 1, lever: 0.55, spring: 0.4, contacts: on ? 1 : 0.35, wires: on ? 0.7 : 0, lampC: on ? 0.8 : 0 };
+        const spot = SPOT(t, T.z2b), focus = { ferrite: 1, magnet: 1, lever: 0.55, spring: 0.4, contacts: on ? 1 : 0.35, wires: on ? 0.7 : 0 };
         let q = compose(C.parts, spot, focus);
-        // forces: finger press on the knob (down), then the magnet's pull (up) holding it
-        const lo = g.M(...Sg.outer);
+        // forces: push on the lever beyond the pivot (down), then the magnet's pull (up) holding it, with a soft glow at the contact face
+        const lp = g.M(...leverAt(Sg, 52));
         const press = sm(seg(t, T.pr2, T.pr2 + 0.3)) * (1 - seg(t, T.rel2, T.rel2 + 0.25));
-        q += farrow([lo[0] + 3 * g.k, lo[1] - 4 * g.k - 120], [lo[0] + 3 * g.k, lo[1] - 4 * g.k - 8], 18, press);
-        const pl = K.pull(t);
-        if (pl > 0) { const b = g.M(0, Sg.ym + 1); q += farrow(b, [b[0], g.Y(Sg.ym + 1 + 15)], 18, sm(seg(t, T.p2, T.p2 + 0.3))); }
+        q += farrow([lp[0], lp[1] - 150], [lp[0], lp[1] - 14], 22, press);
+        if (K.pull(t) > 0) {
+          const ha = sm(seg(t, T.p2, T.p2 + 0.3)), b = g.M(0, Sg.ym + 1), c = g.M(0, 52.5);
+          q += `<ellipse cx="${f1(c[0])}" cy="${f1(c[1])}" rx="${f1(13 * g.k)}" ry="${f1(3 * g.k)}" fill="${YEL}" opacity="${(0.35 * ha).toFixed(2)}"/>`;
+          q += farrow(b, [b[0], g.Y(Sg.ym + 1 + 13)], 22, ha);
+        }
         if (t >= T.p2 && t < T.p2 + 0.5) { const v = seg(t, T.p2, T.p2 + 0.5), c = g.M(-12, 30.6); q += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(10 + 40 * v)}" fill="none" stroke="${WH}" stroke-width="3" opacity="${(1 - v).toFixed(2)}"/>`; }
-        D = op(a, q);
+        D = op(a, clipped(lerpR(OPEN, VP, z), q, z));
         tt = title(['Nam châm giữ', 'công tắc đóng'], 'tốc độ thật');
         if (t >= T.z2b) {
-          O += label('Ferit', 120, 1110, g.X(-6), g.Y(56), Lw(T.z2b + 0.4), FER, 'start');
-          O += label('Nam châm', 440, 1176, g.X(11), g.Y(Sg.ym + 4), Lw(T.z2b + 0.7), WH, 'start', '', 430);
-          O += label('Tiếp điểm đóng', 440, 1240, g.X(-12), g.Y(31.6), Lw(T.p2 + 0.1), HOT, 'start', '', 430);
+          O += label('Ferit', 120, 960, g.X(-13), g.Y(56), Lw(T.z2b + 0.2), FER, 'start');
+          O += label('Nam châm', 120, 1172, g.X(-11), g.Y(Sg.ym + 4), Lw(T.z2b + 0.5), WH, 'start');
+          O += label('Tiếp điểm đóng', 120, 1228, g.X(-12) - 6, g.Y(31.6), Lw(T.p2 + 0.1), HOT, 'start');
         }
-      } else if (sc === 3) {   // ---- 3. while there is water the bottom is stuck at 100 °C (×40)
+      } else if (sc === 3) {   // ---- 3. while there is water the bottom is stuck at 100 °C (×45); the label follows the water until it is gone
         const g = gFull(0.12 * u), C = cutParts(g, cutO(t));
-        D = op(a, compose(C.parts, SPOT(t, t0 + 0.7), { water: 1, steam: 1, heat: 0.7, rice: 0.45, pot: 0.45, lid: 0.3 }));
-        tt = title(['Còn nước →', 'kẹt ở 100 °C'], 'tua nhanh ×40');
-        const hr = 12 + 19 * K.rice(t), wt = 62 + hr + 10 * K.water(t);
-        O += label('Nước sôi', 160, 920, g.X(-60), g.Y(wt), Lw(t0 + 1.0), BLU, 'start', 'gạo + nước ≈2–3 cm', 190);
-        O += label('Hơi nước', 888, 700, g.X(64) + 10, g.Y(256), Lw(t0 + 1.4), BLU, 'end');
-        O += hero('100 °C', 760, 1080, Lw(t0 + 1.9), BLU, 'end', 'đáy nồi', [g.X(40), g.Y(61)]);
-      } else if (sc === 4) {   // ---- 4. dry → the bottom climbs past 100 °C (graph, ×5)
-        G4S = 1 + 0.10 * u;
+        D = op(a, compose(C.parts, SPOT(t, t0 + 0.5), { water: 1, steam: 1, heat: 0.7, rice: t >= T.dry3 ? 1 : 0.45, pot: 0.45, lid: 0.3 }));
+        tt = title(['Còn nước →', 'kẹt ở 100 °C'], 'tua nhanh ×45');
+        const hr = 12 + 19 * K.rice(t), wt = 62 + hr + 10 * K.water(t), dry = t >= T.dry3;
+        O += label(dry ? 'Hết nước' : 'Nước sôi', 160, 980, g.X(-60), g.Y(wt), Lw(t0 + 0.8), dry ? HOT : BLU, 'start', '', 190);
+        O += label('Hơi nước', 888, 700, g.X(64) + 10, g.Y(256), Lw(t0 + 1.2), BLU, 'end');
+        O += hero('100 °C', 760, 1110, Lw(t0 + 1.6), BLU, 'end', 'đáy nồi', [g.X(40), g.Y(61)]);
+      } else if (sc === 4) {   // ---- 4. the rice took the water → the bottom climbs past 100 °C (graph, ×5)
+        G4S = 1 + 0.08 * u;
         D = graph4(t, a);
-        tt = title(['Cạn nước →', 'đáy vượt 100 °C'], 'tua nhanh ×5');
+        tt = title(['Gạo hút hết nước →', 'đáy vượt 100 °C'], 'tua nhanh ×5');
         const Tn = K.tempM(K.cookMin4(t));
-        O += op(Lw(t0 + 0.5), TX(sx(GX0) + 4, GY(100) + 52, 'còn nước', 34, BLU, 800, 'start', HALO));
-        O += op(Lw(T.dry4 - 0.2), TX(sx(GR0) + 6, GY(100) + 52, 'cạn nước', 34, HOT, 800, 'start', HALO));
+        O += op(Lw(t0 + 0.4), TX(sx(GX0) + 4, GY(100) + 54, 'còn nước', 36, BLU, 800, 'start', HALO));
+        O += op(Lw(T.dry4 - 0.2), TX(sx(GR0) + 6, GY(100) + 54, 'cạn nước', 36, HOT, 800, 'start', HALO));
         const str = (Tn > 100.05 ? '≈' : '') + Math.round(Tn) + ' °C';
-        O += hero(str, 760, 1050, Lw(T.dry4 + 0.1), Tn > 100.05 ? HOT : BLU, 'end');
-      } else if (sc === 5) {   // ---- 5. ≈103 °C: the ferrite stops attracting, the magnet falls, CẠCH (slow motion)
-        const g = gSw(0.12 * u), tr = t >= T.trip5, C = cutParts(g, cutO(t, { ferGlow: tr ? 1 - seg(t, T.trip5, T.trip5 + 2.5) : 0.25 + 0.75 * sm(seg(t, t0 + 0.6, T.w5b)) })), Sg = C.S;
-        const after = seg(t, T.trip5 + 0.6, T.trip5 + 1.0);
-        const focus = { ferrite: 1, magnet: 1, lever: after, lampC: after, lampW: after, contacts: 0.4 + 0.6 * after };
-        let q = compose(C.parts, SPOT(t, t0 + 0.7), focus);
+        O += hero(str, 760, 1130, Lw(T.dry4 + 0.1), Tn > 100.05 ? HOT : BLU, 'end');
+      } else if (sc === 5) {   // ---- 5. ≈103 °C: the ferrite lets go of the magnet, CẠCH; then pull back to the knob and the lamps
+        const pb = sm(seg(t, T.pb5a, T.pb5b)), tr = t >= T.trip5;
+        const gM = gMag(0.06 * seg(t, t0, T.pb5a));
+        const g = t < T.pb5a ? gM : t < T.pb5b ? zoomGeo(gMag(0.06), gOut(0), [0, 50], pb) : gOut(0.06 * seg(t, T.pb5b, t1));
+        const C = cutParts(g, cutO(t, { ferGlow: tr ? 1 - seg(t, T.trip5, T.trip5 + 2.5) : 0.25 + 0.75 * sm(seg(t, t0 + 0.6, T.w5b)) })), Sg = C.S;
+        const after = seg(t, T.pb5a, T.pb5b);
+        let q = compose(C.parts, SPOT(t, t0 + 0.5), { ferrite: 1, magnet: 1, contacts: 0.4 + 0.6 * after, lever: Math.max(after, tr ? 0.7 : 0), lampC: after, lampW: after });
         const pl = K.pull(t);
-        if (pl > 0.01) { const b = g.M(0, Sg.ym + 1); q += farrow(b, [b[0], g.Y(Sg.ym + 1 + 15 * pl / 0.85)], 18 * pl / 0.85 + 2, 1); }
-        const lo = g.M(...Sg.outer), pop = sm(seg(t, T.trip5 + 0.15, T.trip5 + 0.35)) * (1 - seg(t, T.trip5 + 2.0, T.trip5 + 2.4));
-        q += farrow([lo[0] + 3 * g.k, lo[1] - 4 * g.k - 10], [lo[0] + 3 * g.k, lo[1] - 4 * g.k - 120], 18, pop);
-        if (tr && t < T.trip5 + 0.5) { const v = seg(t, T.trip5, T.trip5 + 0.5), c = g.M(0, 44); q += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(20 + 70 * v)}" fill="none" stroke="${WH}" stroke-width="4" opacity="${(1 - v).toFixed(2)}"/>`; }
+        if (pl > 0.01) { const b = g.M(0, Sg.ym + 1); q += farrow(b, [b[0], g.Y(Sg.ym + 1 + 13 * pl / 0.85)], 20 * pl / 0.85 + 2, 1); }
+        const pop = sm(seg(t, T.trip5 + 0.12, T.trip5 + 0.3)) * (1 - seg(t, T.pb5b + 1.0, T.pb5b + 1.4));
+        const lp = g.M(...leverAt(Sg, 52)), lo = g.M(...Sg.outer);
+        q += farrow([lp[0], lp[1] - 14], [lp[0], lp[1] - 140], 22, pop * (1 - after));
+        q += farrow([lo[0] + 3 * g.k, lo[1] - 4 * g.k - 10], [lo[0] + 3 * g.k, lo[1] - 4 * g.k - 120], 18, pop * after);
+        if (tr && t < T.trip5 + 0.5) { const v = seg(t, T.trip5, T.trip5 + 0.5), c = g.M(0, 44); q += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(20 + 90 * v)}" fill="none" stroke="${WH}" stroke-width="4" opacity="${(1 - v).toFixed(2)}"/>`; }
+        D = op(a, clipped(lerpR(VP, OPEN, pb), q, 1 - pb));
+        tt = title(['≈103 °C: ferit', 'hết hút nam châm'], 'làm chậm ×4');
+        const inMag = t < T.pb5a;
+        if (inMag) O += hero('≈103 °C', 120, 930, Lw(t0 + 1.0), HOT, 'start', '', [g.X(-4), g.Y(58)]);
+        if (!tr) O += label('Ferit', 120, 1172, g.X(-13), g.Y(56), Lw(t0 + 0.6), HOT, 'start');
+        else if (inMag) O += label('Cạch! nam châm rơi', 120, 1228, g.X(-11), g.Y(Sg.ym + 4), Lw(T.trip5 + 0.05), YEL, 'start');
+        if (t >= T.pb5b) O += label('Đèn Ủ sáng', 760, 980, g.X(137.5) - 3.3 * g.k, g.Y(80), Lw(T.pb5b), MINT, 'end');
+      } else if (sc === 6) {   // ---- 6. keep-warm: the bimetal switches the heater on and off (compressed)
+        const g = gFull(0.12 * u), C = cutParts(g, cutO(t, { heatA: K.warmOn(t) ? 0.8 : 0 }));
+        D = op(a, compose(C.parts, SPOT(t, t0 + 0.5), { bimetal: 1, lampW: 1, wires: 0.8, plate: 1, heat: 1, rice: 0.4, steam: 0.5 }));
+        tt = title(['Tự chuyển sang', 'giữ ấm'], 'tua nhanh, rút gọn');
+        O += label('Công tắc nhiệt', 120, 1228, g.X(-80), g.Y(37.6), Lw(t0 + 0.8), MINT, 'start', '', 260);
+        O += label('Đèn Ủ', 760, 1228, g.X(137.5) - 3.3 * g.k, g.Y(80), Lw(t0 + 1.1), MINT, 'end');
+        O += hero('60–80 °C', 521, 1110, Lw(t0 + 1.4), MINT, 'middle');
+      } else {                 // ---- 7. end card: same cooker as scene 1; the lid opens on cooked rice; the answer
+        const lid = K.lid(t), g = view([0, 100], [540, 1565], 3.0 * (1 + 0.06 * u)), ex = extParts(g, { lever: 0, lampC: false, lampW: true, lid });
+        let q = `<rect x="0" y="${f1(g.Y(0))}" width="1080" height="${f1(Math.max(0, 1920 - g.Y(0)))}" fill="url(#counter)"/>` + cord(g, t, 0) + compose(ex.parts, 0, {});
+        q += steamAt(ex.vent[0], ex.vent[1], t, 0.6 * (1 - seg(lid, 0, 0.3)), 170, 6, 1.1);
+        for (const dx of [-60, 0, 60]) q += steamAt(ex.rice[0] + dx * g.k, ex.rice[1], t + dx / 50, 0.8 * seg(lid, 0.4, 1), 220, 6, 1.2);
         D = op(a, q);
-        tt = title(['≈103 °C: ferit', 'hết hút → cạch!'], 'làm chậm ×4');
-        O += hero('≈103 °C', 120, 1120, Lw(t0 + 1.2), HOT, 'start', '', [g.X(-4), g.Y(56)]);
-        if (tr) O += label('Cạch! nam châm rơi', 390, 1236, g.X(11), g.Y(Sg.ym + 4), Lw(T.trip5 + 0.15), YEL, 'start', '', 380);
-        if (tr) O += label('Đèn Ủ sáng', 760, 980, g.X(137.5) - 3.3 * g.k, g.Y(80), Lw(T.trip5 + 1.0), MINT, 'end');
-      } else if (sc === 6) {   // ---- 6. keep-warm 60–80 °C (compressed)
-        const g = gFull(0.12 * u), C = cutParts(g, cutO(t, { heatA: K.warmOn(t) ? 0.5 : 0 }));
-        D = op(a, compose(C.parts, SPOT(t, t0 + 0.7), { bimetal: 1, lampW: 1, wires: 0.75, plate: 0.6, heat: 0.7, rice: 0.4, steam: 0.5 }));
-        tt = title(['Tự giữ ấm', '60–80 °C'], 'tua nhanh, rút gọn');
-        O += label('Lưỡng kim', 120, 1236, g.X(-80), g.Y(37.6), Lw(t0 + 1.0), MINT, 'start', '', 260);
-        O += label('Đèn Ủ', 760, 1236, g.X(137.5) - 3.3 * g.k, g.Y(80), Lw(t0 + 1.3), MINT, 'end');
-        O += hero('60–80 °C', 524, 1070, Lw(t0 + 1.8), MINT, 'middle', 'trung bình ≈30 W');
-      } else if (sc === 7) {   // ---- 7. warning: a grain under the pot → the plate runs hot → early trip while water remains
-        const g = gSw(0.12 * u), tr = t >= T.trip7, C = cutParts(g, cutO(t, { ferCol: RED })), Sg = C.S;
-        const after = seg(t, T.trip7 + 0.4, T.trip7 + 0.8);
-        let q = compose(C.parts, SPOT(t, t0 + 0.7), { grain: 1, ferrite: 1, magnet: 0.8, plate: 0.6, heat: 0.8, water: seg(t, t0 + 1.6, t0 + 2.0), lever: after, lampC: after, lampW: after });
-        const lo = g.M(...Sg.outer), pop = sm(seg(t, T.trip7 + 0.15, T.trip7 + 0.35)) * (1 - seg(t, T.trip7 + 1.6, T.trip7 + 2.0));
-        q += farrow([lo[0] + 3 * g.k, lo[1] - 4 * g.k - 10], [lo[0] + 3 * g.k, lo[1] - 4 * g.k - 120], 18, pop, RED);
-        D = op(a, q);
-        tt = title(['Kẹt hạt cơm', '→ ngắt sớm'], 'minh hoạ', '', RED);
-        const hr = 12 + 19 * K.rice(t), wt = 62 + K.lift(t) + hr + 10 * K.water(t);
-        O += label('Hạt cơm kẹt', 120, 1236, g.X(30) - 3 * g.k, g.Y(60 + K.lift(t) / 2), Lw(t0 + 1.0), RED, 'start');
-        O += label('Vẫn còn nước', 120, 960, g.X(-20), g.Y(wt), Lw(t0 + 1.8), BLU, 'start');
-        if (tr) O += label('Ngắt sớm → cơm sống', 760, 1176, lo[0], lo[1] - 4 * g.k, Lw(T.trip7 + 0.3), RED, 'end');
-      } else {                 // ---- 8. end card: outside view, keep-warm lamp on, steam; purpose + result
-        const g = view([0, 100], [540, 1440], 3.0 * (1 + 0.10 * u)), ex = extParts(g, { lever: 0, lampC: false, lampW: true });
-        let q = `<rect x="0" y="${f1(g.Y(0))}" width="1080" height="${f1(1920 - g.Y(0))}" fill="url(#counter)"/>` + compose(ex.parts, 0, {});
-        q += steamAt(ex.vent[0], ex.vent[1], t, 0.6, 170, 6, 1.1);
-        D = op(a, q);
-        tt = title(['Tự nấu → tự ngắt', '→ tự ủ'], 'tốc độ thật');
-        O += op(Lw(t0 + 0.8), TX(120, 612, 'Cơm chín vừa, luôn ấm', 46, MINT, 800));
-        O += op(Lw(t0 + 1.4), TX(120, 680, 'Vạn vật vận hành như thế nào', 30, '#9aa5b6', 700));
+        tt = title(['Cạn nước = cơm chín', '→ tự ngắt'], 'tốc độ thật');
+        O += op(Lw(t0 + 0.6), TX(120, 588, 'Tự ủ: cơm chín vừa, luôn ấm', 46, MINT, 800));
+        O += op(Lw(t0 + 1.2), TX(120, 650, 'Vạn vật vận hành như thế nào', 32, '#9aa5b6', 700));
       }
       s += D;
-      s += `<rect x="0" y="0" width="1080" height="570" fill="url(#tb)"/>`;
+      s += `<rect x="0" y="0" width="1080" height="560" fill="url(#tb)"/>`;
       s += O + tt;
       document.getElementById('stage').innerHTML = s;
     }

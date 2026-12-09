@@ -60,12 +60,12 @@ for (let i = 0; i < N; i++) M[i] *= duck(i / SR);
 for (const [t, kind] of K.EVENTS) {
   if (kind === 'tach') { click(t, 2300, 0.07, 0.8); click(t + 0.012, 1400, 0.05, 0.8); pluck(X, t + 0.05, n('C6'), 0.025, 0.3); }
   if (kind === 'cach') { thump(t, 140, 0.16); click(t, 1900, 0.09, 1.2); click(t + 0.02, 1200, 0.06, 1.2); pluck(X, t + 0.12, n('F5'), 0.04, 0.8); pluck(X, t + 0.3, n('C6'), 0.035, 0.9); }
-  if (kind === 'cachWarn') { thump(t, 140, 0.12); click(t, 1900, 0.07, 1.2); glide(t + 0.1, t + 0.55, n('E5'), n('E5'), 0.025); glide(t + 0.5, t + 1.1, n('Bb4'), n('Bb4'), 0.025); }
+  if (kind === 'lid') { click(t, 1600, 0.06, 0.9); glide(t + 0.05, t + 1.2, n('C5'), n('G5'), 0.018); }   // latch, lid swings up
   if (kind === 'bimOn' || kind === 'bimOff') click(t, kind === 'bimOn' ? 1800 : 1500, 0.04, 0.7);
 }
-for (const t of S.slice(1, 8)) glide(t - 0.3, t + 0.25, 440, 880, 0.02);   // pitched swish at every cut
+for (const t of S.slice(1, 7)) glide(t - 0.3, t + 0.25, 440, 880, 0.02);   // pitched swish at every cut
 pluck(X, K.T_HIT4, n('A5'), 0.03, 0.6);                                     // graph touches the 103 °C line
-for (let k = 0; k < 3; k++) pluck(X, S[7] + 0.2 + k * 0.35, n(['F5', 'A5', 'C6'][k]), 0.03, 0.6);   // end card
+for (let k = 0; k < 3; k++) pluck(X, T.lid7b + 0.3 + k * 0.35, n(['F5', 'A5', 'C6'][k]), 0.03, 0.6);   // end card
 
 // ---- mix + write
 const out = new Float32Array(N * 2);
