@@ -72,7 +72,7 @@
     if (t < S[3] || t >= S[4]) return 0;
     if (t < T.m4off) return 1400 * (1 - Math.exp(-(t - S[3]) / 0.25));
     if (t < T.m4on) return 1400 * Math.exp(-(t - T.m4off) / 0.12);
-    return 1400 * sm(seg(t, T.m4on, T.m4on + 2.0));
+    return 1400 * sm(seg(t, T.m4on, T.m4on + 3.0));
   }
   const spin4 = (t) => t >= T.lever;                       // clutch locked (spin)
 

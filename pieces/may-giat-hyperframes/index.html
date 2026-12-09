@@ -252,6 +252,23 @@
       for (let i = 0; i < 8; i++) { const a = o.pA + i * TAU / 8, sa = Math.sin(a), ca = Math.cos(a); if (ca > 0.15) continue; s += `<polygon points="${P([[X(40 * sa), Y(372)], [X(150 * sa), Y(363)], [X(150 * sa), Y(368)], [X(40 * sa), Y(392)]])}" fill="${mixC([120, 128, 140], [225, 230, 236], 0.45 + 0.55 * -ca)}" stroke="#0d121c" stroke-width="1.5"/>`; }
       s += R(-34, 372, 34, 392, '#aeb6c2', 'stroke="#0d121c" stroke-width="1.5"') + R(-7, 345, 7, 372, 'url(#steelH)', 'stroke="#0d121c" stroke-width="1"');
       parts.push(['pulsator', s]);
+      // water in the basket: flat with current streaks in wash; drains when the valve opens; climbs the wall (paraboloid) and leaves through the holes in spin
+      if (o.vol > 0.01) {
+        const h0 = 230 * o.vol, a = Math.min(2.4 * h0, 520 * o.c * o.c), yb = Math.max(0, h0 - a / 3), surf = (x) => Math.min(250, yb + a * (x / 214) ** 2);
+        const pts = []; for (let i = 0; i <= 24; i++) { const x = -214 + 428 * i / 24; pts.push([X(x), Y(345 + surf(x))]); }
+        s = `<polygon points="${P([...pts, [X(214), Y(345)], [X(-214), Y(345)]])}" fill="${BLU}" opacity="0.28"/><polyline points="${P(pts)}" fill="none" stroke="#bfe6ff" stroke-width="3" opacity="0.8"/>`;
+        if (o.flow > 0.01) for (let i = 0; i < 6; i++) {
+          const yy = 352 + Math.min(h0 - 14, 30 + (i % 3) * 60 + (i > 2 ? 30 : 0)), th = o.pA + i * TAU / 6 + i * 0.4, arc = [];
+          for (let j = 0; j <= 12; j++) { const q = th - 0.85 * j / 12; if (Math.cos(q) < 0) break; arc.push([X(205 * Math.sin(q)), Y(yy - 14 * Math.cos(q))]); }
+          if (arc.length > 1) s += `<polyline points="${P(arc)}" fill="none" stroke="#d6f0ff" stroke-width="7" stroke-linecap="round" opacity="${(0.75 * o.flow).toFixed(2)}"/>`;
+        }
+        if (o.c > 0.05) for (const sx of [-1, 1]) {
+          const top = 345 + surf(214 * sx);
+          s += ln([X(227 * sx), Y(top)], [X(227 * sx), Y(305)], BLU, 6, `stroke-dasharray="14 12" stroke-dashoffset="${f1(-t * 260)}" opacity="${(0.9 * Math.min(1, o.c * 2)).toFixed(2)}"`);
+          for (let r = 0; r < 6; r++) { const yr = 352 + r * 28; if (yr > top - 6) break; s += ln([X(219 * sx), Y(yr)], [X(231 * sx), Y(yr - 6)], BLU, 4, `opacity="${(0.9 * Math.min(1, o.c * 2)).toFixed(2)}"`); }
+        }
+        parts.push(['water4', s]);
+      }
       parts.push(['cab', R(-242, 292, 242, 302, 'url(#cutP)', 'stroke="#0d121c" stroke-width="1.5"') + R(-242, 302, -232, 600, 'url(#cutP)', 'stroke="#0d121c" stroke-width="1.5"') + R(232, 302, 242, 600, 'url(#cutP)', 'stroke="#0d121c" stroke-width="1.5"')]);
       // outer (basket) tube: stripes show when it turns
       const stripes = (x0, x1, y0, y1, ang, n, col) => { let q = ''; for (let i = 0; i < n; i++) { const a = ang + i * TAU / n, ca = Math.cos(a); if (ca < 0) continue; const xm = lerp(x0, x1, 0.5 + 0.5 * Math.sin(a)); q += ln([X(xm), Y(y0)], [X(xm), Y(y1)], col, 3, `opacity="${(0.25 + 0.75 * ca).toFixed(2)}"`); } return q; };
@@ -580,9 +597,9 @@
       } else if (sc === 4) {   // ---- 4. clutch: wash = brake holds the basket, only the pulsator turns; one pull of the drain motor → spin (×20 slower)
         const lev = sm(seg(t, T.lever, T.lever + 0.5)), pull = t > T.lever - 0.15 && t < T.lever + 1.2 ? Math.min(seg(t, T.lever - 0.15, T.lever), 1 - seg(t, T.lever + 0.9, T.lever + 1.2)) : 0;
         const mA = TAU * K.motRev4(t), gA = mA / 2, k = 2.3 * (1 + 0.04 * u);
-        const dv = drive4({ t, k, y0: 640 - (k - 2.3) * 300, mA, gA, pA: pAng, bA: bAng, spin: lev, lever: lev, pull, beltOff: K.motRev4(t) * 28.5 * k * TAU, drain: t >= T.lever + 0.35 ? 1 : 0, motorOn: K.motor4(t) > 300 && (t < T.m4off || t >= T.m4on) ? 1 : 0 });
+        const dv = drive4({ t, k, y0: 640 - (k - 2.3) * 300, mA, gA, pA: pAng, bA: bAng, spin: lev, lever: lev, pull, beltOff: K.motRev4(t) * 28.5 * k * TAU, drain: t >= T.lever + 0.35 ? 1 : 0, vol: 1 - 0.72 * sm(seg(t, T.lever + 0.35, T.m4on + 0.9)) - 0.2 * seg(t, T.m4on + 0.9, S[4]), c: t >= T.m4on ? K.motor4(t) / 1400 : 0, flow: 1 - seg(t, T.lever - 0.6, T.lever + 0.4), motorOn: K.motor4(t) > 300 && (t < T.m4off || t >= T.m4on) ? 1 : 0 });
         const sw = seg(t, T.lever - 0.6, T.lever - 0.2), sp = seg(t, T.m4on, T.m4on + 0.4), wash = 1 - sw;
-        const fc = { pulsator: Math.max(wash, sp), brake: 1, basket: sp, drainM: sw * (1 - sp), lever: sw * (1 - sp), valve: sw * (1 - sp), gear: 0.5, motor: 0.45, belt: 0.45 };
+        const fc = { pulsator: Math.max(wash, sp), brake: 1, basket: sp, drainM: sw * (1 - sp), lever: sw * (1 - sp), valve: sw * (1 - sp), gear: 0.5, motor: 0.45, belt: 0.45, water4: Math.max(wash, sp, 0.7) };
         D = op(a, compose(dv.parts, SPOT(t, t0 + 0.5), fc));
         tt = title(['Ly hợp: giặt', 'hay vắt'], 'làm chậm ×20');
         const X = dv.X, Y = dv.Y, spin = t >= T.lever + 0.3;
