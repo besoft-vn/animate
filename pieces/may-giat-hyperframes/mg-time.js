@@ -1,7 +1,7 @@
 // Shared clock for the washing-machine video (picture + sound). Reference: Toshiba AW-M905BV, cửa trên 8 kg, non-inverter,
 // PSC motor + dây curoa + ly hợp. Everything is a pure function of t (s). Numbers from research.md:
 //   cabinet 515 × 525 × 940 mm [V] · basket Ø ≈440 mm, depth ≈400 mm [E] · outer tub Ø ≈480 [E] · pulsator Ø ≈310 [E]
-//   wash: pulsator ≈130 v/ph, quay ≈1 s · nghỉ ≈0,5 s, then the other way [V patent ranges] → cycle 3 s, ≈20 lần đảo/phút [C]
+//   wash: pulsator ≈140 v/ph (1 400 ÷ 2 ÷ ≈5; patents give 120–150), quay ≈1 s · nghỉ ≈0,5 s, then the other way → one reversal every 1,5 s = ≈40 lần đảo/phút [C]
 //   motor 4-pole PSC ≈1 400 v/ph [C/E] · belt ≈2 : 1 [C] · planetary ≈5 : 1 [E] · spin 700 v/ph [V] → a ≈120 g at r 0,22 m [C]
 //   imbalance (illustrative): 0,5 kg at r 0,2 m, 700 v/ph → F ≈540 N [C]; shown at ≈100 v/ph (tub resonance, real speed)
 // Scene map (s): 1 outside 0–5 · 2 inside 5–11,5 · 3 fill 11,5–16 · 4 wash 16–22,5 · 5 motor reverses 22,5–28,5
@@ -25,7 +25,7 @@
     // 7 drain + spin
     dr0: 34.7, dr1: 36.4, top7: 36.6, sp0: 37.0, sp1: 38.6,
     // 8 imbalance
-    u0: 42.2, hit: 44.6, beep: 44.75, fix0: 45.45, fix1: 46.25, u1: 46.4,
+    u0: 42.2, hit: 44.0, beep: 44.15, fix0: 46.2, fix1: 46.85, u1: 46.95,
   };
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -34,8 +34,8 @@
   const integ = (f) => { const A = new Float64Array(NT); for (let i = 1; i < NT; i++) { const tm = (i - 0.5) * DT; A[i] = A[i - 1] + f(tm) * DT; } return A; };
   const look = (A, t) => { const x = clamp(t, 0, DUR + 0.9) / DT, i = Math.floor(x), u = x - i; return A[i] + (A[i + 1] - A[i]) * u; };
 
-  // ---- wash rhythm (real): +130 for 1 s, coast/pause 0,5 s, −130 for 1 s, pause 0,5 s
-  const WASH_RPM = 130, ON = 1.0, OFF = 0.5, CYC = 2 * (ON + OFF);
+  // ---- wash rhythm (real): +140 for 1 s, coast/pause 0,5 s, −140 for 1 s, pause 0,5 s
+  const WASH_RPM = 140, ON = 1.0, OFF = 0.5, CYC = 2 * (ON + OFF);
   function washRpm(t, t0 = T.w0) {                      // signed pulsator rpm
     if (t < t0) return 0;
     const u = (t - t0) % CYC, dir = u < ON + OFF ? 1 : -1, v = u % (ON + OFF);
