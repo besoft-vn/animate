@@ -1,70 +1,58 @@
-# Nồi cơm điện — nam châm mất từ tính ~103 °C tự ngắt — HyperFrames
+# Nồi cơm điện — nam châm mất từ tính ≈103 °C tự ngắt — HyperFrames (v3)
 
-Video dọc 1080×1920, 56,5 giây, không lời. Nồi cơ 1,8 L ~700 W (VD: Sharp KSH-218), vẽ đúng tỉ lệ thật: thân rộng 260 mm, cao 250 mm cả nắp; lòng nồi Ø200 × 140 mm; mâm nhiệt Ø180 × 20 mm; rơ le nhiệt Ø30 mm ở tâm mâm. Lượng gạo và nước (2 cốc gạo + ≈480 g nước) cũng vẽ đúng độ cao thật trong nồi: nước ≈22 mm, cơm chín ≈31 mm.
+Video dọc 1080×1920, 55 giây, không lời. Nồi cơ 1,8 L ~700 W (VD: Sharp KSH-218), vẽ đúng tỉ lệ thật: thân rộng 260 mm, cao 250 mm cả nắp; lòng nồi Ø200 × 140 mm; mâm nhiệt Ø180 × 20 mm; rơ le nhiệt Ø30 mm ở tâm mâm. Lượng gạo và nước (2 cốc gạo + ≈480 g nước) vẽ đúng độ cao thật trong nồi: ≈2 cm lúc đầu, ≈3 cm khi gạo nở.
+
+## v3 khác v2 thế nào, vì sao
+Người xem góp ý bản v2: "Video bạn làm khá rối. Người xem không biết phải chú ý vào đâu để nắm bắt được thông tin chính." Mỗi khung v2 có 4–5 vùng cùng tranh chỗ (tiêu đề + phụ đề, thẻ 3 số, dòng ghi chú, đồ thị nhiệt độ, ô phóng to, mặt cắt với 4–6 nhãn), tất cả cùng chuyển động, chữ 22 px, số đổi liên tục. Dữ kiện và vật lý giữ nguyên; cách trình bày làm lại theo HYPERFRAMES.md §1b:
+- **Một cảnh – một ý:** 8 cảnh, mỗi cảnh một câu ngắn làm tiêu đề (68 px, cắt gọn đúng mốc cảnh). Bỏ phụ đề, bỏ dòng ghi chú, bỏ thẻ 3 số.
+- **Một hình chính:** đồ thị nhiệt độ thành cảnh riêng (cảnh 4) thay vì nằm cạnh mặt cắt; bỏ ô phóng to chồng lên hình và bỏ hình nhỏ chỉ vị trí — thay bằng phóng to thật (cả nồi → công tắc) ở đầu cảnh 2.
+- **Một số chính ≥ 64 px** (88 px) đặt cạnh chỗ nó nói tới, có đường chỉ tới đáy nồi/ferit; nhiều nhất một chú thích nhỏ 30 px.
+- **Làm nổi chỗ cần nhìn:** hình mặt cắt tách thành các bộ phận có tên (`cutParts`); mỗi cảnh chọn bộ phận "đang nói tới" giữ sáng, còn lại mờ còn ~35 % (độ mờ hiện dần sau khi hình hiện). Chỉ bộ phận đó đổi màu/chuyển động rõ.
+- **Tối đa 3 nhãn** (34 px, dòng phụ 30 px), nhãn chỉ hiện khi đang nói tới bộ phận đó; đường chỉ tính từ cùng hình học với hình vẽ (phóng to bằng đổi tỉ lệ mm → px, không dùng camera CSS) nên luôn chỉ đúng.
+- **Hiện lần lượt:** tiêu đề (0 s) → hình (0,1–0,4 s) → làm mờ phần phụ (≈0,7 s) → nhãn → số. Mỗi ý giữ 6–7,5 s.
+- **Chuyển động êm:** camera chỉ phóng to một lần giữa cảnh 1→2 (cả nồi → công tắc, 1,5 s) và tiến chậm một chiều trong mỗi cảnh (10–16 %); đủ để stillcheck PASS mà không lắc.
+- Bỏ khỏi màn hình (vẫn trong research.md): đoạn đun 25 → 100 °C và dải hồ hoá 60–80 °C, sơ đồ khối 5 bộ phận, thanh lực hút/lò xo, đồng hồ phút, gam nước còn lại, mẹo "lau sạch mâm nhiệt".
 
 ## Các cảnh
-- **0–5,5 s · "Nồi cơm điện"** (tốc độ thật): nồi nhìn từ phía trước, đặt trên mặt bếp, cắm vào ổ điện. Lúc 1,5 s ngón tay đến, lúc 2,75 s ấn cần gạt: đèn NẤU sáng, dòng điện màu cam chạy trên dây. Thẻ số: 0 → 700 W, 0 → ≈3,2 A, đèn NẤU/Ủ. Hàng chú thích: "nồi cơ 1,8 L, 700 W (VD: Sharp KSH-218)".
-- **5,5–12 s · "5 bộ phận chính"** (mặt cắt): nắp và lòng nồi tách ra rồi lắp lại. Năm nhãn theo SGK lần lượt hiện: Nắp nồi, Thân nồi, Nồi nấu, Mâm nhiệt, Điều khiển. Sơ đồ khối SGK (Nguồn điện → Điều khiển → Sinh nhiệt → Nồi nấu) sáng cam lần lượt từ 9,9 s. Nhãn bên trái: Nắp nồi, Thân nồi, Mâm nhiệt (chỉ nửa trái mâm); bên phải: Điều khiển, Nồi nấu.
-- **12–19 s · "Nam châm hít ferit"** (khung phóng to ≈×7, có hình nhỏ chỉ vị trí bên dưới):
-  - Cần gạt quay quanh một trục cố định (giá tam giác). Mũi tên vàng "ấn" đè xuống phía nút bấm, bên phải trục, từ 12,6 s tới lúc thả tay 16,3 s.
-  - 13,4–14,7 s: đầu trong cần gạt nâng, nam châm bị đẩy lên chạm ferit ("Hít!" cạnh mặt tiếp xúc, tiếng "tách").
-  - Tiếp điểm đóng: lá đồng chuyển từ màu kim loại trung tính sang cam, dòng điện chạy, mâm nóng lên.
-  - Mũi tên vàng "hút" nằm ngay trên nam châm, chỉ lên qua khe vào ferit; mũi tên lò xo màu vàng ô liu, cùng màu thanh "lò xo" trên thẻ số ("lực minh hoạ").
-  - 16,3 s: chú thích đổi thành "thả tay: lực hút vẫn giữ công tắc đóng".
-- **19–27 s · "Nước nóng, gạo nở"** (tua nhanh ×60): đồ thị nhiệt độ đáy nồi theo phút. Trục °C tuyến tính 20–110 °C (không ngắt trục). Từ cảnh sôi tới cảnh ngắt có ô "phóng to 98–104 °C" ở góc phải đồ thị: đoạn 100 °C nằm ngang, đoạn leo lên, vạch 103 °C và "cạch!" đọc rõ. Chấm con trỏ không còn vạch dọc (không cắt chữ). Đường nét đứt "ngưỡng ngắt ≈103 °C" hiện suốt video. Dải "hồ hoá 60–80 °C" sáng lên khi nhiệt độ đi qua. Mặt cắt có thước mực nước (xanh), gạo nở dần, mũi tên nhiệt màu cam. Nhãn "gạo + nước cao ≈2 cm": đúng tỉ lệ thật (2 cốc gạo + 480 g nước trong lòng nồi Ø20 cm ≈ 2,2 cm). Chuyển từ 25 lên 100 °C mất ≈8 phút.
-- **27–34,5 s · "Còn nước: kẹt ở 100 °C"** (tua nhanh ×40): đồ thị nằm ngang ở 100 °C trong ≈5 phút (đoạn xanh "còn nước"). Mực nước tự do giảm từ ≈360 g về 0, hơi nước (xanh) bay ra van thoát hơi. Chú thích: "≈410 g ngấm vào gạo · ≈70 g bay thành hơi".
-- **34,5–42,5 s · "Ferit mất từ tính"** (tua nhanh ×5, khung "phóng to ≈×4" so với mặt cắt; cảnh lỗi cũng ≈×4):
-  - 35,1 s: cạn nước ("cạn nước").
-  - Đáy nồi lên dần ≈100 → ≈103 °C (số nguyên, có ≈). Ferit ửng cam vì nóng, thanh lực hút ngắn lại bằng lực lò xo.
-  - 39,9 s: nam châm rơi, tiếp điểm mở ("Cạch! ngắt"), đầu nút bấm của cần gạt bật LÊN (mũi tên vàng hướng lên). Ô nhỏ góc phải khung là mặt trước nồi: núm gạt bật lên, đèn NẤU tắt, đèn Ủ sáng. Đồ thị có dấu "cạch!", sau đó nhiệt độ giữ quanh ≈103–104 °C khoảng 1 s rồi giảm chậm về ≈100 °C (không có số nào trên ≈104).
-  - Phụ đề: "hết nước → đáy nóng vượt 100 °C". Nhãn đường ngưỡng trên đồ thị: "nồi cơ phổ biến: ≈103 °C (sôi + vài độ)". Chú thích: "điểm Curie: nóng quá mức này, ferit hết hút nam châm".
-- **42,5–47 s · "Tự chuyển sang ủ"** (thẻ "rút gọn"): lưỡng kim đóng/ngắt, ≈60 W khi đóng. Đường ủ trên đồ thị màu xanh bạc hà (cùng màu với đồ thị thẻ kết và đèn Ủ), dao động 60–80 °C; trục thời gian ghi "ủ (rút gọn)". Thẻ số: "≈.. °C", "trung bình ≈30 W". Thước nước đã ẩn.
-- **47–51 s · "Kẹt hạt cơm: ngắt sớm"** (minh hoạ, cảnh báo màu đỏ): hạt cơm kẹt dưới đáy tạo khe hở. Đồ thị vẽ lại từ đầu, chỉ có đường đỏ ghi "nhiệt ở ferit / mâm (chỗ hở)": mâm nóng hơn nước, đường đỏ trên đồ thị chạm 103 °C đúng ở 9 phút khi nồi vẫn còn nước, 49,7 s ngắt sớm (núm bật lên trong ô mặt trước) → cơm sống. Chú thích: "Lau sạch mâm nhiệt · đặt lòng nồi khít".
-- **51–56,5 s · thẻ kết** (5,5 s): "Tự nấu – tự ngắt – tự ủ" / "không cần canh → cơm chín vừa, luôn ấm".
-  - Ba bước: Tự nấu (700 W, ≈13 phút, khớp điểm ngắt trên đồ thị) → Tự ngắt đúng lúc (vừa cạn nước) → Tự ủ (60–80 °C · 5 giờ).
-  - "Dùng để: nấu chín cơm, rồi tự giữ ấm".
-  - Đồ thị tóm tắt (dốc thẳng → 100 °C → chạm vạch 103 °C có chấm "cạch" → ủ màu bạc hà; chấm chạy một lần rồi đứng ở cuối ≈2 s) và câu SGK Công nghệ 6: "Khi cơm cạn, bộ phận điều khiển giảm nhiệt độ của bộ phận sinh nhiệt, nồi chuyển sang chế độ giữ ấm."
-  - Bên dưới: bên trái là nồi nhìn từ ngoài (núm gạt ở trên, đèn NẤU tắt, đèn Ủ sáng, hơi nhẹ từ van); bên phải là mặt cắt nhấc nắp, cơm chín bốc hơi.
+| # | Thời gian | Tiêu đề (tag tốc độ) | Hình chính · điểm sáng | Số / nhãn |
+|---|---|---|---|---|
+| 1 | 0–6,5 s | "Ấn cần gạt: / nồi bắt đầu nấu" (tốc độ thật); dòng chủ đề nhỏ "ĐỒ DÙNG ĐIỆN" | Nồi nhìn từ ngoài; ngón tay ấn cần gạt lúc 2,2 s, đèn NẤU sáng, dòng điện cam chạy trên dây. Sáng: cần gạt, đèn NẤU, dây điện; thân nồi mờ | "700 W" (cam) trên nồi · nhãn Cần gạt, Đèn NẤU |
+| 2 | 6,5–14 s | "Nam châm giữ / công tắc đóng" (tốc độ thật) | 7,3–8,8 s phóng to từ cả nồi xuống công tắc. Mũi tên vàng ấn núm; 9,5–10,3 s cần gạt đẩy nam châm lên chạm ferit, tiếp điểm đóng (cam), "tách"; 12 s thả tay, mũi tên vàng "hút" vẫn giữ. Sáng: ferit, nam châm (+ tiếp điểm khi đóng) | không số · nhãn Ferit, Nam châm, Tiếp điểm đóng |
+| 3 | 14–21,5 s | "Còn nước → / kẹt ở 100 °C" (tua nhanh ×40) | Mặt cắt cả nồi: nước sôi, mực nước giảm về 0, hơi nước ra van. Sáng: nước, hơi nước (mũi tên nhiệt nhạt hơn) | "100 °C" (xanh dương) chỉ xuống đáy nồi, chú thích "đáy nồi" · nhãn Nước sôi ("gạo + nước ≈2–3 cm"), Hơi nước |
+| 4 | 21,5–29 s | "Cạn nước → / đáy vượt 100 °C" (tua nhanh ×5) | Đồ thị riêng, trục 95–105 °C: đoạn 100 °C nằm ngang (đã qua, trục bị ngắt "//", mờ đi) rồi đoạn leo cam 100 → 103 °C (22,7–27,5 s) chạm vạch nét đứt, quầng cam theo điểm nóng | số lớn đổi 100 → ≈101 → ≈102 → ≈103 °C (một số duy nhất) · chữ trên đồ thị: "ngắt ≈103 °C / nồi cơ phổ biến", "còn nước", "cạn nước" |
+| 5 | 29–36,5 s | "≈103 °C: ferit / hết hút → cạch!" (làm chậm ×4) | Công tắc phóng to: ferit nóng cam, mũi tên hút vàng co lại 30,8–32,6 s; 32,8 s nam châm rơi (0,2 s ≈ chậm ×4), "CẠCH", núm bật lên (mũi tên vàng), tiếp điểm hở, đèn NẤU tắt → đèn Ủ sáng. Sáng: ferit + nam châm, sau đó thêm cần gạt và đèn | "≈103 °C" (cam) chỉ vào ferit · nhãn "Cạch! nam châm rơi", "Đèn Ủ sáng" |
+| 6 | 36,5–42,5 s | "Tự giữ ấm / 60–80 °C" (tua nhanh, rút gọn) | Mặt cắt cả nồi, cơm chín, lưỡng kim đóng/ngắt (37,7 s / 39,5 s / 41 s, có tiếng click), mâm ấm nhẹ, đèn Ủ. Sáng: lưỡng kim, đèn Ủ | "60–80 °C" (bạc hà) + chú thích "trung bình ≈30 W" · nhãn Lưỡng kim, Đèn Ủ |
+| 7 | 42,5–48,5 s | "Kẹt hạt cơm / → ngắt sớm" (minh hoạ, tiêu đề đỏ) | Công tắc phóng to: hạt cơm kẹt dưới đáy tạo khe hở đỏ, nhiệt bị chặn, ferit nóng đỏ dù còn nước; 45,8 s ngắt sớm, núm bật lên (mũi tên đỏ). Sáng: hạt cơm, ferit, rồi nước | không số · nhãn Hạt cơm kẹt, Vẫn còn nước, "Ngắt sớm → cơm sống" |
+| 8 | 48,5–55 s (6,5 s) | "Tự nấu → tự ngắt / → tự ủ" (tốc độ thật) | Nồi nhìn từ ngoài, núm ở trên, đèn Ủ sáng, hơi nhẹ từ van | dòng kết quả "Cơm chín vừa, luôn ấm" + tên kênh |
+
+Tự kiểm tra §1b (che tiêu đề, nhìn 1 giây): 1 núm + đèn cam sáng trên thân nồi tối · 2 ferit/nam châm với mũi tên vàng · 3 nước xanh + "100 °C" · 4 điểm cam leo lên vạch + số lớn · 5 ferit cam + "≈103 °C", rồi nam châm rơi/đèn xanh · 6 "60–80 °C" xanh bạc hà · 7 khe hở đỏ · 8 nồi với đèn Ủ.
 
 ## Màu
-- Cam: điện, dòng điện và nhiệt của thanh nhiệt (cả đoạn đồ thị khi đang cấp nhiệt).
-- Vàng: lực (lực hút nam châm, lực lò xo).
-- Xanh dương: nước và hơi nước.
-- Đỏ: chỉ dùng cho cảnh báo (hạt cơm kẹt, khe hở, ngắt sớm).
-- Nam châm xám đen, ferit nâu xám có hạt (hai màu trung tính, dễ phân biệt).
-- Xanh bạc hà: ủ / giữ ấm (đèn Ủ, đường ủ trên cả hai đồ thị, chữ "Tự ủ", nhãn Lưỡng kim).
-- Tiếp điểm và lá đồng: màu kim loại trung tính khi hở, cam chỉ khi có dòng điện.
+- Cam: dòng điện và nhiệt (dây, mâm, mũi tên nhiệt, đoạn đồ thị đang cấp nhiệt, ferit nóng).
+- Vàng: lực (ấn núm, lực hút nam châm, núm bật lên). Ở cảnh cảnh báo mũi tên bật núm màu đỏ.
+- Xanh dương: nước, hơi nước, đoạn 100 °C "còn nước".
+- Đỏ: chỉ cảnh báo (cảnh 7: tiêu đề, hạt cơm, khe hở, ferit, nhãn).
+- Xanh bạc hà: ủ / giữ ấm (đèn Ủ, lưỡng kim khi đóng, "60–80 °C", dòng kết quả).
+- Nam châm xám đen, ferit nâu xám có hạt; tiếp điểm màu kim loại khi hở, cam khi có dòng.
 
-## Bố cục, chuyển động
-- Chữ chỉ nằm trong y 288–1248, x 120–888; dưới y 840 chữ chỉ tới x 780.
-- Dưới y 1248 chỉ có hình vẽ. Ghi chú nằm ở hàng cuối trong thẻ số.
-- Tiêu đề, thẻ số, nhãn và đồ thị (có chữ) cắt gọn đúng mốc cảnh. Hình vẽ chuyển: cảnh cũ mờ đi 0,2 s; cảnh mới bắt đầu hiện khi cảnh cũ còn dưới 25 %, nên sân khấu không bao giờ trống quá 0,3 s và không chồng hai cảnh rõ. Tiêu đề, thẻ số luôn hiện.
-- Đường dẫn nhãn không cắt chữ của nhãn khác hay đường dẫn khác (kiểm bằng script hình học, 0 lỗi). Chữ nhỏ nhất 22 px (chữ phụ trong thẻ số, nhãn phụ, số trên trục: 24 px).
-- Mỗi cảnh camera tiến chậm một chiều, không lắc lư. Cảnh phóng to thì chỉ phần trong khung tiến, khung đứng yên; cảnh ngắt tiến quanh trục cần gạt nên cần gạt không bao giờ bị khung cắt.
-- Luôn có chuyển động: dòng điện, mặt nước, hơi nước, con trỏ đồ thị.
+## Bố cục
+- Chữ chỉ trong y 288–1248, x 120–888; dưới y 840 chữ chỉ tới x 760. Dưới y 1248 chỉ có hình vẽ (mặt bàn, đáy nồi, cần gạt).
+- Chữ nhỏ nhất 30 px (tag tốc độ, dòng chủ đề, dòng phụ nhãn, số trên trục). Tiêu đề 68 px, số chính 88 px, nhãn 34 px.
+- Tiêu đề, nhãn, số cắt gọn đúng mốc cảnh; hình vẽ mờ ra 0,25 s trước mốc, hình mới hiện 0,1–0,4 s sau mốc.
 
 ## Kỹ thuật
-- Đồng hồ chung `nc-time.js` gồm:
-  - mốc cảnh;
-  - phút nấu theo thời gian video (×60 / ×40 / ×5);
-  - nhiệt độ đáy nồi (dốc → 100 °C → 103 °C → nhích nhẹ dưới 104 °C rồi nguội), chu kỳ ủ, nước tự do, độ nở của gạo;
-  - vị trí nam châm, trạng thái tiếp điểm, đèn, công suất, độ sáng thanh nhiệt;
-  - mô hình lực hút so với lò xo (bằng nhau đúng 103 °C);
-  - đường "khe hở" minh hoạ.
-- `render(t)` vẽ lại toàn bộ SVG. Timeline GSAP gốc chỉ đẩy biến thời gian.
-- Âm thanh: chạy `node tools/audio.mjs` để ra `audio-raw.wav`, rồi chạy lệnh sau (≈ −15,0 LUFS, không có khoảng lặng > 1 s ở −40 dB):
+- Đồng hồ chung `nc-time.js`: mốc cảnh `S`, sự kiện `T`, phút nấu (×40 cảnh 3, ×5 cảnh 4), nhiệt độ đáy (100 → 103 °C khi cạn), nước tự do, độ nở gạo, vị trí nam châm (rơi tự do, chậm ×4), tiếp điểm, lưỡng kim, đèn, độ sáng thanh nhiệt (trễ ≈0,45 s), lực hút minh hoạ, khe hở; `EVENTS` cho tiếng.
+- `index.html`: `cutParts(g, o)` trả về danh sách bộ phận có tên; `compose(parts, spot, focus)` làm mờ phần không nằm trong `focus`. `render(t)` vẽ lại toàn bộ SVG; timeline GSAP gốc chỉ đẩy biến thời gian.
+- Âm thanh: `node tools/audio.mjs` → `audio-raw.wav`, rồi (≈ −15 LUFS, đỉnh −1 dBFS, không có khoảng lặng > 1 s ở −40 dB):
 
-  `ffmpeg -i audio-raw.wav -af "volume=3.2dB,alimiter=limit=0.89:level=false" audio.wav`
+  `ffmpeg -y -i audio-raw.wav -af "volume=3.2dB,alimiter=limit=0.89:level=false" audio.wav`
 
-  Chỉ dùng âm có cao độ:
-  - tiếng ù 100 Hz + 200 Hz theo công suất;
-  - "tông nhiệt độ" 110 Hz + 1,2 Hz/°C: lên dần, đứng yên ở 100 °C, tắt đúng lúc "cạch";
-  - "tách" khi tiếp điểm đóng; "cạch" (thân 140 Hz + click 1,9 kHz) kèm chuông F5–C6;
-  - click lưỡng kim; hai nốt đi xuống khi ngắt sớm;
-  - nhạc nền Fa trưởng 84 BPM, nhỏ lại 0,5 s trước tiếng "cạch".
-- Số liệu lấy từ `research.md`:
-  - giá trị [E] ghi "≈";
-  - đường ngắt sớm và thanh lực ghi "minh hoạ";
-  - không ghi 103 °C cho riêng mẫu Sharp: chỉ ghi "nồi cơ phổ biến: ≈103 °C".
-- Kiểm tra: `npx hyperframes@0.10.9 check` (0 lỗi; cảnh báo line_unread do số nhiệt độ đổi mỗi khung là bình thường), `python3 channel/stillcheck.py renders/final.mp4` (PASS).
-- Bài Facebook: `facebook.md`.
+  Chỉ âm có cao độ: tiếng ù 100 + 200 Hz theo độ sáng thanh nhiệt; "tông nhiệt độ" 200 Hz đứng yên khi kẹt 100 °C, lên 12 Hz/°C khi cạn nước, tắt đúng tiếng "cạch"; "tách" khi tiếp điểm đóng; "cạch" (thân 140 Hz + click 1,9 kHz) + chuông F5–C6; click lưỡng kim + nốt C4 khi đóng; hai nốt đi xuống khi ngắt sớm; nhạc nền Fa trưởng 84 BPM, nhỏ lại khi lực hút đang yếu dần; tiếng lướt có cao độ ở mỗi mốc cảnh.
+- Số liệu từ `research.md`: giá trị [E] ghi "≈"; cảnh 7 và lực hút ghi "minh hoạ"; không gán 103 °C cho riêng mẫu Sharp, chỉ "nồi cơ phổ biến: ≈103 °C".
+- Kiểm tra (đều đạt ở bản này):
+  - `npx hyperframes@0.10.9 check` — 0 lỗi; cảnh báo duy nhất là file dài (composition_file_too_large).
+  - `node tools/layoutcheck.mjs 0.05` — chữ trong vùng an toàn, cỡ chữ ≥ 30 px, đường chỉ không cắt chữ/không cắt nhau/không sát nhau < 24 px, chữ không chồng chữ.
+  - `python3 ../../channel/stillcheck.py renders/final.mp4` — PASS.
+  - ebur128 −15,4 LUFS (mp4), silencedetect −40 dB/1 s: không có.
+- Chỗ chấp nhận: tag cảnh 6 ghi "tua nhanh, rút gọn" không có ×N vì chu kỳ lưỡng kim thật của mẫu này không có số liệu (ước lượng hàng chục phút); cảnh 7 ghi "minh hoạ" vì thời điểm ngắt sớm phụ thuộc khe hở. Cảnh 5 "làm chậm ×4" áp cho cú rơi của nam châm (0,2 s trên màn hình); đoạn lực hút yếu dần trước đó là minh hoạ phần độ cuối cùng.
+- Bài Facebook: `facebook.md` (không đổi, 397 ký tự).
