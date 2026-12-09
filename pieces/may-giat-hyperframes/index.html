@@ -93,10 +93,10 @@
       if (on > 0.01) s += `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-dasharray="14 12" stroke-dashoffset="${f1(-t * speed)}" opacity="${on.toFixed(2)}"/>`;
       return s;
     }
-    function finger(tip, al) {                                        // fingertip pressing down at tip, hand to the right
+    function finger(tip, al, len = 330) {                                        // fingertip pressing down at tip, hand to the right
       if (al < 0.01) return '';
       const [x, y] = tip;
-      let s = `<path d="M${f1(x - 4)},${f1(y - 6)} Q${f1(x - 6)},${f1(y - 40)} ${f1(x + 24)},${f1(y - 44)} L${f1(x + 330)},${f1(y - 70)} L${f1(x + 330)},${f1(y - 10)} L${f1(x + 30)},${f1(y)} Q${f1(x + 2)},${f1(y + 2)} ${f1(x - 4)},${f1(y - 6)} Z" fill="#c9a588" stroke="#0d121c" stroke-width="3"/>`;
+      let s = `<path d="M${f1(x - 4)},${f1(y - 6)} Q${f1(x - 6)},${f1(y - 40)} ${f1(x + 24)},${f1(y - 44)} L${f1(x + len)},${f1(y - 70)} L${f1(x + len)},${f1(y - 10)} L${f1(x + 30)},${f1(y)} Q${f1(x + 2)},${f1(y + 2)} ${f1(x - 4)},${f1(y - 6)} Z" fill="#c9a588" stroke="#0d121c" stroke-width="3"/>`;
       s += `<path d="M${f1(x + 2)},${f1(y - 14)} Q${f1(x + 2)},${f1(y - 34)} ${f1(x + 22)},${f1(y - 36)} L${f1(x + 40)},${f1(y - 37)} L${f1(x + 40)},${f1(y - 12)} Z" fill="#e8d2c0" stroke="#8a6a55" stroke-width="2"/>`;
       return op(al, s);
     }
@@ -139,7 +139,7 @@
       s = `<polygon points="${P(rg(190, 880))}" fill="url(#hole)" stroke="#0d121c" stroke-width="2"/>`;
       s += `<polygon points="${P(rg(176, 872))}" fill="none" stroke="#aeb6c2" stroke-width="${f1(5 * k)}"/>`;
       for (let i = 0; i < 18; i++) { const a = Math.PI + i * Math.PI / 17; s += circ(S2(160 * Math.cos(a), 800, 205 + 160 * Math.sin(a)), 3 * k, '#3a4454'); }
-      if (o.inside) for (let i = 0; i < 4; i++) s += blob(S2([-70, 40, -20, 90][i], 850, 205 + [20, -10, 60, 30][i]), 40 * k, CLOTH[i], i * 1.3, 0.55);
+      if (o.inside) for (let i = 0; i < 6; i++) s += blob(S2([-70, 40, -20, 90, -100, 10][i], 850, 205 + [20, -10, 60, 30, -30, 100][i]), 40 * k, CLOTH[i], i * 1.3, 0.55);
       parts.push(['opening', s]);
       s = Q(S2(-W, 880, 400), S2(W, 880, 400), S2(W, 940, 400), S2(-W, 940, 400), '#2a313d');
       s += Q(S2(-W, 940, 400), S2(W, 940, 400), S2(W, 940, D), S2(-W, 940, D), '#c6cdd7');
@@ -263,11 +263,6 @@
           for (let j = 0; j <= 12; j++) { const q = th - 0.85 * j / 12; if (Math.cos(q) < 0) break; arc.push([X(205 * Math.sin(q)), Y(yy - 14 * Math.cos(q))]); }
           if (arc.length > 1) s += `<polyline points="${P(arc)}" fill="none" stroke="#d6f0ff" stroke-width="7" stroke-linecap="round" opacity="${(0.75 * o.flow).toFixed(2)}"/>`;
         }
-        if (o.c > 0.05) for (const sx of [-1, 1]) {
-          const top = 345 + surf(214 * sx);
-          s += ln([X(227 * sx), Y(top)], [X(227 * sx), Y(305)], BLU, 6, `stroke-dasharray="14 12" stroke-dashoffset="${f1(-t * 260)}" opacity="${(0.9 * Math.min(1, o.c * 2)).toFixed(2)}"`);
-          for (let r = 0; r < 6; r++) { const yr = 352 + r * 28; if (yr > top - 6) break; s += ln([X(219 * sx), Y(yr)], [X(231 * sx), Y(yr - 6)], BLU, 4, `opacity="${(0.9 * Math.min(1, o.c * 2)).toFixed(2)}"`); }
-        }
         parts.push(['water4', s]);
       }
       parts.push(['cab', R(-242, 292, 242, 302, 'url(#cutP)', 'stroke="#0d121c" stroke-width="1.5"') + R(-242, 302, -232, 600, 'url(#cutP)', 'stroke="#0d121c" stroke-width="1.5"') + R(232, 302, 242, 600, 'url(#cutP)', 'stroke="#0d121c" stroke-width="1.5"')]);
@@ -374,15 +369,15 @@
       s = '';
       const band = (ac, span, col, al = 1) => { const pts = []; for (let j = 0; j <= 10; j++) pts.push(pr(196, ac - span + 2 * span * j / 10)); return op(al, `<polyline points="${P(pts)}" fill="none" stroke="#0d121c" stroke-width="${f1(40 * k + 4)}" stroke-linecap="round"/><polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(40 * k)}" stroke-linecap="round"/>`); };
       if (o.clothes === 'spread') {
-        const u = o.spreadU, a0 = o.lumpA || 0;
-        for (let i = 0; i < 8; i++) s += band(a0 + (i - 3.5) * (TAU / 8) * u, 0.18 + 0.22 * u, CLOTH[i]);
+        const u = o.spreadU, a0 = o.lumpA || 0;                          // the hand drags the pieces round the wall, one after another
+        for (let i = 5; i >= 0; i--) s += band(a0 + (TAU * 5 / 6) * u * (i / 5), 0.14 + 0.3 * u, CLOTH[i]);
       } else if (o.clothes === 'lump') {
-        const a = o.lumpA, p = pr(178, a);
-        s += circ(p, 80 * k, 'url(#glowR)');
-        for (let i = 0; i < 5; i++) s += blob(pr(175 + 12 * Math.cos(i * 2.1), a + 0.16 * Math.sin(i * 1.7)), (30 + 4 * i % 9) * k, CLOTH[i], a + i, 0.85, `stroke="${RED}" stroke-width="3"`);
+        const a = o.lumpA, p = pr(178, a), gu = o.slump ?? 1;            // slump: the loose pieces slide together to one side first
+        s += op(gu, circ(p, 80 * k, 'url(#glowR)'));
+        for (let i = 0; i < 6; i++) s += blob(pr(175 + 12 * Math.cos(i * 2.1), a + 0.17 * Math.sin(i * 1.7) + (1 - gu) * (i - 2.5) * 0.5), (28 + 4 * i % 9) * k, CLOTH[i], a + i, 0.85, `stroke="${RED}" stroke-width="3"`);
       } else if (o.clothes === 'gather') {                         // spin-up: loose pile slides out and becomes a ring on the wall
         const u = o.gather || 0, sw = o.swirl || 0, uo = sm(clamp(u / 0.8)), ur = sm(seg(u, 0.65, 1));
-        if (ur > 0.01) for (let i = 0; i < 8; i++) s += band(ba + i * TAU / 8, 0.4, CLOTH[i], ur);
+        if (ur > 0.01) for (let i = 0; i < 6; i++) s += band(ba + i * TAU / 6 + 0.3 * hash(i), 0.44, CLOTH[i], ur);
         if (ur < 0.99) for (let i = 0; i < 6; i++) { const a = sw + i * TAU / 6 + 0.3 * hash(i), r = lerp(70 + 70 * hash(i + 5), 186, uo); s += op(1 - ur, blob(pr(r, a), lerp(42 + 8 * hash(i + 1), 34, uo) * k, CLOTH[i], a + i, lerp(0.8, 0.6, uo))); }
       }
       parts.push(['clothes', s]);
@@ -455,17 +450,17 @@
       if (al <= 0.01) return '';
       const id = ++LID;
       let s = TX(x, y, str, size, col, 900, anchor, `data-l="${id}" letter-spacing="-2" ${HALO}`);
-      if (cap) s += TX(x, y + 46, cap, 32, '#c3ccd8', 700, anchor, `data-l="${id}" ${HALO}`);
+      if (cap) s += TX(x, y + 46, cap, 32, '#e1e7ef', 700, anchor, `data-l="${id}" ${HALO}`);
       return op(al, s);
     }
 
     // falling clothes for scene 1 (mm in the machine frame)
     function drops1(t) {
       const r = [];
-      for (let i = 0; i < 5; i++) {
-        const t0 = T.cl0 + i * 0.25, u = (t - t0) / 0.6;
+      for (let i = 0; i < 6; i++) {
+        const t0 = T.cl0 + i * 0.22, u = (t - t0) / 0.6;
         if (u < 0 || u > 1.05) continue;
-        r.push({ x: [-60, 50, -10, 80, -90][i], z: [10, -20, 30, 0, -10][i], y: 1260 - 400 * u * u, r: 48 + 8 * hash(i), col: CLOTH[i], rot: i + u * 2 });
+        r.push({ x: [-60, 50, -10, 80, -90, 20][i], z: [10, -20, 30, 0, -10, 40][i], y: 1260 - 400 * u * u, r: 48 + 8 * hash(i), col: CLOTH[i], rot: i + u * 2 });
       }
       return r;
     }
@@ -494,8 +489,8 @@
     }
     // end card: clothes drying on a line
     const lineY = (x) => 800 + 26 * Math.sin(Math.PI * (x - 150) / 760);
-    const LINE_ITEMS = [[230, 'shirt', CLOTH[0]], [370, 'pants', CLOTH[3]], [510, 'towel', CLOTH[1]], [640, 'shirt', CLOTH[2]], [790, 'towel', CLOTH[4]]];
-    const LINE_T = (i) => T.lid7b - 0.1 + 0.3 * i;                       // each piece leaves the machine, lands at LINE_T + 0,7 s
+    const LINE_ITEMS = [[232, 'shirt', CLOTH[0]], [356, 'pants', CLOTH[3]], [476, 'towel', CLOTH[1]], [604, 'shirt', CLOTH[2]], [734, 'towel', CLOTH[4]], [846, 'pants', CLOTH[5]]];
+    const LINE_T = (i) => T.lid7b - 0.1 + 0.26 * i;                       // each piece leaves the machine, lands at LINE_T + 0,7 s
     function clothesLine(t) {
       let s = rect(140, 760, 156, 1110, '#59606d', 'stroke="#0d121c" stroke-width="2"') + rect(904, 760, 920, 1110, '#59606d', 'stroke="#0d121c" stroke-width="2"');
       const pts = []; for (let x = 150; x <= 910; x += 20) pts.push([x, lineY(x)]);
@@ -518,7 +513,7 @@
 
     // =============================== RENDER ===============================
     const DA = (t, i) => Math.min(seg(t, S[i - 1] + 0.05, S[i - 1] + 0.25), clamp((S[i] - t) / 0.15));   // drawings: in right after the title, out just before the cut
-    const SPOT = (t, a) => sm(seg(t, a, a + 0.45));
+    const SPOT = () => 1;                                       // pictures arrive already at spotlight level (no bright → dim pop)
     function render(t) {
       LID = 0;
       let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.5"/>`;
@@ -535,7 +530,7 @@
         const tip = [st[0] + 90 * (1 - sm(fa)) + 260 * sm(fl), st[1] - 2 - 80 * (1 - sm(fa)) - 90 * sm(fl) + (t >= T.f1 && t < T.f2 ? 2 : 0)];   // pad rests on the button
         const parts = [['floor', `<rect x="0" y="${f1(m.S(0, 0, 0)[1])}" width="1080" height="400" fill="url(#floorG)"/>`], ...m.parts, ['finger', finger(tip, t >= T.f0 - 0.05 && t < T.f3 ? 1 - seg(t, T.f3 - 0.25, T.f3) : 0) + pulse(t, T.press, st, 14, 60)]];
         const late = seg(t, T.f0 - 0.4, T.f0);
-        D = op(a, compose(parts, 0.4, { opening: 1 - late, lid: 1 - late, panel: late, finger: 1 }));   // dimmed from the first frame: no white → grey flash
+        D = op(a, compose(parts, 0.15, { opening: 1 - late, lid: 1 - late, panel: late, finger: 1 }));   // dimmed from the first frame: no white → grey flash
         tt = title(['Máy giặt giặt sạch', 'và vắt khô thế nào?'], 'tốc độ thật', 'ĐỒ DÙNG ĐIỆN');
         O += hero('8 kg', 120, 790, Lw(T.cl0 + 1.5), WH, 'start', 'quần áo');
         O += label('Bấm Start', 876, 820, st[0] - 15 * 0.92 * z, st[1], Lw(T.f0 - 0.3), WH, 'end');
@@ -560,7 +555,8 @@
         const f2 = cue > 0 ? { drive: 1, motorCue: 1, pulsator: 0.3, dirArrow: 0.3, flow: 0.2, water: 0.3, clothes: 0.3 } : { pulsator: 1, dirArrow: 1, flow: 0.5, water: 0.6, clothes: 0.75 };
         D = op(a, compose(parts, SPOT(t, t0 + 0.5), f2));
         tt = title(['Mâm giặt quay rồi', 'đảo chiều'], 'tốc độ thật');
-        O += label('Mâm giặt', 120, 1150, X(-150), Y(370), Lw(t0 + 0.9, 14.0), WH, 'start');
+        O += label('Mâm giặt', 120, 1150, X(-105), Y(384), Lw(t0 + 0.9, 14.0), WH, 'start');
+        { const al = Lw(t0 + 2.0, 13.9); if (al > 0.01) O += op(al, `<rect x="${876 - 9 * 36 * 0.57 - 14}" y="598" width="${9 * 36 * 0.57 + 24}" height="54" rx="12" fill="#0d121c" opacity="0.8"/>`); }
         O += label('Dòng nước', 876, 640, X(112 + 92), Y(470), Lw(t0 + 2.0, 13.9), BLU, 'end');
         { const al = Lw(t0 + 3.0, 14.0), id = ++LID;    // number under its small caption, right of the pulsator label
           O += op(al, TX(752, 1150, 'mâm ≈140 v/ph', 32, '#c3ccd8', 700, 'end', `data-l="${id}" ${HALO}`) + TX(752, 1226, '≈40 lần/phút', 72, WH, 900, 'end', `data-l="${id}" letter-spacing="-2" ${HALO}`)); }
@@ -614,10 +610,13 @@
         D = op(a, compose(dv.parts, SPOT(t, t0 + 0.5), fc));
         const X = dv.X, Y = dv.Y, spin = t >= T.lever + 0.3, ff = t >= T.dr0 - 0.1 && t < T.dr1 + 0.1;
         D += op(a, pulse(t, T.lever + 0.45, [X(0), Y(236)], 20, 90));                        // the lock bar ties the shafts together
+        // what turns: a small arc under the pulsator (wash), a wide arc across the whole basket (spin) — same arrow as scene 2
+        const pArc = clamp(K.motor4(t) / 1400) * (t < T.m4off ? 1 : 0), bArc = t >= T.m4on ? clamp(K.motor4(t) / 500) : 0;
+        D += op(a, carrow([X(0), Y(372)], 150 * k, 0.24 * Math.PI, 0.76 * Math.PI, WH, 14, pArc, 16 * k) + carrow([X(0), Y(420)], 205 * k, 0.2 * Math.PI, 0.8 * Math.PI, WH, 16, bArc, 16 * k));
         tt = title(['Ly hợp: giặt', 'hay vắt'], ff ? 'tua nhanh ×50' : 'làm chậm ×20');
-        O += label('Ly hợp', 752, 1150, X(45), Y(232), Lw(t0 + 0.6, t0 + 2.3), WH, 'end');
-        O += label(t >= T.m4on ? 'Cả lồng quay' : 'Chỉ mâm quay', 120, 900, t >= T.m4on ? X(-150) : X(-110), t >= T.m4on ? Y(470) : Y(368), t >= T.m4on ? Lw(T.m4on + 0.3) : Lw(t0 + 1.2, T.lever - 0.4), WH, 'start');
-        O += label(spin ? 'Phanh nhả ra' : 'Phanh giữ lồng', 120, 1150, X(-52 - 11 * lev), Y(282), Lw(t0 + 2.0), spin ? WH : YEL, 'start', 392);
+        O += label('Ly hợp', 752, 1150, X(45), Y(232), Lw(t0 + 0.6, t0 + 1.9), WH, 'end');
+        O += label(t >= T.m4on ? 'Cả lồng quay' : 'Chỉ mâm quay', 120, 900, t >= T.m4on ? X(-219) : X(-120), t >= T.m4on ? Y(480) : Y(384), t >= T.m4on ? Lw(T.m4on + 0.3) : Lw(t0 + 1.2, T.lever - 0.4), WH, 'start');
+        O += label(spin ? 'Phanh nhả' : 'Phanh giữ', 752, 1206, X(55 + 11 * lev), Y(290 + 5 * lev), Lw(t0 + 2.2), spin ? WH : YEL, 'end');
         O += label('Mô-tơ xả kéo', 120, 1236, X(-118), Y(204), Lw(T.lever - 0.9, T.dr0 + 0.2), YEL, 'start', 340);
         O += label('Van xả mở', 120, 1236, X(-147), Y(292), Lw(T.dr0 + 0.5, T.dr1 + 0.2), BLU, 'start');
       } else if (sc === 5) {   // ---- 5. spin: the whole basket at 700 v/ph; water flies out through the holes (spin-up ×60, then ×25 slower)
@@ -633,15 +632,20 @@
       } else if (sc === 6) {   // ---- 6. clothes bunched on one side → the tub swings → switch → E3; spread them → smooth (real speed)
         const rpm = K.rpm6(t), la = -2.4 + bAng, fixed = t >= T.fix0, us = sm(seg(t, T.fix0, T.fix1));
         const off = off6(t), swHit = t >= T.hit - 0.05 && t < T.fix0 ? 1 - 0.6 * seg(t, T.hit + 0.3, T.hit + 0.6) : 0;
-        const tv = topView({ c: [540, 1450], k: 1.55 * (1 + 0.05 * u), floor: true, off, bAng, bRate: rpm / 60, pAng: bAng, pRate: rpm / 60, clothes: fixed ? 'spread' : 'lump', lumpA: la, spreadU: us, sw: true, swHit });
+        const tv = topView({ c: [540, 1450], k: 1.55 * (1 + 0.05 * u), floor: true, off, bAng, bRate: rpm / 60, pAng: bAng, pRate: rpm / 60, clothes: fixed ? 'spread' : 'lump', lumpA: la, slump: sm(seg(t, t0 + 0.25, t0 + 1.1)), spreadU: us, sw: true, swHit });
         const parts = [...tv.parts];
         let q = '';
         for (const [ax, sg] of [[0, 1], [0, -1], [1, 1], [1, -1]]) if (off[ax] * sg > WALL6 - 0.6 && t < T.hit + 0.2) { const pc = ax === 0 ? tv.M(sg * 255, off[1]) : tv.M(off[0], sg * 255); q += circ(pc, 26, 'url(#glowR)') + circ(pc, 8, RED, 'stroke="#0d121c" stroke-width="2"'); }
         if (t >= T.u1 && rpm > 10) q += carrow(tv.C, 70 * (tv.M(1, 0)[0] - tv.M(0, 0)[0]), -2.6, -0.5, WH, 7, clamp(rpm / 60));
         parts.push(['hit', q]);
         // the remedy: machine stopped, a hand spreads the clothes round the basket
-        const hu = sm(seg(t, T.fix0 - 0.3, T.fix0)) * (1 - sm(seg(t, T.fix1 + 0.1, T.fix1 + 0.4)));
-        parts.push(['hand', hu > 0.01 ? finger(tv.pr(150, la + 0.35 + Math.PI * us), hu) : '']);
+        let hand = '';
+        if (t >= T.fix0 - 0.55 && t < T.fix1 + 0.45) {
+          const onL = tv.pr(178, la + (TAU * 5 / 6) * us), inU = sm(seg(t, T.fix0 - 0.55, T.fix0 - 0.05)), outU = sm(seg(t, T.fix1 + 0.05, T.fix1 + 0.45));
+          const tip = [onL[0] + (1180 - onL[0]) * (1 - inU) + (1180 - onL[0]) * outU, onL[1] - 60 * (1 - inU) - 60 * outU];
+          hand = finger(tip, 1, 1200 - tip[0]);
+        }
+        parts.push(['hand', hand]);
         D = op(a, compose(parts, SPOT(t, t0 + 0.5), fixed ? { clothes: 1, hit: 1, hand: 1, basket: 0.8 } : { clothes: 1, hit: 1, sw: t >= T.hit - 0.1 ? 1 : 0.4, tub: 0.8 }));
         tt = title([['Dồn một bên → rung', RED, fixed ? 0.35 : 1], ['Trải đều → vắt êm', MINT, sm(seg(t, T.fix0, T.fix0 + 0.3))]], 'tốc độ thật');
         O += label('Đồ dồn một bên', 120, 990, ...tv.pr(178, la), Lw(t0 + 0.25, T.u0 - 0.05), RED, 'start');   // gone before the lump starts to move
