@@ -24,6 +24,8 @@ Nguyên nhân bản cũ (anh nhận định): **nhồi quá nhiều bộ phận 
 5. **Quay lại bên ngoài**, tốc độ thật, cho thấy kết quả (diesel: tăng tốc 2.400 vòng/phút, 20 lần nổ/giây) + câu tóm vai trò.
 Không bao giờ giới thiệu nhiều bộ phận cùng lúc ở đầu video (lỗi nồi cơm: cảnh "5 bộ phận chính" ngay đầu).
 
+**Video so sánh nhiều loại** (góp ý 10/12, video hệ thống treo): trước khi vào chi tiết từng loại phải có **một cảnh danh mục**: liệt kê các loại sẽ xem (tên + hình nhỏ + màu nhóm), để người xem biết mình đang xem cái gì. Mỗi cảnh chi tiết sau đó ghi vị trí trong danh mục (vd. dòng nhỏ "PHỤ THUỘC · 1/4", cùng màu) và thẻ kết quay lại danh mục đó để tóm tắt.
+
 **Bố cục từng cảnh:**
 - **Giữ tiêu đề + đúng một dòng phụ** bên dưới (anh muốn giữ, 10/12): tiêu đề ngắn nêu ý của cảnh, dòng phụ ≤ ~36 ký tự giải thích thêm. Bỏ dòng ghi chú và thẻ 3 số.
 - **Một số chính** mỗi cảnh, chữ to (≥ 64 px), đặt cạnh chỗ nó nói tới; số phụ chỉ khi thật cần và ≤ 1.
