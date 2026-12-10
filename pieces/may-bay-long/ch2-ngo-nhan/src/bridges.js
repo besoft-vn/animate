@@ -12,8 +12,7 @@ const C2_KEYS = [
   [0.0,   711, 500, 1.35],   // m1 hero + thought bubble
   [3.25,  712, 470, 1.38],
   [8.2,   716, 445, 1.40],
-  [9.75,  690, 420, 1.50],   // m2 the plane: thrust, lift (drifts toward the wing)
-  [11.5,  700, 400, 1.68],   // m3 push toward the wing…
+  [11.5,  700, 400, 1.68],   // m2 end → m3: one long push toward the wing…
   [13.4, 1120, 520, 1.18],   // …then glide right: the book (wide enough to keep the plane whole)
   [19.0, 1125, 515, 1.19],   // m4
   [24.0, 1130, 510, 1.20],   // m5

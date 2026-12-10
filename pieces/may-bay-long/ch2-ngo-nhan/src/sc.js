@@ -80,6 +80,10 @@ function c2_plane() {
       highlight(lx, lx + letterW('lực nâng', sz, 'hand'), 190 - sz * 0.28, sz * 0.6, ev(8.5, 0.35), { key: 'c2hi' });
       label('lực nâng', lx, 190, sz, { align: 'left', reveal: ev(8.05, 0.45), key: 'c2ln' }); }
   }
+  // m2 "đôi cánh" → m3 "cánh nâng bằng cách nào?": a pencil ring round the wing, then a "?" beside it
+  if (TT > 8.9) { const [cx, cy] = planePt(30, 32, x, y, C2.s1);
+    gpencil(loopPts(cx, cy, 150, 46, 0.1, 2.6, 60), { w: 3.5, key: 'c2wr', part: ev(8.95, 0.6), a: 0.9 });
+    if (TT > 10.5) { const s2 = popS(10.5); alphaDo(Math.min(1, s2), () => label('?', 890, 500, 80 * (0.7 + 0.3 * s2), { key: 'c2wq' })); } }
 }
 
 // ---------------------------------------------------------------------
@@ -248,12 +252,12 @@ function c2_paper() {
 //  the hero
 // ---------------------------------------------------------------------
 function c2_heroPos(t) {
-  const u = EZ.io(seg(t, 10.5, 13.2)), [ax, ay] = C2.hero0, [bx, by] = C2.heroRest;
+  const u = EZ.io(seg(t, 10.2, 13.2)), [ax, ay] = C2.hero0, [bx, by] = C2.heroRest;
   return [lerp(ax, bx, u), lerp(ay, by, u) + 40 * Math.sin(Math.PI * u) + 6 * Math.sin(t * 2.1)];
 }
 function c2_hero() {
   const [x, y0] = c2_heroPos(TT); let y = y0;
-  const moving = TT > 10.5 && TT < 13.2, wind = Math.sin(Math.PI * seg(TT, 10.5, 13.2));
+  const moving = TT > 10.2 && TT < 13.2, wind = Math.sin(Math.PI * seg(TT, 10.2, 13.2));
   const o = { mood: 'calm', look: [0.7, -0.6], wind: moving ? wind : 0, dir: 0 };
   if (TT > 3.2) o.look = [0.6, -0.8];
   if (TT > 13.2) o.look = [-0.6, -0.8];                                   // up at the book

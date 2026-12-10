@@ -182,7 +182,8 @@ function c4_hero() {
   if (TT < tH) {
     // squeezed: a little squash on each push, looks toward the side being pushed
     const hit = c4_T.push.reduce((s, t, i) => s + Math.exp(-((TT - t - 0.35) ** 2) / 0.02) * (i % 2 ? 1 : -1), 0);
-    x = c4_A[0]; y = c4_A[1] + 5 * Math.sin(TT * 2.1);
+    const hp = TT < 1.9 ? Math.abs(Math.sin(Math.PI * TT / 0.6)) * 26 * (1 - seg(TT, 1.5, 1.9)) : 0;
+    x = c4_A[0]; y = c4_A[1] + 5 * Math.sin(TT * 2.1) - hp;
     o = { mood: TT > c4_T.ap1 ? 'happy' : TT > c4_T.push[0] ? 'puzzled' : 'calm', look: [0.6 * Math.sin(TT * 0.9), -0.2], sx: 1 + 0.07 * hit, sy: 1 - 0.07 * hit };
   } else if (TT < tR0) {
     const u = EZ.io(seg(TT, tH, tR0)), e = atX(640);

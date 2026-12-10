@@ -11,3 +11,11 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  chime(VW('n1', 'áp'), [nz('E5'), nz('B5')], 0.010, -0.3);                      // "áp suất"
+  sweep(VW('n4', 'chênh'), VW('n4', 'chênh') + 0.9, 0.004, 700, 1800, 0.1);      // the lift arrow grows
+  chime(VW('n5', 'đúng'), [nz('G#5'), nz('E6')], 0.010, 0.2);                    // both right
+  blip(VW('n6', 'tám'), 1300, 1700, 0.06, 0.012, 0.3);                           // "845 m²"
+  blip(VW('n7', 'gánh') + 0.25, 420, 180, 0.12, 0.016, 0.3);                     // the weight lands
+  chime(VW('n8', 'bốn'), [nz('B5'), nz('E6')], 0.010, 0.3);                      // "×4"
+  sweep(VW('n9', 'bứt'), VW('n9', 'bứt') + 0.9, 0.004, 1800, 600, -0.1);         // the flow tears off
+  sweep(VW('n10', 'sụt'), VW('n10', 'sụt') + 0.7, 0.004, 1200, 300, 0);          // lift collapses
