@@ -40,6 +40,7 @@ Không bao giờ giới thiệu nhiều bộ phận cùng lúc ở đầu video 
 - **Nhãn bộ phận** 1–2 từ, luôn có **đường chỉ trỏ đúng vào bộ phận**. Toạ độ đích phải đi qua đúng phép biến đổi camera (và lớp đẩy cảnh) — đừng đặt nhãn cố định trên màn hình khi camera đang zoom (lỗi "xu páp nạp nằm sai chỗ").
 - Không để nhãn, đường chỉ hay hình vẽ chồng lên nhau (lỗi "chổi than – cổ góp chồng nhau"): chừa khoảng trống cho chi tiết nhỏ, vẽ chi tiết ở mặt phẳng khác (chổi than, cổ góp) tách bạch.
 - **Vùng an toàn 9:16** (`npx hyperframes check`): chữ trong y 288–1248, x 120–888, phía dưới y 840 chỉ tới x 780. Có dải nền tối mờ dưới tiêu đề để chữ đọc được khi hình to.
+- **Chừa vùng lớp thông tin Reels/Shorts** (góp ý 10/12): cạnh dưới (tên kênh, chú thích, nhạc) và cột nút bên phải che mất nội dung. **Vật thể chính và chữ không được nằm dưới y 1500** (≈ 420 px cuối khung) và tránh dải x > 960 bên phải ở nửa dưới. Vùng y 1500–1920 chỉ để nền: mặt đường, mặt sàn, mặt bàn, bóng đổ, hình phụ mờ — không có bộ phận đang nói tới, không có số, không có nhãn. Chữ vẫn trong y 288–1248 như cũ; hình chính nên nằm gọn trong khoảng y 300–1500.
 - Font Inter (có đủ dấu tiếng Việt). Màu = nghĩa, giữ nhất quán trong video (vd. xanh = hỗn hợp/nhiên liệu mới, cam = lửa/khí nóng, đỏ = lực hoặc cực N, xanh dương = cực S).
 
 ## 3. Hình và chuyển động
