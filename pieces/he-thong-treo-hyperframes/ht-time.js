@@ -21,9 +21,9 @@
     // 2: spring only (push 9,1–9,5 ≈ half a period, release 9,5) · damper slides in 12,4–12,9 · push 13,3–13,7, release 13,7
     pA: 9.1, pA1: 9.5, rA: 9.5, dIn: 12.4, dIn1: 12.9, pB: 13.3, pB1: 13.7, rB: 13.7,
     // 3: catalogue: the four types appear one by one (0,9 s apart), then each icon bumps once more in turn
-    cat: [17.2, 18.1, 19.0, 19.9], cyc3: 20.9,
-    // 4: side view of the leaf spring (axle bobs 22,9–23,5), turn to the rear view 23,5–24,1; bump under the left wheel ×3
-    lf3: [22.9, 23.5], turn3: [23.5, 24.1],
+    cat: [16.05, 16.95, 17.85, 18.75], cyc3: 19.8,
+    // 4: side view of the leaf spring (axle bobs 22,75–23,35), side view out / rear view in 23,55–23,95; bump under the left wheel ×3
+    lf3: [22.75, 23.35], turn3: [23.55, 23.95],
     b3: [[24.4, 25.1, 25.5, 26.2], [26.6, 27.3, 27.7, 28.4], [28.8, 29.5, 29.9, 30.5]],   // short holds: the frame never stands still > 1,5 s
     // 5: twist beam: left wheel rises, then the right one
     b4: [[31.9, 33.0, 33.45, 34.4, 'L'], [34.8, 35.9, 36.35, 37.3, 'R']],

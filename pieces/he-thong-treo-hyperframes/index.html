@@ -215,7 +215,7 @@
       for (const xh of holes) {
         const a = g.X(xh - xCam), b = g.X(xh - xCam + PL), d = PD * g.k;
         if (b < -20 || a > 1100) continue;
-        s += poly([[a, y0 - 1], [a + 3, y0 + d], [b - 3, y0 + d], [b, y0 - 1]], '#07080b', `stroke="${RED}" stroke-width="${f1(Math.max(4, 10 * g.k))}" stroke-opacity="0.9"`);
+        s += poly([[a, y0 - 1], [a + 3, y0 + d], [b - 3, y0 + d], [b, y0 - 1]], '#07080b', `stroke="${b > 930 ? '#6b717c' : RED}" stroke-width="${f1(Math.max(4, 10 * g.k))}" stroke-opacity="0.9"`);
       }
       if (marks) {
         const sp = 600, kk = g.k, first = Math.floor((xCam - 1200 / kk - g.ox / kk) / sp) - 2;
@@ -277,8 +277,11 @@
       const wd = Math.max(str.length * size * 0.57, sub.length * ss * 0.57), h = size + 8 + (sub ? ss + 8 : 0);
       const bx = anchor === 'end' ? x - wd : x, lx = lx0 ?? (anchor === 'end' ? x - 24 : x + 24), top = y - size, bot = top + h;
       const tgt = opt.via || [px, py];
+      const wMain = str.length * size * 0.57;   // opt.short: a level leader starts right after the main word, above the sub-line
       let ly = tgt[1] > bot ? bot : tgt[1] < top ? top - 6 : y - size / 2, lx2 = lx;
-      if (tgt[1] >= top && tgt[1] <= bot) lx2 = tgt[0] > lx ? bx + wd + 10 : bx - 10;
+      if (tgt[1] >= top && tgt[1] <= bot) lx2 = tgt[0] > lx ? bx + (opt.short ? wMain : wd) + 10 : bx - 10;
+      else if (tgt[0] > bx + wd + 10 && Math.abs(tgt[1] - (y - size / 2)) < 90) { lx2 = bx + wd + 10; ly = y - size / 2; }   // target off to the right, nearly level: start at the text's end, never over it
+      else if (tgt[0] < bx - 10 && Math.abs(tgt[1] - (y - size / 2)) < 90) { lx2 = bx - 10; ly = y - size / 2; }
       const pts = [[lx2, ly], ...(opt.via ? [opt.via] : []), [px, py]];
       let s = '';
       for (let i = 0; i + 1 < pts.length; i++) s += `<line class="ld" data-l="${id}" x1="${f1(pts[i][0])}" y1="${f1(pts[i][1])}" x2="${f1(pts[i + 1][0])}" y2="${f1(pts[i + 1][1])}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>`;
@@ -434,11 +437,11 @@
       O += op(sm(seg(t, S[1] + 0.5, S[1] + 0.8)), TX(160, 700, 'thân xe', 34, WH, 800, 'start', HALO));
       // leaders stay off the body block: 'Lò xo' bends round its left end, the damper labels come down on its right
       const blkL = C.blk[0][0], blkB = C.blk[0][1];
-      O += label('Lò xo', 120, 1200, C.sMid[0], C.sMid[1], sm(seg(t, S[1] + 0.7, S[1] + 1.0)) * (1 - seg(t, T.dIn - 0.2, T.dIn)), '#8fb3d9', 'start', '', null, { via: [blkL - 40, blkB + 50] });
+      O += label('Lò xo', 120, 1200, C.sMid[0], C.sMid[1], sm(seg(t, S[1] + 0.7, S[1] + 1.0)) * (1 - seg(t, T.dIn - 0.2, T.dIn)), '#8fb3d9', 'start');   // below the body block, leader from the end of the word
       if (C.dMid) {
         // one label, one leader: 'Giảm chấn', then its sub-line 'ép dầu qua lỗ nhỏ' (blue = oil) once the oil flows
         const oil = t > T.rB - 0.2;
-        O += label('Giảm chấn', 760, 1000, ...(oil ? C.hole : C.dMid), sm(seg(t, T.dIn1, T.dIn1 + 0.3)), WH, 'end', oil ? 'ép dầu qua lỗ nhỏ' : '', 772, { subCol: BLU, via: [530, 1100] });   // over the tyre's top, never across it
+        O += label('Giảm chấn', 748, 1000, ...(oil ? C.hole : C.dMid), sm(seg(t, T.dIn1, T.dIn1 + 0.3)), WH, 'end', oil ? 'ép dầu qua lỗ nhỏ' : '', null, { subCol: BLU, via: [530, 1100] });   // over the tyre's top, never across it
         O += hero('≈1 lần nảy', 880, 690, sm(seg(t, T.rB + 0.5, T.rB + 0.8)), MINT, 'end', 'rồi dừng hẳn');
       }
       const tt = title(['Lò xo đỡ, giảm chấn', 'dập dao động'], 'chỉ lò xo thì nhún mãi', K.SPEED[1]);
@@ -469,17 +472,17 @@
           s += tyre(xl, gy - R - d, 0) + tyre(xr, gy - R, 0);
         }
       } else {                                 // independent: body block in the middle, each wheel on its own links
-        s += `<rect x="${f1(cx - 34)}" y="${f1(cy - 62)}" width="68" height="62" rx="8" fill="#4a5260" stroke="${OUT}" stroke-width="2"/>`;
+        s += `<rect x="${f1(cx - 34)}" y="${f1(cy - 50)}" width="68" height="50" rx="8" fill="#4a5260" stroke="${OUT}" stroke-width="2"/>`;
         for (const [sx, H] of [[-1, hl], [1, hr]]) {
           const ox = cx + sx * 34;
           if (type === 'mac') {
             s += bar([ox, gy - 26], [H[0] - sx * 6, H[1] + 22], 6, col, 2);                       // lower arm
-            const top = [ox + sx * 2, cy - 58], bot = [H[0] - sx * 12, H[1] - 4], pts = [];     // strut + coil
+            const top = [ox + sx * 2, cy - 48], bot = [H[0] - sx * 12, H[1] - 4], pts = [];     // strut + coil
             s += bar(bot, top, 6, col, 2);
             for (let i = 0; i <= 24; i++) { const u = i / 24, o = Math.sin(u * 4 * TAU) * 9, e = [top[0] - bot[0], top[1] - bot[1]], L = Math.hypot(...e); pts.push([lerp(bot[0], top[0], 0.25 + 0.65 * u) - e[1] / L * o, lerp(bot[1], top[1], 0.25 + 0.65 * u) + e[0] / L * o]); }
             s += pline(pts, OUT, 7) + pline(pts, col, 3.5);
           } else {
-            s += bar([ox, gy - 22], [H[0] - sx * 8, H[1] + 22], 6, col, 2) + bar([ox, cy - 40], [H[0] - sx * 8, H[1] - 20], 6, col, 2);
+            s += bar([ox, gy - 22], [H[0] - sx * 8, H[1] + 22], 6, col, 2) + bar([ox, cy - 34], [H[0] - sx * 8, H[1] - 20], 6, col, 2);
           }
         }
         s += tyre(xl, gy - R - d, 0) + tyre(xr, gy - R, 0);
@@ -489,7 +492,7 @@
     const CAT = [
       { fam: 'PHỤ THUỘC', hint: 'hai bánh nối cứng', col: F_PT, hy: 0, rows: [{ type: 'leaf', name: 'Cầu cứng + nhíp lá', y: 64, tag: 'sau Ranger, Hilux' }] },
       { fam: 'BÁN PHỤ THUỘC', hint: 'nối qua dầm xoắn', col: F_BPT, hy: 182, rows: [{ type: 'beam', name: 'Dầm xoắn', y: 246, tag: 'sau Vios' }] },
-      { fam: 'ĐỘC LẬP', hint: 'mỗi bánh tự do', col: F_DL, hy: 364, rows: [{ type: 'mac', name: 'MacPherson', y: 428, tag: 'trước Vios' }, { type: 'dw', name: 'Tay đòn kép', y: 548, tag: 'trước Ranger' }] },
+      { fam: 'ĐỘC LẬP', hint: 'mỗi bánh tự do', col: F_DL, hy: 352, rows: [{ type: 'mac', name: 'MacPherson', y: 442, tag: 'trước Vios' }, { type: 'dw', name: 'Tay đòn kép', y: 562, tag: 'trước Ranger' }] },
     ];   // y relative to the first header (catalogue: 610, recap under the 2-line title: 630)
     // the catalogue list: rA[i] = how far row i is revealed (0..1), dim[i] = spotlight (1 bright), hb[i] = icon bump, tags = show the example car
     function catList(rA, dim, hb, tags, y0) {
@@ -498,13 +501,13 @@
         const ga = rA[i];
         if (ga > 0.01) {
           const capW = [...G.fam].length * 32 * 0.66 + 3 * [...G.fam].length;
-          O += op(ga * Math.max(dim[i], ...G.rows.map((_, j) => dim[i + j])), TX(120, y0 + G.hy, G.fam, 32, G.col, 800, 'start', 'letter-spacing="3"') + TX(120 + capW + 14, y0 + G.hy, '· ' + G.hint, 32, GREY, 700));
+          O += op(ga * Math.max(dim[i], ...G.rows.map((_, j) => dim[i + j])), TX(120, y0 + G.hy, G.fam, 32, G.col, 800, 'start', 'letter-spacing="3"') + TX(120 + capW + 14, y0 + G.hy, '· ' + G.hint, 34, GREY, 700));
         }
         for (const r of G.rows) {
           const a = rA[i], dx = 30 * (1 - a);
           if (a > 0.01) {
             D += op(a * dim[i], `<g transform="translate(${f1(dx)} 0)">${icon(r.type, 215, y0 + r.y - 12, G.col, hb[i])}</g>`);
-            O += op(a * dim[i], TX(345 + dx, y0 + r.y + 4, r.name, 44, WH, 800) + (tags ? TX(345 + dx, y0 + r.y + 44, r.tag, 32, G.col, 700) : ''));
+            O += op(a * dim[i], TX(345 + dx, y0 + r.y + 4, r.name, 44, WH, 800) + (tags ? TX(345 + dx, y0 + r.y + 44, r.tag, 34, G.col, 700) : ''));
           }
           i++;
         }
@@ -519,7 +522,7 @@
     }
     function sceneCat(t) {
       const C = T.cat, n = 4;
-      const rA = C.map((c) => sm(seg(t, c, c + 0.35)));
+      const rA = C.map((c) => sm(seg(t, c - 0.3, c + 0.2)));
       const newest = C.reduce((m, c, i) => (t >= c ? i : m), -1), all = t >= T.cyc3;
       const dim = C.map((c, i) => (all || i === newest ? 1 : 0.55 + 0.45 * sm(seg(t, T.cyc3 - 0.3, T.cyc3))));
       const hb = C.map((c, i) => { const b = (a) => Math.sin(Math.PI * seg(t, a, a + 0.8)) ** 2; return Math.max(b(c + 0.3), b(T.cyc3 + 0.2 + i * 0.35)); });
@@ -565,7 +568,7 @@
       const hS = 40 * Math.sin(Math.PI * seg(t, T.lf3[0], T.lf3[1])) ** 2;
       const SV = leafSide(geo(560, 1490, 0.5 * push), hS);
       if (turn < 0.999) {
-        q += op(1 - turn, `<rect x="-20" y="${f1(g.Y(0))}" width="1120" height="${f1(Math.max(0, 1940 - g.Y(0)))}" fill="url(#road)"/>` + compose(SV.parts, spot, { leaf: 1 }));
+        q += op(1 - sm(clamp(turn * 2)), `<rect x="-20" y="${f1(g.Y(0))}" width="1120" height="${f1(Math.max(0, 1940 - g.Y(0)))}" fill="url(#road)"/>` + compose(SV.parts, spot, { leaf: 1 }));
       }
       // ---- rear view
       const h = K.bump3(t), th = K.tilt3(t), TR = K.TRACK3 / 2;
@@ -609,10 +612,10 @@
       parts.push(['wheels', wh]);
       const bumpOn = t > T.b3[0][0] - 0.3;
       if (turn > 0.001) {
-        q += op(turn, compose(parts, spot, bumpOn ? { axle: 1, wheels: 0.9, leaf: 0.8, road: 0.8 } : { leaf: 1, axle: 0.6, road: 0.8 }));
+        q += op(sm(clamp(turn * 2 - 1)), compose(parts, spot, bumpOn ? { axle: 1, wheels: 0.9, leaf: 0.8, road: 0.8 } : { leaf: 1, axle: 0.6, road: 0.8 }));
         // tilt mark on the right wheel: top leans OUT (to the right) by the axle angle
         const cen = U(TR, 0), al = sm(seg(t, T.b3[0][0] + 0.3, T.b3[0][0] + 0.6));
-        q += angleMark(cen, 900 * g.k, th, RED, al * (th > 0.002 ? 1 : 0.7));
+        q += angleMark(cen, 900 * g.k, th, RED, al * sm(clamp(th / 0.012)));   // gone when the axle is level again
       }
       leafPt = SV.pt;
       const rearLeaf = U(-LX + 30, 330);
@@ -702,11 +705,11 @@
       }
       items.sort((a, b) => b[0] - a[0]);
       const parts = items.map((it) => [it[1], it[2]]);
-      const spot = sm(seg(t, S[4] + 0.4, S[4] + 0.7));
+      const spot = sm(seg(t, S[4], S[4] + 0.2));   // dimmed from the first frame
       const bL = rz.L > 0.5, bR = rz.R > 0.5;   // the bumped wheel stays opaque (sits ON its block); the other wheel, springs, block dim to ≈35 %
-      let q = compose(parts, spot, { beam: 1, ground: 1, wheelL: bL ? 1 : bR ? 0 : 0.55, wheelR: bR ? 1 : bL ? 0 : 0.55, spring: 0, block: 0.3 });
+      let q = compose(parts, spot, { beam: 1, ground: 1, wheelL: bL ? 1 : bR ? 0 : 0.3, wheelR: bR ? 1 : bL ? 0 : 0.3, spring: 0, block: 0.3 });
       let O = '';
-      O += label('Dầm xoắn', 120, 822, beamMid[0], beamMid[1], sm(seg(t, S[4] + 0.6, S[4] + 0.9)), F_BPT, 'start', 'sau Vios, Accent, Morning', null, { via: [beamMid[0], 805] });   // comes down from above, not across the tyre
+      O += label('Dầm xoắn', 120, 822, beamMid[0], beamMid[1], sm(seg(t, S[4] + 0.6, S[4] + 0.9)), F_BPT, 'start', 'sau Vios, Accent, Morning', null, { via: [beamMid[0], 805], short: true });   // comes down from above, not across the tyre
       // (no 'Tay đòn' label: one label keeps the frame calm; the two arms read from the H shape)
       O += hero('xoắn ≈10°', 880, 720, sm(seg(t, T.b4[0][1] - 0.5, T.b4[0][1] - 0.1)), WH, 'end', 'bánh lên 8 cm (minh hoạ)');
       const tt = title(['Dầm xoắn: một bánh', 'lên, dầm vặn xoắn'], 'dầm nối hai tay đòn, xoắn được', K.SPEED[4], 'BÁN PHỤ THUỘC · 2/4', F_BPT);
@@ -840,21 +843,24 @@
         lk += bar(W(p.B), W(p.H), 26, '#7d8696') + bar(W(p.B), WP(-92, -40), 18, '#7d8696');
       }
       parts.push(['link', lk]);
-      return { parts, r, contact: g.M(wc[0] + Math.sin(ang) * -R6, 0), wc: g.M(...wc), ang, W, armMid: W(add2(G.P, mul2(sub2(p.B, G.P), 0.2))), upMid: kind === 'dw' ? W(add2(G.PU, mul2(sub2(p.H, G.PU), 0.4))) : null, strutMid: kind === 'mac' ? W(add2(p.B, mul2(sub2(G.TM, p.B), 0.75))) : null };
+      return { parts, r, contact: g.M(wc[0] + Math.sin(ang) * -R6, 0), wc: g.M(...wc), ang, W, WP, armMid: W(add2(G.P, mul2(sub2(p.B, G.P), 0.2))), upMid: kind === 'dw' ? W(add2(G.PU, mul2(sub2(p.H, G.PU), 0.4))) : null, strutMid: kind === 'mac' ? W(add2(p.B, mul2(sub2(G.TM, p.B), 0.75))) : null };
     }
     function scene6(t) {
       const u = seg(t, S[6], S[7]), g = geo(740, 1495, 0.58 * (1 + 0.1 * u));   // road at y 1495
       const phi = K.roll6(t) * DEG, cmp = K.cmp6(t), rl = clamp(K.roll6(t) / K.ROLL);
       const C = corner6(g, 'dw', phi, t);
-      const spot = sm(seg(t, S[6] + 0.3, S[6] + 0.6));
+      const spot = sm(seg(t, S[6], S[6] + 0.3));
       let q = '';
-      // comparison in the SAME roll: a MacPherson ghost (35 %) under the double wishbone, from 43,4 s
+      // comparison in the SAME roll: a whole MacPherson corner as a ghost (strut + coil + lower arm 45 %, its WHEEL as a red dashed
+      // outline over the double-wishbone wheel) from 49,4 s: the ghost wheel leans ≈3° top-out while the solid wheel stays upright
       let M = null;
       if (cmp > 0.01) {
         M = corner6(g, 'mac', phi, t);
-        q += op(0.4 * cmp, M.parts.filter((p) => p[0] === 'wheel' || p[0] === 'link').map((p) => p[1]).join(''));
+        const ol = [M.WP(-92, -301), M.WP(92, -301), M.WP(92, 301), M.WP(-92, 301)];
+        q += op(0.45 * cmp, M.parts.filter((p) => p[0] === 'link').map((p) => p[1]).join(''));
+        q += op(0.95 * cmp, poly(ol, 'none', `stroke="${OUT}" stroke-width="9"`) + poly(ol, 'none', `stroke="${RED}" stroke-width="4.5" stroke-dasharray="16 10"`));
       }
-      q = op(sm(seg(t, S[6] + 0.05, S[6] + 0.3)), compose(C.parts.slice(0, 3), spot, { road: 1, body: 0.3, wheel: 1 }) + q + compose(C.parts.slice(3), spot, { link: 1, coil: 0.45 }));
+      q = op(lerp(0.5, 1, sm(seg(t, S[6], S[6] + 0.25))), compose(C.parts.slice(0, 3), spot, { road: 1, body: 0.3, wheel: 1 }) + q + compose(C.parts.slice(3), spot, { link: 1, coil: 0.45 }));
       // the cause of the roll: cornering force on the BODY, pushing outward (yellow = force)
       const fA = clamp(rl * 1.4), fa = C.W([-700, 880]), fb = C.W([-330 + 120 * fA, 880]);
       q += farrow(fa, fb, 24, fA);
@@ -862,14 +868,15 @@
       q += angleMark(C.contact, 900 * g.k, C.ang, MINT, sm(seg(t, S[6] + 0.5, S[6] + 0.8)));
       if (M) q += op(cmp, bar(M.contact, [M.contact[0] + Math.sin(M.ang) * 900 * g.k, M.contact[1] - Math.cos(M.ang) * 900 * g.k], 5, RED, 2.5));
       let O = '';
-      O += op(sm(seg(t, T.r6a[0], T.r6a[0] + 0.3)), TX(150, fa[1] - 30, 'lực ly tâm khi vào cua', 34, YEL, 800, 'start', HALO));
+      O += op(sm(seg(t, T.r6a[0], T.r6a[0] + 0.3)) * (1 - sm(seg(t, T.cmp6[0] - 0.3, T.cmp6[0]))), TX(150, fa[1] - 30, 'lực ly tâm khi vào cua', 34, YEL, 800, 'start', HALO));   // named once, then the arrow alone
       O += hero('≈0°', 760, 690, sm(seg(t, T.r6a[1] - 0.6, T.r6a[1] - 0.2)), MINT, 'end', 'tay đòn kép (minh hoạ)');
       const lab = 1 - sm(seg(t, T.cmp6[0] - 0.35, T.cmp6[0] - 0.05)), labM = sm(seg(t, T.cmp6[0] + 0.1, T.cmp6[0] + 0.4));
       O += label('Càng trên', 760, 835, ...C.upMid, sm(seg(t, S[6] + 0.5, S[6] + 0.8)) * lab, WH, 'end', '', null, { via: [C.upMid[0] + 10, C.upMid[1] - 140] });   // right of the body block, left of the tyre
       O += label('Càng dưới', 120, 1228, ...C.armMid, sm(seg(t, S[6] + 1.0, S[6] + 1.3)) * lab, WH, 'start', '', null, { via: [200, 1425] });   // under the chassis block
       if (M) {
-        O += label('MacPherson (mờ)', 760, 835, ...M.strutMid, labM, '#8fb3d9', 'end', '', null, { via: [M.strutMid[0] + 37, M.strutMid[1] - 30] });
-        O += hero('≈3°', 120, 750, cmp * sm(clamp(rl * 1.6)), RED, 'start', 'MacPherson (minh hoạ)', 64);   // only while the body is rolled
+        // one label for the ghost; its small red value (32 px sub-line) only while the body is rolled
+        const tip = M.WP(-92, 301);
+        O += label('MacPherson (mờ)', 760, 835, tip[0], tip[1], labM, GREY, 'end', rl > 0.3 ? 'nghiêng ≈3° (minh hoạ)' : '', null, { subCol: RED });
       }
       const tt = title(['Vào cua: tay đòn kép', 'giữ bánh gần thẳng'], 'hai càng giữ bánh khi thân nghiêng', K.SPEED[6], 'ĐỘC LẬP · 4/4', F_DL);
       return { D: q, O, tt };
@@ -945,12 +952,12 @@
         const L = catList(rA, [1, 1, 1, 1], hb, true, 630);
         q += op(1 - aCar, miniCar(t, r0, S[8] + 0.6, 0.35)) + L.D; O += L.O;
       }
-      const tt = title(['Bánh nảy, thân yên', '→ người không bị xóc'], 'Êm – bám đường – an toàn', K.SPEED[7], 'Vạn vật vận hành như thế nào', KCOL, 0, MINT);
+      const tt = title(['Bánh nảy, thân yên', '→ người không bị xóc'], 'Êm – bám đường – an toàn', K.SPEED[7], 'HỆ THỐNG TREO', KCOL, 3, MINT);
       return { D: q, O, tt };
     }
 
     // =============================== RENDER ===============================
-    const DA = (t, i) => Math.min(seg(t, S[i - 1] + 0.05, S[i - 1] + 0.25), clamp((S[i] - t) / 0.15));
+    const DA = (t, i) => Math.min(lerp(0.45, 1, seg(t, S[i - 1], S[i - 1] + 0.25)), clamp((S[i] - t) / 0.15));   // the main visual is there at the cut (45 %)
     const SC = [scene1, scene2, sceneCat, scene3, scene4, scene5, scene6, scene7];
     function render(t) {
       LID = 0;
