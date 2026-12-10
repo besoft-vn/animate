@@ -11,3 +11,10 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  // ---- chapter 5 small word sfx (soft, under the voice)
+  sweep(VW('v2', 'đẩy'), VW('v2', 'đẩy') + 1.4, 0.004, 500, 1800, -0.2);          // engines spool up
+  blip(VW('v3', 'thò') + 0.1, nz('G#4'), nz('C#5'), 0.14, 0.01, -0.3);             // the flap slides out
+  chime(VW('v5', 'rời'), [nz('E5'), nz('G#5'), nz('B5')], 0.012, 0.2);             // wheels leave the runway
+  sweep(VW('v8', 'máy') + 0.25, VW('v8', 'máy') + 2.0, 0.004, 900, 2400, 0);       // the little plane loops
+  chime(VW('v10', 'nâng'), [nz('B4'), nz('E5'), nz('G#5')], 0.01, 0.3);
+  blip(VW('v10', 'chịu') - 0.2, nz('E4'), nz('B3'), 0.16, 0.012, -0.3);            // the red cross

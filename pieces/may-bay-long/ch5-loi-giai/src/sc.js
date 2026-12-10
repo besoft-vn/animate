@@ -134,7 +134,7 @@ function c5_hot(a) {
     // air dots thin out (fewer, farther apart)
     const dk = ev(VW('v7', 'không') - 0.1, 0.4), sp = EZ.io(seg(TT, VW('v7', 'loãng') - 0.1, VW('v7', 'loãng') + 0.9));
     if (dk > 0) C5_DOTS.forEach(([ox, oy], i) => {
-      const fade = i >= 5 ? 1 - sp : 1, s = 1 + 0.7 * sp, x = 800 + ox * s + 6 * Math.sin(TT * 1.7 + i), y = 630 + oy * s * 0.8 + 5 * Math.cos(TT * 1.4 + i * 2);
+      const fade = i >= 5 ? 1 - sp : 1, s = 1 + 0.55 * sp, x = 720 + ox * s + 6 * Math.sin(TT * 1.7 + i), y = 650 + oy * s * 0.8 + 5 * Math.cos(TT * 1.4 + i * 2);
       alphaDo(dk * fade, () => { const P = loopPts(x, y, 19, 19, 0.06); gfill(P, COL.airL, { key: 'c5dtf' + i, a: 0.8 }); gline(P, { w: 3.5, col: COL.airD, key: 'c5dto' + i, second: false }); });
     });
     // the take-off run (graphite): a normal run, then it stretches on the hot day
@@ -276,7 +276,7 @@ function c5_actB(fromA) {
       if (TT > tf + 1.1) flowChevron(P, ((TT - tf) * 0.32 + i * 0.27) % 1, { key: 'c5ifc' + i, s: 18 });
     });
     const tl = VW('v10', 'nâng') - 0.25;
-    if (TT > tl) { forceArrow(1300, 430, 1300, 175, { col: COL.lift, w: 46, part: EZ.o2(ev(tl, 0.6)), key: 'c5ilift' }); c5_lab('lực nâng', 1266, 188, 52, tl + 0.3, { align: 'right' }); }
+    if (TT > tl) { forceArrow(1300, 430, 1300, 175, { col: COL.lift, w: 46, part: EZ.o2(ev(tl, 0.6)), key: 'c5ilift' }); c5_lab('lực nâng', 1250, 282, 46, tl + 0.3, { align: 'right' }); }
   }
   // the old theory's book, bottom left, crossed out in red (the page's one red mark besides the tag underline)
   const tb = VW('v10', 'thuyết') - 0.2, bk = ev(tb, 0.7);

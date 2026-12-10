@@ -126,7 +126,7 @@ const PLANE_MAIN = [40, 140];                                    // local: the m
 function planeSide(x, y, s = 1, o = {}) {
   const key = o.key || 'pl', part = o.part ?? 1, rot = o.rot ?? 0, g = clamp(o.gear ?? 1);
   ctx.save();
-  ctx.translate(x + PLANE_MAIN[0] * s, y + PLANE_MAIN[1] * s); ctx.rotate(-rot); ctx.scale(s, s); ctx.translate(-PLANE_MAIN[0], -PLANE_MAIN[1]);
+  ctx.translate(x + PLANE_MAIN[0] * s, y + PLANE_MAIN[1] * s); ctx.rotate(rot); ctx.scale(s, s); ctx.translate(-PLANE_MAIN[0], -PLANE_MAIN[1]);
   // landing gear (behind the body)
   if (g > 0.01) for (const [gx, gl] of [[-280, 48], [40, 62]]) {
     const yb = 60 + gl * g;
@@ -167,7 +167,7 @@ function planeSide(x, y, s = 1, o = {}) {
 // world position of a point given in planeSide's local coords (follows x, y, s, rot) — e.g. the engine [-40, 97],
 // the wing [20, 30], the nose [-410, 0], the tail [410, -100]
 function planePt(lx, ly, x = PLANE.x, y = PLANE.y, s = PLANE.s, rot = 0) {
-  const dx = (lx - PLANE_MAIN[0]) * s, dy = (ly - PLANE_MAIN[1]) * s, c = Math.cos(-rot), sn = Math.sin(-rot);
+  const dx = (lx - PLANE_MAIN[0]) * s, dy = (ly - PLANE_MAIN[1]) * s, c = Math.cos(rot), sn = Math.sin(rot);
   return [x + PLANE_MAIN[0] * s + dx * c - dy * sn, y + PLANE_MAIN[1] * s + dx * sn + dy * c];
 }
 // the runway: a long ink line at RUNWAY_Y with a few big dashed centre marks (they slide left with `slide` px to show speed)
