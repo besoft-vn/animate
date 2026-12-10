@@ -37,7 +37,7 @@
     // 5 foot valve + relay: half pedal ≈ half pressure, full pedal → 75 % in ≈ 0,6 s, release at the relay
     lb5a: 37.6, ped5: [[38.2, 0], [38.6, 0.5], [39.9, 0.5], [40.2, 0], [41.0, 0], [41.2, 1], [43.7, 1], [44.0, 0]], lb5b: 38.9, hero5: 41.9,
     // 6 trailer: red supply + yellow control line; brake tap; pull back; hoses break → trailer brakes itself
-    lb6a: 46.1, lb6b: 46.9, tap6: [47.5, 48.2], pull6: [48.6, 49.9], snap6: 50.3, lb6c: 50.9, stop6: 53.3,
+    lb6a: 46.1, lb6b: 46.9, tap6: [47.4, 48.1], snap6: 49.2, pull6: [50.5, 51.8], lb6c: 52.0, stop6: 53.4,
     // 7 outside, whole air network: drive, stop with all 12 chambers, hold
     hero7: 55.2, brk7: 56.5, stop7: 59.0, rel7: 59.6, go7: 59.95,
   };
