@@ -79,12 +79,12 @@ function c5_downwash(S, a) {
 // v3: the lens on the flap
 const C5_L = [560, 360], C5_LR = 200;
 function c5_lensLeaders(S) {      // drawn BEFORE the plane, so they tuck behind the fuselage onto the wing
-  const k = ev(VW('v3', 'cánh') + 0.15, 0.6), a = c5_out(ET('v4') + 0.3, 0.5); if (k <= 0 || a <= 0) return;
+  const k = ev(VW('v3', 'cánh') + 0.15, 0.6), a = c5_out(ET('v4') - 0.3, 0.4); if (k <= 0 || a <= 0) return;
   const [lx, ly] = C5_L, R = C5_LR, tg = c5_pp(S, 178, 46), d = Math.hypot(tg[0] - lx, tg[1] - ly), th = Math.atan2(tg[1] - ly, tg[0] - lx), al = Math.acos(R / d);
   alphaDo(a, () => { for (const s of [-1, 1]) gpencil([[lx + R * Math.cos(th + s * al), ly + R * Math.sin(th + s * al)], tg], { w: 2.4, key: 'c5ll' + s, part: k, a: 0.6 }); });
 }
 function c5_lens(S) {
-  const k = ev(VW('v3', 'cánh') + 0.15, 0.6), a = c5_out(ET('v4') + 0.3, 0.5); if (k <= 0 || a <= 0) return;
+  const k = ev(VW('v3', 'cánh') + 0.15, 0.6), a = c5_out(ET('v4') - 0.3, 0.4); if (k <= 0 || a <= 0) return;
   const f = c5_flapK(), [lx, ly] = C5_L, R = C5_LR;
   alphaDo(a, () => {
     const C = loopPts(lx, ly, R, R, 0.04);
@@ -239,11 +239,21 @@ function c5_gift(a) {
 }
 // the inverted wing section at an angle of attack: the shared airfoil, flipped top-to-bottom
 const C5_IW = { x: 1280, y: 470, c: 520, aoa: 0.2 };
+// an UPSIDE-DOWN cambered section (curved side DOWN, flat side up), exaggerated so the flip reads; LE left, tilted LE-up by aoa
+function c5_invFoilPts() {
+  const { x, y, c, aoa } = C5_IW, N = 40, U = [], L = [], m = 0.085, p = 0.4;
+  for (let i = 0; i <= N; i++) {
+    const t = (1 - Math.cos(Math.PI * i / N)) / 2;
+    const th = 0.15 * 5 * (0.2969 * Math.sqrt(t) - 0.126 * t - 0.3516 * t * t + 0.2843 * t ** 3 - 0.1036 * t ** 4);
+    const cb = t < p ? m / (p * p) * (2 * p * t - t * t) : m / ((1 - p) ** 2) * (1 - 2 * p + 2 * p * t - t * t);
+    U.push([(t - 0.5) * c, (cb - th) * c]); L.push([(t - 0.5) * c, (cb + th) * c]);   // y flipped: the camber bulges DOWN
+  }
+  return xform([...U, ...L.reverse()], x, y, aoa);
+}
 function c5_invWing(part) {
-  const { x, y, c, aoa } = C5_IW;
-  ctx.save(); ctx.translate(x, y); ctx.scale(1, -1.5); ctx.translate(-x, -y);   // flipped + drawn 1.5× thicker (cartoon)
-  airfoil({ x, y, c, aoa: -aoa, part, key: 'c5iw' });
-  ctx.restore();
+  const P = c5_invFoilPts();
+  if (part >= 1) { gfill(P, SK.sheet, { key: 'c5iwf' }); litHatch(P, { key: 'c5iwh', gap: 10, a: 0.4 }); }
+  gline(P, { w: 6, key: 'c5iwo', part, closed: true });
 }
 function c5_actB(fromA) {
   const tB = ET('v8'); if (TT < tB) return;

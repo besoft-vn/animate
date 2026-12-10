@@ -35,6 +35,15 @@ const c3_H = { x: 370, y: 380, L: 280 };                 // the hand (centre, le
 const c3_HANG = 0.2;                                      // the hand's final tilt = the wing's angle of attack
 Object.assign(WING, { x: 1470, y: 380, c: 540, aoa: c3_HANG });
 const c3_WING = { ...WING };
+const c3_WING_R = { x: 960, y: 500, c: 900, aoa: c3_HANG };   // b10–b11: ONE big clean wing in the middle of the page
+const c3_TA0 = 18.0;                                           // region A (car, hand) rubs out as the camera leaves it
+const c3_TB0 = 34.1;                                           // region B (first wing) rubs out as the camera leaves it
+const c3_TC0 = 42.55;                                          // region C (planes) rubs out at the riddle
+const c3_TR = 42.75;                                           // the riddle wing starts
+const c3_RH = [1600, 470];                                     // the hero beside the riddle wing
+const c3_fadeA = () => 1 - seg(TT, c3_TA0, c3_TA0 + 0.9);
+const c3_fadeB = () => 1 - seg(TT, c3_TB0, c3_TB0 + 0.6);
+const c3_fadeC = () => 1 - seg(TT, c3_TC0, c3_TC0 + 0.5);
 const c3_HAND_LOC = [[-180, 2], [-176, -12], [-150, -22], [-60, -30], [40, -36], [110, -40], [170, -34], [180, 26], [110, 30], [60, 34], [20, 46], [-20, 44], [-30, 30], [-100, 22], [-168, 16]];
 const c3_WIN = { x: 640, y: 262, w: 200, h: 190 };        // the car window opening
 const c3_SMALL = [430, 812], c3_BIG = [1300, 742, 0.5];   // region C planes
@@ -102,7 +111,7 @@ function c3_hand() {
   const ARM = [S[0], A, Bp, S[1]];
   gfill(ARM, COL.metal, { key: 'c3armf' });
   gline([S[0], A], { w: 5, key: 'c3arm1' }); gline([S[1], Bp], { w: 5, key: 'c3arm2' });
-  handSide(hs.x, hs.y, c3_H.L, hs.ang, { key: 'c3hand' });
+  handSide(hs.x, hs.y, c3_H.L, hs.ang, { key: 'c3hand', fill: '#efe3cf' });
   return hs;
 }
 const c3_HFL = [-110, -190, 115];
@@ -272,9 +281,15 @@ function c3_heroDraw() {
     mood = TT > VW('b6', 'tấn') && TT < VW('b6', 'tấn') + 1.4 ? 'happy' : 'calm'; }
   else if (TT < tK0 + 0.35) { const u = EZ.io(seg(TT, tK0, tK0 + 0.35)), yy = c3_onLine(wingP, 960) - r * 0.9; x = lerp(WAIT[0], 960, u); y = lerp(WAIT[1], yy, u) - 40 * Math.sin(Math.PI * u); look = [1, 0.5]; }
   else if (TT < tK1) { const xx = xr2(TT); x = xx; y = c3_onLine(wingP, xx) - r * 0.9; wind = 1; dir = TT > VW('b7', 'trút') ? 0.45 : 0.05; mood = TT > VW('b7', 'trút') ? 'wow' : 'happy'; look = [1, 0.5]; }
-  else { x = 1745; y = c3_onLine(wingP, 1745) - r * 0.9 - Math.abs(Math.sin(TT * 2.2)) * 4;
+  else if (TT < c3_TR) { x = 1745; y = c3_onLine(wingP, 1745) - r * 0.9 - Math.abs(Math.sin(TT * 2.2)) * 4; look = [-0.8, 0.6]; }
+  else { x = c3_RH[0]; y = c3_RH[1] - Math.abs(Math.sin(TT * 2.2)) * 4;
     const tP = VW('b10', 'vẫn') - 0.2;
-    mood = TT > tP ? 'puzzled' : 'calm'; look = TT > VW('b11', 'mặt') ? [-1, 0.5] : TT > tP ? [-0.6, -0.8] : [-0.8, 0.6]; }
+    mood = TT > tP ? 'puzzled' : 'calm'; look = TT > VW('b11', 'mặt') ? [-1, 0.3] : [-0.6, -0.8]; }
+  const pop = TT < c3_TR ? 1 - seg(TT, c3_TB0, c3_TB0 + 0.5) : EZ.back(seg(TT, c3_TR + 0.4, c3_TR + 0.8));
+  if (pop <= 0.01) return;
+  if (TT >= c3_TR) { heroAir(x, y, r * pop, { key: 'c3hero', mood, look, arms: TT > VW('b10', 'câu') - 0.2 && TT < VW('b11', 'sao') ? [0.9 + 0.1 * Math.sin(TT * 3), null] : null }); return; }
+  alphaDo(pop, () => heroAir(x, y, r, { key: 'c3hero', mood, look, wind, dir, rot }));
+  return;
   heroAir(x, y, r, { key: 'c3hero', mood, look, wind, dir, rot, arms: TT > VW('b10', 'câu') - 0.2 && TT < VW('b11', 'sao') ? [0.9 + 0.1 * Math.sin(TT * 3), null] : null });
 }
 
@@ -291,6 +306,8 @@ function c3_hugPts() {
   return [...pre, ...out.slice(3), ...post];
 }
 function c3_riddle() {
+  if (TT < c3_TR) return;
+  airfoil({ part: ev(c3_TR + 0.2, 1.0), key: 'c3foilR' });
   const tQ = VW('b10', 'câu') - 0.15; if (TT < tQ) return;
   // the hugging line (b11)
   const tH = VW('b11', 'mặt') - 0.05;
@@ -303,7 +320,7 @@ function c3_riddle() {
   }
   // the big "?" (b10) flies onto the upper surface (b11)
   const fly = EZ.io(seg(TT, VW('b11', 'mặt') + 0.1, VW('b11', 'cánh') + 0.5));
-  const x = lerp(1600, 1455, fly), y = lerp(232, 238, fly), sz = lerp(150, 96, fly) * (1 + 0.04 * Math.sin(TT * 3.2));
+  const x = lerp(960, 900, fly), y = lerp(250, 330, fly), sz = lerp(150, 96, fly) * (1 + 0.04 * Math.sin(TT * 3.2));
   handLetter('?', x, y, sz, { face: 'hand', key: 'c3q', reveal: ev(tQ, 0.35), col: SK.ink });
 }
 
@@ -311,18 +328,16 @@ function c3_riddle() {
 //  THE PAGE — every era draws it all, at its own time
 // ---------------------------------------------------------------------------------------------------------------
 function c3_page() {
+  Object.assign(WING, TT < c3_TR ? c3_WING : c3_WING_R);
   sketchPage({ grid: 'dots' });
   chTag();
-  c3_car();
-  const hs = c3_hand();
-  c3_handFlows(hs);
-  c3_newton(hs);
-  c3_regionC();
-  c3_angle();
-  c3_wing();
-  c3_wingFlows();
+  const hs = c3_handState();
+  alphaDo(c3_fadeA(), () => { c3_car(); c3_hand(); c3_handFlows(hs); c3_newton(hs); });
+  if (TT < c3_TC0 + 0.5) alphaDo(c3_fadeC(), c3_regionC);
+  if (TT < c3_TB0 + 0.6) alphaDo(c3_fadeB(), () => { c3_angle(); c3_wing(); c3_wingFlows(); });
   c3_morph();
   c3_riddle();
   c3_heroDraw();
+  Object.assign(WING, c3_WING);
 }
 for (const id of IDS) SCENES[id] = c3_page;

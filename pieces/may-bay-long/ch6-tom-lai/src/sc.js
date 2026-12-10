@@ -18,9 +18,9 @@ const C6_W2 = { x: 950, y: 440, c: 300, aoa: 0.15 };      // r2 wing in box 2
 const C6_W3 = { x: 1480, y: 465, c: 280, aoa: 0.1 };      // r3 wing in box 3
 const C6_PL = [860, 380, 1.0, 0.12];                      // the opening plane (shared layout)
 const C6_HERO = [1350, 560];
-const C6_FLY = [ET('r7') + 0.15, ET('r7') + 2.2];         // the plane flies off
-const C6_WALK = [ET('r7') + 0.25, ET('r7') + 1.35];       // the hero walks left
-const C6_ER = [ET('r7') + 1.3, ET('r7') + 2.3];           // rubbing out the right half
+const C6_FLY = [ET('r7') + 0.05, ET('r7') + 1.6];         // the plane flies off
+const C6_WALK = [ET('r7') + 0.05, ET('r7') + 0.95];       // the hero walks left
+const C6_ER = [ET('r7') + 0.7, ET('r7') + 1.5];           // rubbing out the right half
 
 // ---- the spread: the kit page on the right, its mirror image on the left (seamless at the gutter), a soft gutter
 function c6_page() {
@@ -118,17 +118,17 @@ function c6_left() {
     checkMark(x, 790, 0.75, ev(t + 0.1, 0.3), SK.ink, 'c6k' + i);
     labelAt(s, x + 52, 812, 56, t - 0.15, null, { key: 'c6lr' + i, align: 'left' });
   });
-  const ak = ev(VW('r4', 'là') - 0.1, 0.45);
+  const ak = ev(VW('r4', 'là') + 0.25, 0.4);
   if (ak > 0) arrow([1360, 792], [1460, 792], { pencil: true, w: 4, part: ak, key: 'c6ar4', head: 20, col: SK.graph });
-  const gk = ev(VW('r4', 'là'), 0.7);
+  const gk = ev(VW('r4', 'là') - 0.1, 0.4);
   if (gk > 0) {
     const lift = 26 * EZ.o3(seg(T, VW('r4', 'nâng'), VW('r4', 'nâng') + 0.6)) + 4 * Math.sin(T * 2.2) * seg(T, VW('r4', 'nâng') + 0.6, VW('r4', 'nâng') + 1.2);
     const by = 862 - lift, WT = [[1480, by], [1505, by - 124], [1695, by - 124], [1720, by]];
     c6_ink(WT, gk, 'c6wt', { fill: COL.metal, closed: true, w: 5 });
     if (gk > 0.7) gline(loopPts(1600, by - 140, 26, 18, 0.06), { w: 4.5, key: 'c6wth', part: seg(gk, 0.7, 1), second: false });
-    label('trăm tấn', 1600, by - 46, 46, { key: 'c6ltt', reveal: seg(gk, 0.6, 1) });
+    label('trăm tấn', 1600, by - 46, 46, { key: 'c6ltt', reveal: seg(gk, 0.2, 0.8) });
     const fk = ev(VW('r4', 'nâng') - 0.15, 0.5);
-    if (fk > 0) forceArrow(1600, 948, 1600, by + 8, { col: COL.lift, w: 40, part: EZ.o2(fk), key: 'c6lf4' });
+    if (fk > 0) forceArrow(1600, 925, 1600, by + 8, { col: COL.lift, w: 40, part: EZ.o2(fk), key: 'c6lf4' });
   }
 }
 
@@ -143,7 +143,7 @@ function c6_cloud(x, y, s, key) {
 }
 function c6_porthole(k) {
   if (k <= 0) return;
-  const cx = 885, cy = 440, w = 540, h = 420;
+  const [cx, cy] = planePt(15, 45, ...C6_PL), w = 540, h = 420;
   const M = sketchBox(cx - w / 2, cy - h / 2, w, h, 170, 0.0);
   alphaDo(seg(k, 0.4, 0.8), () => gline(closeP(M), { w: 34, col: COL.metal, key: 'c6phm', second: false, amp: 0.8 }));
   const O = sketchBox(cx - w / 2 - 20, cy - h / 2 - 20, w + 40, h + 40, 188, 0.03), I = sketchBox(cx - w / 2 + 18, cy - h / 2 + 18, w - 36, h - 36, 152, 0.03);
@@ -188,6 +188,9 @@ function c6_right() {
     alphaDo(fa, () => { gline(P, { w: 7, col: COL.air, key: 'c6dn' + i, part: k, a: 0.9, amp: 1.2 });
       if (k >= 1) flowChevron(P, ((T - VW('r6', 'hất')) * 0.55 + i / 3) % 1, { key: 'c6dc' + i }); });
   }
+  const dwk = ev(VW('r6', 'hàng') - 0.2, 0.5);
+  if (dwk > 0 && fa > 0) { const A = c6_downPts(1), p0 = A[Math.floor(A.length * 0.45)];
+    alphaDo(fa, () => forceArrow(p0[0] + 70, p0[1] - 10, p0[0] + 110, p0[1] + 190, { col: COL.air, w: 46, part: EZ.o2(dwk), key: 'c6dw6' })); }
   // ---- the plane: climbing (opening layout), then flying off small into the sky in r7
   const f = EZ.io(seg(T, C6_FLY[0], C6_FLY[1])), drift = 40 * seg(T, C6_FLY[1], DURATION);
   const PX = lerp(px0, 700, f) - drift, PY = lerp(py0, 236, f) - drift * 0.3, PS = lerp(ps0, 0.3, f);
@@ -195,12 +198,13 @@ function c6_right() {
   alphaDo((1 - seg(T, VW('r5', 'cửa') - 0.3, VW('r5', 'cửa') + 0.1) * (1 - seg(T, VW('r6', 'giây') + 0.2, VW('r6', 'giây') + 0.6))) * (1 - seg(T, ET('r7') + 0.05, ET('r7') + 0.45)), () => label('575 tấn', 860, 650, 64, { key: 'c6l575' }));
   // ---- r6 green lift up from the wing
   const lk = ev(VW('r6', 'giữ') - 0.35, 0.6), la = 1 - seg(T, ET('r7') + 0.05, ET('r7') + 0.45);
-  if (lk > 0 && la > 0) alphaDo(la, () => forceArrow(900, 392, 900, 178, { col: COL.lift, w: 44, part: EZ.o2(lk), key: 'c6lf6' }));
+  const WP = planePt(20, 22, ...C6_PL);
+  if (lk > 0 && la > 0) alphaDo(la, () => forceArrow(WP[0], WP[1], WP[0], 178, { col: COL.lift, w: 44, part: EZ.o2(lk), key: 'c6lf6' }));
   // ---- r5 the cabin window around the wing (fades as the camera pulls back in r6)
   const pk = ev(VW('r5', 'cửa') - 0.15, 0.9), pa = 1 - seg(T, VW('r6', 'giây'), VW('r6', 'giây') + 0.5);
   if (pa > 0) alphaDo(pa, () => c6_porthole(pk));
   const ok = ev(VW('r5', 'cánh', 1) - 0.1, 0.5), oa = 1 - seg(T, VW('r6', 'giây') - 0.2, VW('r6', 'giây') + 0.3);
-  if (ok > 0 && oa > 0) alphaDo(oa, () => gline(loopPts(905, 425, 200, 66, 0.12), { w: 4, key: 'c6look', part: ok, second: false, amp: 1.4 }));
+  if (ok > 0 && oa > 0) alphaDo(oa, () => gline(loopPts(...planePt(30, 30, ...C6_PL), 200, 66, 0.12), { w: 4, key: 'c6look', part: ok, second: false, amp: 1.4 }));
   c6_hero();
   // ---- r7 labels for the teaser
   labelAt('trời xanh?', 430, 470, 58, VW('r7', 'xanh') - 0.2, null, { key: 'c6ltx', d: 0.5 });
@@ -244,9 +248,8 @@ for (const id of IDS) SCENES[id] = c6_scene;
 const C6L = (x) => x + C6_DX;
 const C6K = [
   [0.0, 1.0, C6L(960), 540], [0.45, 1.0, C6L(960), 540],
-  [1.7, 1.35, C6L(720), 450], [ET('r2') - 0.1, 1.35, C6L(740), 455],                     // r1: box 1
-  [ET('r2') + 0.9, 1.35, C6L(960), 440], [ET('r3') - 0.2, 1.35, C6L(985), 445],           // r2: box 2
-  [ET('r3') + 0.9, 1.35, C6L(1195), 440], [ET('r4') - 0.1, 1.35, C6L(1205), 446],         // r3: box 3
+  [1.8, 1.1, C6L(950), 500], [ET('r2') + 0.6, 1.12, C6L(960), 498],                       // r1–r3: all three boxes,
+  [ET('r3') + 0.6, 1.1, C6L(972), 502], [ET('r4') - 0.1, 1.12, C6L(965), 500],             //   a gentle breath only
   [ET('r4') + 1.0, 1.15, C6L(960), 600], [VW('r4', 'nâng') + 0.3, 1.15, C6L(975), 604],    // r4: the row
   [ET('r5') - 0.15, 1.0, C6L(960), 540], [C6_PAN[0], 1.0, C6L(960), 540],                // the whole left page
   [C6_PAN[1], 1.0, 960, 540], [VW('r5', 'cửa') - 0.1, 1.02, 965, 535],                    // r5: across the gutter

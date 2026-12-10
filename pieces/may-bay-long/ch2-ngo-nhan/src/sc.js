@@ -291,12 +291,10 @@ function c2_page() {
   sketchPage({ grid: 'dots' });
   chTag();
   c2_bubble();
-  c2_plane();
-  c2_book();
-  c2_bookFoil();
-  c2_bookDots();
-  c2_cross();
-  c2_eraser();
+  // m9: the plane + book groups fade out while the camera travels to the wind tunnel (nothing half-cut above it),
+  // and come back as the camera pulls out to the whole page in m10
+  const keep = TT < 38.3 ? 1 : 1 - seg(TT, 38.3, 38.9) + seg(TT, 44.4, 45.4);
+  alphaDo(keep, () => { c2_plane(); c2_book(); c2_bookFoil(); c2_bookDots(); c2_cross(); c2_eraser(); });
   c2_tunnel();
   c2_hero();
   c2_paper();
