@@ -110,10 +110,10 @@
   // ---------------- sound events [time, kind, value] ----------------
   const EVENTS = [];
   for (const t of [T.hero1, T.hero2, T.hero4, T.hero5, T.hero7]) EVENTS.push([t, 'hero', 0]);
-  EVENTS.push([T.brk1, 'fill', 0.6], [T.rel1, 'psst', 0.8], [T.air2[0], 'fill', 1], [11.25, 'shoe', 1], [T.rel2, 'psst', 1]);
-  EVENTS.push([21.4, 'shoe', 1.4], [T.cmp3[0] + 0.5, 'cmp', 0], [T.fill4[1], 'cutout', 0], [T.drain4[0], 'drainOn', 0]);
-  EVENTS.push([38.2, 'pedal', 0.5], [38.32, 'fill', 0.6], [40.0, 'psst', 0.5], [41.0, 'pedal', 1], [41.12, 'fill', 1], [44.6, 'psst', 1]);
-  EVENTS.push([T.tap6[0], 'fill', 0.4], [T.tap6[1], 'psst', 0.4], [T.snap6, 'snap', 0], [T.snap6 + 0.12, 'fill', 1]);
+  EVENTS.push([T.brk1, 'fill', 0.6], [T.rel1, 'psst', 0.8], [T.air2[0], 'fill', 1], [11.25, 'shoe', 1], [T.rel2, 'psst', 0.7]);
+  EVENTS.push([21.4, 'shoe', 1.4], [T.cmp3[0] + 0.5, 'cmp', 0], [T.drain3[0], 'dump', 1], [T.fill4[1], 'cutout', 0], [T.drain4[0], 'drainOn', 0]);
+  EVENTS.push([38.2, 'pedal', 0.5], [38.32, 'fill', 0.6], [40.0, 'psst', 0.45], [41.0, 'pedal', 1], [41.12, 'fill', 1], [44.6, 'psst', 1]);
+  EVENTS.push([T.tap6[0], 'fill', 0.4], [T.tap6[1], 'tick', 0], [T.snap6, 'snap', 0], [T.snap6 + 0.12, 'fill', 1]);
   for (let i = 0; i < 6; i++) EVENTS.push([T.brk7 + LAG7[i][0], 'axle', i]);
   EVENTS.push([T.rel7, 'psst', 1]);
   for (const t of [T.lb2a, T.lb2b, T.lb3a, T.lb3b, T.lb4a, T.lb4b, T.lb4c, T.lb5a, T.lb5b, T.lb6a, T.lb6b, T.lb6c]) EVENTS.push([t, 'label', 0]);
