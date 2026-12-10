@@ -115,7 +115,7 @@
 // =====================================================================================================
 // Timeline (s). Scenes: 1 outside, real speed (10 km/h), all 12 trails · 2 the crescent: inner front vs trailer inner trail, ≈3,6 m
 //   3 one turning centre, Ackermann 21,7° / 18,2° (slow) · 4 tridem scrub, ≈6° (slow) · 5 lift axle 3: ≈6° → ≈3° (slow, side by side)
-//   6 danger: motorbike inside the crescent, cab passes, trailer sweeps ≈4,8 s later (real speed) · 7 outside: swept corridor ≈6,5 m vs 2,5 m
+//   6 danger: the gap inside the crescent; the cab passes it, the trailer sweeps it ≈4,8 s later; a motorbike stops short (real speed) · 7 outside: swept corridor ≈6,5 m vs 2,5 m
 (function (G) {
   const VC = G.VC;
   const S = [0, 10.5, 19.5, 27.5, 36, 44.5, 54.5, 64.5];
@@ -131,18 +131,22 @@
   const s1 = (t) => -0.5 + V * t;
   const s2end = s1(S[1]);
   const S3A = 12.0;
-  const S6A = -6.0;
+  const S6A = -3.5;
+  const FREEZE5 = 39.6;                                           // scene 5: the comparison stops in one pose (held ≈5 s; only the camera moves)
   // arc length of the steer-axle centre at time t (each "take" restarts the trails from the same history)
   function sAt(t) {
     const sc = scene(t);
     if (sc === 1) return s1(t);
     if (sc === 2) { const u = seg(t, S[1], S[1] + DEC2); return s2end + (t < S[1] + DEC2 ? V * (t - S[1]) - (V - VC2) * DEC2 * ism(u) : V * DEC2 - (V - VC2) * DEC2 / 2 + VC2 * (t - S[1] - DEC2)); }
-    if (sc <= 5) return S3A + VS * (t - S[2]);
+    if (sc <= 4) return S3A + VS * (t - S[2]);
+    if (sc === 5) return S3A + VS * (Math.min(t, FREEZE5) - S[2]);
     return S6A + V * (t - S[5]);
   }
-  const speed = (t) => { const sc = scene(t); return sc === 1 || sc >= 6 ? V : sc === 2 ? V - (V - VC2) * sm(seg(t, S[1], S[1] + DEC2)) : VS; };
-  // motorbike (scene 6): waits inside the crescent at B0, tangent to the corner; backs out to B1 before the trailer arrives
-  const BIKE = { B0: [4.4, 3.0], H0: [0.39, 0.92], B1: [4.5, -1.0], H1: [0, 1], sCab: 1.62, sBody: 14.88, sWheel: 16.28 };
+  const speed = (t) => { const sc = scene(t); return sc === 1 || sc >= 6 ? V : sc === 2 ? V - (V - VC2) * sm(seg(t, S[1], S[1] + DEC2)) : sc === 5 && t > FREEZE5 ? 0 : VS; };
+  // scene 6: B0 = the tempting gap inside the crescent (tangent to the corner, ghost box); the motorbike rolls up the right lane and
+  //   stops short of it at B1 (behind the corner, ≥ 1,3 m from the rig all the time). sCab / sBody / sWheel: arc length when the cab
+  //   front passes B0, when the trailer body reaches B0, when a trailer tyre rolls over it.
+  const BIKE = { B0: [4.4, 3.0], H0: [0.39, 0.92], BS: [4.5, -7.5], B1: [4.5, -1.0], H1: [0, 1], sCab: 1.62, sBody: 14.88, sWheel: 16.28 };
   const tOfS6 = (s) => S[5] + (s - S6A) / V;
   const T = {
     leg1: 7.6,                                                   // legend labels (steer / drive / trailer)
@@ -150,7 +154,7 @@
     ic3: 20.3, rad3: [20.8, 22.0], hero3: 22.6, lab3: 23.4,
     zoom4: [27.5, 28.9], scrub4: 29.2, arrow4: 30.0, hero4: 31.6,
     pan5: [36.0, 37.0], hero5: 38.8,
-    cab6: tOfS6(BIKE.sCab), back6: [tOfS6(4.6), tOfS6(12.9)], body6: tOfS6(BIKE.sBody), wheel6: tOfS6(BIKE.sWheel),
+    cab6: tOfS6(BIKE.sCab), roll6: [S[5], S[5] + 2.2], body6: tOfS6(BIKE.sBody), wheel6: tOfS6(BIKE.sWheel),
     pull7: [54.5, 56.0], corr7: [55.2, 57.0], hero7: 57.6, lab7: 58.4,
   };
   T.timer6 = T.body6 - T.cab6;                                    // ≈ 4,8 s
@@ -160,10 +164,10 @@
   EVENTS.push([T.lab2, 'lab', 0], [T.lab2 + 0.4, 'lab', 1], [T.ic3, 'lab', 2], [T.lab3, 'lab', 1]);
   for (let k = 0; k < 3; k++) EVENTS.push([T.rad3[0] + k * 0.4, 'click', k]);
   EVENTS.push([T.scrub4, 'lab', 0], [T.arrow4, 'click', 0], [T.arrow4 + 0.2, 'click', 1]);
-  EVENTS.push([T.hero5 - 1.1, 'cmp', 0], [T.hero5 - 0.6, 'cmp', 1]);
-  EVENTS.push([T.cab6, 'lab', 0], [T.back6[0], 'horn', 0], [T.body6, 'warn', 0]);
+  EVENTS.push([T.hero5 - 1.1, 'cmp', 0], [T.hero5 - 0.6, 'cmp', 1], [FREEZE5, 'click', 1]);
+  EVENTS.push([T.cab6, 'lab', 0], [T.roll6[1] - 0.1, 'click', 2], [T.body6, 'warn', 0]);
   for (let k = 1; k <= 4; k++) EVENTS.push([T.cab6 + k, 'tick', k]);
   EVENTS.push([T.lab7, 'lab', 2]);
   for (const t of [T.hero2, T.hero3, T.hero4, T.hero5, T.hero7]) EVENTS.push([t, 'hero', 0]);
-  G.XT = { DUR, S, NSC, T, SPEED, V, VS, sAt, speed, BIKE, EVENTS, scene, clamp, seg, sm };
+  G.XT = { FREEZE5, DUR, S, NSC, T, SPEED, V, VS, sAt, speed, BIKE, EVENTS, scene, clamp, seg, sm };
 })(typeof window !== 'undefined' ? window : globalThis);

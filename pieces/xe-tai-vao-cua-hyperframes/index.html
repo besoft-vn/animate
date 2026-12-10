@@ -162,14 +162,14 @@
       return out;
     }
     const trailW = () => Math.max(2.5, Math.min(5, 0.11 * kk()));
-    const trailSvg = (vk, kI, s, w = trailW(), col = GCOL[VC.AXL[kI >> 1].g]) => pline(trailPts(vk, kI, s), OUT, w + 3, 'opacity="0.6"') + pline(trailPts(vk, kI, s), col, w);
+    const trailSvg = (vk, kI, s, w = trailW() * (kI >= 6 ? 0.72 : 1), col = GCOL[VC.AXL[kI >> 1].g]) => pline(trailPts(vk, kI, s), OUT, w + 3, 'opacity="0.6"') + pline(trailPts(vk, kI, s), col, w);
     // world point on trail kI at arc length s (sample)
     const trailAt = (vk, kI, s) => { const arr = VC.TR[vk][kI], j = VC.trailIdx(s); return [arr[2 * j], arr[2 * j + 1]]; };
 
     // scrub bands of the dual pairs (dark rubber), darkness ∝ (slip/6,3°)² (wear ∝ α², research §4), striations across the band
-    function scrubSvg(vk, axles, s, alpha = 1) {
+    function scrubSvg(vk, axles, s, alpha = 1, wScale = 1) {
       if (alpha < 0.01) return '';
-      const k = kk(), j1 = VC.trailIdx(s), wB = 0.63 * k;
+      const k = kk(), j1 = VC.trailIdx(s), wB = 0.63 * k * wScale;
       let out = '';
       for (const i of axles) for (const side of [0, 1]) {
         const arr = VC.PC[vk][(i - 3) * 2 + side], sl = VC.SLIP[vk][i - 3];
@@ -330,6 +330,7 @@
     // =============================== SCENE 4: + the tridem — end axles are dragged sideways (tyre scrub) ===============================
     const CAM4T = (s) => { const ps = VC.pose(s), k = 86, c = VC.bodyPt(ps, 'sm', -8.93, 0); return { cx: c[0] + 10 / k, cy: c[1] + 40 / k, k }; };
     const CAM4 = (t) => { const s = K.sAt(t), u = sm(seg(t, T.zoom4[0], T.zoom4[1])), c = camLerp(CAM3(S[3]), CAM4T(s), u); c.k *= 1 + 0.14 * seg(t, T.zoom4[1], S[4]); return c; };
+    let WEDGE4 = [600, 760];
     function scene4(t) {
       CAM = CAM4(t);
       const s = K.sAt(t), ps = VC.pose(s), spot = fin(t, T.zoom4[1] - 0.4, 0.6), k = kk();
@@ -339,17 +340,21 @@
       // drag arrows on the front (→ inside) and rear (→ outside) axles of the group, length ∝ slip
       const aa = fin(t, T.arrow4, 0.4), sl = VC.slipDeg(s, 3, false);
       let ar = '';
-      for (const [i, dir] of [[3, 1], [5, -1]]) for (const side of [-1, 1]) {
-        const c = W(VC.bodyPt(ps, 'sm', VC.AXL[i].a, side * 1.6 * dir)), dS = toScreenDir(VC.rn(ps.v).map((x) => x * dir));
-        ar += arrow(c, dS, Math.abs(sl) / 6.3 * 1.1 * k * aa, ORA);
+      // one arrow per end axle, starting just outside the tyres on the side it is dragged toward
+      for (const [i, dir] of [[3, 1], [5, -1]]) {
+        const c = W(VC.bodyPt(ps, 'sm', VC.AXL[i].a, dir * 1.42)), dS = toScreenDir(VC.rn(ps.v).map((x) => x * dir));
+        ar += arrow(c, dS, Math.abs(sl) / 6.3 * 1.3 * k * aa, ORA);
       }
       // angle wedge on the inner tyre of the front axle: where the tyre points vs where it actually goes
       const ha = fin(t, T.hero4 - 0.5, 0.5);
       let wd = '';
       if (ha > 0.01) {
-        const c = VC.bodyPt(ps, 'sm', VC.AXL[3].a + 0.6, 1.09), L = 3.4, h0 = ps.v, h1 = rot(ps.v, Math.max(0, sl) * D2R);
-        const c0 = W(c), e0 = W([c[0] + h0[0] * L, c[1] + h0[1] * L]), e1 = W([c[0] + h1[0] * L, c[1] + h1[1] * L]);
-        wd = op(ha, ln(c0, e0, WH, 3, 'stroke-dasharray="9 6"') + ln(c0, e1, OUT, 8, 'stroke-linecap="round"') + ln(c0, e1, ORA, 4, 'stroke-linecap="round"'));
+        // through the centre of the inner (right) outer tyre of the front axle: tyre heading (white dashed) vs its real travel direction (orange)
+        const c = VC.bodyPt(ps, 'sm', VC.AXL[3].a, 1.09), L = 3.0, h0 = ps.v, h1 = rot(ps.v, Math.max(0, sl) * D2R);
+        const pt = (h, d) => W([c[0] + h[0] * d, c[1] + h[1] * d]), c0 = W(c);
+        const arc = []; for (let q = 0; q <= 8; q++) { const hh = rot(ps.v, Math.max(0, sl) * D2R * q / 8); arc.push(pt(hh, L * 0.8)); }
+        wd = op(ha, ln(pt(h0, -1.2), pt(h0, L), WH, 3, 'stroke-dasharray="9 6"') + ln(pt(h1, -1.2), pt(h1, L), OUT, 8, 'stroke-linecap="round"') + ln(pt(h1, -1.2), pt(h1, L), ORA, 4, 'stroke-linecap="round"') + pline(arc, ORA, 3) + dot(c0, 6, ORA));
+        WEDGE4 = pt(h1, L);
       }
       parts.push(['arr', op(aa, ar)], ['wedge', wd]);
       D += compose(parts, spot, { arr: 1, wedge: 1, trailer: 1, w3: 1, w4: 1, w5: 1, tl6: 1, tl7: 1, tl8: 1, tl9: 1, tl10: 1, tl11: 1 });
@@ -357,13 +362,13 @@
       let O = '';
       const mid = W(VC.bodyPt(ps, 'sm', -8.93, -1.09));
       O += label('trục giữa', 120, 1200, mid[0], mid[1], fin(t, T.arrow4 + 0.6), WH);
-      O += hero('≈6°', 600, 760, ha, ORA, 'start');
+      O += hero('≈6°', clamp(WEDGE4[0] + 20, 130, 600), clamp(WEDGE4[1] - 20, 600, 820), ha, ORA, 'start');
       return { D, O, tt: title('Cụm 3 trục bị kéo lết', 'trục giữa lăn, hai trục kia bị lết', K.SPEED[3], fin(t, S[3], 0.3)), band: 540 };
     }
 
     // =============================== SCENE 5: + lift axle (empty trailer): side by side, same moment ===============================
     // each panel is the road seen from the trailer (trailer points up, origin = axle 2); left: 3 axles down · right: axle 3 lifted
-    let PK = 72, PYC = 1060; const PANELS = [{ x0: 110, x1: 520, xc: 315, vk: 'A', scr: [3, 5] }, { x0: 545, x1: 955, xc: 750, vk: 'B', scr: [3, 4] }];
+    let PK = 72, PYC = 1060, PANEL_AR = 0; const PANELS = [{ x0: 110, x1: 520, xc: 315, vk: 'A', scr: [3, 5] }, { x0: 545, x1: 955, xc: 750, vk: 'B', scr: [3, 4] }];
     function panelView(pn, s) {
       const ps = VC.pose(s, pn.vk === 'B'), o = VC.bodyPt(ps, 'sm', -8.93, 0), n = VC.rn(ps.v);
       Wf = (p) => { const d = [p[0] - o[0], p[1] - o[1]]; return [pn.xc + PK * (d[0] * n[0] + d[1] * n[1]), PYC - PK * (d[0] * ps.v[0] + d[1] * ps.v[1])]; };
@@ -373,15 +378,21 @@
       s1 += asphalt();
       s1 += ln(W([1.7, -40]), W([1.7, -2]), '#d9dde3', 3, 'stroke-dasharray="20 20" opacity="0.4"');
       s1 += poly(WP(BLOCKS[0]), '#2b323d', 'stroke="#9aa3ae" stroke-width="10"');
-      s1 += scrubSvg(pn.vk, pn.scr, s, 1);
+      s1 += scrubSvg(pn.vk, pn.scr, s, 1, pn.vk === 'B' ? 0.5 : 1);
       for (let kI = 6; kI < 12; kI++) if (!(pn.vk === 'B' && kI >= 10)) s1 += trailSvg(pn.vk, kI, s, 3);
       const parts = rigTop(ps, { lift: pn.vk === 'B' }).filter((p) => !/^(tractor|w0|w1|w2)$/.test(p[0]));
+      // lifted axle: ground shadow where the tyres would touch (offset), the tyres drawn pale above it, and an up arrow
+      if (pn.vk === 'B') for (const side of [-1, 1]) for (const lat of [0.75, 1.09]) { const c = VC.bodyPt(ps, 'sm', -10.24, side * lat), sp = W(c); s1 += `<rect x="${f1(sp[0] - 0.145 * PK + 7)}" y="${f1(sp[1] - 0.54 * PK + 9)}" width="${f1(0.29 * PK)}" height="${f1(1.08 * PK)}" rx="4" fill="#000" opacity="0.35"/>`; }
       s1 += parts.map((p) => p[1]).join('');
+      if (pn.vk === 'B') for (const side of [-1, 1]) { const p = W(VC.bodyPt(ps, 'sm', -10.24, side * 1.75)); s1 += op(PANEL_AR, arrow([p[0], p[1] + 26], [0, -1], 30, GRN, 6)); }
+      // drag arrows at the peak slip, 2 : 1 (6,3° vs 3,2°): front axle → inside, rear (or 2nd) axle → outside
+      const L0 = 1.25 * PK * PANEL_AR * (pn.vk === 'B' ? 0.5 : 1);
+      for (const [i, dir] of (pn.vk === 'B' ? [[3, 1], [4, -1]] : [[3, 1], [5, -1]])) { const c = W(VC.bodyPt(ps, 'sm', VC.AXL[i].a, dir * 1.42)); s1 += arrow(c, [dir, 0], L0, ORA, 7); }
       return s1;
     }
     function scene5(t) {
       const s = K.sAt(t);
-      PK = 70 * (1 + 0.38 * seg(t, S[4], S[5])); PYC = 1110 - 140 * seg(t, S[4], S[5]);
+      PK = 70 * (1 + 0.38 * seg(t, S[4], S[5])); PYC = 1110 - 140 * seg(t, S[4], S[5]); PANEL_AR = fin(t, T.hero5 - 1.4, 0.5);
       const pa = fin(t, S[4], 0.5);
       let D = `<rect width="1080" height="1920" fill="url(#bg)"/>`;
       PANELS.forEach((pn, i) => {
@@ -400,14 +411,19 @@
       return { D: op(pa, D), O, tt: title('Nhấc trục sau lên', 'xe rỗng: 2 trục còn lại bớt lết nửa', K.SPEED[4], fin(t, S[4], 0.3)), band: 540 };
     }
 
-    // =============================== SCENE 6: danger — a motorbike waits inside the crescent ===============================
-    const CAM6 = (t) => ({ cx: 5.6, cy: 4.4, k: 40 * (1 + 0.18 * seg(t, S[5], S[6])) });
+    // =============================== SCENE 6: danger — the gap inside the crescent; a motorbike stops short of it ===============================
+    // camera: starts wide and low enough that the whole rig is above y 1500, then rises with the rig (one direction) and closes in on the corner
+    const CAM6E = (t) => ({ cx: 5.6, cy: 4.4, k: 40 * (1 + 0.18 * seg(t, S[5], S[6])) });
+    function CAM6(t) {
+      const e = CAM6E(t), u = sm(seg(t, S[5], S[5] + 3.6)), k = lerp(30, e.k, u), ps = VC.pose(K.sAt(t));
+      const rear = Math.min(VC.bodyPt(ps, 'sm', -11.49, -1.25)[1], VC.bodyPt(ps, 'sm', -11.49, 1.25)[1]);
+      return { cx: lerp(3.6, e.cx, u), cy: Math.min(e.cy, rear + 520 / k - 0.3), k };
+    }
     const B = K.BIKE;
     function bikeAt(t) {
-      const u = sm(seg(t, T.back6[0], T.back6[1]));
-      const c = [lerp(B.B0[0], B.B1[0], u), lerp(B.B0[1], B.B1[1], u)];
-      let h = [lerp(B.H0[0], B.H1[0], u), lerp(B.H0[1], B.H1[1], u)]; const L = Math.hypot(h[0], h[1]); h = [h[0] / L, h[1] / L];
-      return { c, h };
+      // rolls forward up the right lane and stops short of the corner (ease-out), then waits
+      const u = seg(t, T.roll6[0], T.roll6[1]), e = 1 - (1 - u) * (1 - u);
+      return { c: [lerp(B.BS[0], B.B1[0], e), lerp(B.BS[1], B.B1[1], e)], h: B.H1 };
     }
     // top view of a motorbike with rider (1,9 × 0,7 m)
     function bikeSvg(c, h, col, al = 1, ghost = false) {
@@ -427,25 +443,25 @@
       let D = mapLayer();
       const zone = fin(t, S[5] + 0.3, 0.6);
       const parts = [['zone', zoneSvg(zone)], ...allTrails('A', s), ...rigTop(ps)];
-      const bk = bikeAt(t), danger = fin(t, T.back6[0] - 0.8, 0.4), hit = fin(t, T.body6 - 0.1, 0.2);
+      const bk = bikeAt(t), hit = fin(t, T.body6 - 0.1, 0.2);
       const flash = hit * (0.6 + 0.4 * Math.cos((t - T.body6) * TAU * 1.5));
       let bs = '';
-      const gc = W(B.B0);
-      if (t > T.back6[0]) bs += `<circle cx="${f1(gc[0])}" cy="${f1(gc[1])}" r="${f1(1.6 * k)}" fill="url(#glowR)" opacity="${(0.35 + 0.65 * flash).toFixed(2)}"/>` + bikeSvg(B.B0, B.H0, RED, 0.5 + 0.5 * fin(t, T.back6[0], 0.3), true);
+      // the tempting gap inside the crescent: a red dashed motorbike-sized box; it glows when the trailer sweeps over it
+      const gc = W(B.B0), ga = fin(t, S[5] + 0.6, 0.4);
+      bs += op(ga, `<circle cx="${f1(gc[0])}" cy="${f1(gc[1])}" r="${f1(1.6 * k)}" fill="url(#glowR)" opacity="${(0.3 + 0.7 * flash).toFixed(2)}"/>` + bikeSvg(B.B0, B.H0, RED, 1, true));
       const bc = W(bk.c);
-      bs += op(danger * (1 - 0.6 * fin(t, T.back6[1], 0.5)), `<circle cx="${f1(bc[0])}" cy="${f1(bc[1])}" r="${f1(1.25 * k)}" fill="none" stroke="${RED}" stroke-width="4"/>`);
-      bs += bikeSvg(bk.c, bk.h, danger > 0.5 && t < T.back6[1] + 0.5 ? RED : '#4f8fe0');
+      bs += bikeSvg(bk.c, bk.h, '#4f8fe0');
       parts.push(['bike', bs]);
       // the inner trailer trail is the one that sweeps the spot: on top, thicker
       parts.push(['tlft', trailSvg('A', KT, s, trailW() + 2)]);
       const spot = fin(t, S[5] + 0.3, 0.6);
       D += compose(parts, spot, { zone: 1, bike: 1, tlft: 1, trailer: 0.89, w3: 0.89, w4: 0.89, w5: 0.89 });
       let O = '';
-      O += label('xe máy', 620, 1180, bc[0] + 0.5 * k, bc[1] + 0.2 * k, fin(t, S[5] + 0.8), WH);
+      O += label('xe máy', 620, 1230, bc[0] + 0.5 * k, bc[1] + 0.2 * k, fin(t, S[5] + 0.8), WH);
       // timer: from the moment the cab passes the bike's spot to the moment the trailer reaches it
       if (t >= T.cab6) {
         const el = Math.min(t, T.body6) - T.cab6, done = t >= T.body6;
-        O += hero('+' + el.toFixed(1).replace('.', ',') + ' s', 130, 770, fin(t, T.cab6, 0.25), done ? RED : WH, 'start');
+        O += op(fin(t, T.cab6, 0.25), TX(130, 770, '+' + el.toFixed(1).replace('.', ',') + '\u00a0s', 88, done ? RED : WH, 900, 'start', HALO));
       }
       return { D, O, tt: title('Đừng đứng ở góc trong', 'đầu xe qua rồi, rơ moóc mới tới', K.SPEED[5], fin(t, S[5], 0.3)), band: 540 };
     }
@@ -457,11 +473,14 @@
     function corridor(s) {
       // union of the body footprints (tractor + trailer, 2,5 m wide) from the approach to now, one flat colour inside a group
       let g = '';
-      for (let ss = -8; ss <= s; ss += 0.35) {
+      const sw = `stroke="${SWP}" stroke-width="${f1(0.18 * kk())}" stroke-linejoin="round"`;
+      for (let ss = -14; ss <= s; ss += 0.1) {
         const ps = VC.pose(ss);
-        g += poly(brect(ps, 'tr', 1.5, -5.2, -1.25, 1.25), SWP, 'stroke="none"') + poly(brect(ps, 'sm', 0.92, -11.49, -1.25, 1.25), SWP, 'stroke="none"');
+        g += poly(brect(ps, 'tr', 1.5, -5.2, -1.25, 1.25), SWP, sw) + poly(brect(ps, 'sm', 0.92, -11.49, -1.25, 1.25), SWP, sw);
       }
-      return g;
+      // the tail fades out along the approach (world y −20 … −11) instead of stopping with a hard edge
+      const a = W([0, -20]), b = W([0, -11]);
+      return `<linearGradient id="cfade" gradientUnits="userSpaceOnUse" x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="1"/></linearGradient><mask id="cmask" maskUnits="userSpaceOnUse" x="0" y="0" width="1080" height="1920"><rect width="1080" height="1920" fill="url(#cfade)"/></mask><g mask="url(#cmask)">${g}</g>`;
     }
     function scene7(t) {
       CAM = CAM7(t);
@@ -477,7 +496,7 @@
       let O = '';
       O += hero('≈6,5 m', 440, 1030, fin(t, T.hero7), SWP, 'start');
       O += label('rộng 2,5 m', 340, 1236, w1[0] + 2, w1[1], fin(t, T.lab7), WH);
-      return { D, O, tt: title('Cua chiếm gần 2 làn', 'đừng chen vào bên phải xe tải', K.SPEED[6], fin(t, S[6], 0.3)), band: 540 };
+      return { D, O, tt: title('Xe 2,5 m quét ≈6,5 m', 'bánh sau luôn cắt vào góc trong', K.SPEED[6], fin(t, S[6], 0.3)), band: 540 };
     }
 
     // =============================== RENDER ===============================
