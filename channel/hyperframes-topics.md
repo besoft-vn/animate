@@ -45,7 +45,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [x] Nồi cơm điện — mâm nhiệt, nam châm mất từ tính ở ~103 °C tự ngắt (CN6 KNTT B12)
 - [x] Quạt điện — động cơ 1 pha có tụ, cơ cấu tuốc năng quay đầu (CN6 CD; lớp 3)
 - [x] Máy giặt — lồng giặt, đảo chiều, vắt ly tâm (CN6 CD)
-- [ ] Điều hoà / tủ lạnh — chu trình nén hơi: máy nén, dàn nóng, van tiết lưu, dàn lạnh (CN6 CD; NGHỀ máy lạnh và điều hoà) — `pieces/dieu-hoa-hyperframes/` (đang làm 10/12)
+- [x] Điều hoà / tủ lạnh — chu trình nén hơi: máy nén, dàn nóng, van tiết lưu, dàn lạnh (CN6 CD; NGHỀ máy lạnh và điều hoà) — `pieces/dieu-hoa-hyperframes/`
 - [ ] Bếp hồng ngoại — đèn halogen/dây đốt, mặt kính, điều khiển nhiệt (CN6 KNTT B13)
 - [ ] Đèn sợi đốt, huỳnh quang, LED — vì sao LED tiết kiệm (CN6 KNTT B11)
 
