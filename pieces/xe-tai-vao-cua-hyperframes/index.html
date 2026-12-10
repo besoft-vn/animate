@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="xt-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="64.5" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="64.5" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="64.5" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Xe tải nặng vào cua — vệt từng bánh xe" — ONE scene = ONE idea = ONE place to look (HYPERFRAMES.md §1b).
+    //  Story: outside (rig turns right, 12 trails) → the key idea: the trailer wheels cut ≈3,6 m inside the front wheel
+    //  → why: every wheel turns about one centre (Ackermann 21,7° / 18,2°) → + the tridem: end axles are dragged sideways (≈6°)
+    //  → + the lift axle: ≈6° → ≈3° → danger: a motorbike inside the crescent → outside: swept corridor ≈6,5 m for a 2,5 m truck.
+    //  Top-down, true scale (research.md §1, §8). Trails = exact low-speed tracking in xt-time.js (no hand-drawn arcs).
+    //  Colours: CYAN = steer axle · YELLOW = tractor drive axles · VIOLET = trailer axles · RED = cut-in zone / danger
+    //  · ORANGE = scrub (dragged sideways) · GREEN = better (lift axle) · pale blue = swept corridor.
+    //  Text: titles 64 px, hero 88 px, labels 36–40 px, sub-lines 34 px; nothing under 30 px; text only in y 288–1248.
+    // =====================================================================================================
+    const VC = window.VC, K = window.XT, T = K.T, S = K.S, DUR = K.DUR, TAU = Math.PI * 2, D2R = Math.PI / 180;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const OUT = '#0d121c';
+    const CY_ = '#6fd3ff', YEL = '#ffd25c', VIO = '#c49bff', RED = '#ff5a5f', ORA = '#ffa94d', GRN = '#6fdc8c', SWP = '#a9c4ff';
+    const KCOL = '#9aa5b6', WH = '#eef2f7', GREY = '#c3ccd8';
+    const GCOL = [CY_, YEL, VIO];
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const poly = (pts, fill, ex = `stroke="${OUT}" stroke-width="2" stroke-linejoin="round"`) => `<polygon points="${P(pts)}" fill="${fill}" ${ex}/>`;
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const ln = (a, b, col, w, ex = '') => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${f1(w)}" ${ex}/>`;
+    const dot = (p, r, col, ex = `stroke="${OUT}" stroke-width="2"`) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(Math.max(0.1, r))}" fill="${col}" ${ex}/>`;
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+    const BGP = { map: 1, corr: 1, zone: 1 };
+    // spotlight: parts not in focus drawn at ~35 %; parts in focus wrapped <!--F:id--> … <!--/F--> (tools/layoutcheck.mjs: must end above y 1500)
+    const compose = (parts, spot, focus) => parts.map(([id, s]) => { const fv = focus[id] || 0, f = fv >= 0.9 && !BGP[id] && !id.startsWith('tl'), x = op(1 - 0.65 * spot * (1 - fv), s); return f && x ? `<!--F:${id}-->${x}<!--/F-->` : x; }).join('');
+
+    // =============================== CAMERA (world m → screen px) ===============================
+    // world: x → right (exit road), y → forward (approach road). screen: X = 540 + k(x − cx), Y = 960 − k(y − cy)
+    let CAM = { cx: 12, cy: 4.8, k: 25 };
+    let Wf = (p) => [540 + CAM.k * (p[0] - CAM.cx), 960 - CAM.k * (p[1] - CAM.cy)];
+    const W = (p) => Wf(p);
+    const kk = () => CAM.k;
+    const WP = (pts) => pts.map(W);
+    const camLerp = (a, b, u) => ({ cx: lerp(a.cx, b.cx, u), cy: lerp(a.cy, b.cy, u), k: a.k * Math.pow(b.k / a.k, u) });
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <linearGradient id="cabB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6c9cdc"/><stop offset="1" stop-color="#2f5d99"/></linearGradient>
+      <linearGradient id="box" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a9a90"/><stop offset="1" stop-color="#4a655e"/></linearGradient>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.82" stop-color="#0d121c" stop-opacity="0.88"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+      <radialGradient id="glowR" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff5a5f" stop-opacity="0.75"/><stop offset="1" stop-color="#ff5a5f" stop-opacity="0"/></radialGradient>
+      <radialGradient id="glowW" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+    </defs>`;
+
+    // =============================== THE INTERSECTION (true scale) ===============================
+    // approach road x −8,8 … 5,216 (centre line x −1,8; 2 lanes of 3,5 m each way), exit road y 6,3 … 20,3 (centre line y 13,3)
+    // inner kerb corner = arc of R 6,3 m about C (11,516; 0); the other three corners use the same radius
+    const RK = VC.KERB, XR = VC.CX - RK, XL = -8.8, YB = RK, YT = 20.3, XM = -1.8, YM = 13.3, BIG = 70;
+    const arcW = (c, r, a0, a1, n = 18) => { const a = []; for (let i = 0; i <= n; i++) { const t = lerp(a0, a1, i / n) * D2R; a.push([c[0] + Math.cos(t) * r, c[1] + Math.sin(t) * r]); } return a; };
+    const BLOCKS = [
+      [[XR, -BIG], [XR, 0], ...arcW([VC.CX, 0], RK, 180, 90), [VC.CX, YB], [BIG, YB], [BIG, -BIG]],                        // inner corner (SE)
+      [[XR, BIG], [XR, YT + RK], ...arcW([XR + RK, YT + RK], RK, 180, 270), [XR + RK, YT], [BIG, YT], [BIG, BIG]],          // NE
+      [[XL, -BIG], [XL, YB - RK], ...arcW([XL - RK, YB - RK], RK, 0, 90), [XL - RK, YB], [-BIG, YB], [-BIG, -BIG]],         // SW
+      [[XL, BIG], [XL, YT + RK], ...arcW([XL - RK, YT + RK], RK, 0, -90), [XL - RK, YT], [-BIG, YT], [-BIG, BIG]],          // NW
+    ];
+    // roofs / trees on the blocks (background only)
+    const ROOFS = [[[14, -6], [26, -6], [26, 2], [14, 2]], [[9, -20], [24, -20], [24, -9], [9, -9]], [[30, -8], [44, -8], [44, 2], [30, 2]],
+      [[-24, -8], [-12, -8], [-12, 1], [-24, 1]], [[-24, -22], [-12, -22], [-12, -11], [-24, -11]], [[10, 24], [26, 24], [26, 34], [10, 34]], [[-26, 24], [-13, 24], [-13, 34], [-26, 34]], [[30, 24], [44, 24], [44, 34], [30, 34]]];
+    const TREES = [[7.4, -4], [7.4, -12], [7.4, -20], [16, 3.9], [24, 3.9], [32, 3.9], [-10.9, -3], [-10.9, -12], [7.4, 23], [16, 22.4], [-11, 23]];
+    // asphalt patches + manhole covers (world-fixed, so every camera move and the panel road show motion)
+    const hash = (n) => { const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+    const PATCH = []; for (let i = 0; i < 220; i++) { const x = -12 + hash(i) * 50, y = -30 + hash(i + 500) * 55; if ((x > XR && y < YB && !(x < VC.CX && Math.hypot(x - VC.CX, y) > RK)) || (x < XL && (y < YB || y > YT)) || (x > XR && y > YT)) continue; PATCH.push([x, y, 0.5 + 1.6 * hash(i + 900), hash(i + 1300)]); }
+    function asphalt() {
+      const k = kk(); let s = '';
+      for (const [x, y, r, h] of PATCH) { const p = W([x, y]); if (p[0] < -80 || p[0] > 1160 || p[1] < -80 || p[1] > 2000) continue; s += `<ellipse cx="${f1(p[0])}" cy="${f1(p[1])}" rx="${f1(r * k)}" ry="${f1(r * k * (0.45 + 0.5 * h))}" fill="${h > 0.5 ? '#3d424a' : '#50555e'}" opacity="0.45"/>`; }
+      for (const m of [[3.4, -6], [-4, 2], [8, 9.5], [16, 15], [3.2, 12]]) s += dot(W(m), 0.35 * k, '#30343b', `stroke="#5c626c" stroke-width="${f1(Math.max(1, 0.06 * k))}"`);
+      return s;
+    }
+    function mapLayer() {
+      const k = kk();
+      let s = `<rect width="1080" height="1920" fill="#454a53"/>` + asphalt();
+      // lane markings: dashed white lane lines, solid yellow centre lines, stop line on the approach
+      const dash = (a, b) => ln(W(a), W(b), '#d9dde3', Math.max(1.5, 0.15 * k), `stroke-dasharray="${f1(3 * k)} ${f1(3 * k)}" opacity="0.55"`);
+      const solid = (a, b, c = '#e8c45a') => ln(W(a), W(b), c, Math.max(1.5, 0.15 * k), 'opacity="0.8"');
+      s += dash([-5.3, -BIG], [-5.3, -2]) + dash([1.7, -BIG], [1.7, -2]) + solid([XM, -BIG], [XM, -2]);
+      s += dash([-5.3, YT + 2], [-5.3, BIG]) + dash([1.7, YT + 2], [1.7, BIG]) + solid([XM, YT + 2], [XM, BIG]);
+      s += dash([VC.CX + 1, 9.8], [BIG, 9.8]) + dash([VC.CX + 1, 16.8], [BIG, 16.8]) + solid([VC.CX + 1, YM], [BIG, YM]);
+      s += dash([-BIG, 9.8], [XL - RK - 1, 9.8]) + dash([-BIG, 16.8], [XL - RK - 1, 16.8]) + solid([-BIG, YM], [XL - RK - 1, YM]);
+      s += ln(W([XM, -2]), W([XR, -2]), '#e9edf2', Math.max(2, 0.35 * k), 'opacity="0.7"');
+      for (const b of BLOCKS) s += poly(WP(b), '#2b323d', `stroke="#9aa3ae" stroke-width="${f1(Math.max(2, 0.22 * k))}" stroke-linejoin="round"`);
+      for (const r of ROOFS) s += poly(WP(r), '#222833', `stroke="#323a47" stroke-width="${f1(Math.max(1, 0.15 * k))}"`);
+      for (const tr of TREES) s += dot(W(tr), 1.3 * k, '#2c4a3a', 'stroke="#22382d" stroke-width="2"');
+      return s;
+    }
+
+    // =============================== THE RIG (top view, true scale) ===============================
+    // body-frame point → screen. unit 'tr' = tractor (origin steer axle, heading u), 'sm' = semitrailer (origin kingpin, heading v)
+    const BP = (ps, unit, a, sd) => W(VC.bodyPt(ps, unit, a, sd));
+    const brect = (ps, unit, a0, a1, s0, s1) => [BP(ps, unit, a0, s0), BP(ps, unit, a0, s1), BP(ps, unit, a1, s1), BP(ps, unit, a1, s0)];
+    // one tyre (290 × 1.080 mm) centred on world point c, heading h; tread bars roll with the distance driven
+    function tyre(c, h, roll, fill = '#16181c', ex = '') {
+      const n = VC.rn(h), k = kk(), hl = 0.54, hw = 0.145, pt = (a, b) => W([c[0] + h[0] * a + n[0] * b, c[1] + h[1] * a + n[1] * b]);
+      let s = poly([pt(hl, -hw), pt(hl, hw), pt(-hl, hw), pt(-hl, -hw)], fill, `stroke="${OUT}" stroke-width="${f1(Math.max(1, 0.03 * k))}" ${ex}`);
+      if (k > 45) for (let i = 0; i < 6; i++) { const a = -hl + ((i * 0.18 + roll) % 1.08 + 1.08) % 1.08; s += ln(pt(a, -hw * 0.8), pt(a, hw * 0.8), '#30343b', Math.max(1, 0.05 * k)); }
+      return s;
+    }
+    const rot = (h, d) => [h[0] * Math.cos(d) + h[1] * Math.sin(d), -h[0] * Math.sin(d) + h[1] * Math.cos(d)];   // clockwise by d
+    // returns parts [id, svg]; o.lift: draw trailer axle 3 lifted (variant B)
+    function rigTop(ps, o = {}) {
+      const k = kk(), parts = [], sw = f1(Math.max(1, 0.04 * k)), roll = ps.s;
+      // trailer: deck + 40-ft container (12.192 × 2.438), see-through so the wheels and trails show
+      let tr = poly(brect(ps, 'sm', 0.92, -11.49, -1.25, 1.25), '#3c434e', `stroke="${OUT}" stroke-width="${sw}" fill-opacity="0.8"`);
+      tr += poly(brect(ps, 'sm', 0.81, -11.38, -1.219, 1.219), 'url(#box)', `stroke="#2e4440" stroke-width="${sw}" fill-opacity="0.55"`);
+      if (k > 18) for (let a = 0.2; a > -11.2; a -= 0.6) tr += ln(BP(ps, 'sm', a, -1.15), BP(ps, 'sm', a, 1.15), '#36504a', Math.max(1, 0.05 * k), 'opacity="0.45"');
+      parts.push(['trailer', tr]);
+      // tractor: frame, fifth wheel, mudguards, cab (2,49 m wide) with windscreen, mirrors
+      let b = poly(brect(ps, 'tr', 0.9, -5.2, -0.48, 0.48), '#262b33', `stroke="${OUT}" stroke-width="${sw}"`);
+      b += dot(W(ps.Q), 0.55 * k, '#59616e', `stroke="${OUT}" stroke-width="${sw}"`);
+      for (const sd of [-1, 1]) b += poly(brect(ps, 'tr', -2.62, -5.18, sd * 0.55, sd * 1.25), '#2b3038', `stroke="${OUT}" stroke-width="${sw}" fill-opacity="0.55"`);
+      b += poly(brect(ps, 'tr', 1.5, -0.85, -1.245, 1.245), 'url(#cabB)', `stroke="${OUT}" stroke-width="${sw}"`);
+      b += poly(brect(ps, 'tr', 1.48, 1.2, -1.12, 1.12), '#1e2a38', `stroke="${OUT}" stroke-width="${f1(Math.max(1, 0.02 * k))}"`);
+      b += poly(brect(ps, 'tr', 0.6, -0.6, -0.9, 0.9), '#3f6fae', 'stroke="none" opacity="0.8"');
+      for (const sd of [-1, 1]) b += poly(brect(ps, 'tr', 1.15, 0.95, sd * 1.25, sd * 1.5), '#1b2230', `stroke="${OUT}" stroke-width="1"`);
+      parts.push(['tractor', b]);
+      // wheels (drawn on top: x-ray view). steer wheels turned by their own Ackermann angle
+      VC.AXL.forEach((ax, i) => {
+        let w = '';
+        const lifted = o.lift && i === 5;
+        for (const side of [-1, 1]) {
+          if (i === 0) { const d = VC.steerAngle(ps, side), c = VC.wheelPt(ps, 0, side); w += tyre(c, rot(ps.u, d), roll); }
+          else for (const lat of [0.75, 1.09]) { const h = ax.u === 'tr' ? ps.u : ps.v, c = VC.bodyPt(ps, ax.u, ax.a, side * lat); w += lifted ? tyre(c, h, 0, '#6b7280', 'stroke-dasharray="4 3" opacity="0.8"') : tyre(c, h, roll); }
+        }
+        parts.push(['w' + i, w]);
+      });
+      return parts;
+    }
+
+    // =============================== TRAILS (one per wheel position: 6 axles × left/right; a dual pair = one trail at its outer tyre) ===============================
+    // trail k = axle*2 + (right ? 1 : 0); drawn from the far approach up to the wheel at arc length s
+    function trailPts(vk, kI, s, s0 = VC.S0) {
+      const arr = VC.TR[vk][kI], j1 = VC.trailIdx(s), j0 = VC.trailIdx(s0), out = [];
+      for (let j = j0; j <= j1; j += (VC.S0 + j * VC.TS < -1.5 ? 20 : 2)) out.push(W([arr[2 * j], arr[2 * j + 1]]));
+      const ps = VC.pose(s, vk === 'B'), ax = kI >> 1;
+      out.push(W(VC.wheelPt(ps, ax, kI & 1 ? 1 : -1)));
+      return out;
+    }
+    const trailW = () => Math.max(2.5, Math.min(5, 0.11 * kk()));
+    const trailSvg = (vk, kI, s, w = trailW(), col = GCOL[VC.AXL[kI >> 1].g]) => pline(trailPts(vk, kI, s), OUT, w + 3, 'opacity="0.6"') + pline(trailPts(vk, kI, s), col, w);
+    // world point on trail kI at arc length s (sample)
+    const trailAt = (vk, kI, s) => { const arr = VC.TR[vk][kI], j = VC.trailIdx(s); return [arr[2 * j], arr[2 * j + 1]]; };
+
+    // scrub bands of the dual pairs (dark rubber), darkness ∝ (slip/6,3°)² (wear ∝ α², research §4), striations across the band
+    function scrubSvg(vk, axles, s, alpha = 1) {
+      if (alpha < 0.01) return '';
+      const k = kk(), j1 = VC.trailIdx(s), wB = 0.63 * k;
+      let out = '';
+      for (const i of axles) for (const side of [0, 1]) {
+        const arr = VC.PC[vk][(i - 3) * 2 + side], sl = VC.SLIP[vk][i - 3];
+        for (let j = Math.max(2, VC.trailIdx(0)); j + 3 <= j1; j += 3) {
+          const a = Math.abs(sl[j + 1]); if (a < 0.4) continue;
+          const o = Math.min(1, (a / 6.3) ** 2) * 0.9 * alpha;
+          const pts = [0, 1, 2, 3].map((q) => W([arr[2 * (j + q)], arr[2 * (j + q) + 1]]));
+          out += `<polyline points="${P(pts)}" fill="none" stroke="#141519" stroke-width="${f1(wB)}" stroke-opacity="${o.toFixed(3)}"/>`;
+          if (k > 40 && j % 6 === 0 && o > 0.15) {
+            const c = [arr[2 * j], arr[2 * j + 1]], c2 = [arr[2 * j + 2], arr[2 * j + 3]], d = [c2[0] - c[0], c2[1] - c[1]], L = Math.hypot(d[0], d[1]) || 1, h = [d[0] / L, d[1] / L], n = VC.rn(h), tl = Math.tan(sl[j] * D2R) * 3;
+            out += ln(W([c[0] - n[0] * 0.28 - h[0] * 0.28 * tl, c[1] - n[1] * 0.28 - h[1] * 0.28 * tl]), W([c[0] + n[0] * 0.28 + h[0] * 0.28 * tl, c[1] + n[1] * 0.28 + h[1] * 0.28 * tl]), '#5d6470', Math.max(1, 0.03 * k), `opacity="${(o * 0.9).toFixed(2)}"`);
+          }
+        }
+      }
+      return out;
+    }
+
+    // =============================== SCREEN TEXT ===============================
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    // title: 64 px + exactly ONE subtitle line (34 px); kicker (topic) and speed pill above
+    function title(line, sub, pillTxt, al = 1) {
+      let s = TX(120, 332, 'XE TẢI VÀO CUA', 32, KCOL, 800, 'start', 'letter-spacing="3"');
+      if (pillTxt) { const w = pillTxt.length * 32 * 0.57 + 36; s += `<rect x="${f1(880 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(880 - w / 2, 334, pillTxt, 32, GREY, 700, 'middle'); }
+      s += TX(120, 424, line, 64, WH, 800, 'start', 'letter-spacing="-1"');
+      s += TX(120, 486, sub, 34, GREY, 700);
+      return op(al, s);
+    }
+    let LID = 0;
+    // label: text (36 px) + leader that ends exactly on the part (px, py) (screen coordinates computed through the camera)
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', size = 36) {
+      if (al <= 0.01) return '';
+      const id = ++LID, wd = str.length * size * 0.57, h = size + 8;
+      const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
+      if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
+      const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5);
+      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    const tag = (str, x, y, al, col, size = 36, anchor = 'middle', fw = 800) => (al <= 0.01 ? '' : op(al, TX(x, y, str, size, col, fw, anchor, HALO)));
+    const hero = (str, x, y, al, col, anchor = 'start', size = 88) => (al <= 0.01 ? '' : op(al, TX(x, y, str, size, col, 900, anchor, `letter-spacing="-2" ${HALO}`)));
+    // dimension line between two screen points, arrowheads both ends
+    function dimLine(a, b, col, w = 4) {
+      const d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d[0], d[1]) || 1, h = [d[0] / L, d[1] / L], n = [-h[1], h[0]], A = 16, B = 8;
+      const head = (p, s) => poly([p, [p[0] + s * h[0] * A + n[0] * B, p[1] + s * h[1] * A + n[1] * B], [p[0] + s * h[0] * A - n[0] * B, p[1] + s * h[1] * A - n[1] * B]], col, `stroke="${OUT}" stroke-width="2"`);
+      return ln(a, b, OUT, w + 5, 'stroke-linecap="round"') + ln(a, b, col, w) + head(a, 1) + head(b, -1);
+    }
+    // arrow from a in direction d (screen), length L
+    function arrow(a, d, L, col, w = 7) {
+      if (L < 4) return '';
+      const n = [-d[1], d[0]], b = [a[0] + d[0] * L, a[1] + d[1] * L], hd = Math.min(22, L * 0.5);
+      const tip = [b[0] + d[0] * hd * 0.6, b[1] + d[1] * hd * 0.6];
+      return ln(a, b, OUT, w + 5, 'stroke-linecap="round"') + ln(a, b, col, w, 'stroke-linecap="round"') + poly([tip, [b[0] - d[0] * hd * 0.5 + n[0] * hd * 0.7, b[1] - d[1] * hd * 0.5 + n[1] * hd * 0.7], [b[0] - d[0] * hd * 0.5 - n[0] * hd * 0.7, b[1] - d[1] * hd * 0.5 - n[1] * hd * 0.7]], col, `stroke="${OUT}" stroke-width="2.5"`);
+    }
+    const toScreenDir = (h) => { const a = W([0, 0]), b = W(h); const d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d[0], d[1]) || 1; return [d[0] / L, d[1] / L]; };
+    const angDeg = (p) => Math.atan2(p[1] - VC.CY, p[0] - VC.CX) / D2R;
+    const polarW = (deg, r) => [VC.CX + Math.cos(deg * D2R) * r, VC.CY + Math.sin(deg * D2R) * r];
+
+    // all 12 trails + the rig as parts (ids: tl<k>, trailer, tractor, w0…w5)
+    function allTrails(vk, s) { const p = []; for (let kI = 0; kI < 12; kI++) p.push(['tl' + kI, trailSvg(vk, kI, s)]); return p; }
+
+    // =============================== SCENE 1: outside, real speed — every wheel draws its own trail ===============================
+    const CAM1 = (t) => ({ cx: 12.4, cy: 0.9, k: 32 * (1 + 0.16 * sm(seg(t, 0, S[1]))) });
+    function scene1(t) {
+      CAM = CAM1(t);
+      const s = K.sAt(t), ps = VC.pose(s);
+      let D = mapLayer();
+      const parts = [...allTrails('A', s), ...rigTop(ps)];
+      D += compose(parts, 0, {});
+      D += parts.length ? '' : '';
+      // focus marker for the rig (layoutcheck: must stay above y 1500)
+      D = D.replace(/(<polygon[^>]*fill="url\(#cabB\)"[^>]*\/>)/, '<!--F:rig-->$1<!--/F-->');
+      let O = '';
+      // legend: three labels with leaders onto one trail of each group
+      const la = (k) => fin(t, T.leg1 + k * 0.35, 0.35);
+      const pS = W(trailAt('A', 1, 16.0)), pD = W(trailAt('A', 3, 14.5)), pT = W(trailAt('A', 9, 17.0));
+      O += label('bánh lái', 560, 1000, pS[0], pS[1], la(0), CY_);
+      O += label('bánh kéo', 560, 1100, pD[0], pD[1], la(1), YEL);
+      O += label('rơ moóc', 560, 1200, pT[0], pT[1], la(2), VIO);
+      return { D, O, tt: title('Xe 22 bánh rẽ phải', 'mỗi bánh vẽ một vệt riêng', K.SPEED[0]), band: 540 };
+    }
+
+    // =============================== SCENE 2: the key idea — the trailer wheels cut inside the front wheel ===============================
+    const CAM2A = { cx: 12.4, cy: 0.9, k: 37.12 }, CAM2B = { cx: 6.6, cy: 4.6, k: 42 };
+    const CAM2 = (t) => { const u = sm(seg(t, S[1], S[1] + 1.6)), c = camLerp(CAM2A, CAM2B, u); c.k *= 1 + 0.22 * seg(t, S[1] + 1.6, S[2]); return c; };
+    const KF = 1, KT = 9;                                          // inner front wheel trail · inner trailer axle 2 trail (closest to the corner, R 6,95 m)
+    const ANG2 = 118.4;                                            // direction (from C) of the trailer trail's closest point
+    function crescent(s, sweepDeg) {
+      // region between the inner front-wheel trail and the inner trailer trail, swept from 180° (approach) clockwise
+      const fr = [], tr = [];
+      const wT = VC.wheelPt(VC.pose(s), KT >> 1, 1);
+      for (let ss = -0.5; ss <= s; ss += 0.2) { const p = trailAt('A', KF, ss); if (p[0] > wT[0] + 0.3) break; fr.push(p); }
+      for (let ss = -0.5 - 13; ss <= s; ss += 0.2) { const p = trailAt('A', KT, ss); if (p[1] >= -0.5) tr.push(p); }
+      tr.push(wT);
+      const ptsW = [...fr, ...tr.reverse()];
+      const wedge = [W([VC.CX, VC.CY])]; for (let a = 181; a >= sweepDeg; a -= 3) wedge.push(W(polarW(a, 30))); wedge.push(W(polarW(sweepDeg, 30)));
+      return `<clipPath id="cw"><polygon points="${P(wedge)}"/></clipPath><g clip-path="url(#cw)">` + poly(WP(ptsW), RED, `fill-opacity="0.34" stroke="${RED}" stroke-width="2" stroke-opacity="0.6"`) + '</g>';
+    }
+    function scene2(t) {
+      CAM = CAM2(t);
+      const s = K.sAt(t), ps = VC.pose(s), spot = sm(seg(t, T.dim2[0], T.dim2[1]));
+      let D = mapLayer();
+      const parts = [...allTrails('A', s), ...rigTop(ps)];
+      const fillU = sm(seg(t, T.fill2[0], T.fill2[1]));
+      parts.push(['cres', fillU > 0.001 ? crescent(s, lerp(181, 84, fillU)) : '']);
+      // the two trails in focus are redrawn thicker on top
+      parts.push(['tlf1', trailSvg('A', KF, s, trailW() + 2)], ['tlf2', trailSvg('A', KT, s, trailW() + 2)]);
+      const da = fin(t, T.hero2 - 0.5, 0.5), a = W(polarW(ANG2, 6.95)), b = W(polarW(ANG2, 10.54));
+      parts.push(['dim', op(da, dimLine(a, b, WH))]);
+      D += compose(parts, spot, { cres: 1, tlf1: 1, tlf2: 1, dim: 1 });
+      let O = '';
+      const pF = W(trailAt('A', KF, 9.0)), pT = W(trailAt('A', KT, 13.5));
+      O += label('bánh trước', 120, 700, pF[0], pF[1], fin(t, T.lab2), CY_);
+      O += label('bánh rơ moóc', 470, 1190, pT[0], pT[1], fin(t, T.lab2 + 0.4), VIO);
+      O += hero('≈3,6 m', 560, 800, fin(t, T.hero2), RED, 'start');
+      return { D, O, tt: title('Bánh sau cắt góc', 'rơ moóc đi vòng trong bánh trước', null, fin(t, S[1], 0.3)), band: 540 };
+    }
+
+    // =============================== SCENE 3: why — one turning centre; inner wheel steers more (Ackermann) ===============================
+    const CAM3 = (t) => ({ cx: 8.63, cy: 6.35, k: 52 * (1 + 0.14 * seg(t, S[2], S[3])) });
+    function scene3(t) {
+      CAM = CAM3(t);
+      const s = K.sAt(t), ps = VC.pose(s), spot = fin(t, S[2] + 0.2, 0.6);
+      let D = mapLayer();
+      const parts = [...allTrails('A', s), ...rigTop(ps)];
+      const ic = VC.tractorIC(ps) || [VC.CX, VC.CY], icS = W(ic), k = kk();
+      // radius lines: centre → each steer wheel, and the drive-axle line (through the tandem centre) out to the left wheels
+      const ra = (i) => sm(seg(t, T.rad3[0] + i * 0.4, T.rad3[0] + i * 0.4 + 0.45));
+      let rl = '';
+      const wR = W(VC.wheelPt(ps, 0, 1)), wL = W(VC.wheelPt(ps, 0, -1)), qL = BP(ps, 'tr', -3.9, -1.5);
+      const part = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+      for (const [tg, i] of [[wR, 0], [wL, 1], [qL, 2]]) if (ra(i) > 0) rl += ln(icS, part(icS, tg, ra(i)), OUT, 7, 'stroke-linecap="round"') + ln(icS, part(icS, tg, ra(i)), WH, 3, 'stroke-dasharray="12 8"');
+      // the centre
+      const ica = fin(t, T.ic3, 0.4);
+      rl += op(ica, `<circle cx="${f1(icS[0])}" cy="${f1(icS[1])}" r="40" fill="url(#glowW)"/>` + dot(icS, 11, WH, `stroke="${OUT}" stroke-width="3"`));
+      // steer-angle wedges: tractor heading (dashed) vs wheel heading
+      let wd = '';
+      const wa = fin(t, T.hero3 - 0.4, 0.4);
+      for (const side of [1, -1]) {
+        const c = VC.wheelPt(ps, 0, side), d = VC.steerAngle(ps, side), L = 2.6, h0 = ps.u, h1 = rot(ps.u, d);
+        const c0 = W(c), e0 = W([c[0] + h0[0] * L, c[1] + h0[1] * L]), e1 = W([c[0] + h1[0] * L, c[1] + h1[1] * L]);
+        const arc = []; for (let i = 0; i <= 10; i++) { const hh = rot(ps.u, d * i / 10); arc.push(W([c[0] + hh[0] * L * 0.75, c[1] + hh[1] * L * 0.75])); }
+        wd += op(wa, ln(c0, e0, KCOL, 3, 'stroke-dasharray="8 6"') + ln(c0, e1, OUT, 8, 'stroke-linecap="round"') + ln(c0, e1, CY_, 4, 'stroke-linecap="round"') + pline(arc, CY_, 3));
+      }
+      parts.push(['rad', rl], ['wedge', wd]);
+      D += compose(parts, spot, { rad: 1, wedge: 1, tractor: 1, w0: 1, w1: 1, w2: 1, tl0: 1, tl1: 1, tl2: 1, tl3: 1, tl4: 1, tl5: 1 });
+      D = D.replace(/(<polygon[^>]*fill="url\(#cabB\)"[^>]*\/>)/, '<!--F:cab-->$1<!--/F-->');
+      let O = '';
+      // hero next to the inner (right) wheel; label onto the outer (left) wheel
+      const cR = VC.wheelPt(ps, 0, 1), dR = rot(ps.u, VC.steerAngle(ps, 1)), eR = W([cR[0] + dR[0] * 2.6, cR[1] + dR[1] * 2.6]);
+      O += hero('21,7°', Math.min(eR[0] + 24, 620), Math.min(eR[1] + 96, 816), fin(t, T.hero3), CY_, 'start');
+      const cL = W(VC.wheelPt(ps, 0, -1));
+      O += label('18,2°', 160, 640, cL[0], cL[1] - 6, fin(t, T.lab3), CY_);
+      O += label('tâm quay', 400, 1230, icS[0] - 4, icS[1] + 4, fin(t, T.ic3 + 0.3), WH);
+      return { D, O, tt: title('Quay quanh một tâm', 'bánh trong lái gắt hơn bánh ngoài', K.SPEED[2], fin(t, S[2], 0.3)), band: 540 };
+    }
+
+    // =============================== SCENE 4: + the tridem — end axles are dragged sideways (tyre scrub) ===============================
+    const CAM4T = (s) => { const ps = VC.pose(s), k = 86, c = VC.bodyPt(ps, 'sm', -8.93, 0); return { cx: c[0] + 10 / k, cy: c[1] + 40 / k, k }; };
+    const CAM4 = (t) => { const s = K.sAt(t), u = sm(seg(t, T.zoom4[0], T.zoom4[1])), c = camLerp(CAM3(S[3]), CAM4T(s), u); c.k *= 1 + 0.14 * seg(t, T.zoom4[1], S[4]); return c; };
+    function scene4(t) {
+      CAM = CAM4(t);
+      const s = K.sAt(t), ps = VC.pose(s), spot = fin(t, T.zoom4[1] - 0.4, 0.6), k = kk();
+      let D = mapLayer();
+      D += scrubSvg('A', [3, 5], s, fin(t, T.scrub4, 0.8));
+      const parts = [...allTrails('A', s), ...rigTop(ps)];
+      // drag arrows on the front (→ inside) and rear (→ outside) axles of the group, length ∝ slip
+      const aa = fin(t, T.arrow4, 0.4), sl = VC.slipDeg(s, 3, false);
+      let ar = '';
+      for (const [i, dir] of [[3, 1], [5, -1]]) for (const side of [-1, 1]) {
+        const c = W(VC.bodyPt(ps, 'sm', VC.AXL[i].a, side * 1.6 * dir)), dS = toScreenDir(VC.rn(ps.v).map((x) => x * dir));
+        ar += arrow(c, dS, Math.abs(sl) / 6.3 * 1.1 * k * aa, ORA);
+      }
+      // angle wedge on the inner tyre of the front axle: where the tyre points vs where it actually goes
+      const ha = fin(t, T.hero4 - 0.5, 0.5);
+      let wd = '';
+      if (ha > 0.01) {
+        const c = VC.bodyPt(ps, 'sm', VC.AXL[3].a + 0.6, 1.09), L = 3.4, h0 = ps.v, h1 = rot(ps.v, Math.max(0, sl) * D2R);
+        const c0 = W(c), e0 = W([c[0] + h0[0] * L, c[1] + h0[1] * L]), e1 = W([c[0] + h1[0] * L, c[1] + h1[1] * L]);
+        wd = op(ha, ln(c0, e0, WH, 3, 'stroke-dasharray="9 6"') + ln(c0, e1, OUT, 8, 'stroke-linecap="round"') + ln(c0, e1, ORA, 4, 'stroke-linecap="round"'));
+      }
+      parts.push(['arr', op(aa, ar)], ['wedge', wd]);
+      D += compose(parts, spot, { arr: 1, wedge: 1, trailer: 1, w3: 1, w4: 1, w5: 1, tl6: 1, tl7: 1, tl8: 1, tl9: 1, tl10: 1, tl11: 1 });
+      D = D.replace(/(<polygon[^>]*fill="url\(#box\)"[^>]*\/>)/, '<!--F:tridem-->$1<!--/F-->');
+      let O = '';
+      const mid = W(VC.bodyPt(ps, 'sm', -8.93, -1.09));
+      O += label('trục giữa', 120, 1200, mid[0], mid[1], fin(t, T.arrow4 + 0.6), WH);
+      O += hero('≈6°', 600, 760, ha, ORA, 'start');
+      return { D, O, tt: title('Cụm 3 trục bị kéo lết', 'trục giữa lăn, hai trục kia bị lết', K.SPEED[3], fin(t, S[3], 0.3)), band: 540 };
+    }
+
+    // =============================== SCENE 5: + lift axle (empty trailer): side by side, same moment ===============================
+    // each panel is the road seen from the trailer (trailer points up, origin = axle 2); left: 3 axles down · right: axle 3 lifted
+    let PK = 72, PYC = 1060; const PANELS = [{ x0: 110, x1: 520, xc: 315, vk: 'A', scr: [3, 5] }, { x0: 545, x1: 955, xc: 750, vk: 'B', scr: [3, 4] }];
+    function panelView(pn, s) {
+      const ps = VC.pose(s, pn.vk === 'B'), o = VC.bodyPt(ps, 'sm', -8.93, 0), n = VC.rn(ps.v);
+      Wf = (p) => { const d = [p[0] - o[0], p[1] - o[1]]; return [pn.xc + PK * (d[0] * n[0] + d[1] * n[1]), PYC - PK * (d[0] * ps.v[0] + d[1] * ps.v[1])]; };
+      CAM = { cx: 0, cy: 0, k: PK };
+      let s1 = `<rect x="${pn.x0}" y="560" width="${pn.x1 - pn.x0}" height="920" fill="#454a53"/>`;
+      // lane line of the road under the panel (world) for motion reference
+      s1 += asphalt();
+      s1 += ln(W([1.7, -40]), W([1.7, -2]), '#d9dde3', 3, 'stroke-dasharray="20 20" opacity="0.4"');
+      s1 += poly(WP(BLOCKS[0]), '#2b323d', 'stroke="#9aa3ae" stroke-width="10"');
+      s1 += scrubSvg(pn.vk, pn.scr, s, 1);
+      for (let kI = 6; kI < 12; kI++) if (!(pn.vk === 'B' && kI >= 10)) s1 += trailSvg(pn.vk, kI, s, 3);
+      const parts = rigTop(ps, { lift: pn.vk === 'B' }).filter((p) => !/^(tractor|w0|w1|w2)$/.test(p[0]));
+      s1 += parts.map((p) => p[1]).join('');
+      return s1;
+    }
+    function scene5(t) {
+      const s = K.sAt(t);
+      PK = 70 * (1 + 0.38 * seg(t, S[4], S[5])); PYC = 1110 - 140 * seg(t, S[4], S[5]);
+      const pa = fin(t, S[4], 0.5);
+      let D = `<rect width="1080" height="1920" fill="url(#bg)"/>`;
+      PANELS.forEach((pn, i) => {
+        D += `<clipPath id="pc${i}"><rect x="${pn.x0}" y="560" width="${pn.x1 - pn.x0}" height="920" rx="22"/></clipPath>`;
+        D += `<g clip-path="url(#pc${i})">${panelView(pn, s)}</g>`;
+        D += `<rect x="${pn.x0}" y="560" width="${pn.x1 - pn.x0}" height="920" rx="22" fill="none" stroke="${i ? GRN : ORA}" stroke-width="4" opacity="0.8"/>`;
+      });
+      Wf = (p) => [540 + CAM.k * (p[0] - CAM.cx), 960 - CAM.k * (p[1] - CAM.cy)];
+      // focus marker: the two tridems (must end above y 1500)
+      D = `<!--F:panels--><rect x="110" y="560" width="845" height="920" fill="none" stroke="none"/><!--/F-->` + D;
+      let O = '';
+      O += tag('3 trục hạ', 315, 640, fin(t, S[4] + 0.4), WH, 36);
+      O += tag('nhấc trục sau', 750, 640, fin(t, S[4] + 0.8), WH, 36);
+      O += tag('≈6°', 315, 760, fin(t, T.hero5 - 0.6), ORA, 64, 'middle', 900);
+      O += hero('≈3°', 750, 772, fin(t, T.hero5), GRN, 'middle');
+      return { D: op(pa, D), O, tt: title('Nhấc trục sau lên', 'xe rỗng: 2 trục còn lại bớt lết nửa', K.SPEED[4], fin(t, S[4], 0.3)), band: 540 };
+    }
+
+    // =============================== SCENE 6: danger — a motorbike waits inside the crescent ===============================
+    const CAM6 = (t) => ({ cx: 5.6, cy: 4.4, k: 40 * (1 + 0.18 * seg(t, S[5], S[6])) });
+    const B = K.BIKE;
+    function bikeAt(t) {
+      const u = sm(seg(t, T.back6[0], T.back6[1]));
+      const c = [lerp(B.B0[0], B.B1[0], u), lerp(B.B0[1], B.B1[1], u)];
+      let h = [lerp(B.H0[0], B.H1[0], u), lerp(B.H0[1], B.H1[1], u)]; const L = Math.hypot(h[0], h[1]); h = [h[0] / L, h[1] / L];
+      return { c, h };
+    }
+    // top view of a motorbike with rider (1,9 × 0,7 m)
+    function bikeSvg(c, h, col, al = 1, ghost = false) {
+      const n = VC.rn(h), pt = (a, b) => W([c[0] + h[0] * a + n[0] * b, c[1] + h[1] * a + n[1] * b]), k = kk();
+      if (ghost) return op(al, poly([pt(0.95, -0.36), pt(0.95, 0.36), pt(-0.95, 0.36), pt(-0.95, -0.36)], 'none', `stroke="${col}" stroke-width="4" stroke-dasharray="10 7"`));
+      let s = poly([pt(0.95, -0.1), pt(0.95, 0.1), pt(-0.95, 0.1), pt(-0.95, -0.1)], '#16181c', `stroke="${OUT}" stroke-width="2"`);
+      s += poly([pt(0.55, -0.2), pt(0.55, 0.2), pt(-0.7, 0.2), pt(-0.7, -0.2)], col, `stroke="${OUT}" stroke-width="2"`);
+      s += ln(pt(0.62, -0.38), pt(0.62, 0.38), '#c3ccd8', Math.max(2, 0.06 * k), 'stroke-linecap="round"');
+      s += dot(pt(-0.05, 0), 0.24 * k, '#eef2f7', `stroke="${OUT}" stroke-width="2"`) + poly([pt(0.2, -0.3), pt(0.2, 0.3), pt(-0.25, 0.3), pt(-0.25, -0.3)], '#8792a3', `stroke="${OUT}" stroke-width="2" opacity="0.9"`) + dot(pt(-0.05, 0), 0.16 * k, '#f2c14e', `stroke="${OUT}" stroke-width="2"`);
+      return op(al, s);
+    }
+    // the cut-in zone known from scene 2 (whole crescent), faint
+    function zoneSvg(al) { return op(al, crescent(40, 80).replace('fill-opacity="0.34"', 'fill-opacity="0.18"')); }
+    function scene6(t) {
+      CAM = CAM6(t);
+      const s = K.sAt(t), ps = VC.pose(s), k = kk();
+      let D = mapLayer();
+      const zone = fin(t, S[5] + 0.3, 0.6);
+      const parts = [['zone', zoneSvg(zone)], ...allTrails('A', s), ...rigTop(ps)];
+      const bk = bikeAt(t), danger = fin(t, T.back6[0] - 0.8, 0.4), hit = fin(t, T.body6 - 0.1, 0.2);
+      const flash = hit * (0.6 + 0.4 * Math.cos((t - T.body6) * TAU * 1.5));
+      let bs = '';
+      const gc = W(B.B0);
+      if (t > T.back6[0]) bs += `<circle cx="${f1(gc[0])}" cy="${f1(gc[1])}" r="${f1(1.6 * k)}" fill="url(#glowR)" opacity="${(0.35 + 0.65 * flash).toFixed(2)}"/>` + bikeSvg(B.B0, B.H0, RED, 0.5 + 0.5 * fin(t, T.back6[0], 0.3), true);
+      const bc = W(bk.c);
+      bs += op(danger * (1 - 0.6 * fin(t, T.back6[1], 0.5)), `<circle cx="${f1(bc[0])}" cy="${f1(bc[1])}" r="${f1(1.25 * k)}" fill="none" stroke="${RED}" stroke-width="4"/>`);
+      bs += bikeSvg(bk.c, bk.h, danger > 0.5 && t < T.back6[1] + 0.5 ? RED : '#4f8fe0');
+      parts.push(['bike', bs]);
+      // the inner trailer trail is the one that sweeps the spot: on top, thicker
+      parts.push(['tlft', trailSvg('A', KT, s, trailW() + 2)]);
+      const spot = fin(t, S[5] + 0.3, 0.6);
+      D += compose(parts, spot, { zone: 1, bike: 1, tlft: 1, trailer: 0.89, w3: 0.89, w4: 0.89, w5: 0.89 });
+      let O = '';
+      O += label('xe máy', 620, 1180, bc[0] + 0.5 * k, bc[1] + 0.2 * k, fin(t, S[5] + 0.8), WH);
+      // timer: from the moment the cab passes the bike's spot to the moment the trailer reaches it
+      if (t >= T.cab6) {
+        const el = Math.min(t, T.body6) - T.cab6, done = t >= T.body6;
+        O += hero('+' + el.toFixed(1).replace('.', ',') + ' s', 130, 770, fin(t, T.cab6, 0.25), done ? RED : WH, 'start');
+      }
+      return { D, O, tt: title('Đừng đứng ở góc trong', 'đầu xe qua rồi, rơ moóc mới tới', K.SPEED[5], fin(t, S[5], 0.3)), band: 540 };
+    }
+
+    // =============================== SCENE 7: outside — the swept corridor: ≈6,5 m for a 2,5 m wide truck ===============================
+    const CAM7E = { cx: 13.2, cy: 4.6, k: 24 };
+    const CAM7 = (t) => { const u = sm(seg(t, T.pull7[0], T.pull7[1])), c = camLerp(CAM6(S[6]), CAM7E, u); c.k *= 1 + 0.14 * seg(t, T.pull7[1], S[7]); return c; };
+    const ANG7 = 118.8, RIN = 6.79, ROUT = 13.24;
+    function corridor(s) {
+      // union of the body footprints (tractor + trailer, 2,5 m wide) from the approach to now, one flat colour inside a group
+      let g = '';
+      for (let ss = -8; ss <= s; ss += 0.35) {
+        const ps = VC.pose(ss);
+        g += poly(brect(ps, 'tr', 1.5, -5.2, -1.25, 1.25), SWP, 'stroke="none"') + poly(brect(ps, 'sm', 0.92, -11.49, -1.25, 1.25), SWP, 'stroke="none"');
+      }
+      return g;
+    }
+    function scene7(t) {
+      CAM = CAM7(t);
+      const s = K.sAt(t), ps = VC.pose(s), k = kk();
+      let D = mapLayer();
+      const ca = fin(t, T.corr7[0], T.corr7[1] - T.corr7[0]);
+      const parts = [['corr', ca > 0.01 ? `<g opacity="${(0.3 * ca).toFixed(3)}">${corridor(Math.min(s, 40))}</g>` : ''], ...allTrails('A', s), ...rigTop(ps)];
+      // dimensions: corridor width at the corner (radial) and the truck width on the approach
+      const ha = fin(t, T.hero7 - 0.5, 0.5), a = W(polarW(ANG7, RIN)), b = W(polarW(ANG7, ROUT));
+      const la = fin(t, T.lab7 - 0.4, 0.4), w0 = W([-1.25, -5.6]), w1 = W([1.25, -5.6]);
+      parts.push(['dim', op(ha, dimLine(a, b, WH)) + op(la, dimLine(w0, w1, WH, 3))]);
+      D += compose(parts, 0, { dim: 1 });
+      let O = '';
+      O += hero('≈6,5 m', 440, 1030, fin(t, T.hero7), SWP, 'start');
+      O += label('rộng 2,5 m', 340, 1236, w1[0] + 2, w1[1], fin(t, T.lab7), WH);
+      return { D, O, tt: title('Cua chiếm gần 2 làn', 'đừng chen vào bên phải xe tải', K.SPEED[6], fin(t, S[6], 0.3)), band: 540 };
+    }
+
+    // =============================== RENDER ===============================
+    const SC = [scene1, scene2, scene3, scene4, scene5, scene6, scene7];
+    function render(t) {
+      LID = 0;
+      Wf = (p) => [540 + CAM.k * (p[0] - CAM.cx), 960 - CAM.k * (p[1] - CAM.cy)];
+      let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/>`;
+      const sc = K.scene(t), r = SC[sc - 1](t);
+      // dissolves at the new "takes" (2→3, 4→5, 5→6); 1→2, 3→4 and 6→7 are continuous camera moves
+      let a = 1;
+      if (sc === 2) a = clamp((S[2] - t) / 0.2);
+      if (sc === 3) a = lerp(0.3, 1, seg(t, S[2], S[2] + 0.35));
+      if (sc === 4) a = clamp((S[4] - t) / 0.2);
+      if (sc === 5) a = Math.min(lerp(0.3, 1, seg(t, S[4], S[4] + 0.35)), clamp((S[5] - t) / 0.2));
+      if (sc === 6) a = lerp(0.3, 1, seg(t, S[5], S[5] + 0.35));
+      s += op(a, r.D);
+      s += `<rect x="0" y="0" width="1080" height="${r.band}" fill="url(#tb)"/>`;
+      s += op(a, r.O) + r.tt;
+      document.getElementById('stage').innerHTML = s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
