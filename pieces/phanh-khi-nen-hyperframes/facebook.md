@@ -1,3 +1,3 @@
-🚛 Xe tải 48 tấn dừng lại bằng… không khí! Khí nén ≈6 bar đẩy màng bầu phanh, cần đẩy ≈1,2 tấn lực xoay cam chữ S ép guốc vào tang trống. Bí mật: sau bầu có lò xo cực khoẻ bị khí nén giữ lại — mất hơi là lò xo tự đạp phanh. Đứt dây hơi, rơ moóc cũng tự phanh 👇
+🚛 48 tấn dừng lại bằng… không khí! Bầu hơi biến ≈6 bar thành lực đẩy ≈1,2 tấn ép guốc phanh. Nửa sau bầu là lò xo khoẻ bị khí nén giữ — mất hơi là tự phanh. Một bình ≈8,5 bar còn lo còi hơi, ghế hơi, treo bầu hơi, cửa xe buýt. Tiếng "xì" quen thuộc là hơi vừa xả 👇
 
 #Animation #XeTai #PhanhKhiNen #OTo #KyThuat

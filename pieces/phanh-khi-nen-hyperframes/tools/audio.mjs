@@ -1,8 +1,12 @@
 // Tonal-only sound for "Phanh khí nén" (no noise layers, no narration). Deterministic, driven by pk-time.js.
 //   bed: soft music in A major, 92 BPM, all the way through (no silence > 1 s).
 //   outside (scenes 1, 6, 7): diesel tone = harmonic series on 50 Hz (6 cyl at 1.000 v/ph), louder with the rig speed.
-//   brake air in: a soft rising glide (louder for a bigger application); "psst" on release = a fast FALLING pitched glide with
-//   tremolo (house rule §4: no hiss — the exhaust is drawn as pale streaks, heard as a pitched chirp); shoes touching: low thump.
+//   brake air in: a soft rising glide (louder for a bigger application); shoes touching: low thump.
+//   AIR RELEASE "PSSHHT" (house rule §4 exception, 11/12: the truck's own characteristic sound): seeded white noise, band-passed
+//   2–8 kHz (2nd-order HP + LP), a little extra hiss above 6 kHz, ≤ 15 ms attack, exponential decay 0,4–0,9 s, plus a short low
+//   thump on the big ones. Used ONLY at the moments air is exhausted on screen (pale streaks): service release (scenes 1, 2, 7),
+//   relay release (scene 5), spring-chamber dump (scene 3, big), governor cut-out (scene 4, small), hose snap (scene 6, biggest),
+//   bus door (applications scene).
 //   scene 3: low-air buzzer (pitched beeps) while the hold-off pressure is under ≈ 5,5 bar, heavy low "clunk" when the spring lands.
 //   scene 4: compressor = pulsed pitched tone at the pumping rate, the gauge hum rises with the pressure, cut-out chirp, water plinks.
 //   scene 5: pedal clicks, fill glides, release chirps at the relay. scene 6: hose snap (thump + falling glide), trailer brakes.
@@ -13,7 +17,12 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 vm.runInThisContext(fs.readFileSync(new URL('../pk-time.js', import.meta.url), 'utf8'));
 const K = globalThis.PK, T = K.T, S = K.S, DUR = K.DUR;
-const SR = 48000, N = Math.ceil(DUR * SR), M = new Float32Array(N), X = new Float32Array(N), TAU = Math.PI * 2;
+// film clock (DUR, with the applications insert) vs story clock (DUR0): music + insert sounds are laid on the film clock,
+// the original scenes' effects are made on the story clock and spliced (story t ≥ INS[0] moves INS[1] s later).
+const DUR0 = K.DUR0, INS = K.INS;
+const SR = 48000, NF = Math.ceil(DUR * SR), N0 = Math.ceil(DUR0 * SR), TAU = Math.PI * 2;
+let N = NF, X = new Float32Array(N0);
+const M = new Float32Array(NF);
 const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const NOTE = { C: 0, 'C#': 1, D: 2, Eb: 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, Bb: 10, B: 11 };
 const n = (s) => { const m = /^([A-G][b#]?)(\d)$/.exec(s); return midi(12 * (+m[2] + 1) + NOTE[m[1]]); };
@@ -27,6 +36,21 @@ function glide(t0, t1, f0, f1, amp, trem = 0) { const i0 = Math.round(t0 * SR), 
 function swell(t0, t1, f0, f1, amp) { const i0 = Math.round(t0 * SR), L = Math.round((t1 - t0) * SR); let ph = 0; for (let k = 0; k < L; k++) { const u = k / L, f = f0 * Math.pow(f1 / f0, u); ph += TAU * f / SR; add(X, i0 + k, (Math.sin(ph) + 0.3 * Math.sin(2 * ph + 0.5)) * Math.sin(Math.PI * u) ** 1.3 * amp); } }
 function click(t, f, amp, dec = 1) { const i0 = Math.round(t * SR), L = Math.round(0.08 * SR); for (let k = 0; k < L; k++) { const u = k / SR; add(X, i0 + k, (Math.sin(TAU * f * u) * Math.exp(-u * 700 / dec) + 0.5 * Math.sin(TAU * f * 1.6 * u) * Math.exp(-u * 1100 / dec)) * amp); } }
 function thump(t, f, amp, dec = 12) { const i0 = Math.round(t * SR), L = Math.round(0.6 * SR); let ph = 0; for (let k = 0; k < L; k++) { const u = k / SR; ph += TAU * f * (1 - 0.3 * Math.min(1, u * 4)) / SR; add(X, i0 + k, Math.sin(ph) * Math.exp(-u * dec) * Math.min(1, u / 0.002) * amp); } }
+// seeded noise + RBJ biquads (deterministic)
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function biquad(type, f, q = 0.707) { const w = TAU * f / SR, c = Math.cos(w), al = Math.sin(w) / (2 * q); let b0, b1, b2; if (type === 'lp') { b0 = (1 - c) / 2; b1 = 1 - c; b2 = b0; } else { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = b0; } const a0 = 1 + al, a1 = -2 * c, a2 = 1 - al; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; return (x) => { const y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; }; }
+// truck air release: amp = peak level, dec = decay length (s), th = low thump level (0 = none)
+let HISS_SEED = 1;
+function hiss(t, amp, dec, th = 0) {
+  const r = rng(977 * HISS_SEED++), h1 = biquad('hp', 2000), h2 = biquad('hp', 2000), l1 = biquad('lp', 8000), l2 = biquad('lp', 8000), sh = biquad('hp', 6000);
+  const i0 = Math.round(t * SR), L = Math.round((dec * 1.6 + 0.05) * SR);
+  for (let k = 0; k < L; k++) {
+    const u = k / SR, w = r() * 2 - 1, bp = l2(l1(h2(h1(w)))), hs = sh(w);
+    const e = Math.min(1, u / 0.012) * Math.exp(-u * 4.2 / dec) * (1 + 0.12 * Math.sin(TAU * 23 * u) * Math.exp(-u * 3));   // fast attack, exp decay, slight flutter
+    add(X, i0 + k, (bp * 2.2 + hs * 0.35) * e * amp);
+  }
+  if (th > 0) thump(t, 62, th, 14);
+}
 function tone(t0, t1, fF, aF, harm = [1, 0.2]) { const i0 = Math.max(0, Math.round(t0 * SR)), i1 = Math.min(N, Math.round(t1 * SR)); let ph = 0; for (let i = i0; i < i1; i++) { const t = i / SR, a = aF(t); ph += TAU * fF(t) / SR; if (a > 1e-5) { let v = 0; for (let h = 0; h < harm.length; h++) v += harm[h] * Math.sin((h + 1) * ph + h * 0.7); X[i] += v * a; } } }
 
 // ================= MUSIC (92 BPM, A major, soft) =================
@@ -42,8 +66,9 @@ pad(M, DUR - 3.6, DUR - 0.3, [n('A2'), n('C#3'), n('E3'), n('A3')], 0.045, 0.5, 
 
 // ================= MACHINE =================
 // diesel idle/drive tone outside (scene 1 until the zoom, scenes 6, 7)
-const outside = (t) => (t < S[1] + 1.2 ? 1 - seg(t, S[1] + 0.2, S[1] + 1.2) : t >= S[5] ? seg(t, S[5], S[5] + 0.4) * (1 - 0.5 * seg(t, DUR - 2.5, DUR)) : 0);
-tone(0, DUR, (t) => 50 + 10 * clamp(K.vRig(t) / K.V0), (t) => (0.012 + 0.012 * clamp(K.vRig(t) / K.V0)) * outside(t), [1, 0.6, 0.45, 0.3, 0.18, 0.1]);
+const outside = (t) => (t < S[1] + 1.2 ? 1 - seg(t, S[1] + 0.2, S[1] + 1.2) : t >= S[5] ? seg(t, S[5], S[5] + 0.4) * (1 - 0.5 * seg(t, DUR0 - 2.5, DUR0)) : 0);
+N = N0;   // ---- story-clock effects from here
+tone(0, DUR0, (t) => 50 + 10 * clamp(K.vRig(t) / K.V0), (t) => (0.012 + 0.012 * clamp(K.vRig(t) / K.V0)) * outside(t), [1, 0.6, 0.45, 0.3, 0.18, 0.1]);
 // slowed scenes 2–3: soft low hum; the drum turning = slow pitched pulse at 10 studs/rev
 tone(S[1], S[3], () => 70, (t) => 0.01 * seg(t, S[1] + 0.5, S[1] + 1.5) * (1 - seg(t, S[3] - 0.4, S[3])), [1, 0.5, 0.25]);
 tone(S[1] + 1, S[3] - 5, () => 330, (t) => 0.006 * clamp(K.wDrum(t) / K.W_SLOW) * (0.5 + 0.5 * Math.sin(K.aDrum(t) * 10)), [1, 0.2]);
@@ -62,19 +87,32 @@ tone(T.snap6, S[6], () => 110, (t) => 0.012 * seg(t, T.snap6 + 0.1, T.snap6 + 0.
 for (const [t, kind, v] of K.EVENTS) {
   if (kind === 'hero') { pluck(X, t, n('E5'), 0.03, 0.7); pluck(X, t + 0.04, n('A5'), 0.026, 0.8); }
   if (kind === 'fill') swell(t, t + 0.5 + 0.2 * v, 260, 260 + 300 * v, 0.03 + 0.03 * v);
-  if (kind === 'psst') glide(t, t + 0.35 + 0.25 * v, 1900, 420, 0.04 + 0.03 * v, 38);
+  if (kind === 'psst') hiss(t, 0.035 + 0.05 * v, 0.3 + 0.45 * v, v >= 0.8 ? 0.05 : 0);
+  if (kind === 'dump') hiss(t, 0.095, 0.85, 0.05);
+  if (kind === 'tick') click(t, 1300, 0.03, 0.8);
   if (kind === 'shoe') thump(t, 90 / Math.sqrt(v), 0.08 * v, 10);
   if (kind === 'cmp') { pluck(X, t, n('C#5'), 0.02, 0.5); }
-  if (kind === 'cutout') { click(t, 1400, 0.05); glide(t + 0.05, t + 0.75, 2100, 500, 0.06, 40); }
+  if (kind === 'cutout') { click(t, 1400, 0.05); hiss(t + 0.03, 0.05, 0.5); }
   if (kind === 'drainOn') click(t, 1700, 0.05, 0.8);
   if (kind === 'pedal') { click(t, 1300, 0.05, 0.8); pluck(X, t, n(v < 1 ? 'A4' : 'E5'), 0.014, 0.3); }
-  if (kind === 'snap') { thump(t, 75, 0.12, 9); click(t, 900, 0.06); glide(t + 0.02, t + 0.7, 2300, 300, 0.07, 45); }
+  if (kind === 'snap') { thump(t, 75, 0.07, 9); click(t, 900, 0.04); hiss(t + 0.01, 0.105, 0.9, 0.035); }
   if (kind === 'axle') pluck(X, t, n(['A4', 'C#5', 'C#5', 'E5', 'E5', 'E5'][v]) * (v >= 3 ? [1, 1.122, 1.26][v - 3] : 1), 0.02, 0.5);
   if (kind === 'label') pluck(X, t, n('A5'), 0.008, 0.3);
 }
 // release at the end of scene 6 stop + scene 7 brake "fill" wave
 swell(K.T.brk7, K.T.brk7 + 0.9, 240, 520, 0.05);
-for (const t of S.slice(1, 7)) glide(t - 0.25, t + 0.3, 600, 1200, 0.016);   // pitched swish at every cut (rising)
+
+// ---- splice the story-clock effects onto the film clock, then the film-clock sounds
+{ const Y = new Float32Array(NF), a = Math.round(INS[0] * SR), d = Math.round(INS[1] * SR); for (let i = 0; i < N0; i++) { if (i < a) Y[i] = X[i]; else if (i + d < NF) Y[i + d] = X[i]; } X = Y; N = NF; }
+// applications insert: brake / seat / suspension fill, two-tone air horn (pitched), bus-door air release, label plinks, hero chime
+{ const A = K.APP;
+  pluck(X, A.hero, n('E5'), 0.03, 0.7); pluck(X, A.hero + 0.04, n('A5'), 0.026, 0.8);
+  A.on.forEach((t, i) => { pluck(X, t, n(['A5', 'B5', 'C#6', 'E6', 'F#6'][i]), 0.012, 0.35); if (i === 0 || i === 2 || i === 3) swell(t, t + 0.6, 240, 420, 0.03); });
+  tone(A.on[1] + 0.1, A.on[1] + 0.9, () => 311, (t) => 0.022 * seg(t, A.on[1] + 0.1, A.on[1] + 0.14) * (1 - seg(t, A.on[1] + 0.8, A.on[1] + 0.9)), [1, 0.5, 0.35, 0.2]);
+  tone(A.on[1] + 0.1, A.on[1] + 0.9, () => 370, (t) => 0.018 * seg(t, A.on[1] + 0.1, A.on[1] + 0.14) * (1 - seg(t, A.on[1] + 0.8, A.on[1] + 0.9)), [1, 0.5, 0.35, 0.2]);
+  hiss(A.door, 0.055, 0.45);
+}
+for (const t of [...S.slice(1, 5), INS[0] + INS[1], ...S.slice(5, 7).map(K.film)]) glide(t - 0.25, t + 0.3, 600, 1200, 0.016);   // pitched swish at every cut
 for (let k = 0; k < 3; k++) pluck(X, DUR - 3.6 + k * 0.3, n(['A4', 'C#5', 'E5'][k]), 0.025, 0.8);
 
 // ---- mix + write
