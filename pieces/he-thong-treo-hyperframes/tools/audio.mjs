@@ -3,9 +3,10 @@
 //   1: pothole hits at real speed (low thumps, front then rear 0,31 s later); slowed hit ×10 = longer thump + wheel-hop ticks.
 //   2: "spring tone": a sine whose pitch follows the body height (spring only: keeps wobbling; with the damper: one wobble then still);
 //      a low pitched "glug" while oil is forced through the piston, click when the damper docks.
-//   3: two-note clunk (left wheel, then the right one answering) at each bump.  4: rising creak tone while the beam twists.
+//   rigid axle: two-note clunk (left wheel, then the right one answering) at each bump.  4: rising creak tone while the beam twists.
 //   5: soft tone that follows the strut bump, then one that follows the steering angle.  6: tone that follows the body roll;
-//      MacPherson tilt: a slightly tense interval; double wishbone: a resolved one.  7: soft thumps at every pothole, end chord.
+//      MacPherson tilt: a slightly tense interval; double wishbone: a resolved one.  Catalogue: one pluck per type (rising D–E–F#–A).
+//   8: soft thumps at every pothole, the same four plucks as the recap rows appear, end chord.
 // usage: node tools/audio.mjs → audio-raw.wav, then
 //   ffmpeg -y -i audio-raw.wav -af "volume=GAIN,alimiter=limit=0.89:level=false" audio.wav   (GAIN: see README)
 import fs from 'node:fs';
@@ -56,27 +57,29 @@ glide(T.w1b, T.z1b, 660, 330, 0.025);   // rewind swoop into the replay
 tone(S[1] + 0.5, S[2], (t) => 300 + 1.3 * K.body2(t), (t) => 0.05 * clamp(Math.abs(K.vel2(t)) / 160) * (t > T.pA ? 1 : 0), 0.15);
 tone(T.rB, T.rB + 1.6, (t) => 120 - 30 * seg(t, T.rB, T.rB + 1.6), (t) => 0.06 * clamp(Math.abs(K.vel2(t)) / 200), 0.3);   // glug through the holes
 
-// ================= SCENE 3/4: tones following the bump / twist =================
-tone(S[2], S[3], (t) => 220 + K.bump3(t) * 1.2, (t) => 0.02 * clamp(K.bump3(t) / 20), 0.2);
-tone(S[3], S[4], (t) => { const r = K.rise4(t); return 330 + (r.L + r.R) * 1.0; }, (t) => { const r = K.rise4(t); return 0.022 * clamp((r.L + r.R) / 15); }, 0.35);
+// ================= SCENE 3: catalogue — one soft pluck per type as it appears (rising), then quiet ticks as the icons bump =================
+T.cat.forEach((t, i) => { pluck(X, t, n(['D5', 'E5', 'F#5', 'A5'][i]), 0.035, 0.6); pluck(X, T.cyc3 + 0.2 + i * 0.35, n(['D6', 'E6', 'F#6', 'A6'][i]), 0.012, 0.3); });
 
-// ================= SCENE 5: bump, steering =================
-tone(S[4], S[5], (t) => 260 + K.bump5(t) * 2, (t) => 0.02 * clamp(K.bump5(t) / 10), 0.2);
-tone(S[4], S[5], (t) => 392 + K.steer5(t) * 3, (t) => 0.016 * clamp(Math.abs(K.steer5(t)) / 6), 0.1);
-pluck(X, S[4] + 1.5, n('A4'), 0.03, 0.5);
+// ================= SCENE 4/5: tones following the bump / twist =================
+tone(S[3], S[4], (t) => 220 + K.bump3(t) * 1.2, (t) => 0.02 * clamp(K.bump3(t) / 20), 0.2);
+tone(S[4], S[5], (t) => { const r = K.rise4(t); return 330 + (r.L + r.R) * 1.0; }, (t) => { const r = K.rise4(t); return 0.022 * clamp((r.L + r.R) / 15); }, 0.35);
 
-// ================= SCENE 6: roll =================
-tone(S[5], S[6], (t) => 247 + K.roll6(t) * 12, (t) => 0.018 * clamp(K.roll6(t) / 1.5), 0.2);
+// ================= SCENE 6: bump, steering =================
+tone(S[5], S[6], (t) => 260 + K.bump5(t) * 2, (t) => 0.02 * clamp(K.bump5(t) / 10), 0.2);
+tone(S[5], S[6], (t) => 392 + K.steer5(t) * 3, (t) => 0.016 * clamp(Math.abs(K.steer5(t)) / 6), 0.1);
+pluck(X, S[5] + 1.5, n('A4'), 0.03, 0.5);
+
+// ================= SCENE 7: roll =================
+tone(S[6], S[7], (t) => 247 + K.roll6(t) * 12, (t) => 0.018 * clamp(K.roll6(t) / 1.5), 0.2);
 for (const R of [T.r6a, T.r6b, T.r6c]) { pluck(X, R[1], n('D5'), 0.035, 0.7); pluck(X, R[1] + 0.03, n('A5'), 0.03, 0.7); }   // resolved (double wishbone: wheel stays upright)
 for (const R of [T.r6b, T.r6c]) { pluck(X, R[1] + 0.35, n('F4'), 0.03, 0.6); pluck(X, R[1] + 0.37, n('F#4'), 0.025, 0.6); }   // tense (MacPherson ghost tilts)
-pluck(X, S[3] + 0.4, n('A4'), 0.025, 0.5); pluck(X, T.turn3[0], n('E4'), 0.025, 0.5);
+pluck(X, S[4] + 0.4, n('A4'), 0.025, 0.5); pluck(X, T.turn3[0], n('E4'), 0.025, 0.5);
 
-// ================= SCENE 7: potholes at real speed, end chord =================
-for (const h of K.H7V) { const t = S[6] + h; thump(t, 85, 0.14, 14); thump(t + K.WB / K.V, 80, 0.1, 14); }
-for (const h of K.H7R) { const t = T.sw7 + h; thump(t, 70, 0.16, 12); thump(t + 3220 / K.V, 66, 0.12, 12); }
-for (const t of T.lab7) pluck(X, t, n('A5'), 0.02, 0.4);
-for (let k = 0; k < 3; k++) pluck(X, T.res7 + k * 0.3, n(['D5', 'F#5', 'A5'][k]), 0.03, 0.8);
-for (const t of S.slice(1, 7)) glide(t - 0.3, t + 0.25, 440, 880, 0.02);   // pitched swish at every cut
+// ================= SCENE 8: potholes at real speed, then the recap rows (same plucks as the catalogue) + end chord =================
+for (const h of K.H7V) { const t = S[7] + h; thump(t, 85, 0.14, 14); thump(t + K.WB / K.V, 80, 0.1, 14); }
+T.rows8.forEach((t, i) => pluck(X, t, n(['D5', 'E5', 'F#5', 'A5'][i]), 0.03, 0.6));
+for (let k = 0; k < 3; k++) pluck(X, T.rows8[3] + 0.5 + k * 0.3, n(['D5', 'F#5', 'A5'][k]), 0.03, 0.8);
+for (const t of S.slice(1, 8)) glide(t - 0.3, t + 0.25, 440, 880, 0.02);   // pitched swish at every cut
 
 // ---- mix + write
 const out = new Float32Array(N * 2);

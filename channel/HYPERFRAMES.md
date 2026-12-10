@@ -8,26 +8,39 @@ Quy tắc chung của kênh vẫn áp dụng: `channel/DAILY.md` (nghiên cứu 
 - **Chủ đề hợp HyperFrames:** máy móc, thiết bị điện/điện tử/điện cơ có chi tiết chuyển động liên tục hoặc dòng điện, dòng chảy. Trọng tâm là CHUYỂN ĐỘNG và ÂM THANH tương ứng (danh mục chờ: xem cuối file).
 - **Mỗi chi tiết phải giống thật, mỗi chuyển động phải đúng vật lý** (góp ý "chi tiết thật – chuyển động thật"): dùng kích thước thật của một mẫu cụ thể (vd. Honda Wave 110: 50 × 55,6 mm, l/r 3,5), thời điểm thật (xu páp, đánh lửa, phun), tỉ lệ thật (bước sóng 12,2 cm, tốc độ sóng P/S 6 : 3,5…). Ghi rõ chỗ nào phóng đại hay làm chậm.
 - **Nghiên cứu trước** (agent): `research.md` gắn nhãn [V] có nguồn / [C] tự tính (ghi phép tính) / [E] ước lượng. Không đưa con số [E] lên màn hình như sự thật.
-- **Bố cục câu chuyện:** bắt đầu bằng HÌNH BÊN NGOÀI của vật thật → phóng to → mở vỏ/cắt lớp → tháo rời rồi lắp lại để thấy rõ từng bộ phận → nguyên lý (góc nhìn rõ nhất) → quay lại bên ngoài ở tốc độ thật.
+- **Bố cục câu chuyện:** xem mục 1b (mẫu diesel): bên ngoài → vào trong, chỉ bộ phận quan trọng nhất → cách nó hoạt động → ráp dần từng bộ phận khác → quay lại bên ngoài ở tốc độ thật. Không tháo rời/giới thiệu nhiều bộ phận cùng lúc.
 - **Phần kết phải trả lời "dùng để làm gì, ra kết quả gì"** (góp ý 07/12, video máy đề): đừng chỉ cho máy dừng lại; cho thấy chuỗi truyền tới đầu ra (vd. máy đề → bánh đà → trục khuỷu → piston) và KẾT QUẢ cuối (động cơ tự chạy, xe lăn bánh…), rồi thẻ kết một câu tóm vai trò.
 - **Video trả lời câu hỏi người xem:** mở đầu bằng khung bình luận nguyên văn câu hỏi, có một cảnh "Câu trả lời" với con số so sánh dễ hình dung (vd. "1/16 giọt nước").
 - **Không ghi tên SGK lên video** (góp ý 08/12, video nồi cơm): không viết "SGK", "Công nghệ 6", tên bộ sách hay trích nguyên văn sách giáo khoa trên hình. Vẫn dùng đúng thuật ngữ trong sách, nhưng không nêu nguồn là SGK; thẻ kết dùng câu tóm tắt của mình.
 
-## 1b. Một cảnh – một ý – một điểm nhìn (góp ý người xem 09/12, video nồi cơm: "khá rối, không biết chú ý vào đâu")
-Nguyên nhân bản cũ: mỗi khung có 4–5 vùng cùng tranh chỗ (tiêu đề + thẻ 3 số + dòng ghi chú + biểu đồ + ô phóng to + hình với 4–6 nhãn), tất cả cùng chuyển động, chữ nhỏ 22 px, số nhảy liên tục.
-- **Mỗi cảnh chỉ nói MỘT ý**, viết thành câu ngắn làm tiêu đề (vd. "Còn nước → kẹt ở 100 °C"). Không còn dòng phụ + dòng ghi chú cùng lúc.
-- **Một số chính** mỗi cảnh, chữ to (≥ 64 px), đặt cạnh chỗ nó nói tới. Bỏ thẻ 3 số; số phụ chỉ khi thật cần và ≤ 1.
+## 1b. Một cảnh – một ý – một điểm nhìn (góp ý người xem 09/12, video nồi cơm: "khá rối, không biết chú ý vào đâu"; anh chỉnh lại 10/12)
+Nguyên nhân bản cũ (anh nhận định): **nhồi quá nhiều bộ phận vào một lần**. Thêm vào đó mỗi khung có 4–5 vùng cùng tranh chỗ (thẻ 3 số + dòng ghi chú + biểu đồ + ô phóng to + hình với 4–6 nhãn), tất cả cùng chuyển động, chữ nhỏ 22 px, số nhảy liên tục.
+
+**Cách kể — theo mẫu thành công nhất là video động cơ diesel (`pieces/dong-co-diesel-hyperframes/`):**
+1. **Bên ngoài:** vật thật nhìn từ ngoài, tốc độ thật (người xem nhận ra ngay đây là cái gì). Có thể mở bằng câu hỏi.
+2. **Vào trong, chỉ bộ phận QUAN TRỌNG NHẤT:** mở vỏ / cắt lớp nhưng chỉ cho thấy bộ phận chính (diesel: xi lanh – piston – buồng cháy); các bộ phận khác ẩn hẳn hoặc mờ hẳn.
+3. **Minh hoạ cách bộ phận chính hoạt động**, từng bước, mỗi bước một cảnh (diesel: nạp → nén nóng 556 °C → phun → tự cháy → nổ → xả).
+4. **Rồi mới ráp dần các bộ phận khác vào**, MỖI LẦN MỘT bộ phận, mỗi bộ phận một cảnh, nói nó phục vụ bộ phận chính thế nào (diesel: bơm cao áp + vòi phun sau khi đã hiểu chu trình).
+5. **Quay lại bên ngoài**, tốc độ thật, cho thấy kết quả (diesel: tăng tốc 2.400 vòng/phút, 20 lần nổ/giây) + câu tóm vai trò.
+Không bao giờ giới thiệu nhiều bộ phận cùng lúc ở đầu video (lỗi nồi cơm: cảnh "5 bộ phận chính" ngay đầu).
+
+**Video so sánh nhiều loại** (góp ý 10/12, video hệ thống treo): trước khi vào chi tiết từng loại phải có **một cảnh danh mục**: liệt kê các loại sẽ xem (tên + hình nhỏ + màu nhóm), để người xem biết mình đang xem cái gì. Mỗi cảnh chi tiết sau đó ghi vị trí trong danh mục (vd. dòng nhỏ "PHỤ THUỘC · 1/4", cùng màu) và thẻ kết quay lại danh mục đó để tóm tắt.
+
+**Bố cục từng cảnh:**
+- **Giữ tiêu đề + đúng một dòng phụ** bên dưới (anh muốn giữ, 10/12): tiêu đề ngắn nêu ý của cảnh, dòng phụ ≤ ~36 ký tự giải thích thêm. Bỏ dòng ghi chú và thẻ 3 số.
+- **Một số chính** mỗi cảnh, chữ to (≥ 64 px), đặt cạnh chỗ nó nói tới; số phụ chỉ khi thật cần và ≤ 1.
 - **Một hình chính** mỗi cảnh. Biểu đồ, ô phóng to là cảnh riêng hoặc thay chỗ hình chính, không đặt chồng thêm.
-- **Làm nổi chỗ cần nhìn:** phần đang nói sáng rõ, phần còn lại tối mờ (~35 %); chỉ chi tiết đó chuyển động/đổi màu. Tối đa 2–3 nhãn trên màn hình, nhãn chỉ hiện khi đang nói tới bộ phận đó.
-- **Hiện lần lượt theo thứ tự đọc:** tiêu đề → hình → điểm nhấn → số. Giữ mỗi ý ≥ 5 s; ít cảnh hơn (6–7 cảnh / 55 s).
-- **Chữ to hơn:** nhãn ≥ 30 px, tiêu đề ≥ 64 px; không còn chữ 22 px.
-- Tự kiểm tra: che tiêu đề đi, nhìn một khung bất kỳ trong 1 giây — phải chỉ ra được ngay chỗ cần nhìn.
+- **Làm nổi chỗ cần nhìn:** phần đang nói sáng rõ, phần còn lại tối mờ (~35 %); chỉ chi tiết đó chuyển động/đổi màu. Tối đa 2–3 nhãn, nhãn chỉ hiện khi đang nói tới bộ phận đó.
+- **Hiện lần lượt theo thứ tự đọc:** tiêu đề + dòng phụ → hình → điểm nhấn → số. Mỗi ý ≥ 5 s.
+- **Chữ to hơn:** tiêu đề ≥ 64 px, dòng phụ và nhãn ≥ 30 px.
+- Tự kiểm tra: che tiêu đề đi, nhìn một khung bất kỳ trong 1 giây — phải chỉ ra được ngay chỗ cần nhìn; và đếm số bộ phận mới xuất hiện trong cảnh — chỉ một.
 
 ## 2. Chữ trên hình
 - Mỗi phần: **tiêu đề ngắn 2–4 từ + đúng một dòng mô tả ngắn** (≤ ~36 ký tự) bên dưới. Không viết đoạn giải thích dài; để hình vẽ tự nói.
 - **Nhãn bộ phận** 1–2 từ, luôn có **đường chỉ trỏ đúng vào bộ phận**. Toạ độ đích phải đi qua đúng phép biến đổi camera (và lớp đẩy cảnh) — đừng đặt nhãn cố định trên màn hình khi camera đang zoom (lỗi "xu páp nạp nằm sai chỗ").
 - Không để nhãn, đường chỉ hay hình vẽ chồng lên nhau (lỗi "chổi than – cổ góp chồng nhau"): chừa khoảng trống cho chi tiết nhỏ, vẽ chi tiết ở mặt phẳng khác (chổi than, cổ góp) tách bạch.
 - **Vùng an toàn 9:16** (`npx hyperframes check`): chữ trong y 288–1248, x 120–888, phía dưới y 840 chỉ tới x 780. Có dải nền tối mờ dưới tiêu đề để chữ đọc được khi hình to.
+- **Chừa vùng lớp thông tin Reels/Shorts** (góp ý 10/12): cạnh dưới (tên kênh, chú thích, nhạc) và cột nút bên phải che mất nội dung. **Vật thể chính và chữ không được nằm dưới y 1500** (≈ 420 px cuối khung) và tránh dải x > 960 bên phải ở nửa dưới. Vùng y 1500–1920 chỉ để nền: mặt đường, mặt sàn, mặt bàn, bóng đổ, hình phụ mờ — không có bộ phận đang nói tới, không có số, không có nhãn. Chữ vẫn trong y 288–1248 như cũ; hình chính nên nằm gọn trong khoảng y 300–1500.
 - Font Inter (có đủ dấu tiếng Việt). Màu = nghĩa, giữ nhất quán trong video (vd. xanh = hỗn hợp/nhiên liệu mới, cam = lửa/khí nóng, đỏ = lực hoặc cực N, xanh dương = cực S).
 
 ## 3. Hình và chuyển động
