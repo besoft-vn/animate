@@ -37,8 +37,8 @@
     trav4: [24.5, 27.0], cut4: [25.4, 26.5], lab4a: 27.4, lab4b: 28.4, hero4: 29.4,
     pan5: [32.0, 33.4], lab5: 34.0, hero5: 35.6, eq5: 36.4, lab5b: 37.4,
     pan6: [39.5, 40.9], lab6a: 41.2, lab6b: 42.2, hero6: 43.2,
-    pull7: [46.0, 47.9], lab7a: 48.3, lab7b: 48.8, hero7: 50.0, cap7: 50.6,
-    back8: [53.5, 54.8], lab8: 55.4, fridge8: 58.4, lab8b: 59.0,
+    pull7: [46.0, 47.9], lab7a: 48.3, lab7b: 48.8, hero7: 50.0,
+    back8: [53.5, 54.8], lab8: 55.4, fridge8: 58.4, card8: 59.5, lab8b: 60.1,
   };
   const SPEED = [null, 'chậm lại', null, 'chậm lại', 'chậm lại', 'chậm lại', 'chậm lại', 'tốc độ thật'];
   // flap opening 0..1 (scene 1 opens, stays open)
@@ -56,8 +56,8 @@
   EVENTS.push([T.lab2, 'lab', 0], [T.lab2b, 'lab', 1]);
   EVENTS.push([T.gauge3, 'lab', 0], [T.gauge3 + 0.3, 'lab', 1], [T.press3[0], 'rise', T.press3[1] - T.press3[0]]);
   EVENTS.push([T.lab4a, 'lab', 0], [T.lab4b, 'lab', 1], [T.lab5, 'lab', 0], [T.eq5, 'lab', 1], [T.lab5b, 'lab', 2]);
-  EVENTS.push([T.lab6a, 'lab', 0], [T.lab6b, 'lab', 1], [T.lab7a, 'lab', 0], [T.lab7b, 'lab', 1], [T.cap7, 'lab', 2]);
-  EVENTS.push([T.lab8, 'lab', 0], [T.fridge8, 'lab', 1], [T.lab8b, 'lab', 2]);
+  EVENTS.push([T.lab6a, 'lab', 0], [T.lab6b, 'lab', 1], [T.lab7a, 'lab', 0], [T.lab7b, 'lab', 1]);
+  EVENTS.push([T.lab8, 'lab', 0], [T.card8, 'lab', 1], [T.lab8b, 'lab', 2]);
   for (const t of [T.hero1, T.hero2, T.hero3, T.hero4, T.hero5, T.hero6, T.hero7]) EVENTS.push([t, 'hero', 0]);
   // water drops in scene 2 (period 1,1 s, see index.html dropPhase) → a soft "plink" when each lands
   for (let t = T.drop2 + 0.95; t < S[2] - 0.2; t += 1.1) EVENTS.push([t, 'drip', 0]);
