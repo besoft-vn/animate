@@ -20,7 +20,7 @@
     // 2: hood tilts forward, camera pushes into the engine bay, then only the turbo stays bright
     hood: [8.0, 9.7], push2: [9.3, 11.3], spot2: [10.9, 11.6], lb2a: 10.3, lb2b: 11.7,
     // 3: turbo section, slowed ×3.000: rotor spins up, exhaust (orange) drives the turbine, then shaft + compressor (blue air)
-    spin3: [15.2, 16.6], ex3: 15.6, foc3: [18.2, 18.7], air3: 18.3, lb3: [16.3, 18.5, 19.2], hero3: 20.2, all3: 20.2,
+    spin3: [15.2, 16.6], ex3: 15.5, foc3: [17.5, 18.0], air3: 17.6, lb3: [16.2, 17.8, 18.4], hero3: 19.6, all3: 19.6,
     // 4: one cylinder, without / with turbo, slowed ×30 (1.000 v/ph); crank angle 0 = TDC at the start of intake
     c4: 24.0, th4: 650, cyc4: 3.6, hero4: 26.4,
     // 5: charge-air cooler, slowed ×30
