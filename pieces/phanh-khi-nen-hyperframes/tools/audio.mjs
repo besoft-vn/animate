@@ -5,8 +5,7 @@
 //   AIR RELEASE "PSSHHT" (house rule §4 exception, 11/12: the truck's own characteristic sound): seeded white noise, band-passed
 //   2–8 kHz (2nd-order HP + LP), a little extra hiss above 6 kHz, ≤ 15 ms attack, exponential decay 0,4–0,9 s, plus a short low
 //   thump on the big ones. Used ONLY at the moments air is exhausted on screen (pale streaks): service release (scenes 1, 2, 7),
-//   relay release (scene 5), spring-chamber dump (scene 3, big), governor cut-out (scene 4, small), hose snap (scene 6, biggest),
-//   bus door (applications scene).
+//   relay release (scene 5), spring-chamber dump (scene 3, big), governor cut-out (scene 4, small), hose snap (scene 6, biggest).
 //   scene 3: low-air buzzer (pitched beeps) while the hold-off pressure is under ≈ 5,5 bar, heavy low "clunk" when the spring lands.
 //   scene 4: compressor = pulsed pitched tone at the pumping rate, the gauge hum rises with the pressure, cut-out chirp, water plinks.
 //   scene 5: pedal clicks, fill glides, release chirps at the relay. scene 6: hose snap (thump + falling glide), trailer brakes.
@@ -17,12 +16,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 vm.runInThisContext(fs.readFileSync(new URL('../pk-time.js', import.meta.url), 'utf8'));
 const K = globalThis.PK, T = K.T, S = K.S, DUR = K.DUR;
-// film clock (DUR, with the applications insert) vs story clock (DUR0): music + insert sounds are laid on the film clock,
-// the original scenes' effects are made on the story clock and spliced (story t ≥ INS[0] moves INS[1] s later).
-const DUR0 = K.DUR0, INS = K.INS;
-const SR = 48000, NF = Math.ceil(DUR * SR), N0 = Math.ceil(DUR0 * SR), TAU = Math.PI * 2;
-let N = NF, X = new Float32Array(N0);
-const M = new Float32Array(NF);
+const SR = 48000, N = Math.ceil(DUR * SR), M = new Float32Array(N), X = new Float32Array(N), TAU = Math.PI * 2;
 const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const NOTE = { C: 0, 'C#': 1, D: 2, Eb: 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, Bb: 10, B: 11 };
 const n = (s) => { const m = /^([A-G][b#]?)(\d)$/.exec(s); return midi(12 * (+m[2] + 1) + NOTE[m[1]]); };
@@ -66,9 +60,8 @@ pad(M, DUR - 3.6, DUR - 0.3, [n('A2'), n('C#3'), n('E3'), n('A3')], 0.045, 0.5, 
 
 // ================= MACHINE =================
 // diesel idle/drive tone outside (scene 1 until the zoom, scenes 6, 7)
-const outside = (t) => (t < S[1] + 1.2 ? 1 - seg(t, S[1] + 0.2, S[1] + 1.2) : t >= S[5] ? seg(t, S[5], S[5] + 0.4) * (1 - 0.5 * seg(t, DUR0 - 2.5, DUR0)) : 0);
-N = N0;   // ---- story-clock effects from here
-tone(0, DUR0, (t) => 50 + 10 * clamp(K.vRig(t) / K.V0), (t) => (0.012 + 0.012 * clamp(K.vRig(t) / K.V0)) * outside(t), [1, 0.6, 0.45, 0.3, 0.18, 0.1]);
+const outside = (t) => (t < S[1] + 1.2 ? 1 - seg(t, S[1] + 0.2, S[1] + 1.2) : t >= S[5] ? seg(t, S[5], S[5] + 0.4) * (1 - 0.5 * seg(t, DUR - 2.5, DUR)) : 0);
+tone(0, DUR, (t) => 50 + 10 * clamp(K.vRig(t) / K.V0), (t) => (0.012 + 0.012 * clamp(K.vRig(t) / K.V0)) * outside(t), [1, 0.6, 0.45, 0.3, 0.18, 0.1]);
 // slowed scenes 2–3: soft low hum; the drum turning = slow pitched pulse at 10 studs/rev
 tone(S[1], S[3], () => 70, (t) => 0.01 * seg(t, S[1] + 0.5, S[1] + 1.5) * (1 - seg(t, S[3] - 0.4, S[3])), [1, 0.5, 0.25]);
 tone(S[1] + 1, S[3] - 5, () => 330, (t) => 0.006 * clamp(K.wDrum(t) / K.W_SLOW) * (0.5 + 0.5 * Math.sin(K.aDrum(t) * 10)), [1, 0.2]);
@@ -102,17 +95,7 @@ for (const [t, kind, v] of K.EVENTS) {
 // release at the end of scene 6 stop + scene 7 brake "fill" wave
 swell(K.T.brk7, K.T.brk7 + 0.9, 240, 520, 0.05);
 
-// ---- splice the story-clock effects onto the film clock, then the film-clock sounds
-{ const Y = new Float32Array(NF), a = Math.round(INS[0] * SR), d = Math.round(INS[1] * SR); for (let i = 0; i < N0; i++) { if (i < a) Y[i] = X[i]; else if (i + d < NF) Y[i + d] = X[i]; } X = Y; N = NF; }
-// applications insert: brake / seat / suspension fill, two-tone air horn (pitched), bus-door air release, label plinks, hero chime
-{ const A = K.APP;
-  pluck(X, A.hero, n('E5'), 0.03, 0.7); pluck(X, A.hero + 0.04, n('A5'), 0.026, 0.8);
-  A.on.forEach((t, i) => { pluck(X, t, n(['A5', 'B5', 'C#6', 'E6', 'F#6'][i]), 0.012, 0.35); if (i === 0 || i === 2 || i === 3) swell(t, t + 0.6, 240, 420, 0.03); });
-  tone(A.on[1] + 0.1, A.on[1] + 0.9, () => 311, (t) => 0.022 * seg(t, A.on[1] + 0.1, A.on[1] + 0.14) * (1 - seg(t, A.on[1] + 0.8, A.on[1] + 0.9)), [1, 0.5, 0.35, 0.2]);
-  tone(A.on[1] + 0.1, A.on[1] + 0.9, () => 370, (t) => 0.018 * seg(t, A.on[1] + 0.1, A.on[1] + 0.14) * (1 - seg(t, A.on[1] + 0.8, A.on[1] + 0.9)), [1, 0.5, 0.35, 0.2]);
-  hiss(A.door, 0.055, 0.45);
-}
-for (const t of [...S.slice(1, 5), INS[0] + INS[1], ...S.slice(5, 7).map(K.film)]) glide(t - 0.25, t + 0.3, 600, 1200, 0.016);   // pitched swish at every cut
+for (const t of S.slice(1, 7)) glide(t - 0.25, t + 0.3, 600, 1200, 0.016);   // pitched swish at every cut
 for (let k = 0; k < 3; k++) pluck(X, DUR - 3.6 + k * 0.3, n(['A4', 'C#5', 'E5'][k]), 0.025, 0.8);
 
 // ---- mix + write

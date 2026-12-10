@@ -10,15 +10,7 @@
 //   4 + compressor & tank 28,5–37 · 5 + foot valve & relay valve 37–45,5 · 6 + trailer lines, hose breaks 45,5–54 · 7 outside, all 12 chambers 54–64
 (function (G) {
   const S = [0, 8, 18, 28.5, 37, 45.5, 54, 64];
-  const DUR0 = S[7], NS = 7;
-  // story clock vs film clock: an extra scene "Khí nén để làm gì?" (applications) is spliced into the film at INS[0] for INS[1] s.
-  // All scene functions below run on the story clock (0–64 s); tau(t) maps film time → story time (frozen inside the insert).
-  const INS = [S[4], 7], DUR = DUR0 + INS[1];
-  const inIns = (t) => t >= INS[0] && t < INS[0] + INS[1];
-  const tau = (t) => (t < INS[0] ? t : t < INS[0] + INS[1] ? INS[0] : t - INS[1]);
-  const film = (st) => (st < INS[0] ? st : st + INS[1]);   // story time → film time (for sounds)
-  // applications scene (film time): consumers light up one by one
-  const APP = { t0: INS[0], hero: INS[0] + 0.6, on: [0, 1, 2, 3, 4].map((i) => INS[0] + 0.9 + i * 1.12), door: INS[0] + 0.9 + 4 * 1.12 + 0.35 };
+  const DUR = S[7], NS = 7;
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const seg = (t, a, b) => clamp((t - a) / (b - a));
   const sm = (u) => u * u * (3 - 2 * u);
@@ -65,7 +57,7 @@
     return 0;
   }
   // tabulated distance (mm), integrated per scene from its start
-  const DT = 0.005, NT = Math.ceil(DUR0 / DT) + 2;
+  const DT = 0.005, NT = Math.ceil(DUR / DT) + 2;
   const XR = new Float64Array(NT);
   { let x = 0; for (let i = 1; i < NT; i++) { const t = i * DT; if ([S[5], S[6]].some((s) => Math.abs(t - s) < DT / 2)) x = 0; x += vRig(t - DT / 2) * DT * 1000; XR[i] = x; } }
   const tab = (A, t) => { const f = clamp(t / DT, 0, NT - 1.001), i = Math.floor(f); return lerp(A[i], A[i + 1], f - i); };
@@ -126,5 +118,5 @@
   EVENTS.push([T.rel7, 'psst', 1]);
   for (const t of [T.lb2a, T.lb2b, T.lb3a, T.lb3b, T.lb4a, T.lb4b, T.lb4c, T.lb5a, T.lb5b, T.lb6a, T.lb6b, T.lb6c]) EVENTS.push([t, 'label', 0]);
 
-  G.PK = { DUR, DUR0, INS, inIns, tau, film, APP, S, NS, T, SPEED, RT, AX, KP, TAX, FRONT, TR0, TR1, V0, vRig, xRig, p1, p2, strokeOf, ps3, springOf, ped5, pc5, T75, pg4, pRed6, pYel6, pTr6, LAG7, p7, aDrum, wDrum, W_SLOW, EVENTS, scene, clamp, seg, sm, lerp };
+  G.PK = { DUR, S, NS, T, SPEED, RT, AX, KP, TAX, FRONT, TR0, TR1, V0, vRig, xRig, p1, p2, strokeOf, ps3, springOf, ped5, pc5, T75, pg4, pRed6, pYel6, pTr6, LAG7, p7, aDrum, wDrum, W_SLOW, EVENTS, scene, clamp, seg, sm, lerp };
 })(typeof window !== 'undefined' ? window : globalThis);
