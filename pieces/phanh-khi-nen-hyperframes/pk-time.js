@@ -35,7 +35,7 @@
     // 4 compressor fills the tank (fast-forward), governor cuts out at 8,5 bar, drain valve spits water
     comp4: 29.0, fill4: [29.2, 33.2], lb4a: 29.5, lb4b: 30.5, hero4: 33.4, drain4: [34.5, 35.9], lb4c: 34.6,
     // 5 foot valve + relay: half pedal ≈ half pressure, full pedal → 75 % in ≈ 0,6 s, release at the relay
-    lb5a: 37.6, ped5: [[38.2, 0], [38.6, 0.5], [39.9, 0.5], [40.2, 0], [41.0, 0], [41.2, 1], [43.7, 1], [44.0, 0]], lb5b: 38.9, hero5: 41.9,
+    lb5a: 37.6, ped5: [[38.2, 0], [38.6, 0.5], [39.9, 0.5], [40.2, 0], [41.0, 0], [41.2, 1], [44.6, 1], [44.9, 0]], lb5b: 38.9, hero5: 41.9,
     // 6 trailer: red supply + yellow control line; brake tap; pull back; hoses break → trailer brakes itself
     lb6a: 46.1, lb6b: 46.9, tap6: [47.4, 48.1], snap6: 49.2, pull6: [50.5, 51.8], lb6c: 52.0, stop6: 53.4,
     // 7 outside, whole air network: drive, stop with all 12 chambers, hold
@@ -112,7 +112,7 @@
   for (const t of [T.hero1, T.hero2, T.hero4, T.hero5, T.hero7]) EVENTS.push([t, 'hero', 0]);
   EVENTS.push([T.brk1, 'fill', 0.6], [T.rel1, 'psst', 0.8], [T.air2[0], 'fill', 1], [11.25, 'shoe', 1], [T.rel2, 'psst', 1]);
   EVENTS.push([21.4, 'shoe', 1.4], [T.cmp3[0] + 0.5, 'cmp', 0], [T.fill4[1], 'cutout', 0], [T.drain4[0], 'drainOn', 0]);
-  EVENTS.push([38.2, 'pedal', 0.5], [38.32, 'fill', 0.6], [40.0, 'psst', 0.5], [41.0, 'pedal', 1], [41.12, 'fill', 1], [43.7, 'psst', 1]);
+  EVENTS.push([38.2, 'pedal', 0.5], [38.32, 'fill', 0.6], [40.0, 'psst', 0.5], [41.0, 'pedal', 1], [41.12, 'fill', 1], [44.6, 'psst', 1]);
   EVENTS.push([T.tap6[0], 'fill', 0.4], [T.tap6[1], 'psst', 0.4], [T.snap6, 'snap', 0], [T.snap6 + 0.12, 'fill', 1]);
   for (let i = 0; i < 6; i++) EVENTS.push([T.brk7 + LAG7[i][0], 'axle', i]);
   EVENTS.push([T.rel7, 'psst', 1]);
