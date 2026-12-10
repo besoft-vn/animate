@@ -26,6 +26,10 @@ Không bao giờ giới thiệu nhiều bộ phận cùng lúc ở đầu video 
 
 **Video so sánh nhiều loại** (góp ý 10/12, video hệ thống treo): trước khi vào chi tiết từng loại phải có **một cảnh danh mục**: liệt kê các loại sẽ xem (tên + hình nhỏ + màu nhóm), để người xem biết mình đang xem cái gì. Mỗi cảnh chi tiết sau đó ghi vị trí trong danh mục (vd. dòng nhỏ "PHỤ THUỘC · 1/4", cùng màu) và thẻ kết quay lại danh mục đó để tóm tắt.
 
+**Cảnh so sánh trước/sau phải thấy khác biệt trong 1 giây** (góp ý 10/12, video đầu kéo): dừng ở đúng khoảnh khắc so sánh (cùng tư thế, cùng khung) và giữ ≈2 s; chênh lệch phải lớn và to (hạt/khối to, số lượng chênh rõ, nhãn "1×" / "≈2×"); kết quả kéo theo (lửa, mũi tên lực) cũng tỉ lệ rõ ràng.
+
+**Động cơ nhiều xi lanh: phải có cảnh mặt cắt cả khối đang chạy đồng bộ** (góp ý 10/12): khi mở vỏ/nắp máy, cho xem mặt cắt tất cả xi lanh cùng một trục khuỷu, nổ lần lượt theo đúng thứ tự nổ, quay chậm rồi tăng về tốc độ thật. Đây là cảnh người xem thích, đặt trước khi phóng vào bộ phận chính.
+
 **Bố cục từng cảnh:**
 - **Giữ tiêu đề + đúng một dòng phụ** bên dưới (anh muốn giữ, 10/12): tiêu đề ngắn nêu ý của cảnh, dòng phụ ≤ ~36 ký tự giải thích thêm. Bỏ dòng ghi chú và thẻ 3 số.
 - **Một số chính** mỗi cảnh, chữ to (≥ 64 px), đặt cạnh chỗ nó nói tới; số phụ chỉ khi thật cần và ≤ 1.

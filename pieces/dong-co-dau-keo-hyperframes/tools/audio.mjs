@@ -2,7 +2,8 @@
 //   bed: soft music in D minor, 96 BPM, all the way through (no silence > 1 s).
 //   real-speed engine = harmonic series on the firing frequency (6 cylinders, 4-stroke: v/ph ÷ 20 → 70 Hz at 1.400, 32,5 Hz at idle)
 //     + a soft turbo whistle (pitched sine) · scene 7 ramps 1.000 → 1.400 v/ph (50 → 70 Hz).
-//   2: hood latch click + stop thump, turbo whistle swells when only the turbo stays bright.
+//   2: hood latch click + stop thump · 3 (six cylinders ×40): pitched thump per firing, then the firing tone rising to 70 Hz (real speed)
+//   4: turbo whistle swells when only the turbo stays bright. (Scene numbers below 3 → +2: turbo section = 5, cylinder = 6, cooler = 7, brake = 8, answer = 9.)
 //   3 (slowed ×3.000): a hum whose pitch follows the rotor speed + soft ticks at the turbine blade-pass rate.
 //   4 (slowed ×30): intake "breath" (rising sine), injector tick, combustion thump per cycle — the turbo cylinder louder and lower.
 //   5: soft plucks: high (hot) → low (cool) as the air passes the cooler.
@@ -44,16 +45,23 @@ pad(M, DUR - 3.0, DUR - 0.3, [n('D3'), n('F3'), n('A3'), n('D4')], 0.045, 0.5, 0
 // ================= REAL-SPEED ENGINE (scenes 1, 2, 7) =================
 const ENG = [1, 0.7, 0.45, 0.3, 0.18, 0.1];
 const envEng = (t) => { const s = K.scene(t); if (s === 1) return 0.028 * Math.min(1, t / 0.4) * (1 - 0.6 * seg(t, S[1] - 0.4, S[1] + 0.2));
-  if (s === 2) return 0.02 * (1 - 0.5 * seg(t, T.spot2[0], T.spot2[1]));
-  if (s === 7) return 0.028 * seg(t, S[6], S[6] + 0.3) * (1 - 0.5 * seg(t, DUR - 2.5, DUR)); return 0; };
+  if (s === 2) return 0.02 * (1 - seg(t, S[2] - 0.2, S[2]));
+  if (s === 4) return 0.02 * seg(t, S[3], S[3] + 0.3) * (1 - 0.5 * seg(t, T.spot4[0], T.spot4[1])) * (1 - seg(t, S[4] - 0.2, S[4]));
+  if (s === 9) return 0.028 * seg(t, S[8], S[8] + 0.3) * (1 - 0.5 * seg(t, DUR - 2.5, DUR)); return 0; };
 tone(0, S[2] + 0.2, (t) => Math.max(1, K.rpm(t || 0.01) / 20), envEng, ENG);
-tone(S[6], DUR, (t) => K.rpm(t) / 20, envEng, ENG);
-// turbo whistle (pitched, soft), louder in the turbo spotlight
-tone(0, S[2] + 0.3, (t) => (K.scene(t) === 1 ? 2400 : 1500 + 600 * seg(t, T.spot2[0], S[2])), (t) => (K.scene(t) === 1 ? 0.004 : 0.003 + 0.007 * seg(t, T.spot2[0], T.spot2[1])) * (1 - seg(t, S[2] - 0.1, S[2] + 0.3)), [1]);
-tone(S[6], DUR, (t) => 2000 + 400 * seg(t, 51.2, 54.2), (t) => 0.004 * seg(t, S[6], S[6] + 0.5), [1]);
+tone(S[3], S[4] + 0.2, () => 650 / 20, envEng, ENG);
+tone(S[8], DUR, (t) => K.rpm(t) / 20, envEng, ENG);
+// turbo whistle (pitched, soft), louder in the turbo spotlight (scene 4)
+tone(0, S[2] + 0.3, (t) => (K.scene(t) === 1 ? 2400 : 1500), (t) => (K.scene(t) === 1 ? 0.004 : 0.003) * (1 - seg(t, S[2] - 0.1, S[2] + 0.3)), [1]);
+tone(S[3], S[4] + 0.3, (t) => 1500 + 600 * seg(t, T.spot4[0], S[4]), (t) => (0.003 + 0.007 * seg(t, T.spot4[0], T.spot4[1])) * seg(t, S[3], S[3] + 0.3) * (1 - seg(t, S[4] - 0.1, S[4] + 0.3)), [1]);
+tone(S[8], DUR, (t) => 2000 + 400 * seg(t, 61.2, 64.2), (t) => 0.004 * seg(t, S[8], S[8] + 0.5), [1]);
+// ================= SCENE 3: six cylinders — a pitched thump per firing (note = cylinder), then the real-speed firing tone =================
+const FN = ['D3', 'F3', 'A3', 'C4', 'A3', 'F3'];
+tone(T.ramp3[0] - 0.2, S[3] + 0.15, (t) => K.rate3(t) / 120, (t) => 0.03 * seg(K.rate3(t) / 120, 10, 45) * (1 - seg(t, S[3] - 0.25, S[3] + 0.15)), ENG);
 
 // ================= SCENE 2: hood =================
-for (const [t, kind] of K.EVENTS) {
+for (const [t, kind, cyl] of K.EVENTS) {
+  if (kind === 'fire') { thump(t, 66, 0.16, 9); pluck(X, t, n(FN[cyl - 1]) * 2, 0.018, 0.35); }
   if (kind === 'latch') { click(t, 1800, 0.06, 0.8); click(t + 0.03, 1200, 0.04, 0.8); }
   if (kind === 'stop') thump(t, 110, 0.12, 14);
   if (kind === 'burn') { thump(t, 62, 0.22, 7); thump(t + 0.02, 96, 0.09, 10); click(t - 0.12, 2600, 0.025, 0.6); click(t - 0.1, 2300, 0.02, 0.6); }
@@ -62,10 +70,10 @@ for (const [t, kind] of K.EVENTS) {
 }
 
 // ================= SCENE 3: turbo slowed =================
-tone(S[2], S[3], (t) => 110 + 110 * K.spin3v(t) / K.W3, (t) => 0.04 * Math.min(1, K.spin3v(t) / K.W3 + 0.15) * seg(t, S[2], S[2] + 0.4) * (1 - seg(t, S[3] - 0.4, S[3])), [1, 0.35, 0.15]);
+tone(S[4], S[5], (t) => 110 + 110 * K.spin3v(t) / K.W3, (t) => 0.04 * Math.min(1, K.spin3v(t) / K.W3 + 0.15) * seg(t, S[4], S[4] + 0.4) * (1 - seg(t, S[5] - 0.4, S[5])), [1, 0.35, 0.15]);
 { // ticks at the turbine blade-pass rate (11 blades)
   let last = 0;
-  for (let i = Math.round(S[2] * 50); i < Math.round(S[3] * 50); i++) { const t = i / 50, b = Math.floor(K.rotor3(t) / TAU * 11); if (b > last) { click(t, 1700, 0.012, 0.7); last = b; } }
+  for (let i = Math.round(S[4] * 50); i < Math.round(S[5] * 50); i++) { const t = i / 50, b = Math.floor(K.rotor3(t) / TAU * 11); if (b > last) { click(t, 1700, 0.012, 0.7); last = b; } }
 }
 pluck(X, T.lb3[0], n('A4'), 0.03, 0.6); pluck(X, T.lb3[1], n('C5'), 0.03, 0.6); pluck(X, T.lb3[2], n('E5'), 0.03, 0.6); pluck(X, T.hero3, n('A5'), 0.035, 0.8);
 
@@ -73,15 +81,15 @@ pluck(X, T.lb3[0], n('A4'), 0.03, 0.6); pluck(X, T.lb3[1], n('C5'), 0.03, 0.6); 
 pluck(X, T.hero4, n('D5'), 0.03, 0.7); pluck(X, T.hero4 + 0.03, n('A5'), 0.025, 0.7);
 
 // ================= SCENE 5: hot → cool =================
-for (let i = 0; i < 14; i++) { const t = S[4] + 0.5 + i * 0.5; if (t > S[5] - 0.4) break; pluck(X, t, n(i % 2 ? 'A4' : 'E5'), 0.014, 0.4); }
+for (let i = 0; i < 14; i++) { const t = S[6] + 0.5 + i * 0.5; if (t > S[7] - 0.4) break; pluck(X, t, n(i % 2 ? 'A4' : 'E5'), 0.014, 0.4); }
 pluck(X, T.hero5, n('E5'), 0.03, 0.5); pluck(X, T.hero5 + 0.25, n('A4'), 0.03, 0.8);
 
 // ================= SCENE 6A: compression tone (pitch rises as the gas volume shrinks), pops are in EVENTS =================
-tone(S[5], T.p6, (t) => { const th = K.mod720(K.theta6(t)); const v = K.CLR + K.pistonS(th); return 150 + 2400 / (v + 15); }, (t) => { const th = K.mod720(K.theta6(t)); return th > 200 && th < 350 ? 0.025 * seg(th, 200, 340) * seg(t, S[5], S[5] + 0.3) : 0; }, [1, 0.3]);
+tone(S[7], T.p6, (t) => { const th = K.mod720(K.theta6(t)); const v = K.CLR + K.pistonS(th); return 150 + 2400 / (v + 15); }, (t) => { const th = K.mod720(K.theta6(t)); return th > 200 && th < 350 ? 0.025 * seg(th, 200, 340) * seg(t, S[7], S[7] + 0.3) : 0; }, [1, 0.3]);
 pluck(X, T.hero6, n('F5'), 0.03, 0.7);
 // ================= SCENE 6B: real-speed engine brake: pulse train on 95 Hz =================
 const PUL = [1, 0.8, 0.64, 0.51, 0.41, 0.33, 0.26, 0.21, 0.17, 0.13];
-tone(T.p6 - 0.2, S[6] + 0.15, () => 1900 / 20, (t) => 0.02 * seg(t, T.p6 - 0.2, T.p6 + 0.3) * (1 - seg(t, S[6] - 0.3, S[6] + 0.15)), PUL);
+tone(T.p6 - 0.2, S[8] + 0.15, () => 1900 / 20, (t) => 0.02 * seg(t, T.p6 - 0.2, T.p6 + 0.3) * (1 - seg(t, S[8] - 0.3, S[8] + 0.15)), PUL);
 const tWarn = T.p6 + 1.5;
 pluck(X, tWarn, n('F4'), 0.035, 0.6); pluck(X, tWarn + 0.02, n('F#4'), 0.03, 0.6);   // tense: red line reaches the fade zone
 pluck(X, T.lb6b, n('D5'), 0.03, 0.7); pluck(X, T.lb6b + 0.03, n('A5'), 0.025, 0.7);    // resolved: with the engine brake the drums stay cool
@@ -89,7 +97,7 @@ pluck(X, T.lb6b, n('D5'), 0.03, 0.7); pluck(X, T.lb6b + 0.03, n('A5'), 0.025, 0.
 // ================= SCENE 7: answer =================
 pluck(X, T.hero7, n('D5'), 0.035, 0.8); pluck(X, T.bars7 + 0.5, n('A5'), 0.03, 0.8);
 for (let k = 0; k < 3; k++) pluck(X, T.tag7 + 0.4 + k * 0.3, n(['D5', 'F5', 'A5'][k]), 0.03, 0.8);
-for (const t of S.slice(1, 7)) glide(t - 0.3, t + 0.25, 440, 880, 0.02);   // pitched swish at every cut
+for (const t of S.slice(1, 9)) glide(t - 0.3, t + 0.25, 440, 880, 0.02);   // pitched swish at every cut
 
 // ---- mix + write
 const out = new Float32Array(N * 2);
