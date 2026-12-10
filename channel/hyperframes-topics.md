@@ -58,7 +58,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [ ] Hàn hồ quang / MIG — hồ quang, cấp dây, khí bảo vệ, bể hàn (NGHỀ hàn)
 - [ ] Động cơ không đồng bộ 3 pha — từ trường quay, rotor lồng sóc, mở máy sao – tam giác / ù 50 Hz (NGHỀ điện công nghiệp)
 - [ ] Máy biến áp — từ thông trong lõi thép, tỉ số vòng dây / ù 100 Hz (NGHỀ điện công nghiệp)
-- [ ] Xi lanh khí nén – thuỷ lực — van, xi lanh, lực nhân Pascal (máy xúc) (NGHỀ cơ điện tử)
+- [ ] Xi lanh khí nén – thuỷ lực — van, xi lanh, lực nhân Pascal (máy xúc) (NGHỀ cơ điện tử)  — `pieces/xi-lanh-thuy-luc-hyperframes/` (đang làm 10/12)
 - [ ] Biến tần — chỉnh lưu, nghịch lưu, đổi tốc độ động cơ (NGHỀ điện tử công nghiệp)
 
 ### Ngoài chương trình (để sau)
