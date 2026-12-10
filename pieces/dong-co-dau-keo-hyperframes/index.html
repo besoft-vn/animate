@@ -223,7 +223,7 @@
     // label: text (36 px, optional 32 px sub-line) + leader that ends exactly on the part (px, py)
     function label(str, x, y, px, py, al, col = WH, anchor = 'start', sub = '', opt = {}) {
       if (al <= 0.01) return '';
-      const id = ++LID, size = 36, ss = 32;
+      const id = ++LID, size = 36, ss = 34;
       const wd = Math.max(str.length * size * 0.57, sub.length * ss * 0.57), h = size + 8 + (sub ? ss + 8 : 0);
       const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
       const tgt = opt.via || [px, py];
@@ -241,7 +241,7 @@
       if (al <= 0.01) return '';
       const id = ++LID;
       let s = TX(x, y, str, size, col, 900, anchor, `data-l="${id}" letter-spacing="-2" ${HALO}`);
-      if (cap) s += TX(x, y + 48, cap, 32, GREY, 700, anchor, `data-l="${id}" ${HALO}`);
+      if (cap) s += TX(x, y + 50, cap, 34, GREY, 700, anchor, `data-l="${id}" ${HALO}`);
       return op(al, s);
     }
 
@@ -433,7 +433,7 @@
     }
 
     // =============================== SCENE 3: the six cylinders firing in turn (section, slowed ×40 → real speed) ===============================
-    const K6 = 0.78, X6 = 540, Y6 = 936, P6 = 168;     // block 1.052 mm long (6 × 168 mm pitch), bore 137, stroke 169
+    const K6 = 0.78, X6 = 540, Y6 = 876, P6 = 168;     // block 1.052 mm long (6 × 168 mm pitch), bore 137, stroke 169
     const xCyl = (i) => (3.5 - i) * P6;                  // cylinder 1 at the front (right, like the truck)
     function sixCyl(t) {
       const k = K6, M = (x, y) => [X6 + x * k, Y6 + y * k], YC = CY.YC, H = CY.HEAD;
@@ -481,14 +481,15 @@
         st += poly([M(x - 6, -50), M(x + 6, -50), M(x + 6, H - 6), M(x, H), M(x - 6, H - 6)], 'url(#chrome)', ST2);
       }
       // cylinder numbers above the head (orange while that cylinder fires)
-      for (let i = 1; i <= 6; i++) { const x = M(xCyl(i), 0)[0], f = fireA[i - 1] * (1 - fast); top += TX(x, 830, String(i), 40, f > 0.15 ? HOT : GREY, 900, 'middle', HALO); }
+      // only the cylinder firing NOW is lit (until 110° later; the next one fires at 120°)
+      for (let i = 1; i <= 6; i++) { const x = M(xCyl(i), 0)[0], ph = K.mod720(samples[0] - K.FIRE[i - 1]), on = fast < 0.3 && ph >= 360 && ph < 470; top += TX(x, 770, String(i), 40, on ? HOT : GREY, 900, 'middle', HALO); }
       return { q: st + mv, top };
     }
     function scene3(t) {
       const r = sixCyl(t);
       let O = r.top;
-      O += hero('≈70 lần nổ/giây', 120, 690, sm(seg(t, T.hero3s, T.hero3s + 0.4)), HOT, 'start', 'ở 1.400 vòng/phút', 72);
-      const rate = K.rate3(t), tag = rate < K.R3b / 40 * 1.3 ? K.SPEED[2] : rate > K.R3b * 0.9 ? 'tốc độ thật' : 'tăng tốc';
+      O += hero('≈70 lần nổ/giây', 120, 650, sm(seg(t, T.hero3s, T.hero3s + 0.4)), HOT, 'start', 'ở 1.400 vòng/phút', 72);
+      const rate = K.rate3(t), tag = rate < K.R3b / 40 * 1.05 ? K.SPEED[2] : rate > K.R3b * 0.97 ? 'tốc độ thật' : 'tăng tốc';
       const tt = title(['6 xi lanh nổ lần lượt'], 'thứ tự 1-5-3-6-2-4, cách nhau 120°', tag, 'BÊN TRONG ĐỘNG CƠ');
       return { D: `<!--F:six-->${r.q}<!--/F-->`, O, tt };
     }
@@ -696,8 +697,10 @@
       parts.push(['charge', s]);
       // fuel: left 1 droplet, right 2 droplets
       let f = '';
-      if (th > 346 && th < 374) { const u = (th - 346) / 28, a = Math.sin(Math.PI * u);
-        for (const dx of side === 'R' ? [-16, 16] : [0]) { const c = M(dx * (0.4 + u), H + 8 + 10 * u); f += op(a, `<ellipse cx="${f1(c[0])}" cy="${f1(c[1])}" rx="9" ry="12" fill="#f4f7fb" stroke="${OUT}" stroke-width="3"/>`); } }
+      // (held at TDC 38,5–39,5 s) big amber drops under the injector tip, then they burn (ignition at 362°)
+      if (th > 344 && th < 365) { const a = sm(clamp((th - 344) / 4)) * (1 - sm(clamp((th - 361) / 4))), u = clamp((th - 344) / 8);
+        for (const dx of side === 'R' ? [-1, 1] : [0]) { const c = M(0, H + 14), cx = c[0] + dx * 30 * u, cy = c[1] + 18 + 8 * u;
+          f += op(a, `<path d="M${f1(cx)} ${f1(cy - 30)} C${f1(cx + 6)} ${f1(cy - 14)} ${f1(cx + 17)} ${f1(cy - 4)} ${f1(cx + 17)} ${f1(cy + 8)} A17 17 0 0 1 ${f1(cx - 17)} ${f1(cy + 8)} C${f1(cx - 17)} ${f1(cy - 4)} ${f1(cx - 6)} ${f1(cy - 14)} ${f1(cx)} ${f1(cy - 30)}Z" fill="#ffae1a" stroke="${OUT}" stroke-width="3"/>`); } }
       parts.push(['fuel', f]);
       // flame: right ≈2× brighter and bigger
       let fl = '';
@@ -706,15 +709,15 @@
       parts.push(['flame', fl]);
       // push on the piston (yellow): right arrow 2× longer and thicker
       let fa = '';
-      const pa = th > 366 && th < 528 ? sm(clamp((th - 366) / 10)) * (1 - sm(clamp((th - 500) / 28))) : 0;
+      const pa = th > 362 && th < 520 ? clamp((th - 362) / 3) * (1 - clamp((th - 500) / 20)) : 0;   // appears at ignition, fully opaque through the push
       if (pa > 0.01) fa = farrow(M(0, crown + 8), M(0, crown + 8 + (side === 'R' ? 118 : 59)), side === 'R' ? 30 : 15, pa, YEL);
       return { parts, fa, burn };
     }
     function scene6(t) {
       // one-direction push (×1,1 over the scene) anchored at the bottom (y 1492) and the middle (x 525)
       const pu = 1 + 0.1 * seg(t, S[5], S[6]), th = K.theta4(t), k = 1.12 * pu, y0 = 1492 - 453 * k;   // piston bottom at BDC on y 1492; crank below the picture (rod cut)
-      const L = cylinder({ xc: 525 - 255 * pu, y0, k, th, n: 0, fuel: 0, clipY: 1492 }), R = cylinder({ xc: 525 + 250 * pu, y0, k, th, n: 0, fuel: 0, clipY: 1492 });
-      const add = (C, side) => { const c = charge6(C, GRID[side], t, th, side), P = C.parts.filter(([id]) => id !== 'force' && id !== 'charge'); const iv = P.findIndex(([id]) => id === 'valves'); P.splice(iv, 0, ...c.parts); P.push(['force', c.fa]); return P; };
+      const L = cylinder({ xc: 540 - 255 * pu, y0, k, th, n: 0, fuel: 0, clipY: 1492 }), R = cylinder({ xc: 540 + 245 * pu, y0, k, th, n: 0, fuel: 0, clipY: 1492 });
+      const add = (C, side) => { const c = charge6(C, GRID[side], t, th, side), P = C.parts.filter(([id]) => id !== 'force' && id !== 'charge'); const iv = P.findIndex(([id]) => id === 'valves'); P.splice(iv, 0, ...c.parts.filter(([id]) => id !== 'fuel')); P.push(...c.parts.filter(([id]) => id === 'fuel'), ['force', c.fa]); return P; };   // drops drawn over the crown (in the bowl)
       const inL = farrow(L.M(-200, 22), L.M(-152, 22), 14, 0.8, AIR), inR = farrow(R.M(-215, 22), R.M(-152, 22), 26, 1, BLU);
       // while the picture is held: the two charges glow in and out (left faint, right strong) so the eye compares them
       let glow = '';
@@ -723,11 +726,13 @@
         for (const [C, a] of [[L, 0.35], [R, 0.9]]) { const c = C.M(0, CY.HEAD + 85); glow += `<ellipse cx="${f1(c[0])}" cy="${f1(c[1])}" rx="190" ry="210" fill="url(#glowB)" opacity="${(hw * a * (0.25 + 0.75 * pu)).toFixed(2)}"/>`; } }
       const q = glow + compose(add(L, 'L'), 0, {}) + inL + compose(add(R, 'R'), 0, { charge: 1, flame: 1, fuel: 1, valves: 1, piston: 1, force: 1 }) + inR;
       let O = '';
-      O += TX(270, 655, 'Không tăng áp', 36, GREY, 800, 'middle', HALO) + TX(780, 655, 'Có tăng áp', 36, BLU, 800, 'middle', HALO);
-      const ca = sm(seg(t, T.cnt4, T.cnt4 + 0.4));
-      if (ca > 0.01) { const id = ++LID, id2 = ++LID; O += op(ca, TX(270, 790, '1×', 72, AIR, 900, 'middle', `data-l="${id}" ${HALO}`) + TX(780, 790, '≈2×', 72, BLU, 900, 'middle', `data-l="${id2}" ${HALO}`)); }
-      O += hero('≈2 bar', 525, 1150, sm(seg(t, T.hero4, T.hero4 + 0.4)), BLU, 'middle', 'áp khí nạp', 64);
-      const tt = title(['Nhiều khí hơn →', 'đốt nhiều dầu hơn'], 'cùng xi lanh, lực đẩy mạnh hơn', K.hold4(t) ? 'dừng hình' : K.SPEED[5], 'MỘT XI LANH');
+      O += TX(285, 655, 'Không tăng áp', 36, GREY, 800, 'middle', HALO) + TX(785, 655, 'Có tăng áp', 36, BLU, 800, 'middle', HALO);
+      O += op(sm(seg(t, T.hero4, T.hero4 + 0.4)), TX(785, 703, 'áp ≈2 bar', 34, BLU, 700, 'middle', HALO));
+      // hero pair: 1× / ≈2× air; during the fuel hold it becomes 1 giọt / 2 giọt (amber)
+      const ca = sm(seg(t, T.cnt4, T.cnt4 + 0.4)) * (1 - sm(seg(t, 38.4, 38.55)) + sm(seg(t, 39.75, 39.9))), fu = sm(seg(t, 38.55, 38.7)) * (1 - sm(seg(t, 39.6, 39.75)));
+      if (ca > 0.01) { const id = ++LID, id2 = ++LID; O += op(ca, TX(285, 795, '1×', 72, AIR, 900, 'middle', `data-l="${id}" ${HALO}`) + TX(785, 795, '≈2×', 72, BLU, 900, 'middle', `data-l="${id2}" ${HALO}`)); }
+      if (fu > 0.01) { const id = ++LID, id2 = ++LID; O += op(fu, TX(285, 795, '1 giọt', 56, '#ffae1a', 900, 'middle', `data-l="${id}" ${HALO}`) + TX(785, 795, '2 giọt', 56, '#ffae1a', 900, 'middle', `data-l="${id2}" ${HALO}`)); }
+      const tt = title(['Nhiều khí hơn →', 'đốt nhiều dầu hơn'], 'cùng xi lanh, lực đẩy mạnh hơn', K.hold4(t) || (t > 38.5 && t < 39.5) ? 'dừng hình' : K.SPEED[5], 'MỘT XI LANH');
       return { D: q, O, tt };
     }
 
@@ -783,7 +788,7 @@
       let O = '';
       const ha = sm(seg(t, T.hero5, T.hero5 + 0.4));
       if (ha > 0.01) { const id = ++LID; O += op(ha, TX(120, 680, '≈180', 80, HOT, 900, 'start', `data-l="${id}" letter-spacing="-2" ${HALO}`) + TX(318, 680, '→', 80, WH, 900, 'start', `data-l="${id}" ${HALO}`) + TX(384, 680, '≈50 °C', 80, BLU, 900, 'start', `data-l="${id}" letter-spacing="-2" ${HALO}`)); }
-      const cp = Z(430, 862), wp = Z(691, 830);
+      const cp = Z(430, 862), wp = Z(640, 858);
       O += label('Két làm mát khí nạp', 120, 790, cp[0], cp[1], sm(seg(t, T.lb5a, T.lb5a + 0.4)), WH);
       O += label('gió ngoài trời', 860, 790, wp[0], wp[1], sm(seg(t, T.lb5b, T.lb5b + 0.4)), AIR, 'end');
       const tt = title(['Làm mát khí nạp'], 'khí mát đặc hơn, nạp được nhiều hơn', K.SPEED[6], 'THÊM: KÉT LÀM MÁT');

@@ -21,7 +21,7 @@
     // 2: hood tilts forward, the camera creeps towards the engine
     hood: [7.0, 8.7], push2: [8.6, 11.5], lb2: 9.0,
     // 3: six cylinders, slowed ×40 (720° in 3,43 s), then up to real speed 1.400 v/ph (ramp), hero at the end
-    th3: 250, ramp3: [17.9, 18.7], hero3s: 17.8,
+    th3: 318, ramp3: [17.2, 18.6], hero3s: 17.0,   // th3: cylinder 1 fires first, at 11,7 s
     // 4: engine again, push onto the turbo, then only the turbo stays bright
     push4: [20.2, 22.0], spot4: [21.6, 22.3], lb4: 22.3,
     // 5: turbo section, slowed ×3.000: rotor spins up, exhaust (orange) drives the turbine, then shaft + compressor (blue air)
@@ -36,7 +36,7 @@
     hero7: 62.4, bars7: 63.0, tag7: 63.8,
   };
   // scene 6 crank-angle keyframes [t, θ]: 0 = TDC at the start of intake; 220 = intake valve closed (end of intake); hold; …
-  const K4 = [[34.0, 0], [35.1, 220], [37.7, 222], [38.7, 345], [39.8, 385], [41.1, 540], [42.5, 700]];
+  const K4 = [[34.0, 0], [35.1, 220], [37.0, 222], [38.5, 350], [39.5, 357], [40.0, 385], [41.3, 540], [42.5, 700]];   // 38,5–39,5: held at TDC for the fuel drops
   const SPEED = ['tốc độ thật', 'tốc độ thật', 'làm chậm ×40', 'tốc độ thật', 'làm chậm ×3.000', 'làm chậm ×30', 'làm chậm ×30', 'làm chậm ×60', 'tốc độ thật'];
 
   // ---------------- truck motion (mm along the road) ----------------
@@ -63,14 +63,16 @@
 
   // ---------------- scene 3: six cylinders; crank angle (deg) slowed ×40, then smooth ramp to real speed ----------------
   const R3a = 1400 * 6 / 40, R3b = 1400 * 6;                 // deg/s (1.400 v/ph = 8.400 °/s)
+  // speed-up: the slow-down factor falls smoothly and log-evenly ×40 → ×10 → ×3 → ×1 over T.ramp3 (visible acceleration)
+  const rate3 = (t) => R3a * Math.pow(40, sm(seg(t, T.ramp3[0], T.ramp3[1])));
+  const DT3 = 0.001, TH3 = [0];
+  for (let i = 1; i * DT3 <= T.ramp3[1] - T.ramp3[0] + 1e-9; i++) TH3.push(TH3[i - 1] + (rate3(T.ramp3[0] + (i - 0.5) * DT3)) * DT3);
   function crank3(t) {
-    const t0 = S[2], [a, b] = T.ramp3, d = b - a;
+    const t0 = S[2], [a, b] = T.ramp3, x0 = T.th3 + R3a * (a - t0);
     if (t < a) return T.th3 + R3a * (t - t0);
-    const x0 = T.th3 + R3a * (a - t0);
-    if (t < b) return x0 + R3a * (t - a) + (R3b - R3a) * d * ism(seg(t, a, b));
-    return x0 + R3a * d + (R3b - R3a) * d / 2 + R3b * (t - b);
+    if (t < b) { const x = (t - a) / DT3, i = Math.floor(x); return x0 + TH3[i] + (TH3[Math.min(i + 1, TH3.length - 1)] - TH3[i]) * (x - i); }
+    return x0 + TH3[TH3.length - 1] + R3b * (t - b);
   }
-  const rate3 = (t) => R3a + (R3b - R3a) * sm(seg(t, T.ramp3[0], T.ramp3[1]));
   // firing order 1-5-3-6-2-4, one every 120°: phase offset of cylinder i (1…6); cylinder i fires when crank − FIRE[i−1] ≡ 360 (mod 720)
   const FIRE = [0, 480, 240, 600, 120, 360];
   // ---------------- scene 5: turbo rotor angle (rad); slowed ×3.000 → 100.000/60/3.000 = 0,556 rev/s ----------------
@@ -115,10 +117,11 @@
   EVENTS.push([S[5] + 0.01, 'intake']);
   for (let i = 1; i < 9000; i++) { const t = S[5] + i * 0.001, a = theta4(t - 0.001), b = theta4(t); if (a < 365 && b >= 365) EVENTS.push([t, 'burn']); }
   // scene 3: every firing while the engine is still slow (≤ 12 per second)
-  for (let i = 1; i * 0.001 < S[3] - S[2]; i++) {
+  for (let i = 1, a = crank3(S[2]); i * 0.001 < S[3] - S[2]; i++) {
     const t = S[2] + i * 0.001; if (rate3(t) / 120 > 12) break;
-    const a = crank3(t - 0.001), b = crank3(t);
-    for (let c = 0; c < 6; c++) { const x = mod720(a - FIRE[c] - 360), y = mod720(b - FIRE[c] - 360); if (y < x) EVENTS.push([t, 'fire', c + 1]); }
+    const b = crank3(t);
+    for (let c = 0; c < 6; c++) if (Math.floor((b - FIRE[c] - 360) / 720) > Math.floor((a - FIRE[c] - 360) / 720)) EVENTS.push([t, 'fire', c + 1]);
+    a = b;
   }
   EVENTS.push([tPop6, 'pop']);                                                  // brake opens the exhaust valve near TDC of compression
   EVENTS.push([T.hood[0] + 0.05, 'latch'], [T.hood[1], 'stop']);
