@@ -36,7 +36,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [x] Truyền lực chính và vi sai — vì sao hai bánh quay khác nhau khi vào cua (CN11; NGHỀ ô tô MĐ20)
 - [x] Phanh dầu và ABS — xi lanh chính, áp suất Pascal, má phanh (CN11; NGHỀ ô tô MĐ22)
 - [x] Các hệ thống treo phổ biến — MacPherson, thanh xoắn, tay đòn kép, đa liên kết; lò xo + giảm chấn (CN11 KNTT B23; NGHỀ ô tô MĐ21) — làm theo yêu cầu 09/12
-- [ ] Động cơ đầu xe kéo — diesel 6 xi lanh thẳng hàng dung tích lớn, tăng áp turbo + két làm mát khí nạp, common rail, phanh động cơ — `pieces/dong-co-dau-keo-hyperframes/` — làm theo yêu cầu 10/12
+- [x] Động cơ đầu xe kéo — diesel 6 xi lanh thẳng hàng dung tích lớn, tăng áp turbo + két làm mát khí nạp, common rail, phanh động cơ — `pieces/dong-co-dau-keo-hyperframes/` — làm theo yêu cầu 10/12
 
 ### Ưu tiên 2 — Công nghệ 6: đồ dùng điện trong gia đình
 - [x] Nồi cơm điện — mâm nhiệt, nam châm mất từ tính ở ~103 °C tự ngắt (CN6 KNTT B12)
