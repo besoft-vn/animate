@@ -4,11 +4,12 @@
 //   Ranger/Hilux: tay đòn kép trước / nhíp lá sau [V search-reported]; vết bánh sau ≈1 550 mm [E] → bump 80 mm tilts the axle ≈3° [C]
 //   quarter car (front Vios): sprung ≈300 kg, unsprung ≈37 kg, k ≈20 N/mm (f ≈1,3 Hz), tyre ≈200 N/mm, ζ ≈0,3 [C/E]
 //   pothole 40 cm at 30 km/h → 0,05 s [C]; spring only ζ ≈0,02 (keeps bouncing) vs damper ζ = 0,3 (one rebound) [C]
-// Scenes (s): 1 hook 0–8 (real speed, then slowed ×10) · 2 spring + damper 8–16,5 · 3 rigid axle + leaf 16,5–24,5
-//   4 torsion beam 24,5–32 · 5 MacPherson 32–40 · 6 double wishbone (then MacPherson for comparison) 40–49 · 7 answer: Vios, then Ranger 49–57
+// Scenes (s): 1 hook 0–8 (real speed, then slowed ×10) · 2 spring + damper 8–16 · 3 catalogue (4 types) 16–22,5
+//   4 rigid axle + leaf 22,5–30,5 (1/4) · 5 torsion beam 30,5–38 (2/4) · 6 MacPherson 38–46 (3/4) · 7 double wishbone 46–55 (4/4)
+//   8 answer: Vios over two ổ gà 55–57,6, then the catalogue again as the recap (each type with its car) 57,6–62
 (function (G) {
-  const S = [0, 8, 16.5, 24.5, 32, 40, 49, 57];
-  const DUR = S[7], NS = 7;
+  const S = [0, 8, 16, 22.5, 30.5, 38, 46, 55, 62];
+  const DUR = S[8], NS = 8;
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const seg = (t, a, b) => clamp((t - a) / (b - a));
   const sm = (u) => u * u * (3 - 2 * u);
@@ -17,22 +18,24 @@
   const T = {
     // 1: wide shot at real speed, front wheel reaches the pothole at τ 1,3 s; zoom + rewind 2,6–3,4; replay ×10 from τ 1,18
     hit: 1.3, w1b: 2.6, z1b: 3.4, tau0: 1.18, slow: 10,
-    // 2: spring only (push 9,4–9,8 ≈ half a period, release 9,8) · damper slides in 12,7–13,2 · push 13,6–14,0, release 14,0
-    pA: 9.4, pA1: 9.8, rA: 9.8, dIn: 12.7, dIn1: 13.2, pB: 13.6, pB1: 14.0, rB: 14.0,
-    // 3: side view of the leaf spring (axle bobs 16,9–17,5), turn to the rear view 17,5–18,1; bump under the left wheel ×2
-    lf3: [16.9, 17.5], turn3: [17.5, 18.1],
-    b3: [[18.4, 19.2, 20.1, 20.9], [21.6, 22.4, 23.2, 24.0]],
-    // 4: twist beam: left wheel rises, then the right one
-    b4: [[25.9, 27.0, 27.9, 28.8, 'L'], [29.3, 30.4, 30.9, 31.7, 'R']],
-    // 5: strut takes a bump, then steering
-    bump5: [33.0, 34.4], st5: 35.0,
-    // 6: cornering roll with the double wishbone alone, then two more rolls with a MacPherson ghost in the SAME roll (comparison from 43,4)
-    r6a: [40.8, 41.8, 42.6, 43.4], cmp6: [43.4, 43.9], r6b: [43.8, 44.7, 45.5, 46.3], r6c: [46.5, 47.4, 48.2, 48.95],
-    // 7: Vios 49–52,6 then Ranger 52,6–57; labels staggered; result line from 52,6
-    sw7: 52.6, lab7: [49.6, 50.6, 53.0, 54.0], res7: 52.6,
+    // 2: spring only (push 9,1–9,5 ≈ half a period, release 9,5) · damper slides in 12,4–12,9 · push 13,3–13,7, release 13,7
+    pA: 9.1, pA1: 9.5, rA: 9.5, dIn: 12.4, dIn1: 12.9, pB: 13.3, pB1: 13.7, rB: 13.7,
+    // 3: catalogue: the four types appear one by one (0,9 s apart), then each icon bumps once more in turn
+    cat: [17.2, 18.1, 19.0, 19.9], cyc3: 20.9,
+    // 4: side view of the leaf spring (axle bobs 22,9–23,5), turn to the rear view 23,5–24,1; bump under the left wheel ×3
+    lf3: [22.9, 23.5], turn3: [23.5, 24.1],
+    b3: [[24.4, 25.1, 25.5, 26.2], [26.6, 27.3, 27.7, 28.4], [28.8, 29.5, 29.9, 30.5]],   // short holds: the frame never stands still > 1,5 s
+    // 5: twist beam: left wheel rises, then the right one
+    b4: [[31.9, 33.0, 33.45, 34.4, 'L'], [34.8, 35.9, 36.35, 37.3, 'R']],
+    // 6: strut takes a bump, then steering
+    bump5: [39.0, 40.4], st5: 41.0,
+    // 7: cornering roll with the double wishbone alone, then two more rolls with a MacPherson ghost in the SAME roll (comparison from 49,4)
+    r6a: [46.8, 47.8, 48.6, 49.4], cmp6: [49.4, 49.9], r6b: [49.8, 50.7, 51.5, 52.3], r6c: [52.5, 53.4, 54.2, 54.95],
+    // 8: Vios over two ổ gà 55–57,6; recap card from 57,6 (rows 0,25 s apart), held to the end
+    rec8: 57.6, rows8: [57.75, 58.0, 58.25, 58.5],
   };
   const D3 = 80, D4 = 80, ROLL = 4;   // bump heights (mm), body roll (deg)
-  const SPEED = ['tốc độ thật', 'tốc độ thật', 'làm chậm ×5', 'làm chậm ×5', 'tốc độ thật', 'tốc độ thật', 'tốc độ thật'];
+  const SPEED = ['tốc độ thật', 'tốc độ thật', '', 'làm chậm ×5', 'làm chậm ×5', 'tốc độ thật', 'tốc độ thật', 'tốc độ thật'];
 
   // ---------------- quarter-car simulation (deterministic, Euler 20 µs) ----------------
   const R_V = 301.5;
@@ -64,15 +67,10 @@
   const VR = { ms: 185, mu: 30, ks: 14, cs: 0.97, kt: 200, R: R_V };
   const s1f = simulate({ ...VF, x0: 0 }, pothole(XP), 3.2);
   const s1r = simulate({ ...VR, x0: -WB }, pothole(XP), 3.2);
-  // scene 7: one car at a time over a big ổ gà (80 cm × 12 cm, drawn clearly); Vios from 49,0 s, Ranger from 52,6 s
-  const P7L = 800, P7D = 120, H7V = [0.8, 2.4], H7R = [0.7, 2.3];
+  // scene 8: the Vios over two big ổ gà (80 cm × 12 cm, drawn clearly) from 55,0 s
+  const P7L = 800, P7D = 120, H7V = [0.6, 1.6];
   const holes7 = (hs) => (x) => { for (const h of hs) if (x > V * h && x < V * h + P7L) return -P7D; return 0; };
-  const RF = { ms: 450, mu: 55, ks: 30, cs: 2.2, kt: 260, R: 381 };
-  const RR = { ms: 280, mu: 80, ks: 32, cs: 1.6, kt: 260, R: 381 };
-  const s7 = {
-    vf: simulate({ ...VF, x0: 0 }, holes7(H7V), 4.2), vr: simulate({ ...VR, x0: -WB }, holes7(H7V), 4.2),
-    rf: simulate({ ...RF, x0: 0 }, holes7(H7R), 4.6), rr: simulate({ ...RR, x0: -3220 }, holes7(H7R), 4.6),
-  };
+  const s7 = { vf: simulate({ ...VF, x0: 0 }, holes7(H7V), 7.2), vr: simulate({ ...VR, x0: -WB }, holes7(H7V), 7.2) };
 
   // scene 1 real time τ(t)
   function tau1(t) {
@@ -81,9 +79,9 @@
     return T.tau0 + (t - T.z1b) / T.slow;
   }
   const car1 = (t) => { const tu = tau1(t); return { tau: tu, x: V * tu, zuf: s1f.at(s1f.zu, tu), zsf: s1f.at(s1f.zs, tu), zur: s1r.at(s1r.zu, tu), zsr: s1r.at(s1r.zs, tu) }; };
-  const car7 = (t, which) => {
-    const tt = Math.max(0, t - (which === 'v' ? S[6] : T.sw7));
-    const f = which === 'v' ? s7.vf : s7.rf, r = which === 'v' ? s7.vr : s7.rr;
+  const car7 = (t) => {
+    const tt = Math.max(0, t - S[7]);
+    const f = s7.vf, r = s7.vr;
     return { x: V * tt, zuf: f.at(f.zu, tt), zsf: f.at(f.zs, tt), zur: r.at(r.zu, tt), zsr: r.at(r.zs, tt) };
   };
 
@@ -142,6 +140,6 @@
   EVENTS.push([T.rA, 'release'], [T.dIn1, 'dock'], [T.rB, 'release']);
   for (const [a, b] of T.b3) EVENTS.push([b, 'clunk']);
   for (const [a, b] of T.b4) EVENTS.push([b, 'twist']);
-  G.HT = { DUR, S, NS, T, V, XP, WB, POT_L, POT_D, P7L, P7D, H7V, H7R, D3, D4, ROLL, TRACK3, ARM4, PUSH, SPEED, EVENTS,
+  G.HT = { DUR, S, NS, T, V, XP, WB, POT_L, POT_D, P7L, P7D, H7V, D3, D4, ROLL, TRACK3, ARM4, PUSH, SPEED, EVENTS,
     scene, tau1, car1, car7, body2, vel2, damper2, push2, heat2, free, bump3, tilt3, rise4, bump5, steer5, roll6, cmp6 };
 })(typeof window !== 'undefined' ? window : globalThis);

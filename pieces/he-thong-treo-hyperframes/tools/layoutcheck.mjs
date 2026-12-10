@@ -1,7 +1,8 @@
 // Geometry check of every frame (every 0,1 s): calls render(t) from index.html in Node and tests the SVG it writes.
 //   1. no leader line crosses the text of another label (or any other text), 2. no two leaders cross,
 //   2b. no two leaders closer than 24 px (task: ≥ 20) anywhere (no 'double lines'),
-//   3. text inside the safe area (x 120–888, y 288–1248; below y 840 only to x 760), 4. font size ≥ 30 px (HYPERFRAMES.md §1b), 5. no text–text overlap.
+//   3. text inside the safe area (x 120–888, y 288–1248; below y 840 only to x 760), 4. font size ≥ 30 px (HYPERFRAMES.md §1b), 5. no text–text overlap,
+//   6. every part in focus (wrapped <!--F:id--> … <!--/F--> by compose()) ends above y 1500 (HYPERFRAMES.md §2: Reels/Shorts overlay below).
 // usage: node tools/layoutcheck.mjs [step]
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -28,6 +29,23 @@ function texts(svg) {
   }
   return r;
 }
+// lowest y reached by the shapes inside each focus marker (lines, circles, ellipses, rects, polygons, polylines)
+function focusBottoms(svg) {
+  const r = [], re = /<!--F:([\w-]+)-->([\s\S]*?)<!--\/F-->/g; let m;
+  while ((m = re.exec(svg))) {
+    let y = -1e9; const body = m[2], tags = body.match(/<(line|circle|ellipse|rect|polygon|polyline) [^>]*>/g) || [];
+    for (const tg of tags) {
+      const n = (k) => +(attr(tg, k) ?? NaN);
+      if (tg.startsWith('<line')) y = Math.max(y, n('y1'), n('y2'));
+      else if (tg.startsWith('<circle')) y = Math.max(y, n('cy') + n('r'));
+      else if (tg.startsWith('<ellipse')) y = Math.max(y, n('cy') + n('ry'));
+      else if (tg.startsWith('<rect')) y = Math.max(y, n('y') + n('height'));
+      else { const pts = (attr(tg, 'points') || '').trim().split(/\s+/).map((q) => +q.split(',')[1]); y = Math.max(y, ...pts); }
+    }
+    r.push({ id: m[1], y });
+  }
+  return r;
+}
 function leaders(svg) { const r = [], re = /<line class="ld" data-l="(\d+)" x1="([-\d.]+)" y1="([-\d.]+)" x2="([-\d.]+)" y2="([-\d.]+)"/g; let m; while ((m = re.exec(svg))) r.push({ id: m[1], a: [+m[2], +m[3]], b: [+m[4], +m[5]] }); return r; }
 const cross = (p, q, r, s) => { const d = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); const d1 = d(r, s, p), d2 = d(r, s, q), d3 = d(p, q, r), d4 = d(p, q, s); return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0)) && Math.abs(d1) > 1e-6 && Math.abs(d2) > 1e-6; };
 function segBox(a, b, B, pad = 3) {
@@ -45,6 +63,7 @@ const add = (t, k) => { if (!issues.has(k)) issues.set(k, []); issues.get(k).pus
 for (let i = 0; i * step <= DUR - 0.01; i++) {
   const t = +(i * step).toFixed(3); ctx.__render(t);
   const T = texts(out), L = leaders(out);
+  for (const f of focusBottoms(out)) if (f.y > 1500) add(t, `focus part below y 1500: ${f.id} (to y ${f.y.toFixed(0)})`);
   for (const tx of T) {
     if (tx.fs < 30) add(t, `font<30: "${tx.s}"`);
     const bad = tx.x0 < 118 || tx.x1 > 890 || tx.y0 < 286 || tx.y1 > 1250 || (tx.y1 > 840 && tx.x1 > 762);
