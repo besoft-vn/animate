@@ -1,0 +1,50 @@
+# Brief — "Bóng đèn LED phát sáng thế nào?" (Vạn vật vận hành như thế nào, 06/12/2026)
+
+**Idea (one line):** an LED makes light directly — no hot wire: inside a tiny semiconductor chip, electrons (N layer) and holes (P layer) are pushed to the junction by a forward voltage; an electron drops into a hole, down an energy step, and the lost energy flies out as one photon; the step height sets the colour (tall = blue, low = red); white LEDs are a blue chip under a yellow phosphor. So a 9 W LED is as bright as a 60 W incandescent.
+**Device:** the energy STEP (an upper ledge for electrons, a lower ledge with holes) — a ball dropping down a step and flashing.
+**The end is the start, changed:** hook: the hero under a lit LED bulb, "no red-hot wire inside" → end: the same bulb, now see-through (x-ray): a tiny chip where electrons keep dropping and photons fly out.
+
+**Format:** F5 fixed-hero journey, 4 screens joined by 3 shape-morphs on the hero (hero at HERO_PX [30, 300] px in every scene within ±0.5 s of EVERY boundary), one hard cut (SLAM = 51.75 s) into "payoff". **Style:** pixel, ONE resolution RES 270×480 (4 screen px per pixel), PAL16 (`Q.*`), no camera. 9:16, 24 fps, 120 BPM, ~66 s, Vietnamese VO (Tuan Khang, eleven_v3).
+
+**Colour = one meaning (whole video):** `Q.orange` hero ONLY · `Q.lime` electrons (`electron()`, ball with "−") · empty white ring = holes (`hole()`, "+") · `Q.slate` N layer · `Q.purple` P layer · `Q.sky` blue light / blue photons · `Q.yellow` phosphor + its yellow light · `Q.white` white light · `Q.red` red light (colour beat only) and the old filament's hot rim · `Q.pink` wasted heat (`heatWaves()`) · grey/night/ink world, wires, metal, notes.
+
+## Era times (s) — cue on `VW(id, 'word')` (word start) / `VE` (word end), never hard-code word times
+hook 0–5.5 · old 5.5–12 · **morph** chip 12–20.25 · push 20.25–26.25 · **morph** drop 26.25–32 · photon 32–37.5 · color 37.5–43.75 · **morph** white 43.75–51.75 (voice ends 50.82; 50.75–51.75 = the silence act: hold still ≤ 1 s, only a blink) · **SLAM 51.75** · payoff 51.75–57.25 · end 57.25–66 (voice ends 63.9).
+
+## Screens and transitions (rule 5e)
+- **A room** (hook, old | payoff, end): flat night wall + floor (`ledWorld()`), bulbs hanging from cords (`bulbOld`, `bulbLED`, `bulbRays`). hook→old CONTINUE (same room); payoff→end CONTINUE.
+- **B chip section** (chip, push): `chipSection()` = N layer (slate, y 112–192) over P layer (purple, y 192–272), junction dashed at `JUNC_Y` 192, metal electrodes top/bottom, x 50–220. chip→push CONTINUE.
+- **C energy step** (drop, photon, color): `energyStep(h)` upper ledge x 30–128 at y LOW_Y−h, lower ledge x 128–232 at LOW_Y 262; axis arrow "năng lượng" at x 18. drop→photon→color CONTINUE (the step height may animate in color: STEP_H 110 = blue, STEP_H_RED 64 = red).
+- **D white LED package** (white): a big cut-away LED: blue chip in a reflector cup, a yellow phosphor dome over it.
+- Morphs (handled by bridges.js, you only keep the hero at HERO_PX in [tc−0.5, tc+0.5]): 12.0 (A→B), 26.25 (B→C), 43.75 (C→D). SLAM 51.75: payoff complete on its FIRST frame (tag/caption at: −10), hero at HERO_PX.
+
+## Layout rules (px at 270×480; ×4 = screen)
+- Main content px y 95..312; nothing important below px 315 except the caption (`viCaption`, centred px y 346, ≤ ~26 chars). Tag `viTag` top-left (px 17, 62). All text inside px x 15..235. Labels `viText`/`viLabel` size 14 (56 screen px), 13 only for tiny notes. ALWAYS viText (Vietnamese diacritics), never pixText.
+- KHUNG HÌNH GỌN: ≤ ~10 particles of a kind on screen, r = ER (6 px); no dither speck fields, no stars/dust; one focus per frame.
+- KHÔNG ĐƠ: every era always has gentle purposeful motion tied to the words (particles drifting/jiggling 1 px, photons flying, hero looking/blinking/hopping, labels typing). Whole-pixel motion only. Only the silence act 50.75–51.75 may hold.
+- Important text stays ≥ 2 s after it finishes typing and ≥ 0.5 s before the next boundary.
+
+## Beats
+| # | id | owner | era | voice (vi) | picture |
+|---|---|---|---|---|---|
+| 1 | hook | sc-room | 0–5.5 | Bóng đèn LED sáng rực, nhưng bên trong chẳng có sợi dây nào nóng đỏ cả. | Room. A big LED bulb (`bulbLED`, R ~30, cx ~150, cy ~165) hangs lit, rays blinking; hero below-left looks up. On "sáng rực": it switches on (off grey → white + rays) with a hop. On "bên trong": a small magnifier/ring over the globe shows "?" then on "chẳng có sợi dây": a grey dashed filament outline crossed out with a red X? (NO red = red light; use a GREY X) + label "không có dây tóc" (size 14). Tag "đèn LED". |
+| 2 | old | sc-room | 5.5–12 | Đèn sợi đốt nung dây tóc tới phát sáng, chín mươi phần trăm điện biến thành nhiệt. | Same room; the LED bulb slides right/shrinks (whole px) and an OLD bulb (`bulbOld`) drops in on the left on "Đèn sợi đốt" (label "sợi đốt"). On "nung dây tóc": filament heats (slate → white-hot core + red rim) in 2–3 steps. On "chín mươi phần trăm": a bar under it — 10 cells: 9 PINK ("nhiệt") + 1 WHITE ("ánh sáng"), labelled "90% nhiệt" — and pink heat waves rise from the old bulb; hero fans itself / 'wow'. Hero back at HERO_PX by 11.5. |
+| 3 | chip | sc-chip | 12–20.25 | Còn LED là một con chip bé xíu: lớp N thừa electron, lớp P đầy lỗ trống. | Chip section (`chipSection`). First ~1.5 s: a mini "zoom" note: small label "chip ~1 mm" top-right with a small square → the big section. On "lớp N": N layer flashes its edge, label "lớp N" + 5–6 lime electrons appear (spread, jiggling 1 px). On "lớp P": label "lớp P" + 5–6 holes appear in P. Small legend "electron" (lime) / "lỗ trống" (white ring) by each. |
+| 4 | push | sc-chip | 20.25–26.25 | Cắm điện đúng chiều, electron và lỗ trống bị đẩy về chỗ hai lớp gặp nhau. | A battery (grey box with "−" top and "+" bottom, right side x ~228–260, wires to the electrodes: TOP electrode to "−", BOTTOM to "+") clicks in on "Cắm điện" (label "đúng chiều"). On "bị đẩy": electrons move DOWN toward the junction, holes move UP toward it (small arrows: lime ↓ in N, white ↑ in P). On "chỗ hai lớp gặp nhau": the junction line brightens, label "chỗ tiếp giáp"; a pair meets and a tiny sky flash hints what's next. |
+| 5 | drop | sc-step | 26.25–32 | Ở đó, mỗi electron rơi vào một lỗ trống, tụt xuống một bậc năng lượng. | Energy step (`energyStep(STEP_H)`), axis label "năng lượng" (vertical text not possible → put "năng lượng" small at top of the axis, x ~22, y ~84). An electron sits on the upper ledge (label "electron"), a hole on the lower ledge (label "lỗ trống"). On "rơi vào": the electron rolls to the edge and falls (parabola, whole px) into the hole (they merge: the ring fills lime then both vanish/dim). On "tụt xuống một bậc": a grey double-arrow along the drop with label "1 bậc". |
+| 6 | photon | sc-step | 32–37.5 | Phần năng lượng dư bật ra thành một hạt ánh sáng, gọi là phô-tôn. | Same step; a second electron repeats the drop; on "bật ra": a SKY photon (`photon()`) shoots out from the landing point up-right and off-screen; label "phô-tôn" (sky) follows/marks it. Then 2–3 more electrons drop one after another, each sending a photon (steady rhythm). |
+| 7 | color | sc-step | 37.5–43.75 | Bậc càng cao, ánh sáng càng ngả về xanh; bậc thấp hơn thì ra màu đỏ. | Same screen. On "Bậc càng cao": the step stays tall (STEP_H), drop → SKY photon, label "bậc cao → xanh". On "bậc thấp hơn": the upper ledge lowers in whole-px steps to STEP_H_RED; drop → RED photon, label "bậc thấp → đỏ". (Show the photon wave packet longer/stretched for red is optional.) End of era: step returns tall (blue) ready for white, hero at HERO_PX. |
+| 8 | white | sc-chip | 43.75–51.75 | Đèn trắng thật ra là chip xanh dương phủ bột huỳnh quang vàng: xanh trộn vàng thành trắng. | LED package cut-away (big, centred x ~135, y ~150–290): grey reflector cup, small sky chip at the bottom ("chip xanh dương"), a yellow phosphor dome over it ("bột huỳnh quang vàng"). On "chip xanh dương": sky photons rise from the chip. On "phủ bột": the dome fills yellow; some sky photons hit the dome and come out YELLOW, others pass as SKY. On "xanh trộn vàng thành trắng": above the dome sky + yellow photons merge into a broad WHITE beam/rays; label "xanh + vàng = trắng". 50.75–51.75 hold (silence act; blink only). |
+| 9 | payoff | sc-room | 51.75–57.25 | Vì thế, bóng LED chín oát sáng ngang bóng sợi đốt sáu mươi oát! | **Complete on the first frame**: the room, two bulbs side by side, both lit equally bright: left OLD bulb with pink heat waves and a label "60 W", right LED bulb with "9 W"; between them "=" and a shared "≈ 800 lumen" note; tag "cùng độ sáng". Motion: rays blink, heat waves rise, hero 'wow' hop on "chín oát", looks from one to the other; on "sáu mươi oát" the 60 W label pulses. |
+| 10 | end | sc-room | 57.25–66 | Lần tới bật đèn, hãy nhớ: trong đó, electron đang nhảy bậc để thắp sáng cho bạn. | Continues in the room: the old bulb rises out of frame (on its cord), the LED bulb returns to the hook's place/size. On "trong đó": the globe goes see-through (`xray`) and a callout circle magnifies the chip: a tiny energy step inside where lime electrons drop and sky photons pop out (rhythmic, on the beat). On "thắp sáng cho bạn": the light rays return, hero happy hop. Caption "electron nhảy bậc = ánh sáng". |
+
+## Sound plan
+Warm pad + soft 8th pluck; low hum while the filament glows; rising ticks as particles push to the junction; falling blip + ping for each drop/photon; high ping "xanh", lower ping "đỏ"; shimmer on "trắng"; faint bed + swell through the pause; payoff chord BLOOMS on the SLAM + soft sub; ping on "nhảy"; hero motif to close.
+
+## Claims + sources (research.md)
+- LED = electroluminescence at a P–N junction; electron–hole recombination emits a photon (DOE SSL "LED basics").
+- Incandescent: ~90% of energy as heat (ENERGY STAR; energy.gov).
+- Band gap sets colour: ~2 eV red, ~3 eV blue/violet (research.md).
+- White LED = blue InGaN chip + yellow YAG:Ce phosphor (DOE: LEDs "not inherently white").
+- 9 W LED ≈ 800 lm ≈ 60 W incandescent (FTC lighting facts).
+- Chip size ~1 mm (power LED datasheet via DigiKey).
