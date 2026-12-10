@@ -4,7 +4,7 @@
 //   relief 37,3 MPa ≈ 373 bar [V] · pump 439 L/min [V] · bucket digging force 149 kN ≈ 15,2 t (Power Max) [V]
 //   one boom cylinder: 37,3 N/mm² × 11.310 mm² = 422 kN ≈ 43 t [C] · same tube at 6 bar air: 6,8 kN ≈ 0,7 t → 62× [C]
 //   soil in a 0,97 m³ bucket × 1,8 t/m³ ≈ 1,7 t [C]
-// Scenes (s): 1 outside, real speed, boom lifts a full bucket 0–8 · 2 zoom onto the boom cylinder (Ø 120, stroke 1,33 m) 8–15,5
+// Scenes (s): 1 outside, real speed, boom lifts a full bucket 0–8 · 2 zoom onto the boom cylinder (Ø120, stroke 1,33 m) 8–15,5
 //   3 cutaway: oil pushes the piston, F = p × A, ≈43 t 15,5–25 · 4 air 6 bar vs oil 373 bar, same tube: 62× 25–34
 //   5 + joystick & 4/3 spool valve: extend / hold / retract 34–43,5 · 6 + pump, tank, relief → whole machine circuit, 4 cylinders 43,5–54,5
 //   7 outside again, real speed: dig cycle, ≈15 t digging force 54,5–64,5
@@ -83,13 +83,13 @@
     // 1: real speed: bucket finishes curling in the pile, then the boom lifts the full bucket (≈4 s, research §2 speeds)
     curl1: [0.2, 1.4], lift1: [1.5, 5.6], push1: [5.0, 8.0], hero1: 3.2,
     // 2: slowed down: camera zooms onto the boom cylinder; the rod keeps sliding out slowly; dimension lines
-    zoom2: [8.0, 9.8], spot2: [9.4, 10.0], dimD2: 10.4, hero2: 10.9, dimS2: 12.0,
+    zoom2: [8.0, 9.8], spot2: [9.4, 10.0], dimD2: 10.9, hero2: 10.9, dimS2: 12.0,
     // 3: cutaway (flip): oil fills the cap end, pressure arrows on the piston face, force arrow on the rod
     flip3: [15.25, 15.75], oil3: 16.6, lb3: 16.8, arr3: 18.6, push3: [17.0, 24.8], hero3: 20.4, cap3: 21.6,
     // 4: comparison: same tube Ø120 — air 6 bar vs oil 373 bar; a weight lands on both rods; arrows; freeze from 30,2 s
     in4: [25.0, 25.8], drop4: 26.0, land4: 26.5, lb4: 26.8, freeze4: 27.9, arr4: 28.2, hero4: 30.2,
     // 5: joystick + spool valve: extend → hold → retract → hold
-    in5: [34.0, 34.8], lb5: 35.0, sp5: [[36.0, 0], [36.5, -1], [38.6, -1], [39.1, 0], [40.4, 0], [40.9, 1], [42.6, 1], [43.0, 0]], hero5: 37.2,
+    in5: [34.0, 34.8], lb5: 35.0, sp5: [[36.0, 0], [36.5, -1], [38.2, -1], [38.6, 0], [39.9, 0], [40.3, 1], [42.3, 1], [42.7, 0]], hero5: 37.2,
     // 6: + pump, tank, relief valve; then the camera pulls back to the whole excavator, all 4 cylinders moving during a dig
     pump6: 44.0, tank6: 44.7, relief6: 45.4, hero6: 46.0, pull6: [47.6, 49.4], dig6: [48.2, 54.5],
     // 7: outside again, real speed: full digging cycle; hero; ending
