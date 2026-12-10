@@ -13,15 +13,25 @@ Quy tắc chung của kênh vẫn áp dụng: `channel/DAILY.md` (nghiên cứu 
 - **Video trả lời câu hỏi người xem:** mở đầu bằng khung bình luận nguyên văn câu hỏi, có một cảnh "Câu trả lời" với con số so sánh dễ hình dung (vd. "1/16 giọt nước").
 - **Không ghi tên SGK lên video** (góp ý 08/12, video nồi cơm): không viết "SGK", "Công nghệ 6", tên bộ sách hay trích nguyên văn sách giáo khoa trên hình. Vẫn dùng đúng thuật ngữ trong sách, nhưng không nêu nguồn là SGK; thẻ kết dùng câu tóm tắt của mình.
 
-## 1b. Một cảnh – một ý – một điểm nhìn (góp ý người xem 09/12, video nồi cơm: "khá rối, không biết chú ý vào đâu")
-Nguyên nhân bản cũ: mỗi khung có 4–5 vùng cùng tranh chỗ (tiêu đề + thẻ 3 số + dòng ghi chú + biểu đồ + ô phóng to + hình với 4–6 nhãn), tất cả cùng chuyển động, chữ nhỏ 22 px, số nhảy liên tục.
-- **Mỗi cảnh chỉ nói MỘT ý**, viết thành câu ngắn làm tiêu đề (vd. "Còn nước → kẹt ở 100 °C"). Không còn dòng phụ + dòng ghi chú cùng lúc.
-- **Một số chính** mỗi cảnh, chữ to (≥ 64 px), đặt cạnh chỗ nó nói tới. Bỏ thẻ 3 số; số phụ chỉ khi thật cần và ≤ 1.
+## 1b. Một cảnh – một ý – một điểm nhìn (góp ý người xem 09/12, video nồi cơm: "khá rối, không biết chú ý vào đâu"; anh chỉnh lại 10/12)
+Nguyên nhân bản cũ (anh nhận định): **nhồi quá nhiều bộ phận vào một lần**. Thêm vào đó mỗi khung có 4–5 vùng cùng tranh chỗ (thẻ 3 số + dòng ghi chú + biểu đồ + ô phóng to + hình với 4–6 nhãn), tất cả cùng chuyển động, chữ nhỏ 22 px, số nhảy liên tục.
+
+**Cách kể — theo mẫu thành công nhất là video động cơ diesel (`pieces/dong-co-diesel-hyperframes/`):**
+1. **Bên ngoài:** vật thật nhìn từ ngoài, tốc độ thật (người xem nhận ra ngay đây là cái gì). Có thể mở bằng câu hỏi.
+2. **Vào trong, chỉ bộ phận QUAN TRỌNG NHẤT:** mở vỏ / cắt lớp nhưng chỉ cho thấy bộ phận chính (diesel: xi lanh – piston – buồng cháy); các bộ phận khác ẩn hẳn hoặc mờ hẳn.
+3. **Minh hoạ cách bộ phận chính hoạt động**, từng bước, mỗi bước một cảnh (diesel: nạp → nén nóng 556 °C → phun → tự cháy → nổ → xả).
+4. **Rồi mới ráp dần các bộ phận khác vào**, MỖI LẦN MỘT bộ phận, mỗi bộ phận một cảnh, nói nó phục vụ bộ phận chính thế nào (diesel: bơm cao áp + vòi phun sau khi đã hiểu chu trình).
+5. **Quay lại bên ngoài**, tốc độ thật, cho thấy kết quả (diesel: tăng tốc 2.400 vòng/phút, 20 lần nổ/giây) + câu tóm vai trò.
+Không bao giờ giới thiệu nhiều bộ phận cùng lúc ở đầu video (lỗi nồi cơm: cảnh "5 bộ phận chính" ngay đầu).
+
+**Bố cục từng cảnh:**
+- **Giữ tiêu đề + đúng một dòng phụ** bên dưới (anh muốn giữ, 10/12): tiêu đề ngắn nêu ý của cảnh, dòng phụ ≤ ~36 ký tự giải thích thêm. Bỏ dòng ghi chú và thẻ 3 số.
+- **Một số chính** mỗi cảnh, chữ to (≥ 64 px), đặt cạnh chỗ nó nói tới; số phụ chỉ khi thật cần và ≤ 1.
 - **Một hình chính** mỗi cảnh. Biểu đồ, ô phóng to là cảnh riêng hoặc thay chỗ hình chính, không đặt chồng thêm.
-- **Làm nổi chỗ cần nhìn:** phần đang nói sáng rõ, phần còn lại tối mờ (~35 %); chỉ chi tiết đó chuyển động/đổi màu. Tối đa 2–3 nhãn trên màn hình, nhãn chỉ hiện khi đang nói tới bộ phận đó.
-- **Hiện lần lượt theo thứ tự đọc:** tiêu đề → hình → điểm nhấn → số. Giữ mỗi ý ≥ 5 s; ít cảnh hơn (6–7 cảnh / 55 s).
-- **Chữ to hơn:** nhãn ≥ 30 px, tiêu đề ≥ 64 px; không còn chữ 22 px.
-- Tự kiểm tra: che tiêu đề đi, nhìn một khung bất kỳ trong 1 giây — phải chỉ ra được ngay chỗ cần nhìn.
+- **Làm nổi chỗ cần nhìn:** phần đang nói sáng rõ, phần còn lại tối mờ (~35 %); chỉ chi tiết đó chuyển động/đổi màu. Tối đa 2–3 nhãn, nhãn chỉ hiện khi đang nói tới bộ phận đó.
+- **Hiện lần lượt theo thứ tự đọc:** tiêu đề + dòng phụ → hình → điểm nhấn → số. Mỗi ý ≥ 5 s.
+- **Chữ to hơn:** tiêu đề ≥ 64 px, dòng phụ và nhãn ≥ 30 px.
+- Tự kiểm tra: che tiêu đề đi, nhìn một khung bất kỳ trong 1 giây — phải chỉ ra được ngay chỗ cần nhìn; và đếm số bộ phận mới xuất hiện trong cảnh — chỉ một.
 
 ## 2. Chữ trên hình
 - Mỗi phần: **tiêu đề ngắn 2–4 từ + đúng một dòng mô tả ngắn** (≤ ~36 ký tự) bên dưới. Không viết đoạn giải thích dài; để hình vẽ tự nói.
