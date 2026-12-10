@@ -462,8 +462,6 @@
       s += dot(gc, 14, '#9aa4b2', `stroke="${OUT}" stroke-width="2"`) + ln(gc, [gc[0] + Math.cos(ang) * 32, gc[1] + Math.sin(ang) * 32], '#9aa4b2', 6);
       return s;
     }
-    // compressor crank angle: runs while filling, stops at the cut-out
-    const crank4 = (t) => { const a = seg(t, T.comp4, T.comp4 + 0.5), b = seg(t, T.fill4[1], T.fill4[1] + 0.4); return 14 * ((Math.min(t, T.fill4[1]) - T.comp4) * (t > T.comp4 ? 1 : 0)) - 14 * 0.25 * (1 - a) * 0 + 14 * 0.2 * b; };
     function tankShape(x0, y0, w, h, fill, alpha) {
       const e = Math.min(10, h * 0.15), sw = Math.min(4, Math.max(1.5, h * 0.06));
       let s = rect(x0, y0, w, h, 'url(#steel)', `stroke="${OUT}" stroke-width="${f1(sw)}" rx="${f1(h / 2)}"`);
@@ -616,7 +614,7 @@
     function scene6(t) {
       const g = cam6(t), x = K.xRig(t), k = g.k;
       const brk = clamp(K.pTr6(t) / 6), snap = t >= T.snap6, age = seg(t, T.snap6, T.snap6 + 1.6);
-      const R = rig(g, { x, glowT: brk, glow: K.pYel6(t) / 6 * 0 });
+      const R = rig(g, { x, glowT: brk, glow: 0 });
       let D = roadScene(g, x) + R.back + R.trac;
       const xr = sm(seg(t, T.pull6[1] - 0.3, T.pull6[1] + 0.4));
       // x-ray of the trailer brake air after the pull back
@@ -650,7 +648,6 @@
       O += label('dây vàng: tín hiệu', 130, 1236, ym[0], ym[1] + 8, fin(t, T.lb6b) * la, YEL);
       const tk = g.M(-9900, 1050);
       O += label('bình hơi rơ moóc', 130, 1060, tk[0], tk[1], fin(t, T.lb6c), CY);
-      O += tag('rơ moóc tự phanh', 300, 1236, fin(t, T.snap6 + 1.2) * 0, RED, 40);
       return { D, O, tt: title(['Rơ moóc tự phanh'], 'đứt dây đỏ là phanh ngay', K.SPEED[5], 'THÊM: RƠ MOÓC', fin(t, S[5] + 0.1, 0.3)), band: 560 };
     }
 
@@ -684,12 +681,12 @@
       for (let i = 0; i < 6; i++) {
         const c = M(AXX[i] + 300, 620), r = Math.max(15, 103 * k * 1.3), a = clamp(pAx[i] / 4.5);
         s += dot(c, r, 'url(#steel)', `stroke="${OUT}" stroke-width="2.5"`) + dot(c, r * 0.72, a > 0.05 ? YEL : '#1a2230', `stroke="none" opacity="${f1(a > 0.05 ? (0.35 + 0.65 * a) * pulse(i) : 1)}"`);
-        if (a > 0.5) s += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r * (1.25 + 0.25 * frac(t * 1.1 - i * 0.12)))}" fill="none" stroke="${YEL}" stroke-width="3" opacity="${f1(0.7 * (1 - frac(t * 1.1 - i * 0.12)))}"/>`;
+        if (a > 0.5) s += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r * (1.2 + 1.3 * frac(t * 1.1 - i * 0.12)))}" fill="none" stroke="${YEL}" stroke-width="5" opacity="${f1(0.7 * (1 - frac(t * 1.1 - i * 0.12)))}"/>`;
       }
       return s;
     }
     function cam7(t) {
-      const k = Math.exp(lerp(Math.log(0.072), Math.log(0.0585), sm(seg(t, S[6] + 0.3, T.stop7 + 0.5)))) * (1 - 0.09 * seg(t, T.stop7 + 0.5, DUR)), A = [K.FRONT + 100, 0], P = [945, 1350];
+      const k = 0.072 * Math.exp(-0.041 * clamp(t - S[6] - 0.3, 0, 99) * clamp((t - S[6]) / 0.6)), A = [K.FRONT + 100, 0], P = [945, 1350];
       return geo(P[0] - k * A[0], P[1] + k * A[1], k);
     }
     function scene7(t) {
@@ -697,7 +694,7 @@
       const R = rig(g, { x, glow: K.p7(t, 1) / 4.5, glowT: K.p7(t, 4) / 4.5 });
       let D = roadScene(g, x) + R.back + R.trac;
       const xr = sm(seg(t, S[6] + 0.4, S[6] + 1.2));
-      D += `<rect width="1080" height="1920" fill="${OUT}" opacity="${f1(0.5 * xr)}"/>` + op(xr, FOC('net', net7(g, t)));
+      D += `<rect width="1080" height="1920" fill="${OUT}" opacity="${f1(0.3 * xr)}"/>` + op(xr, FOC('net', net7(g, t)));
       for (const ax of [K.AX[0], K.AX[1], K.AX[2], ...K.TAX]) D += puff(g.M(ax + 300, 420), [0.3, 0.9], seg(t, T.rel7, T.rel7 + 0.9), 60, 6, ax);
       let O = hero('12 bầu phanh', 120, 960, fin(t, T.hero7), YEL, 'cùng nhận hơi trong ≈0,6 s');
       return { D, O, tt: title(['Còn hơi mới chạy được'], 'mất hơi, lò xo tự phanh', K.SPEED[6], 'KẾT QUẢ', fin(t, S[6] + 0.1, 0.3)), band: 560 };

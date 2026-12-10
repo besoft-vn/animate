@@ -39,7 +39,7 @@
     // 6 trailer: red supply + yellow control line; brake tap; pull back; hoses break → trailer brakes itself
     lb6a: 46.1, lb6b: 46.9, tap6: [47.5, 48.2], pull6: [48.6, 49.9], snap6: 50.3, lb6c: 50.9, stop6: 53.3,
     // 7 outside, whole air network: drive, stop with all 12 chambers, hold
-    hero7: 55.2, brk7: 56.7, stop7: 59.5, rel7: 60.6, go7: 61.1,
+    hero7: 55.2, brk7: 56.5, stop7: 59.0, rel7: 59.6, go7: 59.95,
   };
   const SPEED = ['tốc độ thật', 'chậm lại', 'chậm lại', 'tua nhanh', 'chậm lại', 'tốc độ thật', 'tốc độ thật'];
 
@@ -53,7 +53,7 @@
       return Math.min(1.5, 0.9 * (t - T.go1) * seg(t, T.go1, T.go1 + 0.6));
     }
     if (t >= S[5] && t < S[6]) return V0 * (1 - sm(seg(t, T.snap6 + 0.1, T.stop6)));
-    if (t >= S[6]) return t < T.go7 ? V0 * (1 - sm(seg(t, T.brk7 + 0.2, T.stop7))) : 1.1 * (t - T.go7) * seg(t, T.go7, T.go7 + 0.5);
+    if (t >= S[6]) return t < T.go7 ? V0 * (1 - sm(seg(t, T.brk7 + 0.2, T.stop7))) : 1.4 * (t - T.go7) * seg(t, T.go7, T.go7 + 0.5);
     return 0;
   }
   // tabulated distance (mm), integrated per scene from its start
