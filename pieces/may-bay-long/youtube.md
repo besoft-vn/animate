@@ -13,7 +13,12 @@ Máy bay 575 tấn sao bay được? Sách giải thích sai rồi
 
 Một chiếc máy bay hai tầng có thể cất cánh khi nặng tới 575 tấn — và lời giải thích "đường phía trên cánh dài hơn" mà nhiều người từng học thật ra sai. Video vẽ tay 5 phút: cánh máy bay hất không khí xuống thế nào, áp suất trên và dưới cánh liên quan gì, vì sao máy bay cần đường băng dài, trời nóng phải chạy đà xa hơn, và vì sao máy bay vẫn bay lộn ngược được.
 
-__CHAPTERS__
+0:00 Mở đầu
+0:32 Ai cũng nghĩ thế
+1:22 Cánh hất gió xuống
+2:14 Bí mật áp suất
+3:09 Lời giải
+4:09 Tóm lại
 
 Nguồn tham khảo:
 - NASA Glenn — Incorrect Lift Theory (Equal Transit): https://www.grc.nasa.gov/www/k-12/VirtualAero/BottleRocket/airplane/wrong1.html
