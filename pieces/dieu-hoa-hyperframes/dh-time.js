@@ -40,7 +40,7 @@
     pull7: [46.0, 47.9], lab7a: 48.3, lab7b: 48.8, hero7: 50.0, cap7: 50.6,
     back8: [53.5, 54.8], lab8: 55.4, fridge8: 58.4, lab8b: 59.0,
   };
-  const SPEED = ['tốc độ thật', 'chậm lại', null, 'chậm lại', 'chậm lại', 'chậm lại', 'chậm lại', 'tốc độ thật'];
+  const SPEED = [null, 'chậm lại', null, 'chậm lại', 'chậm lại', 'chậm lại', 'chậm lại', 'tốc độ thật'];
   // flap opening 0..1 (scene 1 opens, stays open)
   const flap = (t) => sm(seg(t, T.flap1[0], T.flap1[1]));
   // scene 3: pressure in the right vessel (bar abs) and its boiling point (R32 saturation, research §1 table)

@@ -1,17 +1,18 @@
-// Tonal-only sound for "Xe tải nặng vào cua — vệt từng bánh xe" (no noise layers, no narration). Deterministic, driven by xt-time.js.
-//   bed: soft music in F major, 100 BPM, all the way through (no silence > 1 s).
-//   real speed (scenes 1, 6, 7: 10 km/h): diesel tone = harmonic series on 62 Hz (low-gear turn) + a tyre hum whose pitch follows the wheel rate.
-//   slowed scenes (3–5): soft low roll tone 55 Hz. scene 2: a rising glide while the crescent fills.
-//   scene 4–5: a soft pitched "scrub" tone (820 Hz, slow vibrato) whose loudness follows (slip angle / 6,3°)² of the tridem end axles.
-//   events: one pluck per legend label, clicks for the radius lines, two-note compare (low → high) in scene 5, a two-tone horn when the
-//   motorbike backs off, one tick per second of the timer, a tense interval when the trailer sweeps the spot, chime on each hero number,
+// Tonal-only sound for "Điều hoà chuyển nhiệt thế nào" (no noise layers, no narration). Deterministic, driven by dh-time.js.
+//   bed: soft music in D major, 92 BPM, all the way through (no silence > 1 s).
+//   scene 1: remote beep, flap motor glide, airy two-note shimmer while cool air flows (also in scene 8).
+//   boiling (scenes 2–3): pitched "bloop" per bubble (sine with a short upward glide); drips: soft plink when a drop lands.
+//   scene 3: a rising tone while the right vessel is squeezed (10 → 28,6 bar).
+//   compressor (scenes 4–7, slowed 0,7 rev/s): a low thump once per revolution + 55 Hz hum; scene 8 real speed: hum at 2 × 40 Hz.
+//   outdoor fan: 98 Hz tone pulsing at the blade-pass rate (slowed); scene 8: 3 × 13,7 Hz = 41 Hz blade pass → 82 / 123 Hz.
+//   scene 6: stepper ticks of the valve + a falling glide (pressure drop). Events: pluck per label, chime per hero number,
 //   pitched swish at every cut, final chord.
 // usage: node tools/audio.mjs → audio-raw.wav, then
 //   ffmpeg -y -i audio-raw.wav -af "volume=GAIN,alimiter=limit=0.89:level=false" audio.wav   (GAIN: see README)
 import fs from 'node:fs';
 import vm from 'node:vm';
-vm.runInThisContext(fs.readFileSync(new URL('../xt-time.js', import.meta.url), 'utf8'));
-const K = globalThis.XT, VC = globalThis.VC, T = K.T, S = K.S, DUR = K.DUR;
+vm.runInThisContext(fs.readFileSync(new URL('../dh-time.js', import.meta.url), 'utf8'));
+const K = globalThis.DH, T = K.T, S = K.S, DUR = K.DUR;
 const SR = 48000, N = Math.ceil(DUR * SR), M = new Float32Array(N), X = new Float32Array(N), TAU = Math.PI * 2;
 const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const NOTE = { C: 0, 'C#': 1, D: 2, Eb: 3, E: 4, F: 5, 'F#': 6, G: 7, Ab: 8, A: 9, Bb: 10, B: 11 };
@@ -27,42 +28,56 @@ function click(t, f, amp, dec = 1) { const i0 = Math.round(t * SR), L = Math.rou
 function thump(t, f, amp, dec = 12) { const i0 = Math.round(t * SR), L = Math.round(0.6 * SR); let ph = 0; for (let k = 0; k < L; k++) { const u = k / SR; ph += TAU * f * (1 - 0.3 * Math.min(1, u * 4)) / SR; add(X, i0 + k, Math.sin(ph) * Math.exp(-u * dec) * Math.min(1, u / 0.002) * amp); } }
 function tone(t0, t1, fF, aF, harm = [1, 0.2]) { const i0 = Math.max(0, Math.round(t0 * SR)), i1 = Math.min(N, Math.round(t1 * SR)); let ph = 0; for (let i = i0; i < i1; i++) { const t = i / SR, a = aF(t); ph += TAU * fF(t) / SR; if (a > 1e-5) { let v = 0; for (let h = 0; h < harm.length; h++) v += harm[h] * Math.sin((h + 1) * ph + h * 0.7); X[i] += v * a; } } }
 
-// ================= MUSIC (100 BPM, F major, soft) =================
-const BEAT = 60 / 100, BAR = BEAT * 4;
-const PROG = [['F3', 'A3', 'C4'], ['D3', 'F3', 'A3'], ['Bb2', 'D3', 'F3'], ['C3', 'E3', 'G3']], ROOT = ['F2', 'D2', 'Bb1', 'C2'];
-for (let b = 0; b * BAR < DUR; b++) {
-  const t0 = b * BAR, last = (b + 1) * BAR >= DUR - 2.0, ch = last ? ['F3', 'A3', 'C4', 'F4'] : PROG[b % 4];
-  pad(M, t0, Math.min(DUR - 0.7, t0 + BAR), ch.map(n), 0.032);
-  bass(M, t0, n(ROOT[b % 4]), 0.045, 1.4);
-  for (let k = 0; k < 4; k++) { const t = t0 + k * BEAT; if (t > DUR - 1.2) break; pluck(M, t, n([ch[0], ch[2], ch[1], ch[2]][k]) * 2, 0.015, 0.45); }
-}
-pad(M, DUR - 3.2, DUR - 0.3, [n('F3'), n('A3'), n('C4'), n('F4')], 0.045, 0.5, 0.3);
 
-// ================= ENGINE + TYRE HUM =================
-const ENG = [1, 0.7, 0.45, 0.3, 0.18, 0.1];
-const real = (t) => { const sc = K.scene(t); if (sc === 1) return Math.min(1, t / 0.4) * (1 - seg(t, S[1] - 0.2, S[1] + 1.2)); if (sc === 2) return 1 - seg(t, S[1] - 0.2, S[1] + 1.2); if (sc >= 6) return seg(t, S[5], S[5] + 0.4) * (1 - 0.6 * seg(t, DUR - 3, DUR)); return 0; };
-tone(0, DUR, () => 62, (t) => 0.026 * real(t), ENG);
-const wheelHz = (t) => K.speed(t) / (TAU * 0.54) * 24;
-tone(0, DUR, (t) => Math.max(40, wheelHz(t)), (t) => 0.009 * real(t), [1, 0.3]);
-tone(S[2], S[5], () => 55, (t) => 0.013 * seg(t, S[2], S[2] + 0.6) * (1 - seg(t, S[5] - 0.3, S[5])), [1, 0.5, 0.25]);
-// crescent fill: rising glide
-{ const i0 = Math.round(T.fill2[0] * SR), L = Math.round((T.fill2[1] - T.fill2[0]) * SR); let ph = 0; for (let k = 0; k < L; k++) { const u = k / L, f = 220 * Math.pow(2, u); ph += TAU * f / SR; add(X, i0 + k, Math.sin(ph) * Math.sin(Math.PI * Math.min(1, u * 1.1)) ** 1.2 * 0.02); } }
-// scrub tone (scenes 4–5): loudness ∝ (slip / 6,3°)²
-tone(T.scrub4, S[5] - 0.2, (t) => 820 + 6 * Math.sin(TAU * 5 * t), (t) => { const sl = Math.abs(VC.slipDeg(K.sAt(t), 3, false)) / 6.3; return 0.012 * sl * sl * seg(t, T.scrub4, T.scrub4 + 0.6) * (1 - seg(t, S[5] - 0.6, S[5] - 0.2)) * (K.scene(t) === 5 ? 0.6 : 1); }, [1, 0.25]);
+// ================= MUSIC (92 BPM, D major, soft) =================
+const BEAT = 60 / 92, BAR = BEAT * 4;
+const PROG = [['D3', 'F#3', 'A3'], ['B2', 'D3', 'F#3'], ['G2', 'B2', 'D3'], ['A2', 'C#3', 'E3']], ROOT = ['D2', 'B1', 'G1', 'A1'];
+for (let b = 0; b * BAR < DUR; b++) {
+  const t0 = b * BAR, last = (b + 1) * BAR >= DUR - 2.0, ch = last ? ['D3', 'F#3', 'A3', 'D4'] : PROG[b % 4];
+  pad(M, t0, Math.min(DUR - 0.7, t0 + BAR), ch.map(n), 0.034);
+  bass(M, t0, n(ROOT[b % 4]), 0.05, 1.4);
+  for (let k = 0; k < 4; k++) { const t = t0 + k * BEAT; if (t > DUR - 1.2) break; pluck(M, t, n([ch[0], ch[2], ch[1], ch[2]][k]) * 2, 0.014, 0.45); }
+}
+pad(M, DUR - 3.4, DUR - 0.3, [n('D3'), n('F#3'), n('A3'), n('D4')], 0.045, 0.5, 0.3);
+
+// ================= SCENE SOUNDS =================
+const inSc = (t, a, b) => seg(t, S[a - 1], S[a - 1] + 0.4) * (1 - seg(t, S[b] - 0.3, S[b]));
+// cool-air shimmer (scene 1 from the flap, scene 8)
+tone(T.air1, S[1], () => n('F#5'), (t) => 0.006 * seg(t, T.air1, T.air1 + 1) * (0.7 + 0.3 * Math.sin(TAU * 0.5 * t)) * (1 - seg(t, S[1] - 0.4, S[1])), [1]);
+tone(T.air1, S[1], () => n('A5'), (t) => 0.005 * seg(t, T.air1 + 0.5, T.air1 + 1.5) * (0.7 + 0.3 * Math.sin(TAU * 0.37 * t + 1)) * (1 - seg(t, S[1] - 0.4, S[1])), [1]);
+tone(S[7], DUR, () => n('F#5'), (t) => 0.005 * seg(t, S[7], S[7] + 1.5) * (0.7 + 0.3 * Math.sin(TAU * 0.5 * t)) * (1 - seg(t, DUR - 2, DUR)), [1]);
+// remote beep + flap motor
+tone(T.remote1, T.remote1 + 0.09, () => 2093, () => 0.02, [1]); tone(T.remote1 + 0.13, T.remote1 + 0.22, () => 2637, () => 0.018, [1]);
+tone(T.flap1[0], T.flap1[1], (t) => 300 + 60 * seg(t, T.flap1[0], T.flap1[1]), (t) => 0.008 * Math.sin(Math.PI * seg(t, T.flap1[0], T.flap1[1])), [1, 0.4, 0.2]);
+// bubbles: scene 2 (evaporator) and scene 3 (vessels)
+function bloop(t, f, amp) { const i0 = Math.round(t * SR), L = Math.round(0.07 * SR); let ph = 0; for (let k = 0; k < L; k++) { const u = k / SR; ph += TAU * f * (1 + 1.2 * u / 0.07) / SR; add(X, i0 + k, Math.sin(ph) * Math.sin(Math.PI * k / L) * amp); } }
+const hsh = (x) => { const v = Math.sin(x * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); };
+{ let i = 0; for (let t = T.boil2; t < S[2] - 0.3; t += 0.16 + 0.12 * hsh(i++)) bloop(t, 420 + 380 * hsh(i * 3), 0.012 * seg(t, T.boil2, T.boil2 + 1)); }
+{ let i = 0; for (let t = S[2] + 0.3; t < S[3] - 0.3; t += 0.14 + 0.1 * hsh(i++)) { const right = hsh(i * 7) > 0.5; if (right && K.boil3R(t) < 0.5) continue; bloop(t, right ? 300 + 200 * hsh(i) : 520 + 300 * hsh(i), 0.011); } }
+tone(T.press3[0], T.press3[1] + 0.3, (t) => 180 * Math.pow(2.6, seg(t, T.press3[0], T.press3[1])), (t) => 0.014 * Math.sin(Math.PI * seg(t, T.press3[0], T.press3[1] + 0.3)), [1, 0.3]);
+// indoor fan hum (scene 2, slowed)
+tone(S[1], S[2], () => 110, (t) => 0.006 * inSc(t, 2, 2), [1, 0.3]);
+// compressor: hum + one thump per revolution (slowed, scenes 4–7), real speed hum in scene 8
+const compA = (t) => { const sc = K.scene(t); return sc === 4 ? 1 : sc >= 5 && sc <= 7 ? 0.5 : 0; };
+const compEnv = (t) => compA(t) * seg(t, S[3], S[3] + 1.5) * (1 - seg(t, S[7] - 0.3, S[7] + 0.6));
+tone(S[3], S[7] + 0.6, () => 55, (t) => 0.014 * compEnv(t), [1, 0.5, 0.3, 0.15]);
+{ let prev = K.compTurns(S[3]); for (let t = S[3]; t < S[7]; t += 1 / 600) { const c = K.compTurns(t); if (Math.floor(c) > Math.floor(prev)) thump(t, 70, 0.06 * compEnv(t), 10); prev = c; } }
+tone(S[7], DUR, () => 80, (t) => 0.012 * seg(t, S[7] + 0.4, S[7] + 1.4) * (1 - 0.5 * seg(t, DUR - 3, DUR)), [1, 0.6, 0.35, 0.2]);
+// outdoor fan
+tone(S[4], S[7], () => 98, (t) => 0.008 * (0.6 + 0.4 * Math.sin(TAU * K.fanTurns(t) * 3)) * seg(t, S[4], S[4] + 0.8) * (K.scene(t) === 5 ? 1 : 0.5) * (1 - seg(t, S[7] - 0.4, S[7])), [1, 0.3]);
+tone(S[7], DUR, () => 82, (t) => 0.009 * seg(t, S[7] + 0.4, S[7] + 1.4) * (1 - 0.5 * seg(t, DUR - 3, DUR)), [1, 0.5, 0.25]);
+// valve: falling glide when the liquid squeezes through
+tone(T.pan6[1] + 0.8, T.pan6[1] + 2.0, (t) => 900 * Math.pow(0.55, seg(t, T.pan6[1] + 0.8, T.pan6[1] + 2.0)), (t) => 0.012 * Math.sin(Math.PI * seg(t, T.pan6[1] + 0.8, T.pan6[1] + 2.0)), [1, 0.2]);
 
 // ================= EVENTS =================
 for (const [t, kind, v] of K.EVENTS) {
-  if (kind === 'leg') pluck(X, t, n(['C5', 'E5', 'G5'][v]), 0.026, 0.4);
-  if (kind === 'lab') pluck(X, t, n(['A4', 'C5', 'F5'][v]), 0.022, 0.4);
-  if (kind === 'click') click(t, 1800 + 300 * v, 0.04, 0.8);
-  if (kind === 'cmp') pluck(X, t, n(v ? 'C5' : 'F4'), 0.03, 0.6);
-  if (kind === 'horn') for (let k = 0; k < 2; k++) { tone(t + k * 0.28, t + k * 0.28 + 0.18, () => 420, (tt) => 0.02 * Math.min(1, (tt - t - k * 0.28) / 0.01), [1, 0.4, 0.2]); tone(t + k * 0.28, t + k * 0.28 + 0.18, () => 525, (tt) => 0.016 * Math.min(1, (tt - t - k * 0.28) / 0.01), [1, 0.3]); }
-  if (kind === 'tick') { click(t, 2600, 0.035, 0.6); pluck(X, t, n('A5'), 0.012, 0.2); }
-  if (kind === 'warn') { pluck(X, t, n('E4'), 0.035, 0.7); pluck(X, t + 0.02, n('F4'), 0.03, 0.7); thump(t, 90, 0.08, 9); pluck(X, t + 0.45, n('E4'), 0.025, 0.6); pluck(X, t + 0.47, n('F4'), 0.02, 0.6); }
-  if (kind === 'hero') { pluck(X, t, n('C5'), 0.03, 0.7); pluck(X, t + 0.04, n('F5'), 0.026, 0.8); }
+  if (kind === 'lab') pluck(X, t, n(['A4', 'D5', 'F#5'][v]), 0.022, 0.4);
+  if (kind === 'drip') pluck(X, t, n('B5'), 0.016, 0.25);
+  if (kind === 'tick') click(t, 2200 + 200 * v, 0.03, 0.6);
+  if (kind === 'hero') { pluck(X, t, n('D5'), 0.03, 0.7); pluck(X, t + 0.04, n('A5'), 0.026, 0.8); }
 }
-for (const t of S.slice(1, 7)) glide(t - 0.3, t + 0.25, 440, 880, 0.018);
-for (let k = 0; k < 3; k++) pluck(X, DUR - 3.4 + k * 0.3, n(['F5', 'A5', 'C6'][k]), 0.025, 0.8);
+for (const t of S.slice(1, 8)) glide(t - 0.3, t + 0.25, 440, 880, 0.018);
+for (let k = 0; k < 3; k++) pluck(X, DUR - 3.6 + k * 0.3, n(['D5', 'F#5', 'A5'][k]), 0.025, 0.8);
 
 // ---- mix + write
 const out = new Float32Array(N * 2);
