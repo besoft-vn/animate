@@ -57,7 +57,7 @@ Không bao giờ giới thiệu nhiều bộ phận cùng lúc ở đầu video 
 - Chuyển cảnh: hòa tan ngắn hoặc "xoay" (co giãn ngang) khi đổi góc nhìn; không lạm dụng hiệu ứng.
 
 ## 4. Âm thanh
-- **Không dùng âm giống tiếng ồn** (xì, xào xạc, rì rào, sôi lăn tăn, lớp noise nền) — góp ý "rào rạc như bị ồn". Chỉ dùng **âm có cao độ**: sin/tam giác, tiếng vo vo/rít có cao độ theo đúng tốc độ (vd. tần số đổi phiến cổ góp, tần số nổ), tiếng "tích/cạch/tách" ngắn bằng sin tắt dần, mỗi tiếng ứng với một sự kiện thật (răng ăn khớp, đổi phiến, kim phun mở/đóng, kỳ nổ).
+- **Không dùng âm giống tiếng ồn** (xì, xào xạc, rì rào, sôi lăn tăn, lớp noise nền) — góp ý "rào rạc như bị ồn". Chỉ dùng **âm có cao độ**: sin/tam giác, tiếng vo vo/rít có cao độ theo đúng tốc độ (vd. tần số đổi phiến cổ góp, tần số nổ), tiếng "tích/cạch/tách" ngắn bằng sin tắt dần, mỗi tiếng ứng với một sự kiện thật (răng ăn khớp, đổi phiến, kim phun mở/đóng, kỳ nổ). Ngoại lệ (anh yêu cầu 11/12): âm thật **đặc trưng** của chính thiết bị mà người xem nhận ra ngay (vd. tiếng "xì" xả hơi phanh xe tải) được dùng, nhưng chỉ đúng lúc sự kiện xảy ra, ngắn (≤1 s), có đường bao rõ (bật nhanh, tắt dần), lọc dải cho đỡ chói, không làm lớp nền kéo dài.
 - **Nhạc nền nhẹ** chạy suốt, không có khoảng lặng > 1 s (`silencedetect -40 dB`); chuyển cảnh bằng tiếng lướt có cao độ.
 - Tổng hợp trong `tools/audio.mjs` từ chính đồng hồ chung → `audio-raw.wav`; chuẩn hoá bằng `volume` + `alimiter` (tránh ép > ~8 dB: giảm âm lượng gốc của tiếng nổ lớn thay vì ép) → `audio.wav`, mục tiêu −16…−14 LUFS.
 
