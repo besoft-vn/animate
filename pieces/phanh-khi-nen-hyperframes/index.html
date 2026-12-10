@@ -96,7 +96,7 @@
     const DR = { z: 1, cx: 540, cy: 950 };
     const Zp = (x, y) => [DR.cx + (x - DR.cx) * DR.z, DR.cy + (y - DR.cy) * DR.z];
     // label: text (36 px) + leader that ends exactly on the part (px, py: screen, already through the camera)
-    function label(str, x, y, px, py, al, col = WH, anchor = 'start') {
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', pill = false) {
       if (al <= 0.01) return '';
       [px, py] = Zp(px, py);
       const id = ++LID, size = 36, wd = [...str].length * size * 0.57, h = size + 8;
@@ -104,7 +104,8 @@
       let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
       if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
       const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5);
-      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
+      const bg = pill ? `<rect x="${f1(bx - 14)}" y="${f1(top - 4)}" width="${f1(wd + 28)}" height="${f1(h + 6)}" rx="12" fill="${OUT}" opacity="0.88"/>` : '';
+      return `<g opacity="${al.toFixed(2)}">${s}${bg}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
     }
     const tag = (str, x, y, al, col, size = 36, anchor = 'start', fw = 800) => (al <= 0.01 ? '' : op(al, TX(x, y, str, size, col, fw, anchor, HALO)));
     function hero(str, x, y, al, col, cap = '', anchor = 'start', size = 88) {
@@ -218,7 +219,7 @@
     function brake(W, k, st) {
       const M = (x, y) => W(x, y), PM = (pts) => pts.map((p) => M(p[0], p[1])), sw = (w) => f1(Math.max(1, w * k));
       const stO = (w = 3) => `stroke="${OUT}" stroke-width="${sw(w)}" stroke-linejoin="round"`;
-      const sSpr = 40 * (st.spr || 0), s = Math.max(st.s || 0, sSpr), th = s / SLACK, close = clamp(s / 38);
+      const sSpr = (st.sprMax || 40) * (st.spr || 0), s = Math.max(st.s || 0, sSpr), th = s / SLACK, close = clamp(s / 38);
       const parts = {};
       // ---- drum (cut ring, rotating ribs) + hub with 10 studs
       {
@@ -329,9 +330,9 @@
     const G1 = { k: 0.075, P: [940 - 0.075 * (K.FRONT - K.AX[1]), 1360 - 0.075 * RT] };
     const PB = [948 - 535 * 0.86, 790];                    // wheel centre on screen in the brake view
     function cam123(t) {
-      let k = G1.k, Pw = [G1.P[0] - 150 * (1 - sm(seg(t, -1.5, 5.0))), G1.P[1]];
-      if (t >= T.rel1 - 0.8) k = G1.k * (1 + 0.07 * sm(seg(t, T.rel1 - 0.8, S[1])));
-      if (t >= S[1]) { const u = sm(seg(t, T.zoom2[0], T.zoom2[1])); k = Math.exp(lerp(Math.log(G1.k * 1.07), Math.log(0.9), u)); Pw = [lerp(G1.P[0], PB[0], u), lerp(G1.P[1], PB[1], u)]; }
+      let k = G1.k, Pw = [G1.P[0] - 40 - 120 * (1 - sm(seg(t, -1.5, 6.4))), G1.P[1]];
+      if (t >= 4.4) k = G1.k * (1 + 0.07 * seg(t, 4.4, S[1]));
+      if (t >= S[1]) { const u = sm(seg(t, T.zoom2[0], T.zoom2[1])); k = Math.exp(lerp(Math.log(G1.k * 1.07), Math.log(0.9), u)); Pw = [lerp(G1.P[0] - 40, PB[0], u), lerp(G1.P[1], PB[1], u)]; }
       if (t >= S[1]) k = Math.exp(lerp(Math.log(G1.k * 1.07), Math.log(0.88), sm(seg(t, T.zoom2[0], T.zoom2[1]))));
       if (t >= T.zoom2[1]) { k = 0.86 + 0.16 * seg(t, T.zoom2[1], T.cmp3[0]); Pw = [948 - 535 * k, PB[1]]; }
       return { k, P: Pw, g: geo(Pw[0] - k * W1[0], Pw[1] + k * W1[1], k) };
@@ -344,7 +345,7 @@
       // release: air let out at the drive axles (pale streaks)
       for (const ax of [K.AX[1], K.AX[2]]) D += puff(g.M(ax + 260, 420), [0.3, 0.9], seg(t, T.rel1, T.rel1 + 0.9), 70, 7, ax);
       let O = hero('48 tấn', 130, 860, fin(t, T.hero1), YEL, 'cả xe lẫn hàng');
-      return { D, O, tt: title(['48 tấn dừng lại', 'bằng không khí'], 'phanh xe tải chạy bằng khí nén', K.SPEED[0], 'PHANH KHÍ NÉN', fin(t, 0.1, 0.3)), band: 610 };
+      return { D, O, tt: title(['Dừng bằng không khí'], 'phanh xe tải chạy bằng khí nén', K.SPEED[0], 'PHANH KHÍ NÉN', fin(t, 0.1, 0.3)), band: 610 };
     }
 
     // =============================== SCENE 2 + 3a: one wheel, slowed down ===============================
@@ -383,7 +384,7 @@
     function panel(cy, t, air, al) {
       const k = 1.25, W = (x, y) => [220 + k * x, cy - k * (y + 300)];
       const spr = air ? 0 : 1, sprCol = air ? GRN : RED;
-      const b = brake(W, k, { ang: 0, s: 0, spr, pH: air ? 6 : 0, sprA: 1, pS: 0, sprCol });
+      const b = brake(W, k, { ang: 0, s: 0, spr, pH: air ? 6 : 0, sprA: 1, pS: 0, sprCol, sprMax: 66 });  // stroke exaggerated for the 1-s read
       // wheel icon on the left: green arrow ring turning (free) / red, shoes clamped (locked)
       const c = [150, cy], r = 70;
       let w = dot(c, r, '#1b1e23', `stroke="${OUT}" stroke-width="4"`) + dot(c, r * 0.55, 'url(#rim)', `stroke="${OUT}" stroke-width="2"`);
@@ -396,10 +397,11 @@
         w += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r + 14)}" fill="none" stroke="${RED}" stroke-width="9"/>`;
         w += pline(arcPts(c[0], c[1], r * 0.62, 0.6, 2.5, 10), RED, 10) + pline(arcPts(c[0], c[1], r * 0.62, 3.75, 5.65, 10), RED, 10);
       }
-      // rod from the chamber to the wheel icon (stroke shows: free = retracted, locked = pushed into the icon)
-      const s = spr * 40, rB = W(CHX + 75 - s, CHY);
-      let rodS = ln([c[0] + r + 4 - (air ? 0 : 0), cy], rB, OUT, 22) + ln([c[0] + r + (air ? 10 : -2), cy], rB, '#d8dee6', 14);
-      if (!air) rodS += arrow([rB[0] - 40, cy - 56], [-1, 0], 70, 24, RED);
+      // rod out of the chamber to a clevis: free = rod pulled in, clevis clear of the wheel; locked = rod pushed out, clevis on the wheel
+      const s = spr * 66, rB = W(CHX + 75 - s, CHY), cvx = air ? 306 : 226;
+      let rodS = ln([cvx, cy], rB, OUT, 22) + ln([cvx, cy], rB, '#d8dee6', 14);
+      rodS += rect(cvx - 16, cy - 20, 30, 40, air ? '#c3ccd8' : RED, `stroke="${OUT}" stroke-width="3" rx="6"`);
+      if (!air) rodS += arrow([cvx + 150, cy - 56], [-1, 0], 70, 24, RED);
       return { s: op(al, w + rodS + b.chamber + b.spring), pts: b.pts };
     }
     function scene3(t) {
@@ -420,7 +422,7 @@
         D += op(1 - cu, q);
         const la = 1 - cu;
         O += label('lò xo', 600, 1236, pt.spring[0], pt.spring[1], fin(t, T.lb3a) * la);
-        O += label('khí nén giữ', 140, 1236, pt.hold[0], pt.hold[1] + 20, fin(t, T.lb3b) * la * (1 - fin(t, T.drain3[0] + 0.8, 0.4)), CY);
+        O += label('khí nén giữ', 140, 1150, pt.hold[0], pt.hold[1] + 20, fin(t, T.lb3b) * la * (1 - fin(t, T.drain3[0] + 0.4, 0.4)), CY);
       }
       if (cu > 0.001) {
         const A = panel(770, t, true, cu), B = panel(1112, t, false, cu);
@@ -462,8 +464,6 @@
       s += dot(gc, 14, '#9aa4b2', `stroke="${OUT}" stroke-width="2"`) + ln(gc, [gc[0] + Math.cos(ang) * 32, gc[1] + Math.sin(ang) * 32], '#9aa4b2', 6);
       return s;
     }
-    // compressor crank angle: runs while filling, stops at the cut-out
-    const crank4 = (t) => { const a = seg(t, T.comp4, T.comp4 + 0.5), b = seg(t, T.fill4[1], T.fill4[1] + 0.4); return 14 * ((Math.min(t, T.fill4[1]) - T.comp4) * (t > T.comp4 ? 1 : 0)) - 14 * 0.25 * (1 - a) * 0 + 14 * 0.2 * b; };
     function tankShape(x0, y0, w, h, fill, alpha) {
       const e = Math.min(10, h * 0.15), sw = Math.min(4, Math.max(1.5, h * 0.06));
       let s = rect(x0, y0, w, h, 'url(#steel)', `stroke="${OUT}" stroke-width="${f1(sw)}" rx="${f1(h / 2)}"`);
@@ -509,7 +509,7 @@
       q += FOC('tank', tk);
       q += FOC('comp', compressor(150, 772, ang, on));
       q += FOC('gauge', gauge([660, 700], 124, p));
-      q += smallChamber([820, 1350], 0.42, 0, p > 4.5 ? 6 : 0, 0.45);
+      q += smallChamber([700, 1350], 0.42, 0, p > 4.5 ? 6 : 0, 0.45);
       let D = op(ain, q);
       // governor cut-out: air let out at the compressor head ("psst")
       D += puff([420, 760], [0.6, -0.8], seg(t, T.fill4[1], T.fill4[1] + 0.8), 70, 7, 11);
@@ -517,7 +517,7 @@
       O += hero('≈8,5 bar', 120, 660, fin(t, T.hero4), CY);
       O += label('máy nén khí', 420, 880, 340, 860, fin(t, T.lb4a));
       O += label('bình hơi', 140, 1236, 360, TK.y + TK.h - 20, fin(t, T.lb4b) * (1 - fin(t, T.lb4c - 0.4, 0.3)));
-      O += label('xả nước', 140, 1236, dv[0] - 18, dv[1] + 20, fin(t, T.lb4c), WAT);
+      O += label('xả nước', 140, 1236, dv[0] - 18, dv[1] + 20, fin(t, T.lb4c), '#b9d6ff');
       return { D, O, tt: title(['Máy nén bơm hơi'], 'nạp đầy bình rồi tự ngắt', K.SPEED[3], 'THÊM: MÁY NÉN KHÍ', fin(t, S[3] + 0.1, 0.3)), band: 560 };
     }
 
@@ -566,7 +566,7 @@
         q += FOC('ch', ch + b.chamber);
       }
       // exhaust at the relay on release (pale streaks)
-      for (const tr of [40.0, 43.7]) q += puff([RV[0] + 40, RV[1] + 56], [0.5, 1], seg(t, tr, tr + 0.8), 90, 8, tr);
+      for (const tr of [40.0, 44.6]) q += puff([RV[0] + 40, RV[1] + 56], [0.5, 1], seg(t, tr, tr + 0.8), 90, 8, tr);
       // foot valve body + pedal
       let pd = rect(FV[0] - 60, FV[1] - 60, 120, 120, 'url(#steel)', `stroke="${OUT}" stroke-width="3" rx="12"`) + rect(FV[0] - 38, FV[1] - 38, 76, 76, '#1a2230', 'stroke="none"');
       pd += rect(FV[0] - 38, FV[1] - 38, 76, 76, YEL, `stroke="none" opacity="${f1(0.9 * clamp(sig / 6))}"`);
@@ -578,19 +578,20 @@
       let O = '';
       O += label('tổng phanh', 120, 1236, FV[0], FV[1] + 60, fin(t, T.lb5a));
       O += label('van rơ-le', 380, 1180, RV[0] - 30, RV[1] + 56, fin(t, T.lb5b));
-      const half = t < 40.6, pr2 = half ? 'đạp ½ → ≈3 bar' : 'đạp hết → ≈6 bar';
-      O += tag(pr2, 430, 800, half ? fin(t, 38.7, 0.3) * (1 - fin(t, 40.1, 0.25)) : fin(t, 41.3, 0.3) * (1 - fin(t, 43.8, 0.25)), YEL, 44);
-      O += hero('≈0,6 s', 120, 680, fin(t, T.hero5), YEL, 'hơi tới đủ các bầu phanh');
-      return { D, O, tt: title(['Đạp nửa, phanh nửa'], 'van rơ-le cấp hơi ngay tại bánh', K.SPEED[4], 'THÊM: TỔNG PHANH', fin(t, S[4] + 0.1, 0.3)), band: 560 };
+      O += tag('đạp ½ → ≈3 bar', 430, 800, fin(t, 38.7, 0.3) * (1 - fin(t, 40.1, 0.25)), YEL, 44);
+      O += tag('hơi tới bầu trong ≈0,6 s', 120, 790, fin(t, 42.3, 0.3) * (1 - fin(t, 44.8, 0.25)), WH, 36);
+      O += hero('≈6 bar', 120, 680, fin(t, T.hero5) * (1 - 0.7 * fin(t, 44.7, 0.3)), YEL, 'đạp hết chân phanh');
+      return { D, O, tt: title(['Đạp sâu, phanh mạnh'], 'chân đạp định áp suất phanh', K.SPEED[4], 'THÊM: TỔNG PHANH', fin(t, S[4] + 0.1, 0.3)), band: 560 };
     }
 
     // =============================== SCENE 6: + trailer lines; hoses break → trailer brakes itself ===============================
     const HOSE = { red: [[-880, 1720], [K.TR0, 1680]], yel: [[-880, 1560], [K.TR0, 1530]] };
     function cam6(t) {
+      // close on the coupling until the hoses break; only then pull out with the cab front pinned at x 930
       const u = sm(seg(t, T.pull6[0], T.pull6[1])), A = [-1800, 1500];
-      const kA = 0.14 * (1 - 0.07 * seg(t, S[5], T.pull6[0])), kB = 0.066 * (1 - 0.09 * seg(t, T.pull6[1], S[6]));
-      const k = Math.exp(lerp(Math.log(kA), Math.log(kB), u)), k1 = kB, P1 = [20 + k1 * (A[0] - K.TR1), 1380 - k1 * A[1]];
-      const Pa = [lerp(500, P1[0], u), lerp(980, P1[1], u)];
+      const kA = 0.185 * (1 + 0.08 * seg(t, S[5], T.pull6[0])), kB = 0.057 * (1 - 0.07 * seg(t, T.pull6[1], S[6]));
+      const k = Math.exp(lerp(Math.log(kA), Math.log(kB), u)), P1 = [930 - kB * (K.FRONT - A[0]), 1240 - kB * A[1]];
+      const Pa = [lerp(282, P1[0], u), lerp(1010, P1[1], u)];
       return geo(Pa[0] - k * A[0], Pa[1] + k * A[1], k);
     }
     function hoseCurve(a, b, sag, n = 16) { const pts = []; for (let i = 0; i <= n; i++) { const u = i / n; pts.push([lerp(a[0], b[0], u), lerp(a[1], b[1], u) - sag * 4 * u * (1 - u)]); } return pts; }
@@ -608,7 +609,7 @@
       const rp = M(relay[0] - 180, relay[1] + 150);
       s += rect(rp[0], rp[1], 360 * k, 300 * k, 'url(#steel)', `stroke="${OUT}" stroke-width="2.5" rx="4"`);
       for (const ax of K.TAX) {
-        const c = M(ax + 300, 620), r = Math.max(15, 103 * k * 1.3);
+        const c = M(ax + 300, 620), r = Math.max(24, 103 * k * 1.3);
         s += dot(c, r, 'url(#steel)', `stroke="${OUT}" stroke-width="2.5"`) + dot(c, r * 0.7, brk > 0.05 ? YEL : '#1a2230', `stroke="none" opacity="${f1(0.3 + 0.7 * clamp(brk))}"`);
       }
       return s;
@@ -616,41 +617,50 @@
     function scene6(t) {
       const g = cam6(t), x = K.xRig(t), k = g.k;
       const brk = clamp(K.pTr6(t) / 6), snap = t >= T.snap6, age = seg(t, T.snap6, T.snap6 + 1.6);
-      const R = rig(g, { x, glowT: brk, glow: K.pYel6(t) / 6 * 0 });
+      const R = rig(g, { x, glowT: brk, glow: 0 });
       let D = roadScene(g, x) + R.back + R.trac;
       const xr = sm(seg(t, T.pull6[1] - 0.3, T.pull6[1] + 0.4));
       // x-ray of the trailer brake air after the pull back
       if (xr > 0.01) D += `<rect width="1080" height="1920" fill="${OUT}" opacity="${f1(0.5 * xr)}"/>` + op(xr, FOC('tnet', trailerNet(g, K.pRed6(t), brk, brk)));
       // hoses (red supply, yellow control) with coupling heads
       let H = '';
-      const hw = Math.max(6, 50 * k);
-      for (const [nm, col, air] of [['red', '#d8384f', CY], ['yel', '#f2c230', YEL]]) {
-        const [a, b] = HOSE[nm].map((p) => g.M(p[0], p[1]));
+      const hw = Math.max(6, 70 * k);
+      for (const [nm, col, air] of [['yel', '#f2c230', YEL], ['red', '#e0384f', CY]]) {
+        const [a, b] = HOSE[nm].map((p) => g.M(p[0], p[1])), red = nm === 'red';
+        const w = red ? hw * 1.25 : hw;
         if (!snap) {
-          const pts = hoseCurve(a, b, -320 * k);
-          H += pline(pts, OUT, hw + 6) + pline(pts, col, hw);
-          const flowing = nm === 'red' ? 1 : K.pYel6(t) > 0.1 ? 1 : 0;
-          if (flowing) H += flow(pts, air, Math.max(3, hw * 0.45), t, nm === 'red' ? 90 : 160, 0.9);
+          // the trailer pulls away: the hoses stretch taut just before they break
+          const pts = hoseCurve(a, b, -320 * k * (1 - 0.85 * sm(seg(t, T.snap6 - 0.8, T.snap6))));
+          H += pline(pts, OUT, w + 6) + pline(pts, col, w);
+          const flowing = red ? 1 : K.pYel6(t) > 0.1 ? 1 : 0;
+          if (flowing) H += flow(pts, air, Math.max(3, w * 0.45), t, red ? 90 : 160, 0.9);
         } else {
-          // broken: each half hangs and swings (damped), air lets out at the ends for ≈0,4 s
-          const m = along(a, b, 0.5), sw = Math.exp(-age * 3) * Math.sin(age * 14);
-          const ea = add2(a, [(-180 + 120 * sw) * k * 3, (900 + 200 * age) * k * 1.3]), eb = add2(b, [(160 - 110 * sw) * k * 3, (950 + 200 * age) * k * 1.3]);
-          const pa = hoseCurve(a, ea, -120 * k, 10), pb = hoseCurve(b, eb, -120 * k, 10);
-          H += pline(pa, OUT, hw + 6) + pline(pa, col, hw) + pline(pb, OUT, hw + 6) + pline(pb, col, hw);
-          if (nm === 'red') H += puff(eb, [0, 1], seg(t, T.snap6, T.snap6 + 0.7), 60 * k * 8, 8, 21) + puff(ea, [0, 1], seg(t, T.snap6, T.snap6 + 0.5), 50 * k * 8, 7, 23);
-          if (nm === 'red') H += op(1 - seg(t, T.snap6, T.snap6 + 0.6), `<circle cx="${f1(m[0])}" cy="${f1(m[1])}" r="${f1(30 + 60 * age)}" fill="none" stroke="${RED}" stroke-width="8"/>`);
+          // broken: each half whips and hangs (damped swing); the red one whips harder and lets its air out
+          const sw = Math.exp(-age * 2.2) * Math.sin(age * 12), A2 = red ? 1 : 0.45;
+          const L = red ? 860 : 620;
+          const ea = add2(a, [(120 + 1100 * sw * A2) * k, L * k * (1 - 0.35 * Math.abs(sw) * A2)]);
+          const eb = add2(b, [(-120 - 1100 * sw * A2) * k, L * k * (1 - 0.35 * Math.abs(sw) * A2)]);
+          const pa = hoseCurve(a, ea, 160 * k * sw * A2, 12), pb = hoseCurve(b, eb, -160 * k * sw * A2, 12);
+          H += pline(pa, OUT, w + 6) + pline(pa, col, w) + pline(pb, OUT, w + 6) + pline(pb, col, w);
+          if (red) {
+            const m = along(a, b, 0.5), fl = 1 - seg(t, T.snap6, T.snap6 + 0.45);
+            const rr = 40 + 140 * sm(seg(t, T.snap6, T.snap6 + 0.45));
+            H += op(fl, `<circle cx="${f1(m[0])}" cy="${f1(m[1])}" r="${f1(rr * 0.75)}" fill="#ff2a4a" opacity="0.5"/>` + `<circle cx="${f1(m[0])}" cy="${f1(m[1])}" r="${f1(rr)}" fill="none" stroke="#ff3355" stroke-width="12"/>` + `<circle cx="${f1(m[0])}" cy="${f1(m[1])}" r="${f1(rr * 0.3)}" fill="#ffd0d6" opacity="0.85"/>`);
+            // pale air blows out of the two open red hose mouths, along the hose end
+            const ua = nrm(sub2(pa[pa.length - 1], pa[pa.length - 2])), ub = nrm(sub2(pb[pb.length - 1], pb[pb.length - 2]));
+            H += puff(pa[pa.length - 1], ua, seg(t, T.snap6, T.snap6 + 0.9), 760 * k, 10, 21) + puff(pb[pb.length - 1], ub, seg(t, T.snap6, T.snap6 + 0.9), 760 * k, 10, 23);
+          }
         }
-        H += rect(a[0] - 8, a[1] - 8, 16, 16, col, `stroke="${OUT}" stroke-width="2"`) + rect(b[0] - 8, b[1] - 8, 16, 16, col, `stroke="${OUT}" stroke-width="2"`);
+        H += rect(a[0] - 10, a[1] - 10, 20, 20, col, `stroke="${OUT}" stroke-width="2"`) + rect(b[0] - 10, b[1] - 10, 20, 20, col, `stroke="${OUT}" stroke-width="2"`);
       }
       D += FOC('hoses', H);
       let O = '';
       const rm = g.M(-1790, 1700 - 160), ym = g.M(-1790, 1545 - 160);
-      const la = 1 - fin(t, T.pull6[0], 0.3);
-      O += label('dây đỏ: cấp hơi', 130, 800, rm[0], rm[1], fin(t, T.lb6a) * la, '#ff8a9c');
-      O += label('dây vàng: tín hiệu', 130, 1236, ym[0], ym[1] + 8, fin(t, T.lb6b) * la, YEL);
+      const la = 1 - fin(t, T.snap6, 0.25);
+      O += label('dây đỏ: cấp hơi', 130, 800, rm[0], rm[1], fin(t, T.lb6a) * la, '#ff8a9c', 'start', true);
+      O += label('dây vàng: tín hiệu', 130, 1236, ym[0], ym[1] + 8, fin(t, T.lb6b) * la, YEL, 'start', true);
       const tk = g.M(-9900, 1050);
-      O += label('bình hơi rơ moóc', 130, 1060, tk[0], tk[1], fin(t, T.lb6c), CY);
-      O += tag('rơ moóc tự phanh', 300, 1236, fin(t, T.snap6 + 1.2) * 0, RED, 40);
+      O += label('bình hơi rơ moóc', 130, 1000, tk[0], tk[1], fin(t, T.lb6c), CY, 'start', true);
       return { D, O, tt: title(['Rơ moóc tự phanh'], 'đứt dây đỏ là phanh ngay', K.SPEED[5], 'THÊM: RƠ MOÓC', fin(t, S[5] + 0.1, 0.3)), band: 560 };
     }
 
@@ -682,14 +692,14 @@
       const cp = M(500, 1050); s += rect(cp[0], cp[1], 400 * k, 300 * k, 'url(#steel)', `stroke="${OUT}" stroke-width="2"`);
       // 12 chambers: one drawn per axle side view (the other side mirrors it)
       for (let i = 0; i < 6; i++) {
-        const c = M(AXX[i] + 300, 620), r = Math.max(15, 103 * k * 1.3), a = clamp(pAx[i] / 4.5);
+        const c = M(AXX[i] + 300, 620), r = Math.max(22, 103 * k * 1.3), a = clamp(pAx[i] / 4.5);
         s += dot(c, r, 'url(#steel)', `stroke="${OUT}" stroke-width="2.5"`) + dot(c, r * 0.72, a > 0.05 ? YEL : '#1a2230', `stroke="none" opacity="${f1(a > 0.05 ? (0.35 + 0.65 * a) * pulse(i) : 1)}"`);
-        if (a > 0.5) s += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r * (1.25 + 0.25 * frac(t * 1.1 - i * 0.12)))}" fill="none" stroke="${YEL}" stroke-width="3" opacity="${f1(0.7 * (1 - frac(t * 1.1 - i * 0.12)))}"/>`;
+        if (a > 0.5) s += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r * (1.2 + 2.4 * frac(t * 1.1 - i * 0.12)))}" fill="none" stroke="${YEL}" stroke-width="7" opacity="${f1(0.85 * (1 - frac(t * 1.1 - i * 0.12)))}"/>`;
       }
       return s;
     }
     function cam7(t) {
-      const k = Math.exp(lerp(Math.log(0.072), Math.log(0.0585), sm(seg(t, S[6] + 0.3, T.stop7 + 0.5)))) * (1 - 0.09 * seg(t, T.stop7 + 0.5, DUR)), A = [K.FRONT + 100, 0], P = [945, 1350];
+      const k = 0.0548 * Math.exp(-0.03 * clamp(t - S[6] - 0.3, 0, 99) * clamp((t - S[6]) / 0.6) - 0.06 * Math.max(0, t - 59.6) ** 1.3), A = [-6775, 0], P = [475, 1320];
       return geo(P[0] - k * A[0], P[1] + k * A[1], k);
     }
     function scene7(t) {
@@ -697,9 +707,10 @@
       const R = rig(g, { x, glow: K.p7(t, 1) / 4.5, glowT: K.p7(t, 4) / 4.5 });
       let D = roadScene(g, x) + R.back + R.trac;
       const xr = sm(seg(t, S[6] + 0.4, S[6] + 1.2));
-      D += `<rect width="1080" height="1920" fill="${OUT}" opacity="${f1(0.5 * xr)}"/>` + op(xr, FOC('net', net7(g, t)));
+      D += `<rect width="1080" height="1920" fill="${OUT}" opacity="${f1(0.3 * xr)}"/>` + op(xr, FOC('net', net7(g, t)));
+      for (const ax of [K.AX[0], K.AX[1], K.AX[2], ...K.TAX]) D += puff(g.M(ax + 300, 420), [0.3, 0.9], seg(t, T.rel7, T.rel7 + 0.9), 60, 6, ax);
       let O = hero('12 bầu phanh', 120, 960, fin(t, T.hero7), YEL, 'cùng nhận hơi trong ≈0,6 s');
-      return { D, O, tt: title(['Còn hơi mới chạy được'], 'mất hơi, lò xo tự phanh', K.SPEED[6], 'KẾT QUẢ', fin(t, S[6] + 0.1, 0.3)), band: 560 };
+      return { D, O, tt: title(['Khí nén dừng 48 tấn'], 'đạp phanh: 12 bầu cùng ăn', K.SPEED[6], 'KẾT QUẢ', fin(t, S[6] + 0.1, 0.3)), band: 560 };
     }
 
     // =============================== RENDER ===============================
