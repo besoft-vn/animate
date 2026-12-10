@@ -367,6 +367,7 @@
 
     // =============================== SCENE 4: + a second axle: 16 vs 2 ===============================
     // two separate bogies with a clear gap: left "1 trục" (20 t, 16 squares), right "2 trục" 1,31 m apart (10 + 10 t, 1 + 1 squares)
+    const RC4 = RCX - 35;                                      // the 2-axle set sits 35 px left so its rear tyre stays at x ≤ 960
     function scene4(t) {
       const xT = K.xRig(t), spin = xT / R, u = sm(seg(t, T.move4[0], T.move4[1]));
       const cx20 = lerp(RCX, LCX, u), aOld = 1 - sm(seg(t, T.move4[0], T.move4[0] + 0.25)), aNew = sm(seg(t, T.in4[0], T.in4[1]));
@@ -375,7 +376,7 @@
       let q = '', road = roadSide(Y2, K2, xT, dip);
       if (aOld > 0.005) q += op(aOld, moduleSide(geo(LCX, Y2, K2), [0], spin).map((p) => p[1]).join('') + blocks(LCX, deckY, 5, 10, () => 1) + damage(LCX, DMGY, 1, 1, 1e9, 0, 0));
       q += op(dimB, moduleSide(geo(cx20, Y2, K2), [0], spin, { dys: [dip(cx20)] }).map((p) => p[1]).join('') + blocks(cx20, deckY, 5, 20, () => 1) + damage(cx20, DMGY, 4, 16, 1e9, 0, 0));
-      const gP = geo(RCX + (1 - aNew) * 120, Y2, K2), xa = gP.M(PAIR, 0)[0], xb = gP.M(-PAIR, 0)[0];
+      const gP = geo(RC4 + (1 - aNew) * 120, Y2, K2), xa = gP.M(PAIR, 0)[0], xb = gP.M(-PAIR, 0)[0];
       const dropP = (side) => (i) => K.dropU(t, T.drop4, K.dt4, 2 * i + side);
       q += op(aNew, moduleSide(gP, [PAIR, -PAIR], spin, { oh: 520 }).map((p) => p[1]).join('') + blocks(xa, deckY, 5, 10, dropP(0)) + blocks(xb, deckY, 5, 10, dropP(1)));
       q += damage(xa, DMGY, 1, 1, t, T.dmg4, 0) + damage(xb, DMGY, 1, 1, t, T.dmg4 + 0.2, 0);
@@ -383,10 +384,9 @@
       const sx = 1 - sm(seg(t, T.flip5[0], S[4]));
       let O = '';
       O += tag('1 trục', cx20, 625, fin(t, T.move4[1] - 0.2) * dimB, WH, 40);
-      O += tag('2 trục', RCX, 625, fin(t, T.in4[1]), WH, 40);
+      O += tag('2 trục', RC4, 625, fin(t, T.in4[1]), WH, 40);
       O += tag('16×', cx20 + 110, 1218, fin(t, T.move4[1]) * dimB, RED, 48, 'start');
-      O += tag('2×', RCX, 1218, fin(t, T.dmg4 + 0.2, 0.25), RED, 48);
-      O += hero('÷ 8', RCX, 728, fin(t, T.hero4), GRN, 'middle', 96);
+      O += hero('÷ 8', RC4, 728, fin(t, T.hero4), GRN, 'middle', 96);
       return { D: q, road, O: op(sx, O), tt: title(['Chia ra 2 trục'], 'cùng 20 tấn, đường bớt hỏng 8 lần', K.SPEED[3], 'THÊM: TRỤC THỨ HAI', fin(t, S[3], 0.3)), band: 540, sx };
     }
 
@@ -448,9 +448,17 @@
       // a 110 mm bump rolls under the group with the road (0,8 m/s × k 0,2 = 160 px/s): the wheel over it rises, the equalisers tilt,
       // and the three stacks stay 8 / 8 / 8 — the group shares the load evenly
       const bx = 1000 - K.VS * K2 * (t - T.bump6), on = t > T.bump6 ? 1 : 0;
-      const hR = (x) => on * 22 * Math.exp(-(((x - bx) / 34) ** 2)), hW = (x) => on * 22 * Math.exp(-(((x - bx) / 60) ** 2));
-      let q = roadSide(Y2, K2, xT, (x) => -hR(x));
-      const parts = moduleSide(g, xs, spin, { group: true, oh: 700, dys: xs.map((x) => -hW(g.M(x, 0)[0])) });
+      const HH = 100 * K2, HT = 120 * K2, HRp = 140 * K2, rT = R * K2;   // hump: 100 mm high, 120 mm flat top, 140 mm ramps
+      const hR = (x) => { if (!on) return 0; const d = Math.abs(x - bx); return d <= HT / 2 ? HH : d >= HT / 2 + HRp ? 0 : HH * (1 - sm((d - HT / 2) / HRp)); };
+      // wheel lift = highest point of the hump the tyre circle touches
+      const lift = (xw) => { let m = 0; for (let x = xw - rT; x <= xw + rT; x += 2) { const v = hR(x) - (rT - Math.sqrt(Math.max(0, rT * rT - (x - xw) ** 2))); if (v > m) m = v; } return m; };
+      let q = roadSide(Y2, K2, xT);
+      if (on && bx > -60) {
+        const hp = []; for (let x = bx - HT / 2 - HRp; x <= bx + HT / 2 + HRp + 0.1; x += 3) hp.push([x, Y2 - hR(x)]);
+        q += poly([...hp, [bx + HT / 2 + HRp, Y2 + 2], [bx - HT / 2 - HRp, Y2 + 2]], '#b9bec6', `stroke="${OUT}" stroke-width="2.5"`);
+        q += ln([bx - HT / 2, Y2 - HH + 5], [bx + HT / 2, Y2 - HH + 5], '#e6e9ee', 3);
+      }
+      const parts = moduleSide(g, xs, spin, { group: true, oh: 700, dys: xs.map((x) => -lift(g.M(x, 0)[0])) });
       const spot = sm(seg(t, T.spot6[0], T.spot6[1])) * (1 - sm(seg(t, T.drop6 - 0.2, T.drop6 + 0.4)));
       const glow = sm(seg(t, T.spot6[0], T.spot6[1]));
       // the group lights up: equalisers glow softly
@@ -466,7 +474,8 @@
         q += op(da, dl);
         O += tag('1,31 m', (p2[0] + p3[0]) / 2, 1232, da, WH, 36);
       }
-      O += hero('24 tấn', 540, 720, fin(t, T.hero6), YEL, 'middle');
+      O += hero('24 tấn', 540, 650, fin(t, T.hero6), YEL, 'middle');
+      O += tag('mỗi trục 8 t < 10 t', 540, 722, fin(t, T.bump6, 0.3), WH, 34);
       return { D: q, O, tt: title(['Ghép trục thành cụm'], 'cầu cân bằng chia đều tải cho 3 trục', K.SPEED[5], 'THÊM: CỤM TRỤC', fin(t, S[5], 0.3)), band: 540 };
     }
 
@@ -489,7 +498,8 @@
         q += op(ar, poly([[px - 10, yb + 4], [px + 10, yb + 4], [px, yb + 22]], YEL, `stroke="${OUT}" stroke-width="2"`));
       });
       let O = '';
-      O += hero('≈8 tấn/trục', 120, 770, fin(t, T.hero7), YEL, 'start');
+      O += hero('≈8 tấn/trục', 120, 700, fin(t, T.hero7), YEL, 'start');
+      O += tag('≤ 10 tấn ✓', 120, 776, fin(t, T.hero7 + 0.6, 0.3), GRN, 48, 'start', 800);
       return { D: q, O, tt: title(['48 tấn ÷ 6 trục'], 'đường bền lâu, xe chở được nhiều', K.SPEED[6], 'KẾT QUẢ', fin(t, S[6], 0.3)), band: 540 };
     }
 
