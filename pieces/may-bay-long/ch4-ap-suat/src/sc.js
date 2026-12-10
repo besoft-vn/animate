@@ -100,15 +100,15 @@ function c4_regionA() {
 // ---------------------------------------------------------------------------------------------------------------
 //  B — the big wing (n2–n4, n9–n10)
 // ---------------------------------------------------------------------------------------------------------------
-const c4_upPts = () => flowPts(-125, { x0: 640, x1: 1460 });
-const c4_dnPts = () => flowPts(135, { x0: 640, x1: 1460 });
+const c4_upPts = () => flowPts(-125, { x0: 640, x1: 1420 });
+const c4_dnPts = () => flowPts(135, { x0: 640, x1: 1190 });
 // the upper flow line: attached until "bứt", then it leaves the surface near the leading edge
 function c4_upperPath() {
   const P = c4_upPts(), k = EZ.io(seg(TT, c4_T.sep - 0.1, c4_T.sep + 0.9)); if (k <= 0) return P;
   const LEx = WING.x - WING.c / 2 * Math.cos(WING.aoa), xs = LEx + 30;
   let i0 = P.findIndex((p) => p[0] >= xs); if (i0 < 1) i0 = 1;
   const [sx, sy] = P[i0], sl = (P[i0][1] - P[i0 - 1][1]) / (P[i0][0] - P[i0 - 1][0]);
-  return P.map(([x, y], i) => { if (i <= i0) return [x, y]; const d = x - sx, ys = sy + sl * 260 * (1 - Math.exp(-d / 260)) - 0.02 * d; return [x, lerp(y, ys, k)]; });
+  return P.map(([x, y], i) => { if (i <= i0) return [x, y]; const d = x - sx, ys = sy + sl * 40 * (1 - Math.exp(-d / 40)) - 8 * (1 - Math.exp(-d / 250)); return [x, lerp(y, ys, k)]; });
 }
 function c4_regionB() {
   if (TT < c4_T.wing) return;
@@ -146,14 +146,14 @@ function c4_regionB() {
   if (lp > 0) {
     const y0 = c4_surfY(WING.x, true) - 4, L = 230 * (1 - 0.72 * EZ.io(seg(TT, c4_T.drop, c4_T.drop + 0.7)));
     forceArrow(WING.x, y0, WING.x, y0 - L, { col: COL.lift, w: 46, part: lp, key: 'c4lift' });
-    labelAt('lực nâng', 950, 200, 54, c4_T.lift + 0.6, null, { key: 'c4ln', align: 'right' });
+    labelAt('lực nâng', 950, 165, 54, c4_T.lift + 0.6, null, { key: 'c4ln', align: 'right' });
   }
   // n9: the angle (~15°) at the leading edge, drawn ahead of the wing
   c4_angle();
   // n9: curls behind the detached flow
   const ck = seg(TT, c4_T.sep + 0.2, c4_T.sep + 0.8);
   if (ck > 0) [-40, 130, 300].forEach((dx, i) => {
-    const x = WING.x + dx, y = c4_surfY(x, true) - 46 - i * 4, rot = TT * 3.2 + i * 2, R = 30 + i * 3, Q = [];
+    const x = WING.x + dx, y = c4_surfY(x, true) - 36 - i * 6, rot = TT * 3.2 + i * 2, R = 30 + i * 3, Q = [];
     for (let j = 0; j <= 26; j++) { const u = j / 26, a = rot + u * TAU * 1.7, r = R * (0.25 + 0.75 * u); Q.push([x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8]); }
     gpencil(Q, { key: 'c4curl' + i, w: 3.6, a: 0.9 * ck, part: ck, col: SK.graph });
   });
@@ -267,6 +267,10 @@ const c4_WU = [[1370, 770], [1490, 655], [1530, 655], [1460, 770]];            /
 const c4_WL = c4_WU.map(([x, y]) => [x, 2 * c4_CY - y]);
 function c4_plan() {
   const t = c4_T.plan; if (TT < t) return;
+  ctx.save(); ctx.translate(-70, 0); c4_planBody(t); ctx.restore();
+  c4_callout();
+}
+function c4_planBody(t) {
   const pp = ev(t, 0.9), ip = ev(t + 0.7, 0.8);
   const FUS = [...arcPts(1250, c4_CY, 22, Math.PI / 2, Math.PI * 1.5, 10).map(([px, py]) => [1250 + (px - 1250) * 1.6, py]),
     [1590, c4_CY - 20], [1620, c4_CY - 8], [1620, c4_CY + 8], [1590, c4_CY + 20]];
@@ -288,15 +292,18 @@ function c4_plan() {
   // engines: two pods under each wing
   if (ip > 0.5) for (const s of [-1, 1]) for (const [ex, ey] of [[1418, 742], [1462, 700]]) {
     const E = sketchBox(ex - 22, c4_CY + s * (c4_CY - ey) - 9, 44, 18, 8); gfill(E, SK.sheet, { key: 'c4ef' + ex + s }); gline(E, { w: 3.5, key: 'c4eo' + ex + s, part: seg(ip, 0.5, 1) }); }
-  labelAt('845 m²', 1110, 808, 58, c4_T.area, null, { key: 'c4area' });
-  // n7: one cell -> the slab with its weight
   const tc = c4_T.cell; if (TT < tc) return;
   const C = [[1444, 678], [1472, 678], [1472, 706], [1444, 706]], ck = ev(tc, 0.35);
   gfill(C, SK.sheet, { key: 'c4cf', a: ck });
   gline(closeP(C), { w: 4.5, key: 'c4co', part: ck, second: false });
+}
+function c4_callout() {
+  labelAt('845 m²', 1085, 880, 58, c4_T.area, null, { key: 'c4area' });
+  // n7: one cell (plan shifted 70 left) -> the slab with its weight
+  const tc = c4_T.cell; if (TT < tc) return;
   const lp = ev(tc + 0.3, 0.5);
-  gpencil([[1472, 678], [lerp(1472, 1620, lp), lerp(678, 782, lp)]], { key: 'c4cl1', w: 2.4, a: 0.8 });
-  gpencil([[1472, 706], [lerp(1472, 1620, lp), lerp(706, 810, lp)]], { key: 'c4cl2', w: 2.4, a: 0.8 });
+  gpencil([[1402, 678], [lerp(1402, 1620, lp), lerp(678, 782, lp)]], { key: 'c4cl1', w: 2.4, a: 0.8 });
+  gpencil([[1402, 706], [lerp(1402, 1620, lp), lerp(706, 810, lp)]], { key: 'c4cl2', w: 2.4, a: 0.8 });
   const sp = ev(tc + 0.6, 0.45);
   if (sp > 0) { const S = sketchBox(1620, 782, 104, 28, 6); gfill(S, SK.sheet, { key: 'c4slf', a: sp }); gline(S, { w: 4.5, key: 'c4slo', part: sp }); }
   // the weight drops onto the slab on "gánh"
