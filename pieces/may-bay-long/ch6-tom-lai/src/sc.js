@@ -190,7 +190,7 @@ function c6_right() {
   }
   const dwk = ev(VW('r6', 'hàng') - 0.2, 0.5);
   if (dwk > 0 && fa > 0) { const A = c6_downPts(1), p0 = A[Math.floor(A.length * 0.45)];
-    alphaDo(fa, () => forceArrow(p0[0] + 70, p0[1] - 10, p0[0] + 110, p0[1] + 190, { col: COL.air, w: 46, part: EZ.o2(dwk), key: 'c6dw6' })); }
+    alphaDo(fa, () => forceArrow(p0[0] + 25, p0[1] - 10, p0[0] + 60, p0[1] + 190, { col: COL.air, w: 46, part: EZ.o2(dwk), key: 'c6dw6' })); }
   // ---- the plane: climbing (opening layout), then flying off small into the sky in r7
   const f = EZ.io(seg(T, C6_FLY[0], C6_FLY[1])), drift = 40 * seg(T, C6_FLY[1], DURATION);
   const PX = lerp(px0, 700, f) - drift, PY = lerp(py0, 236, f) - drift * 0.3, PS = lerp(ps0, 0.3, f);

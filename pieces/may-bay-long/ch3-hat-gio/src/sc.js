@@ -290,7 +290,6 @@ function c3_heroDraw() {
   if (TT >= c3_TR) { heroAir(x, y, r * pop, { key: 'c3hero', mood, look, arms: TT > VW('b10', 'câu') - 0.2 && TT < VW('b11', 'sao') ? [0.9 + 0.1 * Math.sin(TT * 3), null] : null }); return; }
   alphaDo(pop, () => heroAir(x, y, r, { key: 'c3hero', mood, look, wind, dir, rot }));
   return;
-  heroAir(x, y, r, { key: 'c3hero', mood, look, wind, dir, rot, arms: TT > VW('b10', 'câu') - 0.2 && TT < VW('b11', 'sao') ? [0.9 + 0.1 * Math.sin(TT * 3), null] : null });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -300,7 +299,7 @@ function c3_hugPts() {
   const P = airfoilPts(), U = P.slice(0, 41), out = [];
   for (let i = 0; i < U.length; i++) { const a = U[Math.max(0, i - 1)], b = U[Math.min(U.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1;
     out.push([U[i][0] + dy / m * 28, U[i][1] - dx / m * 28]); }
-  const s = out[0], e = out[out.length - 1], pre = [[s[0] - 230, s[1] + 14], [s[0] - 110, s[1] + 8]];
+  const s = out[0], e = out[out.length - 1], pre = [[s[0] - 130, s[1] + 10], [s[0] - 60, s[1] + 6]];
   const k = 1 + 0.25 * EZ.io(seg(TT, VW('b11', 'kéo') - 0.1, VW('b11', 'xuống') + 0.4));
   const post = []; for (let j = 1; j <= 6; j++) { const u = j / 6; post.push([e[0] + 120 * u, e[1] + (22 * u + 60 * u * u) * k]); }
   return [...pre, ...out.slice(3), ...post];

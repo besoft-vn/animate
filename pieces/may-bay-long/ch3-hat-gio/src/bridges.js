@@ -26,12 +26,12 @@ const c3_KEYS = [
   [33.6, 1380, 395, 1.42],        // b7: pull out over the whole wing and its flow
   [36.0, 520, 800, 1.7, 0.2],     // b8: travel down-left to the small plane
   [38.7, 545, 795, 1.78],         // b8: settle on it
-  [42.45, 960, 760, 1.5],       // b9: pan right, the big plane joins
-  [42.85, 966, 758, 1.49],       // b10: the camera stalls…
+  [42.45, 935, 760, 1.36],       // b9: pan right, the big plane joins
+  [42.85, 938, 758, 1.355],       // b10: the camera stalls…
   [43.55, 960, 540, 1.0],         // …and pulls back to the whole page
   [45.1, 960, 540, 1.04],
-  [47.4, 1390, 305, 1.8],         // b11: zoom onto the wing's upper surface
-  [49.9, 1405, 312, 1.86],
+  [47.4, 1030, 430, 1.5],         // b11: zoom onto the wing's upper surface
+  [49.9, 1040, 435, 1.55],
   [51.0, 960, 540, 1.0],          // the whole page for the last half second
   [51.5, 960, 540, 1.0],
 ];

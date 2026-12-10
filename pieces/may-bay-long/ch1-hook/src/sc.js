@@ -36,17 +36,32 @@ const c1_T = {
   num: VW('h1', 'Năm') - 0.1, hi: VW('h1', 'tấn') + 0.05, bikes: VW('h1', 'Nặng') - 0.1, bikeLbl: VW('h1', 'sáu'),
   slide: ET('h2') + 0.15, pen: ET('h2') + 0.25, ink: VW('h2', 'tối'), wt: VW('h2', 'hai') - 0.05,
   climb: VW('h3', 'rời'), ocean: VW('h3', 'đại'), heroIn: VW('h3', 'chẳng') - 0.1, air: VW('h3', 'không'),
-  book: VW('h4', 'lời') - 0.1, foil: VW('h4', 'quen'), lines: VW('h4', 'nhất'), up: VW('h4', 'nhiều'), dn: VW('h4', 'từng'),
+  book: VW('h4', 'lời') - 0.1, foil: VW('h4', 'lời') + 0.6, lines: VW('h4', 'lời') + 0.8, up: VW('h4', 'nhiều'), dn: VW('h4', 'từng'),
   sai: VW('h4', 'lại') - 0.05,
-  hop5: ET('h5') + 0.15, card: ET('h5') + 0.05, foil5: VW('h5', 'bạn'), flows: VW('h5', 'hiểu'), ride: VW('h5', 'cánh') + 0.2,
+  hop5: ET('h5') + 0.15, card: ET('h5') + 0.05, foil5: ET('h5') + 0.6, flows: ET('h5') + 1.0, ride: VW('h5', 'cánh') + 0.2,
   q5: VW('h5', 'không') - 0.05,
   hop6: ET('h6') + 0.1, gift: VW('h6', 'bất') - 0.1, loop: VW('h6', 'máy') - 0.3, top: VW('h6', 'lộn'), bang: VW('h6', 'lộn') - 0.05,
 };
 
+// ---- the textbook (and the waves it covers) is wiped once its point is made (h5), the card once h6 starts
+let c1_A = 1;
+const c1_fadeBook = () => 1 - seg(TT, ET('h5') + 0.1, ET('h5') + 0.7);
+// ---- a wood-brown pencil (yellow is kept for the Sun / the one highlight)
+function c1_pencil(tx, ty, ang, s = 1) {
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(ang); ctx.scale(s, s);
+  gfill([[0, 0], [38, -13], [38, 13]], SK.wood, { off: [0, 0], key: 'c1pt1', amp: 0.6 });
+  gfill([[0, 0], [12, -4], [12, 4]], SK.lead, { off: [0, 0], key: 'c1pt2', amp: 0.3 });
+  const body = [[38, -13], [250, -13], [250, 13], [38, 13]];
+  gfill(body, '#b48a62', { off: [3, 2], key: 'c1pt3', amp: 0.8 });
+  gfill([[250, -14], [278, -14], [278, 14], [250, 14]], '#b9b3a8', { off: [0, 0], key: 'c1pt5', amp: 0.6 });
+  gfill([[278, -13], [300, -12], [302, 12], [278, 13]], '#d9cbb8', { off: [0, 0], key: 'c1pt6', amp: 0.6 });
+  gline([[0, 0], [38, -13], [300, -13], [302, 12], [38, 13], [0, 0]], { w: 3.2, key: 'c1pt7', amp: 0.8, second: false });
+  ctx.restore();
+}
 // ---- a label with real alpha (handLetter sets globalAlpha itself, so alphaDo cannot fade it)
 function c1_label(str, x, y, size, t0, o = {}) {
   if (TT < t0) return null;
-  const a = (o.a ?? 1) * (o.t1 == null ? 1 : 1 - seg(TT, o.t1 - 0.3, o.t1)); if (a <= 0.01) return null;
+  const a = c1_A * (o.a ?? 1) * (o.t1 == null ? 1 : 1 - seg(TT, o.t1 - 0.3, o.t1)); if (a <= 0.01) return null;
   return handLetter(str, x, y, size, { face: 'hand', align: o.align ?? 'center', col: o.col ?? SK.ink, reveal: ev(t0, o.d ?? 0.4), key: 'c1lb' + str, a, rot: o.rot });
 }
 
@@ -64,8 +79,8 @@ const c1_CK = [   // [t, z, world x at screen centre, world y at screen centre]
   [ET('h5'), 1.54, 1296, 728],
   [ET('h5') + 1.35, 1.5, 640, 718],      // h5 across to the card (bottom left)
   [ET('h6'), 1.54, 622, 726],
-  [ET('h6') + 1.5, 1.5, 1278, 362],      // h6 up to the loop (top right)
-  [VW('h6', 'lộn') + 0.35, 1.53, 1290, 352],
+  [ET('h6') + 1.5, 1.12, 1063, 490],     // h6 back out to the plane + the loop (top right); book / card are gone
+  [VW('h6', 'lộn') + 0.35, 1.14, 1066, 488],
   [DURATION - 0.5, 1.0, 960, 540],       // pull back: the whole page for the last 0.5 s
   [DURATION, 1.0, 960, 540],
 ];
@@ -134,7 +149,7 @@ function c1_plane() {
   gpencil(BP, { w: 2.4, key: 'c1cb', part: pk, a: pa });
   gpencil([planePt(-140, 30, P.x, P.y, 1, P.rot), planePt(200, 40, P.x, P.y, 1, P.rot)], { w: 2.4, key: 'c1cw', part: seg(pk, 0.5, 1), a: pa });
   gpencil([planePt(260, -60, P.x, P.y, 1, P.rot), planePt(360, -225, P.x, P.y, 1, P.rot)], { w: 2.4, key: 'c1cf', part: seg(pk, 0.7, 1), a: pa });
-  if (TT < T.pen + 0.9 && TT < T.ink) { const e = writeEnd(BP, pk); pencilTool(e[0], e[1], -0.6, 0.5); }
+  if (TT < T.pen + 0.9 && TT < T.ink) { const e = writeEnd(BP, pk); c1_pencil(e[0], e[1], -0.6, 0.5); }
   // ink plane, revealed left → right
   const ik = EZ.io(ev(T.ink, 1.3));
   if (ik > 0) {
@@ -142,7 +157,7 @@ function c1_plane() {
     ctx.save(); if (ik < 1) { ctx.beginPath(); ctx.rect(-200, -200, xr + 200, 1500); ctx.clip(); }
     planeSide(P.x, P.y, 1, { rot: P.rot, gear: 0, key: 'c1pl' });
     ctx.restore();
-    if (ik < 1) pencilTool(xr, P.y + 20 - 60 * Math.sin(ik * 9), -0.55, 0.5);
+    if (ik < 1) c1_pencil(xr, P.y + 20 - 60 * Math.sin(ik * 9), -0.55, 0.5);
   }
   return P;
 }
@@ -242,7 +257,7 @@ function c1_loopPlane() {
   ctx.save(); ctx.setLineDash([12, 14]); gpencil(trail, { w: 2.6, key: 'c1lt', a: 0.6 }); ctx.restore();
   const px = lx + r * Math.cos(th), py = ly + r * Math.sin(th), a = seg(TT, T.loop, T.loop + 0.25);
   ctx.save(); ctx.translate(px, py); ctx.rotate(th + Math.PI / 2 - Math.PI); ctx.scale(a, a);
-  planeSide(0, 10, 0.21, { gear: 0, key: 'c1lp' });
+  planeSide(0, 10, 0.25, { gear: 0, key: 'c1lp' });
   ctx.restore();
   if (TT >= T.bang) { const s = EZ.back(seg(TT, T.bang, T.bang + 0.3)); ctx.save(); ctx.translate(1712, 238); ctx.scale(s, s); handLetter('!', 0, 0, 120, { face: 'hand', key: 'c1bang', jit: 0.6 }); ctx.restore(); }
 }
@@ -306,14 +321,13 @@ function c1_scene() {
   // the sky + horizon (there from the first frame)
   gline([[120, c1_HZ], [1800, c1_HZ]], { w: 3.4, key: 'c1hz', col: SK.graph, second: false, amp: 1.0, a: 0.85 });
   c1_CLOUDS.forEach(([x, y, s], i) => c1_cloud(x, y, s, { key: 'c1cl' + i }));
-  c1_waves();
+  c1_A = c1_fadeBook(); alphaDo(c1_A, c1_waves); c1_A = 1;
   c1_bikes();
   const P = c1_plane();
   c1_wind(P);
   if (TT >= c1_T.wt) c1_weight(P);
   c1_number();
-  c1_book();
-  c1_card();
+  c1_A = c1_fadeBook(); alphaDo(c1_A, c1_book); c1_A = 1 - seg(TT, ET('h6') + 0.1, ET('h6') + 0.7); alphaDo(c1_A, c1_card); c1_A = 1;
   c1_gift();
   c1_loopPlane();
   c1_heroAll();

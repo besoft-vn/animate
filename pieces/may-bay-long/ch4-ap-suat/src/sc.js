@@ -44,7 +44,7 @@ const c4_T = {
   fade9: VW('n9', 'nhưng'), tilt0: VW('n9', 'chếch'), tilt1: VW('n9', 'độ') + 0.2, deg: VW('n9', 'mười'), sep: VW('n9', 'bứt'),
   drop: VW('n10', 'sụt'), stall: VW('n10', 'thất'),
 };
-const c4_A = [430, 330], c4_HS = [1250, 660];         // Gió in region A, then where it stands after the ride
+const c4_A = [430, 330], c4_HS = [1290, 560];         // Gió in region A, then where it stands after the ride
 
 // ---------------------------------------------------------------------------------------------------------------
 //  wing helpers
@@ -90,11 +90,11 @@ function c4_regionA() {
   });
   // "áp suất" — the page's one highlight
   const t = c4_T.ap1 - 0.05;
-  if (TT >= t) {
+  if (TT >= t) c4_layer(Math.max(1 - seg(TT, c4_T.hop, c4_T.hop + 0.5), c4_back()), () => {
     const w = letterW('áp suất', 62, 'hand');
     highlight(430 - w / 2, 430 + w / 2, 567, 46, ev(t + 0.6, 0.4), { key: 'c4aph' });
     label('áp suất', 430, 585, 62, { reveal: ev(t, 0.5), key: 'c4ap' });
-  }
+  });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -168,7 +168,7 @@ function c4_angle() {
   dash(LE, [LE[0] - L * Math.cos(a), LE[1] - L * Math.sin(a)], 'c4dc');                 // the chord, extended
   if (TT > c4_T.deg - 0.2) {
     gline(arcPts(LE[0], LE[1], 190, Math.PI, Math.PI + a, 10), { w: 4, key: 'c4arc', part: ev(c4_T.deg - 0.2, 0.4), second: false });
-    labelAt('~15 độ', LE[0] - 330, LE[1] - 18, 54, c4_T.deg, null, { key: 'c4deg' });
+    labelAt('~15 độ', LE[0] - 170, LE[1] - 62, 54, c4_T.deg, null, { key: 'c4deg' });
   }
 }
 
@@ -349,15 +349,29 @@ function c4_regionE() {
 // ---------------------------------------------------------------------------------------------------------------
 //  THE PAGE — every era draws it all, at its own time
 // ---------------------------------------------------------------------------------------------------------------
+// ---- REGION VISIBILITY: a finished cluster fades out as the camera leaves it (so nothing old is cut at the frame
+// edge or sits in the caption band), and everything comes back for the whole-page pull-back at the end.
+const c4_back = () => seg(TT, 53.6, 54.6);
+const c4_win = (on, off) => Math.min(seg(TT, on, on + 0.6), 1 - seg(TT, off, off + 0.6));
+let c4_OFF = null;
+function c4_layer(a, f) {
+  if (a <= 0.01) return; if (a >= 0.99) return f();
+  const main = ctx, cv = main.canvas;
+  if (!c4_OFF || c4_OFF.width !== cv.width || c4_OFF.height !== cv.height) { c4_OFF = document.createElement('canvas'); c4_OFF.width = cv.width; c4_OFF.height = cv.height; }
+  const g = c4_OFF.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, cv.width, cv.height); g.setTransform(main.getTransform());
+  ctx = g; try { f(); } finally { ctx = main; }
+  main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = a; main.drawImage(c4_OFF, 0, 0); main.restore();
+}
 function c4_page() {
   c4_setWing();
   sketchPage({ grid: 'dots' });
   chTag();
+  const bk = c4_back(), vB = Math.max(c4_win(-9, 22.5), c4_win(38.5, 999), bk);
   c4_regionA();
-  c4_regionC();
-  c4_plan();
-  c4_regionE();
-  c4_regionB();
-  c4_hero();
+  c4_layer(Math.max(c4_win(-9, 30.0), bk), c4_regionC);
+  c4_layer(Math.max(c4_win(-9, 38.5), bk), c4_plan);
+  c4_layer(Math.max(c4_win(-9, 44.75), bk), c4_regionE);
+  c4_layer(vB, c4_regionB);
+  c4_layer(vB, c4_hero);
 }
 for (const id of IDS) SCENES[id] = c4_page;
