@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="xl-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="64.5" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="64.5" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="64.5" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Xi lanh khí nén – thuỷ lực" — ONE scene = ONE idea = ONE place to look (HYPERFRAMES.md §1b).
+    //  Story: outside (20 t excavator lifts ≈1,7 t of soil) → ONE boom cylinder (Ø120, stroke 1,33 m) → how it works: oil pushes the
+    //  piston, F = p × A ≈ 43 t → air 6 bar vs oil 373 bar in the same tube (62×) → + joystick & spool valve (extend / hold / retract)
+    //  → + pump, tank, relief valve → whole machine, 4 cylinders in sync → outside, real speed: ≈15 t digging force.
+    //  Real proportions (research.md §0): boom 5.700 mm, arm 2.925 mm, cylinders 120/85 × 1.334 · 135/95 × 1.490 · 115/80 × 1.120 mm.
+    //  Colours: RED = pressurised oil · VIOLET = return oil · WHITE dots = air · YELLOW = force · steel grey = metal · slate = paint.
+    //  Text: titles 64 px, hero 88–96 px, labels 36 px, sub-lines 34 px; nothing under 30 px; text only in y 288–1248.
+    // =====================================================================================================
+    const K = window.XL, T = K.T, S = K.S, DUR = K.DUR, TAU = Math.PI * 2, CYL = K.CYL;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const frac = (x) => x - Math.floor(x);
+    const hash = (n) => frac(Math.sin(n * 12.9898 + 78.233) * 43758.5453);
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const OUT = '#0d121c';
+    const ST2 = `stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"`;
+    const YEL = '#ffd25c', RED = '#ff4d6a', VIO = '#a88ae8', AIR = '#eaf2ff', KCOL = '#9aa5b6', WH = '#eef2f7', GREY = '#c3ccd8';
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const poly = (pts, fill, ex = ST2) => `<polygon points="${P(pts)}" fill="${fill}" ${ex}/>`;
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const ln = (a, b, col, w, ex = '') => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${f1(w)}" ${ex}/>`;
+    const dot = (p, r, col, ex = `stroke="${OUT}" stroke-width="2"`) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(Math.max(0.1, r))}" fill="${col}" ${ex}/>`;
+    const rect = (x, y, w, h, fill, ex = ST2) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.max(0, w))}" height="${f1(Math.max(0, h))}" fill="${fill}" ${ex}/>`;
+    const BGP = { ground: 1, pile: 1, shadow: 1 };   // background parts (may sit below y 1500 / never "in focus")
+    // spotlight: parts not in focus drawn at ~35 %; parts in focus wrapped <!--F:id--> … <!--/F--> for tools/layoutcheck.mjs (must end above y 1500)
+    const compose = (parts, spot, focus) => parts.map(([id, s]) => { const f = (focus[id] || 0) >= 0.9 && !BGP[id], x = op(1 - 0.65 * spot * (1 - (focus[id] || 0)), s); return f && x ? `<!--F:${id}-->${x}<!--/F-->` : x; }).join('');
+    const geo = (ox, oy, k) => ({ M: (x, y) => [ox + k * x, oy - k * y], k, ox, oy });
+    const PM = (g, pts) => pts.map((p) => g.M(p[0], p[1]));
+    const add2 = (a, b) => [a[0] + b[0], a[1] + b[1]];
+    const sub2 = (a, b) => [a[0] - b[0], a[1] - b[1]];
+    const len2 = (a) => Math.hypot(a[0], a[1]);
+    const nrm = (a) => { const l = len2(a) || 1; return [a[0] / l, a[1] / l]; };
+    const along = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#1b2536" stroke-width="1.5"/></pattern>
+      <pattern id="hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#7e8898"/><line x1="0" y1="0" x2="0" y2="14" stroke="#4a5260" stroke-width="4"/></pattern>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16233a"/><stop offset="1" stop-color="#2a3a52"/></linearGradient>
+      <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6a48"/><stop offset="1" stop-color="#5a432d"/></linearGradient>
+      <linearGradient id="earth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3b2c"/><stop offset="1" stop-color="#211a14"/></linearGradient>
+      <linearGradient id="paint" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93a9c6"/><stop offset="1" stop-color="#55698a"/></linearGradient>
+      <linearGradient id="paintD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e83a2"/><stop offset="1" stop-color="#3d4c66"/></linearGradient>
+      <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a7392"/><stop offset="1" stop-color="#1e2a38"/></linearGradient>
+      <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a94a3"/><stop offset="1" stop-color="#4a525f"/></linearGradient>
+      <linearGradient id="track" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c4048"/><stop offset="1" stop-color="#1c1f24"/></linearGradient>
+      <linearGradient id="chromeH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a7380"/><stop offset="0.3" stop-color="#f4f7fa"/><stop offset="0.65" stop-color="#aab3bf"/><stop offset="1" stop-color="#4c5561"/></linearGradient>
+      <linearGradient id="chromeV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6a7380"/><stop offset="0.3" stop-color="#f4f7fa"/><stop offset="0.65" stop-color="#aab3bf"/><stop offset="1" stop-color="#4c5561"/></linearGradient>
+      <linearGradient id="oilR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7088"/><stop offset="1" stop-color="#d02a4a"/></linearGradient>
+      <linearGradient id="oilV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bba2f0"/><stop offset="1" stop-color="#7a5cc4"/></linearGradient>
+      <linearGradient id="airB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3a50"/><stop offset="1" stop-color="#1e2838"/></linearGradient>
+      <linearGradient id="block" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa4b2"/><stop offset="1" stop-color="#555e6b"/></linearGradient>
+      <radialGradient id="glowY" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff2b8" stop-opacity="0.9"/><stop offset="0.5" stop-color="#ffd25c" stop-opacity="0.45"/><stop offset="1" stop-color="#ffd25c" stop-opacity="0"/></radialGradient>
+      <radialGradient id="glowR" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff8aa0" stop-opacity="0.8"/><stop offset="1" stop-color="#ff4d6a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.86" stop-color="#0d121c" stop-opacity="0.9"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+    </defs>`;
+
+    // =============================== CYLINDER (side view, between two pins) ===============================
+    // a: foot pin (barrel end), b: rod eye. k: px/mm. Barrel length = closed length − 140 mm; the rod slides out of the gland.
+    // o.far: darker copy (second boom cylinder behind). o.oil: 0…1 shows a cut window with the oil colour (scene 6 uses hose colours instead)
+    function cylSide(a, b, c, k, o = {}) {
+      const C = CYL[c], u = nrm(sub2(b, a)), n = [-u[1], u[0]], L = len2(sub2(b, a));
+      const Lb = (C.L0 - 140) * k, Ro = (C.D / 2 + 16) * k, Rr = C.d / 2 * k;
+      const q = (s, w) => [a[0] + u[0] * s + n[0] * w, a[1] + u[1] * s + n[1] * w];
+      const st = `stroke="${OUT}" stroke-width="${f1(Math.max(1.5, 2.5 * Math.min(1, k / 0.1)))}" stroke-linejoin="round"`;
+      let s = '';
+      // rod (chrome), from inside the barrel to the eye
+      s += poly([q(Lb * 0.6, Rr), q(L, Rr), q(L, -Rr), q(Lb * 0.6, -Rr)], o.far ? '#6c7480' : 'url(#chromeH)', st);
+      // barrel + gland
+      s += poly([q(-Ro * 0.6, Ro), q(Lb - 60 * k, Ro), q(Lb - 60 * k, -Ro), q(-Ro * 0.6, -Ro)], o.far ? '#39465a' : 'url(#steel)', st);
+      s += poly([q(Lb - 60 * k, Ro * 1.08), q(Lb, Ro * 1.08), q(Lb, -Ro * 1.08), q(Lb - 60 * k, -Ro * 1.08)], o.far ? '#2f3a4a' : '#5e6876', st);
+      if (o.flow !== undefined) {
+        // x-ray: piston sits (L − L0) + 160 mm from the foot pin; cap chamber behind it, rod chamber in front of it
+        const sp = (L / k - C.L0 + 160) * k, ri = C.D / 2 * k, act = clamp(Math.abs(o.flow) * 4), ext = o.flow > 0;
+        const cc = act < 0.05 ? '#8a6070' : ext ? RED : VIO, cr = act < 0.05 ? '#8a6070' : ext ? VIO : RED;
+        s += poly([q(60 * k, ri), q(sp, ri), q(sp, -ri), q(60 * k, -ri)], cc, 'stroke="none"');
+        s += poly([q(sp + 70 * k, ri), q(Lb - 70 * k, ri), q(Lb - 70 * k, -ri), q(sp + 70 * k, -ri)], cr, 'stroke="none"');
+        s += poly([q(sp, ri), q(sp + 70 * k, ri), q(sp + 70 * k, -ri), q(sp, -ri)], '#c3ccd8', 'stroke="none"');
+      }
+      if (!o.far && k > 0.15) s += ln(q(Ro * 0.4, -Ro * 0.45), q(Lb - 80 * k, -Ro * 0.45), '#b9c2cf', Math.max(1, 6 * k), 'stroke-linecap="round" opacity="0.6"');
+      // pin eyes
+      s += dot(a, Ro * 0.9, o.far ? '#2f3a4a' : '#6b7584', st) + dot(a, Ro * 0.35, '#2a2f37', 'stroke="none"');
+      s += dot(b, Rr * 1.4, o.far ? '#2f3a4a' : '#6b7584', st) + dot(b, Rr * 0.5, '#2a2f37', 'stroke="none"');
+      return { s, q, Lb, Ro, Rr, L, u, n };
+    }
+
+    // =============================== EXCAVATOR (side view, from the right: front = +x) ===============================
+    // returns parts [[id, svg]] (order = back to front). q: pose; o: { fill: soil in bucket 0…1, hose: (t) colour flow on, vib }
+    function excavator(g, q, o = {}) {
+      const f = K.fk(q), k = g.k, M = (p) => g.M(p[0], p[1]);
+      const st = `stroke="${OUT}" stroke-width="${f1(Math.max(1.5, 2.5 * Math.min(1, k / 0.1)))}" stroke-linejoin="round"`;
+      const parts = [];
+      // ---- undercarriage (track 4.450 mm long, 920 mm high; idler front, sprocket rear) [E PC200 class]
+      {
+        let s = '';
+        const r = 430, x0 = -1795, x1 = 1795, yc = 470;
+        const loop = []; for (let i = 0; i <= 18; i++) { const a = Math.PI / 2 + Math.PI * i / 18; loop.push(M([x0 + r * Math.cos(a), yc + r * Math.sin(a)])); }
+        for (let i = 0; i <= 18; i++) { const a = -Math.PI / 2 + Math.PI * i / 18; loop.push(M([x1 + r * Math.cos(a), yc + r * Math.sin(a)])); }
+        s += poly(loop, 'url(#track)', st);
+        // shoe grousers
+        for (let i = 0; i < 24; i++) { const x = x0 + (x1 - x0) * (i + 0.5) / 24; s += ln(M([x, 40]), M([x, 0]), '#0f1114', Math.max(1, 30 * k)); s += ln(M([x, 900]), M([x, 860]), '#0f1114', Math.max(1, 30 * k)); }
+        // inner frame + rollers
+        s += poly(PM(g, [[x0, 620], [x1, 620], [x1 - 150, 300], [x0 + 150, 300]]), '#2c3036', st);
+        for (let i = 0; i < 7; i++) s += dot(M([lerp(x0 + 300, x1 - 300, i / 6), 170]), 120 * k, '#4a515c', st);
+        s += dot(M([x0, yc]), 330 * k, '#5a626f', st) + dot(M([x1, yc]), 330 * k, '#5a626f', st);
+        s += dot(M([x0, yc]), 120 * k, '#2a2f37', 'stroke="none"') + dot(M([x1, yc]), 120 * k, '#2a2f37', 'stroke="none"');
+        // swing bearing / centre frame
+        s += poly(PM(g, [[-900, 920], [900, 920], [900, 1060], [-900, 1060]]), '#2c3036', st);
+        parts.push(['track', s]);
+      }
+      // ---- cab (behind the boom: it sits on the far left side of the machine) 1.050 → 3.040 mm high [E]
+      {
+        let s = '';
+        s += poly(PM(g, [[-250, 1700], [1150, 1700], [1250, 2350], [1050, 3040], [-150, 3040], [-300, 2400]]), 'url(#paintD)', st);
+        s += poly(PM(g, [[-120, 2350], [1070, 2350], [960, 2930], [-60, 2930]]), 'url(#glass)', st);
+        s += ln(M([450, 2350]), M([420, 2930]), OUT, Math.max(1.5, 30 * k));
+        parts.push(['cab', s]);
+      }
+      // ---- house: counterweight (tail swing radius 2.750 mm), engine hood, tool box, revolving frame [E]
+      {
+        let s = '';
+        s += poly(PM(g, [[-2750, 1100], [-1200, 1100], [-1200, 2280], [-2600, 2280], [-2780, 1900], [-2800, 1400]]), 'url(#paintD)', st);   // counterweight
+        s += poly(PM(g, [[-1250, 1100], [1350, 1100], [1350, 1900], [-150, 1900], [-150, 2300], [-1250, 2350]]), 'url(#paint)', st);     // engine/pump/tank housing
+        s += poly(PM(g, [[-2600, 2280], [-1250, 2350], [-1250, 2420], [-2500, 2360]]), '#55698a', st);
+        for (let i = 0; i < 5; i++) s += ln(M([-1050 + i * 160, 1750]), M([-1050 + i * 160, 2150]), '#3d4c66', Math.max(1, 40 * k), 'stroke-linecap="round"');
+        s += poly(PM(g, [[-2750, 1100], [1400, 1100], [1400, 1040], [-2700, 1040]]), '#2c3036', st);
+        // exhaust stack
+        s += poly(PM(g, [[-900, 2340], [-820, 2340], [-820, 2700], [-900, 2700]]), '#4a525f', st);
+        parts.push(['house', s]);
+      }
+      // ---- scene 6 x-ray inside the house front: tank → (violet suction) → pump → (red) → valve block → hoses; return violet → tank
+      if (o.inside > 0.01) {
+        const lw = Math.max(4, 70 * k), L2 = (pts, col) => pline(pts.map(M), OUT, lw + 3) + pline(pts.map(M), col, lw);
+        let s = '';
+        s += L2([[100, 1440], [140, 1440]], VIO);                                   // suction: tank → pump
+        s += L2([[460, 1440], [540, 1440]], RED);                                   // pump → valve block
+        s += L2([[640, 1330], [640, 1210], [100, 1210]], VIO);                     // return: valve block → tank
+        s += poly(PM(g, [[-480, 1150], [100, 1150], [100, 1690], [-480, 1690]]), '#3a2f55', st) + poly(PM(g, [[-440, 1180], [60, 1180], [60, 1520], [-440, 1520]]), 'url(#oilV)', 'stroke="none"');
+        const pc = M([300, 1440]);
+        s += dot(pc, 160 * k, '#5e6876', st);
+        for (let i = 0; i < 7; i++) { const a = o.pumpA + i * TAU / 7; s += dot([pc[0] + Math.cos(a) * 95 * k, pc[1] + Math.sin(a) * 95 * k], 34 * k, RED, 'stroke="none"'); }
+        s += poly(PM(g, [[540, 1330], [960, 1330], [960, 1640], [540, 1640]]), '#6b7584', st);
+        for (let i = 0; i < 3; i++) s += poly(PM(g, [[580 + i * 130, 1420], [680 + i * 130, 1420], [680 + i * 130, 1560], [580 + i * 130, 1560]]), '#3a414c', 'stroke="none"');
+        parts.push(['inside', op(o.inside, s)]);
+      }
+      // ---- hoses on the machine (dark rubber, or coloured flow in scene 6)
+      parts.push(['hose', hoses(g, f, q, o)]);
+      // ---- second boom cylinder (behind the boom, darker)
+      { const uw = nrm(sub2(f.bc.b, f.bc.a)), sh = [uw[1] * 175 * k, uw[0] * 175 * k]; parts.push(['boomcyl2', cylSide(add2(M(f.bc.a), sh), add2(M(f.bc.b), sh), 'boom', k, HFLOW ? { flow: HFLOW.boom } : { far: 1 }).s]); }
+      // ---- boom (banana-shaped box section)
+      {
+        const B = (x, y) => M(f.B([x, y]));
+        let s = poly([B(-260, 120), B(-150, 330), B(2450, 1000), B(3000, 980), B(5820, 230), B(5850, -170), B(3000, 380), B(2500, 300), B(2350, -480), B(2050, -480), B(200, -330), B(-180, -200)], 'url(#paint)', st);
+        s += pline([B(-60, 0), B(2550, 620), B(5650, 30)], '#b4c4da', Math.max(1, 26 * k), 'opacity="0.55"');
+        s += dot(M(K.F), 120 * k, '#6b7584', st) + dot(M(f.A0), 120 * k, '#6b7584', st);
+        // arm-cylinder bracket on top of the boom
+        s += poly([B(2350, 760), B(2650, 760), B(2600, 1000), B(2400, 1000)], '#55698a', st);
+        parts.push(['boom', s]);
+      }
+      // ---- boom cylinder (near)
+      parts.push(['boomcyl', cylSide(M(f.bc.a), M(f.bc.b), 'boom', k, HFLOW ? { flow: HFLOW.boom } : {}).s]);
+      // ---- arm cylinder (on top of the boom)
+      parts.push(['armcyl', cylSide(M(f.ac.a), M(f.ac.b), 'arm', k, HFLOW ? { flow: HFLOW.arm } : {}).s]);
+      // ---- arm
+      {
+        const A = (x, y) => M(f.A([x, y]));
+        let s = poly([A(-720, 300), A(-420, 460), A(400, 380), A(3040, 110), A(3040, -110), A(500, -300), A(-150, -260), A(-640, 60)], 'url(#paint)', st);
+        s += pline([A(-300, 40), A(2700, 0)], '#b4c4da', Math.max(1, 22 * k), 'opacity="0.5"');
+        s += dot(M(f.A0), 110 * k, '#6b7584', st);
+        parts.push(['arm', s]);
+      }
+      // ---- bucket cylinder + linkage + bucket
+      parts.push(['bktcyl', cylSide(M(f.kc.a), M(f.kc.b), 'bkt', k, HFLOW ? { flow: HFLOW.bkt } : {}).s]);
+      {
+        const Bk = (x, y) => M(f.Kb([x, y]));
+        let s = '';
+        // soil in the bucket (heaped beyond the mouth line)
+        const fill = o.fill || 0;
+        const shell = [Bk(-150, 0), Bk(-120, 220), Bk(-60, 480), Bk(350, 690), Bk(900, 650), Bk(1300, 390), Bk(1470, 50), Bk(1560, -10), Bk(1430, -45)];
+        s += poly(shell, '#4f5a68', st);
+        if (fill > 0.01) {
+          const h = 420 * fill;
+          s += poly([Bk(-140, 20), Bk(150, -h * 0.7), Bk(600, -h), Bk(1050, -h * 0.8), Bk(1400, -30)], 'url(#soil)', st);
+          for (let i = 0; i < 7; i++) s += dot(Bk(200 + i * 160, -h * (0.35 + 0.3 * hash(i))), 40 * k * (0.6 + hash(i + 9)), '#6b5139', 'stroke="none"');
+        }
+        s += poly([Bk(-100, 180), Bk(-40, 440), Bk(350, 640), Bk(880, 600), Bk(1240, 380), Bk(1380, 120)], 'none', `stroke="#6d7886" stroke-width="${f1(Math.max(1, 20 * k))}" fill="none"`);
+        // teeth
+        for (let i = 0; i < 2; i++) s += poly([Bk(1420 + i * 30, 20 - i * 40), Bk(1620, -20 - i * 20), Bk(1430, -60 - i * 20)], '#3a414c', st);
+        // links
+        s += ln(M(f.piv), M(f.R), OUT, Math.max(3, 110 * k)) + ln(M(f.piv), M(f.R), '#7b8796', Math.max(2, 90 * k));
+        s += ln(M(f.R), M(f.lev), OUT, Math.max(3, 110 * k)) + ln(M(f.R), M(f.lev), '#93a9c6', Math.max(2, 90 * k));
+        s += dot(M(f.R), 70 * k, '#6b7584', st) + dot(M(f.piv), 60 * k, '#6b7584', st) + dot(M(f.lev), 60 * k, '#6b7584', st) + dot(M(f.K0), 80 * k, '#6b7584', st);
+        parts.push(['bucket', s]);
+      }
+      return { parts, f };
+    }
+    // hose routes in machine coordinates. Each cylinder: cap-side and rod-side line. Colour: extend → cap red / rod violet, retract → swap
+    let HFLOW = null;   // { boom: v, arm: v, bkt: v } rod speeds (−…+) for scene 6, else null
+    function hoses(g, f, q, o) {
+      const k = g.k, M = (p) => g.M(p[0], p[1]), w = Math.max(2, 34 * k) * (HFLOW ? 2.2 : 1);
+      const B = (x, y) => f.B([x, y]), A = (x, y) => f.A([x, y]);
+      const valve = [600, 1640];
+      const routes = {
+        // [cap-side path, rod-side path] (world mm)
+        boom: [[valve, [760, 1330], f.bc.a], [[valve[0] + 60, valve[1]], [900, 1500], along(f.bc.a, f.bc.b, (CYL.boom.L0 - 260) / f.bc.L)]],
+        arm: [[[valve[0] + 120, valve[1]], B(400, 0), B(2200, 600), f.ac.a], [[valve[0] + 180, valve[1]], B(500, 90), B(2300, 700), along(f.ac.a, f.ac.b, (CYL.arm.L0 - 260) / f.ac.L)]],
+        bkt: [[[valve[0] + 240, valve[1]], B(600, 180), B(2600, 560), B(5600, 80), A(200, 330), f.kc.a], [[valve[0] + 300, valve[1]], B(700, 260), B(2700, 640), B(5650, 160), A(300, 360), along(f.kc.a, f.kc.b, (CYL.bkt.L0 - 260) / f.kc.L)]],
+      };
+      let s = '';
+      for (const c of ['boom', 'arm', 'bkt']) {
+        const v = HFLOW ? HFLOW[c] : 0, on = HFLOW ? 1 : 0;
+        routes[c].forEach((path, side) => {
+          const pts = path.map(M);
+          s += pline(pts, OUT, w + 3) + pline(pts, '#22262d', w);
+          if (on) {
+            const act = clamp(Math.abs(v) * 4), press = (v > 0) === (side === 0);
+            const col = act < 0.05 ? '#5a6270' : press ? RED : VIO;
+            const dir = press ? -1 : 1;   // pressure line: oil flows from the valve to the cylinder
+            s += pline(pts, col, w * 0.8, `opacity="${(0.5 + 0.5 * act).toFixed(2)}"`);
+            if (act > 0.05) s += pline(pts, '#ffffff', w * 0.35, `stroke-dasharray="${f1(w * 1.2)} ${f1(w * 2.6)}" stroke-dashoffset="${f1(dir * o.t * 160 * act)}" opacity="0.55"`);
+          }
+        });
+      }
+      return s;
+    }
+    // ground + soil pile (world mm). notch: 0…1 scoop taken out of the pile's near flank
+    function ground(g, notch = 0) {
+      const M = (p) => g.M(p[0], p[1]);
+      let s = '';
+      const gy = M([0, 0])[1];
+      s += rect(-10, gy, 1100, 1930 - gy, 'url(#earth)', 'stroke="none"');
+      s += ln([-10, gy], [1100, gy], '#6b5a46', 3);
+      const pts = [];
+      for (let x = 3800; x <= 12500; x += 150) {
+        let y = 1500 * Math.exp(-(((x - 6000) / 1300) ** 2)) + 60 * Math.sin(x / 310) * Math.exp(-(((x - 6000) / 1800) ** 2));
+        y -= notch * 380 * Math.exp(-(((x - 4800) / 500) ** 2));
+        pts.push(M([x, Math.max(0, y)]));
+      }
+      s += poly([M([3800, 0]), ...pts, M([12500, 0])], 'url(#soil)', `stroke="${OUT}" stroke-width="2"`);
+      for (let i = 0; i < 26; i++) { const x = 5400 + 4000 * hash(i + 3), y = 1300 * Math.exp(-(((x - 6000) / 1300) ** 2)) * hash(i + 7); s += dot(M([x, y]), 30 * g.k * (1 + hash(i)), '#6b5139', 'stroke="none"'); }
+      return s;
+    }
+
+    // =============================== SCREEN TEXT ===============================
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    // title: 64 px lines + exactly ONE subtitle line (34 px); kicker (topic) and speed pill above
+    function title(lines, sub, pillTxt, kicker, al = 1) {
+      let s = '';
+      if (kicker) s += TX(120, 332, kicker, 32, KCOL, 800, 'start', 'letter-spacing="3"');
+      if (pillTxt) { const w = pillTxt.length * 32 * 0.57 + 36; s += `<rect x="${f1(880 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(880 - w / 2, 334, pillTxt, 32, GREY, 700, 'middle'); }
+      lines.forEach((l, i) => { s += TX(120, 424 + i * 78, l, 64, WH, 800, 'start', 'letter-spacing="-1"'); });
+      if (sub) s += TX(120, 424 + (lines.length - 1) * 78 + 62, sub, 34, GREY, 700);
+      return op(al, s);
+    }
+    let LID = 0;
+    // diagram scenes 3–4: slow one-direction push (drawing scaled about ZC); leader targets follow through Zp(), text stays put
+    const ZC = { z: 1, cx: 540, cy: 1200 };
+    const Zp = (x, y) => [ZC.cx + (x - ZC.cx) * ZC.z, ZC.cy + (y - ZC.cy) * ZC.z];
+    // label: text (36 px) + leader that ends exactly on the part (px, py)
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start') {
+      if (al <= 0.01) return '';
+      [px, py] = Zp(px, py);
+      const id = ++LID, size = 36, wd = str.length * size * 0.57, h = size + 8;
+      const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
+      if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
+      const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5);
+      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    const tag = (str, x, y, al, col, size = 36, anchor = 'middle', fw = 800) => (al <= 0.01 ? '' : op(al, TX(x, y, str, size, col, fw, anchor, HALO)));
+    const hero = (str, x, y, al, col, anchor = 'start', size = 88) => (al <= 0.01 ? '' : op(al, TX(x, y, str, size, col, 900, anchor, `letter-spacing="-2" ${HALO}`)));
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+    // force arrow (yellow) from p along unit direction u, length L, shaft width w
+    function arrow(p, u, L, w, col = YEL) {
+      if (L < 1) return '';
+      const n = [-u[1], u[0]], hl = Math.min(L, w * 1.6), e = add2(p, [u[0] * L, u[1] * L]), b = add2(p, [u[0] * (L - hl), u[1] * (L - hl)]);
+      const Q = (c, s) => add2(c, [n[0] * s, n[1] * s]);
+      return poly([Q(p, w / 2), Q(b, w / 2), Q(b, w * 1.1), e, Q(b, -w * 1.1), Q(b, -w / 2), Q(p, -w / 2)], col, `stroke="${OUT}" stroke-width="3" stroke-linejoin="round"`);
+    }
+    // dimension line between two points (screen px), ticks perpendicular
+    function dimLine(a, b, al, col = WH, halo = 0) {
+      if (al <= 0.01) return '';
+      const u = nrm(sub2(b, a)), n = [-u[1], u[0]], h = 14;
+      const hw = halo ? `stroke-linecap="round"` : '';
+      let s = (halo ? ln(a, b, OUT, 10, hw) + ln(add2(a, [n[0] * h, n[1] * h]), add2(a, [-n[0] * h, -n[1] * h]), OUT, 9, hw) + ln(add2(b, [n[0] * h, n[1] * h]), add2(b, [-n[0] * h, -n[1] * h]), OUT, 9, hw) : '') + ln(a, b, col, 3) + ln(add2(a, [n[0] * h, n[1] * h]), add2(a, [-n[0] * h, -n[1] * h]), col, 3) + ln(add2(b, [n[0] * h, n[1] * h]), add2(b, [-n[0] * h, -n[1] * h]), col, 3);
+      const ah = (p, d) => poly([p, add2(p, [d[0] * 18 + n[0] * 8, d[1] * 18 + n[1] * 8]), add2(p, [d[0] * 18 - n[0] * 8, d[1] * 18 - n[1] * 8])], col, 'stroke="none"');
+      s += ah(a, u) + ah(b, [-u[0], -u[1]]);
+      return op(al, s);
+    }
+    // soil-in-bucket amount over time
+    function fillAt(t) {
+      if (t < S[5]) return 0.75 + 0.25 * seg(t, T.curl1[0], T.curl1[1]);
+      if (t < S[6]) return seg(t, T.dig6[0] + 1.2, T.dig6[0] + 3.4);
+      const c = T.c7.map((d) => S[6] + d);   // dump, reach, dig, curl, carry, dump
+      if (t < c[1]) return 1 - seg(t, c[0] - 0.3, c[0] + 0.4);
+      return seg(t, c[2] + 0.2, c[3]);
+    }
+    // falling soil when the bucket opens (dump) — deterministic chunks
+    function dumpSoil(g, t, t0, t1) {
+      if (t < t0 || t > t1 + 1.2) return '';
+      let s = '';
+      for (let i = 0; i < 26; i++) {
+        const tb = t0 + (t1 - t0) * hash(i + 1), u = t - tb; if (u < 0 || u > 1.0) continue;
+        const f = K.fk(K.pose(tb)), m = f.Kb([600 + 500 * hash(i + 5), -200]);
+        const x = m[0] + 300 * (hash(i + 2) - 0.3) * u, y = m[1] - 0.5 * 9810 * u * u;
+        if (y < 600) continue;
+        s += dot(g.M(x, y), (50 + 60 * hash(i + 4)) * g.k, '#7a5c3e', `stroke="${OUT}" stroke-width="1.5"`);
+      }
+      return s;
+    }
+
+    // =============================== CAMERA ===============================
+    // scene 1 view (whole machine big; crop allowed). Scene 6/7 view slightly wider (the arm reaches out further when digging).
+    const G1 = { ox: 150, oy: 1420, k: 0.125 }, G7 = { ox: 105, oy: 1440, k: 0.125 }, G6 = { ox: 70, oy: 1420, k: 0.135 };
+    // scene 2: zoom target = middle of the boom cylinder at 12 s, placed at screen (500, 1010), k 0,34
+    const W2 = (() => { const f = K.fk(K.pose(12)); return along(f.bc.a, f.bc.b, 0.5); })(), C2 = [450, 1060], K2 = 0.34;
+    function cam(t) {
+      const sc = K.scene(t);
+      if (sc === 1) { const z = 1 + 0.08 * sm(seg(t, T.push1[0], T.push1[1])); return pushGeo(G1, z, W2); }
+      if (sc === 2) {
+        const z0 = 1.08, u = sm(seg(t, T.zoom2[0], T.zoom2[1])), k0 = G1.k * z0;
+        const c0 = [G1.ox + W2[0] * G1.k, G1.oy - W2[1] * G1.k]; const cz = [c0[0], c0[1]];
+        const k = k0 * Math.pow(K2 / k0, u) * (1 + 0.04 * seg(t, T.zoom2[1], S[2]));
+        const C = [lerp(cz[0], C2[0], u), lerp(cz[1], C2[1], u)];
+        return geo(C[0] - k * W2[0], C[1] + k * W2[1], k);
+      }
+      // scenes 6 (after the pull-back) and 7: wide view, slow one-direction pull back through both
+      if (t < S[6]) return pushGeo(G6, lerp(1.02, 1, seg(t, T.pull6[0], S[6])), [6400, 0]);
+      return pushGeo(G7, lerp(1, 0.96, seg(t, S[6], DUR)), [6000, 0]);
+    }
+    // scale a base view by z about world point W (W stays where it was on screen in the base view)
+    function pushGeo(G, z, W) { const c = [G.ox + W[0] * G.k, G.oy - W[1] * G.k], k = G.k * z; return geo(c[0] - k * W[0], c[1] + k * W[1], k); }
+
+    // =============================== SCENE 1: outside, real speed — the boom lifts a full bucket ===============================
+    function scene1(t) {
+      const g = cam(t), q = K.pose(t);
+      const ex = excavator(g, q, { fill: fillAt(t) });
+      let D = `<rect width="1080" height="1920" fill="url(#sky)" opacity="0.5"/>` + ground(g, seg(t, T.curl1[0], T.curl1[1])) + ex.parts.map((p) => p[1]).join('');
+      let O = '';
+      // weight of the soil: yellow arrow down from the bucket + hero
+      const bc = g.M(...ex.f.Kb([600, -150])), ha = fin(t, T.hero1);
+      D += op(ha, arrow([bc[0], bc[1] + 10], [0, 1], 120, 26));
+      O += hero('≈1,7 tấn', 120, 760, ha, YEL);
+      O += tag('đất trong gầu', 120, 822, fin(t, T.hero1 + 0.3), WH, 36, 'start');
+      return { D, O, tt: title(['Máy xúc nhấc', 'cả tấn đất'], 'nhờ mấy ống thép đầy dầu', K.SPEED[0], 'XI LANH THUỶ LỰC'), band: 610 };
+    }
+
+    // =============================== SCENE 2: zoom onto the boom cylinder (others dim) — Ø120 mm, stroke 1,33 m ===============================
+    const HIDE2 = { arm: 1, armcyl: 1, bktcyl: 1, bucket: 1 };   // the arm and bucket leave the frame during the zoom: fade them out (no cut-off fragments)
+    function scene2(t) {
+      const g = cam(t), q = K.pose(t), f0 = K.fk(q);
+      const ex = excavator(g, q, { fill: 1 });
+      const spot = sm(seg(t, T.spot2[0], T.spot2[1]));
+      let D = `<rect width="1080" height="1920" fill="url(#sky)" opacity="0.5"/>` + op(1 - 0.65 * spot, ground(g, 1)) + compose(ex.parts.map(([id, x]) => [id, HIDE2[id] ? op(1 - seg(t, 8.3, 9.1), x) : x]), spot, { boomcyl: 1, boomcyl2: 1 });
+      // glow behind the cylinder
+      const a = g.M(...f0.bc.a), b = g.M(...f0.bc.b), u = nrm(sub2(b, a)), n = [-u[1], u[0]], k = g.k;
+      const C = CYL.boom, Lb = (C.L0 - 140) * k;
+      let O = '';
+      // Ø dimension across the barrel (bore 120 mm), at 35 % of the barrel
+      const da = fin(t, T.dimD2, 0.35), pm = add2(a, [u[0] * Lb * 0.36, u[1] * Lb * 0.36]), R = C.D / 2 * k;
+      const e1d = add2(pm, [n[0] * (R + 26), n[1] * (R + 26)]), e2d = add2(pm, [-n[0] * (R + 26), -n[1] * (R + 26)]);
+      D += dimLine(add2(pm, [n[0] * R, n[1] * R]), add2(pm, [-n[0] * R, -n[1] * R]), da, WH, 1);
+      D += op(da, ln(add2(pm, [n[0] * R, n[1] * R]), e1d, OUT, 9) + ln(add2(pm, [n[0] * R, n[1] * R]), e1d, WH, 3.5) + ln(add2(pm, [-n[0] * R, -n[1] * R]), e2d, OUT, 9) + ln(add2(pm, [-n[0] * R, -n[1] * R]), e2d, WH, 3.5));
+      O += hero('Ø120 mm', 395, 1225, fin(t, T.hero2), WH, 'start', 76);
+      // stroke: ghost of the rod eye at full extension + dimension line along the cylinder (offset to the upper-left side)
+      const sa = fin(t, T.dimS2, 0.4), e0 = add2(a, [u[0] * C.L0 * k, u[1] * C.L0 * k]), e1 = add2(a, [u[0] * (C.L0 + C.st) * k, u[1] * (C.L0 + C.st) * k]);
+      const off = [n[0] * -95, n[1] * -95];
+      if (sa > 0.01) {
+        const Rr = C.d / 2 * k, g0 = b;
+        D += op(sa * 0.8, poly([add2(g0, [n[0] * Rr, n[1] * Rr]), add2(e1, [n[0] * Rr, n[1] * Rr]), add2(e1, [-n[0] * Rr, -n[1] * Rr]), add2(g0, [-n[0] * Rr, -n[1] * Rr])], 'none', `fill="none" stroke="${WH}" stroke-width="3" stroke-dasharray="10 8"`) + dot(e1, Rr * 1.4, 'none', `fill="none" stroke="${WH}" stroke-width="3" stroke-dasharray="8 6"`));
+        D += dimLine(add2(e0, off), add2(e1, off), sa);
+        D += op(sa, ln(e0, add2(e0, [off[0] * 1.15, off[1] * 1.15]), WH, 2.5) + ln(e1, add2(e1, [off[0] * 1.15, off[1] * 1.15]), WH, 2.5));
+        const lp = add2(along(e0, e1, 0.5), [off[0] * 1.5, off[1] * 1.5]);
+        O += tag('hành trình 1,33 m', Math.min(lp[0] + 10, 600), Math.max(lp[1], 590), sa, WH, 36, 'end');
+      }
+      return { D, O, tt: title(['Xi lanh thuỷ lực'], 'ống thép, piston và dầu', K.SPEED[1], 'BÊN TRONG MÁY XÚC', fin(t, S[1], 0.3)), band: 560 };
+    }
+
+    // =============================== SCENE 3: cutaway — oil pushes the piston, F = p × A ≈ 43 t ===============================
+    // horizontal section, k 1,6 px/mm (bore 120 → 192 px). Cap end left, gland right, ports on the bottom.
+    const C3 = { k: 1.9, y: 920, cap0: 100, cap1: 180, gl0: 700, gl1: 790, pw: 120 };
+    function cutaway(xp, k, cy, o) {
+      // xp: piston left face (px). o: { capOil: 0…1, flowIn, flowOut, t, pR (pressure arrows 0…1) }
+      const R = 60 * k, Ro = 75 * k, Rr = 42.5 * k, x0 = o.cap1, x1 = o.gl0;
+      let s = '';
+      // cap-side oil (red) and rod-side oil (violet)
+      s += rect(x0, cy - R, xp - x0, 2 * R, 'url(#oilR)', 'stroke="none"');
+      s += rect(xp + o.pw, cy - R, x1 - xp - o.pw, R - Rr, 'url(#oilV)', 'stroke="none"') + rect(xp + o.pw, cy + Rr, x1 - xp - o.pw, R - Rr, 'url(#oilV)', 'stroke="none"');
+      // flow dots in the cap side (spreading from the port toward the piston)
+      for (let i = 0; i < 14; i++) { const u = frac(o.t * 0.5 + i / 14), x = lerp(x0 + 30, xp - 10, u), y = cy + (hash(i) - 0.5) * 1.6 * R * Math.min(1, u * 3 + 0.2); s += dot([x, y], 6, '#ffb3c0', 'stroke="none" opacity="0.7"'); }
+      // walls (section, hatched)
+      s += rect(o.cap0, cy - Ro, x1 - o.cap0 + 10, Ro - R, 'url(#hatch)', `stroke="${OUT}" stroke-width="2.5"`);
+      s += rect(o.cap0, cy + R, x1 - o.cap0 + 10, Ro - R, 'url(#hatch)', `stroke="${OUT}" stroke-width="2.5"`);
+      s += rect(o.cap0, cy - R, x0 - o.cap0, 2 * R, 'url(#hatch)', `stroke="${OUT}" stroke-width="2.5"`);
+      // gland (hatched) with rod hole
+      s += rect(x1, cy - Ro - 6, o.gl1 - x1, Ro + 6 - Rr, 'url(#hatch)', `stroke="${OUT}" stroke-width="2.5"`) + rect(x1, cy + Rr, o.gl1 - x1, Ro + 6 - Rr, 'url(#hatch)', `stroke="${OUT}" stroke-width="2.5"`);
+      // clevis on the cap
+      s += poly([[o.cap0, cy - 40], [o.cap0 - 60, cy - 46], [o.cap0 - 60, cy + 46], [o.cap0, cy + 40]], '#6b7584', `stroke="${OUT}" stroke-width="2.5"`) + dot([o.cap0 - 52, cy], 26, '#2a2f37', `stroke="${OUT}" stroke-width="2"`);
+      // rod (chrome) from the piston out through the gland
+      const re = xp + o.pw + 400;
+      s += rect(xp + o.pw - 4, cy - Rr, re - xp - o.pw + 4, 2 * Rr, 'url(#chromeH)', `stroke="${OUT}" stroke-width="2.5"`);
+      s += `<ellipse cx="${f1(re)}" cy="${f1(cy)}" rx="${f1(Rr * 0.9)}" ry="${f1(Rr * 1.2)}" fill="#6b7584" stroke="${OUT}" stroke-width="2.5"/>` + dot([re, cy], 20, '#2a2f37', 'stroke="none"');
+      // piston with two seal grooves
+      s += rect(xp, cy - R + 1, o.pw, 2 * R - 2, 'url(#steel)', `stroke="${OUT}" stroke-width="2.5"`);
+      for (const fx of [0.25, 0.7]) { s += rect(xp + o.pw * fx - 7, cy - R + 1, 14, 12, '#1f2a3a', 'stroke="none"') + rect(xp + o.pw * fx - 7, cy + R - 13, 14, 12, '#1f2a3a', 'stroke="none"'); }
+      // ports on the bottom (A cap side, B rod side) + pipes down
+      const pA = x0 + 40, pB = x1 - 50, yb = cy + Ro;
+      s += rect(pA - 18, cy + R, 36, Ro - R, 'url(#oilR)', 'stroke="none"') + rect(pB - 18, cy + R, 36, Ro - R, 'url(#oilV)', 'stroke="none"');
+      const PA = [[-20, yb + 52], [pA - 30, yb + 52], [pA, yb + 22], [pA, yb]], PB = [[pB, yb], [pB, yb + 22], [pB + 30, yb + 52], [1100, yb + 52]];
+      s += pline(PA, OUT, 44) + pline(PA, RED, 36) + pline(PB, OUT, 44) + pline(PB, VIO, 36);
+      s += pline(PA, '#ffd0d8', 10, `stroke-dasharray="12 34" stroke-dashoffset="${f1(-o.t * 120)}" opacity="0.8"`) + pline(PB, '#e2d6ff', 10, `stroke-dasharray="12 34" stroke-dashoffset="${f1(-o.t * 120)}" opacity="0.8"`);
+      // pressure arrows on the piston face (yellow, pushing right)
+      if (o.pR > 0.01) for (let i = 0; i < 5; i++) { const y = cy + (i - 2) * 0.36 * R; s += op(o.pR, arrow([xp - 70, y], [1, 0], 62, 12)); }
+      return { s, re, pA, pB, R, Rr };
+    }
+    function scene3(t) {
+      // slow one-direction rise of the drawing (keeps the frame alive while the oil starts to flow)
+      const du = seg(t, 15.6, 19.8), cy = C3.y + 70 * (1 - du);
+      ZC.z = 1 + 0.08 * seg(t, S[2], S[3]); ZC.cx = 500; ZC.cy = cy;
+      const sx = sm(seg(t, T.flip3[0] + 0.25, T.flip3[1])), xp = lerp(240, 420, sm(seg(t, T.push3[0], T.push3[1])));
+      const c = cutaway(xp, C3.k, cy, { ...C3, y: cy, t, pR: fin(t, T.arr3, 0.5) });
+      let D = c.s;
+      // big force arrow above the cylinder, tail over the piston
+      const fa = fin(t, T.arr3 + 0.6, 0.6);
+      D += op(fa, arrow([xp + 60, cy - 168], [1, 0], 300 * fa + 80, 34));
+      let O = '';
+      O += label('dầu 373 bar', 120, 1190, 205, cy + 50, fin(t, T.lb3));
+      O += label('mặt piston 113 cm²', 385, 1240, xp - 2, cy + 95, fin(t, 19.6));
+      O += hero('≈43 tấn', 120, 660, fin(t, T.hero3), YEL, 'start', 96);
+      O += tag('422 kN', 520, 652, fin(t, T.cap3), WH, 44, 'start', 800);
+      return { D, O, tt: title(['Dầu đẩy piston'], 'lực = áp suất × diện tích', K.SPEED[2], 'BÊN TRONG XI LANH', fin(t, S[2] + 0.1, 0.3)), band: 540, sx, zoom: ZC.z, zc: [ZC.cx, ZC.cy] };
+    }
+
+    // =============================== SCENE 4: air 6 bar vs oil 373 bar, same tube Ø120 — 62× ===============================
+    const C4 = { k: 1.5, yBot: 1400, yGl: 1040, xs: [290, 600], Y0: 730, rod: 320, ph: 56 };
+    // air spring: the weight lands at land4 and squeezes the air column almost flat (~250 px, small bounce, hard stop).
+    // Oil: ≈ 0 (−2 % at 373 bar) — it does not move.
+    function airDip(t) {
+      if (t < T.land4) return 0;
+      const u = t - T.land4;
+      return Math.min(258, 250 * (1 - Math.exp(-u * 4.5) * Math.cos(u * TAU * 1.1)));
+    }
+    function vcyl(cx, pistonTop, medium, t, dip) {
+      const k = C4.k, R = 60 * k, Ro = 75 * k, Rr = 42.5 * k, ph = C4.ph;
+      let s = '';
+      const yb = C4.yBot, yg = C4.yGl, pt = pistonTop + dip, pb = pt + ph;
+      if (medium === 'oil') s += rect(cx - R, pb, 2 * R, yb - pb, 'url(#oilR)', 'stroke="none"');
+      else {
+        s += rect(cx - R, pb, 2 * R, yb - pb, 'url(#airB)', 'stroke="none"');
+        // air molecules: same count, packed into the squeezed column (dense thin layer when collapsed)
+        const H = yb - pb, sq = Math.min(1, dip / 250), r = lerp(7, 4.5, sq), N = 40;
+        for (let i = 0; i < N; i++) {
+          const x = cx + (hash(i + 1) - 0.5) * 1.75 * R + lerp(3, 1, sq) * Math.sin(t * 9 + i);
+          const y = pb + r + 2 + (H - 2 * r - 4) * frac(hash(i + 31) + lerp(0.03, 0.01, sq) * Math.sin(t * 7 + i * 1.7));
+          s += dot([x, y], r, AIR, 'stroke="none" opacity="0.92"');
+        }
+      }
+      // rod-side chamber (above the piston): vented (dark)
+      s += rect(cx - R, yg, 2 * R, pt - yg, '#1a2230', 'stroke="none"');
+      // walls (section)
+      s += rect(cx - Ro, yg, Ro - R, yb - yg, 'url(#hatch)', `stroke="${OUT}" stroke-width="2.5"`) + rect(cx + R, yg, Ro - R, yb - yg, 'url(#hatch)', `stroke="${OUT}" stroke-width="2.5"`);
+      s += rect(cx - Ro, yb, 2 * Ro, 30, 'url(#hatch)', `stroke="${OUT}" stroke-width="2.5"`);
+      s += rect(cx - Ro - 6, yg - 46, Ro + 6 - Rr, 46, 'url(#hatch)', `stroke="${OUT}" stroke-width="2.5"`) + rect(cx + Rr, yg - 46, Ro + 6 - Rr, 46, 'url(#hatch)', `stroke="${OUT}" stroke-width="2.5"`);
+      // rod + piston
+      const rt = pt - C4.rod;
+      s += rect(cx - Rr, rt, 2 * Rr, pt - rt + 4, 'url(#chromeV)', `stroke="${OUT}" stroke-width="2.5"`);
+      s += rect(cx - R + 1, pt, 2 * R - 2, ph, 'url(#steel)', `stroke="${OUT}" stroke-width="2.5"`);
+      // supply port at the bottom
+      const P = [[cx + Ro, yb - 20], [cx + Ro + 46, yb - 20], [cx + Ro + 46, 1460]];
+      s += pline(P, OUT, 30) + pline(P, medium === 'oil' ? RED : '#8fa3bf', 22);
+      return { s, rt, pb };
+    }
+    function scene4(t) {
+      const fz = 0.025 * seg(t, S[3], T.freeze4) + 0.035 * seg(t, T.freeze4, S[4]);   // slow push, one direction, also during the freeze
+      const pt0 = C4.Y0 + C4.rod;
+      const dA = airDip(t), drop = seg(t, T.drop4, T.land4);
+      let D = '';
+      const pb = [];
+      C4.xs.forEach((cx, i) => {
+        const v = vcyl(cx, pt0, i === 0 ? 'air' : 'oil', t, i === 0 ? dA : 0);
+        D += v.s; pb.push(v.pb);
+        // the weight (same steel block on both rods): falls from just under the title, then rests on the rod
+        const yRest = v.rt, y = t < T.land4 ? lerp(yRest - 170, yRest, drop * drop) : yRest;
+        const bw = 250, bh = 80, wa = fin(t, T.drop4, 0.12);
+        D += op(wa, rect(cx - bw / 2, y - bh, bw, bh, 'url(#block)', `stroke="${OUT}" stroke-width="3" rx="6"`) + ln([cx - bw / 2 + 12, y - bh + 14], [cx + bw / 2 - 12, y - bh + 14], '#c3ccd8', 3, 'opacity="0.6"'));
+      });
+      // rest level of the weight's bottom (dashed): the air side ends ≈250 px below it
+      D += op(fin(t, T.land4 + 0.5, 0.5), ln([110, C4.Y0], [700, C4.Y0], WH, 3, 'stroke-dasharray="14 10" opacity="0.75"'));
+      // force of the medium on the piston: same tube, force ∝ pressure (6 : 373) → oil 250 px; air ≈4 px is too small to draw
+      const fa = fin(t, T.arr4, 0.6);
+      D += op(fa, arrow([C4.xs[1], C4.yBot - 12], [0, -1], 250 * fa + 12, 64));
+      // slow sideways truck of the camera through the hold (one direction): drawing + its labels drift 70 px left
+      const px = -56 * seg(t, 27.0, S[4]);
+      D = `<g transform="translate(${f1(px)} 0)">${D}</g>`;
+      let O = '';
+      O += tag('khí 6 bar', C4.xs[0] + px, 598, fin(t, T.lb4), AIR, 40);
+      O += tag('dầu 373 bar', C4.xs[1] + px, 598, fin(t, T.lb4 + 0.3), RED, 40);
+      O += hero('62×', 872, 798, fin(t, T.hero4), YEL, 'end', 100);
+      return { D, O, tt: title(['Khí nén hay dầu?'], 'cùng ống Ø120: dầu khoẻ gấp 62 lần', K.SPEED[3], 'SO SÁNH', fin(t, S[3] + 0.1, 0.3)), band: 560, zoom: 1 + fz, zc: [480, 1000] };
+    }
+
+    // =============================== SCENE 5: + joystick & 4/3 spool valve — extend / hold / retract ===============================
+    const V5 = { cy: 740, k: 0.9, cap0: 120, cap1: 150, gl0: 690, gl1: 740, pw: 50, vx0: 220, vx1: 740, vy: 1060, sp: 45 };
+    const GROOVE = { T1: 320, A: 390, P: 480, B: 570, T2: 640 };
+    // colour of each valve chamber for spool position s (−1 … +1)
+    function valveState(s) {
+      // returns which port A/B connects to P or T (fraction of opening)
+      const o = clamp(Math.abs(s) * 1.25);
+      if (s < -0.05) return { A: 'P', B: 'T', o };
+      if (s > 0.05) return { A: 'T', B: 'P', o };
+      return { A: null, B: null, o: 0 };
+    }
+    function valve(t, s, hoseFlow, o = {}) {
+      const vy = V5.vy, x0 = V5.vx0, x1 = V5.vx1, sh = s * V5.sp, st = valveState(s);
+      const colOf = (port) => (port === 'P' ? RED : port === 'T' ? VIO : '#5a6270');
+      const cA = st.A ? colOf(st.A) : RED, cB = st.B ? colOf(st.B) : RED;   // held: both chambers stay full of trapped (pressurised) oil
+      let q = '';
+      // lines: A (cylinder cap port → valve A), B, P (from below), T1, T2 (down)
+      const LA = [[V5.cap1 + 40, V5.cy + 66], [V5.cap1 + 40, 860], [GROOVE.A, 860], [GROOVE.A, vy - 60]];
+      const LB = [[V5.gl0 - 40, V5.cy + 66], [V5.gl0 - 40, 880], [GROOVE.B, 880], [GROOVE.B, vy - 60]];
+      const LP = [[GROOVE.P, vy + 60], [GROOVE.P, o.pumpY || 1170]];
+      const LT1 = [[GROOVE.T1, vy + 60], [GROOVE.T1, o.tankY || 1170]], LT2 = o.tankY ? [[GROOVE.T2, vy + 60], [GROOVE.T2, 1150], [775, 1150], [775, o.tankY]] : [[GROOVE.T2, vy + 60], [GROOVE.T2, 1170]];
+      const lineC = (pts, col, flow, dir) => {
+        let r = pline(pts, OUT, 30) + pline(pts, col, 22);
+        if (flow > 0.05) r += pline(pts, '#ffffff', 8, `stroke-dasharray="10 22" stroke-dashoffset="${f1(-dir * t * 90 * flow)}" opacity="0.6"`);
+        return r;
+      };
+      const fl = st.o * (hoseFlow ? 1 : 0);
+      q += lineC(LA, cA, st.A ? fl : 0, st.A === 'P' ? 1 : -1);
+      q += lineC(LB, cB, st.B ? fl : 0, st.B === 'P' ? 1 : -1);
+      q += lineC(LP, RED, (o.pumpOn ?? 1) * (st.o > 0.05 ? 1 : 0.0), 1);
+      q += lineC(LT1, VIO, st.A === 'T' ? fl : 0, 1) + lineC(LT2, VIO, st.B === 'T' ? fl : 0, 1);
+      // valve body (section) with bore + 5 grooves
+      let b = rect(x0, vy - 60, x1 - x0, 120, 'url(#hatch)', `stroke="${OUT}" stroke-width="3" rx="8"`);
+      b += rect(x0 - 2, vy - 28, x1 - x0 + 4, 56, '#1a2230', 'stroke="none"');
+      for (const [nm, gx] of Object.entries(GROOVE)) {
+        const col = nm === 'P' ? RED : nm[0] === 'T' ? VIO : nm === 'A' ? cA : cB;
+        b += rect(gx - 25, vy - 48, 50, 96, col, 'stroke="none"');
+        // port channel to the outside
+        b += nm === 'A' || nm === 'B' ? rect(gx - 11, vy - 60, 22, 14, col, 'stroke="none"') : rect(gx - 11, vy + 46, 22, 14, col, 'stroke="none"');
+      }
+      // oil in the bore between lands: neck chambers take the colour of what they connect
+      // spool: lands at A and B (closed centre) + end lands; necks
+      const land = (cx, w) => rect(cx - w / 2 + sh, vy - 27, w, 54, 'url(#steel)', `stroke="${OUT}" stroke-width="2"`);
+      // neck oil colours
+      const midCol = RED, endL = VIO, endR = VIO;
+      b += rect(GROOVE.A + 30 + sh, vy - 27, GROOVE.B - GROOVE.A - 60, 54, midCol, 'stroke="none" opacity="0.85"');
+      b += rect(x0 + 40 + sh, vy - 27, GROOVE.A - 30 - x0 - 40, 54, endL, 'stroke="none" opacity="0.85"');
+      b += rect(GROOVE.B + 30 + sh, vy - 27, x1 - 40 - GROOVE.B - 30, 54, endR, 'stroke="none" opacity="0.85"');
+      b += rect(x0 - 40 + sh, vy - 13, x1 - x0 + 80, 26, 'url(#chromeH)', `stroke="${OUT}" stroke-width="2"`);
+      b += land(GROOVE.A, 60) + land(GROOVE.B, 60) + land(x0 + 25, 40) + land(x1 - 25, 40);
+      // centring spring (one, right end): fixed seat at x1+125, pushes on the spool end — it squeezes or stretches, never flips
+      { const xa = x1 + 125, xs = x1 + 40 + sh, zz = []; for (let i = 0; i <= 8; i++) zz.push([lerp(xs, xa, i / 8), vy + (i === 0 || i === 8 ? 0 : i % 2 ? -18 : 18)]);
+        b += rect(x1 + 20, vy - 32, 120, 64, 'none', `stroke="#7a8492" stroke-width="3" rx="6"`) + pline(zz, '#c9d1dc', 4) + rect(xa, vy - 24, 10, 48, '#7a8492', 'stroke="none"'); }
+      return { lines: q, body: b, LA, LB, LP, LT1, LT2, st };
+    }
+    function joystick(s) {
+      // lever pivots at (150, 1150); a short link pushes the spool end (x0 − 40 + shift)
+      const pv = [150, 1150], th = Math.atan2(s * V5.sp, 90), L = 200;
+      const top = [pv[0] + Math.sin(th) * L, pv[1] - Math.cos(th) * L], mid = [pv[0] + Math.sin(th) * 90, pv[1] - 90];
+      let q = '';
+      q += ln(mid, [V5.vx0 - 40 + s * V5.sp, V5.vy], OUT, 14) + ln(mid, [V5.vx0 - 40 + s * V5.sp, V5.vy], '#9aa4b2', 9);
+      q += ln(pv, top, OUT, 22) + ln(pv, top, '#b9c2cf', 15);
+      q += `<ellipse cx="${f1(top[0])}" cy="${f1(top[1] - 24)}" rx="26" ry="38" fill="#2a2f37" stroke="${OUT}" stroke-width="3" transform="rotate(${f1(th * 180 / Math.PI)} ${f1(top[0])} ${f1(top[1] - 24)})"/>`;
+      q += dot(pv, 18, '#6b7584', `stroke="${OUT}" stroke-width="3"`) + rect(pv[0] - 40, pv[1] + 10, 80, 30, '#3a414c', `stroke="${OUT}" stroke-width="2.5" rx="6"`);
+      return { s: q, top, mid };
+    }
+    function smallCyl(t, rod, st) {
+      // horizontal cylinder (k 0,9): cap 120–150, gland 690–740; piston travels 160 → 600
+      const cy = V5.cy, k = V5.k, R = 60 * k, Ro = 75 * k, Rr = 42.5 * k, pw = V5.pw, xp = lerp(160, 590, rod), x0 = V5.cap1, x1 = V5.gl0;
+      const colCap = st.A === 'P' ? RED : st.A === 'T' ? VIO : RED, colRod = st.B === 'P' ? RED : st.B === 'T' ? VIO : RED;
+      let s = '';
+      s += rect(x0, cy - R, xp - x0, 2 * R, colCap === RED ? 'url(#oilR)' : 'url(#oilV)', 'stroke="none"');
+      s += rect(xp + pw, cy - R, x1 - xp - pw, 2 * R, colRod === RED ? 'url(#oilR)' : 'url(#oilV)', 'stroke="none"');
+      s += rect(V5.cap0, cy - Ro, x1 - V5.cap0 + 6, Ro - R, 'url(#hatch)', `stroke="${OUT}" stroke-width="2.5"`) + rect(V5.cap0, cy + R, x1 - V5.cap0 + 6, Ro - R, 'url(#hatch)', `stroke="${OUT}" stroke-width="2.5"`);
+      s += rect(V5.cap0, cy - R, x0 - V5.cap0, 2 * R, 'url(#hatch)', `stroke="${OUT}" stroke-width="2.5"`);
+      s += rect(x1, cy - Ro - 4, V5.gl1 - x1, Ro + 4 - Rr, 'url(#hatch)', `stroke="${OUT}" stroke-width="2.5"`) + rect(x1, cy + Rr, V5.gl1 - x1, Ro + 4 - Rr, 'url(#hatch)', `stroke="${OUT}" stroke-width="2.5"`);
+      const re = xp + pw + 420;
+      s += rect(xp + pw - 3, cy - Rr, re - xp - pw + 3, 2 * Rr, 'url(#chromeH)', `stroke="${OUT}" stroke-width="2.5"`);
+      s += `<ellipse cx="${f1(re)}" cy="${f1(cy)}" rx="${f1(Rr * 0.9)}" ry="${f1(Rr * 1.2)}" fill="#6b7584" stroke="${OUT}" stroke-width="2.5"/>`;
+      s += rect(xp, cy - R + 1, pw, 2 * R - 2, 'url(#steel)', `stroke="${OUT}" stroke-width="2.5"`);
+      // ports (bottom)
+      s += rect(x0 + 40 - 11, cy + R, 22, Ro - R, colCap, 'stroke="none"') + rect(x1 - 40 - 11, cy + R, 22, Ro - R, colRod, 'stroke="none"');
+      return { s, re, xp };
+    }
+    function scene5(t) {
+      const s = K.spool5(t), rod = K.rod5(t), v = valve(t, s, true), cyl = smallCyl(t, rod, v.st), js = joystick(s);
+      const ain = fin(t, S[4] + 0.1, 0.6);
+      let D = op(ain, v.lines + cyl.s + v.body + js.s);
+      let O = '';
+      O += label('cần gạt', 120, 1236, 150 + Math.sin(Math.atan2(s * V5.sp, 90)) * 150, 1150 - 150, fin(t, T.lb5));
+      O += label('con trượt', 560, 1236, GROOVE.A + 45 + s * V5.sp, V5.vy + 20, fin(t, T.lb5 + 0.6));
+      const word = s < -0.05 ? 'ra →' : s > 0.05 ? '← vào' : 'giữ', wa = t > T.sp5[0][0] + 0.3 ? 1 : 0;
+      O += tag(word, 885, 655, wa * fin(t, T.sp5[0][0] + 0.3), WH, 52, 'end', 900);
+      O += hero('3 vị trí', 120, 640, fin(t, T.hero5), WH);
+      return { D, O, tt: title(['Van điều khiển'], 'cần gạt đẩy con trượt: ra–giữ–vào', K.SPEED[4], 'THÊM: VAN + CẦN GẠT', fin(t, S[4] + 0.1, 0.3)), band: 540 };
+    }
+
+    // =============================== SCENE 6: + pump, tank, relief valve → whole machine, 4 cylinders in sync ===============================
+    function pumpGlyph(c, r, a, al) {
+      let s = dot(c, r, '#5e6876', `stroke="${OUT}" stroke-width="3"`) + dot(c, r * 0.72, '#3a414c', `stroke="${OUT}" stroke-width="2"`);
+      for (let i = 0; i < 9; i++) { const b = a + i * TAU / 9; s += dot([c[0] + Math.cos(b) * r * 0.5, c[1] + Math.sin(b) * r * 0.5], r * 0.14, RED, `stroke="${OUT}" stroke-width="1.5"`); }
+      s += dot(c, r * 0.18, '#9aa4b2', `stroke="${OUT}" stroke-width="2"`);
+      return op(al, s);
+    }
+    function scene6(t) {
+      // sequential hand-over (no double exposure): diagram shrinks + fades out, then the machine fades in
+      const aOut = sm(seg(t, T.pull6[0] - 0.2, T.pull6[0] + 0.3)), pull = sm(seg(t, T.pull6[0] + 0.3, T.pull6[0] + 0.9));
+      let D = '', O = '';
+      // ---- part a: the scene-5 circuit gets its pump, tank and relief valve (spool held in "extend")
+      if (aOut < 0.999) {
+        const s = -1, rod = clamp(0.35 + 0.1 * (t - S[5]), 0, 0.95);
+        const pumpA = fin(t, T.pump6, 0.4), tankA = fin(t, T.tank6, 0.4), relA = fin(t, T.relief6, 0.4);
+        const v = valve(t, s, pumpA > 0.5, { pumpY: 1246, tankY: 1390, pumpOn: pumpA });
+        const cyl = smallCyl(t, rod, pumpA > 0.5 ? v.st : { A: null, B: null }), js = joystick(s);
+        let q = v.lines + cyl.s + v.body + js.s;
+        // tank (return oil) and the suction line: violet oil goes FROM the tank INTO the pump, red leaves it
+        const tk = rect(190, 1390, 610, 92, '#2b2340', `stroke="${OUT}" stroke-width="3" rx="8"`) + rect(196, 1420, 598, 56, 'url(#oilV)', 'stroke="none"');
+        const SU = [[GROOVE.P, 1354], [GROOVE.P, 1420]];
+        let su = pline(SU, OUT, 30) + pline(SU, VIO, 22);
+        if (pumpA > 0.5) su += pline(SU, '#ffffff', 8, `stroke-dasharray="10 22" stroke-dashoffset="${f1(t * 90)}" opacity="0.6"`);
+        q += op(tankA, tk + su);
+        q += pumpGlyph([GROOVE.P, 1300], 54, t * 14, pumpA);
+        // relief valve between P and T2: tee off the red P line, spring-loaded ball, violet drain straight down to the tank
+        const rv = [565, 1160];
+        let rq = pline([[GROOVE.P, rv[1]], [rv[0] - 20, rv[1]]], OUT, 26) + pline([[GROOVE.P, rv[1]], [rv[0] - 20, rv[1]]], RED, 18);
+        rq += pline([[rv[0], rv[1] + 30], [rv[0], 1394]], OUT, 26) + pline([[rv[0], rv[1] + 30], [rv[0], 1394]], VIO, 18);
+        rq += rect(rv[0] - 32, rv[1] - 30, 64, 60, '#6b7584', `stroke="${OUT}" stroke-width="3" rx="6"`) + dot([rv[0] - 12, rv[1]], 12, '#c3ccd8', `stroke="${OUT}" stroke-width="2"`);
+        const zz = []; for (let i = 0; i <= 6; i++) zz.push([rv[0] - 2 + i * 5, rv[1] + (i % 2 ? -12 : 12)]); rq += pline(zz, '#2a2f37', 3);
+        q += op(relA, rq);
+        const lo = 1 - fin(t, T.pull6[0] - 0.6, 0.3);
+        O += label('bơm', 340, 1236, GROOVE.P - 44, 1290, fin(t, T.pump6 + 0.1) * (1 - fin(t, T.relief6, 0.3)));
+        O += label('thùng dầu', 120, 1236, 240, 1420, fin(t, T.tank6 + 0.1) * lo);
+        O += label('van an toàn', 758, 1236, rv[0] + 30, rv[1] + 22, fin(t, T.relief6 + 0.35) * lo, WH, 'end');
+        const sc = 1 - 0.3 * aOut;
+        D += op(1 - aOut, `<g transform="translate(540 1100) scale(${f1(sc)}) translate(-540 -1100)">${q}</g>`);
+      }
+      // ---- part b: pull back to the whole machine: the dig motion, all 4 cylinders + hoses coloured by flow
+      if (pull > 0.001) {
+        const g = cam(t), q = K.pose(t);
+        const dt = 0.04, f1q = K.fk(K.pose(t + dt)), f0q = K.fk(K.pose(t - dt)), fq = K.fk(q);
+        HFLOW = { boom: (f1q.bc.L - f0q.bc.L) / (2 * dt) / 1000, arm: (f1q.ac.L - f0q.ac.L) / (2 * dt) / 1000, bkt: (f1q.kc.L - f0q.kc.L) / (2 * dt) / 1000 };
+        const ex = excavator(g, q, { fill: fillAt(t), t, inside: fin(t, T.pull6[0] + 0.7, 0.5), pumpA: t * 14 });
+        HFLOW = null;
+        const spot = sm(seg(t, T.pull6[1] - 0.2, T.pull6[1] + 0.5));
+        // opaque dimming: body drawn solid, then one dark veil, then the oil parts (x-ray) on top — nothing shows through the body
+        const FOC6 = { hose: 1, boomcyl: 1, boomcyl2: 1, armcyl: 1, bktcyl: 1, inside: 1 };
+        const body = ex.parts.filter(([id]) => !FOC6[id]).map((p) => p[1]).join(''), oil = ex.parts.filter(([id]) => FOC6[id]).map(([id, x]) => `<!--F:${id}-->${x}<!--/F-->`).join('');
+        D += op(pull, `<rect width="1080" height="1920" fill="url(#sky)" opacity="0.5"/>` + ground(g, 1) + body + `<rect width="1080" height="1920" fill="#0d121c" opacity="${(0.65 * spot).toFixed(3)}"/>` + oil);
+      }
+      O += hero('439 L/phút', 120, 640, fin(t, T.hero6) * (1 - fin(t, S[6] - 1.0, 0.4)), RED);
+      return { D, O, tt: title(['Cả hệ thống cùng chạy'], '1 bơm, 4 xi lanh', pull > 0.5 ? 'tốc độ thật' : K.SPEED[5], 'THÊM: BƠM + THÙNG DẦU', fin(t, S[5] + 0.1, 0.3)), band: 540 };
+    }
+
+    // =============================== SCENE 7: outside, real speed — full digging cycle, ≈15 t digging force ===============================
+    function scene7(t) {
+      const g = cam(t), q = K.pose(t), ex = excavator(g, q, { fill: fillAt(t) });
+      let D = `<rect width="1080" height="1920" fill="url(#sky)" opacity="0.5"/>` + ground(g, 1) + ex.parts.map((p) => p[1]).join('');
+      const c = T.c7.map((d) => S[6] + d);
+      D += dumpSoil(g, t, c[0] - 0.3, c[0] + 0.4);
+      // digging force arrow at the teeth while the bucket curls through the pile (kept above y 1500)
+      const dg = seg(t, c[2] - 0.1, c[2] + 0.2) * (1 - seg(t, c[3] - 0.3, c[3] + 0.1));
+      if (dg > 0.01) {
+        const f = ex.f, tp = g.M(...f.tip), tq = g.M(...K.fk(K.pose(t + 0.05)).tip), u = nrm(sub2(tq, tp));
+        const p0 = add2(tp, [-u[0] * 30, -u[1] * 30 - 40]); p0[1] = Math.min(p0[1], 1440);
+        D += op(dg, arrow(p0, u, 140, 30));
+      }
+      let O = '';
+      O += hero('≈15 tấn', 120, 690, fin(t, T.hero7), YEL, 'start', 96);
+      O += tag('lực đào của gầu', 120, 754, fin(t, T.hero7 + 0.3), WH, 40, 'start');
+      return { D, O, tt: title(['Dầu đẩy, gầu đào'], 'xi lanh biến áp suất dầu thành lực', K.SPEED[6], 'KẾT QUẢ', fin(t, S[6] + 0.1, 0.3)), band: 560 };
+    }
+
+    // =============================== RENDER ===============================
+    const SC = [scene1, scene2, scene3, scene4, scene5, scene6, scene7];
+    function render(t) {
+      LID = 0; ZC.z = 1;
+      let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.5"/>`;
+      const sc = K.scene(t), r = SC[sc - 1](t);
+      // dissolves at the cuts 3→4, 4→5, 6→7; flip (horizontal squeeze) 2→3; 5→6 continuous
+      let a = 1;
+      if (sc === 2) a = 1;
+      if (sc === 3) a = clamp((S[3] - t) / 0.25);
+      if (sc === 4) a = Math.min(lerp(0.2, 1, seg(t, S[3], S[3] + 0.4)), clamp((S[4] - t) / 0.25));
+      if (sc === 6) a = clamp((S[6] - t) / 0.25);
+      if (sc === 7) a = lerp(0.3, 1, seg(t, S[6], S[6] + 0.35));
+      let D = r.D;
+      if (r.zoom && r.zoom > 1.0005) { const [zx, zy] = r.zc || [540, 1200]; D = `<g transform="translate(${zx} ${zy}) scale(${r.zoom.toFixed(4)}) translate(${-zx} ${-zy})">${D}</g>`; }
+      // flip into the cutaway: scene 2 squeezes out (last 0,25 s), scene 3 unsqueezes in
+      let sx = 1;
+      if (sc === 2) sx = 1 - sm(seg(t, T.flip3[0], S[2]));
+      if (sc === 3) sx = r.sx;
+      if (sx < 0.999) D = `<g transform="translate(540 0) scale(${Math.max(0.001, sx).toFixed(4)} 1) translate(-540 0)">${D}</g>`;
+      s += op(a, D);
+      s += `<rect x="0" y="0" width="1080" height="${r.band}" fill="url(#tb)"/>`;
+      s += op(a * (sc === 2 || sc === 3 ? Math.min(1, sx * 1.5) : 1), r.O) + r.tt;
+      document.getElementById('stage').innerHTML = s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
