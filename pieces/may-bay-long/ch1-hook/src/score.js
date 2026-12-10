@@ -11,3 +11,11 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  // ch1 word sfx (small, under the voice)
+  chime(VW('h1', 'tấn') + 0.1, [nz('E6')], 0.012, 0.0);                                    // "575 tấn" highlight
+  blip(VW('h2', 'hai') - 0.05, 900, 380, 0.4, 0.009, 0.2);                                  // weight arrow drops
+  sweep(VW('h3', 'rời'), VW('h3', 'rời') + 0.9, 0.005, 600, 2200, -0.3);                   // the plane climbs
+  blip(VW('h4', 'lại'), 700, 300, 0.35, 0.010, 0.3);                                        // red cross "sai?"
+  chime(VW('h5', 'không') - 0.05, [nz('B5')], 0.011, -0.3);                                 // the "?" behind the wing
+  sweep(VW('h6', 'máy') - 0.3, VW('h6', 'máy') + 0.5, 0.004, 800, 2400, 0.3);              // the loop plane swoops in
+  chime(VW('h6', 'lộn'), [nz('E5'), nz('B5')], 0.011, 0.3);                                 // "!"

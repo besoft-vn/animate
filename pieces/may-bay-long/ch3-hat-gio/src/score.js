@@ -11,3 +11,10 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  chime(VW('b2', 'bật'), [nz('B5'), nz('E6')], 0.010, -0.2);                     // the hand pops up
+  sweep(VW('b3', 'hất') - 0.05, VW('b3', 'hất') + 0.45, 0.005, 1800, 600, 0.1);                      // air turned down
+  chime(VW('b4', 'ba'), [nz('G#5')], 0.009, -0.3);                                // Newton 3
+  sweep(VW('b5', 'cánh') + 0.1, VW('b5', 'cánh') + 1.0, 0.004, 900, 2400, 0.3);                      // hand → wing
+  chime(VW('b6', 'tấn'), [nz('E5'), nz('B5')], 0.010, 0.2);                       // "góc tấn"
+  blip(VW('b8', 'tấn', 1), 1500, 1100, 0.06, 0.010, -0.2);                        // "~1 tấn"
+  blip(VW('b10', 'đố'), 900, 1300, 0.07, 0.012, 0.3);                             // the riddle

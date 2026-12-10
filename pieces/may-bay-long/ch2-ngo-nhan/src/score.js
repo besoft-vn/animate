@@ -11,3 +11,11 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  // chapter sfx on words
+  blip(VW('m2', 'không'), 520, 300, 0.12, 0.011, -0.3);                       // the bubble pops
+  chime(VW('m2', 'lực'), [nz('E5'), nz('B5')], 0.012, -0.2);                   // the green lift arrow
+  chime(VW('m5', 'gặp'), [nz('G#5')], 0.01, 0.3);                              // the meeting ring
+  blip(VW('m7', 'nhưng'), 700, 420, 0.1, 0.012, 0.3);                          // the red cross
+  sweep(35.3, 36.4, 0.004, 1800, 900, 0.3);                                     // the eraser rub
+  chime(VW('m9', 'sớm'), [nz('E5'), nz('G#5')], 0.012, -0.3);                  // top puff arrives first
+  sweep(VW('m10', 'chiếc') + 0.4, VW('m10', 'chiếc') + 1.5, 0.005, 900, 2600, 0.4); // the paper plane swoops in

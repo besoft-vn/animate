@@ -11,3 +11,12 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  // ch6 word sfx (small, under the voice)
+  blip(VW('r1', 'nhấc'), 1400, 900, 0.07, 0.010, -0.3);                                              // the cross
+  chime(VE('r3', 'lên') + 0.05, [nz('E5'), nz('B5')], 0.008, 0.3);                                  // lực nâng
+  chime(VE('r4', 'nhanh'), [nz('E5'), nz('B5')], 0.008, -0.3);                                       // tick 1
+  chime(VE('r4', 'rộng'), [nz('G#5'), nz('E6')], 0.008, 0);                                          // tick 2
+  chime(VE('r4', 'góc'), [nz('B5'), nz('E6'), nz('G#6')], 0.008, 0.3);                               // tick 3
+  sweep(ET('r5') + 0.05, ET('r5') + 1.2, 0.004, 900, 2200, 0);                                       // across the gutter
+  blip(VW('r5', 'ngắm'), 1300, 1900, 0.08, 0.010, 0.1);                                             // sparkle
+  blip(VE('r7', 'rực') - 0.3, 900, 1400, 0.07, 0.010, -0.2);                                         // the "?"

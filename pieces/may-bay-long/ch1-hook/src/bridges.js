@@ -12,4 +12,6 @@ const CAMS = {};
 function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
 const BRIDGES = [];
 STYLE.post = () => grain({ n: 300, dark: 'rgba(60,56,52,0.07)', light: 'rgba(255,253,245,0.09)' });
-for (const id of IDS) if (!CAMS[id]) CAMS[id] = () => breathe(id);
+// ch1: ONE camera path in global time (c1_cam in sc.js: monotone cubic through keyframes, clamped on paper), so every
+// era boundary is continuous; the last 0.5 s is the whole page at z = 1.
+for (const id of IDS) CAMS[id] = (t) => { const [z, x, y] = c1_cam(t); return camOf({ z, p: [x, y], to: [960, 540] }); };

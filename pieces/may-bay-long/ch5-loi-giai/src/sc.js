@@ -1,2 +1,1 @@
-// SCENES — chapter 5 "Lời giải" (owned by the chapter agent)
-for (const id of IDS) SCENES[id] = SCENES[id] || ((id) => { sketchPage({ grid: "dots" }); chTag(); handLetter(id, CX, 540, 90, { face: "hand", key: "ph" + id }); });
+for (const id of IDS) SCENES[id] = () => { sketchPage({ grid: 'dots' }); planeSide(860, 380, 1.0, { rot: 0.12, gear: 0 }); planeSide(860, 800, 0.6, { rot: -0.12, gear: 1 }); label('A rot+.12  B rot-.12  ° − ≈ ²', 960, 150, 52); };

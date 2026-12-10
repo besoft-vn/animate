@@ -1,15 +1,37 @@
 // =====================================================================
-//  ERAS, CAMERAS, BRIDGES — chapter file (GENERATED from shared/bridges.js; the chapter agent owns this copy).
-//  LONG FORM RULES (LONGFORM.md §2): the chapter is ONE page (or a few regions of one big page). Eras = voice lines.
-//  Default: every boundary is a plain continuation (no bridge) — the next line's drawing takes over on the same page,
-//  and the camera travels across the page. Use { tc, d: 0.3, fade: true } only for a jump in time on the same page;
-//  a shape morph at most once per chapter, only for a completely new screen.
-//  CAMS[id] = (t) => CAM — CAMERA RULE: one-direction move per era; identity (or the SAME camera) on both sides of a
-//  boundary so the page does not jump. Default: breathe(id) (≤ 4 % push, small drift).
+//  ERAS, CAMERAS, BRIDGES — chapter 2 (owned by the chapter agent). ONE page, one global camera path (time-keyed),
+//  so every era boundary is continuous. The frame is always kept inside the 1920×1080 page (z ≥ 1, centre clamped).
 // =====================================================================
 const ERA_BG = IDS.map(() => '#f2ead8');
 const CAMS = {};
 function pieceCam(era, t) { const f = CAMS[IDS[era]]; return f ? f(t) : null; }
 const BRIDGES = [];
 STYLE.post = () => grain({ n: 300, dark: 'rgba(60,56,52,0.07)', light: 'rgba(255,253,245,0.09)' });
-for (const id of IDS) if (!CAMS[id]) CAMS[id] = () => breathe(id);
+// [t, px, py, z]: world point p at the frame centre, zoom z
+const C2_KEYS = [
+  [0.0,   711, 500, 1.35],   // m1 hero + thought bubble
+  [3.25,  712, 470, 1.38],
+  [9.75,  720, 430, 1.42],   // m2 the plane: thrust, lift
+  [11.5,  735, 420, 1.52],   // m3 push toward the wing…
+  [13.4, 1120, 520, 1.18],   // …then glide right: the book (wide enough to keep the plane whole)
+  [19.0, 1125, 515, 1.19],   // m4
+  [24.0, 1130, 510, 1.20],   // m5
+  [30.5, 1135, 505, 1.21],   // m6
+  [32.3, 1138, 502, 1.21],   // m7
+  [33.2, 1140, 498, 1.22],   //   small push at the cross
+  [38.25, 1140, 500, 1.22],  // m8
+  [39.7,  520, 788, 1.85],   // m9 travel down-left to the wind tunnel (frame x 0–1040, y 495–1080: plane + book stay out)
+  [44.25, 525, 790, 1.86],
+  [46.4,  960, 540, 1.00],   // m10 pull back to the whole page
+  [48.2,  962, 542, 1.025],
+  [49.5,  960, 540, 1.00],
+  [50.0,  960, 540, 1.00],
+];
+function c2_cam(t) {
+  let i = 0; while (i < C2_KEYS.length - 2 && t >= C2_KEYS[i + 1][0]) i++;
+  const a = C2_KEYS[i], b = C2_KEYS[i + 1], u = EZ.io(seg(t, a[0], b[0]));
+  const z = Math.max(1, lerp(a[3], b[3], u)), hw = 960 / z, hh = 540 / z;
+  const p = [clamp(lerp(a[1], b[1], u), hw, 1920 - hw), clamp(lerp(a[2], b[2], u), hh, 1080 - hh)];
+  return camOf({ z, p, to: [960, 540] });
+}
+for (const id of IDS) CAMS[id] = c2_cam;
