@@ -18,7 +18,7 @@
     // 1: rig climbs at 25 km/h, hero from 1,4 s
     hero1: 1.4,
     // 2: hood tilts forward, camera pushes into the engine bay, then only the turbo stays bright
-    hood: [8.0, 9.7], push2: [9.3, 11.3], spot2: [10.9, 11.6], lb2a: 10.3, lb2b: 11.7,
+    hood: [8.0, 9.7], push2: [9.3, 11.3], spot2: [10.9, 11.6], lb2a: 9.3, lb2b: 11.7,
     // 3: turbo section, slowed ×3.000: rotor spins up, exhaust (orange) drives the turbine, then shaft + compressor (blue air)
     spin3: [15.2, 16.6], ex3: 15.5, foc3: [17.5, 18.0], air3: 17.6, lb3: [16.2, 17.8, 18.4], hero3: 19.6, all3: 19.6,
     // 4: one cylinder, without / with turbo, slowed ×30 (1.000 v/ph); crank angle 0 = TDC at the start of intake
@@ -26,7 +26,7 @@
     // 5: charge-air cooler, slowed ×30
     lb5a: 32.9, hero5: 34.0, lb5b: 35.0,
     // 6A: engine brake, one cylinder, slowed ×60 (1.900 v/ph), fuel off · 6B (from 45.8): drive wheel at real speed + drum temperature
-    c6: 40.0, th6: 27, cyc6: 3.79, lb6: 40.8, hero6: 42.2, p6: 45.8, lb6r: 46.6, lb6b: 47.6,
+    c6: 40.0, th6: -106, cyc6: 3.79, lb6: 40.8, lb6f: 41.5, lb6v: 42.3, hero6: 43.0, p6: 46.6, lb6b: 47.4, lb6r: 48.9,
     // 7: the answer
     hero7: 52.4, bars7: 53.0, tag7: 53.8,
   };
