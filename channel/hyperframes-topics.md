@@ -39,12 +39,13 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [x] Động cơ đầu xe kéo — diesel 6 xi lanh thẳng hàng dung tích lớn, tăng áp turbo + két làm mát khí nạp, common rail, phanh động cơ — `pieces/dong-co-dau-keo-hyperframes/` — làm theo yêu cầu 10/12
 - [x] Vì sao xe tải càng nặng càng nhiều bánh — áp lực lên mặt đường, tải trọng trục, bánh đôi, cụm trục, luật mũ 4 — `pieces/xe-tai-nhieu-banh-hyperframes/` — làm theo yêu cầu 10/12
 - [x] Xe tải nhiều bánh vào cua — vệt từng bánh, bánh sau cắt góc (off-tracking), cụm trục bị kéo lết, trục nâng/trục tự lái — `pieces/xe-tai-vao-cua-hyperframes/` — làm theo yêu cầu 10/12
+- [ ] Hệ thống phanh khí nén xe tải — máy nén, bình khí, van phanh, bầu phanh lò xo tích năng, phanh tự khoá khi mất hơi — `pieces/phanh-khi-nen-hyperframes/` (đang làm 10/12)
 
 ### Ưu tiên 2 — Công nghệ 6: đồ dùng điện trong gia đình
 - [x] Nồi cơm điện — mâm nhiệt, nam châm mất từ tính ở ~103 °C tự ngắt (CN6 KNTT B12)
 - [x] Quạt điện — động cơ 1 pha có tụ, cơ cấu tuốc năng quay đầu (CN6 CD; lớp 3)
 - [x] Máy giặt — lồng giặt, đảo chiều, vắt ly tâm (CN6 CD)
-- [ ] Điều hoà / tủ lạnh — chu trình nén hơi: máy nén, dàn nóng, van tiết lưu, dàn lạnh (CN6 CD; NGHỀ máy lạnh và điều hoà)
+- [x] Điều hoà / tủ lạnh — chu trình nén hơi: máy nén, dàn nóng, van tiết lưu, dàn lạnh (CN6 CD; NGHỀ máy lạnh và điều hoà) — `pieces/dieu-hoa-hyperframes/`
 - [ ] Bếp hồng ngoại — đèn halogen/dây đốt, mặt kính, điều khiển nhiệt (CN6 KNTT B13)
 - [ ] Đèn sợi đốt, huỳnh quang, LED — vì sao LED tiết kiệm (CN6 KNTT B11)
 
