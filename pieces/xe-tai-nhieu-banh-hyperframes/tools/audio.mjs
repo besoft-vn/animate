@@ -5,6 +5,7 @@
 //   scenes 2–6 (slowed): soft low roll tone, wheel rate × 24 again (a steady 55 Hz, because the real wheel rate there is too low to hear).
 //   events: one pluck per tyre counted (rising scale), pitched thump per load block (heavier load → lower), one pluck per damage square
 //   (rising: 16 quick notes vs 1), tense interval for the overloaded single tyres, clicks for the dimension line, ascending ladder notes,
+//   soft thump + soft note each time the bump reaches an axle (scene 6), a column note as each 8-block column of scene 7 completes,
 //   bright two-note chime on each hero number, pitched swish at every cut, final chord.
 // usage: node tools/audio.mjs → audio-raw.wav, then
 //   ffmpeg -y -i audio-raw.wav -af "volume=GAIN,alimiter=limit=0.89:level=false" audio.wav   (GAIN: see README)
@@ -55,7 +56,8 @@ for (const [t, kind, v] of K.EVENTS) {
   if (kind === 'dmg') pluck(X, t, n(['F4', 'A4', 'C5', 'F5'][v % 4]) * (v > 12 ? 2 : v > 8 ? 1.5 : 1), 0.022, 0.3);
   if (kind === 'warn') { pluck(X, t, n('E4'), 0.035, 0.7); pluck(X, t + 0.02, n('F4'), 0.03, 0.7); pluck(X, t + 0.45, n('E4'), 0.025, 0.6); pluck(X, t + 0.47, n('F4'), 0.02, 0.6); }
   if (kind === 'dim') { click(t, 1600, 0.04, 0.8); click(t + 0.18, 1900, 0.04, 0.8); }
-  if (kind === 'ladder') pluck(X, t, n(['C5', 'D5', 'F5', 'A5'][v]), 0.03, 0.6);
+  if (kind === 'tock') { thump(t, 140, 0.05, 20); if ((Math.round((t - T.drop7 - K.DROP) / K.dt7) % 8) === 7) pluck(X, t, n(['C5', 'D5', 'F5', 'G5', 'A5', 'C6'][v]), 0.028, 0.5); }
+  if (kind === 'bump') for (let k = 0; k < 3; k++) { const tb = t + k * 1.64; thump(tb, 90, 0.08, 10); pluck(X, tb + 0.05, n('A4'), 0.016, 0.35); }
   if (kind === 'hero') { pluck(X, t, n('C5'), 0.03, 0.7); pluck(X, t + 0.04, n('F5'), 0.026, 0.8); }
 }
 for (const t of S.slice(1, 7)) glide(t - 0.3, t + 0.25, 440, 880, 0.018);   // pitched swish at every cut
