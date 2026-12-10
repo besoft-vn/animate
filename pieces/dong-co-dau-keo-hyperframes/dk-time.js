@@ -26,7 +26,7 @@
     // 5: charge-air cooler, slowed ×30
     lb5a: 32.9, hero5: 34.0, lb5b: 35.0,
     // 6A: engine brake, one cylinder, slowed ×60 (1.900 v/ph), fuel off · 6B (from 45.8): drive wheel at real speed + drum temperature
-    c6: 40.0, th6: -106, cyc6: 3.79, lb6: 40.8, lb6f: 41.5, lb6v: 42.3, hero6: 43.0, p6: 46.6, lb6b: 47.4, lb6r: 48.9,
+    c6: 40.0, th6: -80, cyc6: 3.79, lb6: 40.8, lb6f: 41.4, hero6: 45.0, p6: 46.9, lb6r: 47.5, lb6b: 49.2,
     // 7: the answer
     hero7: 52.4, bars7: 53.0, tag7: 53.8,
   };
@@ -69,7 +69,20 @@
   const BORE = 137, STROKE = 169, CR = STROKE / 2, ROD = 280, CLR = 9;   // CLR: piston-to-head gap at TDC (CR 18,9 → ≈9 mm equivalent) [C]
   const pistonS = (thDeg) => { const a = thDeg * Math.PI / 180, s = Math.sin(a); return CR * (1 - Math.cos(a)) + ROD - Math.sqrt(ROD * ROD - CR * CR * s * s); };   // 0 at TDC, 169 at BDC
   const theta4 = (t) => T.th4 + 720 * (t - T.c4) / T.cyc4;
-  const theta6 = (t) => T.th6 + 720 * (t - T.c6) / T.cyc6;
+  // 6A: ×60 (1.900 v/ph), but time slows further to ×600 around TDC of compression (θ 338–382), where the brake opens the exhaust valve
+  const R6 = 720 / T.cyc6;                                   // deg/s at ×60
+  const g6 = (th) => { const a = ((th % 720) + 720) % 720; if (a < 300 || a > 420) return 1; if (a < 338) return 1 - 0.9 * sm((a - 300) / 38); if (a <= 382) return 0.1; return 0.1 + 0.9 * sm((a - 382) / 38); };
+  const DT6 = 0.002, TH6 = [T.th6];
+  for (let i = 1; i * DT6 <= 8; i++) TH6.push(TH6[i - 1] + R6 * g6(TH6[i - 1]) * DT6);
+  function theta6(t) {
+    const x = (t - T.c6) / DT6; if (x <= 0) return T.th6 + R6 * (t - T.c6);
+    const i = Math.floor(x); if (i >= TH6.length - 1) return TH6[TH6.length - 1] + R6 * (t - T.c6 - (TH6.length - 1) * DT6);
+    return TH6[i] + (TH6[i + 1] - TH6[i]) * (x - i);
+  }
+  const slow6 = (t) => 1 / g6(theta6(t));                    // extra slow-down factor (1 … 10)
+  // time when the brake opens the exhaust valve (θ crosses 346 on compression)
+  let tPop6 = T.c6; for (let i = 1; i < TH6.length; i++) if (((TH6[i] % 720) + 720) % 720 >= 346 && ((TH6[i - 1] % 720) + 720) % 720 < 346) { tPop6 = T.c6 + i * DT6; break; }
+  T.lb6v = tPop6;
   const mod720 = (a) => ((a % 720) + 720) % 720;
 
   // sound events (time, kind)
@@ -80,12 +93,9 @@
     const ti = T.c4 + (k * 720 + 720 + 0 - T.th4) / 720 * T.cyc4 - T.cyc4;    // intake valve opening
     if (ti > S[3] && ti < S[4] - 0.1) EVENTS.push([ti, 'intake']);
   }
-  for (let k = 0; k < 6; k++) {
-    const tp = T.c6 + (k * 720 + 350 - T.th6) / 720 * T.cyc6;                 // brake valve pops at 350° (near TDC of compression)
-    if (tp > S[5] && tp < T.p6) EVENTS.push([tp, 'pop']);
-  }
+  EVENTS.push([tPop6, 'pop']);                                                  // brake opens the exhaust valve near TDC of compression
   EVENTS.push([T.hood[0] + 0.05, 'latch'], [T.hood[1], 'stop']);
 
   G.DK = { DUR, S, NS, T, SPEED, V1, scene, xTruck1, xTruck7, rpm, rotor3, spin3v, rotor2, W3,
-    BORE, STROKE, CR, ROD, CLR, pistonS, theta4, theta6, mod720, EVENTS, clamp, seg, sm };
+    BORE, STROKE, CR, ROD, CLR, pistonS, theta4, theta6, slow6, mod720, EVENTS, clamp, seg, sm };
 })(typeof window !== 'undefined' ? window : globalThis);

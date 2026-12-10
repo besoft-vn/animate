@@ -82,9 +82,9 @@ pluck(X, T.hero6, n('F5'), 0.03, 0.7);
 // ================= SCENE 6B: real-speed engine brake: pulse train on 95 Hz =================
 const PUL = [1, 0.8, 0.64, 0.51, 0.41, 0.33, 0.26, 0.21, 0.17, 0.13];
 tone(T.p6 - 0.2, S[6] + 0.15, () => 1900 / 20, (t) => 0.02 * seg(t, T.p6 - 0.2, T.p6 + 0.3) * (1 - seg(t, S[6] - 0.3, S[6] + 0.15)), PUL);
-const tWarn = T.p6 + 2.4;
+const tWarn = T.p6 + 1.5;
 pluck(X, tWarn, n('F4'), 0.035, 0.6); pluck(X, tWarn + 0.02, n('F#4'), 0.03, 0.6);   // tense: red line reaches the fade zone
-pluck(X, tWarn + 0.9, n('D5'), 0.03, 0.7); pluck(X, tWarn + 0.93, n('A5'), 0.025, 0.7);    // resolved: with the engine brake the drums stay cool
+pluck(X, T.lb6b, n('D5'), 0.03, 0.7); pluck(X, T.lb6b + 0.03, n('A5'), 0.025, 0.7);    // resolved: with the engine brake the drums stay cool
 
 // ================= SCENE 7: answer =================
 pluck(X, T.hero7, n('D5'), 0.035, 0.8); pluck(X, T.bars7 + 0.5, n('A5'), 0.03, 0.8);
