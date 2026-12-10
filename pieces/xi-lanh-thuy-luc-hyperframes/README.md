@@ -27,7 +27,8 @@ Mỗi cảnh chỉ một phần mới: 1 cả máy · 2 xi lanh cần · 3 mặt
   `ffmpeg -y -i audio-raw.wav -af "volume=1dB,alimiter=limit=0.89:level=false" audio.wav`
 
   Chỉ âm có cao độ: nhạc nền Rê trưởng 96 BPM; tốc độ thật: tiếng nổ diesel 100 Hz (6 xi lanh, 2.000 v/ph) + tiếng rít bơm 300 Hz (9 piston) to lên theo lưu lượng dầu (tổng tốc độ các cần piston); cảnh chậm: âm trầm 75 Hz; cảnh 3 âm dòng dầu lên cao khi áp suất tăng; cảnh 4 dầu: tiếng "cốc" ngắn cao, khí: tiếng "boing" trầm rung theo nhịp nhún; cảnh 5 mỗi lần gạt một tiếng "tách" + âm dòng dầu khi van mở (ra trầm, vào cao); cảnh 6 bơm khởi động (âm trượt lên 300 Hz), nốt khi thêm thùng / van; nốt sáng ở mỗi số chính; tiếng lướt có cao độ ở mỗi mốc cảnh; hợp âm kết.
-- Kiểm tra (trên `renders/final.mp4`): `npx hyperframes@0.10.9 check` · `node tools/layoutcheck.mjs 0.05` · `python3 ../../channel/stillcheck.py renders/final.mp4` · ebur128 · silencedetect −40 dB / 1 s.
+- Kiểm tra (trên `renders/final.mp4`): `npx hyperframes@0.10.9 check` 0 lỗi (chỉ composition_file_too_large) · `node tools/layoutcheck.mjs 0.05` PASS · `python3 ../../channel/stillcheck.py renders/final.mp4` PASS · ebur128 −14,5 LUFS · silencedetect −40 dB / 1 s: không có.
+- Cảnh 3–4 có camera tiến chậm một chiều (12 % / 3 % + 6 % lúc dừng hình); chữ đứng yên, đầu đường chỉ nhãn đi qua `Zp()` nên luôn bám đúng chi tiết.
 
 ## Chỗ chấp nhận / lưu ý số liệu
 - "≈43 tấn" = 37,3 MPa × 113,1 cm² = 422 kN [C], lực lý thuyết ở áp suất tối đa của van an toàn (không trừ ma sát). "62×" = 373 / 6 [C]; mũi tên lực cảnh 4 vẽ đúng tỉ lệ 6 : 373.
