@@ -62,13 +62,15 @@
   const ext = (c, L) => (L - CYL[c].L0) / CYL[c].st;
 
   // ---------------- poses & motion ----------------
+  // poses kept close to the tracks so the bucket stays left of x 960 on screen while it is low (Reels overlay rule);
+  // the arm reaches out only when the bucket is high (dump)
   const P = {
-    reach: { b: 14, a: -74, k: 40 },     // arm out, bucket open on the soil pile
-    dig: { b: 22, a: -100, k: 10 },        // arm crowded in through the pile, teeth down
-    curl: { b: 14, a: -104, k: -98 },    // bucket curled shut, full
+    reach: { b: 20, a: -120, k: 60 },    // bucket open on the near flank of the pile
+    dig: { b: 23, a: -126, k: 0 },       // teeth biting into the pile
+    curl: { b: 21, a: -124, k: -98 },    // bucket curled shut, full
     carry: { b: 34, a: -128, k: -100 },  // boom raised, full bucket in the air (scene 1 end)
     high: { b: 42, a: -128, k: -100 },   // scene 2 end (rod far out)
-    dump: { b: 38, a: -60, k: 45 },      // arm out, bucket open over the pile
+    dump: { b: 57, a: -100, k: 40 },     // boom up, arm out, bucket open over the pile
   };
   const mix = (p, q, u) => ({ b: lerp(p.b, q.b, u), a: lerp(p.a, q.a, u), k: lerp(p.k, q.k, u) });
   // keyframed pose track: [[t, pose], …] with smoothstep between keys
@@ -85,32 +87,34 @@
     // 3: cutaway (flip): oil fills the cap end, pressure arrows on the piston face, force arrow on the rod
     flip3: [15.25, 15.75], oil3: 16.6, lb3: 16.8, arr3: 18.6, push3: [17.0, 24.8], hero3: 20.4, cap3: 21.6,
     // 4: comparison: same tube Ø120 — air 6 bar vs oil 373 bar; a weight lands on both rods; arrows; freeze from 30,2 s
-    in4: [25.0, 25.8], lb4: 25.9, drop4: 27.0, land4: 27.5, arr4: 29.2, hero4: 30.0, freeze4: 30.2,
+    in4: [25.0, 25.8], drop4: 26.0, land4: 26.5, lb4: 26.8, freeze4: 27.9, arr4: 28.2, hero4: 30.2,
     // 5: joystick + spool valve: extend → hold → retract → hold
     in5: [34.0, 34.8], lb5: 35.0, sp5: [[36.0, 0], [36.5, -1], [38.6, -1], [39.1, 0], [40.4, 0], [40.9, 1], [42.6, 1], [43.0, 0]], hero5: 37.2,
     // 6: + pump, tank, relief valve; then the camera pulls back to the whole excavator, all 4 cylinders moving during a dig
     pump6: 44.0, tank6: 44.7, relief6: 45.4, hero6: 46.0, pull6: [47.6, 49.4], dig6: [48.2, 54.5],
     // 7: outside again, real speed: full digging cycle; hero; ending
-    hero7: 57.6, end7: 60.0,
+    hero7: 57.6, end7: 60.0, c7: [1.0, 2.6, 3.6, 5.0, 6.8, 10.0],   // scene 7 key offsets: dump, reach, dig, curl, carry, end (full bucket held high)
   };
   const SPEED = ['tốc độ thật', 'chậm lại', 'chậm lại', 'chậm lại', 'chậm lại', 'chậm lại', 'tốc độ thật'];
 
   // spool position −1 (P→A, extend) · 0 (hold) · +1 (P→B, retract) in scene 5
   function spool5(t) { const k = T.sp5; if (t <= k[0][0]) return 0; for (let i = 0; i < k.length - 1; i++) if (t < k[i + 1][0]) return lerp(k[i][1], k[i + 1][1], sm(seg(t, k[i][0], k[i + 1][0]))); return 0; }
   // rod position of the scene-5 cylinder (0…1), integral of −spool (flow ∝ opening); retract runs 2× faster (half the area)
-  function rod5(t) { let x = 0.25; const dt = 0.02; for (let s = S[4]; s < t; s += dt) { const v = -spool5(s); x += (v > 0 ? 0.13 * v : 0.26 * v) * Math.min(dt, t - s); } return clamp(x, 0, 1); }
+  function rod5(t) { let x = 0.25; const dt = 0.02; for (let s = S[4]; s < t; s += dt) { const sp = spool5(s), v = Math.abs(sp) < 0.05 ? 0 : -sp; x += (v > 0 ? 0.13 * v : 0.26 * v) * Math.min(dt, t - s); } return clamp(x, 0, 1); }
 
   // excavator pose over the whole film (scenes 1, 2, 6, 7 use it)
-  const CYCLE = (t0) => [[t0, P.reach], [t0 + 1.2, P.dig], [t0 + 2.6, P.curl], [t0 + 5.0, P.carry], [t0 + 6.6, P.dump], [t0 + 8.2, P.reach]];
+  // (scene 7 keys: T.c7)
   function pose(t) {
     const K1 = [[0, P.dig], [T.curl1[0], P.dig], [T.curl1[1], P.curl], [T.lift1[0], P.curl], [T.lift1[1], P.carry]];
     if (t < T.lift1[1]) return track(K1, t);
     if (t < S[2]) return mix(P.carry, P.high, (t - T.lift1[1]) / (S[2] - T.lift1[1]));
-    const P67 = mix(P.carry, P.dump, 0.3);
+    const P67 = { b: 44, a: -126, k: -95 };
     // scene 6: one dig, close to real speed: reach → dig → curl → lift
     if (t < S[6]) return track([[S[5], P.reach], [T.dig6[0], P.reach], [T.dig6[0] + 1.4, P.dig], [T.dig6[0] + 3.0, P.curl], [T.dig6[0] + 5.4, P.carry], [S[6], P67]], t);
-    // scene 7: real speed: dump → reach → dig → curl → lift → dump (the film ends in the second dump)
-    return track([[S[6], P67], [S[6] + 1.0, P.dump], [S[6] + 2.8, P.reach], ...CYCLE(S[6] + 2.8).slice(1)], t);
+    // scene 7: real speed: dump → reach → dig → curl → lift; the film ends lifting the full bucket (boom stays clear of the hero text)
+    const c = T.c7.map((d) => S[6] + d);
+    const up = { b: 54, a: -118, k: -90 }, back = { b: 54, a: -126, k: 50 };   // boom rises before the arm swings out, and the arm folds in before the boom drops
+    return track([[S[6], P67], [S[6] + 0.45, up], [c[0], P.dump], [c[0] + 0.8, back], [c[1], P.reach], [c[2], P.dig], [c[3], P.curl], [c[4], P.carry], [c[5], P.high]], t);
   }
 
   // sound events [time, kind, value]

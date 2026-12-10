@@ -52,7 +52,7 @@ tone(S[1], S[6], () => 75, (t) => 0.012 * seg(t, T.zoom2[0] + 0.5, T.zoom2[1]) *
 tone(S[2], S[3], (t) => 220 + 110 * seg(t, T.oil3, T.arr3 + 1.0), (t) => 0.012 * seg(t, T.oil3 - 0.3, T.oil3 + 0.5) * (1 - seg(t, S[3] - 0.5, S[3])), [1, 0.3]);
 // scene 4: weight lands: oil = short high knock, air = low boing that wobbles with the bounce (1,4 Hz, decays like the motion)
 thump(T.land4, 196, 0.1, 22); click(T.land4, 1200, 0.03);
-tone(T.land4, T.land4 + 3.2, (t) => 98 * (1 + 0.18 * Math.exp(-(t - T.land4) * 1.3) * Math.cos((t - T.land4) * TAU * 1.4)), (t) => 0.05 * Math.exp(-(t - T.land4) * 1.1) * Math.min(1, (t - T.land4) / 0.01), [1, 0.4]);
+tone(T.land4, T.land4 + 3.2, (t) => 98 * (1 + 0.25 * Math.exp(-(t - T.land4) * 4.5) * Math.cos((t - T.land4) * TAU * 1.1)), (t) => 0.05 * Math.exp(-(t - T.land4) * 1.1) * Math.min(1, (t - T.land4) / 0.01), [1, 0.4]);
 // scene 5: flow tone while the spool is open (extend: lower; retract: higher, the rod moves 2× faster)
 tone(S[4], S[5], (t) => (K.spool5(t) < 0 ? 247 : 330), (t) => 0.013 * clamp(Math.abs(K.spool5(t)) * 1.3), [1, 0.3]);
 // scene 6: pump spins up (glide to 300 Hz), oil flows in the circuit; after the pull-back the flow follows the 4 cylinders
@@ -67,7 +67,7 @@ for (const [t, kind, v] of K.EVENTS) {
 }
 for (const t of S.slice(1, 7)) glide(t - 0.3, t + 0.25, 440, 880, 0.018);   // pitched swish at every cut
 // scene 7: a soft low note each time the bucket bites (dig) and when soil leaves it (dump)
-for (const t of [S[6] + 0.7, S[6] + 2.8 + 1.0, S[6] + 2.8 + 6.0]) { thump(t, 110, 0.05, 9); pluck(X, t, n('D4'), 0.012, 0.5); }
+for (const t of [S[6] + T.c7[0], S[6] + T.c7[2]]) { thump(t, 110, 0.05, 9); pluck(X, t, n('D4'), 0.012, 0.5); }
 for (let k = 0; k < 3; k++) pluck(X, DUR - 3.4 + k * 0.3, n(['D5', 'F#5', 'A5'][k]), 0.025, 0.8);
 
 // ---- mix + write
