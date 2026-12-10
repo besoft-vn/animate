@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="dh-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="65" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="65" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="65" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Điều hoà chuyển nhiệt thế nào" — ONE scene = ONE idea = ONE place to look (HYPERFRAMES.md §1b).
+    //  Story: outside (hot room, the unit blows cool air) → the key part: the evaporator, gas boils at 8 °C
+    //  → why it boils so cold: pressure sets the boiling point → + compressor (10 → 28,6 bar, ≈90 °C) → + condenser (3,3 kW out)
+    //  → + expansion valve (28,6 → 10,4 bar, 8 °C) → the whole closed loop (≈40 s per lap) → outside: heat pumped out; a fridge too.
+    //  True scale (research.md §0, §10): indoor 770 × 285 × 242 mm, outdoor 695 × 418 × 244 mm, compressor Ø110 × 230 mm [E], pipes 6,4 / 9,5 mm.
+    //  Front view of both units on one "schematic wall" (room above, outside below); scene 2 = side section of the indoor unit; scene 3 = two vessels.
+    //  Colours: RED = hot, high-pressure vapour · ORANGE = warm high-pressure liquid · BLUE = cold, low-pressure liquid/mixture
+    //  · PALE BLUE = cold low-pressure vapour · YELLOW = warm air · CYAN = cooled air · ORANGE arrows = heat · light blue drops = water.
+    //  Text: titles 64 px, hero 88 px, labels 36 px, sub-lines 34 px; nothing under 30 px; text only in y 288–1248.
+    // =====================================================================================================
+    const K = window.DH, T = K.T, S = K.S, DUR = K.DUR, TAU = Math.PI * 2, D2R = Math.PI / 180;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const f1 = (v) => (Math.round(v * 10) / 10).toString();
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+    const frac = (x) => x - Math.floor(x);
+    const hash = (n) => frac(Math.sin(n * 12.9898 + 78.233) * 43758.5453);
+    const OUT = '#0d121c';
+    const RED = '#ff5148', ORA = '#ff9b3d', BLU = '#3f95ff', PBL = '#9fd6ff', YEL = '#ffd166', CYA = '#6ff0e6', HEAT = '#ff8a3d', WAT = '#a8dcff';
+    const WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6', CU = '#c07a45';
+    const hex = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+    const mixC = (a, b, u) => { const A = hex(a), B = hex(b); return '#' + A.map((v, i) => Math.round(lerp(v, B[i], clamp(u))).toString(16).padStart(2, '0')).join(''); };
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const poly = (pts, fill, ex = '') => `<polygon points="${P(pts)}" fill="${fill}" ${ex}/>`;
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const ln = (a, b, col, w, ex = '') => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${w}" ${ex}/>`;
+    const circ = (c, r, fill, ex = '') => `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(Math.max(0.1, r))}" fill="${fill}" ${ex}/>`;
+    const rect = (x, y, w, h, fill, ex = '') => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${fill}" ${ex}/>`;
+    const NSS = 'vector-effect="non-scaling-stroke"';
+    const CO = '<' + '!--';                                   // comment opener built at run time (the checker strips literal HTML comments)
+    const MARK_RE = new RegExp(CO + 'F:[\\s\\S]*?' + CO + '/F-->', 'g');
+
+    // =============================== CAMERA (world mm → screen px), y down ===============================
+    let CAM = { cx: 0, cy: 0, k: 1 };
+    const W = (p) => [540 + CAM.k * (p[0] - CAM.cx), 960 + CAM.k * (p[1] - CAM.cy)];
+    // push in by factor f keeping the world point under screen point (sx, sy) fixed (slow one-way drift)
+    const zoomAbout = (c, f, sx = 540, sy = 960) => { const wx = c.cx + (sx - 540) / c.k, wy = c.cy + (sy - 960) / c.k, k = c.k * f; return { cx: wx - (sx - 540) / k, cy: wy - (sy - 960) / k, k }; };
+    const camLerp = (a, b, u) => ({ cx: lerp(a.cx, b.cx, u), cy: lerp(a.cy, b.cy, u), k: a.k * Math.pow(b.k / a.k, u) });
+    const worldG = (s) => `<g transform="matrix(${CAM.k.toFixed(5)} 0 0 ${CAM.k.toFixed(5)} ${(540 - CAM.k * CAM.cx).toFixed(2)} ${(960 - CAM.k * CAM.cy).toFixed(2)})">${s}</g>`;
+    // spotlight: parts not in focus drawn at ~35 %; focused parts get a screen-space marker (comment F:id … /F) around a box (tools/layoutcheck.mjs: must end above y 1500)
+    function compose(parts, spot, focus, marksOn = true) {
+      let inner = '', marks = '';
+      for (const [id, s, bb] of parts) {
+        const fv = focus[id] || 0;
+        inner += op(1 - 0.65 * spot * (1 - fv), s);
+        if (marksOn && bb && s && (fv >= 0.9 || spot < 0.1)) { const a = W([bb[0], bb[1]]), b = W([bb[2], bb[3]]); marks += `${CO}F:${id}--><rect x="${f1(a[0])}" y="${f1(a[1])}" width="${f1(b[0] - a[0])}" height="${f1(b[1] - a[1])}" fill="none" stroke="none"/>${CO}/F-->`; }
+      }
+      return { inner, marks };
+    }
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.8" stop-color="#0d121c" stop-opacity="0.88"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+      <linearGradient id="plastic" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfcfd"/><stop offset="0.7" stop-color="#e3e8ee"/><stop offset="1" stop-color="#c9d0d9"/></linearGradient>
+      <linearGradient id="plasticS" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f4f6f9"/><stop offset="1" stop-color="#cfd6de"/></linearGradient>
+      <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7eaee"/><stop offset="1" stop-color="#b9c0c9"/></linearGradient>
+      <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22272e"/><stop offset="0.35" stop-color="#5a636f"/><stop offset="0.6" stop-color="#3a414b"/><stop offset="1" stop-color="#1c2026"/></linearGradient>
+      <linearGradient id="brass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6a2a"/><stop offset="0.4" stop-color="#e2c070"/><stop offset="1" stop-color="#7a5c22"/></linearGradient>
+      <linearGradient id="copper" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a4422"/><stop offset="0.45" stop-color="#e09a62"/><stop offset="1" stop-color="#6a3a1c"/></linearGradient>
+      <linearGradient id="skyW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb35c"/><stop offset="1" stop-color="#ffe2a0"/></linearGradient>
+      <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="0.3" stop-color="#ffffff" stop-opacity="0.05"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.12"/></linearGradient>
+      <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff6d0"/><stop offset="0.5" stop-color="#ffd36b"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+      <radialGradient id="glowB" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#6ff0e6" stop-opacity="0.45"/><stop offset="1" stop-color="#6ff0e6" stop-opacity="0"/></radialGradient>
+      <radialGradient id="glowO" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff8a3d" stop-opacity="0.5"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></radialGradient>
+      <pattern id="fins" patternUnits="userSpaceOnUse" width="5" height="40"><rect width="5" height="40" fill="#6d7884"/><rect width="1.4" height="40" fill="#a9b4bf"/></pattern>
+      <pattern id="finsS" patternUnits="userSpaceOnUse" width="40" height="4"><rect width="40" height="4" fill="#5c6670"/><rect width="40" height="1.1" fill="#9aa6b2"/></pattern>
+      <pattern id="hatch" patternUnits="userSpaceOnUse" width="24" height="24" patternTransform="rotate(45)"><rect width="24" height="24" fill="#5b616b"/><rect width="5" height="24" fill="#737a85"/></pattern>
+    </defs>`;
+
+    // =============================== SCREEN TEXT ===============================
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    function title(line, sub, pillTxt, al = 1) {
+      let s = TX(120, 332, 'ĐIỆN LẠNH', 32, KCOL, 800, 'start', 'letter-spacing="3"');
+      if (pillTxt) { const w = pillTxt.length * 32 * 0.57 + 36; s += `<rect x="${f1(880 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(880 - w / 2, 334, pillTxt, 32, GREY, 700, 'middle'); }
+      s += TX(120, 424, line, 64, WH, 800, 'start', 'letter-spacing="-1"');
+      s += TX(120, 486, sub, 34, GREY, 700);
+      return op(al, s);
+    }
+    let LID = 0;
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', size = 36) {
+      if (al <= 0.01) return '';
+      const id = ++LID, wd = [...str].length * size * 0.57, h = size + 8;
+      const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
+      if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2 + 4; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
+      const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5);
+      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    const tag = (str, x, y, al, col, size = 36, anchor = 'middle', fw = 800) => (al <= 0.01 ? '' : op(al, TX(x, y, str, size, col, fw, anchor, HALO)));
+    const hero = (str, x, y, al, col, anchor = 'start', size = 88) => (al <= 0.01 ? '' : op(al, TX(x, y, str, size, col, 900, anchor, `letter-spacing="-2" ${HALO}`)));
+    // arrow in screen or world units: from a, direction d (unit), length L, width w
+    function arrow(a, d, L, col, w, ex = '') {
+      if (L < w) return '';
+      const n = [-d[1], d[0]], hd = Math.min(w * 2.6, L * 0.55), b = [a[0] + d[0] * (L - hd), a[1] + d[1] * (L - hd)], tip = [a[0] + d[0] * L, a[1] + d[1] * L];
+      return ln(a, b, col, w, `stroke-linecap="round" ${ex}`) + poly([tip, [b[0] + n[0] * hd * 0.75, b[1] + n[1] * hd * 0.75], [b[0] - n[0] * hd * 0.75, b[1] - n[1] * hd * 0.75]], col, ex);
+    }
+
+    // =============================== THE REFRIGERANT LOOP (world mm, front view of both units) ===============================
+    // Flow order from the valve outlet. f = spacing factor (local speed / liquid speed), q = vapour fraction (0 liquid … 1 vapour).
+    // Expansion valve sits in the OUTDOOR unit (research §2: Daikin RXF-F EEV), so BOTH pipes between the units carry cold, low-pressure refrigerant.
+    const EVAP_Y = [80, 115, 150, 185], COND_Y = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => 1285 + 50 * i);
+    const evapPts = []; EVAP_Y.forEach((y, i) => { const a = i % 2 ? -330 : 330, b = i % 2 ? 330 : -330; evapPts.push([a, y], [b, y]); });
+    const condPts = []; COND_Y.forEach((y, i) => { const a = i % 2 ? -320 : 110, b = i % 2 ? 110 : -320; condPts.push([a, y], [b, y]); });
+    const SEGS = [
+      { id: 'mix', pts: [[342, 1600], [480, 1600], [480, 60], [340, 60], [330, 80]], c: [BLU, BLU], f: [3, 3], q: [0.21, 0.21], w: 6.4 },
+      { id: 'evap', pts: evapPts, c: [BLU, PBL], f: [3, 6], q: [0.21, 1], w: 7 },
+      { id: 'suct', pts: [[330, 185], [370, 185], [370, 230], [440, 230], [440, 1350], [310, 1350], [310, 1410]], c: [PBL, PBL], f: [6, 6], q: [1, 1], w: 9.5 },
+      { id: 'acc', pts: [[310, 1410], [310, 1540]], c: [PBL, PBL], f: [2, 2], q: [1, 1], hidden: true },
+      { id: 'suct2', pts: [[310, 1540], [310, 1580], [270, 1580]], c: [PBL, PBL], f: [6, 6], q: [1, 1], w: 9.5 },
+      { id: 'compIn', pts: [[270, 1580], [250, 1560]], c: [PBL, PBL], f: [3, 3], q: [1, 1], hidden: true },
+      { id: 'compUp', pts: [[202, 1549], [186, 1530], [186, 1440], [215, 1404], [215, 1400]], c: [RED, RED], f: [3.5, 3.5], q: [1, 1], inner: true },
+      { id: 'disch', pts: [[215, 1400], [215, 1275], [110, 1275], [110, 1285]], c: [RED, RED], f: [3.5, 3.5], q: [1, 1], w: 7 },
+      { id: 'cond', pts: condPts, c: [RED, ORA], f: [3.5, 1], q: [1, 0], w: 7 },
+      { id: 'liq', pts: [[110, 1635], [125, 1650], [330, 1650], [330, 1636]], c: [ORA, ORA], f: [1, 1], q: [0, 0], w: 6.4 },
+      { id: 'valve', pts: [[330, 1636], [330, 1612]], c: [ORA, ORA], f: [1, 1], q: [0, 0], inner: true },
+      { id: 'flash', pts: [[330, 1612], [330, 1604], [338, 1600], [342, 1600]], c: [BLU, BLU], f: [3, 3], q: [0.21, 0.21], inner: true },
+    ];
+    // dense samples every 1 mm
+    const SMP = { x: [], y: [], seg: [], u: [], m: [] };
+    {
+      let m = 0;
+      SEGS.forEach((sg, si) => {
+        let L = 0; const lens = [];
+        for (let i = 1; i < sg.pts.length; i++) { const d = Math.hypot(sg.pts[i][0] - sg.pts[i - 1][0], sg.pts[i][1] - sg.pts[i - 1][1]); lens.push(d); L += d; }
+        sg.len = L; let acc = 0;
+        for (let i = 1; i < sg.pts.length; i++) {
+          const a = sg.pts[i - 1], b = sg.pts[i], d = lens[i - 1], n = Math.max(1, Math.round(d));
+          for (let j = 0; j < n; j++) {
+            const w = j / n, u = (acc + d * w) / L;
+            SMP.x.push(lerp(a[0], b[0], w)); SMP.y.push(lerp(a[1], b[1], w)); SMP.seg.push(si); SMP.u.push(u); SMP.m.push(m);
+            m += (d / n) / lerp(sg.f[0], sg.f[1], u);
+          }
+          acc += d;
+        }
+      });
+      SMP.M = m;
+    }
+    const NSMP = SMP.x.length, DM = 7;
+    const NDOT = Math.floor(SMP.M / DM);
+    function sampleAtM(m) { let lo = 0, hi = NSMP - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (SMP.m[mid] <= m) lo = mid; else hi = mid; } return lo; }
+    // dots of the given segments; cutIn = visibility of dots inside the compressor shell / valve body (only when cut away)
+    function dots(t, ids, o = {}) {
+      const want = new Set(ids.map((id) => SEGS.findIndex((s) => s.id === id)));
+      const k = CAM.k, rL = Math.max(2.3, 2.6 / k), rV = Math.max(3.3, 3.6 / k), sw = Math.max(1.1, 1.5 / k);
+      const m0 = K.flowM(t);
+      let s = '';
+      for (let j = 0; j < NDOT; j++) {
+        const m = ((j * DM + m0) % SMP.M + SMP.M) % SMP.M, i = sampleAtM(m), si = SMP.seg[i];
+        if (!want.has(si)) continue;
+        const sg = SEGS[si]; if (sg.hidden) continue;
+        if (sg.inner && !(o.inner > 0.05)) continue;
+        const u = SMP.u[i], q = lerp(sg.q[0], sg.q[1], u), col = mixC(sg.c[0], sg.c[1], u), p = [SMP.x[i], SMP.y[i]];
+        const vap = hash(j * 1.37) < q;
+        if (vap) s += circ(p, rV, 'none', `stroke="${col}" stroke-width="${f1(sw)}"`);
+        else s += circ(p, rL, col);
+      }
+      return s;
+    }
+    // copper pipe along a segment's polyline (dark outline + copper core)
+    function pipe(id, extra = 0) {
+      const sg = SEGS.find((s) => s.id === id), w = (sg.w || 6.4) + extra;
+      return pline(sg.pts, '#3a2414', w + 2.4) + pline(sg.pts, CU, w);
+    }
+    const pipesFor = (ids) => ids.map((id) => pipe(id)).join('');
+
+    // =============================== ROOM / WALL / OUTSIDE (world) ===============================
+    const ROOM_WARM = '#4b3428', ROOM_COOL = '#1e3448';
+    function roomWall(tint, full) {
+      // full = the wall continues down (scene 1); otherwise room above y 700, wall band 700–820, outside below
+      const c = mixC(ROOM_WARM, ROOM_COOL, tint), c2 = mixC('#3a281f', '#172838', tint);
+      let s = `<rect x="-2600" y="-1500" width="5200" height="${full ? 4500 : 2200}" fill="${c}"/>`;
+      s += `<rect x="-2600" y="-260" width="5200" height="40" fill="${c2}"/>`;            // cornice under the ceiling
+      for (let x = -2400; x <= 2400; x += 300) s += `<rect x="${x}" y="-220" width="2" height="${full ? 2000 : 920}" fill="#000" opacity="0.06"/>`;
+      return s;
+    }
+    function outsideBand(heat) {
+      // the outer wall (section, hatched) and the outside air below it
+      let s = `<rect x="-2600" y="820" width="5200" height="2600" fill="${mixC('#2b2f3b', '#3a2c26', heat)}"/>`;
+      s += `<rect x="-2600" y="700" width="5200" height="120" fill="url(#hatch)"/>` + `<rect x="-2600" y="700" width="5200" height="120" fill="none" stroke="#2a2e35" stroke-width="3"/>`;
+      return s;
+    }
+    function windowW(t) {
+      // window in the room wall: hot afternoon outside (sun + city), x −460…60, y 450…700
+      const x0 = -460, y0 = 440, w = 520, h = 250;
+      let s = rect(x0 - 16, y0 - 16, w + 32, h + 32, '#d9dee5', 'rx="6"');
+      s += rect(x0, y0, w, h, 'url(#skyW)');
+      s += `<circle cx="${x0 + 120}" cy="${y0 + 85}" r="95" fill="url(#sun)"/>` + circ([x0 + 120, y0 + 85], 34, '#fff3c4');
+      // sun rays turning slowly (one direction)
+      for (let i = 0; i < 10; i++) { const a = (i / 10 + t * 0.03) * TAU; s += ln([x0 + 120 + Math.cos(a) * 46, y0 + 85 + Math.sin(a) * 46], [x0 + 120 + Math.cos(a) * 70, y0 + 85 + Math.sin(a) * 70], '#fff0b0', 5, 'stroke-linecap="round" opacity="0.8"'); }
+      const city = [[0, 200], [40, 200], [40, 150], [90, 150], [90, 175], [130, 175], [130, 120], [175, 120], [175, 160], [230, 160], [230, 135], [290, 135], [290, 185], [340, 185], [340, 110], [380, 110], [380, 165], [440, 165], [440, 145], [520, 145], [520, 250], [0, 250]];
+      s += poly(city.map(([a, b]) => [x0 + a, y0 + b]), '#c7744a', 'opacity="0.75"');
+      // heat shimmer (moving wavy lines)
+      for (let r = 0; r < 3; r++) { const pts = []; for (let i = 0; i <= 26; i++) { const xx = x0 + 20 + i * 18.5; pts.push([xx, y0 + 205 - r * 22 + 4 * Math.sin(i * 0.9 - t * 4 + r)]); } s += pline(pts, '#fff5d6', 2.5, 'opacity="0.45"'); }
+      s += rect(x0 + w / 2 - 6, y0, 12, h, '#d9dee5') + rect(x0, y0 + h / 2 - 5, w, 10, '#d9dee5', 'opacity="0.0"');
+      s += rect(x0, y0, w, h, 'url(#glass)');
+      return s;
+    }
+
+    // =============================== INDOOR UNIT (front view, 770 × 285 mm) ===============================
+    function indoorCoilFront() {
+      let s = rect(-348, 48, 696, 168, 'url(#fins)', 'rx="6"') + rect(-348, 48, 696, 168, 'none', `stroke="#3b4652" stroke-width="3" rx="6"`);
+      return s;
+    }
+    function indoorFront(t, o = {}) {
+      const ca = o.casing ?? 1, fl = o.flap ?? 0;
+      let s = '';
+      if (o.inside) s += rect(-380, 6, 760, 274, '#1b222b', 'rx="30"') + o.inside;
+      s += `<rect x="-385" y="0" width="770" height="285" rx="34" fill="url(#plastic)" fill-opacity="${ca.toFixed(3)}" stroke="#8f9aa6" stroke-width="2.5" ${NSS}/>`;
+      s += op(ca, ln([-370, 26], [370, 26], '#b9c2cc', 2, NSS) + ln([-370, 226], [370, 226], '#b9c2cc', 2, NSS) + circ([318, 205], 5, fl > 0.05 ? '#5fe0ff' : '#7a8592'));
+      // outlet slot + flap (hinged at the slot; seen from the front it rotates down and its visible face shrinks)
+      const slot = rect(-345, 236, 690, 44, '#1d242c', 'rx="10"');
+      const fy = lerp(238, 262, fl), fh = lerp(42, 20, fl);
+      s += op(Math.max(ca, 0.35), slot + rect(-342, fy, 684, fh, '#eef1f5', `rx="8" stroke="#9aa5b1" stroke-width="2" ${NSS}`));
+      return s;
+    }
+
+    // =============================== OUTDOOR UNIT (front view, 695 × 418 mm) ===============================
+    const FAN_C = [-105, 1460], FAN_R = 168;
+    function fanBlades(t, alpha = 1) {
+      const turns = K.fanTurns(t), rate = K.fanRate(t);
+      let s = circ(FAN_C, FAN_R + 6, '#10151b', `opacity="${(0.55 * alpha).toFixed(2)}"`);
+      const blur = clamp((rate - 2) / 8);
+      const blade = (a0) => { const pts = []; for (let i = 0; i <= 8; i++) { const r = 38 + (FAN_R - 38) * i / 8, a = a0 + 0.05 * i * i / 8; pts.push([FAN_C[0] + Math.cos(a - 0.38 + 0.1 * i / 8) * r, FAN_C[1] + Math.sin(a - 0.38 + 0.1 * i / 8) * r]); } for (let i = 8; i >= 0; i--) { const r = 38 + (FAN_R - 38) * i / 8, a = a0 + 0.05 * i * i / 8; pts.push([FAN_C[0] + Math.cos(a + 0.42 + 0.22 * i / 8) * r, FAN_C[1] + Math.sin(a + 0.42 + 0.22 * i / 8) * r]); } return pts; };
+      const nb = blur > 0.05 ? 4 : 1;
+      for (let b = 0; b < 3; b++) for (let k = 0; k < nb; k++) { const a = (turns - k * 0.03 * blur) * TAU + b * TAU / 3; s += poly(blade(a), '#3d5a73', `opacity="${(alpha * (nb > 1 ? 0.35 : 0.95)).toFixed(2)}" stroke="#1d2b38" stroke-width="2" ${NSS}`); }
+      if (blur > 0.05) s += circ(FAN_C, FAN_R - 4, '#4a6a86', `opacity="${(0.25 * blur * alpha).toFixed(2)}"`);
+      s += circ(FAN_C, 38, '#2a333d', `stroke="#56616d" stroke-width="2" ${NSS} opacity="${alpha.toFixed(2)}"`);
+      return s;
+    }
+    function outdoorCasing(alpha, grille = 1) {
+      let s = `<rect x="-350" y="1250" width="695" height="418" rx="14" fill="url(#metal)" fill-opacity="${alpha.toFixed(3)}" stroke="#7f8893" stroke-width="2.5" ${NSS}/>`;
+      let g = '';
+      for (const r of [60, 100, 140, 182]) g += circ(FAN_C, r, 'none', `stroke="#59626d" stroke-width="2" ${NSS}`);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g += ln([FAN_C[0] + Math.cos(a) * 30, FAN_C[1] + Math.sin(a) * 30], [FAN_C[0] + Math.cos(a) * 182, FAN_C[1] + Math.sin(a) * 182], '#59626d', 1.6, NSS); }
+      for (let y = 1290; y < 1640; y += 26) g += ln([160, y], [328, y], '#a0a8b2', 2.5, NSS);
+      s += op(alpha * grille, g);
+      s += rect(-300, 1668, 80, 16, '#5d656f') + rect(220, 1668, 80, 16, '#5d656f');
+      return s;
+    }
+    function bracket() {
+      return rect(-400, 1684, 800, 14, '#6b7380') + pline([[-380, 1698], [-380, 1760]], '#6b7380', 12) + pline([[380, 1698], [380, 1760]], '#6b7380', 12);
+    }
+    function outdoorCoil() { return rect(-335, 1262, 460, 396, 'url(#fins)', 'rx="4"') + rect(-335, 1262, 460, 396, 'none', `stroke="#3b4652" stroke-width="3" rx="4"`); }
+    // compressor (rotary, Ø110 × 230 mm [E]); cut = how much of the shell is cut away
+    const CP = { x0: 160, x1: 270, y0: 1400, y1: 1630, pc: [215, 1585], R: 38, r: 30.5 };
+    function compressorShell(cut) {
+      const { x0, x1, y0, y1 } = CP;
+      let s = `<path d="M${x0},${y0 + 18} Q${x0},${y0 - 6} ${(x0 + x1) / 2},${y0 - 6} Q${x1},${y0 - 6} ${x1},${y0 + 18} L${x1},${y1 - 14} Q${x1},${y1 + 6} ${(x0 + x1) / 2},${y1 + 6} Q${x0},${y1 + 6} ${x0},${y1 - 14} Z" fill="url(#steel)" stroke="#11151a" stroke-width="2" ${NSS}/>`;
+      s += rect(x0 - 8, y1 + 4, x1 - x0 + 16, 10, '#2c3138');
+      if (cut > 0.01) s += op(cut, rect(x0 + 7, y0 + 14, x1 - x0 - 14, y1 - y0 - 22, '#141a21', `rx="10" stroke="#59616d" stroke-width="1.5" ${NSS}`));
+      return s;
+    }
+    function compressorInside(t, cut) {
+      if (cut < 0.01) return '';
+      const { pc, R, r } = CP, e = R - r;
+      let s = '';
+      // motor: stator windings + rotor whose stripes move with the shaft
+      s += rect(172, 1425, 86, 95, '#3e454f', `stroke="#22272e" stroke-width="1.5" ${NSS}`);
+      for (let y = 1430; y < 1517; y += 7) s += rect(176, y, 22, 4.5, '#b9713c') + rect(232, y, 22, 4.5, '#b9713c');
+      s += rect(201, 1428, 28, 89, '#59626e');
+      const ph = frac(K.compTurns(t));
+      for (let i = 0; i < 4; i++) { const xx = 201 + 28 * frac(ph + i / 4); s += ln([xx, 1430], [xx, 1515], '#8a95a3', 2, `${NSS} opacity="${(0.25 + 0.6 * Math.sin(Math.PI * frac(ph + i / 4))).toFixed(2)}"`); }
+      s += ln([215, 1517], [215, 1550], '#8a95a3', 6);
+      // pump (drawn as its section): cylinder, rolling piston on the eccentric, vane at the top
+      const phi = -90 + 360 * ph;                     // contact angle (clockwise from the vane at −90°)
+      const c = [pc[0] + e * Math.cos(phi * D2R), pc[1] + e * Math.sin(phi * D2R)];
+      const rollerAt = (th) => { const u = [Math.cos(th * D2R), Math.sin(th * D2R)], ucx = u[0] * (c[0] - pc[0]) + u[1] * (c[1] - pc[1]), cc = (c[0] - pc[0]) ** 2 + (c[1] - pc[1]) ** 2, tt = ucx + Math.sqrt(Math.max(0, r * r - cc + ucx * ucx)); return [pc[0] + u[0] * tt, pc[1] + u[1] * tt]; };
+      const wallAt = (th) => [pc[0] + R * Math.cos(th * D2R), pc[1] + R * Math.sin(th * D2R)];
+      const chamber = (a, b) => { const pts = []; const n = 24; for (let i = 0; i <= n; i++) pts.push(wallAt(lerp(a, b, i / n))); for (let i = n; i >= 0; i--) pts.push(rollerAt(lerp(a, b, i / n))); return pts; };
+      s += circ(pc, R + 7, '#6d7681', `stroke="#2b3138" stroke-width="2" ${NSS}`) + circ(pc, R, '#0f1419');
+      const vane = -90, prog = (phi - vane) / 360;    // 0 … 1 over one turn
+      const thA0 = vane + 3, thA1 = phi, thB0 = phi, thB1 = vane + 357;
+      if (thA1 > thA0 + 1) s += poly(chamber(thA0, thA1), PBL, 'opacity="0.55"');
+      const colB = mixC(PBL, RED, Math.pow(prog, 1.4));
+      if (thB1 > thB0 + 1) s += poly(chamber(thB0, thB1), colB, 'opacity="0.7"');
+      // gas dots: the same number in the shrinking chamber → they crowd together
+      const dotIn = (a, b, n, col, rr, seed) => { let d = ''; for (let i = 0; i < n; i++) { const th = lerp(a, b, 0.08 + 0.84 * hash(seed + i)), w = 0.25 + 0.5 * hash(seed + i + 50), pw = wallAt(th), pr = rollerAt(th); d += circ([lerp(pr[0], pw[0], w), lerp(pr[1], pw[1], w)], rr, col, `stroke="${OUT}" stroke-width="0.6"`); } return d; };
+      if (thA1 > thA0 + 8) s += dotIn(thA0, thA1, Math.round(10 * prog), PBL, 1.8, 10);
+      if (thB1 > thB0 + 6) s += dotIn(thB0, thB1, 10, mixC(PBL, RED, prog), 1.8, 40);
+      s += circ(c, r, '#8b96a3', `stroke="#3a424c" stroke-width="1.5" ${NSS}`) + circ(c, r * 0.45, '#5b6470');
+      // vane pressed on the roller
+      const top = rollerAt(-90);
+      s += rect(pc[0] - 2.5, pc[1] - R - 14, 5, top[1] - (pc[1] - R - 14), '#c9d1da');
+      // ports: suction (right of the vane) and discharge (left of the vane)
+      s += circ(wallAt(-70), 3, PBL) + circ(wallAt(-110), 3, RED);
+      return op(cut, s);
+    }
+    function accumulator() {
+      return `<rect x="285" y="1410" width="50" height="140" rx="22" fill="url(#steel)" stroke="#11151a" stroke-width="2" ${NSS}/>`;
+    }
+    // electronic expansion valve: stepper coil on top, brass body; needle position nd (0 open … 1 nearly closed)
+    function eev(cut, nd = 0.75) {
+      let s = rect(313, 1560, 34, 32, '#262c35', `rx="4" stroke="#11151a" stroke-width="1.5" ${NSS}`) + ln([347, 1570], [370, 1560], '#4a4f57', 2) + ln([347, 1576], [372, 1570], '#2b2f36', 2);
+      s += rect(318, 1592, 24, 48, 'url(#brass)', `rx="3" stroke="#3f3010" stroke-width="1.5" ${NSS}`);
+      if (cut > 0.01) {
+        let c = rect(324, 1614, 12, 22, '#120f0a') + rect(322, 1596, 16, 14, '#120f0a') + rect(326, 1610, 3.2, 4, '#120f0a') + rect(330.8, 1610, 3.2, 4, '#120f0a');
+        c += rect(329.4, 1609, 1.2, 6, '#120f0a');
+        const tip = lerp(1606, 1611.5, nd);
+        c += poly([[326, 1593], [334, 1593], [334, tip - 6], [330, tip], [326, tip - 6]], '#c3cad3', `stroke="#59616b" stroke-width="0.6"`);
+        s += op(cut, c);
+      }
+      return s;
+    }
+
+    // =============================== SCENE 1: outside — a hot room, the unit opens its flap and blows cool air ===============================
+    const CAM1 = (t) => ({ cx: 20, cy: 330, k: 0.85 * (1 + 0.09 * seg(t, 0, S[1])) });
+    function coolAir(t, t0, n, spread, len, al = 1) {
+      // streaks leaving the outlet (x −320…320, y 290) and spreading down into the room
+      let s = '';
+      if (t < t0) return '';
+      for (let i = 0; i < n; i++) {
+        const x0 = -320 + 640 * hash(i * 3.1), sp = 0.55 + 0.45 * hash(i * 7.7), life = 1.6;
+        const age = frac((t - t0) * sp / life + hash(i * 1.9));
+        const born = t - t0 - age * life / sp; if (born < 0) continue;
+        const pt = (u) => [x0 * (1 + spread * u) + 40 * u * u, 292 + len * u + 60 * u * u];
+        const u = age, a = Math.sin(Math.PI * u) * al;
+        s += pline([pt(Math.max(0, u - 0.07)), pt(u)], CYA, 7, `opacity="${(0.75 * a).toFixed(2)}"`);
+      }
+      return s;
+    }
+    function remote(t) {
+      // a remote control held in the room (world), IR pulse at T.remote1
+      const c = [330, 640];
+      let s = `<g transform="translate(${c[0]} ${c[1]}) rotate(-28)"><rect x="-26" y="-80" width="52" height="160" rx="16" fill="#e9edf2" stroke="#8994a1" stroke-width="2.5"/><rect x="-16" y="-66" width="32" height="26" rx="4" fill="#26313d"/>`;
+      for (let i = 0; i < 6; i++) s += circ([-9 + (i % 2) * 18, -20 + Math.floor(i / 2) * 22], 6, '#b8c1cb');
+      s += circ([0, 52], 10, '#e2554a') + '</g>';
+      const u = seg(t, T.remote1, T.remote1 + 0.9);
+      if (u > 0 && u < 1) for (let k = 0; k < 3; k++) { const r = 40 + 260 * frac(u + k / 3); s += `<path d="M${c[0] - 50 - r * 0.5},${c[1] - 120 - r * 0.85} a${f1(r)},${f1(r)} 0 0,1 ${f1(r * 0.7)},${f1(-r * 0.2)}" fill="none" stroke="#ff8f86" stroke-width="5" opacity="${(0.8 * (1 - frac(u + k / 3))).toFixed(2)}"/>`; }
+      return s;
+    }
+    function scene1(t) {
+      CAM = CAM1(t);
+      const tint = sm(seg(t, T.tint1[0], T.tint1[1])), fl = K.flap(t);
+      const parts = [
+        ['wall', roomWall(tint, true)],
+        ['win', windowW(t)],
+        ['unit', indoorFront(t, { flap: fl }), [-385, 0, 385, 285]],
+        ['air', coolAir(t, T.air1, 46, 0.5, 620, 1)],
+        ['remote', remote(t)],
+      ];
+      const C = compose(parts, 0, {});
+      let O = '';
+      const sun = W([-340, 525]);
+      O += label('trời 35 °C', 552, 1190, sun[0] + 30, sun[1] + 10, fin(t, T.lab1), YEL);
+      O += hero('≈16 °C', 470, 1030, fin(t, T.hero1), CYA);
+      return { D: worldG(C.inner) + C.marks, O, tt: title('Điều hoà mát nhờ đâu?', 'không tạo ra lạnh, chỉ chuyển nhiệt', K.SPEED[0]), band: 540 };
+    }
+
+    // =============================== SCENE 2: the key part — inside the indoor unit, the evaporator: gas boils at 8 °C ===============================
+    // side section, x = depth from the front face (0 … 242 mm, wall behind), y = 0 … 285 mm
+    const CAM2 = (t) => ({ cx: 92, cy: 150, k: 2.2 * (1 + 0.06 * seg(t, S[1], S[2])) });
+    const SLABS = [[[30, 62], [46, 222]], [[40, 52], [126, 22]], [[140, 22], [214, 112]]];
+    const FANC2 = [118, 176], FANR2 = 50;
+    function slabPoly(a, b, th = 24) { const d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d[0], d[1]), n = [-d[1] / L * th / 2, d[0] / L * th / 2]; return [[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]; }
+    function tubes2() {
+      // tube centres: 2 rows along each slab, 20 mm pitch; circuit order = order of the list (front slab bottom → … → rear slab end)
+      const out = [];
+      SLABS.forEach(([a, b], si) => { const d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d[0], d[1]), h = [d[0] / L, d[1] / L], n = [-h[1], h[0]]; const nn = Math.floor(L / 20); for (let i = 0; i < nn; i++) for (const rw of [-1, 1]) { const al = 10 + i * 20 + (rw > 0 ? 10 : 0); if (al > L - 6) continue; out.push([a[0] + h[0] * al + n[0] * rw * 5.5, a[1] + h[1] * al + n[1] * rw * 5.5, si]); } });
+      return out;
+    }
+    const TUBES2 = tubes2();
+    const STREAMS = [
+      // air paths (mm): in through the top grille / front, through a coil slab, round the fan, out of the outlet into the room
+      [[60, -110], [66, -20], [80, 40], [102, 110], [96, 200], [70, 262], [20, 320], [-40, 360]],
+      [[100, -110], [98, -20], [92, 50], [110, 120], [100, 215], [74, 268], [24, 330], [-30, 370]],
+      [[150, -110], [152, -20], [160, 50], [145, 120], [120, 230], [82, 272], [32, 336], [-20, 375]],
+      [[195, -110], [190, -20], [182, 70], [160, 130], [130, 236], [90, 278], [40, 342], [-10, 380]],
+      [[-90, 120], [-30, 130], [40, 140], [80, 165], [96, 230], [64, 264], [14, 316], [-50, 355]],
+    ];
+    // where each stream crosses its coil slab (fraction of its length); before = warm yellow, after = cool cyan
+    const plen = (pts) => { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; };
+    const pAt = (pts, u) => { const L = plen(pts) * u; let acc = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (acc + d >= L) { const w = (L - acc) / d; return [lerp(pts[i - 1][0], pts[i][0], w), lerp(pts[i - 1][1], pts[i][1], w)]; } acc += d; } return pts[pts.length - 1]; };
+    const XU = [0.28, 0.27, 0.26, 0.3, 0.27];
+    function casing2(alpha) {
+      const body = `M242,0 L34,0 Q0,0 0,36 L0,224 Q0,250 14,258 L22,262 L130,285 L242,272 Z`;
+      let s = `<path d="${body}" fill="url(#plasticS)" fill-opacity="${(0.25 * alpha).toFixed(3)}" stroke="#c9d1da" stroke-width="2.5" ${NSS} opacity="${Math.max(alpha, 0.35).toFixed(2)}"/>`;
+      // top grille openings
+      for (let x = 44; x < 228; x += 14) s += op(Math.max(alpha, 0.35), rect(x, -2, 8, 5, '#0d121c'));
+      return s;
+    }
+    function fan2(t, alpha) {
+      const a0 = K.inFanTurns(t) * TAU;
+      let s = circ(FANC2, FANR2, '#1b222b', `stroke="#56616d" stroke-width="1.5" ${NSS}`);
+      for (let i = 0; i < 24; i++) { const a = a0 + i / 24 * TAU, p0 = [FANC2[0] + Math.cos(a) * FANR2 * 0.72, FANC2[1] + Math.sin(a) * FANR2 * 0.72], p1 = [FANC2[0] + Math.cos(a + 0.35) * FANR2 * 0.97, FANC2[1] + Math.sin(a + 0.35) * FANR2 * 0.97]; s += ln(p0, p1, '#8d99a6', 3); }
+      // scroll housing towards the outlet
+      s += pline([[188, 140], [178, 212], [150, 240], [130, 285]], '#7f8a96', 4) + pline([[44, 236], [24, 262]], '#7f8a96', 4);
+      return op(alpha, s);
+    }
+    function coil2(t) {
+      let s = '';
+      for (const [a, b] of SLABS) s += poly(slabPoly(a, b), 'url(#finsS)', `stroke="#3b4652" stroke-width="1.5" ${NSS} opacity="0.92"`);
+      const boil = fin(t, T.boil2 - 0.6, 1.2);
+      TUBES2.forEach(([x, y], i) => {
+        const q = i / (TUBES2.length - 1);
+        s += circ([x, y], 4.4, '#3a2414') + circ([x, y], 3.5, mixC(BLU, PBL, q));
+        // bubbles: grow along the circuit (more vapour), each pulses as it forms and rises
+        const nb = boil > 0 ? 2 : 0;
+        for (let k = 0; k < nb; k++) { const ph = frac(t * (1.4 + 0.6 * hash(i + k * 31)) + hash(i * 3 + k)), rr = (0.6 + 2.2 * q) * ph * boil; s += circ([x + (k ? 1.3 : -1.1), y + 1.5 - 3 * ph], rr, '#ffffff', `opacity="${(0.85 * (1 - ph * 0.6)).toFixed(2)}"`); }
+      });
+      return s;
+    }
+    function air2(t, al) {
+      let s = '';
+      if (al < 0.01) return '';
+      STREAMS.forEach((pts, si) => {
+        for (let k = 0; k < 7; k++) {
+          const u = frac((t - T.air2) * 0.22 + k / 7 + si * 0.13), a = Math.min(1, u * 8, (1 - u) * 6) * al;
+          const p0 = pAt(pts, Math.max(0, u - 0.035)), p1 = pAt(pts, u), col = u < XU[si] ? YEL : u < XU[si] + 0.06 ? mixC(YEL, CYA, (u - XU[si]) / 0.06) : CYA;
+          s += pline([p0, p1], col, 4.5, `opacity="${(0.9 * a).toFixed(2)}"`);
+        }
+      });
+      return s;
+    }
+    function heatArrows2(t, al) {
+      // heat goes from the warm air into the tubes: short orange arrows on the air side of each slab, moving inwards
+      if (al < 0.01) return '';
+      let s = '';
+      const spots = [[[8, 100], [1, 0.1]], [[6, 170], [1, 0.08]], [[62, 18], [0.35, 0.94]], [[100, 6], [0.3, 0.95]], [[170, 4], [-0.6, 0.8]], [[205, 50], [-0.75, 0.66]]];
+      spots.forEach(([p, d], i) => { const ph = frac(t * 0.9 + i * 0.37), L = 16; const a = [p[0] - d[0] * 10 + d[0] * 10 * ph, p[1] - d[1] * 10 + d[1] * 10 * ph]; s += op(al * Math.sin(Math.PI * ph), arrow(a, d, L, HEAT, 3.2)); });
+      return s;
+    }
+    // water drops condensing at the bottom of the front slab and dripping into the drain pan
+    function drops2(t, al) {
+      if (al < 0.01) return '';
+      let s = rect(18, 236, 58, 10, '#3d4a57', `rx="3" stroke="#7f8a96" stroke-width="1.5" ${NSS}`);
+      const lvl = 2 + 3 * seg(t, T.drop2, S[2]);
+      s += rect(21, 244 - lvl, 52, lvl, WAT, 'opacity="0.7"');
+      for (let i = 0; i < 3; i++) {
+        const ph = frac((t - T.drop2) / 1.1 + i / 3), x = 36 + i * 12, y0 = 228;
+        if (t < T.drop2) continue;
+        if (ph < 0.7) { const r = 1 + 2.4 * ph / 0.7; s += circ([x, y0 + r], r, WAT); }
+        else { const u = (ph - 0.7) / 0.3; s += circ([x, y0 + 3.4 + 10 * u * u], 2.6, WAT, `opacity="${(1 - u * 0.6).toFixed(2)}"`); }
+      }
+      // beads on the fins
+      for (let i = 0; i < 9; i++) { const y = 80 + i * 16, x = 30 + (i % 3) * 6 + 0.1 * y; const g = clamp((t - T.drop2 + 0.6 - i * 0.12) / 1.5); if (g > 0) s += circ([x + 2, y], 1.6 * g, WAT, 'opacity="0.85"'); }
+      return op(al, s);
+    }
+    function wall2() { return rect(244, -400, 300, 1100, 'url(#hatch)') + ln([244, -400], [244, 700], '#2a2e35', 3, NSS); }
+    function scene2(t) {
+      CAM = CAM2(t);
+      const spot = fin(t, T.dim2[0], 0.6), tint = 1;
+      const roomBg = `<rect x="-600" y="-600" width="1400" height="1400" fill="${mixC(ROOM_WARM, ROOM_COOL, tint)}"/>`;
+      const parts = [
+        ['bg', roomBg + wall2()],
+        ['case', casing2(1 - 0.5 * spot)],
+        ['fan', fan2(t, 1)],
+        ['air', air2(t, fin(t, T.air2, 0.6)), [-80, -110, 200, 380]],
+        ['coil', coil2(t), [18, 10, 226, 234]],
+        ['heat', heatArrows2(t, fin(t, T.boil2, 0.6))],
+        ['drops', drops2(t, fin(t, T.drop2 - 0.3, 0.5))],
+      ];
+      const C = compose(parts, spot, { bg: 1, air: 1, coil: 1, heat: 1, drops: 1 });
+      let O = '';
+      const aIn = W(pAt(STREAMS[3], 0.08)), dr = W([48, 238]);
+      O += label('gió 27 °C', 560, 610, aIn[0] + 4, aIn[1], fin(t, T.lab2), YEL);
+      O += label('nước đọng', 120, 1200, dr[0] - 8, dr[1] + 6, fin(t, T.lab2b), WAT);
+      O += hero('8 °C', 120, 800, fin(t, T.hero2), BLU);
+      return { D: worldG(C.inner) + C.marks, O, tt: title('Gas sôi ở 8 °C', 'sôi thì hút nhiệt của không khí', K.SPEED[1], fin(t, S[1], 0.3)), band: 560 };
+    }
+
+    // =============================== SCENE 3: why so cold — pressure sets the boiling point (two vessels of R32) ===============================
+    function gauge(c, p, al = 1) {
+      const R = 64; let s = circ(c, R + 8, '#59626e', `stroke="${OUT}" stroke-width="3"`) + circ(c, R, '#f3f5f8');
+      for (let v = 0; v <= 40; v += 5) { const a = (-210 + 240 * v / 40) * D2R, L = v % 10 ? 8 : 14; s += ln([c[0] + Math.cos(a) * (R - 4), c[1] + Math.sin(a) * (R - 4)], [c[0] + Math.cos(a) * (R - 4 - L), c[1] + Math.sin(a) * (R - 4 - L)], '#39424d', v % 10 ? 2 : 3.5); }
+      const a = (-210 + 240 * clamp(p / 40)) * D2R;
+      s += ln(c, [c[0] + Math.cos(a) * (R - 14), c[1] + Math.sin(a) * (R - 14)], '#d63c34', 5, 'stroke-linecap="round"') + circ(c, 7, '#39424d');
+      return op(al, s);
+    }
+    function vessel(t, cx, pBar, T_C, boil, colLiq, seed, piston = 0) {
+      const x0 = cx - 140, x1 = cx + 140, y0 = 840, y1 = 1240, lv = 1060;
+      let s = rect(x0, y0, x1 - x0, y1 - y0, '#1a222c', `rx="26" stroke="#8b96a3" stroke-width="5"`);
+      s += rect(x0 + 5, lv, x1 - x0 - 10, y1 - lv - 5, colLiq, 'rx="20" opacity="0.85"');
+      // surface wobble
+      const sp = []; for (let i = 0; i <= 20; i++) { const x = x0 + 5 + (x1 - x0 - 10) * i / 20; sp.push([x, lv + 3 * boil * Math.sin(i * 1.3 + t * 7 + seed)]); }
+      s += pline(sp, '#ffffff', 3, 'opacity="0.5"');
+      // bubbles rising when boiling
+      for (let i = 0; i < 14; i++) { const ph = frac(t * (0.7 + 0.5 * hash(seed + i)) + hash(seed + i * 7)), x = x0 + 30 + (x1 - x0 - 90) * hash(seed + i * 3), y = y1 - 20 - (y1 - 30 - lv) * ph, r = (4 + 10 * ph) * boil; if (r > 0.5) s += circ([x, y], r, 'none', `stroke="#ffffff" stroke-width="3" opacity="${(0.85 * boil).toFixed(2)}"`); }
+      // vapour above (pale wisps)
+      for (let i = 0; i < 6; i++) { const ph = frac(t * 0.35 + hash(seed + 90 + i)), x = x0 + 30 + 160 * hash(seed + i * 11), y = lv - 20 - 140 * ph; s += circ([x, y], 6 + 6 * ph, colLiq, `opacity="${(0.4 * boil * (1 - ph)).toFixed(2)}"`); }
+      // thermometer (right side inside the vessel): 0 … 50 °C
+      const tx = x1 - 26, ty0 = 900, ty1 = 1200, lvl = ty1 - (ty1 - ty0) * clamp(T_C / 50);
+      s += rect(tx - 9, ty0 - 10, 18, ty1 - ty0 + 20, '#e9edf2', 'rx="9" opacity="0.9"') + rect(tx - 4, lvl, 8, ty1 - lvl, '#e2453c') + circ([tx, ty1 + 10], 14, '#e2453c', `stroke="#e9edf2" stroke-width="3"`);
+      for (let v = 0; v <= 50; v += 10) { const y = ty1 - (ty1 - ty0) * v / 50; s += ln([tx - 22, y], [tx - 12, y], '#c3ccd8', 2); }
+      // gauge pipe + gauge
+      s += rect(cx - 6, 742, 12, 98, '#8b96a3') + gauge([cx, 690], pBar);
+      // piston (right vessel is squeezed): a plate that moves down a little
+      if (piston > 0.001) s += rect(x0 + 8, y0 + 12 + 40 * piston, x1 - x0 - 16, 14, '#8b96a3', 'rx="4"') + rect(cx - 30, y0 - 30, 60, 42 + 40 * piston, '#6d7782', 'opacity="0.0"');
+      // heat flowing in from below (orange arrows)
+      for (let i = 0; i < 3; i++) { const ph = frac(t * 0.8 + i / 3); s += op(Math.sin(Math.PI * ph) * boil, arrow([cx - 60 + i * 60, y1 + 50 - 26 * ph], [0, -1], 30, HEAT, 6)); }
+      return s;
+    }
+    function scene3(t) {
+      CAM = { cx: 540, cy: 960, k: 1 };
+      const dz = 1 + 0.1 * seg(t, S[2], S[3]), dy = -40 * seg(t, S[2], S[3]);
+      const pR = K.press3(t), TR = K.temp3(t), bR = K.boil3R(t);
+      const colR = mixC(BLU, RED, (TR - 8) / 38);
+      let D = vessel(t, 290, 10.4, 8, 1, BLU, 3) + vessel(t, 620, pR, TR, bR, colR, 17, sm(seg(t, T.press3[0], T.press3[0] + 1.0)));
+      D = `<g transform="translate(470 ${f1(1040 + dy)}) scale(${dz.toFixed(4)}) translate(-470 -1040)">${D}</g>`;
+      D = `${CO}F:vessels--><rect x="140" y="616" width="640" height="684" fill="none" stroke="none"/>${CO}/F-->` + D;
+      const Ws = (x, y) => [470 + (x - 470) * dz, 1040 + dy + (y - 1040) * dz];
+      let O = '';
+      const ga = fin(t, T.gauge3, 0.4), gb = fin(t, T.gauge3 + 0.3, 0.4);
+      let p1 = Ws(268, 800), p2 = Ws(694, 800);
+      O += tag('10 bar', p1[0], p1[1], ga, BLU, 36, 'end');
+      O += tag((pR > 28.55 ? '28,6' : (Math.round(pR * 10) / 10).toFixed(1).replace('.', ',')) + ' bar', p2[0], p2[1], gb, pR > 12 ? RED : BLU, 36, 'start');
+      const q1 = Ws(170, 1000);
+      O += hero('8 °C', q1[0], q1[1], fin(t, T.temp3), BLU, 'start', 64);
+      const q2 = Ws(488, 1000);
+      O += hero(Math.round(TR) + ' °C', q2[0], q2[1], fin(t, T.temp3 + 0.3), colR, 'start', 80);
+      return { D, O, tt: title('Áp suất đổi điểm sôi', 'nén càng chặt, càng phải nóng mới sôi', K.SPEED[2], fin(t, S[2], 0.3)), band: 560 };
+    }
+
+    // =============================== shared world view of both units (scenes 4–8) ===============================
+    // o: { tint, cut (casing cut-away 0…1), spot, focus{}, extra parts }
+    const ALLSEG = SEGS.map((s) => s.id);
+    function worldParts(t, o) {
+      const cut = o.cut ?? 1, ca = 1 - 0.82 * cut, cIn = o.cutIn ?? cut;
+      const P_ = [];
+      P_.push(['bg', roomWall(o.tint ?? 1, false) + outsideBand(o.heat ?? 0)]);
+      // pipes between the units (inside the wall area) and the indoor unit (coil shows when cut away)
+      P_.push(['pipesExt', pipesFor(['mix', 'suct'])]);
+      const coilIn = cut > 0.01 ? op(cut, indoorCoilFront() + pipesFor(['evap'])) : '';
+      P_.push(['indoor', indoorFront(t, { casing: ca, flap: 1, inside: coilIn }), [-385, 0, 385, 285]]);
+      // outdoor unit: casing, coil, fan, compressor, accumulator, valve
+      P_.push(['outCase', `<rect x="-350" y="1250" width="695" height="418" rx="14" fill="#151b22"/>` + bracket()]);
+      P_.push(['coil', outdoorCoil() + pipesFor(['cond']), [-335, 1262, 125, 1658]]);
+      P_.push(['pipesIn', pipesFor(['disch', 'liq', 'suct2']) + pipe('suct')]);
+      P_.push(['comp', compressorShell(cIn) + compressorInside(t, cIn), [CP.x0, CP.y0 - 6, CP.x1, CP.y1 + 14]]);
+      P_.push(['acc', accumulator()]);
+      P_.push(['eev', eev(o.valveCut ?? 0, o.needle ?? 0.75), [313, 1560, 347, 1640]]);
+      P_.push(['fan', fanBlades(t, o.fanA ?? 1)]);
+      P_.push(['casing', outdoorCasing(ca, o.grille ?? 1)]);
+      // refrigerant dots grouped by part, so each part can be put in focus
+      const vis = o.flow ?? 1;
+      if (vis > 0.01) {
+        P_.push(['fIndoor', op(vis * Math.max(cut, 0.0), dots(t, ['evap']))]);
+        P_.push(['fExt', op(vis, dots(t, ['mix', 'suct']))]);
+        P_.push(['fComp', op(vis, dots(t, ['suct2', 'compUp', 'disch'], { inner: cIn }))]);
+        P_.push(['fCond', op(vis * Math.max(cut, 0.0), dots(t, ['cond']))]);
+        P_.push(['fLiq', op(vis, dots(t, ['liq', 'valve', 'flash'], { inner: o.valveCut ?? 0 }))]);
+      }
+      return P_;
+    }
+
+    // =============================== SCENE 4: + compressor — it squeezes the low-pressure gas: 10 → 28,6 bar, ≈90 °C ===============================
+    const CAM4A = { cx: 50, cy: 770, k: 0.5 }, CAM4B = { cx: 236, cy: 1470, k: 2.5 };
+    const CAM4 = (t) => { const u = sm(seg(t, T.trav4[0], T.trav4[1])), c = camLerp(CAM4A, CAM4B, u); c.k *= 1 + 0.07 * seg(t, T.trav4[1], S[4]); return c; };
+    function scene4(t) {
+      CAM = CAM4(t);
+      const cut = sm(seg(t, T.cut4[0], T.cut4[1]));
+      const spot = fin(t, S[3] + 0.3, 0.6);
+      const parts = worldParts(t, { cut, tint: 1 });
+      const late = t > T.trav4[1] - 0.3;
+      const C = compose(parts, spot, late ?  { comp: 1, fComp: 1, acc: 0.9, pipesIn: 0.8, fExt: 0.3 } : { fExt: 1, pipesExt: 1, fComp: 0.8, pipesIn: 0.8 }, late);
+      let O = '';
+      const pD = W([215, 1330]), pS = W([380, 1350]);
+      O += label('28,6 bar', 140, 640, pD[0] - 6, pD[1], fin(t, T.lab4b), RED);
+      O += label('10 bar', 640, 790, pS[0], pS[1] + 6, fin(t, T.lab4a), PBL);
+      O += hero('≈90 °C', 140, 800, fin(t, T.hero4), RED);
+      return { D: worldG(C.inner) + C.marks, O, tt: title('Máy nén ép hơi gas', 'bị ép chặt, hơi gas nóng lên', K.SPEED[3], fin(t, S[3], 0.3)), band: 560 };
+    }
+
+    // =============================== SCENE 5: + condenser — hot gas gives its heat to the 35 °C outdoor air and turns liquid ===============================
+    const CAM5B = { cx: -95, cy: 1405, k: 1.5 };
+    const CAM5 = (t) => { const u = sm(seg(t, T.pan5[0], T.pan5[1])), c = camLerp(CAM4(S[4]), CAM5B, u); c.k *= 1 + 0.06 * seg(t, T.pan5[1], S[5]); return c; };
+    function hotAirOut(t, al, rate = 1) {
+      // air blown out of the fan towards the viewer: orange puffs moving outward from the hub, growing and fading
+      if (al < 0.01) return '';
+      let s = '';
+      for (let i = 0; i < 26 + 14 * (rate > 1.5); i++) {
+        const ph = frac(t * 0.45 * rate + hash(i * 2.3)), a = hash(i * 5.1) * TAU + ph * 0.6, r = 30 + 200 * ph;
+        const p = [FAN_C[0] + Math.cos(a) * r, FAN_C[1] + Math.sin(a) * r - 60 * ph * ph];
+        s += circ(p, 6 + 18 * ph, HEAT, `opacity="${(0.55 * al * Math.sin(Math.PI * ph)).toFixed(2)}"`);
+      }
+      return s;
+    }
+    function airIn5(t, al) {
+      // 35 °C outdoor air drawn in through the coil (side of the L-shaped coil): yellow arrows from the left
+      if (al < 0.01) return '';
+      let s = '';
+      for (let i = 0; i < 5; i++) { const y = 1300 + i * 80, ph = frac(t * 0.7 + i * 0.29); s += op(al * Math.sin(Math.PI * ph), arrow([-560 + 160 * ph, y], [1, 0], 90, YEL, 9)); }
+      return s;
+    }
+    function scene5(t) {
+      CAM = CAM5(t);
+      const spot = 1;
+      const parts = worldParts(t, { cut: 1, tint: 1, fanA: 0.45 });
+      parts.push(['airIn', airIn5(t, fin(t, T.pan5[1] - 0.2, 0.6))]);
+      parts.push(['hot', hotAirOut(t, fin(t, T.pan5[1], 0.8))]);
+      const C = compose(parts, spot, { coil: 1, fCond: 1, airIn: 1, hot: 1, fan: 0.6 });
+      let O = '';
+      const pA = W([-480, 1300]), pL = W([90, 1635]);
+      O += label('gió 35 °C', 130, 860, Math.max(pA[0], 60), pA[1], fin(t, T.lab5), YEL);
+      O += label('lỏng 41 °C', 470, 1236, pL[0], pL[1], fin(t, T.lab5b), ORA);
+      O += hero('3,3 kW', 140, 640, fin(t, T.hero5), HEAT);
+      O += tag('= 2,5 kW từ phòng + 0,77 kW điện', 140, 704, fin(t, T.eq5), GREY, 34, 'start', 700);
+      return { D: worldG(C.inner) + C.marks, O, tt: title('Dàn nóng nhả nhiệt', 'hơi gas nguội đi, ngưng thành lỏng', K.SPEED[4], fin(t, S[4], 0.3)), band: 560 };
+    }
+
+    // =============================== SCENE 6: + expansion valve — through a narrow gap the pressure drops 28,6 → 10,4 bar, 8 °C ===============================
+    const CAM6B = { cx: 322, cy: 1608, k: 6 };
+    const CAM6 = (t) => { const u = sm(seg(t, T.pan6[0], T.pan6[1])), c = camLerp(CAM5(S[5]), CAM6B, u); return zoomAbout(c, 1 + 0.18 * seg(t, T.pan6[1], S[6]), 600, 1000); };
+    function flashBubbles(t, al) {
+      // vapour bubbles appear right after the orifice and grow (≈21 % of the mass flashes to vapour)
+      if (al < 0.01) return '';
+      let s = '';
+      for (let i = 0; i < 10; i++) { const ph = frac(t * 1.1 + i / 10), x = 330 + (hash(i) - 0.5) * 6, y = 1610 - 9 * ph; s += circ([x + 6 * ph * ph, y], 0.4 + 1.6 * ph, '#ffffff', `opacity="${(0.8 * al * (1 - ph * 0.5)).toFixed(2)}"`); }
+      return s;
+    }
+    function scene6(t) {
+      CAM = CAM6(t);
+      const vc = fin(t, T.pan6[1] - 0.6, 0.6), nd = 0.72 + 0.06 * sm(seg(t, T.pan6[1] + 0.2, T.pan6[1] + 0.7));
+      const parts = worldParts(t, { cut: 1, tint: 1, valveCut: vc, needle: nd, fanA: 0.45 });
+      parts.push(['flashB', flashBubbles(t, vc)]);
+      const C = compose(parts, 1, { eev: 1, fLiq: 1, flashB: 1 });
+      let O = '';
+      const pIn = W([280, 1650]), pOut = W([343, 1600]);
+      O += label('28,6 bar', 140, 1150, pIn[0], pIn[1] - 4, fin(t, T.lab6a), ORA);
+      O += label('10,4 bar', 690, 800, Math.min(pOut[0] + 60, 860), pOut[1] - 4, fin(t, T.lab6b), BLU);
+      O += hero('8 °C', 140, 820, fin(t, T.hero6), BLU);
+      return { D: worldG(C.inner) + C.marks, O, tt: title('Van tiết lưu hạ áp', 'qua khe hẹp, áp tụt, gas lạnh ngay', K.SPEED[5], fin(t, S[5], 0.3)), band: 560 };
+    }
+
+    // =============================== SCENE 7: the closed loop — ≈10 g/s, the whole 420 g goes round every ≈40 s ===============================
+    const CAM7B = { cx: 50, cy: 760, k: 0.47 };
+    const CAM7 = (t) => { const u = sm(seg(t, T.pull7[0], T.pull7[1])), c = camLerp(CAM6(S[6]), CAM7B, u); return zoomAbout(c, 1 + 0.15 * seg(t, T.pull7[1], S[7]), 520, 1000); };
+    function scene7(t) {
+      CAM = CAM7(t);
+      const parts = worldParts(t, { cut: 1, tint: 1, fanA: 0.6, valveCut: 1 - fin(t, T.pull7[0], 0.8) });
+      const aa = fin(t, T.pull7[0] + 0.8, 1.0);
+      parts.push(['coolAir', op(aa, coolAir(t, S[6] - 2, 60, 0.6, 400, 1))], ['hot', hotAirOut(t, aa, 1.4)]);
+      const C = compose(parts, 0, {}, t > T.pull7[1]);
+      let O = '';
+      const pH = W([-250, 1285]), pC = W([440, 520]);
+      O += label('nóng · áp cao', 120, 1110, pH[0], pH[1], fin(t, T.lab7a), RED);
+      O += label('lạnh · áp thấp', 420, 770, pC[0] - 4, pC[1], fin(t, T.lab7b), PBL);
+      O += hero('≈40 s', 140, 860, fin(t, T.hero7), WH);
+      O += tag('cả 420 g gas đi hết một vòng', 140, 920, fin(t, T.cap7), GREY, 34, 'start', 700);
+      return { D: worldG(C.inner) + C.marks, O, tt: title('Gas chạy vòng kín', 'mỗi giây ≈10 g gas qua máy nén', K.SPEED[6], fin(t, S[6], 0.3)), band: 560 };
+    }
+
+    // =============================== SCENE 8: outside again — heat pumped out; a fridge does the same ===============================
+    const CAM8A = { cx: 50, cy: 760, k: 0.53 }, CAM8B = { cx: -215, cy: 760, k: 0.53 };
+    const CAM8 = (t) => { let c = camLerp(CAM7(S[7]), CAM8A, sm(seg(t, T.back8[0], T.back8[1]))); if (t > T.fridge8) c = camLerp(c, CAM8B, sm(seg(t, T.fridge8, T.fridge8 + 1.0))); return zoomAbout(c, 1 + 0.07 * seg(t, T.back8[1], S[8]), 560, 720); };
+    function heatPulses(t, al) {
+      // heat taken from the room: orange arrows from the room air into the top grille of the indoor unit (both pipes stay cold)
+      if (al < 0.01) return '';
+      let s = '';
+      for (let i = 0; i < 4; i++) { const ph = frac(t * 0.6 + i / 4), y = 40 + i * 60; s += op(al * Math.sin(Math.PI * ph), arrow([-680 + 120 * ph, y], [1, 0], 140, HEAT, 14)); }
+      return s;
+    }
+    function plume(t, al) {
+      // warm air rising from the outdoor unit into the outside air (soft orange blobs drifting up)
+      if (al < 0.01) return '';
+      let s = '';
+      for (let i = 0; i < 16; i++) { const ph = frac(t * 0.28 + i / 16), x = -330 + 640 * hash(i * 4.3) + 60 * ph * (hash(i) - 0.5), y = 1260 - 420 * ph, r = 60 + 90 * ph; s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="url(#glowO)" opacity="${(al * 0.9 * Math.sin(Math.PI * ph)).toFixed(2)}"/>`; }
+      return s;
+    }
+    function fridge(t, al) {
+      // inset card (screen px): side section of a fridge 1.627 × 620 mm [V meta.vn] at 0,19 px/mm
+      if (al < 0.01) return '';
+      const x0 = 140, y0 = 930, k = 0.19, H = 1627 * k, Wd = 620 * k;
+      let s = rect(122, 900, 320, 380, '#121922', `rx="18" stroke="#5a6b86" stroke-width="3"`);
+      s += rect(x0, y0, Wd, H, '#e9edf2', 'rx="10"') + rect(x0 + 6, y0 + 6, Wd - 24, H * 0.3, '#1b2a3b', 'rx="4"') + rect(x0 + 6, y0 + 12 + H * 0.3, Wd - 24, H * 0.62, '#22303f', 'rx="4"');
+      // evaporator (freezer, blue, frosty) — serpentine
+      s += pline([[x0 + 16, y0 + 22], [x0 + Wd - 32, y0 + 22], [x0 + Wd - 32, y0 + 40], [x0 + 16, y0 + 40], [x0 + 16, y0 + 58], [x0 + Wd - 32, y0 + 58], [x0 + Wd - 32, y0 + 76], [x0 + 16, y0 + 76]], BLU, 5);
+      // condenser on the back (red zigzag) + compressor at the bottom back
+      const cz = []; for (let i = 0; i <= 12; i++) cz.push([x0 + Wd + 8 + (i % 2) * 14, y0 + 40 + i * 19]);
+      s += pline(cz, RED, 4.5) + rect(x0 + Wd - 26, y0 + H - 46, 40, 40, '#2a2f37', 'rx="10"');
+      // the gas moves: dots along the evaporator (blue) and the condenser (red)
+      for (let i = 0; i < 6; i++) { const u = frac(t * 0.25 + i / 6); const pe = pAt([[x0 + 16, y0 + 22], [x0 + Wd - 32, y0 + 22], [x0 + Wd - 32, y0 + 40], [x0 + 16, y0 + 40], [x0 + 16, y0 + 58], [x0 + Wd - 32, y0 + 58], [x0 + Wd - 32, y0 + 76], [x0 + 16, y0 + 76]], u); s += circ(pe, 4, PBL); const pc = pAt(cz, u); s += circ(pc, 4, '#ffd0c8'); }
+      // heat leaving the back
+      for (let i = 0; i < 3; i++) { const ph = frac(t * 0.6 + i / 3); s += op(Math.sin(Math.PI * ph), arrow([x0 + Wd + 30, y0 + 80 + i * 70], [1, -0.3], 26 + 10 * ph, HEAT, 5)); }
+      return op(al, s);
+    }
+    function scene8(t) {
+      CAM = CAM8(t);
+      const back = sm(seg(t, T.back8[0], T.back8[1]));
+      const parts = worldParts(t, { cut: 1 - back, tint: 1, heat: back, fanA: 1, flow: 1 - back, grille: 1 });
+      parts.push(['coolAir', op(back, coolAir(t, S[7] - 2, 70, 0.6, 400, 1))]);
+      parts.push(['hot', hotAirOut(t, back, 2)], ['plume', plume(t, back)]);
+      parts.push(['pulse', heatPulses(t, back)]);
+      const C = compose(parts, 0, {});
+      let O = '';
+      const fa = fin(t, T.fridge8, 0.6);
+      let F = fridge(t, fa);
+      if (fa > 0.01) F = `${CO}F:fridge--><rect x="122" y="900" width="320" height="380" fill="none" stroke="none"/>${CO}/F-->` + F;
+      O += label('tủ lạnh cũng vậy', 120, 870, 230, 902, fin(t, T.lab8b - 0.4), WH);
+      O += tag('≈−25 °C', 290, 1000, fin(t, T.lab8b), PBL, 36, 'start');
+      return { D: worldG(C.inner) + C.marks + F, O, tt: title('Nhiệt bị bơm ra ngoài', 'phòng mát, dàn nóng phả hơi nóng', K.SPEED[7], fin(t, S[7], 0.3)), band: 560 };
+    }
+
+    // =============================== RENDER ===============================
+    const SC = [scene1, scene2, scene3, scene4, scene5, scene6, scene7, scene8];
+    function render(t) {
+      LID = 0;
+      let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/>`;
+      const sc = K.scene(t), r = SC[sc - 1](t);
+      let a = 1, sx = 1;
+      if (sc === 1) sx = 1 - sm(seg(t, S[1] - T.squash, S[1]));
+      if (sc === 2) { sx = sm(seg(t, S[1], S[1] + T.squash)); a = clamp((S[2] - t) / 0.25); }
+      if (sc === 3) a = Math.min(lerp(0.3, 1, seg(t, S[2], S[2] + 0.35)), clamp((S[3] - t) / 0.25));
+      if (sc === 4) a = lerp(0.3, 1, seg(t, S[3], S[3] + 0.35));
+      let D = r.D;
+      if (sx < 0.999) D = `<g transform="translate(540 0) scale(${Math.max(0.001, sx).toFixed(4)} 1) translate(-540 0)">${D.replace(MARK_RE, '')}</g>`;
+      s += op(a, D);
+      s += `<rect x="0" y="0" width="1080" height="${r.band}" fill="url(#tb)"/>`;
+      s += op(a * (sx > 0.9 ? 1 : 0), r.O) + r.tt;
+      document.getElementById('stage').innerHTML = s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
