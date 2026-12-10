@@ -12,7 +12,7 @@ const C2_KEYS = [
   [0.0,   711, 500, 1.35],   // m1 hero + thought bubble
   [3.25,  712, 470, 1.38],
   [8.2,   716, 445, 1.40],
-  [11.5,  700, 400, 1.68],   // m2 end → m3: one long push toward the wing…
+  [11.5,  700, 460, 1.60],   // m2 end → m3: one long push toward the wing…
   [13.4, 1120, 520, 1.18],   // …then glide right: the book (wide enough to keep the plane whole)
   [19.0, 1125, 515, 1.19],   // m4
   [24.0, 1130, 510, 1.20],   // m5
@@ -32,7 +32,7 @@ function c2_cam(t) {
   const a = C2_KEYS[i], b = C2_KEYS[i + 1], u = EZ.io(seg(t, a[0], b[0]));
   // KHÔNG ĐƠ over the long book stretch: a slow breathing sway (zoom + vertical drift), eased in and out
   const env = seg(t, 13.4, 14.2) * (1 - seg(t, 37.6, 38.25)), ph = (t - 13.4) * TAU / 3.2;
-  const z = Math.max(1, Math.min(1.22, lerp(a[3], b[3], u) - env * 0.035 * (1 - Math.cos(ph)))), hw = 960 / z, hh = 540 / z;
+  const zb = lerp(a[3], b[3], u), z = Math.max(1, env > 0 ? Math.min(1.22, zb - env * 0.035 * (1 - Math.cos(ph))) : zb), hw = 960 / z, hh = 540 / z;
   const p = [clamp(lerp(a[1], b[1], u), hw, 1920 - hw), clamp(lerp(a[2], b[2], u) + env * 26 * Math.sin(ph), hh, 1080 - hh)];
   return camOf({ z, p, to: [960, 540] });
 }

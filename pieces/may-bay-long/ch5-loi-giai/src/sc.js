@@ -67,7 +67,7 @@ function c5_flapSide(S, f) {
   gfill(P, SK.sheet, { key: 'c5fsf' }); gline(closeP(P), { w: 3.5, key: 'c5fso', second: false });
 }
 // the three blue downwash strokes behind/below the wing (plane-local parabolas → they ride with the plane)
-function c5_dwPts(S, i) { const P = []; for (let j = 0; j <= 14; j++) { const u = j / 14; P.push(c5_pp(S, 160 + 270 * u, 52 + i * 16 + (90 + 40 * i) * u * u)); } return P; }
+function c5_dwPts(S, i) { const P = []; const L = lerp(0.5, 1, S.u); for (let j = 0; j <= 14; j++) { const u = j / 14 * L; P.push(c5_pp(S, 160 + 270 * u, 52 + i * 16 + (90 + 40 * i) * u * u)); } return P; }
 function c5_downwash(S, a) {
   const t0 = VW('v5', 'hất'); if (TT < t0 || a <= 0) return;
   alphaDo(a, () => { for (let i = 0; i < 3; i++) {
@@ -98,9 +98,11 @@ function c5_lens(S) {
       gline(up, { w: 5, col: COL.air, key: 'c5lfu', a: 0.85, amp: 1 }); gline(lo, { w: 5, col: COL.air, key: 'c5lfl', a: 0.85, amp: 1 });
       flowChevron(up, (TT * 0.45) % 1, { key: 'c5lcu', s: 16 }); flowChevron(lo, (TT * 0.45 + 0.5) % 1, { key: 'c5lcl', s: 16 });
       // the flap (drawn first, the main wing covers it when stowed)
-      const [px, py] = at(lerp(104, 176, f), lerp(6, 22, f)), FP = xform(_foilLocal(108), px, py, aoa + 0.55 * f);
+      ctx.save(); ctx.translate(fx, fy); ctx.scale(1, 1.6); ctx.translate(-fx, -fy);   // cartoon: sections drawn 1.6× thicker
+      const [px, py] = at(lerp(104, 186, f), lerp(6, 30, f)), FP = xform(_foilLocal(108), px, py, aoa + 0.55 * f);
       gfill(FP, SK.sheet, { key: 'c5lflf' }); litHatch(FP, { key: 'c5lflh', gap: 8, a: 0.45 }); gline(FP, { w: 4.5, key: 'c5lflo', closed: true });
       airfoil({ x: fx, y: fy, c: 300, aoa, key: 'c5lw' });
+      ctx.restore();
       // the chord grows: a graphite bracket under the section, from the leading edge to the flap's trailing edge
       const te = xform([[54, 0]], px, py, aoa + 0.55 * f)[0], le = at(-150, 0), yb = 528;
       gpencil([[le[0], yb], [te[0], yb]], { w: 3, key: 'c5lbr', a: 0.85 });
@@ -132,7 +134,7 @@ function c5_hot(a) {
     // air dots thin out (fewer, farther apart)
     const dk = ev(VW('v7', 'không') - 0.1, 0.4), sp = EZ.io(seg(TT, VW('v7', 'loãng') - 0.1, VW('v7', 'loãng') + 0.9));
     if (dk > 0) C5_DOTS.forEach(([ox, oy], i) => {
-      const fade = i >= 5 ? 1 - sp : 1, s = 1 + 0.7 * sp, x = 800 + ox * s + 6 * Math.sin(TT * 1.7 + i), y = 668 + oy * s * 0.9 + 5 * Math.cos(TT * 1.4 + i * 2);
+      const fade = i >= 5 ? 1 - sp : 1, s = 1 + 0.7 * sp, x = 800 + ox * s + 6 * Math.sin(TT * 1.7 + i), y = 630 + oy * s * 0.8 + 5 * Math.cos(TT * 1.4 + i * 2);
       alphaDo(dk * fade, () => { const P = loopPts(x, y, 19, 19, 0.06); gfill(P, COL.airL, { key: 'c5dtf' + i, a: 0.8 }); gline(P, { w: 3.5, col: COL.airD, key: 'c5dto' + i, second: false }); });
     });
     // the take-off run (graphite): a normal run, then it stretches on the hot day
@@ -177,10 +179,10 @@ function c5_actA(heroAt) {
     planeSide(S.x, S.y, 1, { rot: S.rot, gear: S.gear, exhaust: 0.9 * ev(VW('v2', 'đẩy') - 0.2, 0.5) * c5_out(ET('v6') + 1.5, 1), key: 'c5pl' });
     if (f > 0.02) c5_flapSide(S, f);
     if (TT > tL && fa > 0) alphaDo(fa, () => {
-      const b = c5_pp(S, 60, 20), w0 = c5_pp(S, 120, 60);
+      const b = c5_pp(S, 60, 20), w0 = c5_pp(S, -190, 62);
       forceArrow(b[0], b[1] - 10, b[0], b[1] - 330, { col: COL.lift, w: 46, part: EZ.o2(ev(tL, 0.7)), key: 'c5lift' });
       c5_lab('lực nâng', b[0] + 50, b[1] - 260, 52, tL + 0.4, { align: 'left' });
-      if (TT > tW) forceArrow(w0[0], w0[1], w0[0], w0[1] + 150, { col: SK.graphL, w: 40, part: EZ.o2(ev(tW, 0.5)), key: 'c5wt' });
+      if (TT > tW) forceArrow(w0[0], w0[1], w0[0], w0[1] + 110, { col: SK.graphL, w: 40, part: EZ.o2(ev(tW, 0.5)), key: 'c5wt' });
     });
     // "575 tấn": above the airliner in v1, under its belly once it reaches the opening pose
     c5_lab('575 tấn', 690, 600, 64, VW('v1', 'năm') - 0.05, { a: c5_out(ET('v2') + 0.6, 0.5), key: '575a' });
@@ -239,7 +241,7 @@ function c5_gift(a) {
 const C5_IW = { x: 1280, y: 470, c: 520, aoa: 0.2 };
 function c5_invWing(part) {
   const { x, y, c, aoa } = C5_IW;
-  ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); ctx.translate(-x, -y);
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, -1.5); ctx.translate(-x, -y);   // flipped + drawn 1.5× thicker (cartoon)
   airfoil({ x, y, c, aoa: -aoa, part, key: 'c5iw' });
   ctx.restore();
 }
@@ -251,16 +253,16 @@ function c5_actB(fromA) {
   if (A.on && A.s > 0.01) c5_acro(A.x, A.y, A.s, A.r, A.roll, 'c5ap');
   const tx = VW('v8', 'ngược') + 0.1;                       // "!" after the loop
   if (TT > tx) alphaDo(c5_out(VW('v9', 'lật') + 0.2, 0.4), () => { const p = popS(tx); if (p > 0) handLetter('!', 830, 520, 96 * p, { face: 'hand', key: 'c5ex' }); });
-  c5_lab('lộn ngược', 560, 300, 56, VW('v9', 'lật') + 0.35);
+  c5_lab('lộn ngược', 650, 326, 56, VW('v9', 'lật') + 0.35);
   // the wing section, its chord and the angle (v9)
   const tw = VW('v9', 'cánh') - 0.35, wk = ev(tw, 0.8);
   if (wk > 0) {
     c5_invWing(wk);
     const { x, y, c, aoa } = C5_IW, LE = [x - c / 2 * Math.cos(aoa), y - c / 2 * Math.sin(aoa)], ak = ev(VW('v9', 'chếch') - 0.1, 0.6);
     if (ak > 0) {
-      c5_dash([LE, [LE[0] - 170 * Math.cos(aoa), LE[1] - 170 * Math.sin(aoa)]], { part: ak, key: 'c5ich', w: 3 });
-      c5_dash([LE, [LE[0] - 170, LE[1]]], { part: ak, key: 'c5ihz', w: 3 });
-      gline(arcPts(LE[0], LE[1], 120, Math.PI, Math.PI + aoa, 8), { w: 4, key: 'c5iarc', part: seg(ak, 0.4, 1), second: false });
+      c5_dash([LE, [LE[0] - 230 * Math.cos(aoa), LE[1] - 230 * Math.sin(aoa)]], { part: ak, key: 'c5ich', w: 3.5 });
+      c5_dash([LE, [LE[0] - 230, LE[1]]], { part: ak, key: 'c5ihz', w: 3.5 });
+      gline(arcPts(LE[0], LE[1], 175, Math.PI, Math.PI + aoa, 10), { w: 5, key: 'c5iarc', part: seg(ak, 0.4, 1), second: false });
       c5_lab('góc tấn', 900, 482, 50, VW('v9', 'chếch') + 0.25);
     }
   }
@@ -274,11 +276,12 @@ function c5_actB(fromA) {
       if (TT > tf + 1.1) flowChevron(P, ((TT - tf) * 0.32 + i * 0.27) % 1, { key: 'c5ifc' + i, s: 18 });
     });
     const tl = VW('v10', 'nâng') - 0.25;
-    if (TT > tl) { forceArrow(1300, 430, 1300, 175, { col: COL.lift, w: 46, part: EZ.o2(ev(tl, 0.6)), key: 'c5ilift' }); c5_lab('lực nâng', 1360, 230, 52, tl + 0.3, { align: 'left' }); }
+    if (TT > tl) { forceArrow(1300, 430, 1300, 175, { col: COL.lift, w: 46, part: EZ.o2(ev(tl, 0.6)), key: 'c5ilift' }); c5_lab('lực nâng', 1266, 188, 52, tl + 0.3, { align: 'right' }); }
   }
   // the old theory's book, bottom left, crossed out in red (the page's one red mark besides the tag underline)
   const tb = VW('v10', 'thuyết') - 0.2, bk = ev(tb, 0.7);
   if (bk > 0) {
+    ctx.save(); ctx.translate(0, -34);                       // lifted clear of the ground line
     const L = sketchBox(300, 708, 180, 168, 6), R = sketchBox(480, 708, 180, 168, 6);
     if (bk >= 1) { gfill(L, SK.sheet, { key: 'c5bkl' }); gfill(R, SK.sheet, { key: 'c5bkr' }); }
     gline(L, { w: 4.5, key: 'c5bklo', part: bk }); gline(R, { w: 4.5, key: 'c5bkro', part: bk });
@@ -292,6 +295,7 @@ function c5_actB(fromA) {
     c5_lab('thuyết cũ', 480, 680, 54, tb + 0.3);
     const tx2 = VW('v10', 'chịu') - 0.2;
     if (TT > tx2) { gline([[310, 724], [650, 866]], { w: 9, col: SK.red, key: 'c5x1', part: ev(tx2, 0.25), second: false }); gline([[650, 724], [310, 866]], { w: 9, col: SK.red, key: 'c5x2', part: ev(tx2 + 0.2, 0.25), second: false }); }
+    ctx.restore();
   }
 }
 
@@ -304,6 +308,7 @@ function c5_heroPos() {
   const tr = VW('v10', 'hất') + 0.4, r = EZ.io(seg(TT, tr, tr + 1.6));
   if (r > 0) { Object.assign(WING, C5_IW); const P = flowPts(140, { x0: 830, x1: 1860, down: 1.2 }), q = P[Math.min(P.length - 1, Math.round((1640 - 830) / 10))];
     x = lerp(x, q[0], r); y = lerp(y, q[1] - 52, r) - 50 * Math.sin(Math.PI * r); }
+  x += 140 * Math.sin(Math.PI * EZ.io(seg(TT, VW('v4', 'kéo') - 0.5, ET('v6') + 1.6)));
   return [x, y + c5_bob(2, 5)];
 }
 function c5_hero() {

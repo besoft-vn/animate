@@ -22,7 +22,7 @@ TITLES.m9 = 'Wind tunnel: fan, tilted wing, two smoke lines; smoke pulses — th
 TITLES.m10 = 'A big paper plane swoops in and glides, "cánh phẳng"; pull back to the whole page';
 
 const C2 = {
-  hero0: [230, 720], heroR: 62, heroRest: [1560, 730],
+  hero0: [230, 720], heroMid: [1010, 650], heroR: 62, heroRest: [1560, 730],
   pl: [680, 390], s0: 0.45, s1: 0.72,
   bub: [680, 400, 330, 180],
   book: { x: 1100, y: 190, w: 640, h: 430 },
@@ -47,13 +47,13 @@ function c2_dot(x, y, r, key, a = 1) {
 // ---------------------------------------------------------------------
 const c2_plS = () => lerp(C2.s0, C2.s1, EZ.io(seg(TT, 3.6, 4.5)));
 function c2_bubble() {
-  const k = ev(0.4, 0.8), fade = 1 - seg(TT, 3.4, 3.95); if (k <= 0 || fade <= 0) return;
+  const k = 1, fade = 1 - seg(TT, 3.4, 3.95); if (k <= 0 || fade <= 0) return;
   const [x, y, rx, ry] = C2.bub, pop = 1 + 0.06 * Math.sin(Math.PI * seg(TT, 3.4, 3.95));
   alphaDo(fade, () => { ctx.save(); ctx.translate(x, y); ctx.scale(pop, pop); ctx.translate(-x, -y);
     thoughtBubble(x, y, rx, ry, 300, 650, { key: 'c2tb', part: k }); ctx.restore(); });
 }
 function c2_plane() {
-  const k = ev(1.0, 0.9); if (k <= 0) return;
+  const k = ev(0.5, 1.0); if (k <= 0) return;
   const s = c2_plS(), [x, y] = C2.pl;
   const lifted = TT < 4 ? -14 * EZ.io(seg(TT, 2.3, 3.0)) * (1 - seg(TT, 3.4, 3.9)) : 0;      // m1: "lifted" by the engine
   const yy = y + lifted;
@@ -252,14 +252,18 @@ function c2_paper() {
 //  the hero
 // ---------------------------------------------------------------------
 function c2_heroPos(t) {
-  const u = EZ.io(seg(t, 10.2, 13.2)), [ax, ay] = C2.hero0, [bx, by] = C2.heroRest;
-  return [lerp(ax, bx, u), lerp(ay, by, u) + 40 * Math.sin(Math.PI * u) + 6 * Math.sin(t * 2.1)];
+  // m2: drifts from its m1 corner to under the plane's tail (dips under the thrust label); m3: floats on to the book
+  const [ax, ay] = C2.hero0, [mx, my] = C2.heroMid, [bx, by] = C2.heroRest, bob = 6 * Math.sin(t * 2.1);
+  if (t < 9.0) { const u = EZ.io(seg(t, 4.4, 6.4)); return [lerp(ax, mx, u), lerp(ay, my, u) + 70 * Math.sin(Math.PI * u) + bob]; }
+  const u = EZ.io(seg(t, 10.6, 13.2));
+  return [lerp(mx, bx, u), lerp(my, by, u) + 30 * Math.sin(Math.PI * u) + bob];
 }
 function c2_hero() {
   const [x, y0] = c2_heroPos(TT); let y = y0;
-  const moving = TT > 10.2 && TT < 13.2, wind = Math.sin(Math.PI * seg(TT, 10.2, 13.2));
+  const moving = (TT > 4.4 && TT < 6.4) || (TT > 10.6 && TT < 13.2), wind = Math.max(Math.sin(Math.PI * seg(TT, 4.4, 6.4)), Math.sin(Math.PI * seg(TT, 10.6, 13.2)));
   const o = { mood: 'calm', look: [0.7, -0.6], wind: moving ? wind : 0, dir: 0 };
   if (TT > 3.2) o.look = [0.6, -0.8];
+  if (TT > 6.4) o.look = [-0.6, -0.8];
   if (TT > 13.2) o.look = [-0.6, -0.8];                                   // up at the book
   // m2: a little head shake at "Không phải"
   if (TT > 3.25 && TT < 4.1) o.rot = 0.14 * Math.sin((TT - 3.25) * 22) * (1 - seg(TT, 3.8, 4.1));
