@@ -31,7 +31,7 @@
     // 2 one wheel (slowed down): zoom, chamber fills to 6 bar, rod → slack → S-cam → shoes, drum slows; release; drives on
     zoom2: [8.0, 9.8], lb2a: 10.2, air2: [10.8, 11.4], tag2: 11.6, hero2: 12.4, lb2b: 13.2, rel2: 15.6, go2: [16.2, 17.6],
     // 3 spring brake: rear section revealed (air holds spring), air drains → spring pushes the same rod → wheel locks; then before/after
-    rev3: [18.2, 18.9], lb3a: 19.2, lb3b: 19.9, drain3: [20.6, 22.4], cmp3: [23.0, 23.7], tags3: 23.9,
+    rev3: [18.2, 18.9], lb3a: 19.1, lb3b: 19.6, drain3: [20.6, 22.4], cmp3: [23.0, 23.7], tags3: 23.9,
     // 4 compressor fills the tank (fast-forward), governor cuts out at 8,5 bar, drain valve spits water
     comp4: 29.0, fill4: [29.2, 33.2], lb4a: 29.5, lb4b: 30.5, hero4: 33.4, drain4: [34.5, 35.9], lb4c: 34.6,
     // 5 foot valve + relay: half pedal ≈ half pressure, full pedal → 75 % in ≈ 0,6 s, release at the relay
