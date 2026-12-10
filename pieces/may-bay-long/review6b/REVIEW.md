@@ -62,3 +62,34 @@ The main problem is repeated: when the camera pans, the previous scene stays hal
 ## Weakest moment
 
 **1:57–2:12.** The camera zooms out to a cramped collage of every earlier prop (hand, truck, Newton 3, small plane, big plane, airfoil), with pieces cut at the top and left edges. Meanwhile the voice moves from "heavier planes push more air" to the new puzzle about the upper surface. The picture says "everything so far" when it should show one clear airfoil with a question mark over the upper surface.
+
+## Vòng 2
+
+Checked: the new sheet01–05 and 9 full-size frames (0:06.5, 2:35.5–2:38.6, 2:55, 3:03, 4:01).
+
+### MUST-FIX from round 1
+1. **0:27–0:31: PASS.** The opening layout is cleared. Only the plane, the hero and the flip remain, and nothing is in the band.
+2. **1:12–1:16: PASS.** The thrust arrow, plane and card are gone, and the tunnel is clean.
+3. **1:42–1:54: PASS.** The truck is removed and only the airfoil and angle of attack remain.
+4. **1:57–2:12: PASS.** The small plane with "~1 tấn / 2,5–5 tấn/giây" is clean, then the heavy plane, then one large airfoil with "?". There is no collage and nothing is cut.
+5. **2:21–2:33: PASS.** The cut "áp suất" label has been removed, and no other text sits at the edges.
+6. **2:36: PASS (downgraded to SHOULD).** The "hất gi…" panel at the bottom-left is now only part of a moving pan, about 2:37.0–2:38.0. The camera doesn't hold there, and by 2:38 the panel is centred.
+7. **2:39–2:51: PASS.** Each beat ("=" panels, plane top view, 845 m², ≈ 680 kg) is on a clean area, with no remnants and no cuts.
+8. **2:54–2:58: PASS.** The 680 kg group and the plane are gone. The lowest element, "cao", sits at y ≈ 930, outside the band. Flow lines enter from the left edge, which is fine.
+9. **3:00–3:07: PASS.** The stall has its own frame: airfoil, ~15°, swirls, lift arrow shrinking. Nothing is cut and nothing is in the band.
+10. **4:09–4:22: PASS.** All three recap panels fit inside the frame from 4:09, and the camera holds still.
+
+### SHOULD-FIX rechecked
+- **0:06 pencil: PASS.** It is now brown/graphite, not yellow.
+- **3:18–3:27: PASS.** The zoom circle is gone before "gần 300 km/h" is written, so they no longer overlap.
+- **4:00–4:07: PASS.** The airfoil next to the inverted plane is now drawn upside down (camber down) at a positive angle of attack.
+- **4:24: PASS.** "đúng góc —" now leads to a "trăm tấn" weight instead of the empty box.
+- **1:24–1:39: PASS.** The hand is now a neutral grey-beige, clearly separate from the hero's terracotta.
+
+### NEW (no new MUST-FIX)
+- SHOULD: around 2:37.0–2:37.6 the frame is almost empty (just the edge of the panel during the pan) while the voice says "Hất gió xuống, hay chênh áp suất?". Starting the pan about 0.5 s earlier, or drawing the first panel while it is still moving, would hide this.
+- SHOULD: at 3:03, the start of the upper blue flow line touches the "độ" in "~15 độ". Move the line start about 40 px right, or the label up.
+- Still open from round 1 (SHOULD): at 4:33–4:38 the plane and hero extend to x ≈ 1350–1450. The right half is clear from 4:38, which gives the end screen about 5.5 s.
+- Chapter joins at 0:32, 1:22, 2:14, 3:09 and 4:09 have no jumps, no empty frames and no desk showing.
+
+**Conclusion of round 2: 0 MUST-FIX remaining.**
