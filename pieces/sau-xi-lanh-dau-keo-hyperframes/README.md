@@ -12,11 +12,11 @@ Mỗi cảnh: dòng chủ đề "ĐỘNG CƠ ĐỐT TRONG" + thẻ tốc độ, 
 |---|---|---|---|---|---|---|
 | 1 | 0–7 s | Đầu kéo đang chạy | Động cơ quay 1.400 vòng mỗi phút | 23 vòng/giây | Đầu kéo + container chạy 80 km/h, camera tiến một chiều; nắp capo mờ dần cho thấy khối máy (đỏ) rung nhẹ | tốc độ thật |
 | 2 | 7–16 s | Một xi lanh, 4 kỳ | 2 vòng trục khuỷu cho 1 lần nổ | 720° (giữa vòng pha) | Phóng vào xi lanh 1 (phía trước): piston + thanh truyền + một khuỷu; khí đổi màu nạp → nén → nổ → xả, mũi tên khí vào/ra; vòng pha 1 chấm; nhãn tên kỳ đổi màu | chậm lại ×100 |
-| 3 | 16–24 s | Sáu khuỷu lệch 120° | 3 mặt phẳng, 7 cổ trục chính | 120° | Chỉ trục khuỷu quay (7 gối đỡ sáng), chốt khuỷu tô màu theo cặp; ô nhìn từ đầu trục hình chữ "Y" với nhãn 1·6, 2·5, 3·4 và cung 120° | chậm lại ×20 |
+| 3 | 16–24 s | Sáu khuỷu lệch 120° | 3 mặt phẳng, 7 cổ trục chính | 120° | Chỉ trục khuỷu quay, đưa lên giữa khung (khối máy mờ 12 %, 7 gối đỡ sáng), chốt khuỷu tô màu theo cặp; ô nhìn từ đầu trục hình chữ "Y" với nhãn 1·6, 2·5, 3·4 và cung 120° | chậm lại ×20 |
 | 4 | 24–32 s | Từng cặp đi cùng nhau | 1–6, 2–5, 3–4 luôn cùng độ cao | 3 cặp | Thêm 5 piston còn lại; lần lượt sáng từng cặp (viền màu cặp, đường gạch ngang qua hai đỉnh piston), phần khác mờ | chậm lại ×20 |
-| 5 | 32–41 s | Thứ tự nổ 1-5-3-6-2-4 | Cặp đôi lệch nhau nửa chu trình | 1-5-3-6-2-4 (chữ số sáng cam khi xi lanh đó nổ) | Màu kỳ ở cả 6 xi lanh, số xi lanh sáng cam khi nổ, vòng pha 6 chấm (cặp đối diện); giữ ≈2,3 s ở ×300 quanh lúc 1 nổ: "1 nổ — 6 đang nạp", chỉ 1 và 6 sáng | chậm lại ×40 → chậm dần → ×300 → nhanh dần → ×40 |
+| 5 | 32–41 s | Thứ tự nổ | Cặp đôi lệch nhau nửa chu trình | 1-5-3-6-2-4 (chữ số sáng cam khi xi lanh đó nổ) | Màu kỳ ở cả 6 xi lanh, số xi lanh sáng cam khi nổ, vòng pha 6 chấm (cặp đối diện); giữ ≈2,3 s ở ×300 quanh lúc 1 nổ: "1 nổ — 6 đang nạp", chỉ 1 và 6 sáng | chậm lại ×40 → chậm dần → ×300 → nhanh dần → ×40 |
 | 6 | 41–50 s | Lực đẩy nối tiếp | Cứ 120° lại có một cú đẩy | 3 lần nổ/vòng | Dải mô-men cùng thang: 1 xi lanh (một bướu mỗi 720°, khoảng phẳng dài) và 6 xi lanh (bướu mỗi 120°), đường trung bình vàng; con trỏ quét đồng bộ với mặt cắt nhỏ; đầy đủ từ 44,8 s và giữ tới 50 s | chậm lại ×40 |
-| 7 | 50–58 s | Trục cam quay / nửa vòng | 24 xu páp mở đúng lúc | ½ | Mở nắp: một trục cam trên đỉnh, 12 cò mổ con lăn, 12 cầu xu páp, 24 xu páp; bánh răng cam (r 90) gấp đôi bánh răng khuỷu (r 45), 2 bánh trung gian mờ; vạch vàng: khuỷu 2 vòng, cam 1 vòng. Nhãn: Trục cam, Cò mổ, Cầu xu páp | chậm lại ×60 |
+| 7 | 50–58 s | Trục cam quay / nửa vòng | 24 xu páp mở đúng lúc | ½ | Mở nắp: một trục cam trên đỉnh, 12 cò mổ con lăn, 12 cầu xu páp, 24 xu páp (độ nâng vẽ ×3, minh hoạ); cặp xu páp đang mở sáng xanh (nạp) / xám sáng (xả) kèm mũi tên khí vào/ra; thân máy, khuỷu và bánh răng trung gian mờ ≈35 %; bánh răng cam (r 90) gấp đôi bánh răng khuỷu (r 45), 2 bánh trung gian mờ; vạch vàng: khuỷu 2 vòng, cam 1 vòng. Nhãn: Trục cam, Cò mổ, Cầu xu páp | chậm lại ×60 |
 | 8 | 58–66 s | 70 lần nổ mỗi giây | Đều, cân bằng, kéo 48 tấn | 70 lần nổ/giây | Tăng tốc ×60 → ×1 đều theo log (thẻ đổi ×60…×2), nhoè chuyển động tới 16 mẫu/khung; lùi ra xe đang chạy; thẻ kết từ 61,4 s (4,6 s): "6 xi lanh lệch 120°: / nổ đều, máy êm" | chậm lại ×N → tốc độ thật |
 
 ## Kỹ thuật
@@ -37,12 +37,13 @@ Mỗi cảnh: dòng chủ đề "ĐỘNG CƠ ĐỐT TRONG" + thẻ tốc độ, 
 research.md (Cummins/International X15 qua bản trước; IPD IPDTB-0025 cho thanh truyền 261,5 mm; Wikipedia Straight-six engine / Engine balance / Cummins ISX; iFixit X15 teardown; Jacobs Intebrake X15; NREL/SR-540-35911).
 
 ## Chỗ chưa chắc / phóng đại
-- **Thời điểm xu páp** không được công bố: dùng giá trị điển hình [E] (IVO 15° trước ĐCT → IVC 30° sau ĐCD, EVO 50° trước ĐCD → EVC 15° sau ĐCT). Hành trình xu páp vẽ 14 mm. Không đưa số nào lên hình.
+- **Thời điểm xu páp** không được công bố: dùng giá trị điển hình [E] (IVO 15° trước ĐCT → IVC 30° sau ĐCD, EVO 50° trước ĐCD → EVC 15° sau ĐCT). Độ nâng xu páp tính 14 mm, **vẽ ×3 (42 mm) để thấy rõ, minh hoạ**; cam đẩy con lăn tương ứng. Không đưa số nào lên hình.
 - **Cách bố trí cò mổ – cầu xu páp** là hình minh hoạ trong mặt cắt dọc: thực tế 4 xu páp xếp 2×2 và cò mổ lắc theo mặt phẳng ngang. Ở đây mỗi cầu nối hai xu páp vẽ cạnh nhau, đầu xu páp vẽ nhỏ (≈26 mm, thật ≈44 mm). Cò mổ thứ 3 của mỗi xi lanh (phanh động cơ) không vẽ. Cam ăn khớp đúng tỉ lệ ½ và đúng thứ tự nổ.
-- **Bánh răng phân phối**: đường kính bánh cam ≈251 mm theo tin rao bán. Hình vẽ dùng r 90/45 mm (tỉ số 2:1 đúng), vị trí và cỡ 2 bánh trung gian là minh hoạ. Bánh răng ăn khớp đúng chiều: khuỷu → trung gian 1 (ngược) → trung gian 2 (xuôi) → cam (ngược chiều khuỷu, ½ tốc độ). Chiều quay thật của cam X15 không kiểm chứng.
+- **Bánh răng phân phối**: đường kính bánh cam ≈251 mm theo tin rao bán. Hình vẽ dùng r 90/45 mm (tỉ số 2:1 đúng), vị trí và cỡ 2 bánh trung gian (thẳng hàng giữa bánh khuỷu và bánh cam) là minh hoạ. Bánh răng ăn khớp đúng chiều: khuỷu → trung gian 1 (ngược) → trung gian 2 (xuôi) → cam (ngược chiều khuỷu, ½ tốc độ). Chiều quay thật của cam X15 không kiểm chứng.
 - **Bước xi lanh** 168 mm [E]. Đối trọng vẽ trên mọi má khuỷu, không ghi số (chưa tìm được số đối trọng của X15).
 - **Dải mô-men** từ mô hình nhiệt động đơn giản [C] (tăng áp, thời điểm xu páp là ước lượng), chỉ dùng hình dạng, không ghi N·m. Dòng phụ dùng câu "Cứ 120° lại có một cú đẩy", tránh câu "luôn có 2 xi lanh cùng nổ" (research §3a).
 - "23 vòng/giây" là 23,3 v/s làm tròn (1.400 v/ph). "70 lần nổ/giây" = 1.400 ÷ 60 × 3 [C]. 1.400 v/ph là vòng tua chạy đường dài điển hình [C/E], không phải con số duy nhất.
-- Cảnh 1 và 8: vận tốc 80 km/h là minh hoạ. Nắp capo vẽ mờ để thấy khối máy, không phải chi tiết thật.
+- Cảnh 1 và 8: vận tốc 80 km/h là minh hoạ. Bánh xe ở tốc độ thật vẽ thành vành đối xứng tròn (không có nan/ốc rời) nên không thể trông như quay ngược. Nắp capo vẽ mờ để thấy khối máy, không phải chi tiết thật.
 - Cảnh 5 "giữ hình" thực chất là làm chậm thêm tới ×300 (thẻ ghi ×300), vẫn có chuyển động nhẹ để không đơ.
-- Chưa có review độc lập (bước 6 DAILY.md) và chưa upload Drive / commit.
+- Review vòng 1 (REVIEW1.md): đã sửa 2 MUST (cảnh 7 xu páp; chữ < 30 px → nhãn hình Y 34 px, số trong vòng pha 34 px, hình Y và chấm vòng pha to hơn) và các SHOULD (tiêu đề cảnh 5 "Thứ tự nổ", khoảng trắng nhãn giữ hình, trục khuỷu cảnh 3 làm điểm nhìn, vạch trung bình dày, phần mô-men âm tô xám, bánh xe tốc độ thật).
+- Chưa có review độc lập vòng 2 (bước 6 DAILY.md) và chưa upload Drive / commit.
