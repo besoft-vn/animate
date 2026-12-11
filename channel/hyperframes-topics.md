@@ -19,6 +19,7 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 - [x] Vì sao pô xe 2 thì có bầu (trả lời câu hỏi) — sóng áp suất, côn loe hút, côn thu đẩy hòa khí lại, dải tua "vào pô" (CN11 động cơ 2 kì) — `pieces/pho-2-thi-hyperframes/` (05/12/2026)
 - [x] Vì sao xe 2 thì ra khói thơm (trả lời câu hỏi) — nhớt pha xăng/nhớt bơm, nhớt cháy dở, mùi thơm, khói xanh — `pieces/khoi-2-thi-hyperframes/`
 - [x] Bộ chế hoà khí — họng khuếch tán (Venturi), buồng phao, gíc lơ, kim xăng, bướm ga, le gió — `pieces/che-hoa-khi-hyperframes/`
+- [~] Phun xăng điện tử (bản mới, toàn hệ thống) — bơm xăng, ống phân phối, kim phun, ECU, cảm biến lưu lượng khí / bướm ga / oxy, vòng kín 14,7 : 1 — `pieces/phun-xang-dien-tu-hyperframes/` — làm theo yêu cầu 11/12
 - [x] Hệ thống bôi trơn và làm mát — bơm dầu, lọc, màng dầu ổ trục; bơm nước, van hằng nhiệt, két nước, quạt (CN11 bài 20; mẫu Toyota 1NZ-FE) — `pieces/boi-tron-lam-mat-hyperframes/` (05/12/2026)
 - [x] Hệ thống đánh lửa — bô bin cắt dọc (sơ cấp/thứ cấp, từ trường sụp), tia lửa qua khe bugi ~1 mm, cảm biến trục khuỷu 36−2, góc đánh lửa sớm theo vòng tua / tiếng nạp bô bin, "tách" tia lửa, tick răng (CN11; mẫu Toyota 1NZ-FE) — `pieces/danh-lua-hyperframes/` (05/12/2026)
 - [x] Động cơ rotary (Wankel) — rotor tam giác trong vỏ epitrochoid, trục lệch tâm 3:1, bánh răng 3:2, 4 kỳ trong một vòng rotor, 2 bugi / tiếng nổ mỗi vòng trục (anh yêu cầu; mẫu Mazda 13B) — `pieces/rotary-hyperframes/` (06/12/2026)
@@ -42,6 +43,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [x] Máy dầu mùa lạnh — khó nổ khi lạnh, bugi sấy, dầu đông sáp, nhớt đặc, ắc quy yếu — `pieces/may-dau-mua-lanh-hyperframes/`
 - [x] Các hệ thống treo phổ biến — MacPherson, thanh xoắn, tay đòn kép, đa liên kết; lò xo + giảm chấn (CN11 KNTT B23; NGHỀ ô tô MĐ21) — làm theo yêu cầu 09/12
 - [x] Động cơ đầu xe kéo — diesel 6 xi lanh thẳng hàng dung tích lớn, tăng áp turbo + két làm mát khí nạp, common rail, phanh động cơ — `pieces/dong-co-dau-keo-hyperframes/` — làm theo yêu cầu 10/12
+- [~] 6 xi lanh đầu kéo chạy thế nào — trục khuỷu 6 cổ biên lệch 120°, piston đi theo cặp 1–6 / 2–5 / 3–4, thứ tự nổ 1-5-3-6-2-4, kỳ nổ gối nhau, trục cam và 24 xu páp — `pieces/sau-xi-lanh-dau-keo-hyperframes/` — làm theo yêu cầu 11/12
 - [x] Vì sao xe tải càng nặng càng nhiều bánh — áp lực lên mặt đường, tải trọng trục, bánh đôi, cụm trục, luật mũ 4 — `pieces/xe-tai-nhieu-banh-hyperframes/` — làm theo yêu cầu 10/12
 - [x] Xe tải nhiều bánh vào cua — vệt từng bánh, bánh sau cắt góc (off-tracking), cụm trục bị kéo lết, trục nâng/trục tự lái — `pieces/xe-tai-vao-cua-hyperframes/` — làm theo yêu cầu 10/12
 - [x] Hệ thống phanh khí nén xe tải — máy nén, bình khí, van phanh, bầu phanh lò xo tích năng, phanh tự khoá khi mất hơi — `pieces/phanh-khi-nen-hyperframes/` — làm theo yêu cầu 10/12
