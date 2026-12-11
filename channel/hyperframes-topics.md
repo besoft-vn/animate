@@ -35,7 +35,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [x] Cần gạt mưa ô tô (+ ưu điểm lưỡi silicone Mita MS2) — làm theo yêu cầu 08/12
 - [x] Truyền lực chính và vi sai — vì sao hai bánh quay khác nhau khi vào cua (CN11; NGHỀ ô tô MĐ20)
 - [x] Phanh dầu và ABS — xi lanh chính, áp suất Pascal, má phanh (CN11; NGHỀ ô tô MĐ22)
-- [~] Nguyên lý ABS (video riêng, cách kể mới) — cảm biến, ECU, van giữ/giảm/tăng áp, 15 lần/giây — `pieces/abs-nguyen-ly-hyperframes/`
+- [x] Nguyên lý ABS (video riêng, cách kể mới) — cảm biến, ECU, van giữ/giảm/tăng áp, 15 lần/giây — `pieces/abs-nguyen-ly-hyperframes/`
 - [x] Máy dầu mùa lạnh — khó nổ khi lạnh, bugi sấy, dầu đông sáp, nhớt đặc, ắc quy yếu — `pieces/may-dau-mua-lanh-hyperframes/`
 - [x] Các hệ thống treo phổ biến — MacPherson, thanh xoắn, tay đòn kép, đa liên kết; lò xo + giảm chấn (CN11 KNTT B23; NGHỀ ô tô MĐ21) — làm theo yêu cầu 09/12
 - [x] Động cơ đầu xe kéo — diesel 6 xi lanh thẳng hàng dung tích lớn, tăng áp turbo + két làm mát khí nạp, common rail, phanh động cơ — `pieces/dong-co-dau-keo-hyperframes/` — làm theo yêu cầu 10/12
