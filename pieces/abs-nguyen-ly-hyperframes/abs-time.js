@@ -102,10 +102,10 @@
     } else if (sc === 6) {
       pm = 1.35; pump = 1; acc = 0.3 * (1 - seg(t, S[5], T.hold6));
       if (t < T.cyc6) {
-        H = 1 - sm(seg(t, T.apply6, T.apply6 + 0.15)) + sm(seg(t, T.hold6, T.hold6 + 0.15));
+        H = 1 - sm(seg(t, T.apply6, T.apply6 + 0.15));            // stays open to the end of the step (the chart shows the return to hold)
         pw = 0.5 + 0.5 * stairs(seg(t, T.rise6[0], T.rise6[1]));
         slip = 8 + 11 * sm(seg(t, T.rise6[0] + 0.1, T.rise6[1] + 0.2));
-        phase = t >= T.apply6 && t < T.hold6 ? 'apply' : 'hold';
+        phase = t >= T.apply6 ? 'apply' : 'hold';
       } else {
         const f = cycPos(t) % 1;
         phase = phaseOfF(f); pw = pwOfF(f); slip = slipOfF(f);
@@ -141,7 +141,7 @@
   EVENTS.push([T.b1, 'brake', 0], [T.b2, 'brake', 0], [T.b7, 'brake', 0], [T.lock2, 'lock', 0], [TIMP, 'impact', 0]);
   EVENTS.push([T.warn3, 'warn', 0], [T.hold4, 'click', 0], [T.push4[0], 'push', 0]);
   EVENTS.push([T.dump5[0], 'click', 1], [T.dump5[0] + 0.05, 'dump', 0], [T.dump5[1], 'click', 0], [T.pump5, 'pumpOn', 0]);
-  EVENTS.push([T.apply6, 'click', 2], [T.hold6, 'click', 0]);
+  EVENTS.push([T.apply6, 'click', 2]);
   for (let k = 0; k < 3; k++) EVENTS.push([lerp(T.rise6[0], T.rise6[1], k / 3), 'step', k]);
   for (const t of [T.lb2a, T.lb2b, T.lb3a, T.lb3b, T.lb4a, T.lb4b, T.lb4c, T.lb5a, T.lb5b, T.lb5c, T.lb6a]) EVENTS.push([t, 'label', 0]);
 
