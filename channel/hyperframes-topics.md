@@ -18,7 +18,7 @@ Mỗi dòng: chủ đề — chuyển động chính / âm thanh — thư mục,
 - [x] Cơ cấu phân phối khí — xích cam 2:1, cam đẩy con đội cốc, đồ thị pha phối khí, trùng điệp, khe hở nhiệt, đũa đẩy vs trục cam trên nắp / tick đóng mở xu páp (CN11; mẫu Toyota 1NZ-FE) — `pieces/phan-phoi-khi-hyperframes/` (04/12/2026)
 - [x] Vì sao pô xe 2 thì có bầu (trả lời câu hỏi) — sóng áp suất, côn loe hút, côn thu đẩy hòa khí lại, dải tua "vào pô" (CN11 động cơ 2 kì) — `pieces/pho-2-thi-hyperframes/` (05/12/2026)
 - [x] Vì sao xe 2 thì ra khói thơm (trả lời câu hỏi) — nhớt pha xăng/nhớt bơm, nhớt cháy dở, mùi thơm, khói xanh — `pieces/khoi-2-thi-hyperframes/`
-- [~] Bộ chế hoà khí — họng khuếch tán (Venturi), buồng phao, gíc lơ, kim xăng, bướm ga, le gió — `pieces/che-hoa-khi-hyperframes/`
+- [x] Bộ chế hoà khí — họng khuếch tán (Venturi), buồng phao, gíc lơ, kim xăng, bướm ga, le gió — `pieces/che-hoa-khi-hyperframes/`
 - [x] Hệ thống bôi trơn và làm mát — bơm dầu, lọc, màng dầu ổ trục; bơm nước, van hằng nhiệt, két nước, quạt (CN11 bài 20; mẫu Toyota 1NZ-FE) — `pieces/boi-tron-lam-mat-hyperframes/` (05/12/2026)
 - [x] Hệ thống đánh lửa — bô bin cắt dọc (sơ cấp/thứ cấp, từ trường sụp), tia lửa qua khe bugi ~1 mm, cảm biến trục khuỷu 36−2, góc đánh lửa sớm theo vòng tua / tiếng nạp bô bin, "tách" tia lửa, tick răng (CN11; mẫu Toyota 1NZ-FE) — `pieces/danh-lua-hyperframes/` (05/12/2026)
 - [x] Động cơ rotary (Wankel) — rotor tam giác trong vỏ epitrochoid, trục lệch tâm 3:1, bánh răng 3:2, 4 kỳ trong một vòng rotor, 2 bugi / tiếng nổ mỗi vòng trục (anh yêu cầu; mẫu Mazda 13B) — `pieces/rotary-hyperframes/` (06/12/2026)

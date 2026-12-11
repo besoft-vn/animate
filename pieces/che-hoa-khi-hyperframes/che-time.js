@@ -50,6 +50,9 @@
     if (sc === 6) {
       let u = 0.02;
       for (let k = 0; k < 3; k++) u = lerp(u, BAND_U[k], sm(seg(t, T.band6[k][0], T.band6[k][1])));
+      // while a band is held the rider rocks the grip a little inside that band, so the slide keeps moving
+      const B = T.band6, k = band(u), s = seg(t, B[k][1], k < 2 ? B[k + 1][0] : S[6]);
+      if (s > 0 && s < 1) u += k === 2 ? -0.17 * Math.sin(2 * Math.PI * s) ** 2 : (k === 0 ? 0.09 : 0.2) * Math.sin(2 * Math.PI * s);
       return u;
     }
     if (sc === 7) return 0.5;
