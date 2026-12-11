@@ -11,7 +11,7 @@
 //   7 steering wants ≈19 °/s, yaw sensor ≈28 °/s 42–49,5 · 8 brake the outer front wheel, yaw moment pulls the tail back 49,5–57,5
 //   9 result on the curve (slip light flashes) + end card back to the catalogue 57,5–66
 (function (G) {
-  const S = [0, 6, 13, 20, 27.5, 35, 42, 49.5, 57.5, 66];
+  const S = [0, 6.5, 13.5, 20.5, 28, 37, 43.5, 51, 59, 69];
   const DUR = S[9], NS = 9;
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -23,23 +23,23 @@
   const RW = 0.3015, CIRC = 1.894, VSPIN = 30 / 3.6, V60 = 60 / 3.6, RL = 51.75;   // RL: outer (right) lane centre radius, m
   const T = {
     // 1 catalogue
-    lbAct: 0.6, rowA: 1.0, rowB: 2.6, rowC: 4.2, rowAll: 5.3,
+    lbAct: 0.6, rowA: 1.0, rowB: 2.6, rowC: 4.2,
     // 2 TCS outside
-    hero2: 7.2, lb2a: 8.2, lb2b: 9.1,
+    hero2: 7.7, lb2a: 8.7, lb2b: 9.6,
     // 3 detection
-    lb3: 14.0, trace3: 14.4, hero3: 15.4, warn3: 17.2,
-    // 4 actuator
-    lb4a: 21.2, cut4: 22.0, lb4b: 22.05, suck4: 23.0, pump4: 23.6, lb4c: 23.9, rise4: [23.8, 25.8], hero4: 25.9,
-    // 5 front axle
-    brake5: 28.6, lb5a: 28.8, cut5: 29.1, lb5c: 29.3, grow5: [29.7, 30.7], lb5b: 30.0, hero5: 30.6, pull5: [32.6, 34.1], go5: 32.8,
+    lb3: 14.5, trace3: 14.9, hero3: 15.9, warn3: 17.7,
+    // 4 actuator: van hút shown ĐÓNG ≈1 s before it opens
+    lb4a: 21.3, cut4: 22.1, lb4b: 22.3, suck4: 23.6, pump4: 24.0, lb4c: 24.4, rise4: [24.2, 26.2], hero4: 26.4,
+    // 5 front axle: labels clear at 32,6 s, camera pulls back, the car climbs off the mud 33,3–37 s (≥ 1 car length)
+    brake5: 29.1, lb5a: 29.3, cut5: 29.6, lb5c: 29.8, grow5: [30.2, 31.2], lb5b: 30.5, hero5: 31.1, lbOut5: 32.6, pull5: [33.0, 34.2], go5: 33.3,
     // 6 ESP outside
-    hero6: 35.6, slide6: [37.0, 38.6], freeze6: 38.6, lb6a: 39.0, lb6b: 39.5,
+    hero6: 37.6, slide6: [39.0, 40.6], freeze6: 40.6, lb6a: 41.0, lb6b: 41.4,
     // 7 sensors compare
-    lb7a: 42.9, want7: 43.5, lb7b: 44.4, act7: 45.0, gap7: 45.8, hero7: 46.0,
-    // 8 ESP acts
-    brake8: 50.6, lb8a: 50.8, mom8: 51.3, lb8b: 51.5, hero8: 51.9, fix8: [51.6, 54.4], off8: 54.8,
-    // 9 result + end card
-    kick9: 58.1, light9: [58.2, 60.5], card9: 61.0,
+    lb7a: 44.4, want7: 45.0, lb7b: 45.9, act7: 46.5, gap7: 47.3, hero7: 47.5,
+    // 8 ESP acts: brake + moment fade out as the car lines up
+    brake8: 52.1, lb8a: 52.3, mom8: 52.8, lb8b: 53.0, hero8: 53.4, fix8: [53.1, 55.9], off8: 55.5, yaw8: 55.6,
+    // 9 result (5 s) + end card (5 s)
+    light9: [59.4, 63.6], kick9: 60.0, card9: 64.0,
   };
   const speedLabel = (t) => {
     const sc = scene(t);
@@ -80,7 +80,7 @@
   function vArc(t) {
     const sc = scene(t);
     if (sc === 6) return t < T.freeze6 ? V60 : 0;
-    if (sc === 8) return 0.25 * V60 * (1 - 0.0 * seg(t, T.fix8[1], S[8]));
+    if (sc === 8) return 0.25 * V60;
     if (sc === 9) return V60;
     return 0;
   }
