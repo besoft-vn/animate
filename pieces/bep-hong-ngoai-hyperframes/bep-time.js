@@ -31,7 +31,7 @@
     // 7 boil
     boil7: 50.85, hero7: 51.5,
     // 8 off + end card
-    fin8: [55.6, 57.0], tap8: 56.2, off8: 56.3, lb8: 56.9, hero8: 57.5, card8: 59.3,
+    fin8: [55.6, 57.0], tap8: 56.2, off8: 56.3, lb8: 56.6, hero8: 56.9, card8: 59.5,
   };
   const TS0 = 560, TS1 = 790, TCUT = 750;
   // sensor (under the centre of the glass) temperature in scene 6, °C
