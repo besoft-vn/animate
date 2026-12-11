@@ -33,7 +33,7 @@
     // 5 step 2 release: + release valve & accumulator, valve opens, pressure falls, wheel spins up; then + pump
     add5: [30.3, 30.9], dump5: [31.8, 33.8], lb5a: 30.9, lb5b: 32.4, pumpIn5: [34.3, 34.8], pump5: 35.0, lb5c: 35.0,
     // 6 step 3 reapply + repeat: holding valve opens again, pressure rises; then chart, cycles speed up to ≈15/s
-    apply6: 38.5, rise6: [38.7, 40.6], hold6: 40.8, lb6a: 38.7, chart6: [41.2, 42.0], cyc6: 42.0, ramp6: [42.3, 46.2], hero6: 46.3,
+    apply6: 38.5, rise6: [38.7, 40.3], hold6: 40.45, lb6a: 38.7, chart6: [41.2, 42.0], cyc6: 42.0, ramp6: [42.3, 46.2], hero6: 46.3,
     // 7 outside: ABS brake & steer, stop ≈44 m, pull back to the whole stop, hold with the end card (no drive-off)
     b7: 50.0, hero7: 53.4, pull7: [51.2, 56.2], card7: 56.6, go7: 999,
   };
