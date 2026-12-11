@@ -72,7 +72,8 @@
   const boil = (t) => { const sc = scene(t); if (sc === 7) return 1; if (sc === 8) return 1 - 0.8 * sm(seg(t, T.off8 + 0.3, T.off8 + 2.6)); return 0; };
   const speedLabel = (t) => {
     const sc = scene(t);
-    if (sc === 1 || sc === 7) return 'tốc độ thật';
+    if (sc === 1) return 'tốc độ thật';
+    if (sc === 7) return 'tua nhanh';
     if (sc === 8) return t < T.card8 - 0.4 ? 'tốc độ thật' : null;
     if (sc === 5 || sc === 6) return 'tua nhanh';
     return 'chậm lại';

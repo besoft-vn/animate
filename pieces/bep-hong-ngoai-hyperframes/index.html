@@ -87,7 +87,7 @@
     // title: 64 px + exactly ONE subtitle line (34 px); kicker = topic line (scene 1 and the end card only); speed pill on the right
     function title(lines, sub, pillTxt, kicker, al = 1) {
       let s = '';
-      if (kicker) s += TX(120, 332, kicker, 30, KCOL, 800, 'start', 'letter-spacing="1"');
+      if (kicker) s += TX(120, 332, kicker, 32, KCOL, 800);
       if (pillTxt) { const w = pillTxt.length * 32 * 0.57 + 36; s += `<rect x="${f1(880 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(880 - w / 2, 334, pillTxt, 32, GREY, 700, 'middle'); }
       lines.forEach((l, i) => { s += TX(120, 424 + i * 78, l, 64, WH, 800, 'start', 'letter-spacing="-1"'); });
       if (sub) s += TX(120, 424 + (lines.length - 1) * 78 + 62, sub, 34, GREY, 700);
@@ -170,7 +170,7 @@
     }
     const leadsTop = (al = 1) => op(al, pline([[250, 1150], [250, 891], [324, 891]], OUT, 11) + pline([[250, 1150], [250, 891], [324, 891]], 'url(#copper)', 6) + pline([[756, 891], [830, 891], [830, 1150]], OUT, 11) + pline([[756, 891], [830, 891], [830, 1150]], 'url(#copper)', 6));
     // 7-segment digits (drawn, not text): box x, y (top-left), digit w, h
-    const SEG7 = { '0': 'abcdef', '2': 'abdeg', 'H': 'bcefg' };
+    const SEG7 = { '0': 'abcdef', '2': 'abdeg', 'H': 'bcefg', 'E': 'adefg', '3': 'abcdg' };
     function digits(str, x, y, w, h, col) {
       let s = ''; const th = Math.max(2, w * 0.18);
       [...str].forEach((ch, i) => {
@@ -188,7 +188,7 @@
     function panelTop(t, al) {
       let s = dot([180, PANEL_Y], 15, '#1a1d22', `stroke="#9aa3b0" stroke-width="2.5"`) + `<path d="M173,${PANEL_Y - 6} A9 9 0 1 0 187,${PANEL_Y - 6}" fill="none" stroke="#c9cfd8" stroke-width="2.5"/>` + ln([180, PANEL_Y - 12], [180, PANEL_Y - 2], '#c9cfd8', 2.5);
       s += dot([238, PANEL_Y], 7, hotOn(t) ? RED : '#3a2222', 'stroke="none"');
-      s += rect(266, PANEL_Y - 16, 134, 32, '#0a0606', `stroke="#3a3f48" stroke-width="2" rx="5"`) + digits('2000', 276, PANEL_Y - 11, 18, 22, '#ff3b30');
+      s += rect(266, PANEL_Y - 16, 134, 32, '#0a0606', `stroke="#3a3f48" stroke-width="2" rx="5"`) + digits(K.scene(t) === 6 && t >= T.cut6 ? '  E3' : '2000', 276, PANEL_Y - 11, 18, 22, '#ff3b30');
       s += dot([433, PANEL_Y], 12, '#1a1d22', `stroke="#9aa3b0" stroke-width="2.5"`);
       return op(al, s);
     }
@@ -220,7 +220,7 @@
       let IN = leadsTop(0.85);
       IN += FOC('coil', dishTop() + (sensor ? sensorTop(sensor.al) : '') + coilTop(W, coilA));
       IN += currentDots(phase, cur);
-      if (relay) IN += FOC('relay', relayTop(relay.on, relay.al));
+      if (relay) IN += FOC('relay', `<g transform="translate(-58.5,-300) scale(1.3)">${relayTop(relay.on, relay.al)}</g>` + rect(110, 912, 182, 175, 'none', 'stroke="none"'));
       if (sensor) IN += FOC('sensor', sensorHead(sensor.al, sensor.warn));
       s += IN;
       // the glass (black glass-ceramic): opacity glassA; printed ring; reflection
@@ -254,7 +254,7 @@
       s += rect(0, 736, 1080, 1184, 'url(#counter)', 'stroke="none"') + ln([0, 736], [1080, 736], '#5a5148', 3);
       return s;
     }
-    const hobShadow = () => ell([540, OB(0, -14.5, -6.3)[1] + 6], 450, 38, '#000', 'opacity="0.45"');
+    const hobShadow = () => ell([540, OB(0, -14.5, -6.3)[1] + 6], 450, 16, '#000', 'opacity="0.45"');
     function steam(cx, y0, t, amt) {
       if (amt < 0.01) return '';
       let s = '';
@@ -305,6 +305,16 @@
       if (g > 0.01) {
         s += poly(ringPts(11.6), heatCol(W), `stroke="none" opacity="${(0.12 * g).toFixed(3)}"`) + poly(ringPts(10.2), heatCol(W), `stroke="none" opacity="${(0.2 * g).toFixed(3)}"`);
         s += pline(SPO, heatCol(W), 6, `opacity="${(0.92 * g).toFixed(3)}"`) + pline(SPO, heatLite(W), 2.5, `opacity="${(0.7 * g).toFixed(3)}"`);
+      }
+      // residual heat after switch-off: dark-red tint on the ring + faint rising heat shimmer
+      const rr = o.resid || 0;
+      if (rr > 0.01) {
+        s += poly(ringPts(10.8), '#a01e12', `stroke="none" opacity="${(0.34 * rr).toFixed(3)}"`) + pline(SPO, '#7a1a10', 5, `opacity="${(0.55 * rr).toFixed(3)}"`);
+        for (let i = 0; i < 6; i++) {
+          const ph = mod(t * 0.5 + i / 6, 1), side = i % 2 ? 1 : -1, x0 = 540 + side * (175 + 12 * (i % 3)), y0 = OB(0, 2)[1] + 20 - ph * 120, pts = [];
+          for (let j = 0; j <= 8; j++) pts.push([x0 + 6 * Math.sin(TAU * (j / 8 + ph * 2 + i * 0.4)), y0 - j * 9]);
+          s += pline(pts, '#ffb08a', 3, `opacity="${(0.35 * rr * Math.sin(Math.PI * ph)).toFixed(3)}"`);
+        }
       }
       // panel: on/off key, hot light, display, function key
       s += ell(BTN, 15, 8, '#1a1d22', `stroke="#9aa3b0" stroke-width="2.5"`) + ell(BTN, 6, 3.2, 'none', `stroke="#c9cfd8" stroke-width="2"`);
@@ -433,9 +443,9 @@
           IR += irPacket(x, yh, y0, y1, irA * (under || stop ? 1 : 1 - seg(yh, 900, 830)));
         }
       });
+      // glass (smoky, see-through), warmed where packets stop — drawn UNDER the packets so they visibly pass through
+      D += FOC('glass', rect(150, C4.glT, 780, C4.glB - C4.glT, '#262b33', `stroke="#9aa3b0" stroke-width="2.5" opacity="0.7"`) + rect(470, C4.glT + 2, 320, C4.glB - C4.glT - 4, IRC, `stroke="none" opacity="${(0.12 * irA + 0.04 * Math.min(3, glassHit)).toFixed(3)}"`) + ln([150, C4.glT + 3], [930, C4.glT + 3], '#c9d0da', 2));
       D += FOC('coil', CO + IR);
-      // glass (smoky), warmed where packets stop
-      D += FOC('glass', rect(150, C4.glT, 780, C4.glB - C4.glT, '#262b33', `stroke="#9aa3b0" stroke-width="2.5" opacity="0.95"`) + rect(470, C4.glT + 2, 320, C4.glB - C4.glT - 4, IRC, `stroke="none" opacity="${(0.12 * irA + 0.04 * Math.min(3, glassHit)).toFixed(3)}"`) + ln([150, C4.glT + 3], [930, C4.glT + 3], '#c9d0da', 2));
       // pots: aluminium → clay → glass (each drops in 0,4 s)
       const sw = T.swap4, warmBase = sm(seg(t, T.warm4[0], T.warm4[1]));
       let PT = '';
@@ -456,11 +466,13 @@
       }
       const ca = fin(t, T.chip4, 0.4);
       if (ca > 0.01) O += op(ca, `<rect x="104" y="1196" width="${f1(24 * 34 * 0.57 + 48)}" height="54" rx="14" fill="${OUT}" opacity="0.9" stroke="#5a6b86" stroke-width="2"/>` + TX(120, 1234, 'Bếp từ: chỉ nồi nhiễm từ', 34, GREY, 700));
-      return { D, O, tt: sceneTitle(t, ['Tia hồng ngoại'], 'Xuyên qua kính, nung đáy nồi') };
+      const swA = fin(t, T.lbOut4, 0.35);
+      const tt = sceneTitle(t, ['Tia hồng ngoại'], 'Xuyên qua kính, nung đáy nồi', tA(t) * (1 - fin(t, T.lbOut4 - 0.4, 0.3))) + sceneTitle(t, ['Nồi gì cũng nóng'], 'Nhiệt nung đáy nồi, không cần từ', swA * (1 - fin(t, S[4] - 0.4, 0.3)));
+      return { D, O, tt };
     }
 
     // =============================== SCENE 5: low setting — the relay switches the coil on 1/4 of the time ===============================
-    const BAR = { x0: 160, x1: 900, y: 1305, h: 30, t0: T.c5, t1: T.c5 + 2 * T.per5 };
+    const BAR = { x0: 330, x1: 900, y: 1150, h: 36, t0: T.c5, t1: T.c5 + 2 * T.per5 };
     function dutyBar(t) {
       const X = (tt) => BAR.x0 + (BAR.x1 - BAR.x0) * (tt - BAR.t0) / (BAR.t1 - BAR.t0), te = Math.min(t, BAR.t1);
       let s = rect(BAR.x0, BAR.y, BAR.x1 - BAR.x0, BAR.h, '#1b1f26', `stroke="#5a6b86" stroke-width="2" rx="8"`);
@@ -468,6 +480,9 @@
         const a = BAR.t0 + k * T.per5, b = a + T.on5, c = a + T.per5;
         if (te > a) s += rect(X(a), BAR.y + 3, X(Math.min(te, b)) - X(a), BAR.h - 6, ORG, 'stroke="none" rx="5"');
         if (te > b) s += rect(X(b), BAR.y + 3, X(Math.min(te, c)) - X(b), BAR.h - 6, '#3b4250', 'stroke="none" rx="5"');
+        // words on the segments once they are fully drawn (text kept left of x 760)
+        if (te >= b) s += TX((X(a) + X(b)) / 2, BAR.y + 29, 'BẬT', 30, OUT, 900, 'middle');
+        if (te >= c && (X(b) + X(c)) / 2 + 30 < 760) s += TX((X(b) + X(c)) / 2, BAR.y + 29, 'TẮT', 30, WH, 800, 'middle');
       }
       if (t > BAR.t0 && t < BAR.t1) s += rect(X(t) - 3, BAR.y - 10, 6, BAR.h + 20, WH, 'stroke="none" rx="3"');
       return s;
@@ -477,7 +492,7 @@
       const on = K.power(t), W = K.wire(t);
       let D = topView(t, { cloud: 1, glassA: 0.55, other: 0.35, W, relay: { on: sm(clamp(on)), al: 1 }, cur: on, phase: t * 260 });
       D += FOC('bar', dutyBar(t));
-      let O = label('Rơ le', 120, 1134, 190, 1060, fin(t, T.lb5), '#9cc3f0');
+      let O = label('Rơ le', 120, 1136, 195, 1076, fin(t, T.lb5), '#9cc3f0');
       O += hero('25 %', 120, 680, fin(t, T.hero5), ORG);
       return { D, O, tt: sceneTitle(t, ['Bật – tắt liên tục'], 'Mức nhỏ: chỉ bật 1/4 thời gian') };
     }
@@ -509,7 +524,7 @@
       DR.z = 1.064 + 0.004 * (t - S[6]); DR.cx = DR.ax = 540; DR.cy = DR.ay = 900;
       let D = kitchen(t) + drift(t, S[6] - 0.5, S[7] + 4, 'sun', 1300, 700);
       D += hobShadow() + FOC('hob', hobOb(t, { W: K.wire(t), boil: K.boil(t), steamA: fin(t, S[6], 0.8), disp: true }));
-      const O = hero('≈4–5 phút', 120, 1210, fin(t, T.hero7), BLU);
+      const O = hero('≈4–5 phút', 120, 1222, fin(t, T.hero7), BLU);
       return { D, O, tt: sceneTitle(t, ['Nước sôi'], '1 lít nước, từ lúc bật bếp') };
     }
 
@@ -518,12 +533,12 @@
       DR.z = 1.084 + 0.002 * (t - S[7]); DR.cx = DR.ax = 540; DR.cy = DR.ay = 900;
       const cardA = fin(t, T.card8 - 0.4, 0.5);
       let D = kitchen(t) + drift(t, S[6] - 0.5, S[7] + 4, 'sun', 1300, 700) + drift(t, S[7] + 3, DUR + 1, 'cloud', 1500, 900);
-      D += hobShadow() + FOC('hob', hobOb(t, { W: K.wire(t), boil: K.boil(t), steamA: 1 - 0.5 * seg(t, T.off8, T.off8 + 3), disp: t < T.off8 }));
+      D += hobShadow() + FOC('hob', hobOb(t, { W: K.wire(t), boil: K.boil(t), steamA: 1 - 0.5 * seg(t, T.off8, T.off8 + 3), disp: t < T.off8, resid: sm(seg(t, T.off8 + 0.4, T.off8 + 1.8)) }));
       D += FOC('light', ell(HOTL, 30, 17, RED, `stroke="none" opacity="${(0.25 + 0.1 * Math.sin(t * 3)).toFixed(2)}"`));
       D += finger(t, T.fin8, T.tap8, BTN);
-      const lo = 1 - cardA;
-      let O = label('đèn báo nóng', 120, 660, HOTL[0], HOTL[1], fin(t, T.lb8) * lo, RED);
-      O += hero('dưới 50 °C', 120, 1228, fin(t, T.hero8) * lo, RED);
+      const lo = 1 - fin(t, T.card8 - 1.0, 0.35);
+      let O = label('đèn báo nóng', 120, 660, HOTL[0], HOTL[1], fin(t, T.lb8) * lo, '#ff8080');
+      O += hero('tắt khi < 50 °C', 120, 1226, fin(t, T.hero8) * lo, '#ff8080', '', 'start', 72);
       let tt = sceneTitle(t, ['Tắt rồi vẫn nóng'], 'Đèn chỉ tắt khi kính đã nguội', fin(t, S[7] + 0.05, 0.35) * (1 - fin(t, T.card8 - 0.8, 0.3)));
       if (cardA > 0.005) tt += op(cardA, rect(100, 286, 788, 230, OUT, `stroke="${ORG}" stroke-width="4" rx="24" opacity="0.94"`) + title(['Nồi gì cũng nấu được'], 'Dây nóng đỏ → hồng ngoại → nồi sôi', null, TOPIC, 1));
       return { D, O, tt };
