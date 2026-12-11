@@ -7,7 +7,7 @@
 //   6 ECU + sensors (MAF → trục khuỷu → nước làm mát), ≈10 µL 39–49,5 · 7 oxygen sensor loop, 14,7 : 1 49,5–57,5
 //   8 outside: accelerate, lift off (fuel cut), resume; end card 62,7–67,5 (4,8 s) 57,5–67,5
 (function (G) {
-  const S = [0, 7, 15, 23, 32, 39, 49.5, 57.5, 67.5];
+  const S = [0, 7, 15, 23, 32, 39, 49.5, 57.5, 69.5];
   const DUR = S[8], NS = 8;
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -32,14 +32,14 @@
     // 4 four cylinders: slow, ramp, real
     lb4: 23.9, hero4: 25.7, ramp4: [28.6, 30.4],
     // 5 pump + rail
-    pump5: 32.7, fill5: [33.0, 34.6], lb5a: 33.1, lb5b: 34.4, gauge5: [34.2, 35.0], hero5: 35.3,
+    pump5: 32.7, fill5: [33.0, 34.6], lb5a: 33.1, lb5b: 34.4, gauge5: [33.5, 34.3], hero5: 33.8,
     // 6 ECU + sensors
     ecu6: 39.3, maf6: 39.9, air6: [40.9, 41.5], crk6: 42.1, rpm6: [42.6, 43.3], back6: [43.7, 44.3],
     cool6: 44.5, cold6: [44.7, 45.2], warm6: [46.0, 46.5], hero6: 46.5,
     // 7 oxygen-sensor loop
-    pipe7: 49.8, lb7a: 50.3, lb7b: 50.9, drift7: [50.6, 51.6], loop7: 52.2, hero7: 52.8,
+    pipe7: 49.8, lb7a: 50.3, lb7b: 50.9, drift7: [50.6, 51.6], loop7: 52.2, hero7: 50.4,
     // 8 outside
-    acc8: [58.0, 59.6], lift8: 60.0, cut8: [60.1, 61.5], hero8: 61.6, card8: 62.7,
+    acc8: [58.0, 59.6], lift8: 60.0, cut8: [60.1, 61.5], hero8: 61.0, card8: 64.8,
   };
 
   // ---------------- engine speed (represented, rpm) and drawn crank speed (deg/s) ----------------
