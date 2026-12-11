@@ -85,6 +85,7 @@
       <radialGradient id="rim" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#c9d0da"/><stop offset="1" stop-color="#78828f"/></radialGradient>
       <linearGradient id="batt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a2f38"/><stop offset="0.4" stop-color="#3c434f"/><stop offset="1" stop-color="#1d2128"/></linearGradient>
       <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.96"/><stop offset="0.86" stop-color="#0d121c" stop-opacity="0.88"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+      <linearGradient id="botS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0f17" stop-opacity="0"/><stop offset="0.4" stop-color="#0b0f17" stop-opacity="0.97"/><stop offset="1" stop-color="#0b0f17" stop-opacity="1"/></linearGradient>
       <linearGradient id="bot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0f17" stop-opacity="0"/><stop offset="1" stop-color="#0b0f17" stop-opacity="0.92"/></linearGradient>
     </defs>`;
 
@@ -201,11 +202,12 @@
       low += poly([[ax + nx * 15, ay + ny * 15], [bx + nx * 22, by + ny * 22], [bx - nx * 22, by - ny * 22], [ax - nx * 15, ay - ny * 15]], 'url(#steel)', ST) + dot([bx, by], 44, 'url(#steel)', ST) + dot([bx, by], 22, '#dfe4eb', ST);
       back += op(st.dimLow ?? 0.35, low);
       // ---- block: outer wall, water jacket, liner (icy when cold)
-      const cold = st.cold || 0;
+      const cold = st.cold || 0, warm = st.warm || 0;
       for (const sd of [-1, 1]) {
         const xl = sd < 0 ? X0 - LIN : X1, xj = sd < 0 ? X0 - LIN - JK : X1 + LIN, xw = sd < 0 ? XO0 : X1 + LIN + JK;
-        s += rect(xw, DECK, BW, CYLBOT - DECK, 'url(#cut)', ST) + rect(xj, DECK + 8, JK, CYLBOT - DECK - 70, 'rgba(60,140,225,0.6)', ST) + rect(xj, CYLBOT - 62, JK, 62, 'url(#cut)', ST);
+        s += rect(xw, DECK, BW, CYLBOT - DECK, 'url(#cut)', ST) + rect(xj, DECK + 8, JK, CYLBOT - DECK - 70, warm > 0.01 ? 'rgba(150,120,100,0.55)' : 'rgba(60,140,225,0.6)', ST) + rect(xj, CYLBOT - 62, JK, 62, 'url(#cut)', ST);
         s += rect(xl, DECK, LIN, CYLBOT - DECK + 20, 'url(#cut)', ST);
+        if (warm > 0.01) s += rect(xl, DECK, LIN, CYLBOT - DECK + 20, rgb([255, 150, 80], 0.6 * warm), 'stroke="none"');
         if (cold > 0.01) {
           s += rect(xl, DECK, LIN, CYLBOT - DECK + 20, rgb([110, 200, 255], 0.75 * cold), 'stroke="none"');
           for (let i = 0; i < 14; i++) { const yy = DECK + 14 + i * 22, xx = sd < 0 ? X0 + 2 : X1 - 2; s += dot([xx, yy + 6 * hash(i + sd)], 3 + 2 * hash(i * 3 + sd), rgb([235, 248, 255], 0.9 * cold), 'stroke="none"'); }
@@ -215,7 +217,8 @@
       // ---- head (cut) with water passages, exhaust port + valve, injector bore
       s += rect(XO0, HTOP, XO1 - XO0, DECK - HTOP, 'url(#cut)', ST);
       if (cold > 0.01) s += rect(XO0, DECK - 14, XO1 - XO0, 14, rgb([110, 200, 255], 0.75 * cold), 'stroke="none"');
-      s += rect(XO0 + 10, HTOP + 26, 38, 78, 'rgba(60,140,225,0.6)', 'rx="12" ' + ST);
+      if (warm > 0.01) s += rect(XO0, DECK - 14, XO1 - XO0, 14, rgb([255, 150, 80], 0.6 * warm), 'stroke="none"');
+      s += rect(XO0 + 8, HTOP + 34, 30, 70, warm > 0.01 ? 'rgba(150,120,100,0.55)' : 'rgba(60,140,225,0.6)', 'rx="12" ' + ST);   // water passage, clear of the glow-plug bore
       const exh = st.exh || 0, mistA = st.portMist || 0;
       s += `<path d="M${VXE + VDE / 2},${DECK} L${VXE + 30},${DECK - 60} Q${VXE + 50},${DECK - 112} ${XO1},${DECK - 116} L${XO1},${DECK - 52} Q${VXE + 48},${DECK - 50} ${VXE + VDE / 2},${DECK} Z" fill="${rgb(mix([141, 132, 120], MISTC, mistA), 0.6 + 0.3 * mistA)}" ${ST}/>`;
       s += `<path d="M${VXE - VDE / 2},${DECK} L${VXE - 20},${DECK - 60} L${VXE + 30},${DECK - 60} L${VXE + VDE / 2},${DECK} Z" fill="${rgb(mix([141, 132, 120], MISTC, mistA), 0.6 + 0.3 * mistA)}" ${ST}/>`;
@@ -266,8 +269,8 @@
     const camT = (c) => `translate(${f1(c.sc[0])},${f1(c.sc[1])}) scale(${c.z.toFixed(4)}) translate(${f1(-c.w[0])},${f1(-c.w[1])})`;
     const toS = (c, x, y) => [c.sc[0] + c.z * (x - c.w[0]), c.sc[1] + c.z * (y - c.w[1])];
     const lerpCam = (a, b, u) => ({ z: Math.exp(lerp(Math.log(a.z), Math.log(b.z), u)), w: L2(a.w, b.w, u), sc: L2(a.sc, b.sc, u) });
-    const CA = { z: 0.78, w: [540, 380], sc: [320, 760] }, CB = { z: 0.78, w: [540, 380], sc: [750, 760] };
-    const C3 = { z: 0.85, w: [540, 380], sc: [650, 680] }, C4 = { z: 1.2, w: [540, 600], sc: [580, 900] };
+    const CA = { z: 1.0, w: [540, 364], sc: [300, 790] }, CB = { z: 1.0, w: [540, 364], sc: [750, 790] };
+    const C3 = { z: 0.85, w: [540, 380], sc: [660, 650] }, C4 = { z: 1.1, w: [540, 600], sc: [660, 900] };
     // cylinder focus box (gas space + head) in screen coords
     const cylBox = (id, c, cr) => { const a = toS(c, XO0, HTOP), b = toS(c, XO1, cr + PH); return FOCB(id, a[0], a[1], b[0], b[1]); };
 
@@ -382,16 +385,16 @@
     // =============================== SCENE 2: two cylinders, 30 °C vs −5 °C intake ===============================
     function scene2(t) {
       const a = sm(seg(t, S[1], S[1] + 0.5)), tw = K.tempOf(t, 'warm'), tc = K.tempOf(t, 'cold'), ph = K.phi(t);
-      const A = cylinder({ phi: ph, T: tw, t, dimLow: 0 }), B = cylinder({ phi: ph, T: tc, t, tm: t * 0.95 + 3, dimLow: 0 });
-      let D = `<g transform="${camT(CA)}">${A.s}</g><g transform="${camT(CB)}">${B.s}</g>` + rect(0, 1240, 1080, 680, 'url(#bot)', 'stroke="none"');
+      const A = cylinder({ phi: ph, T: tw, t, dimLow: 0, warm: 1 }), B = cylinder({ phi: ph, T: tc, t, tm: t * 0.95 + 3, dimLow: 0, cold: 1 });
+      let D = `<g transform="${camT(CA)}">${A.s}</g><g transform="${camT(CB)}">${B.s}</g>` + rect(0, 1420, 1080, 500, 'url(#bot)', 'stroke="none"');
       // hot glow behind the warm chamber once it is hot
       D += cylBox('cylA', CA, A.cr) + cylBox('cylB', CB, B.cr);
       D = op(a, D);
       const hk = fin(t, T.hero2, 0.35);
-      let O = tag('khí vào 30 °C', 330, 610, a, '#ffb070', 36, 'middle') + tag('khí vào −5 °C', 740, 610, a, ICE, 36, 'middle');
+      let O = tag('khí vào 30 °C', 300, 610, a, '#ffb070', 36, 'middle') + tag('khí vào −5 °C', 735, 610, a, ICE, 36, 'middle');
       // live readings during compression, frozen big at TDC
       const big = 76;
-      O += op(a, TX(320, 700, fm(Math.round(tw)) + ' °C', big, rgb(tcol(tw)), 900, 'middle', `letter-spacing="-2" ${HALO}`));
+      O += op(a, TX(300, 700, fm(Math.round(tw)) + ' °C', big, rgb(tcol(tw)), 900, 'middle', `letter-spacing="-2" ${HALO}`));
       O += op(a, TX(735, 700, (t >= T.comp2[1] - 0.05 ? '≈' : '') + fm(Math.round(tc)) + ' °C', big, rgb(tcol(tc)), 900, 'middle', `letter-spacing="-2" ${HALO}`));
       void hk;
       return { D, O, tt: title('Nén ít nóng hơn', 'vẫn trên 210 °C, nhưng còn mất nhiệt', K.SPEED[1], 'BÊN TRONG XI LANH', fin(t, S[1] + 0.1, 0.3)), band: 560, bg: true };
@@ -429,10 +432,10 @@
       const cold = sm(seg(t, 17.0, 18.0)), heat = win(t, 18.2, 23.0, 0.5, 0.5), blow = win(t, 18.9, 22.0, 0.4, 0.5);
       const ig = seg(t, T.inj3[0], T.inj3[0] + 0.35), itl = seg(t, T.inj3[1], T.inj3[1] + 0.35);
       const pc = piston(ph);
-      const cyl = cylinder({ phi: ph, T: Tg, t, cold, heat, blow, jet: { g: ig, tl: itl, col: FUEL }, mist: mist3(t, pc.crown), exh: sm(seg(t, T.exhOpen3, T.exhOpen3 + 0.3)) * (1 - sm(seg(t, T.up3[1] - 0.2, T.up3[1] + 0.2))), portMist: sm(seg(t, T.exhOpen3 + 0.4, T.up3[1])) });
+      const cyl = cylinder({ phi: ph, T: Tg, t, cold, heat, blow, jet: { g: ig, tl: itl, col: FUEL }, mist: mist3(t, pc.crown), exh: sm(seg(t, T.exhOpen3, T.exhOpen3 + 0.3)) * (1 - sm(seg(t, T.up3[1] - 0.2, T.up3[1] + 0.2))), portMist: sm(seg(t, T.exhOpen3 + 0.4, T.up3[1])), dimLow: 0.2 });
       let D = '';
-      if (t < S[2] + 0.6) { const ca = 1 - sm(seg(t, S[2], S[2] + 0.5)), A = cylinder({ phi: ph, T: K.tempOf(S[2] - 0.01, 'warm') * (1 - seg(t, S[2], S[2] + 0.5)), t, dimLow: 0 }); D += op(ca, `<g transform="${camT(CA)}">${A.s}</g>`); }
-      D += `<g transform="${camT(c)}">${cyl.s}</g>` + rect(0, 1300, 1080, 620, 'url(#bot)', 'stroke="none"');
+      if (t < S[2] + 0.6) { const ca = 1 - sm(seg(t, S[2], S[2] + 0.5)), A = cylinder({ phi: ph, T: K.tempOf(S[2] - 0.01, 'warm') * (1 - seg(t, S[2], S[2] + 0.5)), t, dimLow: 0, warm: 1 }); D += op(ca, `<g transform="${camT(CA)}">${A.s}</g>`); }
+      D += `<g transform="${camT(c)}">${cyl.s}</g>` + rect(0, 1200, 1080, 720, 'url(#botS)', 'stroke="none"');
       // white mist leaving the exhaust port (screen)
       const pm = sm(seg(t, T.exhOpen3 + 0.5, T.up3[1]));
       if (pm > 0.01) { const e = toS(c, XO1 + 30, DECK - 84); for (let i = 0; i < 5; i++) D += puffC([e[0] + 20 + i * 18 + (t - T.exhOpen3) * 30, e[1] - 10 - i * 12], 26 + i * 8, pm * (0.8 - i * 0.12)); }
@@ -441,10 +444,11 @@
       let O = '';
       O += thermo(Tg, win(t, 17.4, S[3], 0.5, 0.3), win(t, 20.6, 23.4, 0.6, 0.5));
       O += hero('≈200 °C', 200, 1075, fin(t, T.hero3) * (1 - sm(seg(t, S[3] - 0.3, S[3]))), ICE, 'minh hoạ', 'start', 64);
-      O += label('vách lạnh hút nhiệt', 430, 640, ...toS(c, X1 + 6, (DECK + pc.crown) / 2 + 10), win(t, T.lb3a, 22.2, 0.3, 0.3) * k, ICE);
-      O += label('lọt khí', 120, 1226, ...toS(c, X0 + 4, pc.crown + PH + 30), win(t, T.lb3b, T.hero3 - 0.05, 0.3, 0.3) * k, '#d8e6f5');
-      O += label('dầu không cháy → khói trắng', 300, 640, ...toS(c, EX + 74, DECK + 26), win(t, T.lb3c, S[3] - 0.1, 0.3, 0.3) * k, '#f2f5f9');
-      return { D, O, tt: title('Mất nhiệt khi đề', 'đề chậm ≈150 v/ph, nhiệt thoát mất', K.SPEED[2], 'BÊN TRONG XI LANH', fin(t, S[2] + 0.1, 0.3)), band: 560, bg: true };
+      // left-middle slot (right of the thermometer): "vách lạnh / hút nhiệt" first, later "dầu không cháy / → khói trắng"; short leaders straight into the wall / chamber
+      O += label('vách lạnh', 200, 800, ...toS(c, X0 - 8, DECK + 10), win(t, T.lb3a, 22.2, 0.3, 0.3) * k, ICE) + tag('hút nhiệt', 200, 846, win(t, T.lb3a, 22.2, 0.3, 0.3) * k, ICE);
+      O += label('lọt khí', 210, 1226, ...toS(c, X0 + 4, pc.crown + PH + 30), win(t, T.lb3b, T.hero3 - 0.05, 0.3, 0.3) * k, '#d8e6f5');
+      O += label('dầu không cháy', 200, 800, ...toS(c, X0 + 26, DECK + 12), win(t, T.lb3c, S[3] - 0.1, 0.3, 0.3) * k, '#f2f5f9') + tag('→ khói trắng', 200, 846, win(t, T.lb3c, S[3] - 0.1, 0.3, 0.3) * k, '#f2f5f9');
+      return { D, O, tt: title('Mất nhiệt khi đề', 'đề chậm ≈150 v/ph: lâu, mất nhiệt', K.SPEED[2], 'BÊN TRONG XI LANH', fin(t, S[2] + 0.1, 0.3)), band: 560, bg: true };
     }
 
     // =============================== SCENE 4: + glow plug ===============================
@@ -456,18 +460,18 @@
       const ig = seg(t, T.inj4[0], T.inj4[0] + 0.25), itl = seg(t, T.inj4[1], T.inj4[1] + 0.25), fl = seg(t, T.ign4, T.ign4 + 0.9);
       // warm the gas near the tip once lit (the air itself stays cold; the tip is the hot spot)
       const cyl = cylinder({ phi: ph, T: t >= T.ign4 ? lerp(Tg, 900, fl) : Tg, t, cold: 1 - 0.4 * fl, jet: { g: ig, tl: itl, col: FUEL }, plug: { ins, T: pTip, al: pal }, flame: fl, push: win(t, T.down4[0] - 0.1, S[4], 0.2, 0.3), molA: 0.7, dimLow: 0.2 });
-      let D = `<g transform="${camT(c)}">${cyl.s}</g>` + rect(0, 1250, 1080, 670, 'url(#bot)', 'stroke="none"');
-      const tip = toS(c, PLUG_TIP[0], PLUG_TIP[1]), pb = toS(c, PLUG_TIP[0] + PLUG_U[0] * 150, PLUG_TIP[1] + PLUG_U[1] * 150);
+      let D = `<g transform="${camT(c)}">${cyl.s}</g>` + rect(0, 1360, 1080, 560, 'url(#botS)', 'stroke="none"');
+      const tip = toS(c, PLUG_TIP[0], PLUG_TIP[1]), pb = toS(c, PLUG_TIP[0] + PLUG_U[0] * 150, PLUG_TIP[1] + PLUG_U[1] * 150), hex = toS(c, PLUG_TIP[0] + PLUG_U[0] * 200, PLUG_TIP[1] + PLUG_U[1] * 200);
       D += FOCB('plug', Math.min(tip[0], pb[0]) - 40, pb[1] - 120, tip[0] + 40, tip[1] + 40);
       const k = t > S[3] + 0.9 ? 1 : 0;
       // dash light + countdown (key on → wait ≈5 s → light out → crank)
       const lit = K.plugLit(t), la = win(t, T.glow4[0] - 0.3, T.comp4[1], 0.3, 0.4);
-      let O = glowLamp(204, 960, lit, la);
+      let O = glowLamp(204, 1050, lit, la);
       const left = Math.max(0, Math.ceil(T.glow4[1] - t - 1e-6));
-      O += tag(lit ? `chờ ${left} s` : 'đề!', 204, 1060, la, lit ? AMB : GRN, 40, 'middle');
-      O += label('bugi sấy', 120, 700, ...pb, win(t, T.lb4, S[4] - 0.1, 0.3, 0.3) * k, AMB);
-      O += hero('≈1.000 °C', 880, 615, fin(t, T.hero4) * (1 - sm(seg(t, S[4] - 0.3, S[4]))), '#ffd27a', '', 'end', 72);
-      if (t > T.hero4) O += op(fin(t, T.hero4) * (1 - sm(seg(t, S[4] - 0.3, S[4]))), pline([[700, 640], Zp(tip[0] + 14, tip[1] - 14)], '#ffd27a', 3, 'stroke-dasharray="8 8"'));
+      O += tag(lit ? `chờ ${left} s` : 'đề!', 204, 1150, la, lit ? AMB : GRN, 40, 'middle');
+      O += label('bugi sấy', 120, 700, ...hex, win(t, T.lb4, S[4] - 0.1, 0.3, 0.3) * k, AMB);
+      // hero on the plug side, level with the glowing tip, captioned (no leader through the head)
+      O += hero('≈1.000 °C', 120, 880, fin(t, T.hero4) * (1 - sm(seg(t, S[4] - 0.3, S[4]))), '#ffd27a', 'đầu bugi', 'start', 64);
       return { D, O, tt: title('Bugi sấy', 'đầu bugi nóng đỏ, dầu bén lửa', K.SPEED[3], 'THÊM: BUGI SẤY', fin(t, S[3] + 0.1, 0.3)), band: 560, bg: true };
     }
 
@@ -526,11 +530,13 @@
     function scene5(t) {
       let D = filter(t);
       D += FOCB('filter', FLT.x0 - 22, FLT.py - 44, FLT.x1 + 22, FLT.y1);
-      const ha = win(t, T.hero5, T.lb5b + 0.4, 0.4, 0.4);
-      let O = hero('+3 °C', 120, 690, ha, AMB, 'điểm đông đặc cho phép (mùa đông)');
+      const ha = win(t, T.hero5, T.fix5 - 0.5, 0.4, 0.4);
+      // the legal limit vs tonight: compliant VN diesel may already gel at +3 °C, the morning is −5 °C
+      let O = hero('+3 °C', 120, 690, ha, AMB, 'dầu đạt chuẩn VN: đông đặc ≤ +3 °C');
+      if (ha > 0.01) { const mx = 410; O += op(ha, rect(mx - 9, 616, 18, 64, OUT, 'rx="9" stroke="#2c3a52" stroke-width="3"') + rect(mx - 4, 650, 8, 26, ICE, 'stroke="none"') + dot([mx, 684], 14, ICE, 'stroke="#2c3a52" stroke-width="3"') + TX(mx + 30, 684, 'trời −5 °C', 48, ICE, 900, 'start', HALO)); }
       O += label('sáp parafin', 120, 1150, ...[FLT.e0 - 14, 1110], win(t, T.lb5a, T.melt5[0] + 0.6, 0.3, 0.3), '#f4efe0');
       O += label('sấy lọc dầu', 120, 1226, ...[FLT.x0 - 6, FLT.y1 - 92], win(t, T.lb5b, S[5] - 0.1, 0.3, 0.3), ORG);
-      O += tag('hoặc: phụ gia chống đông, dầu mùa đông', 120, 660, fin(t, T.fix5), WH, 34);
+      O += tag('hoặc: pha phụ gia chống đông từ trước', 120, 660, fin(t, T.fix5), WH, 34);
       O += flameIcon(150, 734, fin(t, T.warn5)) + tag('Không đốt lửa, không pha xăng', 196, 748, fin(t, T.warn5), RED, 40, 'start', 900);
       return { D, O, tt: title('Dầu đóng sáp', 'sáp parafin bịt kín lọc dầu', K.SPEED[4], 'THÊM: LỌC DẦU', fin(t, S[4] + 0.1, 0.3)), band: 560, bg: true };
     }
@@ -557,15 +563,18 @@
       // battery
       const BX = 140, BY = 930, BW2 = 280, BH = 250;
       D += pline([[BX + 220, BY - 20], [BX + 220, BY - 60], [pc[0] - 90, BY - 60], [pc[0] - 90, pc[1] - 30]], OUT, 16) + pline([[BX + 220, BY - 20], [BX + 220, BY - 60], [pc[0] - 90, BY - 60], [pc[0] - 90, pc[1] - 30]], '#d9473f', 9);
+      // ground (−) cable: battery − to the engine block (flywheel housing), drawn under the + cable
+      const gnd = [[BX + 60, BY - 20], [BX + 60, BY - 100], [FWC[0] - 40, BY - 100], [FWC[0] - 40, FWC[1] - FWR - 22]];
+      D += pline(gnd, OUT, 16) + pline(gnd, '#2a2f37', 9) + dot(gnd[3], 10, '#8d96a5', ST);
       D += rect(BX, BY, BW2, BH, 'url(#batt)', 'rx="14" ' + ST) + rect(BX - 8, BY - 16, BW2 + 16, 28, '#4a515c', 'rx="8" ' + ST);
-      D += rect(BX + 200, BY - 40, 40, 26, '#d9473f', ST) + rect(BX + 40, BY - 40, 40, 26, '#2a2f37', ST) + TX(BX + 220, BY - 52, '+', 36, '#ff9a90', 900, 'middle') + TX(BX + 60, BY - 52, '−', 36, '#c3ccd8', 900, 'middle');
+      D += rect(BX + 200, BY - 40, 40, 26, '#d9473f', ST) + rect(BX + 40, BY - 40, 40, 26, '#2a2f37', ST) + TX(BX + 252, BY - 20, '+', 36, '#ff9a90', 900, 'start') + TX(BX + 28, BY - 20, '−', 36, '#c3ccd8', 900, 'end');
       // charge gauge: 10 segments
       const lit = b / 10;
       for (let i = 0; i < 10; i++) { const on = clamp(lit - i), col = b > 80 ? GRN : AMB; D += rect(BX + 30 + i * 22.5, BY + 90, 16, 120, on > 0.01 ? col : '#262b33', `stroke="${OUT}" stroke-width="2" opacity="${f1(0.35 + 0.65 * Math.max(on, on > 0 ? 0.4 : 0))}"`); }
       D += FOCB('battery', BX - 8, BY - 52, BX + BW2 + 8, BY + BH);
-      let O = hero(`${Math.round(b)} %`, 140, 700, fin(t, 46.6, 0.4), b > 80 ? GRN : AMB, 'sức đề ắc quy: 27 °C → 0 °C');
+      let O = hero(`${Math.round(b)} %`, 140, 700, fin(t, S[5] + 0.2, 0.4), b > 80 ? GRN : AMB, 'sức đề ắc quy: 27 °C → 0 °C');
       O += label('máy đề', 140, 1226, pc[0] - 110, pc[1] + 30, win(t, T.lb6, S[6] - 0.1, 0.3, 0.3), GREY);
-      return { D, O, tt: title('Ắc quy yếu đi', 'nhớt đặc, ắc quy yếu → đề chậm', K.SPEED[5], 'THÊM: ẮC QUY', fin(t, S[5] + 0.1, 0.3)), band: 560, bg: true };
+      return { D, O, tt: title('Ắc quy yếu đi', 'lạnh: ắc quy yếu → đề chậm hơn', K.SPEED[5], 'THÊM: ẮC QUY', fin(t, S[5] + 0.1, 0.3)), band: 560, bg: true };
     }
 
     // =============================== SCENE 7: outside — starts, smoke clears, drives off ===============================
@@ -577,7 +586,7 @@
       D += FOCB('truck', g.M(-5150, 0)[0], g.M(0, 2480)[1], g.M(1360, 0)[0], g.M(0, 0)[1]);
       let O = glowLamp(186, 650, t < T.light7[1], win(t, T.light7[0], T.catch7, 0.3, 0.4));
       O += tag('Lạnh: thiếu nhiệt để dầu tự cháy', 120, 640, fin(t, T.end7), WH, 40);
-      O += tag('→ sấy nóng, dầu không đóng sáp', 120, 708, fin(t, T.end7 + 0.8), ORG, 40);
+      O += tag('→ bugi sấy, dầu không đóng sáp,', 120, 708, fin(t, T.end7 + 0.8), ORG, 40) + tag('ắc quy khoẻ', 160, 768, fin(t, T.end7 + 1.2), ORG, 40);
       return { D, O, tt: title('Nổ máy!', 'đủ nóng là dầu tự cháy', K.SPEED[6], 'KẾT QUẢ', fin(t, S[6] + 0.1, 0.3)), band: 560, bg: false };
     }
 
@@ -588,7 +597,7 @@
       const sc = K.scene(t);
       // one-direction slow push on the diagram scenes (keeps every second moving; nothing sways)
       DR.z = 1; DR.cx = 560; DR.cy = 1000;
-      if (sc === 2) DR.z = 1 + 0.022 * Math.max(0, t - T.comp2[1]);
+      if (sc === 2) { DR.cx = 700; DR.cy = 1000; DR.z = 1 + 0.022 * Math.max(0, t - T.comp2[1]); }
       if (sc === 4) { DR.cx = 560; DR.cy = 900; DR.z = 1 + 0.02 * clamp(t - T.glow4[0], 0, 6); }
       if (sc === 5) { DR.cx = 380; DR.cy = 880; DR.z = 1.15 + 0.03 * (t - S[4]); }
       if (sc === 6) { DR.cx = 520; DR.cy = 1250; DR.z = 1 + 0.035 * (t - S[5]); }
