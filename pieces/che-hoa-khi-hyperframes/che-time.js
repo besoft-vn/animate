@@ -5,10 +5,10 @@
 // Scenes (s): 1 outside: idle 1.400 v/ph, rider twists the throttle, push in to the carb 0–7
 //   2 key part: the venturi throat, air speeds up ≈30 m/s 7–14,5 · 3 pressure drops ≈0,5 % → atmosphere pushes fuel up, mist 14,5–23
 //   4 add the float bowl: float + needle valve keep the level 23–31 · 5 add slide + tapered needle: more air AND more fuel 31–39
-//   6 three throttle bands, ≈4,6 s each (gíc lơ phụ / kim xăng / gíc lơ chính) 39–53 · 7 mixture into the cylinder, slowed → 3.000 v/ph 53–59
-//   8 back outside: the bike rides off (4 s), end card held 63–68 (5 s) 59–68
+//   6 three throttle bands, ≈4,6 s each (gíc lơ phụ / kim xăng / gíc lơ chính) 39–54,5 (¾–hết held ≈5 s) · 7 mixture into the cylinder, slowed → 3.000 v/ph 54,5–60,5
+//   8 back outside: the bike rides off (4 s), end card held 64,5–69,5 (5 s) 60,5–69,5
 (function (G) {
-  const S = [0, 7, 14.5, 23, 31, 39, 53, 59, 68];
+  const S = [0, 7, 14.5, 23, 31, 39, 54.5, 60.5, 69.5];
   const DUR = S[8], NS = 8;
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -28,16 +28,16 @@
     // 5 slide + needle
     lb5a: 32.0, lb5b: 32.8, lift5: [33.6, 37.4], hero5: 35.6,
     // 6 three bands: slide steps 0–¼ → ¼–¾ → ¾–hết, one label each
-    pilot6: 39.3, band6: [[39.6, 40.2, 44.0], [44.2, 44.8, 48.6], [48.8, 49.4, 53.0]],
+    pilot6: 39.3, band6: [[39.6, 40.2, 44.0], [44.2, 44.8, 48.6], [48.8, 49.4, 54.5]],
     // 7 into the cylinder: slowed, then up to the real 3.000 v/ph
-    slow7: 53.0, ramp7: [56.1, 57.3], lb7: 54.1, hero7: 57.4,
+    slow7: 54.5, ramp7: [57.6, 58.8], lb7: 55.6, hero7: 58.9,
     // 8 outside riding, end card
-    go8: 59.0, hero8: 60.5, card8: 63.0,
+    go8: 60.5, hero8: 62.0, card8: 64.5,
   };
   const speedLabel = (t) => {
     const sc = scene(t);
     if (sc === 1 || sc === 8) return 'tốc độ thật';
-    if (sc === 7) return t < T.ramp7[0] ? 'chậm lại' : 'tốc độ thật';
+    if (sc === 7) return wDraw(t) > 2400 ? 'tốc độ thật' : 'chậm lại';   // switches exactly when the crank blur starts
     return 'chậm lại';
   };
 
