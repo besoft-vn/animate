@@ -4,9 +4,9 @@
 // Scenes (s): 1 outside: pot set down, tap ON, ring glows 0–8 · 2 key part: the coil under the glass, current flows 8–16
 //   3 coil heats dark → red → orange 16–23,5 · 4 infrared through the glass into the pot bottom, pot swap 23,5–35
 //   5 low setting: relay switches the coil on 1/4 of the time (fast-forward) 35–43 · 6 sensor at the centre, cut at 750 °C 43–50,5
-//   7 back outside: rolling boil (real speed) 50,5–55,5 · 8 switch off, hot light stays on, end card 55,5–64
+//   7 back outside: rolling boil (real speed) 50,5–55,5 · 8 switch off, hot light stays on, end card 55,5–66
 (function (G) {
-  const S = [0, 8, 16, 23.5, 35, 43, 50.5, 55.5, 64];
+  const S = [0, 8, 16, 23.5, 35, 43, 50.5, 55.5, 66];
   const DUR = S[8], NS = 8;
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -31,7 +31,7 @@
     // 7 boil
     boil7: 50.85, hero7: 51.5,
     // 8 off + end card
-    fin8: [55.6, 57.0], tap8: 56.2, off8: 56.3, lb8: 56.6, hero8: 56.9, card8: 59.5,
+    fin8: [55.6, 57.0], tap8: 56.2, off8: 56.3, lb8: 56.6, hero8: 56.9, card8: 61.5,
   };
   const TS0 = 560, TS1 = 790, TCUT = 750;
   // sensor (under the centre of the glass) temperature in scene 6, °C
