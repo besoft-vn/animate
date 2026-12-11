@@ -1,6 +1,6 @@
 # Phun xăng điện tử hoạt động thế nào — HyperFrames
 
-Video dọc 1080×1920, 30 fps, **67,5 giây**, không lời, chữ tiếng Việt. Kênh "Vạn vật vận hành như thế nào".
+Video dọc 1080×1920, 30 fps, **69,5 giây**, không lời, chữ tiếng Việt. Kênh "Vạn vật vận hành như thế nào".
 Xe tham chiếu: **Toyota Vios 1.5, động cơ 2NR-FE** (72,5 × 90,6 mm, 4 xi lanh, phun đa điểm vào cổ hút, không có đường hồi).
 Số liệu lấy từ `research.md` (nhãn [V] / [C] / [E] ở đó). Không ghi tên hãng lên hình; chỉ ghi "Vios 2NR-FE" dưới số 1,5 L.
 
@@ -22,7 +22,7 @@ Màu = nghĩa: **xanh lá/ngọc** = xăng · **xanh dương nhạt** = không k
 | 5 | 32–39 s | Bơm và ống phân phối / Xăng luôn sẵn ở ≈ 3 bar | **≈ 3 bar** | tốc độ thật | Bình xăng cắt lớp, cụm bơm đứng trong bình (lọc, cánh bơm quay, bộ điều áp xả thẳng lại vào bình), một đường ống duy nhất lên ống phân phối, đồng hồ áp suất lên ≈3 bar (số "≈ 3 bar" ngay dưới đồng hồ, không chạm ống hay bình), 4 kim phun nháy ở tốc độ không tải thật. Nhãn "bơm xăng", "ống phân phối". |
 | 6 | 39–49,5 s | ECU tính lượng xăng / Đo khí, nhiệt, vòng tua | **≈ 10 µL** ("≈ 1/5 giọt · mỗi lần phun", giọt nước 50 µL cạnh giọt xăng theo thể tích, đường nét đứt nối giọt xăng với thanh xung trong ECU) | tốc độ thật | Hộp ECU với thanh thời gian phun (0–8 ms). Lần lượt: cảm biến lưu lượng khí (gió tăng → thanh dài ra), cảm biến trục khuỷu 36-2 (vòng tua tăng → thanh ngắn lại), cảm biến nhiệt độ nước (lạnh, xanh → thanh dài; nóng, cam → về lại 2,5 ms). Xung vàng chạy trên dây. Ba nhãn, cái đang nói tới sáng. |
 | 7 | 49,5–57,5 s | Tự hiệu chỉnh / Giữ quanh 14,7 phần khí : 1 xăng | **14,7 : 1** (ngay dưới đồng hồ, vạch nét đứt chỉ vào vùng xanh) | tốc độ thật | Điểm nhìn = đồng hồ hoà khí phía trên: đỏ = giàu, tím = nghèo (chỉ màu, không chữ), dải xanh hẹp ở 14,7. Bên dưới: ống xả → "cảm biến oxy" (chung chung, gắn dưới ống) → "xúc tác". Khối máy, ECU và dây mờ 35 %. 50,6–51,6 s hoà khí trôi ra ngoài dải (giàu): chấm bẩn đỏ lọt qua xúc tác. 52,2 s vòng kín đóng (xung vàng cảm biến → ECU → kim phun), kim đồng hồ dao động quanh 14,7 ≈2,5 lần/giây, luôn trong dải: chấm ra khỏi xúc tác thành sạch. |
-| 8 | 57,5–67,5 s | Kết quả / Ít xăng hơn, khí thải sạch hơn → thẻ kết "Phun xăng điện tử / Đo gió, đong từng giọt xăng" | **Euro 5 · VN từ 2022** | tốc độ thật | Xe sedan cỡ nhỏ (mui cong, kính nghiêng, đuôi ngắn) chạy, capô mờ. 58 s đạp ga (chữ "đạp ga", vòng tua 1.600 → 3.800, thanh phun dài, tiếng máy lên), 60 s nhả ga: ngắt xăng, thanh về 0, chữ "0 µL · ngắt xăng" (60,1–61,5 s), 61,5 s phun lại. Thẻ kết từ 62,7 s (4,8 s): chỉ tiêu đề, một câu tóm và khung "◀ Video trước: bộ chế hoà khí" (số Euro 5 tắt đi). |
+| 8 | 57,5–69,5 s | Kết quả / Ít xăng hơn, khí thải sạch hơn → thẻ kết "Phun xăng điện tử / Đo gió, đong từng giọt xăng" | **Euro 5 · VN từ 2022** | tốc độ thật | Xe sedan cỡ nhỏ (mui cong, kính nghiêng, đuôi ngắn) chạy, capô mờ. 58 s đạp ga (chữ "đạp ga", vòng tua 1.600 → 3.800, thanh phun dài, tiếng máy lên), 60 s nhả ga: ngắt xăng, thanh về 0, chữ "0 µL · ngắt xăng" (60,1–61,5 s), "Euro 5 · VN từ 2022" hiện từ 61 s và giữ sáng tới ≈ 64 s khi tiêu đề vẫn sáng; 61,5 s phun lại. Thẻ kết từ 64,8 s (≈ 5 s): chỉ tiêu đề, một câu tóm và khung "◀ Video trước: bộ chế hoà khí" (số Euro 5 tắt đi). |
 
 Mỗi cảnh chỉ thêm một phần: 1 cả xe → 2 kim phun (trong cổ hút) → 3 bên trong kim phun → 4 ba kim còn lại (cùng bộ phận, cảnh đồng bộ nhiều xi lanh) → 5 bơm + ống phân phối → 6 ECU + cảm biến (từng cái) → 7 cảm biến oxy + xúc tác → 8 ra ngoài.
 
@@ -39,7 +39,7 @@ Nhạc nền Đô trưởng 92 BPM suốt video. Tiếng "tích" của kim phun 
 ## Kiểm tra
 - `npx hyperframes@0.10.9 check`: 0 lỗi. Cảnh báo: `composition_file_too_large`, `line_unread` (vẽ lại SVG mỗi khung; số xi lanh và pill ×N đổi nhanh lúc tăng tốc ở cảnh 4) — bình thường theo HYPERFRAMES.md §5.
 - `node tools/layoutcheck.mjs 0.05`: PASS.
-- `npx hyperframes@0.10.9 render --output renders/final.mp4`: h264 + aac, 67,5 s.
+- `npx hyperframes@0.10.9 render --output renders/final.mp4`: h264 + aac, 69,5 s.
 - `python3 ../../channel/stillcheck.py renders/final.mp4`: PASS.
 - ebur128: −15,0 LUFS. silencedetect −40 dB / 1 s: không có đoạn lặng.
 - Bảng ảnh mỗi 1,5 s: `review1/sheet.jpg` (bản 1), `review2/sheet.jpg` (sau REVIEW1).
@@ -64,3 +64,4 @@ Nhạc nền Đô trưởng 92 BPM suốt video. Tiếng "tích" của kim phun 
 8. Cảnh 8: vòng tua, độ dài xung khi đạp ga và thời điểm ngắt/phun lại là minh hoạ [E]; không ghi vòng tua ngắt xăng.
 9. Lượng ≈10 µL [C] với MAP 30 kPa, VE 0,8; "giọt" = 50 µL (giọt dược điển, [V-weak]).
 10. Kim nhấc ≈0,1 mm ngoài thực tế, vẽ phóng to; máy trong khoang ở cảnh 1/8 là hình khối đơn giản, không phải bản vẽ 2NR.
+- REVIEW2: số Euro 5 hiện ở 61 s, giữ sáng ≥ 2,5 s rồi cảnh mới mờ (cảnh 8 dài thêm 2 s); "nước làm mát" dời sang x 330, không chạm bánh răng 36-2. Thêm: "kim phun" cảnh 4 dời xuống; "≈ 3 bar" hiện từ 33,8 s (≈ 5 s); con trỏ cảnh 3 chỉ là vạch nhỏ trên thanh; "14,7 : 1" hiện ở 50,4 s, trước khi kim lệch sang đỏ.
