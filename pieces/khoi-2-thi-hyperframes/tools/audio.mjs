@@ -68,8 +68,10 @@ engine(T.go1 - 0.1, S[1] + 1.6, fire, (t) => 0.05 * seg(t, T.go1 - 0.1, T.go1 + 
 // ================= SCENE 7: the bike passes at 7.500 v/ph (Doppler, distance 6 m) =================
 {
   const D0 = 6, C = 343;
-  engine(S[6], S[6] + 3.2, (t) => { const x = K.x7(t), r = Math.hypot(x, D0); return fire(t) * C / (C + K.V7 * x / r); },
-    (t) => { const x = K.x7(t), r = Math.hypot(x, D0); return 0.07 * (D0 / r) ** 1.3 * seg(t, S[6], S[6] + 0.3) * (1 - seg(t, S[6] + 2.6, S[6] + 3.2)); });
+  // listener rides with the camera: steady while tracking, Doppler drop as the camera stops and the bike rides away
+  const rx = (t) => K.x7(t) - K.cam7(t), rv = (t) => K.V7 - K.vcam7(t);
+  engine(S[6], S[6] + 3.8, (t) => { const x = rx(t), r = Math.hypot(x, D0); return fire(t) * C / (C + rv(t) * x / r); },
+    (t) => { const x = rx(t), r = Math.hypot(x, D0); return 0.07 * (D0 / r) ** 1.3 * seg(t, S[6], S[6] + 0.3) * (1 - seg(t, S[6] + 3.0, S[6] + 3.8)); });
   // a short "ring-ding" as it disappears (≤ 0,7 s)
   for (let k = 0; k < 3; k++) plink(T.pass7 + 0.75 + k * 0.17, [1180, 1730, 1180][k], 0.03 * (1 - k * 0.25));
 }

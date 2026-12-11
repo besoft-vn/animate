@@ -65,7 +65,7 @@
     // 6 short-circuit
     lb6a: 41.5, lb6b: 41.9, hero6: 42.4,
     // 7 outside: the bike rides through, magnifier (why blue), smell beat (why sweet), end card
-    pass7: 48.1, mag7: 49.3, lb7a: 50.0, lb7b: 50.6, smell7: 54.2, lbS1: 55.0, lbS2: 55.7, card7: 59.0,
+    pass7: 49.0, camStop7: 49.6, mag7: 50.3, lb7a: 50.9, lb7b: 51.4, smell7: 53.6, lbS1: 54.4, lbS2: 55.1, card7: 59.4,
   };
   const SPEEDTXT = ['tốc độ thật', 'chậm lại', 'chậm lại', 'chậm lại', 'chậm lại', 'chậm lại', 'tốc độ thật'];
 
@@ -79,6 +79,9 @@
   // scene 7: camera fixed by the road, the bike passes at 9 m/s (x = 0 m at the centre of the frame at pass7)
   const V7 = 7;
   const x7 = (t) => V7 * (t - T.pass7);
+  // scene 7 camera: tracks the bike at real speed until pass7, eases to a stop by camStop7 (bike rides out right, the trail stays)
+  const cam7 = (t) => { if (t <= T.pass7) return x7(t); const D = T.camStop7 - T.pass7, u = Math.min(1, (t - T.pass7) / D); return V7 * D * (u - u * u * u + u * u * u * u / 2); };
+  const vcam7 = (t) => (t <= T.pass7 ? V7 : V7 * (1 - sm(seg(t, T.pass7, T.camStop7))));
   // throttle (0…1) and smoke emission rate (relative): idle smokes too [V-weak], the launch makes a big puff
   const throttle = (t) => { const sc = scene(t); if (sc === 1) return t < T.go1 ? 0.08 : 1; if (sc === 7) return 1; return 0; };
   function emit(t) {
@@ -93,5 +96,5 @@
   for (const t of [T.lb1, T.lb2a, T.lb2b, T.lb2c, T.lb3a, T.lb3b, T.lb4a, T.lb4b, T.lb5a, T.lb5b, T.lb6a, T.lb6b, T.lb7a, T.lb7b, T.lbS1, T.lbS2]) EVENTS.push([t, 'label', 0]);
   EVENTS.push([T.pool2, 'pool', 0], [T.suck2[0], 'suck', 0], [T.mag7, 'mag', 0], [T.pass7, 'pass', 0]);
 
-  G.KH = { DUR, S, NS, ENG, T, K, B, REAL, IDLE, SPEEDTXT, PHI, SPEED, RPM, V1, v1, x1, V7, x7, throttle, emit, EVENTS, scene, clamp, seg, sm, lerp };
+  G.KH = { DUR, S, NS, ENG, T, K, B, REAL, IDLE, SPEEDTXT, PHI, SPEED, RPM, V1, v1, x1, V7, x7, cam7, vcam7, throttle, emit, EVENTS, scene, clamp, seg, sm, lerp };
 })(typeof window !== 'undefined' ? window : globalThis);
