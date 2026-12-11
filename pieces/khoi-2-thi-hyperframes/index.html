@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="khoi-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="64" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="64" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="64" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Vì sao xe 2 thì ra khói thơm?" — sequel to "Động cơ hai thì" (same Xì-po / Satria 120 section view and colours).
+    //  ONE scene = ONE idea = ONE place to look (HYPERFRAMES.md §1b), diesel order:
+    //  outside (bike idles, revs away, blue trail) → KEY PART: the crankcase, the charge goes through it, so no oil sump
+    //  → + oil pump (drops into the intake, ≈1:50) → oil film on bearings / piston / rings → most oil reaches the chamber and
+    //  burns only partly → short-circuit: ≈1/4 of the fresh charge (fuel + oil) leaves by the open exhaust port
+    //  → outside again: the smoke hangs; oil droplets scatter blue light; end card: "thơm" = oil burnt partly, still harmful.
+    //  Colours: BLUE = fresh mixture (as in the first video) · AMBER = oil · ORANGE = flame / hot gas · GREY-BLUE = smoke
+    //           (half-burnt oil) · steel greys = metal. Non-focus parts ≈35 % opacity.
+    //  Particles: every particle has a whole life computed from the crank angle (intake → crankcase → transfer → cylinder →
+    //  burn / exhaust), so the slowed-down scenes are one continuous engine.
+    // =====================================================================================================
+    const K = window.KH, T = K.T, S = K.S, DUR = K.DUR, PHI = K.PHI, SPEED = K.SPEED, ENG = K.ENG;
+    const TAU = Math.PI * 2, DEG = Math.PI / 180;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const io = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+    const mod = (a, n) => ((a % n) + n) % n;
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const hsh = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6';
+    const BLUE = '#9cc8ff', OIL = '#ffc53d', FLAME = '#ff9a3c', SMOKE = '#aab8cc', SKYB = '#6fb2ff';
+    const ST = `stroke="${OUT}" stroke-width="3" stroke-linejoin="round"`;
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const ln = (a, b, col, w, ex = '') => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${f1(w)}" ${ex}/>`;
+    const dot = (p, r, col, ex = `stroke="${OUT}" stroke-width="2"`) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(Math.max(0.1, r))}" fill="${col}" ${ex}/>`;
+    const rect = (x, y, w, h, fill, ex = ST) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.max(0, w))}" height="${f1(Math.max(0, h))}" fill="${fill}" ${ex}/>`;
+    const FOC = (id, s) => (s ? `<!--F:${id}-->${s}<!--/F-->` : '');   // part in focus: tools/layoutcheck.mjs checks y ≤ 1500 and x ≤ 960 below y 960
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+    const win = (t, a, b, fi = 0.4, fo = 0.4) => Math.min(sm(seg(t, a, a + fi)), 1 - sm(seg(t, b - fo, b)));
+    const arcPts = (cx, cy, r, a0, a1, n = 40) => { const o = []; for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n); o.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } return o; };
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#090e18"/><stop offset="0.6" stop-color="#121b2c"/><stop offset="1" stop-color="#1c2639"/></linearGradient>
+      <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#1b2536" stroke-width="1.5"/></pattern>
+      <pattern id="cut" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#9aa3b2"/><line x1="0" y1="0" x2="0" y2="12" stroke="#6e7787" stroke-width="3"/></pattern>
+      <pattern id="cutP" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="11" height="11" fill="#b9c0cc"/><line x1="0" y1="0" x2="0" y2="11" stroke="#8a93a2" stroke-width="2.5"/></pattern>
+      <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e7ee"/><stop offset="0.55" stop-color="#a9b1be"/><stop offset="1" stop-color="#6f7887"/></linearGradient>
+      <linearGradient id="steelD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9aa2af"/><stop offset="1" stop-color="#4d5562"/></linearGradient>
+      <linearGradient id="alu" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6c7482"/><stop offset="0.3" stop-color="#d5dae2"/><stop offset="0.55" stop-color="#aeb6c2"/><stop offset="1" stop-color="#5d6573"/></linearGradient>
+      <linearGradient id="black" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a505b"/><stop offset="0.4" stop-color="#2a2e36"/><stop offset="1" stop-color="#15181d"/></linearGradient>
+      <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6573"/><stop offset="0.25" stop-color="#f1f4f8"/><stop offset="0.5" stop-color="#8d96a5"/><stop offset="1" stop-color="#3d434e"/></linearGradient>
+      <linearGradient id="paint" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9545e"/><stop offset="0.45" stop-color="#a8323d"/><stop offset="1" stop-color="#5e1820"/></linearGradient>
+      <linearGradient id="oilT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd56b"/><stop offset="1" stop-color="#c98a12"/></linearGradient>
+      <radialGradient id="flame"><stop offset="0" stop-color="#fff6c8"/><stop offset="0.45" stop-color="#ffd25c"/><stop offset="1" stop-color="#ff8a24"/></radialGradient>
+      <radialGradient id="puff"><stop offset="0" stop-color="#b4c6e6" stop-opacity="0.9"/><stop offset="0.55" stop-color="#94aad0" stop-opacity="0.5"/><stop offset="1" stop-color="#7d93bb" stop-opacity="0"/></radialGradient>
+      <radialGradient id="halo"><stop offset="0" stop-color="#fff1c9" stop-opacity="0.95"/><stop offset="0.25" stop-color="#ffd98a" stop-opacity="0.45"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="drop" cx="0.38" cy="0.35" r="0.65"><stop offset="0" stop-color="#fff0c4"/><stop offset="0.45" stop-color="#e2b45a"/><stop offset="1" stop-color="#8a6420"/></radialGradient>
+      <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff6dc" stop-opacity="0.55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0.25"/></linearGradient>
+      <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.86" stop-color="#0d121c" stop-opacity="0.9"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+    </defs>`;
+
+    // =============================== SCREEN TEXT ===============================
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    // title: 64 px lines + exactly ONE subtitle (34 px); kicker (topic) and speed pill above
+    function title(lines, sub, pillTxt, kicker, al = 1, y0 = 424) {
+      let s = '';
+      if (kicker) s += TX(120, 332, kicker, 32, KCOL, 800, 'start', 'letter-spacing="3"');
+      if (pillTxt) { const w = pillTxt.length * 32 * 0.57 + 36; s += `<rect x="${f1(880 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(880 - w / 2, 334, pillTxt, 32, GREY, 700, 'middle'); }
+      lines.forEach((l, i) => { s += TX(120, y0 + i * 78, l, 64, WH, 800, 'start', 'letter-spacing="-1"'); });
+      if (sub) s += TX(120, y0 + (lines.length - 1) * 78 + 62, sub, 34, GREY, 700);
+      return op(al, s);
+    }
+    let LID = 0, CAM = null;
+    const toS = (x, y) => (CAM ? [CAM.s[0] + CAM.z * (x - CAM.w[0]), CAM.s[1] + CAM.z * (y - CAM.w[1])] : [x, y]);
+    // label: text (36 px) + leader that ends exactly on the part (px, py: drawing coordinates, mapped through the camera)
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', world = true) {
+      if (al <= 0.01) return '';
+      if (world) [px, py] = toS(px, py);
+      const id = ++LID, size = 36, wd = [...str].length * size * 0.57, h = size + 8;
+      const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
+      if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
+      const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5);
+      const bg = `<rect x="${f1(bx - 12)}" y="${f1(top - 4)}" width="${f1(wd + 24)}" height="${f1(h + 6)}" rx="12" fill="${OUT}" opacity="0.82"/>`;
+      return `<g opacity="${al.toFixed(2)}">${s}${bg}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + TX(bx, y, str, size, col, 800, 'start', `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    function hero(str, x, y, al, col, cap = '', anchor = 'start', size = 88, capCol = GREY) {
+      if (al <= 0.01) return '';
+      const id = ++LID;
+      let s = TX(x, y, str, size, col, 900, anchor, `data-l="${id}" letter-spacing="-2" ${HALO}`);
+      if (cap) s += TX(x, y + 50, cap, 34, capCol, 800, anchor, `data-l="${id}" ${HALO}`);
+      return op(al, s);
+    }
+
+    // =============================== ENGINE SECTION (same engine as "Động cơ hai thì") ===============================
+    const SC = 4.2, BORE = ENG.bore * SC, R = ENG.stroke * SC / 2, L = R * ENG.lr, EX = 540, DECK = 560, CLR = 10, PIN = 62, PH = 150, DOME = 46;
+    const CY = DECK + CLR + PIN + L + R, X0 = EX - BORE / 2, X1 = EX + BORE / 2, WALL = 30, WEB = R * 1.26, CCR = WEB + 40;
+    const EO = ENG.EO, TO = ENG.TO, SPARK = ENG.SPARK;
+    const crownAt = (th) => CY - (R * Math.cos(th * DEG) + Math.sqrt(L * L - R * R * Math.sin(th * DEG) ** 2)) - PIN;
+    const Y_EO = crownAt(EO), Y_TO = crownAt(TO), Y_PB = crownAt(180) + 6, CYLBOT = CY - CCR * 0.75;
+    const TCH = [X0 - WALL - 50, X0 - WALL], TCX = (TCH[0] + TCH[1]) / 2;
+    const IY = CY + 40, IH = 70, REEDX = EX - CCR - 6;
+    const PLUG = [EX, DECK - DOME - 4];
+    function piston(phi) { const th = phi * DEG, sy = R * Math.cos(th) + Math.sqrt(L * L - R * R * Math.sin(th) ** 2), pinY = CY - sy; return { th, crown: pinY - PIN, pin: [EX, pinY], cp: [EX + R * Math.sin(th), CY - R * Math.cos(th)] }; }
+    const bump = (x, a, b) => { const d = mod(b - a, 360), u = mod(x - a, 360) / d; return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 0.7; };
+    const reedOpen = (phi) => bump(mod(phi, 360), ENG.reedA, ENG.reedB);
+    const trOpen = (phi) => clamp((piston(phi).crown - Y_TO) / (Y_PB - Y_TO));
+    const yTop = (x) => DECK - 6 - DOME * 0.9 * Math.max(0, 1 - ((x - EX) / (BORE / 2)) ** 2);
+    const portY = (crown, top) => top + 0.5 * (Math.min(crown, Y_PB) - top);
+
+    const CASE_CAV = [...arcPts(EX, CY, CCR, -0.62, Math.PI + 0.62), [X0 + 6, CYLBOT], [X1 - 6, CYLBOT]];
+    const TR_CH = [[X0, Y_TO], [TCH[0] + 10, Y_TO + 26], [TCH[0], Y_TO + 60], [TCH[0], CY - CCR * 0.45], [EX - CCR * 0.96, CY - CCR * 0.28], [EX - CCR * 0.72, CY - CCR * 0.7], [TCH[1], CY - CCR - 4], [TCH[1], Y_PB], [X0, Y_PB]];
+    const EX_DUCT = [[X1, Y_EO], [X1 + 140, Y_EO - 4], [X1 + 260, Y_EO + 10], [1100, Y_EO + 40], [1100, Y_PB + 110], [X1 + 250, Y_PB + 64], [X1 + 140, Y_PB + 10], [X1, Y_PB]];
+    const IN_DUCT = [[80, IY - IH / 2], [REEDX, IY - IH / 2], [REEDX, IY + IH / 2], [80, IY + IH / 2]];
+    const FRESH = [79, 163, 255], EXH = [150, 142, 132], HOT = [255, 128, 32], FL = [255, 214, 92];
+    const mixc = (a, b, u) => a.map((v, i) => Math.round(lerp(v, b[i], clamp(u))));
+    const rgb = (c, a = 1) => `rgba(${c.join(',')},${a})`;
+    function gasState(phi) {
+      const c = mod(phi, 360), B0 = SPARK + 2, TC = 360 - TO;
+      if (c >= TC && c < B0) return { kind: 'fresh', comp: clamp((c - TC) / (B0 - TC)) };
+      if (c >= B0 || c < 18) { const u = c >= B0 ? (c - B0) / 36 : (c + 360 - B0) / 36; return { kind: 'burn', u: clamp(u) }; }
+      if (c < EO) return { kind: 'hot', u: clamp((c - 18) / (EO - 18)) };
+      if (c < TO) return { kind: 'blow', u: (c - EO) / (TO - EO) };
+      return { kind: 'scav', u: clamp((c - TO) / (TC - TO)) };
+    }
+    const ccPress = (phi) => { const c = mod(phi, 360); return c < 180 ? sm(c / 180) * (1 - 0.7 * trOpen(phi)) : 0.3 * (1 - sm((c - 180) / 180)); };
+
+    // ---- castings, each with its own opacity (A = { case, cyl, head, trans, exh, intake, crank, piston, pump, film, pc, pl })
+    function castCase() { return `<polygon points="${P([...arcPts(EX, CY, CCR + 46, -0.3, Math.PI + 0.3), [TCH[0] - 26, CYLBOT - 20], [X1 + WALL + 30, CYLBOT - 20]])}" fill="url(#cut)" ${ST}/><polygon points="${P(CASE_CAV)}" fill="#151c29" ${ST}/>`; }
+    function castCyl() {
+      let s = `<rect x="${TCH[0] - 26}" y="${DECK}" width="${f1(X1 + WALL + 26 - (TCH[0] - 26))}" height="${f1(CYLBOT - DECK + 10)}" fill="url(#cut)" ${ST}/>`;
+      for (let k = 0; k < 8; k++) { const y = DECK + 14 + k * 36; if (y > Y_EO - 30 && y < Y_PB + 70) continue; s += `<rect x="${f1(X1 + WALL + 26)}" y="${y}" width="70" height="14" rx="3" fill="#7f8898" ${ST}/>`; }
+      for (let k = 0; k < 8; k++) { const y = DECK + 14 + k * 36; s += `<rect x="${f1(TCH[0] - 96)}" y="${y}" width="70" height="14" rx="3" fill="#7f8898" ${ST}/>`; }
+      s += `<rect x="${f1(X0)}" y="${DECK - 2}" width="${f1(BORE)}" height="${f1(CYLBOT - DECK + 4)}" fill="#151c29"/>`;
+      return s;
+    }
+    function castHead() {
+      let s = `<polygon points="${P([[TCH[0] - 26, DECK], [TCH[0] - 26, DECK - 90], [EX - 70, DECK - 120], [EX + 70, DECK - 120], [X1 + WALL + 26, DECK - 90], [X1 + WALL + 26, DECK]])}" fill="url(#cut)" ${ST}/>`;
+      for (let k = 0; k < 3; k++) { const y = DECK - 110 + k * 32; s += `<rect x="${f1(TCH[0] - 90)}" y="${y}" width="64" height="13" rx="3" fill="#7f8898" ${ST}/><rect x="${f1(X1 + WALL + 26)}" y="${y}" width="64" height="13" rx="3" fill="#7f8898" ${ST}/>`; }
+      s += `<path d="M${f1(X0)},${DECK} Q${f1(X0 + 14)},${DECK - 14} ${f1(X0 + 46)},${DECK - 18} Q${EX},${f1(DECK - DOME * 2.1)} ${f1(X1 - 46)},${DECK - 18} Q${f1(X1 - 14)},${DECK - 14} ${f1(X1)},${DECK} Z" fill="#151c29"/>`;
+      return s;
+    }
+    function castIntake() {
+      let s = `<polygon points="${P([[REEDX - 70, IY - IH / 2 - 26], [REEDX + 8, IY - IH / 2 - 26], [REEDX + 8, IY + IH / 2 + 26], [REEDX - 70, IY + IH / 2 + 26]])}" fill="url(#cut)" ${ST}/>`;
+      s += `<polygon points="${P(IN_DUCT)}" fill="#151c29" stroke="#0d121c" stroke-width="3"/>`;
+      s += `<rect x="96" y="${f1(IY - 92)}" width="150" height="184" rx="16" fill="url(#black)" ${ST}/><rect x="96" y="${f1(IY - IH / 2)}" width="150" height="${IH}" fill="#151c29"/>`;
+      s += `<rect x="150" y="${f1(IY - 150)}" width="44" height="78" rx="6" fill="url(#black)" ${ST}/>`;
+      return s;
+    }
+    // ---- oil pump + tank (scene 3 on): drawn above the intake duct, the drop falls into the duct
+    const PUMP = { tank: [112, 872, 116, 104], body: [262, 1046, 56, 62], nz: [290, IY - IH / 2] };
+    function oilPump(phi, al, oilA) {
+      if (al < 0.01) return '';
+      const [tx, ty, tw, th] = PUMP.tank, [bx, by, bw, bh] = PUMP.body, lev = th * 0.62;
+      let s = rect(tx, ty, tw, th, '#1a2230', `stroke="#9aa5b6" stroke-width="4" rx="14"`) + rect(tx + 4, ty + th - lev, tw - 8, lev - 4, 'url(#oilT)', 'stroke="none" rx="10"');
+      const line = [[tx + tw / 2, ty + th], [tx + tw / 2, ty + th + 26], [bx + bw / 2, ty + th + 26], [bx + bw / 2, by]];
+      s += pline(line, OUT, 13) + pline(line, OIL, 7);
+      const pk = Math.sin(phi * DEG) * 8;                                   // plunger stroke follows the crank
+      s += rect(bx, by, bw, bh, 'url(#black)', `${ST} rx="8"`) + rect(bx + bw / 2 - 7, by - 24 + pk, 14, 30, 'url(#steel)', `stroke="${OUT}" stroke-width="2"`);
+      s += rect(bx + bw / 2 - 6, by + bh, 12, PUMP.nz[1] - by - bh + 4, '#6a7280', `stroke="${OUT}" stroke-width="2"`);
+      // one drop per revolution, formed at the nozzle while the reed is about to open, falls into the stream
+      if (oilA > 0.01) {
+        const r0 = Math.floor(phi / 360);
+        for (let r = r0 - 1; r <= r0; r++) {
+          const a0 = r * 360 + 186;
+          if (a0 < PHI_OIL - 40) continue;
+          const u = phi - a0;
+          if (u < 0 || u > 62) continue;
+          const g = clamp(u / 34), fall = sm(clamp((u - 34) / 22)), y = PUMP.nz[1] + 6 + fall * (IH / 2 - 4);
+          s += op(1 - clamp((u - 56) / 6), dot([PUMP.nz[0], y], 4 + 4 * g, OIL, `stroke="${OUT}" stroke-width="2"`));
+        }
+      }
+      return op(al, s);
+    }
+
+    // ---------------- PARTICLES: whole life of each charge particle from the crank angle ----------------
+    const NP = 12;
+    const PHI_OIL = PHI(T.oilOn), PHI_FILM = PHI(T.film4[0]) - 60, PHI_SHORT = PHI(S[5]) - 40;
+    const RC = Math.round((K.B - 360) / 360);                              // the batch that burns at 36,0 s (scene 5)
+    const isOil = (r, j) => r === RC || (j % 4 === 1 && r * 360 + 215 + j * 13 >= PHI_OIL);
+    // scene 5 batch: 12 big oil specks on a 6×2 grid; left cluster stays half-burnt (grey), right cluster unburnt (gold), the rest burns
+    const RC_HALF = [6, 7, 8], RC_RAW = [10, 11];
+    const FATES = ['burn', 'half', 'film', 'burn', 'raw', 'half', 'film', 'burn', 'half', 'film', 'burn', 'half'];
+    function oilFate(r, j) {
+      const k = mod(Math.round((j - 1) / 4), 3);
+      if (r === RC) return RC_HALF.includes(j) ? 'half' : RC_RAW.includes(j) ? 'raw' : 'burn';
+      let f = FATES[mod(r * 3 + k, 12)];
+      if (f === 'film' && r * 360 + 215 < PHI_FILM) f = 'burn';
+      return f;
+    }
+    const isShort = (r, j) => mod(r + j, 4) === 0 && r * 360 + 432 + j * 8 >= PHI_SHORT;
+    function polyAt(pts, u) {
+      const c = [0]; for (let i = 1; i < pts.length; i++) c.push(c[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      const d = clamp(u) * c[c.length - 1]; let i = 0; while (i < c.length - 2 && d > c[i + 1]) i++;
+      const v = (d - c[i]) / Math.max(1e-6, c[i + 1] - c[i]); return [lerp(pts[i][0], pts[i + 1][0], v), lerp(pts[i][1], pts[i + 1][1], v)];
+    }
+    const qb = (a, c, b, u) => [(1 - u) * (1 - u) * a[0] + 2 * u * (1 - u) * c[0] + u * u * b[0], (1 - u) * (1 - u) * a[1] + 2 * u * (1 - u) * c[1] + u * u * b[1]];
+    const orbit = (r, j, a) => { const th = hsh(r * 31 + j) * TAU + 0.5 * a * DEG, rho = WEB + 12 + hsh(r * 17 + j * 3) * (CCR - WEB - 24); return [EX + Math.cos(th) * rho, CY + Math.sin(th) * rho]; };
+    // state of particle (r, j) at absolute crank angle a → { p, kind, zone, a: alpha } or null
+    function part(r, j, a) {
+      const base = r * 360, aIn = base + 215 + j * 13;
+      if (a < aIn) return null;
+      const oil = isOil(r, j), fate = oil ? oilFate(r, j) : 'gas', sh = isShort(r, j);
+      const kind0 = oil ? 'oil' : 'gas', off = ((j % 3) - 1) * 14;
+      const aTr = base + 432 + j * 8, aSp = base + 702, aEx = base + 810 + j * 5;
+      const pc = piston(a);
+      // intake → crankcase
+      if (a < aTr) {
+        const u = (a - aIn) / 55;
+        if (u < 1) return { p: polyAt([[100, IY + off], [REEDX - 24, IY + off * 0.5], [REEDX + 34, IY + off * 0.3]], u), kind: kind0, zone: 'in' };
+        const o = orbit(r, j, a), b = sm(clamp((u - 1) / 0.5));
+        let p = [lerp(REEDX + 34, o[0], b), lerp(IY + off * 0.3, o[1], b)];
+        if (fate === 'film') {                                             // oil that stays on a bearing / the skirt as a film
+          const aF = aIn + 92 + hsh(r * 7 + j) * 40, k = (j - 1) / 4;
+          const tg = k === 0 ? [pc.cp[0] + 22, pc.cp[1] + 14] : k === 1 ? [EX - 30, CY + 12] : [X0 + 9, pc.crown + 70];
+          if (a > aF) { const m = sm(clamp((a - aF) / 30)); p = [lerp(o[0], tg[0], m), lerp(o[1], tg[1], m)]; const fade = 1 - clamp((a - aF - 70) / 40); if (fade <= 0) return null; return { p, kind: 'oil', zone: 'film', a: fade }; }
+        }
+        return { p, kind: kind0, zone: 'case' };
+      }
+      if (fate === 'film' && a >= aTr) return null;
+      const yP = portY(pc.crown, Y_TO), port = [X0 + 4, yP];
+      // transfer channel
+      if (a < aTr + 45) { const o = orbit(r, j, aTr); return { p: polyAt([o, [EX - CCR * 0.82, CY - CCR * 0.42], [TCX, CY - CCR * 0.5], [TCX, Y_PB - 20], [TCX + 10, (Y_TO + Y_PB) / 2 + 8], port], (a - aTr) / 45), kind: kind0, zone: 'tr' }; }
+      const yE = portY(pc.crown, Y_EO), eport = [X1 - 4, yE];
+      const exPath = (from) => [from, eport, [X1 + 140, yE + 4], [X1 + 260, yE + 26], [940, yE + 60]];
+      // short-circuit: straight across the crown and out of the open exhaust port (scene 6 on)
+      if (sh) {
+        const u = (a - aTr - 45) / 34;
+        if (u < 1) return { p: qb(port, [EX, Math.min(pc.crown, Y_PB) - 46], eport, u), kind: kind0, zone: 'short' };
+        const v = (a - aTr - 79) / 46; if (v >= 1) return null;
+        return { p: polyAt(exPath(eport), v), kind: kind0, zone: 'shortx', a: 1 - clamp((v - 0.8) / 0.2) };
+      }
+      let xr = X0 + 28 + hsh(r * 13 + j * 5) * (BORE - 56), vr = 0.1 + hsh(r * 29 + j * 11) * 0.8;
+      if (r === RC) { xr = X0 + 26 + (j % 6) * (BORE - 52) / 5; vr = j < 6 ? 0.28 : 0.72; }
+      const rest = [xr, lerp(pc.crown - 10, yTop(xr) + 10, vr)];
+      if (a < aTr + 75) return { p: qb(port, [X0 + 34, DECK + 24], rest, sm((a - aTr - 45) / 30)), kind: kind0, zone: 'cyl' };
+      const aB = aSp + 2 + clamp((Math.hypot(rest[0] - PLUG[0], rest[1] - PLUG[1]) - 14) / 300) * 36;
+      if (a < aB) return { p: rest, kind: kind0, zone: 'cyl' };
+      if (fate === 'gas' || fate === 'burn') { const u = (a - aB) / 22; if (u >= 1) return null; return { p: rest, kind: 'flame', zone: 'cyl', a: 1 - u, g: u }; }
+      const kind = fate === 'half' ? 'smoke' : 'oil';
+      if (a < aEx) return { p: rest, kind, zone: 'cyl', burnt: a - aB };
+      const v = (a - aEx) / 70; if (v >= 1) return null;
+      return { p: polyAt(exPath(rest), v), kind, zone: 'ex', a: 1 - clamp((v - 0.8) / 0.2) };
+    }
+    function particles(phi, A) {
+      const r0 = Math.floor(phi / 360), list = [];
+      for (let r = r0 - 3; r <= r0; r++) for (let j = 0; j < NP; j++) { const q = part(r, j, phi); if (q) { q.r = r; q.j = j; list.push(q); } }
+      let s = '';
+      for (const q of list) {
+        const za = q.zone === 'in' || q.zone === 'case' || q.zone === 'tr' ? A.pc : q.zone === 'film' ? A.film : A.pl;
+        const al = za * (q.a ?? 1);
+        if (al < 0.02) continue;
+        let x = '';
+        const big = q.r === RC && (q.zone === 'cyl' || q.zone === 'ex') ? 1.45 : 1;
+        if (big > 1) {
+          if (q.kind === 'oil') x += dot(q.p, 17, OIL, 'opacity="0.3"') + dot(q.p, 12, OIL, `stroke="${OUT}" stroke-width="2"`);
+          else if (q.kind === 'smoke') x += dot(q.p, 12, '#8b8d92', `stroke="#3d4148" stroke-width="3"`);
+          else if (q.kind === 'flame') x += dot(q.p, 12 + 14 * q.g, FLAME, 'stroke="none"');
+          s += op(al, x); continue;
+        }
+        if (q.zone === 'short' || q.zone === 'shortx') x += dot(q.p, 15, q.kind === 'oil' ? OIL : BLUE, 'opacity="0.22"');
+        if (q.kind === 'gas') x += dot(q.p, 7, BLUE);
+        else if (q.kind === 'oil') x += dot(q.p, 15, OIL, 'opacity="0.28"') + dot(q.p, 9, OIL);
+        else if (q.kind === 'smoke') x += dot(q.p, 9 + Math.min(4, (q.burnt || 0) / 10), SMOKE, `stroke="#5f6b7e" stroke-width="2"`);
+        else if (q.kind === 'flame') x += dot(q.p, 8 + 8 * q.g, FLAME, 'stroke="none"');
+        s += op(al, x);
+      }
+      return { s, list };
+    }
+
+    // ---- gases (crankcase haze, intake, exhaust duct, cylinder state)
+    function gases(phi, A) {
+      let s = '';
+      const pc = piston(phi), st = gasState(phi), c = mod(phi, 360), d = ccPress(phi);
+      s += op(A.case, `<polygon points="${P(CASE_CAV)}" fill="${rgb(mixc(FRESH, [40, 110, 230], d), 0.22 + 0.25 * d)}"/>`);
+      s += op(A.trans, `<polygon points="${P(TR_CH)}" fill="${rgb(mixc(FRESH, [40, 110, 230], d), 0.22 + 0.25 * d)}"/>`);
+      s += op(A.intake, `<polygon points="${P(IN_DUCT)}" fill="${rgb(FRESH, 0.3)}"/>`);
+      const pulse = c >= EO && c < EO + 70 ? 1 - (c - EO) / 70 : 0;
+      s += op(A.exh, `<polygon points="${P(EX_DUCT)}" fill="${rgb(mixc(EXH, HOT, pulse), 0.35 + 0.35 * pulse)}"/>`);
+      const top = DECK - DOME * 1.05, cyl = [[X0, pc.crown], [X0, DECK], [X0 + 46, DECK - 18], [EX, top], [X1 - 46, DECK - 18], [X1, DECK], [X1, pc.crown]];
+      let g = `<clipPath id="gc"><polygon points="${P(cyl)}"/></clipPath>`;
+      if (st.kind === 'fresh') g += `<polygon points="${P(cyl)}" fill="${rgb(mixc(FRESH, [40, 100, 230], st.comp), 0.35 + 0.3 * st.comp)}"/>`;
+      else if (st.kind === 'burn') { g += `<polygon points="${P(cyl)}" fill="${rgb([40, 100, 230], 0.7)}"/><g clip-path="url(#gc)"><circle cx="${PLUG[0]}" cy="${PLUG[1] + 10}" r="${f1(14 + st.u * 300)}" fill="url(#flame)"/></g>`; }
+      else if (st.kind === 'hot') g += `<polygon points="${P(cyl)}" fill="${rgb(mixc(mixc(FL, HOT, 0.4 + 0.6 * st.u), [60, 40, 50], 0.55), 0.8)}"/>`;   // darkened so gold specks stay readable
+      else if (st.kind === 'blow') g += `<polygon points="${P(cyl)}" fill="${rgb(mixc(HOT, EXH, st.u), 0.8 - 0.3 * st.u)}"/>`;
+      else { g += `<polygon points="${P(cyl)}" fill="${rgb(EXH, 0.45)}"/><g clip-path="url(#gc)"><circle cx="${f1(X0)}" cy="${f1((Y_TO + Y_PB) / 2)}" r="${f1(40 + 560 * sm(st.u))}" fill="${rgb(FRESH, 0.5)}"/></g>`; }
+      s += op(A.cyl, g);
+      return s;
+    }
+    // ---- moving parts: crank (full-circle flywheel) + bearings, rod, piston with two rings
+    function crank(phi, al) {
+      const pc = piston(phi);
+      let s = `<circle cx="${EX}" cy="${f1(CY)}" r="${f1(WEB)}" fill="url(#steel)" ${ST}/>`;
+      const c0 = pc.th + Math.PI / 2 - 1.15, c1 = pc.th + Math.PI / 2 + 1.15, cw = [[EX, CY]];
+      for (let i = 0; i <= 20; i++) { const a = lerp(c0, c1, i / 20); cw.push([EX + Math.cos(a) * WEB * 0.9, CY + Math.sin(a) * WEB * 0.9]); }
+      s += `<polygon points="${P(cw)}" fill="url(#steelD)" ${ST}/>`;
+      // main ball bearing: outer race, balls, shaft
+      s += dot([EX, CY], 42, '#8d96a5', ST) + dot([EX, CY], 22, '#dfe4eb', ST);
+      for (let k = 0; k < 9; k++) { const a = k * TAU / 9 + pc.th * 0.4; s += dot([EX + Math.cos(a) * 32, CY + Math.sin(a) * 32], 7, '#c9d0da', `stroke="${OUT}" stroke-width="1.5"`); }
+      return op(al, s);
+    }
+    function rodPiston(phi, al) {
+      const pc = piston(phi), pw = BORE - 6, px = EX - pw / 2, cr = pc.crown;
+      let s = `<path d="M${f1(px)},${f1(cr + 6)} Q${EX},${f1(cr - 8)} ${f1(px + pw)},${f1(cr + 6)} v${PH} l-8,4 h${f1(-(pw - 16))} l-8,-4 z" fill="url(#cutP)" ${ST}/>`;
+      s += `<rect x="${f1(px + 20)}" y="${f1(cr + 36)}" width="${f1(pw - 40)}" height="${PH - 30}" fill="#151c29" ${ST}/>`;
+      for (const yy of [14, 28]) s += `<rect x="${f1(px)}" y="${f1(cr + yy)}" width="12" height="5" fill="#3b4250"/><rect x="${f1(px + pw - 12)}" y="${f1(cr + yy)}" width="12" height="5" fill="#3b4250"/>`;
+      s += `<circle cx="${EX}" cy="${f1(pc.pin[1])}" r="26" fill="#aab2be" ${ST}/>`;
+      const [ax, ay] = pc.pin, [bx, by] = pc.cp, rl = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / rl, uy = (by - ay) / rl, nx = -uy, ny = ux;
+      s += `<polygon points="${P([[ax + nx * 14, ay + ny * 14], [bx + nx * 20, by + ny * 20], [bx - nx * 20, by - ny * 20], [ax - nx * 14, ay - ny * 14]])}" fill="url(#steel)" ${ST}/>`;
+      s += `<line x1="${f1(ax + ux * 28)}" y1="${f1(ay + uy * 28)}" x2="${f1(bx - ux * 40)}" y2="${f1(by - uy * 40)}" stroke="#5c6575" stroke-width="5"/>`;
+      // big end: rod eye with needle rollers; small end
+      s += `<circle cx="${f1(bx)}" cy="${f1(by)}" r="40" fill="url(#steel)" ${ST}/><circle cx="${f1(bx)}" cy="${f1(by)}" r="31" fill="#59606d" ${ST}/>`;
+      for (let k = 0; k < 12; k++) { const a = k * TAU / 12 - pc.th * 0.5; s += dot([bx + Math.cos(a) * 25.5, by + Math.sin(a) * 25.5], 4.5, '#d3d9e2', `stroke="${OUT}" stroke-width="1.2"`); }
+      s += `<circle cx="${f1(bx)}" cy="${f1(by)}" r="19" fill="#dfe4eb" ${ST}/>`;
+      s += `<circle cx="${f1(ax)}" cy="${f1(ay)}" r="22" fill="url(#steel)" ${ST}/><circle cx="${f1(ax)}" cy="${f1(ay)}" r="10" fill="#dfe4eb" ${ST}/>`;
+      return op(al, s);
+    }
+    // oil film (scene 4 on): amber glow on the bearings, the cylinder wall, the rings and the skirt
+    function film(phi, F, al) {
+      if (F < 0.01 || al < 0.01) return '';
+      const pc = piston(phi), pw = BORE - 6, px = EX - pw / 2, cr = pc.crown, w = 2 + 4 * F;
+      const ring = (p, r) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="none" stroke="${OIL}" stroke-width="${f1(w)}" opacity="${(0.9 * F).toFixed(2)}"/>`;
+      let s = ring([EX, CY], 42) + ring(pc.cp, 31) + ring(pc.pin, 23);
+      s += ln([X0 + 2, DECK + 6], [X0 + 2, cr + PH], OIL, 2 + 2 * F, `opacity="${(0.8 * F).toFixed(2)}"`) + ln([X1 - 2, DECK + 6], [X1 - 2, cr + PH], OIL, 2 + 2 * F, `opacity="${(0.8 * F).toFixed(2)}"`);
+      for (const yy of [14, 28]) s += rect(px - 1, cr + yy - 1, 13, 7, OIL, `stroke="none" opacity="${F.toFixed(2)}"`) + rect(px + pw - 12, cr + yy - 1, 13, 7, OIL, `stroke="none" opacity="${F.toFixed(2)}"`);
+      return op(al, s);
+    }
+    function front(phi, A) {
+      const u = reedOpen(phi), c = mod(phi, 360);
+      let s = '';
+      for (const sd of [-1, 1]) { const hx = REEDX - 40, hy = IY + sd * (IH / 2 - 4), tx = hx + 64 * Math.cos(sd * (0.42 - 0.5 * u)), ty = hy - sd * 64 * Math.sin(0.42 - 0.5 * u); s += `<line x1="${hx}" y1="${f1(hy)}" x2="${f1(tx)}" y2="${f1(ty)}" stroke="#2b2f37" stroke-width="7" stroke-linecap="round"/><line x1="${hx}" y1="${f1(hy)}" x2="${f1(tx)}" y2="${f1(ty)}" stroke="#7d8696" stroke-width="3" stroke-linecap="round"/>`; }
+      let h = '';
+      const px = PLUG[0], py = PLUG[1];
+      h += `<rect x="${px - 12}" y="${py - 70}" width="24" height="66" fill="#59606d" ${ST}/><rect x="${px - 24}" y="${py - 110}" width="48" height="40" fill="url(#steel)" ${ST}/><rect x="${px - 14}" y="${py - 200}" width="28" height="90" rx="6" fill="#f1ede4" ${ST}/>`;
+      const sp = Math.abs(mod(c - SPARK + 180, 360) - 180);
+      if (sp < 5) h += `<circle cx="${px}" cy="${py + 2}" r="${f1(30 - sp * 4)}" fill="#bfe3ff" opacity="${(1 - sp / 5).toFixed(2)}" filter="url(#glow)"/><circle cx="${px}" cy="${py + 2}" r="7" fill="#ffffff" opacity="${(1 - sp / 5).toFixed(2)}"/>`;
+      return op(A.intake, s) + op(A.head, h);
+    }
+    // scene 2: "what if oil sat in the crankcase?" — a ghost pool at the bottom, sucked up by the charge and carried away
+    function pool(t, al) {
+      if (al < 0.01) return { s: '', p: [EX, CY + 150] };
+      const lev = lerp(CY + 128, CY + CCR + 2, sm(seg(t, T.suck2[0] + 0.3, T.suck2[1])));
+      let s = '';
+      if (lev < CY + CCR - 1) { const a0 = Math.asin(clamp((lev - CY) / CCR, -1, 1)); s += `<polygon points="${P(arcPts(EX, CY, CCR - 2, a0, Math.PI - a0, 30))}" fill="${OIL}" fill-opacity="0.22" stroke="${OIL}" stroke-width="4" stroke-dasharray="14 10"/>`; }
+      // specks flung off the pool: round the case (with the crank), up the transfer channel, into the cylinder
+      const path = [[EX + 60, CY + 150], [EX + 140, CY + 70], [EX + 150, CY - 40], [EX + 70, CY - 145], [EX - 70, CY - 150], [EX - CCR * 0.82, CY - CCR * 0.42], [TCX, CY - CCR * 0.5], [TCX, Y_PB - 20], [TCX + 10, (Y_TO + Y_PB) / 2 + 8], [X0 + 30, (Y_TO + Y_PB) / 2 - 30], [EX - 20, DECK + 40]];
+      for (let k = 0; k < 14; k++) {
+        const t0 = T.suck2[0] + k * 0.16, u = (t - t0) / 1.7;
+        if (u <= 0 || u >= 1) continue;
+        const p = polyAt(path, u);
+        s += op(1 - clamp((u - 0.85) / 0.15), dot(p, 13, OIL, 'opacity="0.3"') + dot(p, 8, OIL));
+      }
+      return { s: op(al, s), p: [EX + 40, lev + 12] };
+    }
+    // the whole section, back to front
+    function section(t, A, extra = {}) {
+      const phi = PHI(t), sp = SPEED(t), N = sp > 3000 ? 7 : 1;
+      const F = (id, a, x) => (a > 0.95 ? FOC(id, op(a, x)) : op(a, x));
+      let s = F('case', A.case, castCase()) + F('cyl', A.cyl, castCyl()) + F('head', A.head, castHead());
+      s += F('trans', A.trans, `<polygon points="${P(TR_CH)}" fill="#151c29" stroke="#0d121c" stroke-width="3"/>`);
+      s += op(A.exh, `<polygon points="${P(EX_DUCT)}" fill="#151c29" stroke="#0d121c" stroke-width="3"/>`);
+      s += F('intake', A.intake, castIntake());
+      s += gases(phi, A);
+      let pl = { s: '', p: null };
+      if (extra.pool) { pl = pool(t, extra.pool); }
+      if (pl.s) s += pl.s.split('<!--SPECKS-->')[0];
+      for (let j = 0; j < N; j++) { const ph = phi - (N > 1 ? (j / N) * sp / 30 * 0.5 : 0), a = N > 1 ? 1.6 / N : 1; s += F('crank', A.crank * a, crank(ph, 1)) + (A.crank > 0.95 ? F : (id, al, x) => op(al, x))('piston', A.piston * a, rodPiston(ph, 1)); }
+      s += film(phi, extra.film || 0, A.film);
+      const pt = sp < 900 ? particles(phi, A) : { s: '', list: [] };
+      s += pt.s;
+      s += F('pump', A.pump, oilPump(phi, 1, A.pump));
+      s += front(phi, A);
+      return { s, phi, list: pt.list, poolP: pl.p };
+    }
+
+    // =============================== OUTSIDE: road, bike, smoke ===============================
+    // bike drawn in mm, facing right, origin = rear axle; wheel radius 280 mm, wheelbase 1240 mm (Xì-po-like sport underbone)
+    function bike(ox, oy, k, phi, wang, al, blur = 0) {
+      const p = (x, y) => [ox + x * k, oy + y * k];
+      const PL = (pts) => P(pts.map((q) => p(q[0], q[1])));
+      const W = (w) => f1(Math.max(1, w * k));
+      const poly = (pts, fill, ex = ST) => `<polygon points="${PL(pts)}" fill="${fill}" ${ex}/>`;
+      const lim = (a, b, w, col) => `<line x1="${f1(p(...a)[0])}" y1="${f1(p(...a)[1])}" x2="${f1(p(...b)[0])}" y2="${f1(p(...b)[1])}" stroke="${OUT}" stroke-width="${W(w + 16)}" stroke-linecap="round"/><line x1="${f1(p(...a)[0])}" y1="${f1(p(...a)[1])}" x2="${f1(p(...b)[0])}" y2="${f1(p(...b)[1])}" stroke="${col}" stroke-width="${W(w)}" stroke-linecap="round"/>`;
+      let s = '';
+      // rear shock + swingarm (behind)
+      s += lim([120, -40], [330, -430], 34, '#d0a23c');
+      s += poly([[-10, -26], [440, -150], [450, -100], [10, 26]], 'url(#black)');
+      // wheels
+      for (const cx of [0, 1240]) {
+        const c = p(cx, 0);
+        s += dot(c, 280 * k, '#15181d', ST) + dot(c, 236 * k, '#262b33', 'stroke="none"') + dot(c, 214 * k, '#3c434f', `stroke="#8d96a5" stroke-width="${W(10)}"`);
+        if (blur > 0.5) s += dot(c, 190 * k, '#59606d', 'stroke="none" opacity="0.55"');
+        else for (let i = 0; i < 5; i++) { const a = wang + i * TAU / 5, q = [c[0] + Math.cos(a) * 205 * k, c[1] + Math.sin(a) * 205 * k]; s += `<line x1="${f1(c[0])}" y1="${f1(c[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}" stroke="#aeb6c2" stroke-width="${W(34)}" stroke-linecap="round"/>`; }
+        s += dot(c, 50 * k, '#c3cad5', ST);
+        if (cx > 0) s += dot(c, 125 * k, 'none', `stroke="#b9c0ca" stroke-width="${W(16)}"`);
+      }
+      // front fork + fender
+      s += lim([1240, 0], [1078, -660], 46, '#dfe4eb');
+      s += `<path d="M${PL([[1010, -230]])} Q${PL([[1240, -390]])} ${PL([[1440, -170]])}" fill="none" stroke="#2a2e36" stroke-width="${W(40)}" stroke-linecap="round"/>`;
+      // engine (outside): crankcase, cylinder inclined forward with fins, head
+      const ax = 0.62, cs = Math.cos(ax), sn = Math.sin(ax), cyl = (u, v) => [610 + u * cs + v * sn, -430 - u * sn + v * cs];
+      s += `<ellipse cx="${f1(p(560, -330)[0])}" cy="${f1(p(560, -330)[1])}" rx="${f1(190 * k)}" ry="${f1(140 * k)}" fill="url(#alu)" ${ST}/>`;
+      s += dot(p(470, -330), 80 * k, '#9aa3b2', ST);
+      s += poly([cyl(-10, -95), cyl(230, -95), cyl(230, 95), cyl(-10, 95)], 'url(#alu)');
+      for (let i = 0; i < 7; i++) { const u = 10 + i * 34; s += poly([cyl(u, -135), cyl(u + 16, -135), cyl(u + 16, 135), cyl(u, 135)], '#c3cad5', `stroke="${OUT}" stroke-width="${W(5)}"`); }
+      // expansion chamber ("bô bầu", chrome): header from the front of the cylinder, belly under the engine, silencer up to the tail
+      const belly = [[820, -350], [905, -270], [880, -160], [700, -70], [420, -60], [230, -130], [150, -175], [140, -215], [240, -205], [440, -165], [690, -175], [800, -240], [790, -330]];
+      s += poly(belly, 'url(#chrome)');
+      s += poly([[150, -170], [-55, -300], [-80, -345], [-40, -360], [175, -225]], 'url(#chrome)');
+      s += dot(p(-62, -340), 22 * k, '#2a2e36', ST);
+      // body: front fairing + headlight, underbone cover, side cover + tail, seat
+      s += poly([[960, -690], [1000, -560], [860, -470], [720, -500], [640, -650], [800, -700]], 'url(#paint)');
+      s += poly([[1035, -770], [1150, -745], [1220, -640], [1195, -560], [1110, -520], [1000, -560], [960, -690]], 'url(#paint)');
+      s += `<ellipse cx="${f1(p(1196, -640)[0])}" cy="${f1(p(1196, -640)[1])}" rx="${f1(26 * k)}" ry="${f1(42 * k)}" fill="#fff3c8" ${ST}/>`;
+      s += poly([[640, -650], [700, -520], [560, -560], [300, -600], [80, -650], [-60, -710], [-150, -770], [60, -730], [400, -700]], 'url(#paint)');
+      s += poly([[380, -700], [640, -668], [625, -716], [400, -748], [150, -742], [160, -712]], '#1f232b');
+      s += poly([[-150, -770], [-110, -748], [-128, -735]], '#ff4d5a', `stroke="${OUT}" stroke-width="${W(4)}"`);
+      s += poly([[300, -610], [620, -585], [640, -600], [320, -630]], '#f1f4f8', 'stroke="none"');
+      // rider: helmet, jacket, arm to the bar, leg to the peg
+      s += lim([425, -760], [790, -700], 92, '#262d3b') + lim([790, -700], [650, -430], 78, '#262d3b');
+      s += poly([[360, -770], [500, -770], [790, -1130], [660, -1200]], '#33405a');
+      s += lim([700, -1140], [900, -1000], 64, '#33405a') + lim([900, -1000], [1020, -905], 56, '#33405a');
+      s += lim([990, -890], [1050, -920], 26, '#1f232b');
+      s += dot(p(775, -1255), 100 * k, '#e8ecf2', ST) + poly([[800, -1290], [880, -1265], [870, -1205], [800, -1220]], '#1b2333', 'stroke="none"');
+      return op(al, s);
+    }
+    const TAIL = [-80, -340];                                                // tail-pipe tip (mm, bike frame)
+    function cityBack(scroll, gy, al = 1) {
+      let s = '';
+      for (let i = -2; i < 14; i++) {
+        const w = 110 + hsh(i * 3 + 1) * 90, h = 160 + hsh(i * 7 + 2) * 300, x = mod(i * 150 - scroll, 2100) - 260;
+        s += rect(x, gy - h, w, h, '#141c2b', 'stroke="#1d2739" stroke-width="2"');
+        for (let a = 0; a < 6; a++) for (let b = 0; b < 3; b++) { if (hsh(i * 37 + a * 5 + b) < 0.62) continue; const wy = gy - h + 24 + a * 44; if (wy > gy - 30) continue; s += rect(x + 16 + b * (w - 40) / 2.4, wy, 16, 20, '#ffd27a', 'stroke="none" opacity="0.32"'); }
+      }
+      return op(al, s);
+    }
+    function lamp(x, gy, top, glow = 1) {
+      return rect(x - 7, top, 14, gy - top, '#3a4352', 'stroke="none"') + pline([[x, top + 6], [x + 34, top - 10], [x + 70, top - 4]], '#3a4352', 9) +
+        `<circle cx="${f1(x + 70)}" cy="${f1(top + 6)}" r="${f1(120 * glow)}" fill="url(#halo)"/>` + rect(x + 54, top - 8, 32, 14, '#fff1c9', 'stroke="none" rx="6"');
+    }
+    function road(gy, scroll, v) {
+      let s = rect(0, gy, 1080, 1920 - gy, '#1c222c', 'stroke="none"') + rect(0, gy - 6, 1080, 10, '#3a4352', 'stroke="none"');
+      const blurL = Math.min(260, v * 6);
+      for (let i = -1; i < 9; i++) { const x = mod(i * 260 - scroll, 2340) - 300; s += rect(x - blurL, gy + 84, 120 + blurL, 12, '#7d8696', `stroke="none" opacity="${(0.7 - 0.4 * clamp(v / 2000)).toFixed(2)}"`); }
+      return s;
+    }
+    // smoke puffs: emitted at the tail-pipe tip (world metres), rise, grow, fade; idle smokes, the launch makes a big puff
+    function puffs(t, tA, tB, posAt, pxm, map, grow, life, cap = 1490, step = 1 / 30) {
+      let s = '', bgs = '';
+      for (let te = tA; te <= Math.min(t, tB); te += step) {
+        const e = K.emit(te); if (e <= 0) continue;
+        const a = t - te, w = posAt(te);
+        const hx = w[0] - 0.25 * a + 0.12 * Math.sin(te * 9.1) * a, hy = w[1] + 0.06 * a + 0.22 * (1 - Math.exp(-a / 0.8));
+        let r = (0.1 + grow * Math.pow(a, 0.55)) * pxm;
+        const [x, y] = map(hx, hy);
+        if (x + r < -40 || x - r > 1120) continue;
+        r = Math.min(r, cap - y);
+        const o = e * 0.5 * Math.exp(-a / life) * clamp(a / 0.04) * Math.sqrt(step * 30);
+        if (o < 0.015 || r < 2) continue;
+        const c = `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="url(#puff)" opacity="${o.toFixed(3)}"/>`;
+        if (x + r <= 900 || y + r <= 940) s += c; else bgs += c;     // the part of the cloud in the Reels-safe area is the focus
+      }
+      return { s, bgs };
+    }
+
+    // aroma curls ("thơm" cue): rising gold squiggles; used at the opening and in the smell beat
+    function aroma(t, base, al, n = 3, rise = 230, to = null) {
+      let s = '';
+      if (al < 0.01) return s;
+      for (let k = 0; k < n; k++) {
+        const ph = mod(t * 0.55 + k / n, 1), b = base(k), pts = [];
+        const p0 = to ? [lerp(b[0], to[0], ph), lerp(b[1], to[1], ph)] : [b[0], b[1] - ph * rise];
+        for (let i = 0; i <= 12; i++) pts.push([p0[0] + 24 * Math.sin(i * 0.9 + k + t * 3) * (to ? 0.6 : 1) + (to ? -i * 7 : 0), p0[1] - i * (to ? 5 : 10)]);
+        s += op(Math.sin(Math.PI * ph) * al, pline(pts, OUT, 13) + pline(pts, '#ffe08f', 7));
+      }
+      return s;
+    }
+
+    // =============================== SCENES ===============================
+    const PILL = (t) => K.SPEEDTXT[K.scene(t) - 1];
+    // ---- 1 outside: idle, rev, the bike leaves with a blue trail (camera follows)
+    const BK1 = { k: 0.36, ox: 262, gy: 1470, pxm: 360 };
+    function scene1(t) {
+      CAM = null;
+      const v = K.v1(t), xb = K.x1(t), shift = 0.22 * v / K.V1, camX = xb - shift, phi = PHI(t);
+      const ox = BK1.ox + shift * BK1.pxm, oy = BK1.gy - 280 * BK1.k + 1.6 * Math.sin(phi * DEG);
+      const map = (X, H) => [BK1.ox + (X - camX) * BK1.pxm + (TAIL[0] - TAIL[0]) * 0, BK1.gy - H * BK1.pxm];
+      let D = `<rect width="1080" height="1920" fill="url(#sky)"/>` + cityBack(camX * 40, BK1.gy);
+      // lamp posts every 14 m (blurred when fast)
+      for (let n = -1; n < 4; n++) {
+        const xm = 14 * n + 6, x = BK1.ox + (xm - camX * 0.8) * BK1.pxm * 0.8;
+        if (x < -200 || x > 1300) continue;
+        const nb = v > 3 ? 5 : 1;
+        for (let b = 0; b < nb; b++) D += op(1 / nb + (nb > 1 ? 0.1 : 0), lamp(x + b * v * BK1.pxm * 0.8 / 150, BK1.gy, 700, 0.8));
+      }
+      D += road(BK1.gy, xb * BK1.pxm * 1.0, v * BK1.pxm);
+      // zoom into the engine at the end of the scene (and cross-fade to the section in scene 2)
+      const z = (1 + 0.07 * seg(t, 0, T.go1 + 0.4)) * (1 + 1.4 * io(seg(t, T.zoom1, S[1]))),   // slow push while idling, then the zoom into the engine
+        zc = [BK1.ox + 560 * BK1.k, BK1.gy - 280 * BK1.k - 330 * BK1.k];
+      const wang = xb / 0.28;
+      const tailW = (te) => [K.x1(te) + TAIL[0] / 1000, (280 - TAIL[1]) / 1000];
+      let B = bike(ox, oy, BK1.k, phi, wang, 1, v > 2.5 ? 1 : 0);
+      let Sm = puffs(t, -3, S[1], tailW, BK1.pxm, map, 0.3, 2.4, 1490, 1 / 90);
+      // "thơm" cue: three aroma curls rising from the idle cloud
+      let curls = '';
+      // curls rise from the trail just behind the bike (they follow it after the launch), until t≈5
+      if (t < 5.2) curls = aroma(t, (k) => [clamp(map(K.x1(Math.max(0, t - 0.3)) + TAIL[0] / 1000 - 0.35 + k * 0.26, 0)[0], 130 + k * 90, 560), 1190], 1 - fin(t, 4.2, 0.8), 3, 200);
+      D += (t > T.zoom1 ? B : FOC('bike', B)) + Sm.bgs + FOC('smoke', Sm.s) + curls;
+      if (z > 1.0005) D = camOpen(zc[0], zc[1], z, zc[0], zc[1]) + D + camClose;
+      // overlays
+      let O = hero('125 lần nổ/giây', 120, 760, win(t, T.hero1, T.zoom1 + 0.3), '#ffb347');
+      const tp = map(K.x1(t - 0.12) + TAIL[0] / 1000 - 0.1, 0.66);
+      O += label('khói xanh', 120, 1040, clamp(tp[0], 140, 300), tp[1], win(t, T.lb1, T.zoom1), SKYB, 'start', false);
+      const ta = 1 - fin(t, T.zoom1, 0.5);
+      // title = the viewer's question in a comment frame
+      let tt = op(ta, `<rect x="100" y="356" width="788" height="196" rx="30" fill="#1a2333" stroke="#5a6b86" stroke-width="3"/><polygon points="150,550 210,550 140,598" fill="#1a2333" stroke="#5a6b86" stroke-width="3" stroke-linejoin="round"/><rect x="146" y="545" width="60" height="9" fill="#1a2333"/>`);
+      tt += title(['Vì sao xe 2 thì', 'ra khói thơm?'], '', PILL(t), 'ĐỘNG CƠ ĐỐT TRONG', ta, 434);
+      tt += op(ta, TX(120, 650, 'Xì-po rồ ga, để lại vệt khói', 34, GREY, 700));
+      return { D, O, tt, band: 690 };
+    }
+
+    // ---- 2–6 section view: per-scene camera and opacities, blended over the first 0,8 s of each scene
+    const CAMS = {
+      2: { z: 1.0, w: [520, 1090], s: [540, 1060] },
+      3: { z: 1.1, w: [300, 1050], s: [455, 1000] },
+      4: { z: 1.05, w: [540, 1000], s: [520, 1030] },
+      5: { z: 1.25, w: [540, 560], s: [560, 860] },
+      6: { z: 1.0, w: [600, 780], s: [560, 1010] },
+    };
+    const D35 = 0.35;
+    const ALPHA = {
+      2: { case: 1, cyl: D35, head: D35, trans: 1, exh: D35, intake: 1, crank: 0.75, piston: D35, pump: 0, film: 0, pc: 1, pl: D35 },
+      3: { case: 0.45, cyl: D35, head: D35, trans: D35, exh: D35, intake: 1, crank: D35, piston: D35, pump: 1, film: 0, pc: 0.8, pl: D35 },
+      4: { case: 0.6, cyl: 0.6, head: D35, trans: 0.45, exh: D35, intake: D35, crank: 1, piston: 1, pump: D35, film: 1, pc: 0.55, pl: D35 },
+      5: { case: 0.2, cyl: 1, head: 1, trans: 0.2, exh: 0.6, intake: 0.2, crank: 0.2, piston: 1, pump: 0.12, film: 0.12, pc: 0.2, pl: 1 },
+      6: { case: 0.22, cyl: 1, head: 0.6, trans: 1, exh: 1, intake: 0.2, crank: 0.2, piston: 1, pump: 0.03, film: 0.12, pc: 0.6, pl: 1 },
+    };
+    const push = (sc, t) => 1 + 0.006 * (t - S[sc - 1]);
+    function camAt(t) {
+      const sc = clamp(K.scene(t), 2, 6), c = CAMS[sc], z = c.z * push(sc, t);
+      if (sc === 2) return { z, w: c.w, s: c.s };
+      const p = CAMS[sc - 1], pz = p.z * push(sc - 1, S[sc - 1]), u = io(seg(t, S[sc - 1], S[sc - 1] + 0.9));
+      return { z: lerp(pz, z, u), w: [lerp(p.w[0], c.w[0], u), lerp(p.w[1], c.w[1], u)], s: [lerp(p.s[0], c.s[0], u), lerp(p.s[1], c.s[1], u)] };
+    }
+    function alphaAt(t) {
+      const sc = clamp(K.scene(t), 2, 6), c = ALPHA[sc];
+      if (sc === 2) return { ...c };
+      const p = ALPHA[sc - 1], u = sm(seg(t, S[sc - 1], S[sc - 1] + 0.8)), o = {};
+      for (const k in c) o[k] = lerp(p[k], c[k], u);
+      return o;
+    }
+    // camera group; <!--CAM:…--> lets tools/layoutcheck.mjs map focus parts and leaders to the screen
+    const camOpen = (sx, sy, z, wx, wy) => `<!--CAM:${f1(sx)},${f1(sy)},${z.toFixed(4)},${f1(wx)},${f1(wy)}--><g transform="translate(${f1(sx)} ${f1(sy)}) scale(${z.toFixed(4)}) translate(${f1(-wx)} ${f1(-wy)})">`;
+    const camClose = '</g><!--/CAM-->';
+    const camT = (c) => camOpen(c.s[0], c.s[1], c.z, c.w[0], c.w[1]);
+    const BG = `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.5"/>`;
+    const filmF = (t) => sm(seg(t, T.film4[0], T.film4[1]));
+    function sectionScene(t, extra, focus, wx = () => '') {
+      CAM = camAt(t);
+      const A = alphaAt(t), sec = section(t, A, { ...extra, film: filmF(t) });
+      return { sec, D: BG + camT(CAM) + sec.s + wx(sec.phi) + camClose };
+    }
+    function scene2(t) {
+      const r = sectionScene(t, { pool: win(t, T.pool2, S[2] - 0.3, 0.5, 0.5) }, 'case');
+      let O = label('các-te', 760, 1236, EX + CCR + 10, CY + 70, win(t, T.lb2a, T.pool2 - 0.3, 0.3, 0.25), WH, 'end');
+      O += label('nếu có nhớt đáy…', 760, 1236, EX + 60, CY + CCR - 22, win(t, T.pool2, T.lb2c - 0.05, 0.3, 0.25), OIL, 'end');
+      O += label('hoà khí', 120, 880, 230, IY - 10, win(t, T.lb2b, S[2] - 0.2), BLUE);
+      O += label('nhớt bị cuốn đi', 760, 1236, EX + 40, CY + CCR - 8, win(t, T.lb2c + 0.2, S[2] - 0.3) * (1 - fin(t, T.suck2[1] + 0.4, 0.4)), OIL, 'end');
+      const tt = title(['Các-te không có nhớt'], 'hoà khí đi xuyên qua các-te', PILL(t), 'BÊN TRONG ĐỘNG CƠ', fin(t, S[1] + 0.2, 0.4));
+      return { D: r.D, O, tt, band: 560 };
+    }
+    function scene3(t) {
+      const r = sectionScene(t, {}, 'pump');
+      let O = label('bơm nhớt', 120, 1000, PUMP.body[0] + PUMP.body[2], PUMP.body[1] + 20, win(t, T.lb3a, S[3] - 0.2), OIL);
+      O += hero('≈1:50', 120, 690, win(t, T.hero3, S[3] - 0.2), OIL, '1 nhớt : 50 xăng');
+      const tt = title(['Nhớt đi cùng xăng'], 'bơm nhớt nhỏ vào đường nạp', PILL(t), 'THÊM NHỚT', fin(t, S[2] + 0.2, 0.4));
+      return { D: r.D, O, tt, band: 560 };
+    }
+    function scene4(t) {
+      const r = sectionScene(t, {}, 'film'), pc = piston(r.sec.phi);
+      let O = label('bạc đạn', 120, 1236, pc.cp[0] - 30, pc.cp[1] + 20, win(t, T.lb4a, S[4] - 0.2), OIL);
+      O += label('xéc-măng', 760, 700, X1 - 6, pc.crown + 21, win(t, T.lb4b, S[4] - 0.2), OIL, 'end');
+      const tt = title(['Nhớt bôi trơn'], 'bám lên bạc đạn, piston, xéc-măng', PILL(t), 'BÔI TRƠN', fin(t, S[3] + 0.2, 0.4));
+      return { D: r.D, O, tt, band: 560 };
+    }
+    function scene5(t) {
+      const r = sectionScene(t, {}, 'cyl');
+      // each label points at the middle of its cluster (half-burnt left, unburnt right)
+      const mid = (kind) => { const g = r.sec.list.filter((q) => q.r === RC && q.kind === kind && q.zone === 'cyl'); if (!g.length) return null; return [g.reduce((a, q) => a + q.p[0], 0) / g.length, g.reduce((a, q) => a + q.p[1], 0) / g.length]; };
+      const qs = mid('smoke'), qo = mid('oil');
+      let O = '';
+      if (qs) O += label('cháy dở', 120, 640, qs[0], qs[1], win(t, T.lb5a, S[5] - 0.25), SMOKE, 'start');
+      if (qo) O += label('chưa cháy', 880, 640, qo[0], qo[1], win(t, T.lb5b, S[5] - 0.25), OIL, 'end');
+      const tt = title(['Cháy dở dang'], 'phần lớn nhớt vào buồng đốt', PILL(t), 'BUỒNG ĐỐT', fin(t, S[4] + 0.2, 0.4));
+      return { D: r.D, O, tt, band: 560 };
+    }
+    function scene6(t) {
+      // dashed path of the short-circuit while both ports are open: transfer port → across the crown → exhaust port
+      const shortArrow = (phi) => {
+        const o = trOpen(phi) * fin(t, S[5] + 0.3, 0.5);
+        if (o < 0.05) return '';
+        const pc = piston(phi), a = [X0 + 10, portY(pc.crown, Y_TO)], b = [X1 + 40, portY(pc.crown, Y_EO)], c = [EX, Math.min(pc.crown, Y_PB) - 70], pts = [];
+        for (let i = 0; i <= 20; i++) pts.push(qb(a, c, b, i / 20));
+        const e = pts[20], d = [e[0] - pts[18][0], e[1] - pts[18][1]], l = Math.hypot(d[0], d[1]), u = [d[0] / l, d[1] / l], n = [-u[1], u[0]];
+        const head = [[e[0] + u[0] * 22, e[1] + u[1] * 22], [e[0] + n[0] * 14, e[1] + n[1] * 14], [e[0] - n[0] * 14, e[1] - n[1] * 14]];
+        return FOC('short', op(o * 0.9, pline(pts, OUT, 10) + pline(pts, OIL, 5, `stroke-dasharray="16 12" stroke-dashoffset="${f1(-t * 60)}"`) + `<polygon points="${P(head)}" fill="${OIL}" stroke="${OUT}" stroke-width="2"/>`));
+      };
+      const r = sectionScene(t, {}, 'ports', shortArrow);
+      const po = 0.35 + 0.65 * clamp(trOpen(r.sec.phi) * 4);              // port labels at ≈35 % while the ports are shut
+      let O = label('cửa xả', 760, 1236, X1 + 30, (Y_EO + Y_PB) / 2 + 20, win(t, T.lb6a, S[6] - 0.25) * po, WH, 'end');
+      O += label('cửa quét', 120, 1236, TCX, Y_PB - 10, win(t, T.lb6b, S[6] - 0.25) * po, BLUE);
+      O += hero('≈1/4', 120, 600, fin(t, T.hero6), OIL, 'hoà khí mới lọt ra');
+      const tt = title(['Lọt thẳng ra pô'], 'cửa quét và cửa xả cùng mở', PILL(t), 'CỬA XẢ', fin(t, S[5] + 0.2, 0.4));
+      return { D: r.D, O, tt, band: 560 };
+    }
+
+    // ---- 7 outside again: the bike passes, the trail hangs; magnifier: droplets scatter blue light; end card
+    const BK7 = { k: 0.24, gy: 1440, pxm: 240 };
+    const MAG = { c: [480, 905], r: 190, spot: [480, 1250] };
+    function magnifier(t, al) {
+      if (al < 0.01) return '';
+      const [cx, cy] = MAG.c, rr = MAG.r;
+      let s = `<clipPath id="mg"><circle cx="${cx}" cy="${cy}" r="${rr}"/></clipPath>`;
+      // connector to the spot on the cloud
+      s += ln([MAG.spot[0] - 34, MAG.spot[1]], [cx - rr * 0.94, cy + rr * 0.34], '#dfe6f0', 3, 'opacity="0.7"') + ln([MAG.spot[0] + 34, MAG.spot[1]], [cx + rr * 0.94, cy + rr * 0.34], '#dfe6f0', 3, 'opacity="0.7"');
+      s += dot(MAG.spot, 34, 'none', 'stroke="#dfe6f0" stroke-width="4"');
+      let g = rect(cx - rr, cy - rr, rr * 2, rr * 2, '#0a0f19', 'stroke="none"');
+      // light from the lamp (left): enters white, leaves warmer (blue taken out by scattering)
+      g += `<polygon points="${P([[cx - rr, cy - 70], [cx + rr, cy - 40], [cx + rr, cy + 40], [cx - rr, cy + 70]])}" fill="url(#beam)"/>`;
+      // droplets (fixed), each scattering short blue rays outwards in all directions (rays travel outward)
+      for (let i = 0; i < 13; i++) {
+        const dx = lerp(-150, 150, hsh(i * 5 + 1)), dy = lerp(-120, 120, hsh(i * 9 + 4)), d = [cx + dx + 6 * Math.sin(t * 0.7 + i), cy + dy + 5 * Math.cos(t * 0.6 + i * 2)], r = 7 + hsh(i * 3) * 8;
+        const lit = Math.abs(dy) < 80;
+        if (lit) for (let k = 0; k < 6; k++) { const a = k * TAU / 6 + i, ph = mod(t * 1.1 + k * 0.17 + i * 0.31, 1), r0 = r + 6 + ph * 40, r1 = r0 + 18; g += op((1 - ph) * 0.95, ln([d[0] + Math.cos(a) * r0, d[1] + Math.sin(a) * r0], [d[0] + Math.cos(a) * r1, d[1] + Math.sin(a) * r1], SKYB, 5, 'stroke-linecap="round"')); }
+        g += dot(d, r, 'url(#drop)', `stroke="${OUT}" stroke-width="2"`);
+      }
+      s += `<g clip-path="url(#mg)">${g}</g>` + dot([cx, cy], rr, 'none', 'stroke="#dfe6f0" stroke-width="6"');
+      return op(al, s);
+    }
+    const SMP = { x0: 120, y0: 620, x1: 880, y1: 1220, out: [356, 1040], nose: [770, 742] };
+    function smellPanel(t, al) {
+      if (al < 0.01) return '';
+      const { x0, y0, x1, y1, out, nose } = SMP;
+      let s = rect(x0, y0, x1 - x0, y1 - y0, '#121a28', `stroke="#5a6b86" stroke-width="3" rx="26" opacity="0.96"`);
+      // chrome pipe tip (expansion chamber silencer end), slightly tilted
+      s += `<polygon points="${P([[x0 + 4, out[1] - 78], [out[0] - 60, out[1] - 46], [out[0] - 60, out[1] + 46], [x0 + 4, out[1] + 78]])}" fill="url(#steel)" ${ST}/>`;
+      s += rect(out[0] - 64, out[1] - 30, 64, 60, '#59606d', ST) + `<ellipse cx="${out[0]}" cy="${out[1]}" rx="12" ry="28" fill="#0a0d12" ${ST}/>`;
+      // half-burnt oil droplets: grey core, gold rim, drifting out and up, growing a little
+      let d = '';
+      const DROPS = [];
+      for (let i = 0; i < 9; i++) {
+        const ph = mod(t * 0.32 + i / 9, 1), sp = hsh(i * 7 + 3);
+        const p = [out[0] + 20 + ph * 330, out[1] + (sp - 0.5) * 60 - ph * (70 + 60 * sp) + 6 * Math.sin(t * 2 + i)];
+        const r = 11 + 6 * ph, a = Math.min(1, ph / 0.1) * (1 - clamp((ph - 0.8) / 0.2));
+        DROPS.push(p);
+        d += op(a, dot(p, r + 7, OIL, 'opacity="0.25"') + dot(p, r, '#8f8a7a', `stroke="${OIL}" stroke-width="4"`));
+      }
+      s += d;
+      // the same aroma curls as the opening, drifting from the droplets to the nose
+      s += aroma(t, (k) => [out[0] + 170 + k * 70, out[1] - 50 - k * 30], 1, 4, 0, [nose[0] - 48, nose[1] + 4]);
+      // nose icon: simple profile line
+      const [nx, ny] = nose, fp = (pts) => pts.map(([a, b]) => [nx + a, ny + b]);
+      // face profile looking left: forehead, nose, lips, chin
+      s += `<polygon points="${P(fp([[34, -112], [20, -66], [14, -44], [-32, 6], [-2, 18], [-8, 34], [0, 44], [-8, 56], [6, 92], [34, 112], [96, 112], [96, -112]]))}" fill="#f2d2b6" stroke="${OUT}" stroke-width="5" stroke-linejoin="round"/>`;
+      s += dot([nx + 30, ny - 50], 6, '#3a2b25', 'stroke="none"') + pline(fp([[18, -66], [40, -72]]), '#3a2b25', 4) + dot([nx - 6, ny + 12], 4, '#b07f66', 'stroke="none"');
+      let O = FOC('smell', op(al, s));
+      // labels (3): the droplets, the smell, castor oil
+      O += label('nhớt cháy dở', 140, 1130, out[0] + 120, out[1] - 30, al * fin(t, T.lbS1, 0.4), OIL, 'start', false);
+      O += label('mùi ngọt', 480, 700, nose[0] - 70, nose[1] + 24, al * fin(t, T.lbS2, 0.4), '#ffe08f', 'start', false);
+      O += op(al * fin(t, T.lbS2 + 0.9, 0.4), TX(140, 1192, 'nhớt thầu dầu → mùi trái cây', 30, GREY, 700, 'start', HALO));
+      return O;
+    }
+    function scene7(t) {
+      CAM = null;
+      // camera tracks the bike at real speed (background scrolls), then eases to a stop and the bike rides out right
+      const x = K.x7(t), cx = K.cam7(t), vc = K.vcam7(t), phi = PHI(t), k = BK7.k, ox = 540 - 620 * k + (x - cx) * BK7.pxm, oy = BK7.gy - 280 * k;
+      const map = (X, H) => [540 - 620 * k + (X - cx) * BK7.pxm, BK7.gy - H * BK7.pxm];
+      const cxEnd = K.cam7(T.camStop7);
+      // the whole outside layer pushes in very slowly (one direction) during the hold
+      const z = 1 + 0.012 * Math.max(0, t - T.mag7);
+      let D = `<rect width="1080" height="1920" fill="url(#sky)"/>` + cityBack(300 + (cx - cxEnd) * 28, BK7.gy);
+      // lamp posts every 7 m (parallax 0,8); the last one stops at x 150 (light source of the magnifier)
+      for (let n = 0; n < 4; n++) {
+        const lx = 150 + (cxEnd - 7 * n - cx) * BK7.pxm * 0.8;
+        if (lx < -200 || lx > 1300) continue;
+        const nb = vc > 2 ? 4 : 1;
+        for (let b = 0; b < nb; b++) D += op(1 / nb + (nb > 1 ? 0.1 : 0), lamp(lx + b * vc * BK7.pxm * 0.8 / 150, BK7.gy, 760, 1.2));
+      }
+      D += road(BK7.gy, cx * BK7.pxm, vc * BK7.pxm);
+      const tailW = (te) => [K.x7(te) + TAIL[0] / 1000, (280 - TAIL[1]) / 1000];
+      const Sm = puffs(t, S[6] - 0.5, T.camStop7 + 0.5, tailW, BK7.pxm, map, 0.34, 12, 1480);
+      const rel = K.V7 - vc, nG = rel > 1 ? 3 : 0;                         // speed lines on the bike only once it moves across the screen
+      let Bk = '';
+      if (ox > -500 && ox < 1400) for (let b = nG; b >= 0; b--) Bk += bike(ox - b * rel * BK7.pxm / 90, oy, k, phi, x / 0.28, b === 0 ? 1 : 0.22, 1);
+      D += t < T.pass7 + 0.3 ? FOC('bike', Bk) : Bk;
+      const smA = fin(t, T.smell7, 0.6), dimO = 1 - 0.55 * smA * (1 - 0.5 * fin(t, T.card7, 0.8));   // outside dimmed behind the smell beat
+      D += Sm.bgs + (smA > 0.05 ? op(dimO, Sm.s) : FOC('smoke', Sm.s));
+      if (z > 1.0005) D = camOpen(540, 1100, z, 540, 1100) + D + camClose;
+      if (smA > 0.01) D += op(0.55 * smA * (1 - 0.5 * fin(t, T.card7, 0.8)), rect(0, 0, 1080, 1920, '#0a0f19', 'stroke="none"'));
+      const mA = win(t, T.mag7, T.smell7 + 0.1, 0.5, 0.5);
+      let O = FOC('mag', magnifier(t, mA));
+      // label the droplet nearest the upper-right and a blue ray
+      const dI = 2, dd = [MAG.c[0] + lerp(-150, 150, hsh(dI * 5 + 1)), MAG.c[1] + lerp(-120, 120, hsh(dI * 9 + 4))];
+      O += label('giọt nhớt', 700, 760, dd[0] + 6 * Math.sin(t * 0.7 + dI), dd[1] + 5 * Math.cos(t * 0.6 + dI * 2), win(t, T.lb7a, T.smell7, 0.4, 0.4), OIL, 'start', false);
+      O += label('ánh sáng đèn', 120, 690, 220, 756, win(t, T.lb7b, T.smell7, 0.4, 0.4), '#ffe2a0', 'start', false);
+      // smell beat: close-up of the pipe tip, half-burnt oil droplets drift out and give off aroma curls towards a nose
+      const sA = win(t, T.smell7, T.card7 + 0.1, 0.5, 0.45);
+      O += smellPanel(t, sA);
+      const tA = fin(t, S[6] + 0.3, 0.4) * (1 - fin(t, T.smell7 - 0.35, 0.3)), sT = win(t, T.smell7, T.card7 - 0.05, 0.4, 0.3), cA = fin(t, T.card7, 0.5);
+      let tt = title(['Vì sao khói xanh?'], 'giọt nhớt li ti tán xạ ánh xanh', PILL(t), 'CÂU TRẢ LỜI', tA);
+      tt += title(['Vì sao thơm?'], 'nhớt cháy dở bay ra cùng khói', null, 'CÂU TRẢ LỜI', sT);
+      if (cA > 0.01) tt += op(cA, rect(100, 280, 788, 250, OUT, `stroke="${OIL}" stroke-width="4" rx="24" opacity="0.94"`) + title(['Thơm ≠ vô hại'], 'khói = giọt nhớt li ti + bụi mịn', null, 'NHỚ NHÉ', 1, 440));
+      return { D, O, tt, band: 600 };
+    }
+
+    // =============================== RENDER ===============================
+    const SCN = [scene1, scene2, scene3, scene4, scene5, scene6, scene7];
+    function render(t) {
+      LID = 0;
+      const sc = K.scene(t), r = SCN[sc - 1](t);
+      // dissolves only at the cuts outside ↔ section (1→2, 6→7); 2…6 is one continuous section with camera moves
+      const fi = (a) => lerp(0.15, 1, seg(t, a, a + 0.35)), fo = (b) => clamp((b - t) / 0.3);
+      let a = 1;
+      if (sc === 1) a = fo(S[1]);
+      if (sc === 2) a = fi(S[1]);
+      let under = '';
+      if (sc === 7 && t < S[6] + 0.5) { const r6 = scene6(t); LID = 0; CAM = null; under = op(1 - sm(seg(t, S[6], S[6] + 0.5)), r6.D); a = sm(seg(t, S[6], S[6] + 0.5)); }
+      let s = DEFS + `<rect width="1080" height="1920" fill="#0d121c"/>` + under + op(a, r.D);
+      s += `<rect x="0" y="0" width="1080" height="${r.band}" fill="url(#tb)"/>`;
+      s += op(a, r.O) + r.tt;
+      document.getElementById('stage').innerHTML = s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
