@@ -14,9 +14,9 @@
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="62" data-width="1080" data-height="1920" data-fps="30">
-      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="62" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
-      <audio id="mix" src="audio.wav" data-start="0" data-duration="62" data-track-index="1" data-volume="1"></audio>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="64" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="64" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="64" data-track-index="1" data-volume="1"></audio>
     </div>
     <script>
     // =====================================================================================================
@@ -197,11 +197,13 @@
     const NP = 12;
     const PHI_OIL = PHI(T.oilOn), PHI_FILM = PHI(T.film4[0]) - 60, PHI_SHORT = PHI(S[5]) - 40;
     const RC = Math.round((K.B - 360) / 360);                              // the batch that burns at 36,0 s (scene 5)
-    const isOil = (r, j) => j % 4 === 1 && r * 360 + 215 + j * 13 >= PHI_OIL;
+    const isOil = (r, j) => r === RC || (j % 4 === 1 && r * 360 + 215 + j * 13 >= PHI_OIL);
+    // scene 5 batch: 12 big oil specks on a 6×2 grid; left cluster stays half-burnt (grey), right cluster unburnt (gold), the rest burns
+    const RC_HALF = [0, 6, 1], RC_RAW = [5, 11];
     const FATES = ['burn', 'half', 'film', 'burn', 'raw', 'half', 'film', 'burn', 'half', 'film', 'burn', 'half'];
     function oilFate(r, j) {
-      const k = (j - 1) / 4;
-      if (r === RC) return ['burn', 'half', 'raw'][k];
+      const k = mod(Math.round((j - 1) / 4), 3);
+      if (r === RC) return RC_HALF.includes(j) ? 'half' : RC_RAW.includes(j) ? 'raw' : 'burn';
       let f = FATES[mod(r * 3 + k, 12)];
       if (f === 'film' && r * 360 + 215 < PHI_FILM) f = 'burn';
       return f;
@@ -249,7 +251,7 @@
         return { p: polyAt(exPath(eport), v), kind: kind0, zone: 'shortx', a: 1 - clamp((v - 0.8) / 0.2) };
       }
       let xr = X0 + 28 + hsh(r * 13 + j * 5) * (BORE - 56), vr = 0.1 + hsh(r * 29 + j * 11) * 0.8;
-      if (r === RC && j === 5) { xr = X0 + 48; vr = 0.55; } else if (r === RC && j === 9) { xr = X1 - 48; vr = 0.5; }   // scene 5 labels: half-burnt left, unburnt right
+      if (r === RC) { xr = X0 + 26 + (j % 6) * (BORE - 52) / 5; vr = j < 6 ? 0.28 : 0.72; }
       const rest = [xr, lerp(pc.crown - 10, yTop(xr) + 10, vr)];
       if (a < aTr + 75) return { p: qb(port, [X0 + 34, DECK + 24], rest, sm((a - aTr - 45) / 30)), kind: kind0, zone: 'cyl' };
       const aB = aSp + 2 + clamp((Math.hypot(rest[0] - PLUG[0], rest[1] - PLUG[1]) - 14) / 300) * 36;
@@ -269,6 +271,13 @@
         const al = za * (q.a ?? 1);
         if (al < 0.02) continue;
         let x = '';
+        const big = q.r === RC && (q.zone === 'cyl' || q.zone === 'ex') ? 1.45 : 1;
+        if (big > 1) {
+          if (q.kind === 'oil') x += dot(q.p, 21, OIL, 'opacity="0.3"') + dot(q.p, 14, OIL, `stroke="${OUT}" stroke-width="2"`);
+          else if (q.kind === 'smoke') x += dot(q.p, 14, '#8b8d92', `stroke="#3d4148" stroke-width="3"`);
+          else if (q.kind === 'flame') x += dot(q.p, 12 + 14 * q.g, FLAME, 'stroke="none"');
+          s += op(al, x); continue;
+        }
         if (q.zone === 'short' || q.zone === 'shortx') x += dot(q.p, 15, q.kind === 'oil' ? OIL : BLUE, 'opacity="0.22"');
         if (q.kind === 'gas') x += dot(q.p, 7, BLUE);
         else if (q.kind === 'oil') x += dot(q.p, 15, OIL, 'opacity="0.28"') + dot(q.p, 9, OIL);
@@ -292,7 +301,7 @@
       let g = `<clipPath id="gc"><polygon points="${P(cyl)}"/></clipPath>`;
       if (st.kind === 'fresh') g += `<polygon points="${P(cyl)}" fill="${rgb(mixc(FRESH, [40, 100, 230], st.comp), 0.35 + 0.3 * st.comp)}"/>`;
       else if (st.kind === 'burn') { g += `<polygon points="${P(cyl)}" fill="${rgb([40, 100, 230], 0.7)}"/><g clip-path="url(#gc)"><circle cx="${PLUG[0]}" cy="${PLUG[1] + 10}" r="${f1(14 + st.u * 300)}" fill="url(#flame)"/></g>`; }
-      else if (st.kind === 'hot') g += `<polygon points="${P(cyl)}" fill="${rgb(mixc(FL, HOT, 0.4 + 0.6 * st.u), 0.85)}"/>`;
+      else if (st.kind === 'hot') g += `<polygon points="${P(cyl)}" fill="${rgb(mixc(mixc(FL, HOT, 0.4 + 0.6 * st.u), [60, 40, 50], 0.55), 0.8)}"/>`;   // darkened so gold specks stay readable
       else if (st.kind === 'blow') g += `<polygon points="${P(cyl)}" fill="${rgb(mixc(HOT, EXH, st.u), 0.8 - 0.3 * st.u)}"/>`;
       else { g += `<polygon points="${P(cyl)}" fill="${rgb(EXH, 0.45)}"/><g clip-path="url(#gc)"><circle cx="${f1(X0)}" cy="${f1((Y_TO + Y_PB) / 2)}" r="${f1(40 + 560 * sm(st.u))}" fill="${rgb(FRESH, 0.5)}"/></g>`; }
       s += op(A.cyl, g);
@@ -352,7 +361,7 @@
       if (al < 0.01) return { s: '', p: [EX, CY + 150] };
       const lev = lerp(CY + 128, CY + CCR + 2, sm(seg(t, T.suck2[0] + 0.3, T.suck2[1])));
       let s = '';
-      if (lev < CY + CCR - 1) { const a0 = Math.asin(clamp((lev - CY) / CCR, -1, 1)); s += `<polygon points="${P(arcPts(EX, CY, CCR - 2, a0, Math.PI - a0, 30))}" fill="${OIL}" opacity="0.75" ${ST}/>`; }
+      if (lev < CY + CCR - 1) { const a0 = Math.asin(clamp((lev - CY) / CCR, -1, 1)); s += `<polygon points="${P(arcPts(EX, CY, CCR - 2, a0, Math.PI - a0, 30))}" fill="${OIL}" fill-opacity="0.22" stroke="${OIL}" stroke-width="4" stroke-dasharray="14 10"/>`; }
       // specks flung off the pool: round the case (with the crank), up the transfer channel, into the cylinder
       const path = [[EX + 60, CY + 150], [EX + 140, CY + 70], [EX + 150, CY - 40], [EX + 70, CY - 145], [EX - 70, CY - 150], [EX - CCR * 0.82, CY - CCR * 0.42], [TCX, CY - CCR * 0.5], [TCX, Y_PB - 20], [TCX + 10, (Y_TO + Y_PB) / 2 + 8], [X0 + 30, (Y_TO + Y_PB) / 2 - 30], [EX - 20, DECK + 40]];
       for (let k = 0; k < 14; k++) {
@@ -474,6 +483,19 @@
       return { s, bgs };
     }
 
+    // aroma curls ("thơm" cue): rising gold squiggles; used at the opening and in the smell beat
+    function aroma(t, base, al, n = 3, rise = 230, to = null) {
+      let s = '';
+      if (al < 0.01) return s;
+      for (let k = 0; k < n; k++) {
+        const ph = mod(t * 0.55 + k / n, 1), b = base(k), pts = [];
+        const p0 = to ? [lerp(b[0], to[0], ph), lerp(b[1], to[1], ph)] : [b[0], b[1] - ph * rise];
+        for (let i = 0; i <= 12; i++) pts.push([p0[0] + 24 * Math.sin(i * 0.9 + k + t * 3) * (to ? 0.6 : 1) + (to ? -i * 7 : 0), p0[1] - i * (to ? 5 : 10)]);
+        s += op(Math.sin(Math.PI * ph) * al, pline(pts, OUT, 13) + pline(pts, '#ffe08f', 7));
+      }
+      return s;
+    }
+
     // =============================== SCENES ===============================
     const PILL = (t) => K.SPEEDTXT[K.scene(t) - 1];
     // ---- 1 outside: idle, rev, the bike leaves with a blue trail (camera follows)
@@ -501,13 +523,8 @@
       let Sm = puffs(t, -3, S[1], tailW, BK1.pxm, map, 0.3, 2.4, 1490, 1 / 90);
       // "thơm" cue: three aroma curls rising from the idle cloud
       let curls = '';
-      if (t < 4.5) {
-        for (let k = 0; k < 3; k++) {
-          const ph = mod(t * 0.55 + k / 3, 1), x0 = map(TAIL[0] / 1000 - 0.35 + k * 0.28, 0)[0], y0 = 1150 - ph * 260, pts = [];
-          for (let i = 0; i <= 12; i++) pts.push([x0 + 16 * Math.sin(i * 0.9 + k + t * 3), y0 - i * 9]);
-          curls += op(Math.sin(Math.PI * ph) * 0.8 * (1 - fin(t, 3.2, 1.2)), pline(pts, '#ffd98a', 5));
-        }
-      }
+      // curls rise from the trail just behind the bike (they follow it after the launch), until t≈5
+      if (t < 5.2) curls = aroma(t, (k) => [clamp(map(K.x1(Math.max(0, t - 0.3)) + TAIL[0] / 1000 - 0.35 + k * 0.26, 0)[0], 130 + k * 90, 560), 1190], 1 - fin(t, 4.2, 0.8), 3, 200);
       D += (t > T.zoom1 ? B : FOC('bike', B)) + Sm.bgs + FOC('smoke', Sm.s) + curls;
       if (z > 1.0005) D = camOpen(zc[0], zc[1], z, zc[0], zc[1]) + D + camClose;
       // overlays
@@ -525,9 +542,9 @@
     // ---- 2–6 section view: per-scene camera and opacities, blended over the first 0,8 s of each scene
     const CAMS = {
       2: { z: 1.0, w: [520, 1090], s: [540, 1060] },
-      3: { z: 1.25, w: [300, 1050], s: [560, 1000] },
+      3: { z: 1.1, w: [300, 1050], s: [455, 1000] },
       4: { z: 1.05, w: [540, 1000], s: [520, 1030] },
-      5: { z: 1.1, w: [560, 760], s: [560, 1000] },
+      5: { z: 1.25, w: [540, 560], s: [560, 860] },
       6: { z: 1.0, w: [600, 780], s: [560, 1010] },
     };
     const D35 = 0.35;
@@ -535,8 +552,8 @@
       2: { case: 1, cyl: D35, head: D35, trans: 1, exh: D35, intake: 1, crank: 0.75, piston: D35, pump: 0, film: 0, pc: 1, pl: D35 },
       3: { case: 0.45, cyl: D35, head: D35, trans: D35, exh: D35, intake: 1, crank: D35, piston: D35, pump: 1, film: 0, pc: 0.8, pl: D35 },
       4: { case: 0.6, cyl: 0.6, head: D35, trans: 0.45, exh: D35, intake: D35, crank: 1, piston: 1, pump: D35, film: 1, pc: 0.55, pl: D35 },
-      5: { case: D35, cyl: 1, head: 1, trans: D35, exh: 0.6, intake: D35, crank: D35, piston: 1, pump: D35, film: D35, pc: D35, pl: 1 },
-      6: { case: D35, cyl: 1, head: 0.6, trans: 1, exh: 1, intake: D35, crank: D35, piston: 1, pump: D35, film: D35, pc: 0.6, pl: 1 },
+      5: { case: 0.2, cyl: 1, head: 1, trans: 0.2, exh: 0.6, intake: 0.2, crank: 0.2, piston: 1, pump: 0.12, film: 0.12, pc: 0.2, pl: 1 },
+      6: { case: 0.22, cyl: 1, head: 0.6, trans: 1, exh: 1, intake: 0.2, crank: 0.2, piston: 1, pump: 0.12, film: 0.12, pc: 0.6, pl: 1 },
     };
     const push = (sc, t) => 1 + 0.006 * (t - S[sc - 1]);
     function camAt(t) {
@@ -565,9 +582,10 @@
     }
     function scene2(t) {
       const r = sectionScene(t, { pool: win(t, T.pool2, S[2] - 0.3, 0.5, 0.5) }, 'case');
-      let O = label('các-te', 760, 1236, EX + CCR + 10, CY + 70, win(t, T.lb2a, T.pool2 + 0.6), WH, 'end');
+      let O = label('các-te', 760, 1236, EX + CCR + 10, CY + 70, win(t, T.lb2a, T.pool2 + 0.1, 0.3, 0.25), WH, 'end');
+      O += label('nếu có nhớt đáy…', 760, 1236, EX + 60, CY + CCR - 22, win(t, T.pool2 + 0.3, T.lb2c - 0.05, 0.3, 0.25), OIL, 'end');
       O += label('hoà khí', 120, 880, 230, IY - 10, win(t, T.lb2b, S[2] - 0.2), BLUE);
-      O += label('nhớt bị cuốn đi', 760, 1236, EX + 40, CY + CCR - 8, win(t, T.lb2c, S[2] - 0.3) * (1 - fin(t, T.suck2[1] + 0.4, 0.4)), OIL, 'end');
+      O += label('nhớt bị cuốn đi', 760, 1236, EX + 40, CY + CCR - 8, win(t, T.lb2c + 0.2, S[2] - 0.3) * (1 - fin(t, T.suck2[1] + 0.4, 0.4)), OIL, 'end');
       const tt = title(['Các-te không có nhớt'], 'hoà khí đi xuyên qua các-te', PILL(t), 'BÊN TRONG ĐỘNG CƠ', fin(t, S[1] + 0.2, 0.4));
       return { D: r.D, O, tt, band: 560 };
     }
@@ -587,12 +605,12 @@
     }
     function scene5(t) {
       const r = sectionScene(t, {}, 'cyl');
-      const find = (kind) => r.sec.list.find((q) => q.r === RC && q.kind === kind && q.zone === 'cyl');
-      const qs = find('smoke'), qo = find('oil');
+      // each label points at the middle of its cluster (half-burnt left, unburnt right)
+      const mid = (kind) => { const g = r.sec.list.filter((q) => q.r === RC && q.kind === kind && q.zone === 'cyl'); if (!g.length) return null; return [g.reduce((a, q) => a + q.p[0], 0) / g.length, g.reduce((a, q) => a + q.p[1], 0) / g.length]; };
+      const qs = mid('smoke'), qo = mid('oil');
       let O = '';
-      const sL = !qo || !qs || qs.p[0] <= qo.p[0];                       // the speck further left gets the left label (no crossing leaders)
-      if (qs) O += label('cháy dở', sL ? 120 : 880, 618, qs.p[0], qs.p[1], win(t, T.lb5a, S[5] - 0.25), SMOKE, sL ? 'start' : 'end');
-      if (qo) O += label('chưa cháy', sL ? 880 : 120, 618, qo.p[0], qo.p[1], win(t, T.lb5b, S[5] - 0.25), OIL, sL ? 'end' : 'start');
+      if (qs) O += label('cháy dở', 120, 640, qs[0], qs[1], win(t, T.lb5a, S[5] - 0.25), SMOKE, 'start');
+      if (qo) O += label('chưa cháy', 880, 640, qo[0], qo[1], win(t, T.lb5b, S[5] - 0.25), OIL, 'end');
       const tt = title(['Cháy dở dang'], 'phần lớn nhớt vào buồng đốt', PILL(t), 'BUỒNG ĐỐT', fin(t, S[4] + 0.2, 0.4));
       return { D: r.D, O, tt, band: 560 };
     }
@@ -608,9 +626,10 @@
         return FOC('short', op(o * 0.9, pline(pts, OUT, 10) + pline(pts, OIL, 5, `stroke-dasharray="16 12" stroke-dashoffset="${f1(-t * 60)}"`) + `<polygon points="${P(head)}" fill="${OIL}" stroke="${OUT}" stroke-width="2"/>`));
       };
       const r = sectionScene(t, {}, 'ports', shortArrow);
-      let O = label('cửa xả', 760, 1236, X1 + 30, (Y_EO + Y_PB) / 2 + 20, win(t, T.lb6a, S[6] - 0.25), WH, 'end');
-      O += label('cửa quét', 120, 1236, TCX, Y_PB - 10, win(t, T.lb6b, S[6] - 0.25), BLUE);
-      O += hero('≈1/4', 120, 650, fin(t, T.hero6), OIL);
+      const po = 0.35 + 0.65 * clamp(trOpen(r.sec.phi) * 4);              // port labels at ≈35 % while the ports are shut
+      let O = label('cửa xả', 760, 1236, X1 + 30, (Y_EO + Y_PB) / 2 + 20, win(t, T.lb6a, S[6] - 0.25) * po, WH, 'end');
+      O += label('cửa quét', 120, 1236, TCX, Y_PB - 10, win(t, T.lb6b, S[6] - 0.25) * po, BLUE);
+      O += hero('≈1/4', 120, 600, fin(t, T.hero6), OIL, 'hoà khí mới lọt ra');
       const tt = title(['Lọt thẳng ra pô'], 'cửa quét và cửa xả cùng mở', PILL(t), 'CỬA XẢ', fin(t, S[5] + 0.2, 0.4));
       return { D: r.D, O, tt, band: 560 };
     }
@@ -638,6 +657,39 @@
       s += `<g clip-path="url(#mg)">${g}</g>` + dot([cx, cy], rr, 'none', 'stroke="#dfe6f0" stroke-width="6"');
       return op(al, s);
     }
+    const SMP = { x0: 120, y0: 620, x1: 880, y1: 1220, out: [356, 1040], nose: [770, 742] };
+    function smellPanel(t, al) {
+      if (al < 0.01) return '';
+      const { x0, y0, x1, y1, out, nose } = SMP;
+      let s = rect(x0, y0, x1 - x0, y1 - y0, '#121a28', `stroke="#5a6b86" stroke-width="3" rx="26" opacity="0.96"`);
+      // chrome pipe tip (expansion chamber silencer end), slightly tilted
+      s += `<polygon points="${P([[x0 + 4, out[1] - 78], [out[0] - 60, out[1] - 46], [out[0] - 60, out[1] + 46], [x0 + 4, out[1] + 78]])}" fill="url(#steel)" ${ST}/>`;
+      s += rect(out[0] - 64, out[1] - 30, 64, 60, '#59606d', ST) + `<ellipse cx="${out[0]}" cy="${out[1]}" rx="12" ry="28" fill="#0a0d12" ${ST}/>`;
+      // half-burnt oil droplets: grey core, gold rim, drifting out and up, growing a little
+      let d = '';
+      const DROPS = [];
+      for (let i = 0; i < 9; i++) {
+        const ph = mod(t * 0.32 + i / 9, 1), sp = hsh(i * 7 + 3);
+        const p = [out[0] + 20 + ph * 330, out[1] + (sp - 0.5) * 60 - ph * (70 + 60 * sp) + 6 * Math.sin(t * 2 + i)];
+        const r = 11 + 6 * ph, a = Math.min(1, ph / 0.1) * (1 - clamp((ph - 0.8) / 0.2));
+        DROPS.push(p);
+        d += op(a, dot(p, r + 7, OIL, 'opacity="0.25"') + dot(p, r, '#8f8a7a', `stroke="${OIL}" stroke-width="4"`));
+      }
+      s += d;
+      // the same aroma curls as the opening, drifting from the droplets to the nose
+      s += aroma(t, (k) => [out[0] + 170 + k * 70, out[1] - 50 - k * 30], 1, 4, 0, [nose[0] - 48, nose[1] + 4]);
+      // nose icon: simple profile line
+      const [nx, ny] = nose, fp = (pts) => pts.map(([a, b]) => [nx + a, ny + b]);
+      // face profile looking left: forehead, nose, lips, chin
+      s += `<polygon points="${P(fp([[34, -112], [20, -66], [14, -44], [-32, 6], [-2, 18], [-8, 34], [0, 44], [-8, 56], [6, 92], [34, 112], [96, 112], [96, -112]]))}" fill="#f2d2b6" stroke="${OUT}" stroke-width="5" stroke-linejoin="round"/>`;
+      s += dot([nx + 30, ny - 50], 6, '#3a2b25', 'stroke="none"') + pline(fp([[18, -66], [40, -72]]), '#3a2b25', 4) + dot([nx - 6, ny + 12], 4, '#b07f66', 'stroke="none"');
+      let O = FOC('smell', op(al, s));
+      // labels (3): the droplets, the smell, castor oil
+      O += label('nhớt cháy dở', 140, 1130, out[0] + 120, out[1] - 30, al * fin(t, T.lbS1, 0.4), OIL, 'start', false);
+      O += label('mùi ngọt', 480, 700, nose[0] - 70, nose[1] + 24, al * fin(t, T.lbS2, 0.4), '#ffe08f', 'start', false);
+      O += op(al * fin(t, T.lbS2 + 0.9, 0.4), TX(140, 1192, 'nhớt thầu dầu → mùi trái cây', 30, GREY, 700, 'start', HALO));
+      return O;
+    }
     function scene7(t) {
       CAM = null;
       const x = K.x7(t), phi = PHI(t), k = BK7.k, ox = 540 - 620 * k + x * BK7.pxm, oy = BK7.gy - 280 * k;
@@ -646,19 +698,25 @@
       const z = 1 + 0.012 * Math.max(0, t - T.mag7);
       let D = `<rect width="1080" height="1920" fill="url(#sky)"/>` + cityBack(300, BK7.gy) + lamp(150, BK7.gy, 760, 1.2) + road(BK7.gy, 0, 0);
       const tailW = (te) => [K.x7(te) + TAIL[0] / 1000, (280 - TAIL[1]) / 1000];
-      const Sm = puffs(t, S[6], S[6] + 2.2, tailW, BK7.pxm, map, 0.34, 9, 1480);
+      const Sm = puffs(t, S[6] - 0.5, S[6] + 2.0, tailW, BK7.pxm, map, 0.34, 12, 1480);
       if (ox > -500 && ox < 1400) for (let b = 3; b >= 0; b--) D += bike(ox - b * K.V7 * BK7.pxm / 90, oy, k, phi, x / 0.28, b === 0 ? 1 : 0.22, 1);
-      D += Sm.bgs + FOC('smoke', Sm.s);
+      const smA = fin(t, T.smell7, 0.6), dimO = 1 - 0.55 * smA * (1 - 0.5 * fin(t, T.card7, 0.8));   // outside dimmed behind the smell beat
+      D += Sm.bgs + (smA > 0.05 ? op(dimO, Sm.s) : FOC('smoke', Sm.s));
       if (z > 1.0005) D = camOpen(540, 1100, z, 540, 1100) + D + camClose;
-      const mA = win(t, T.mag7, T.card7 + 0.2, 0.5, 0.5);
+      if (smA > 0.01) D += op(0.55 * smA * (1 - 0.5 * fin(t, T.card7, 0.8)), rect(0, 0, 1080, 1920, '#0a0f19', 'stroke="none"'));
+      const mA = win(t, T.mag7, T.smell7 + 0.1, 0.5, 0.5);
       let O = FOC('mag', magnifier(t, mA));
       // label the droplet nearest the upper-right and a blue ray
       const dI = 2, dd = [MAG.c[0] + lerp(-150, 150, hsh(dI * 5 + 1)), MAG.c[1] + lerp(-120, 120, hsh(dI * 9 + 4))];
-      O += label('giọt nhớt', 700, 760, dd[0] + 6 * Math.sin(t * 0.7 + dI), dd[1] + 5 * Math.cos(t * 0.6 + dI * 2), win(t, T.lb7a, T.card7, 0.4, 0.4), OIL, 'start', false);
-      O += label('ánh sáng đèn', 120, 690, 220, 756, win(t, T.lb7b, T.card7, 0.4, 0.4), '#ffe2a0', 'start', false);
-      const tA = fin(t, S[6] + 0.2, 0.4) * (1 - fin(t, T.card7 - 0.35, 0.3)), cA = fin(t, T.card7, 0.4);
+      O += label('giọt nhớt', 700, 760, dd[0] + 6 * Math.sin(t * 0.7 + dI), dd[1] + 5 * Math.cos(t * 0.6 + dI * 2), win(t, T.lb7a, T.smell7, 0.4, 0.4), OIL, 'start', false);
+      O += label('ánh sáng đèn', 120, 690, 220, 756, win(t, T.lb7b, T.smell7, 0.4, 0.4), '#ffe2a0', 'start', false);
+      // smell beat: close-up of the pipe tip, half-burnt oil droplets drift out and give off aroma curls towards a nose
+      const sA = win(t, T.smell7, T.card7 + 0.1, 0.5, 0.45);
+      O += smellPanel(t, sA);
+      const tA = fin(t, S[6] + 0.9, 0.4) * (1 - fin(t, T.smell7 - 0.35, 0.3)), sT = win(t, T.smell7, T.card7 - 0.05, 0.4, 0.3), cA = fin(t, T.card7, 0.5);
       let tt = title(['Vì sao khói xanh?'], 'giọt nhớt li ti tán xạ ánh xanh', PILL(t), 'CÂU TRẢ LỜI', tA);
-      if (cA > 0.01) tt += op(cA, rect(100, 280, 788, 312, OUT, `stroke="${OIL}" stroke-width="4" rx="24" opacity="0.94"`) + title(['Thơm vì nhớt cháy dở', 'nhưng vẫn độc hại'], 'nhớt thầu dầu (nhớt đua) thơm nhất', null, 'CÂU TRẢ LỜI', 1));
+      tt += title(['Vì sao thơm?'], 'nhớt cháy dở bay ra cùng khói', null, 'CÂU TRẢ LỜI', sT);
+      if (cA > 0.01) tt += op(cA, rect(100, 280, 788, 250, OUT, `stroke="${OIL}" stroke-width="4" rx="24" opacity="0.94"`) + title(['Thơm ≠ vô hại'], 'khói = giọt nhớt li ti + bụi mịn', null, 'NHỚ NHÉ', 1, 440));
       return { D, O, tt, band: 600 };
     }
 
@@ -672,9 +730,9 @@
       let a = 1;
       if (sc === 1) a = fo(S[1]);
       if (sc === 2) a = fi(S[1]);
-      if (sc === 6) a = fo(S[6]);
-      if (sc === 7) a = fi(S[6]);
-      let s = DEFS + `<rect width="1080" height="1920" fill="#0d121c"/>` + op(a, r.D);
+      let under = '';
+      if (sc === 7 && t < S[6] + 0.5) { const r6 = scene6(t); LID = 0; CAM = null; under = op(1 - sm(seg(t, S[6], S[6] + 0.5)), r6.D); a = sm(seg(t, S[6], S[6] + 0.5)); }
+      let s = DEFS + `<rect width="1080" height="1920" fill="#0d121c"/>` + under + op(a, r.D);
       s += `<rect x="0" y="0" width="1080" height="${r.band}" fill="url(#tb)"/>`;
       s += op(a, r.O) + r.tt;
       document.getElementById('stage').innerHTML = s;

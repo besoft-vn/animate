@@ -103,10 +103,13 @@ for (let k = 0; k < 8; k++) tri(T.film4[0] + 0.5 + k * 0.62, n(['E6', 'G6', 'B6'
 // scene 5: dull detuned tone when the half-burnt oil is shown
 { const t0 = T.lb5a - 0.1; for (const [f, a] of [[196, 0.03], [203, 0.02]]) { const i0 = Math.round(t0 * SR), L = Math.round(1.4 * SR); for (let j = 0; j < L; j++) { const u = j / SR; add(X, i0 + j, Math.sin(TAU * f * u) * Math.sin(Math.PI * u / 1.4) * a); } } }
 // scene 6: falling whistle while the fresh charge escapes (both scavenging windows)
-glide(43.0, 44.6, 900, 500, 0.045); glide(46.9, 48.5, 900, 500, 0.04);
+glide(41.4, 44.4, 900, 500, 0.045); glide(45.9, 47.3, 900, 500, 0.04);
 // scene 7: magnifier — pad + quiet high sparkle tones (seeded, deterministic)
-pad(X, T.mag7, T.card7 + 0.5, [n('B3'), n('E4'), n('G4')], 0.02, 0.8, 1.0);
-{ let a = 12345; const r = () => { a = (a * 1103515245 + 12345) >>> 0; return a / 4294967296; }; for (let t = T.mag7 + 0.3; t < T.card7; t += 0.23 + r() * 0.2) tri(t, 2000 + r() * 1000, 0.006, 0.12); }
+pad(X, T.mag7, T.smell7 + 0.5, [n('B3'), n('E4'), n('G4')], 0.02, 0.8, 1.0);
+{ let a = 12345; const r = () => { a = (a * 1103515245 + 12345) >>> 0; return a / 4294967296; }; for (let t = T.mag7 + 0.3; t < T.smell7; t += 0.23 + r() * 0.2) tri(t, 2000 + r() * 1000, 0.006, 0.12); }
+// smell beat: warm major pad + slow rising 'sniff' glides as the curls reach the nose
+pad(X, T.smell7, T.card7 + 0.4, [n('C4'), n('E4'), n('G4'), n('B4')], 0.02, 0.7, 0.8);
+for (let k = 0; k < 3; k++) glide(T.smell7 + 0.9 + k * 1.2, T.smell7 + 1.6 + k * 1.2, 520, 880, 0.016, 'swell');
 
 // ================= EVENTS: hero chimes, label plucks =================
 for (const [t, kind] of K.EVENTS) {

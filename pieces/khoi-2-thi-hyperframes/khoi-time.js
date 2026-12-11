@@ -53,7 +53,7 @@
   // ---------------- event times ----------------
   const T = {
     // 1 outside
-    go1: 1.6, hero1: 3.0, lb1: 3.8, zoom1: 6.6,
+    go1: 1.6, hero1: 3.0, lb1: 5.0, zoom1: 6.6,
     // 2 crankcase
     lb2a: 9.6, lb2b: 10.2, pool2: 11.6, suck2: [12.6, 14.8], lb2c: 12.8,
     // 3 oil pump
@@ -65,7 +65,7 @@
     // 6 short-circuit
     lb6a: 41.5, lb6b: 41.9, hero6: 42.4,
     // 7 outside: the bike rides through, magnifier (why blue), smell beat (why sweet), end card
-    pass7: 47.85, mag7: 49.3, lb7a: 50.0, lb7b: 50.6, smell7: 54.2, lbS1: 55.0, lbS2: 55.7, card7: 59.0,
+    pass7: 48.1, mag7: 49.3, lb7a: 50.0, lb7b: 50.6, smell7: 54.2, lbS1: 55.0, lbS2: 55.7, card7: 59.0,
   };
   const SPEEDTXT = ['tốc độ thật', 'chậm lại', 'chậm lại', 'chậm lại', 'chậm lại', 'chậm lại', 'tốc độ thật'];
 
