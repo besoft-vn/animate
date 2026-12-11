@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="bep-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="64" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="64" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="64" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Bếp hồng ngoại" — HYPERFRAMES.md §1b: outside → key part only (the coil under the glass) → how it works (current → glows
+    //  ≈1000 °C → infrared through the glass into the pot bottom; any pot) → add one part per scene (relay: on/off cycling;
+    //  sensor: cut at 750 °C) → back outside (rolling boil, switch off, hot light stays on) → end card.
+    //  Reference hob: Sunhouse SHD6014 (2000 W, 220 V), no brand on screen. ONE scene = ONE idea = ONE place to look.
+    //  Colours: ORANGE-RED = heat / glowing wire · RED wavy = infrared · YELLOW dots = electric current · BLUE = water ·
+    //           smoky grey = glass · MINT = OK. Text: titles 64 px, ONE sub-line 34 px, labels 36 px, hero 88 px; text only in y 288–1248.
+    // =====================================================================================================
+    const K = window.BT, T = K.T, S = K.S, DUR = K.DUR, TAU = Math.PI * 2, DEG = Math.PI / 180;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const mod = (a, n) => ((a % n) + n) % n;
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const hash = (n) => mod(Math.sin(n * 12.9898 + 78.233) * 43758.5453, 1);
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6';
+    const RED = '#ff4d4d', ORG = '#ff9a3c', MINT = '#a6e9b4', BLU = '#7cc4ff', YEL = '#ffd84a', IRC = '#ff3d5e';
+    const ST2 = `stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"`;
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const poly = (pts, fill, ex = ST2) => `<polygon points="${P(pts)}" fill="${fill}" ${ex}/>`;
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const ln = (a, b, col, w, ex = '') => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${f1(w)}" ${ex}/>`;
+    const dot = (p, r, col, ex = `stroke="${OUT}" stroke-width="2"`) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(Math.max(0.1, r))}" fill="${col}" ${ex}/>`;
+    const ell = (c, rx, ry, fill, ex = '') => `<ellipse cx="${f1(c[0])}" cy="${f1(c[1])}" rx="${f1(Math.max(0.1, rx))}" ry="${f1(Math.max(0.1, ry))}" fill="${fill}" ${ex}/>`;
+    const rect = (x, y, w, h, fill, ex = ST2) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.max(0, w))}" height="${f1(Math.max(0, h))}" fill="${fill}" ${ex}/>`;
+    const FOC = (id, s) => (s ? `<!--F:${id}-->${s}<!--/F-->` : '');   // part in focus: tools/layoutcheck.mjs checks it ends above y 1500 and left of x 960 in the lower half
+    const add2 = (a, b) => [a[0] + b[0], a[1] + b[1]];
+    const sub2 = (a, b) => [a[0] - b[0], a[1] - b[1]];
+    const nrm = (a) => { const l = Math.hypot(a[0], a[1]) || 1; return [a[0] / l, a[1] / l]; };
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+
+    // ---------------- heat colour of the wire (°C → colour): grey metal → dark red ≈600 → cherry ≈800 → orange ≈1000 ----------------
+    const HC = [[25, [96, 101, 110]], [450, [112, 54, 42]], [650, [150, 30, 18]], [850, [228, 56, 28]], [1000, [255, 142, 46]]];
+    function hcRGB(T0) { const x = clamp(T0, 25, 1000); for (let i = 1; i < HC.length; i++) if (x <= HC[i][0]) { const u = (x - HC[i - 1][0]) / (HC[i][0] - HC[i - 1][0]); return HC[i - 1][1].map((c, j) => Math.round(lerp(c, HC[i][1][j], u))); } return HC[HC.length - 1][1]; }
+    const heatCol = (T0) => { const c = hcRGB(T0); return `rgb(${c[0]},${c[1]},${c[2]})`; };
+    const heatLite = (T0) => { const c = hcRGB(T0), g = clamp((T0 - 500) / 500); return `rgb(${c.map((v, j) => Math.round(lerp(v, [255, 225, 150][j], 0.25 + 0.35 * g))).join(',')})`; };
+    const glowA = (T0) => clamp((T0 - 480) / 470);
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#1b2536" stroke-width="1.5"/></pattern>
+      <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2533"/><stop offset="1" stop-color="#253043"/></linearGradient>
+      <linearGradient id="counter" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a423a"/><stop offset="0.5" stop-color="#3a342e"/><stop offset="1" stop-color="#2a2622"/></linearGradient>
+      <linearGradient id="counterT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f3832"/><stop offset="1" stop-color="#2b2723"/></linearGradient>
+      <linearGradient id="glassOb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b1f26"/><stop offset="0.45" stop-color="#07090c"/><stop offset="1" stop-color="#121519"/></linearGradient>
+      <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3038"/><stop offset="1" stop-color="#16181c"/></linearGradient>
+      <linearGradient id="alu" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6c7480"/><stop offset="0.22" stop-color="#e9edf2"/><stop offset="0.5" stop-color="#b7bec8"/><stop offset="0.8" stop-color="#8d95a1"/><stop offset="1" stop-color="#4f5660"/></linearGradient>
+      <linearGradient id="clay" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6e3418"/><stop offset="0.3" stop-color="#c7744a"/><stop offset="0.7" stop-color="#a65a32"/><stop offset="1" stop-color="#5a2a14"/></linearGradient>
+      <radialGradient id="aluTop" cx="0.42" cy="0.4" r="0.6"><stop offset="0" stop-color="#eef1f5"/><stop offset="0.7" stop-color="#aab2bd"/><stop offset="1" stop-color="#6c7480"/></radialGradient>
+      <radialGradient id="dish" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#d9d0bd"/><stop offset="0.85" stop-color="#bdb39f"/><stop offset="1" stop-color="#8f8673"/></radialGradient>
+      <linearGradient id="copper" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5a2e"/><stop offset="0.45" stop-color="#e0a565"/><stop offset="1" stop-color="#7a4e28"/></linearGradient>
+      <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6eaf0"/><stop offset="0.55" stop-color="#a9b1be"/><stop offset="1" stop-color="#6f7887"/></linearGradient>
+      <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f93d6"/><stop offset="1" stop-color="#1f5592"/></linearGradient>
+      <radialGradient id="cloud" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.45"/><stop offset="0.6" stop-color="#000" stop-opacity="0.25"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+      <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffd9a8" stop-opacity="0.14"/><stop offset="0.6" stop-color="#ffd9a8" stop-opacity="0.07"/><stop offset="1" stop-color="#ffd9a8" stop-opacity="0"/></radialGradient>
+      <radialGradient id="hot" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff7a2a" stop-opacity="0.55"/><stop offset="0.6" stop-color="#ff3a1a" stop-opacity="0.22"/><stop offset="1" stop-color="#ff3a1a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.86" stop-color="#0d121c" stop-opacity="0.9"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+    </defs>`;
+
+    // =============================== SCREEN TEXT ===============================
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    // title: 64 px + exactly ONE subtitle line (34 px); kicker = topic line (scene 1 and the end card only); speed pill on the right
+    function title(lines, sub, pillTxt, kicker, al = 1) {
+      let s = '';
+      if (kicker) s += TX(120, 332, kicker, 30, KCOL, 800, 'start', 'letter-spacing="1"');
+      if (pillTxt) { const w = pillTxt.length * 32 * 0.57 + 36; s += `<rect x="${f1(880 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(880 - w / 2, 334, pillTxt, 32, GREY, 700, 'middle'); }
+      lines.forEach((l, i) => { s += TX(120, 424 + i * 78, l, 64, WH, 800, 'start', 'letter-spacing="-1"'); });
+      if (sub) s += TX(120, 424 + (lines.length - 1) * 78 + 62, sub, 34, GREY, 700);
+      return op(al, s);
+    }
+    const TOPIC = 'ĐỒ DÙNG ĐIỆN TRONG GIA ĐÌNH';
+    // title alpha: in after the cut, out just before the next cut (continuous cuts swap titles cleanly)
+    const tA = (t) => { const sc = K.scene(t); return fin(t, S[sc - 1] + 0.05, 0.35) * (1 - fin(t, S[sc] - 0.4, 0.3)); };
+    const sceneTitle = (t, lines, sub, al = tA(t), kicker = null) => title(lines, sub, K.speedLabel(t), kicker, al);
+    let LID = 0;
+    // camera on the drawing layer: screen = A + z·(p − C); leader targets follow through Zp(), text stays put
+    const DR = { z: 1, cx: 540, cy: 960, ax: 540, ay: 960 };
+    const Zp = (x, y) => [DR.ax + (x - DR.cx) * DR.z, DR.ay + (y - DR.cy) * DR.z];
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', pill = false) {
+      if (al <= 0.01) return '';
+      [px, py] = Zp(px, py);
+      const id = ++LID, size = 36, wd = [...str].length * size * 0.57, h = size + 8;
+      const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
+      if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
+      const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5);
+      const bg = pill ? `<rect x="${f1(bx - 14)}" y="${f1(top - 4)}" width="${f1(wd + 28)}" height="${f1(h + 6)}" rx="12" fill="${OUT}" opacity="0.88"/>` : '';
+      return `<g opacity="${al.toFixed(2)}">${s}${bg}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + TX(bx, y, str, size, col, 800, 'start', `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    function hero(str, x, y, al, col, cap = '', anchor = 'start', size = 88, pill = false) {
+      if (al <= 0.01) return '';
+      const id = ++LID;
+      let s = '';
+      if (pill) { const w = [...str].length * size * 0.57; s += `<rect x="${f1(x - 18)}" y="${f1(y - size * 0.82)}" width="${f1(w + 36)}" height="${f1(size * 1.08)}" rx="18" fill="${OUT}" opacity="0.86"/>`; }
+      s += TX(x, y, str, size, col, 900, anchor, `data-l="${id}" letter-spacing="-2" ${HALO}`);
+      if (cap) s += TX(x, y + 50, cap, 34, GREY, 800, anchor, `data-l="${id}" ${HALO}`);
+      return op(al, s);
+    }
+    function arcArrow(pts, col, w) {
+      if (pts.length < 2) return '';
+      const e = pts[pts.length - 1], u = nrm(sub2(e, pts[pts.length - 2])), n = [-u[1], u[0]], hl = w * 1.8;
+      const b = add2(e, [-u[0] * hl, -u[1] * hl]);
+      const body = pts.slice(0, -1).concat([b]);
+      return pline(body, OUT, w + 5) + pline(body, col, w) + poly([add2(b, [n[0] * w * 1.2, n[1] * w * 1.2]), add2(e, [u[0] * 2, u[1] * 2]), add2(b, [-n[0] * w * 1.2, -n[1] * w * 1.2])], col, `stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"`);
+    }
+    // idle motion so held frames never freeze (stillcheck): a soft shadow / warm light drifting one way
+    const drift = (t, t0, t1, id = 'cloud', y0 = 1350, y1 = 750) => { const u = seg(t, t0, t1); return `<ellipse cx="${f1(lerp(-560, 1640, u))}" cy="${f1(lerp(y0, y1, u))}" rx="620" ry="460" fill="url(#${id})"/>`; };
+
+    // =============================== THE COIL: a bifilar flat spiral (both ends at the rim), cm, ring centre = 0 ===============================
+    // arm A: outer left → inward 3 turns; half circle at r 2,4 cm through the front; arm B: inward end → outer right. Wire ≈ 2,3 m of coil.
+    const SPI = [];
+    {
+      const R1 = 9.3, R0 = 2.4, N = 3, M = 360;
+      for (let i = 0; i <= M; i++) { const s = i / M, r = R1 - (R1 - R0) * s, f = Math.PI + TAU * N * s; SPI.push([r * Math.cos(f), r * Math.sin(f)]); }
+      for (let i = 1; i <= 24; i++) { const f = Math.PI + Math.PI * i / 24; SPI.push([R0 * Math.cos(f), R0 * Math.sin(f)]); }
+      for (let i = M - 1; i >= 0; i--) { const s = i / M, r = R1 - (R1 - R0) * s, f = TAU * N * s; SPI.push([r * Math.cos(f), r * Math.sin(f)]); }
+    }
+    // top view: 23,2 px/cm, ring centre (540, 891); glass 37 × 29 cm
+    const KT = 23.2, RC = [540, 891];
+    const TV = (p) => [RC[0] + p[0] * KT, RC[1] - p[1] * KT];
+    const SPT = SPI.map(TV);
+    // current path (top view): lead up from the board → spiral → lead down to the board
+    const TPATH = [[250, 1150], [250, 891]].concat(SPT, [[830, 891], [830, 1150]]);
+    const lens = (pts) => { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return L; };
+    const TLEN = lens(TPATH);
+    function ptAt(pts, L, d) { let lo = 1, hi = L.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (L[m] < d) lo = m + 1; else hi = m; } const u = (d - L[lo - 1]) / Math.max(1e-6, L[lo] - L[lo - 1]); return [lerp(pts[lo - 1][0], pts[lo][0], u), lerp(pts[lo - 1][1], pts[lo][1], u)]; }
+    // the current: yellow dots flowing along the path (phase in px)
+    function currentDots(phase, al, r = 7, gap = 92) {
+      if (al < 0.01) return '';
+      let s = ''; const Lt = TLEN[TLEN.length - 1];
+      for (let d = mod(phase, gap); d < Lt; d += gap) s += dot(ptAt(TPATH, TLEN, d), r, YEL, `stroke="${OUT}" stroke-width="2" opacity="${al.toFixed(2)}"`);
+      return s;
+    }
+    // the coil seen from above (in the dish groove): halo by temperature, wire, coil turns as a dash texture
+    function coilTop(W, al = 1) {
+      const g = glowA(W), col = heatCol(W);
+      let s = pline(SPT, '#7d7462', 25);
+      if (g > 0.01) s += pline(SPT, col, 44, `opacity="${(0.32 * g).toFixed(3)}"`);
+      s += pline(SPT, W < 300 ? '#5f6570' : col, 16) + pline(SPT, W < 300 ? '#c9cfd8' : heatLite(W), 13, 'stroke-dasharray="2.4 4.2"');
+      return op(al, s);
+    }
+    function dishTop(al = 1) {
+      let s = dot(RC, 252, 'url(#dish)', `stroke="#6f6656" stroke-width="5"`) + `<circle cx="${RC[0]}" cy="${RC[1]}" r="238" fill="none" stroke="#a89e89" stroke-width="3"/>`;
+      return op(al, s);
+    }
+    const leadsTop = (al = 1) => op(al, pline([[250, 1150], [250, 891], [324, 891]], OUT, 11) + pline([[250, 1150], [250, 891], [324, 891]], 'url(#copper)', 6) + pline([[756, 891], [830, 891], [830, 1150]], OUT, 11) + pline([[756, 891], [830, 891], [830, 1150]], 'url(#copper)', 6));
+    // 7-segment digits (drawn, not text): box x, y (top-left), digit w, h
+    const SEG7 = { '0': 'abcdef', '2': 'abdeg', 'H': 'bcefg' };
+    function digits(str, x, y, w, h, col) {
+      let s = ''; const th = Math.max(2, w * 0.18);
+      [...str].forEach((ch, i) => {
+        const x0 = x + i * w * 1.3, on = SEG7[ch] || '';
+        const R = { a: [x0 + th, y, w - 2 * th, th], b: [x0 + w - th, y + th, th, h / 2 - th], c: [x0 + w - th, y + h / 2, th, h / 2 - th], d: [x0 + th, y + h - th, w - 2 * th, th], e: [x0, y + h / 2, th, h / 2 - th], f: [x0, y + th, th, h / 2 - th], g: [x0 + th, y + h / 2 - th / 2, w - 2 * th, th] };
+        for (const k of 'abcdefg') s += rect(...R[k], on.includes(k) ? col : '#2a1414', 'stroke="none"');
+      });
+      return s;
+    }
+    // hot-surface light state (manual: on > 80 °C, off < 50 °C)
+    const hotOn = (t) => { const sc = K.scene(t); return sc === 1 ? t > T.on1 + 2.2 : sc >= 3; };
+
+    // =============================== TOP VIEW (scenes 2, 3, 5, 6) ===============================
+    const PANEL_Y = 1215;
+    function panelTop(t, al) {
+      let s = dot([180, PANEL_Y], 15, '#1a1d22', `stroke="#9aa3b0" stroke-width="2.5"`) + `<path d="M173,${PANEL_Y - 6} A9 9 0 1 0 187,${PANEL_Y - 6}" fill="none" stroke="#c9cfd8" stroke-width="2.5"/>` + ln([180, PANEL_Y - 12], [180, PANEL_Y - 2], '#c9cfd8', 2.5);
+      s += dot([238, PANEL_Y], 7, hotOn(t) ? RED : '#3a2222', 'stroke="none"');
+      s += rect(266, PANEL_Y - 16, 134, 32, '#0a0606', `stroke="#3a3f48" stroke-width="2" rx="5"`) + digits('2000', 276, PANEL_Y - 11, 18, 22, '#ff3b30');
+      s += dot([433, PANEL_Y], 12, '#1a1d22', `stroke="#9aa3b0" stroke-width="2.5"`);
+      return op(al, s);
+    }
+    // relay (scene 5 on, scene 6 dimmed): coil + armature; closed = arm touches the contact
+    function relayTop(on, al) {
+      let s = rect(125, 930, 140, 130, '#22344c', `stroke="#7fa6d6" stroke-width="3" rx="12"`);
+      s += rect(140, 960, 44, 84, 'url(#copper)', `stroke="${OUT}" stroke-width="2" rx="4"`);
+      for (let j = 0; j < 9; j++) s += ln([140, 966 + j * 9], [184, 966 + j * 9], '#6b4420', 1.5);
+      const Pv = [212, 1040], ang = lerp(-14, 0, on) * DEG, tip0 = [246, 960], v = sub2(tip0, Pv), tip = add2(Pv, [v[0] * Math.cos(ang) - v[1] * Math.sin(ang), v[0] * Math.sin(ang) + v[1] * Math.cos(ang)]);
+      s += rect(238, 940, 22, 12, '#d9dee6', `stroke="${OUT}" stroke-width="1.5" rx="2"`);
+      s += pline([Pv, tip], OUT, 11) + pline([Pv, tip], '#c3cad5', 6) + dot(Pv, 6, '#59606d');
+      if (on > 0.5) s += dot([248, 954], 9, YEL, `stroke="none" opacity="0.8"`);
+      return op(al, s);
+    }
+    function sensorTop(al, warn = 0) {
+      let s = ln(RC, [RC[0], 1180], OUT, 8) + ln(RC, [RC[0], 1180], '#d9dee6', 3.5);
+      return op(al, s);
+    }
+    const sensorHead = (al, warn) => op(al, (warn > 0.01 ? dot(RC, 46, RED, `stroke="none" opacity="${(0.45 * warn).toFixed(2)}"`) : '') + dot(RC, 22, 'url(#steel)', `stroke="${OUT}" stroke-width="3"`) + dot(RC, 9, '#59606d', 'stroke="none"'));
+    // o: glassA, other (frame/panel opacity), W (wire °C), dishA, pot (lift 0…1, or null), relay {on, al}, sensor {al, warn}, cur (al), phase
+    function topView(t, o) {
+      const { glassA = 0.9, other = 1, W = 25, coilA = 1, pot = null, relay = null, sensor = null, cur = 0, phase = 0 } = o;
+      let s = rect(0, 0, 1080, 1920, 'url(#counterT)', 'stroke="none"');
+      s += drift(t, S[K.scene(t) - 1] - 0.5, S[K.scene(t)] + 0.5, 'sun', 1500, 500);
+      if (o.cloud) s += drift(t, S[K.scene(t) - 1] - 0.3, S[K.scene(t)] + 0.3, 'cloud', 1700, 1100);
+      s += rect(116, 607, 860, 686, '#000', 'stroke="none" rx="22" opacity="0.4"');
+      s += op(Math.max(other, 0.35), rect(102, 593, 876, 688, '#16181c', `stroke="#9aa3b0" stroke-width="4" rx="20"`));
+      // inside (seen when the glass is clear)
+      let IN = leadsTop(0.85);
+      IN += FOC('coil', dishTop() + (sensor ? sensorTop(sensor.al) : '') + coilTop(W, coilA));
+      IN += currentDots(phase, cur);
+      if (relay) IN += FOC('relay', relayTop(relay.on, relay.al));
+      if (sensor) IN += FOC('sensor', sensorHead(sensor.al, sensor.warn));
+      s += IN;
+      // the glass (black glass-ceramic): opacity glassA; printed ring; reflection
+      s += rect(110, 601, 860, 672, '#05070a', `stroke="none" rx="16" opacity="${glassA.toFixed(3)}"`);
+      s += `<path d="M110,700 L300,601 L420,601 L110,860 Z" fill="#fff" opacity="${(0.05 * glassA + 0.015).toFixed(3)}"/>`;
+      s += op(Math.max(other, 0.35) * (0.4 + 0.6 * glassA), `<circle cx="${RC[0]}" cy="${RC[1]}" r="240" fill="none" stroke="#8a929e" stroke-width="2.5" stroke-dasharray="10 8"/>`);
+      // the hot coil shows through the dark glass
+      const g = glowA(W);
+      if (g > 0.01 && glassA > 0.05) s += pline(SPT, heatCol(W), 18, `opacity="${(0.85 * g * glassA).toFixed(3)}"`) + `<circle cx="${RC[0]}" cy="${RC[1]}" r="270" fill="url(#hot)" opacity="${(0.7 * g * glassA).toFixed(3)}"/>`;
+      s += panelTop(t, Math.max(other, 0.35));
+      if (pot) {
+        const u = pot.lift, sc = 1 + 0.25 * u, c = [RC[0], RC[1] - 520 * sm(u)];
+        let q = rect(c[0] - 186 * sc - 46 * sc, c[1] - 12 * sc, 60 * sc, 24 * sc, '#22262c', `stroke="${OUT}" stroke-width="2" rx="8"`) + rect(c[0] + 186 * sc - 14 * sc, c[1] - 12 * sc, 60 * sc, 24 * sc, '#22262c', `stroke="${OUT}" stroke-width="2" rx="8"`);
+        q += dot(c, 186 * sc, 'url(#aluTop)', `stroke="${OUT}" stroke-width="3"`) + dot(c, 170 * sc, 'url(#water)', `stroke="#c9d2de" stroke-width="3"`);
+        q += ell([c[0] - 40 * sc, c[1] - 50 * sc], 70 * sc, 26 * sc, '#fff', 'opacity="0.18"');
+        if (u < 0.01) q = ell([RC[0] + 14, RC[1] + 16], 196, 196, '#000', 'opacity="0.35"') + q;
+        s += op(1 - sm(seg(u, 0.55, 1)), q);
+      }
+      return s;
+    }
+
+    // =============================== OBLIQUE VIEW (scenes 1, 7, 8): the hob on a counter ===============================
+    const KO = 19.5;
+    const OB = (X, Z, Y = 0) => [540 + X * KO * (1 - 0.0028 * Z), 881 - Z * KO * 0.45 - Y * KO];
+    const ringPts = (r, n = 64) => { const a = []; for (let i = 0; i <= n; i++) { const f = i / n * TAU; a.push(OB(r * Math.cos(f), 2 + r * Math.sin(f))); } return a; };
+    const SPO = SPI.map((p) => OB(p[0], 2 + p[1]));
+    const BTN = OB(-15.5, -12), HOTL = OB(-13, -12);
+    function kitchen(t) {
+      let s = rect(0, 0, 1080, 760, 'url(#wall)', 'stroke="none"');
+      for (let j = 0; j < 8; j++) s += ln([0, 300 + j * 60], [1080, 300 + j * 60], '#202a3a', 2);
+      s += rect(0, 736, 1080, 1184, 'url(#counter)', 'stroke="none"') + ln([0, 736], [1080, 736], '#5a5148', 3);
+      return s;
+    }
+    const hobShadow = () => ell([540, OB(0, -14.5, -6.3)[1] + 6], 450, 38, '#000', 'opacity="0.45"');
+    function steam(cx, y0, t, amt) {
+      if (amt < 0.01) return '';
+      let s = '';
+      for (let i = 0; i < 7; i++) {
+        const ph = mod(t * 0.42 + i / 7, 1), x0 = cx - 110 + i * 36, pts = [];
+        for (let j = 0; j <= 10; j++) { const v = j / 10, y = y0 - ph * 250 - v * 90; pts.push([x0 + 70 * ph + 12 * Math.sin(TAU * (v * 0.8 + ph * 1.2 + i * 0.3)), y]); }
+        s += pline(pts, '#e8eef6', 16 + 18 * ph, `opacity="${(0.3 * amt * Math.sin(Math.PI * ph)).toFixed(3)}"`);
+      }
+      return s;
+    }
+    function potOb(t, o) {
+      const { dy = 0, al = 1, boil = 0 } = o;
+      const c0 = add2(OB(0, 2), [0, dy]), H = 9.5 * KO, rx = 8 * KO, ry = 8 * KO * 0.45, c1 = [c0[0], c0[1] - H];
+      let s = '';
+      s += `<path d="M${f1(c1[0] - rx)},${f1(c1[1])} L${f1(c0[0] - rx)},${f1(c0[1])} A${f1(rx)} ${f1(ry)} 0 0 0 ${f1(c0[0] + rx)},${f1(c0[1])} L${f1(c1[0] + rx)},${f1(c1[1])} A${f1(rx)} ${f1(ry)} 0 0 1 ${f1(c1[0] - rx)},${f1(c1[1])} Z" fill="url(#alu)" stroke="${OUT}" stroke-width="3"/>`;
+      // the hot ring lights the pot's lower edge
+      s += `<path d="M${f1(c0[0] - rx)},${f1(c0[1] - 30)} L${f1(c0[0] - rx)},${f1(c0[1])} A${f1(rx)} ${f1(ry)} 0 0 0 ${f1(c0[0] + rx)},${f1(c0[1])} L${f1(c0[0] + rx)},${f1(c0[1] - 30)} A${f1(rx)} ${f1(ry)} 0 0 1 ${f1(c0[0] - rx)},${f1(c0[1] - 30)} Z" fill="${ORG}" opacity="${(0.35 * (o.glow || 0)).toFixed(3)}"/>`;
+      // handles
+      for (const sx of [-1, 1]) s += rect(c1[0] + sx * (rx + 4) - (sx < 0 ? 38 : 0), c1[1] + 22, 38, 16, '#22262c', `stroke="${OUT}" stroke-width="2" rx="7"`);
+      // interior + water (clipped by the rim)
+      s += `<clipPath id="rim"><ellipse cx="${f1(c1[0])}" cy="${f1(c1[1])}" rx="${f1(rx - 3)}" ry="${f1(ry - 2)}"/></clipPath>`;
+      let W = ell(c1, rx, ry, '#3a414b') + ell([c1[0], c1[1] + 34], rx - 4, ry - 3, 'url(#water)');
+      W += ell([c1[0] - 50 + 30 * Math.sin(t * 0.7), c1[1] + 22], 60, 10, '#fff', 'opacity="0.16"');
+      if (boil > 0.01) {
+        for (let i = 0; i < 26; i++) {
+          const ph = mod(t * (1.6 + hash(i) * 1.2) + hash(i + 40), 1), a = hash(i + 7) * TAU, rr = Math.sqrt(hash(i + 3)) * 0.85;
+          const p = [c1[0] + Math.cos(a) * rr * (rx - 14), c1[1] + 34 + Math.sin(a) * rr * (ry - 8) - 4 * ph];
+          W += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(3 + 11 * ph)}" fill="none" stroke="#dff0ff" stroke-width="3" opacity="${(boil * 0.85 * (1 - ph)).toFixed(2)}"/>`;
+        }
+        W += ell([c1[0], c1[1] + 34], rx - 10, ry - 6, '#e8f4ff', `opacity="${(0.12 * boil).toFixed(2)}"`);
+      }
+      s += `<g clip-path="url(#rim)">${W}</g>`;
+      s += `<ellipse cx="${f1(c1[0])}" cy="${f1(c1[1])}" rx="${f1(rx)}" ry="${f1(ry)}" fill="none" stroke="#eef2f6" stroke-width="5"/>`;
+      return op(al, s);
+    }
+    // o: W (wire °C), pot {dy, al}, boil, steam, disp (bool), tip (finger tip or null)
+    function hobOb(t, o) {
+      const { W = 25, pot = { dy: 0, al: 1 }, boil = 0, steamA = 0, disp = false } = o;
+      const g = glowA(W);
+      const FL = OB(-18.5, -14.5), FR = OB(18.5, -14.5), BR = OB(18.5, 14.5), BL = OB(-18.5, 14.5), FLb = OB(-18.5, -14.5, -6.3), FRb = OB(18.5, -14.5, -6.3);
+      let s = '';
+      s += poly([FL, FR, FRb, FLb], 'url(#face)', `stroke="${OUT}" stroke-width="3"`);
+      for (let j = 0; j < 14; j++) { const x = 600 + j * 22; s += rect(x, FL[1] + 50, 10, 56, '#0c0e11', 'stroke="none" rx="4"'); }
+      s += poly([BL, BR, FR, FL], 'url(#glassOb)', `stroke="#9aa3b0" stroke-width="4" stroke-linejoin="round"`);
+      s += poly([OB(-18, 14), OB(-9, 14), OB(-17, -2), OB(-18, -2)], '#fff', 'stroke="none" opacity="0.05"');
+      s += pline(ringPts(10.4), '#6b727d', 2.5, 'stroke-dasharray="9 7"');
+      // the hot coil through the black glass (red), glow halo
+      if (g > 0.01) {
+        s += poly(ringPts(11.6), heatCol(W), `stroke="none" opacity="${(0.12 * g).toFixed(3)}"`) + poly(ringPts(10.2), heatCol(W), `stroke="none" opacity="${(0.2 * g).toFixed(3)}"`);
+        s += pline(SPO, heatCol(W), 6, `opacity="${(0.92 * g).toFixed(3)}"`) + pline(SPO, heatLite(W), 2.5, `opacity="${(0.7 * g).toFixed(3)}"`);
+      }
+      // panel: on/off key, hot light, display, function key
+      s += ell(BTN, 15, 8, '#1a1d22', `stroke="#9aa3b0" stroke-width="2.5"`) + ell(BTN, 6, 3.2, 'none', `stroke="#c9cfd8" stroke-width="2"`);
+      const hl = hotOn(t);
+      if (hl) s += ell(HOTL, 18, 10, RED, 'opacity="0.35"');
+      s += ell(HOTL, 7, 4, hl ? RED : '#3a2222', 'stroke="none"');
+      const d0 = OB(-11.3, -11), d1 = OB(-6.3, -13);
+      s += rect(d0[0], d0[1], d1[0] - d0[0], d1[1] - d0[1], '#0a0606', `stroke="#3a3f48" stroke-width="2" rx="4"`);
+      if (disp) s += digits('2000', d0[0] + 9, d0[1] + 3.5, 15, d1[1] - d0[1] - 7, '#ff3b30');
+      s += ell(OB(-4.6, -12), 12, 6.5, '#1a1d22', `stroke="#9aa3b0" stroke-width="2.5"`);
+      // pot: shadow on the glass, then the pot
+      if (pot && pot.al > 0.01) {
+        const land = clamp(1 + pot.dy / 160);
+        s += ell(OB(0, 2), 8.4 * KO * (0.8 + 0.2 * land), 8.4 * KO * 0.45 * (0.8 + 0.2 * land), '#000', `opacity="${(0.5 * land * pot.al).toFixed(2)}"`);
+        s += potOb(t, { dy: pot.dy, al: pot.al, boil, glow: g });
+      }
+      return s + steam(540, OB(0, 2)[1] - 9.5 * KO + 20, t, steamA);
+    }
+    // finger tapping a key: tip position over [t0, t1] with the tap at tap
+    function finger(t, w, tap, target) {
+      if (t < w[0] || t > w[1]) return '';
+      const start = [target[0] + 90, 1960];
+      const k = t < tap - 0.25 ? sm(seg(t, w[0], tap - 0.25)) : t < tap + 0.2 ? 1 : 1 - sm(seg(t, tap + 0.2, w[1]));
+      const press = 6 * Math.sin(Math.PI * seg(t, tap - 0.12, tap + 0.12));
+      const tip = [lerp(start[0], target[0], k), lerp(start[1], target[1] - 4, k) + press];
+      const ang = -8;
+      let s = `<g transform="translate(${f1(tip[0] + 10)} ${f1(tip[1] + 14)}) rotate(${ang})"><rect x="-30" y="0" width="60" height="560" rx="30" fill="#000" opacity="0.3"/></g>`;
+      s += `<g transform="translate(${f1(tip[0])} ${f1(tip[1])}) rotate(${ang})"><rect x="-29" y="-6" width="58" height="560" rx="29" fill="#e2b48f" stroke="${OUT}" stroke-width="3"/><rect x="-19" y="0" width="38" height="40" rx="15" fill="#f4d3bd"/><path d="M-20,120 Q0,128 20,120 M-20,250 Q0,258 20,250" fill="none" stroke="#b9876a" stroke-width="3"/></g>`;
+      if (Math.abs(t - tap) < 0.35) s += `<circle cx="${f1(target[0])}" cy="${f1(target[1])}" r="${f1(20 + 60 * seg(t, tap, tap + 0.35))}" fill="none" stroke="${WH}" stroke-width="4" opacity="${(0.8 * (1 - seg(t, tap, tap + 0.35))).toFixed(2)}"/>`;
+      return s;
+    }
+
+    // =============================== SCENE 1: outside — pot set down, tap ON, the ring glows ===============================
+    function scene1(t) {
+      DR.z = 1 + 0.008 * t; DR.cx = DR.ax = 540; DR.cy = DR.ay = 900;
+      const W = K.wire(t), dy = -90 * (1 - sm(seg(t, T.pot1[0], T.pot1[1]))) + (t > T.pot1[1] ? -5 * Math.sin(Math.PI * seg(t, T.pot1[1], T.pot1[1] + 0.25)) : 0);
+      let D = kitchen(t) + drift(t, -0.5, S[1] + 0.5, 'sun', 1300, 700);
+      D += hobShadow() + FOC('hob', hobOb(t, { W, pot: { dy, al: fin(t, T.pot1[0] - 0.1, 0.7) }, disp: t >= T.disp1 }));
+      D += finger(t, T.fin1, T.tap1, BTN);
+      let O = hero('2000 W', 120, 1228, fin(t, T.hero1), ORG);
+      O += label('Mặt kính', 120, 660, 250, 830, fin(t, T.lb1), GREY);
+      return { D, O, tt: sceneTitle(t, ['Bếp hồng ngoại'], 'Nồi gì cũng nấu được, vì sao?', tA(t), TOPIC) };
+    }
+
+    // =============================== SCENE 2: under the glass only the coil — current flows ===============================
+    function scene2(t) {
+      DR.z = 1 + 0.006 * (t - S[1]); DR.cx = DR.ax = 540; DR.cy = DR.ay = 900;
+      const gl = sm(seg(t, T.glass2[0], T.glass2[1]));
+      const D = topView(t, { glassA: lerp(0.95, 0.12, gl), other: lerp(1, 0.35, gl), W: 25, pot: { lift: seg(t, T.lift2[0], T.lift2[1]) }, cur: K.curOn(t), phase: (t - T.cur2) * 70 });
+      let O = label('Dây đốt', 650, 650, 648, 704, fin(t, T.lb2a), ORG);
+      O += label('Đĩa cách nhiệt', 470, 1236, 659, 1097, fin(t, T.lb2b), '#e6dcc6');
+      O += hero('≈9 A', 120, 680, fin(t, T.hero2), YEL, 'dòng điện');
+      return { D, O, tt: sceneTitle(t, ['Dây đốt dưới kính'], 'Dòng điện chạy qua dây xoắn') };
+    }
+
+    // =============================== SCENE 3: close on the coil — dark → dull red → orange ===============================
+    // coil point used by the label: nearest spiral sample to (735, 790)
+    const LB3 = SPT.reduce((b, p) => (Math.hypot(p[0] - 735, p[1] - 790) < Math.hypot(b[0] - 735, b[1] - 790) ? p : b), SPT[0]);
+    function scene3(t) {
+      const z = sm(seg(t, T.zoom3[0], T.zoom3[1]));
+      DR.z = lerp(1.048, 2.0, z) + 0.012 * Math.max(0, t - T.zoom3[1]); DR.cx = lerp(540, 690, z); DR.cy = lerp(900, 891, z); DR.ax = 540; DR.ay = 900;
+      const W = K.wire(t);
+      const D = topView(t, { glassA: 0.12, other: 0.35, W, cur: 1, phase: (t - T.cur2) * 70 });
+      let O = label('Dây đốt', 120, 640, LB3[0], LB3[1], fin(t, T.lb3), '#ffc58a', 'start', true);
+      O += hero('≈1000 °C', 120, 1228, fin(t, T.hero3), ORG, '', 'start', 88, true);
+      return { D, O, tt: sceneTitle(t, ['Nóng đỏ rực'], 'Điện năng thành nhiệt năng') };
+    }
+
+    // =============================== SCENE 4: side cutaway — infrared through the glass heats the pot bottom; any pot ===============================
+    const C4 = { cx: 630, potL: 470, potR: 790, potT: 640, potB: 940, glT: 940, glB: 964, coilY: 1092 };
+    const COILX = []; for (let j = 0; j < 7; j++) { const d = 48 + 23 * j; COILX.push(C4.cx - d, C4.cx + d); }
+    COILX.sort((a, b) => a - b);
+    const MATS = [{ name: 'nồi nhôm', fill: 'url(#alu)', th: 13, a: 1 }, { name: 'nồi đất', fill: 'url(#clay)', th: 17, a: 1 }, { name: 'nồi thuỷ tinh', fill: '#bfe3ff', th: 10, a: 0.6 }];
+    function pot4(m, dy, al, warm, t) {
+      const M = MATS[m], L = C4.potL, R = C4.potR, Tp = C4.potT + dy, B = C4.potB + dy, th = M.th;
+      let s = '';
+      // water + convection + bubbles
+      const wT = Tp + 50, wB = B - th;
+      s += rect(L + th, wT, R - L - 2 * th, wB - wT, 'url(#water)', 'stroke="none" opacity="0.85"') + ln([L + th, wT], [R - th, wT], '#9fd0ff', 3);
+      if (warm > 0.01) {
+        for (const side of [-1, 1]) {
+          const cx = C4.cx + side * 76, cy = (wT + wB) / 2 + 10, pts = [];
+          const a0 = (side > 0 ? -1 : 1) * t * 2.2;
+          for (let q = 0; q <= 18; q++) { const a = a0 + side * q / 18 * 4.4; pts.push([cx + Math.cos(a) * 58, cy + Math.sin(a) * 92]); }
+          s += op(0.55 * warm, arcArrow(side > 0 ? pts : pts.slice().reverse(), '#cfe9ff', 5));
+        }
+        for (let i = 0; i < 14; i++) { const ph = mod(t * (0.5 + 0.3 * hash(i)) + hash(i + 5), 1); if (hash(i + 9) > warm) continue; const x = L + th + 14 + hash(i + 2) * (R - L - 2 * th - 28) + 6 * Math.sin(TAU * ph * 2 + i); s += `<circle cx="${f1(x)}" cy="${f1(wB - 8 - ph * (wB - wT - 16))}" r="${f1(3 + 5 * ph)}" fill="none" stroke="#e6f4ff" stroke-width="2.5" opacity="${(0.8 * (1 - ph * 0.6)).toFixed(2)}"/>`; }
+      }
+      // walls + bottom
+      const wall = (x0) => rect(x0, Tp, th, B - Tp - th, M.fill, `stroke="${OUT}" stroke-width="2.5" ${M.a < 1 ? `opacity="${M.a}"` : ''}`);
+      s += wall(L) + wall(R - th) + rect(L, B - th, R - L, th, M.fill, `stroke="${OUT}" stroke-width="2.5" ${M.a < 1 ? `opacity="${Math.min(1, M.a + 0.2)}"` : ''}`);
+      if (M.a < 1) s += pline([[L, Tp], [L, B], [R, B], [R, Tp]], '#e6f6ff', 3);
+      s += rect(L - 6, Tp - 6, th + 12, 10, M.fill, `stroke="${OUT}" stroke-width="2"`) + rect(R - th - 6, Tp - 6, th + 12, 10, M.fill, `stroke="${OUT}" stroke-width="2"`);
+      // the bottom warms up (orange)
+      if (warm > 0.01) s += rect(L, B - th - 4, R - L, th + 4, ORG, `stroke="none" opacity="${(0.75 * warm).toFixed(2)}"`) + rect(L + th, B - th - 22, R - L - 2 * th, 18, ORG, `stroke="none" opacity="${(0.22 * warm).toFixed(2)}"`);
+      return op(al, s);
+    }
+    // one infrared "packet": wavy line with an arrow head, moving up from y0 to y1 (head at yh)
+    function irPacket(x, yh, y0, y1, al) {
+      const pts = []; const tail = Math.min(y0, yh + 70);
+      if (tail - yh < 4) return '';
+      for (let y = tail; y >= yh; y -= 3) pts.push([x + 6 * Math.sin((y - y0) / 22 * TAU), y]);
+      const e = pts[pts.length - 1];
+      return op(al, pline(pts, OUT, 9) + pline(pts, IRC, 4.5) + poly([[e[0] - 9, e[1] + 6], [e[0], e[1] - 9], [e[0] + 9, e[1] + 6]], IRC, `stroke="${OUT}" stroke-width="2"`));
+    }
+    function scene4(t) {
+      DR.z = 1 + 0.004 * (t - S[3]); DR.cx = DR.ax = 630; DR.cy = DR.ay = 900;
+      let D = drift(t, S[3] - 0.5, S[4] + 0.5, 'sun', 1400, 500);
+      // housing + dish (dim: not new)
+      D += op(0.35, rect(170, C4.glB, 750, 216, '#15181d', `stroke="#6b7480" stroke-width="3"`));
+      let CO = poly([[400, 1060], [860, 1060], [860, 1160], [400, 1160]], 'url(#dish)', `stroke="#6f6656" stroke-width="3"`) + rect(414, 1072, 432, 74, '#b2a893', 'stroke="none"');
+      const W = 1000, g = glowA(W);
+      for (const x of COILX) CO += dot([x, C4.coilY], 22, heatCol(W), `stroke="none" opacity="${(0.3 * g).toFixed(2)}"`) + `<circle cx="${x}" cy="${C4.coilY}" r="11" fill="none" stroke="${heatCol(W)}" stroke-width="6"/>` + `<circle cx="${x}" cy="${C4.coilY}" r="11" fill="none" stroke="${heatLite(W)}" stroke-width="2.5" stroke-dasharray="3 4"/>`;
+      // infrared packets
+      const irA = fin(t, T.ir4, 0.5);
+      let IR = '', glassHit = 0;
+      COILX.forEach((x, i) => {
+        const under = x > C4.potL + 6 && x < C4.potR - 6;
+        for (let k = 0; k < 3; k++) {
+          const per = 1.05, ph = (t - T.ir4) / per + hash(i * 3 + 1) + k / 3;
+          if (t < T.ir4) continue;
+          const age = mod(ph, 1) * per, id = Math.floor(ph) * 7 + i * 3 + k, stop = hash(id) < 0.2;
+          const y0 = C4.coilY - 16, y1 = stop ? C4.glT + 12 : under ? C4.potB - 4 : 820;
+          const yh = y0 - age * 165;
+          if (yh < y1) { if (stop && age * 165 - (y0 - y1) < 30) glassHit += 1; continue; }
+          IR += irPacket(x, yh, y0, y1, irA * (under || stop ? 1 : 1 - seg(yh, 900, 830)));
+        }
+      });
+      D += FOC('coil', CO + IR);
+      // glass (smoky), warmed where packets stop
+      D += FOC('glass', rect(150, C4.glT, 780, C4.glB - C4.glT, '#262b33', `stroke="#9aa3b0" stroke-width="2.5" opacity="0.95"`) + rect(470, C4.glT + 2, 320, C4.glB - C4.glT - 4, IRC, `stroke="none" opacity="${(0.12 * irA + 0.04 * Math.min(3, glassHit)).toFixed(3)}"`) + ln([150, C4.glT + 3], [930, C4.glT + 3], '#c9d0da', 2));
+      // pots: aluminium → clay → glass (each drops in 0,4 s)
+      const sw = T.swap4, warmBase = sm(seg(t, T.warm4[0], T.warm4[1]));
+      let PT = '';
+      const m = t < sw[0] ? 0 : t < sw[1] ? 1 : 2;
+      const s0 = m === 0 ? null : sw[m - 1], u = s0 === null ? 1 : sm(seg(t, s0, s0 + 0.4));
+      if (m > 0 && u < 1) PT += pot4(m - 1, -90 * u, 1 - u, warmBase, t);
+      PT += pot4(m, -90 * (1 - u), u, m === 0 ? warmBase : sm(seg(t, s0 + 0.3, s0 + 0.9)), t);
+      D += FOC('pot', PT);
+      // labels (until the swap), then the material tag + check, then the induction chip
+      const lo = 1 - fin(t, T.lbOut4, 0.4);
+      let O = label('Hồng ngoại', 120, 1236, 490, 1012, fin(t, T.lb4a) * lo, IRC);
+      O += label('Mặt kính', 120, 900, 220, 952, fin(t, T.lb4b) * lo, GREY);
+      O += label('Đáy nồi', 300, 760, 500, 934, fin(t, T.lb4c) * lo, ORG);
+      const tagStart = m === 0 ? T.tag4 : s0 + 0.4, ta = fin(t, tagStart, 0.3) * (m < 2 ? 1 - fin(t, sw[m] - 0.15, 0.15) : 1);
+      if (ta > 0.01) {
+        const nm = MATS[m].name, w = [...nm].length * 36 * 0.57, x0 = C4.cx - (w + 46) / 2;
+        O += op(ta, `<rect x="${f1(x0 - 16)}" y="572" width="${f1(w + 78)}" height="56" rx="14" fill="${OUT}" opacity="0.9" stroke="${MINT}" stroke-width="3"/>` + TX(x0, 612, nm, 36, WH, 800) + pline([[x0 + w + 12, 598], [x0 + w + 22, 610], [x0 + w + 42, 584]], MINT, 6));
+      }
+      const ca = fin(t, T.chip4, 0.4);
+      if (ca > 0.01) O += op(ca, `<rect x="104" y="1196" width="${f1(24 * 34 * 0.57 + 48)}" height="54" rx="14" fill="${OUT}" opacity="0.9" stroke="#5a6b86" stroke-width="2"/>` + TX(120, 1234, 'Bếp từ: chỉ nồi nhiễm từ', 34, GREY, 700));
+      return { D, O, tt: sceneTitle(t, ['Tia hồng ngoại'], 'Xuyên qua kính, nung đáy nồi') };
+    }
+
+    // =============================== SCENE 5: low setting — the relay switches the coil on 1/4 of the time ===============================
+    const BAR = { x0: 160, x1: 900, y: 1305, h: 30, t0: T.c5, t1: T.c5 + 2 * T.per5 };
+    function dutyBar(t) {
+      const X = (tt) => BAR.x0 + (BAR.x1 - BAR.x0) * (tt - BAR.t0) / (BAR.t1 - BAR.t0), te = Math.min(t, BAR.t1);
+      let s = rect(BAR.x0, BAR.y, BAR.x1 - BAR.x0, BAR.h, '#1b1f26', `stroke="#5a6b86" stroke-width="2" rx="8"`);
+      for (let k = 0; k < 2; k++) {
+        const a = BAR.t0 + k * T.per5, b = a + T.on5, c = a + T.per5;
+        if (te > a) s += rect(X(a), BAR.y + 3, X(Math.min(te, b)) - X(a), BAR.h - 6, ORG, 'stroke="none" rx="5"');
+        if (te > b) s += rect(X(b), BAR.y + 3, X(Math.min(te, c)) - X(b), BAR.h - 6, '#3b4250', 'stroke="none" rx="5"');
+      }
+      if (t > BAR.t0 && t < BAR.t1) s += rect(X(t) - 3, BAR.y - 10, 6, BAR.h + 20, WH, 'stroke="none" rx="3"');
+      return s;
+    }
+    function scene5(t) {
+      DR.z = 1 + 0.01 * (t - S[4]); DR.cx = DR.ax = 540; DR.cy = DR.ay = 900;
+      const on = K.power(t), W = K.wire(t);
+      let D = topView(t, { cloud: 1, glassA: 0.55, other: 0.35, W, relay: { on: sm(clamp(on)), al: 1 }, cur: on, phase: t * 260 });
+      D += FOC('bar', dutyBar(t));
+      let O = label('Rơ le', 120, 1134, 190, 1060, fin(t, T.lb5), '#9cc3f0');
+      O += hero('25 %', 120, 680, fin(t, T.hero5), ORG);
+      return { D, O, tt: sceneTitle(t, ['Bật – tắt liên tục'], 'Mức nhỏ: chỉ bật 1/4 thời gian') };
+    }
+
+    // =============================== SCENE 6: a sensor under the centre of the glass — cut at 750 °C ===============================
+    const GA = { x: 140, w: 36, y0: 868, y1: 718, v0: 400, v1: 800 };
+    const gy = (v) => GA.y0 + (GA.y1 - GA.y0) * (v - GA.v0) / (GA.v1 - GA.v0);
+    function gauge(t, al) {
+      const v = K.tSens(t), over = v >= K.TCUT;
+      let s = rect(GA.x, GA.y1 - 10, GA.w, GA.y0 - GA.y1 + 20, '#1b1f26', `stroke="#9aa3b0" stroke-width="3" rx="18"`);
+      s += rect(GA.x + 7, gy(clamp(v, GA.v0, GA.v1)), GA.w - 14, GA.y0 - gy(clamp(v, GA.v0, GA.v1)) + 4, over ? RED : ORG, 'stroke="none" rx="8"');
+      s += dot([GA.x + GA.w / 2, GA.y0 + 26], 26, over ? RED : ORG, `stroke="#9aa3b0" stroke-width="3"`);
+      const ym = gy(K.TCUT);
+      s += ln([GA.x - 12, ym], [GA.x + GA.w + 16, ym], WH, 4) + poly([[GA.x + GA.w + 16, ym - 9], [GA.x + GA.w + 30, ym], [GA.x + GA.w + 16, ym + 9]], WH, 'stroke="none"');
+      return op(al, s);
+    }
+    function scene6(t) {
+      DR.z = 1 + 0.01 * (t - S[5]); DR.cx = DR.ax = 540; DR.cy = DR.ay = 900;
+      const on = K.power(t), W = K.wire(t), warn = t >= T.cut6 ? 1 - seg(t, T.cut6 + 1.2, T.cut6 + 2.2) : 0;
+      let D = topView(t, { cloud: 1, glassA: 0.55, other: 0.35, W, relay: { on, al: 0.35 }, sensor: { al: fin(t, T.sens6, 0.5), warn: warn * (0.6 + 0.4 * Math.sin(t * 18)) } });
+      D += FOC('gauge', gauge(t, fin(t, T.gauge6, 0.4)));
+      let O = label('Cảm biến', 650, 650, RC[0], RC[1], fin(t, T.lb6), WH);
+      O += hero('750 °C', 120, 680, fin(t, T.hero6), t >= T.cut6 ? RED : WH);
+      return { D, O, tt: sceneTitle(t, ['Bảo vệ mặt kính'], 'Quá nóng thì tự ngắt điện') };
+    }
+
+    // =============================== SCENE 7: back outside — rolling boil, real speed ===============================
+    function scene7(t) {
+      DR.z = 1.064 + 0.004 * (t - S[6]); DR.cx = DR.ax = 540; DR.cy = DR.ay = 900;
+      let D = kitchen(t) + drift(t, S[6] - 0.5, S[7] + 4, 'sun', 1300, 700);
+      D += hobShadow() + FOC('hob', hobOb(t, { W: K.wire(t), boil: K.boil(t), steamA: fin(t, S[6], 0.8), disp: true }));
+      const O = hero('≈4–5 phút', 120, 1210, fin(t, T.hero7), BLU);
+      return { D, O, tt: sceneTitle(t, ['Nước sôi'], '1 lít nước, từ lúc bật bếp') };
+    }
+
+    // =============================== SCENE 8: switch off — the hot light stays on; end card ===============================
+    function scene8(t) {
+      DR.z = 1.084 + 0.002 * (t - S[7]); DR.cx = DR.ax = 540; DR.cy = DR.ay = 900;
+      const cardA = fin(t, T.card8 - 0.4, 0.5);
+      let D = kitchen(t) + drift(t, S[6] - 0.5, S[7] + 4, 'sun', 1300, 700) + drift(t, S[7] + 3, DUR + 1, 'cloud', 1500, 900);
+      D += hobShadow() + FOC('hob', hobOb(t, { W: K.wire(t), boil: K.boil(t), steamA: 1 - 0.5 * seg(t, T.off8, T.off8 + 3), disp: t < T.off8 }));
+      D += FOC('light', ell(HOTL, 30, 17, RED, `stroke="none" opacity="${(0.25 + 0.1 * Math.sin(t * 3)).toFixed(2)}"`));
+      D += finger(t, T.fin8, T.tap8, BTN);
+      const lo = 1 - cardA;
+      let O = label('đèn báo nóng', 120, 660, HOTL[0], HOTL[1], fin(t, T.lb8) * lo, RED);
+      O += hero('dưới 50 °C', 120, 1228, fin(t, T.hero8) * lo, RED);
+      let tt = sceneTitle(t, ['Tắt rồi vẫn nóng'], 'Đèn chỉ tắt khi kính đã nguội', fin(t, S[7] + 0.05, 0.35) * (1 - fin(t, T.card8 - 0.8, 0.3)));
+      if (cardA > 0.005) tt += op(cardA, rect(100, 286, 788, 230, OUT, `stroke="${ORG}" stroke-width="4" rx="24" opacity="0.94"`) + title(['Nồi gì cũng nấu được'], 'Dây nóng đỏ → hồng ngoại → nồi sôi', null, TOPIC, 1));
+      return { D, O, tt };
+    }
+
+    // =============================== RENDER ===============================
+    const SC = [scene1, scene2, scene3, scene4, scene5, scene6, scene7, scene8];
+    const DISSOLVE = [false, true, false, true, true, false, true, false];   // cut INTO scene i+1 dissolves? (same view → no dissolve)
+    function render(t) {
+      LID = 0;
+      DR.z = 1; DR.cx = DR.ax = 540; DR.cy = DR.ay = 960;
+      let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.5"/>`;
+      const sc = K.scene(t), r = SC[sc - 1](t);
+      const fi = (a) => lerp(0.15, 1, seg(t, a, a + 0.35)), fo = (b) => clamp((b - t) / 0.25);
+      let a = 1;
+      if (sc > 1 && DISSOLVE[sc - 1]) a = Math.min(a, fi(S[sc - 1]));
+      if (sc < 8 && DISSOLVE[sc]) a = Math.min(a, fo(S[sc]));
+      let D = r.D;
+      if (Math.abs(DR.z - 1) > 0.0005 || DR.ax !== DR.cx || DR.ay !== DR.cy) D = `<g transform="translate(${f1(DR.ax)} ${f1(DR.ay)}) scale(${DR.z.toFixed(4)}) translate(${f1(-DR.cx)} ${f1(-DR.cy)})">${D}</g>`;
+      s += op(a, D);
+      s += `<rect x="0" y="0" width="1080" height="560" fill="url(#tb)"/>`;
+      s += op(a, r.O) + r.tt;
+      document.getElementById('stage').innerHTML = s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
