@@ -19,8 +19,8 @@
   const scene = (t) => { for (let i = NS - 1; i >= 0; i--) if (t >= S[i]) return i + 1; return 1; };
 
   const V0 = 100 / 3.6, AB = 0.9 * 9.81, AL = 0.75 * 9.81, N100 = 880, RW = 0.3015;
-  const OBS = 24;                      // obstacle rear, metres ahead of our front bumper at the moment of braking
-  const LAT = 3.5, LC0 = 3, LC1 = 19;  // ABS car: lane change 3,5 m between 3 and 19 m after the brake point
+  const OBS = 22;                      // obstacle rear, metres ahead of our front bumper at the moment of braking
+  const LAT = 3.5, LC0 = 2, LC1 = 16;  // ABS car: lane change 3,5 m between 2 and 16 m after the brake point
   const T = {
     // 1 outside (real speed): 100 km/h, obstacle appears, hard brake, ABS car steers into the left lane and stops
     hero1: 1.3, b1: 3.6,
