@@ -1,8 +1,11 @@
-// Geometry check of every frame (every 0,1 s): calls render(t) from index.html in Node and tests the SVG it writes.
+// Geometry check of every frame: calls render(t) from index.html in Node and tests the SVG it writes.
 //   1. no leader line crosses the text of another label (or any other text), 2. no two leaders cross,
-//   2b. no two leaders closer than 24 px (task: ≥ 20) anywhere (no 'double lines'),
-//   3. text inside the safe area (x 120–888, y 288–1248; below y 840 only to x 760), 4. font size ≥ 30 px (HYPERFRAMES.md §1b), 5. no text–text overlap,
-//   6. every part in focus (wrapped <!--F:id--> … <!--/F--> by compose()) ends above y 1500 (HYPERFRAMES.md §2: Reels/Shorts overlay below).
+//   2b. no two leaders closer than 24 px anywhere (no 'double lines'),
+//   3. text inside the safe area (x 120–888, y 288–1248; below y 840 only to x 762), 4. font size ≥ 30 px (HYPERFRAMES.md §1b), 5. no text–text overlap,
+//   6. every part in focus (wrapped <!--F:id--> … <!--/F--> by FOC()) ends above y 1500 and, below y 960, left of x 960
+//      (HYPERFRAMES.md §2: Reels/Shorts overlay at the bottom and the button column on the right). Focus parts inside a camera
+//      group (<!--CAM:sx,sy,z,wx,wy--> … <!--/CAM-->, screen = s + z·(world − w)) are mapped to the screen first.
+//      Hero numbers and labels are <text>, so the safe-area test (y ≤ 1248) already flags any text near or below y 1500.
 // usage: node tools/layoutcheck.mjs [step]
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -14,9 +17,9 @@ const stage = { set innerHTML(v) { out = v; } };
 const ctx = { console, Math, window: {}, document: { getElementById: () => stage }, gsap: { timeline: () => ({ to() { return this; }, seek() {} }) } };
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(new URL('pk-time.js', dir), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(new URL('khoi-time.js', dir), 'utf8'), ctx);
 vm.runInContext(code + '\n;globalThis.__render = render;', ctx);
-const DUR = ctx.PK.DUR, step = +(process.argv[2] || 0.1);
+const DUR = ctx.KH.DUR, step = +(process.argv[2] || 0.1);
 const dec = (s) => s.replace(/&lt;/g, '<').replace(/&amp;/g, '&');
 const attr = (a, n) => { const m = new RegExp(`(?:^|\\s)${n}="([^"]*)"`).exec(a); return m ? m[1] : null; };
 function texts(svg) {
@@ -29,20 +32,32 @@ function texts(svg) {
   }
   return r;
 }
-// lowest y reached by the shapes inside each focus marker (lines, circles, ellipses, rects, polygons, polylines)
-function focusBottoms(svg) {
-  const r = [], re = /<!--F:([\w-]+)-->([\s\S]*?)<!--\/F-->/g; let m;
+// camera spans: [start, end, map]
+function cams(svg) {
+  const r = [], re = /<!--CAM:([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)-->/g; let m;
   while ((m = re.exec(svg))) {
-    let y = -1e9; const body = m[2], tags = body.match(/<(line|circle|ellipse|rect|polygon|polyline) [^>]*>/g) || [];
+    const [sx, sy, z, wx, wy] = m.slice(1).map(Number), end = svg.indexOf('<!--/CAM-->', m.index);
+    r.push({ a: m.index, b: end < 0 ? svg.length : end, f: (x, y) => [sx + z * (x - wx), sy + z * (y - wy)] });
+  }
+  return r;
+}
+// lowest y (and rightmost x below y 960) reached by the shapes inside each focus marker
+function focusParts(svg) {
+  const r = [], C = cams(svg), re = /<!--F:([\w-]+)-->([\s\S]*?)<!--\/F-->/g; let m;
+  while ((m = re.exec(svg))) {
+    const cam = C.find((c) => m.index > c.a && m.index < c.b), map = cam ? cam.f : (x, y) => [x, y];
+    let y = -1e9, xr = -1e9; const tags = m[2].match(/<(line|circle|ellipse|rect|polygon|polyline) [^>]*>/g) || [];
+    const pts = [];
     for (const tg of tags) {
       const n = (k) => +(attr(tg, k) ?? NaN);
-      if (tg.startsWith('<line')) y = Math.max(y, n('y1'), n('y2'));
-      else if (tg.startsWith('<circle')) y = Math.max(y, n('cy') + n('r'));
-      else if (tg.startsWith('<ellipse')) y = Math.max(y, n('cy') + n('ry'));
-      else if (tg.startsWith('<rect')) y = Math.max(y, n('y') + n('height'));
-      else { const pts = (attr(tg, 'points') || '').trim().split(/\s+/).map((q) => +q.split(',')[1]); y = Math.max(y, ...pts); }
+      if (tg.startsWith('<line')) pts.push([n('x1'), n('y1')], [n('x2'), n('y2')]);
+      else if (tg.startsWith('<circle')) { if (attr(tg, 'fill') === 'url(#halo)') continue; pts.push([n('cx') + n('r'), n('cy') + n('r')]); }
+      else if (tg.startsWith('<ellipse')) pts.push([n('cx') + n('rx'), n('cy') + n('ry')]);
+      else if (tg.startsWith('<rect')) pts.push([n('x') + n('width'), n('y') + n('height')]);
+      else for (const q of (attr(tg, 'points') || '').trim().split(/\s+/)) { const [a, b] = q.split(',').map(Number); pts.push([a, b]); }
     }
-    r.push({ id: m[1], y });
+    for (const [a, b] of pts) { if (!isFinite(a) || !isFinite(b)) continue; const [xx, yy] = map(a, b); y = Math.max(y, yy); if (yy > 960) xr = Math.max(xr, xx); }
+    r.push({ id: m[1], y, xr });
   }
   return r;
 }
@@ -59,11 +74,12 @@ function segBox(a, b, B, pad = 3) {
 const pd = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)) : 0; return Math.hypot(p[0] - a[0] - u * dx, p[1] - a[1] - u * dy); };
 const sd = (A, B) => Math.min(pd(A.a, B.a, B.b), pd(A.b, B.a, B.b), pd(B.a, A.a, A.b), pd(B.b, A.a, A.b));
 const issues = new Map();
-const add = (t, k) => { if (!issues.has(k)) issues.set(k, []); issues.get(k).push(t); };
+const worst = new Map();
+const add = (t, k, v) => { if (!issues.has(k)) issues.set(k, []); issues.get(k).push(t); if (v !== undefined) worst.set(k, Math.max(worst.get(k) ?? -1e9, v)); };
 for (let i = 0; i * step <= DUR - 0.01; i++) {
   const t = +(i * step).toFixed(3); ctx.__render(t);
   const T = texts(out), L = leaders(out);
-  for (const f of focusBottoms(out)) if (f.y > 1500) add(t, `focus part below y 1500: ${f.id} (to y ${f.y.toFixed(0)})`);
+  for (const f of focusParts(out)) { if (f.y > 1500) add(t, `focus part below y 1500: ${f.id}`, f.y); if (f.xr > 960) add(t, `focus part right of x 960 in the lower half: ${f.id}`, f.xr); }
   for (const tx of T) {
     if (tx.fs < 30) add(t, `font<30: "${tx.s}"`);
     const bad = tx.x0 < 118 || tx.x1 > 890 || tx.y0 < 286 || tx.y1 > 1250 || (tx.y1 > 840 && tx.x1 > 762);
@@ -72,9 +88,9 @@ for (let i = 0; i * step <= DUR - 0.01; i++) {
   for (const l of L) for (const tx of T) if (tx.id !== l.id && segBox(l.a, l.b, tx)) add(t, `leader ${T.find((q) => q.id === l.id)?.s} crosses text "${tx.s}"`);
   for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) if (L[a].id === L[b].id) continue; else if (cross(L[a].a, L[a].b, L[b].a, L[b].b)) add(t, `leaders cross: ${T.find((q) => q.id === L[a].id)?.s} × ${T.find((q) => q.id === L[b].id)?.s}`);
     else if (sd(L[a], L[b]) < 24) add(t, `leaders closer than 24 px: ${T.find((q) => q.id === L[a].id)?.s} / ${T.find((q) => q.id === L[b].id)?.s}`);
-  for (let a = 0; a < T.length; a++) for (let b = a + 1; b < T.length; b++) { const p = T[a], q = T[b]; if (p.x0 < q.x1 - 2 && q.x0 < p.x1 - 2 && p.y0 < q.y1 - 2 && q.y0 < p.y1 - 2) add(t, `text overlap: "${p.s}" / "${q.s}"`); }
+  for (let a = 0; a < T.length; a++) for (let b = a + 1; b < T.length; b++) { const p = T[a], q = T[b]; if (p.id && p.id === q.id) continue; if (p.x0 < q.x1 - 2 && q.x0 < p.x1 - 2 && p.y0 < q.y1 - 2 && q.y0 < p.y1 - 2) add(t, `text overlap: "${p.s}" / "${q.s}"`); }
 }
 let n = 0;
-for (const [k, ts] of issues) { n += ts.length; console.log(`${k}  @ ${ts[0]}–${ts[ts.length - 1]} s (${ts.length} frames)`); }
+for (const [k, ts] of issues) { n += ts.length; console.log(`${k}${worst.has(k) ? ` (worst ${worst.get(k).toFixed(0)})` : ''}  @ ${ts[0]}–${ts[ts.length - 1]} s (${ts.length} frames)`); }
 console.log(`layoutcheck: ${issues.size ? 'FAIL' : 'PASS'} (${issues.size} kinds, ${n} frame hits, step ${step} s)`);
 process.exit(issues.size ? 1 : 0);
