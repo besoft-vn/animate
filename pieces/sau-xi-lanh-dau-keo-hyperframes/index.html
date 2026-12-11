@@ -122,7 +122,7 @@
       if (r > 30) {
         if (blur) s += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r * 0.34)}" fill="none" stroke="#5c6572" stroke-width="${f1(r * 0.07)}" opacity="0.8"/>`;
         else for (let i = 0; i < 10; i++) { const a = spin + i * TAU / 10; s += dot([c[0] + Math.cos(a) * r * 0.34, c[1] + Math.sin(a) * r * 0.34], r * 0.035, '#4a525e', 'stroke="none"'); }
-        for (let i = 0; i < 5; i++) { const a = spin + i * TAU / 5 + 0.3; s += dot([c[0] + Math.cos(a) * r * 0.45, c[1] + Math.sin(a) * r * 0.45], r * 0.06, blur ? '#8b94a1' : '#3a414c', 'stroke="none"'); }
+        if (blur) s += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r * 0.45)}" fill="none" stroke="#6f7884" stroke-width="${f1(r * 0.1)}" opacity="0.7"/>`; else for (let i = 0; i < 5; i++) { const a = spin + i * TAU / 5 + 0.3; s += dot([c[0] + Math.cos(a) * r * 0.45, c[1] + Math.sin(a) * r * 0.45], r * 0.06, '#3a414c', 'stroke="none"'); }
       } else {
         const a = spin; s += `<line x1="${f1(c[0])}" y1="${f1(c[1])}" x2="${f1(c[0] + Math.cos(a) * r * 0.5)}" y2="${f1(c[1] + Math.sin(a) * r * 0.5)}" stroke="#3a414c" stroke-width="${f1(Math.max(1.5, r * 0.12))}"/>`;
       }
@@ -264,13 +264,13 @@
     const HD = 125, VCT = -175, LBOT = 455, PAN = 718, PIN = 95, PH = 150;
     const YC = HD + K.CLR + PIN + K.ROD + K.CR;                       // crank axis: 575 mm below the head top
     const BEAR = [-504, -336, -168, 0, 168, 336, 504];
-    const PVY = -84, CAMR = 22, CAMY = (PVY - 58) / 2 - 18 - CAMR;    // rocker shaft, cam base radius, cam axis (roller sits on the rocker midway)
+    // valve train (scene 7). VX: valve lift drawn ×3 (illustration: real ≈14 mm would be ≈8 px). Stem top ST, rocker end RE, rocker shaft PVY;
+    // the roller sits midway on the rocker, so the cam lobe pushes it VX·L/2 while the valve end moves VX·L.
+    const VX = 3, ST = -64, RE = ST - 14, PVY = -100, CAMR = 22, CAMY = (PVY + RE) / 2 - 18 - CAMR;
     const GX = 560, GCR = 45, GCAM = 90;                              // gear train at the front: crank gear r 45, cam gear r 90 (2:1)
     // two idlers between them (zig-zag so that the column closes exactly)
-    const IDL = (() => { const r1 = 150, r2 = 135, L0 = GCR + r1, L1 = r1 + r2, L2 = r2 + GCAM, H0 = YC - CAMY; let lo = 0, hi = Math.min(L0, L2) - 1;
-      for (let i = 0; i < 60; i++) { const e = (lo + hi) / 2, h = Math.sqrt(L0 * L0 - e * e) + L1 + Math.sqrt(L2 * L2 - e * e); if (h > H0) lo = e; else hi = e; }
-      const e = (lo + hi) / 2, y1 = YC - Math.sqrt(L0 * L0 - e * e);
-      return [{ x: GX + e, y: y1, r: r1 }, { x: GX + e, y: y1 - L1, r: r2 }]; })();
+    // two idlers in a straight column between the crank gear and the cam gear (crank → idler 1 → idler 2 → cam)
+    const IDL = (() => { const r1 = 150, r2 = (YC - CAMY - GCR - GCAM) / 2 - r1, y1 = YC - GCR - r1; return [{ x: GX, y: y1, r: r1 }, { x: GX, y: y1 - r1 - r2, r: r2 }]; })();
     const pinA = (th, c) => K.mod(th - K.FIRE[c - 1], 360);
     function gear(M, k, cx, cy, r, ang, n, fill, tick, al = 1) {
       const pts = []; for (let i = 0; i < n * 4; i++) { const a = ang + i * TAU / (n * 4), rr = i % 4 < 2 ? r + 5 : r - 3; pts.push(M(cx + Math.sin(a) * rr, cy - Math.cos(a) * rr)); }
@@ -352,34 +352,41 @@
       let vt = '', gr = '', gi = '';
       if (vA > 0.01) {
         const th = ths[0];
-        vt += bar(M(-545, PVY), M(545, PVY), 14 * k, '#4a525e', 1.5);                      // rocker shaft
-        let cam = bar(M(-545, CAMY), M(GX, CAMY), 26 * k, '#9aa4b2', 2);                  // camshaft
+        vt += bar(M(-530, PVY), M(530, PVY), 14 * k, '#4a525e', 1.5);                      // rocker shaft
+        let cam = bar(M(-530, CAMY), M(GX, CAMY), 26 * k, '#9aa4b2', 2);                  // camshaft
+        let hl = '';
         for (let c = 1; c <= 6; c++) {
           const xc = xCyl(c), ph = K.phase(th, c);
           for (const side of [-1, 1]) {
-            const L = side < 0 ? K.liftI(ph) : K.liftE(ph), Lo = side < 0 ? K.liftI(K.mod(ph + 360, 720)) : K.liftE(K.mod(ph + 360, 720));
-            const xb = xc + side * 35, xr = xc + side * 17.5, vcol = side < 0 ? '#9fc3e8' : '#d0a888';
-            // two valves under one bridge (crosshead)
-            for (const dx of [-15, 15]) {
-              const xv = xb + dx;
-              vt += pline([M(xv - 8, -8), M(xv - 8 + 0, -8), M(xv + 8, -14 + L * 0.3), M(xv - 8, -20 + L * 0.5), M(xv + 8, -26 + L * 0.65), M(xv - 8, -32 + L * 0.8), M(xv + 8, -38 + L)], '#7f8a99', 2.5);
-              vt += bar(M(xv, -46 + L), M(xv, HD - 6 + L), 6 * k, '#c3ccd8', 1);
-              vt += poly([M(xv - 13, HD - 9 + L), M(xv + 13, HD - 9 + L), M(xv + 15, HD - 3 + L), M(xv - 15, HD - 3 + L)], vcol, `stroke="${OUT}" stroke-width="1.5"`);
+            const L0 = side < 0 ? K.liftI(ph) : K.liftE(ph), Lo = side < 0 ? K.liftI(K.mod(ph + 360, 720)) : K.liftE(K.mod(ph + 360, 720));
+            const L = VX * L0, on = clamp(L0 / 2.5), xb = xc + side * 35, xr = xc + side * 17.5;
+            const hot = side < 0 ? C_NAP : '#d9e0ea', dim = '#6b7584', col = mixC(dim, hot, on);
+            // two valves under one bridge (crosshead); the open pair turns blue (intake) / light grey (exhaust)
+            let v = '';
+            for (const dx of [-16, 16]) {
+              const xv = xb + dx, top = ST + L, sp = 6;
+              const zz = []; for (let i = 0; i <= 6; i++) zz.push(M(xv + (i % 2 ? 9 : -9), lerp(-sp, top + 4, i / 6)));
+              v += pline(zz, '#7f8a99', 3);
+              v += bar(M(xv, top), M(xv, HD - 6 + L), 9 * k, col, 1.2);
+              v += poly([M(xv - 15, HD - 11 + L), M(xv + 15, HD - 11 + L), M(xv + 17, HD - 2 + L), M(xv - 17, HD - 2 + L)], col, `stroke="${OUT}" stroke-width="2"`);
             }
-            vt += rect(M(xb - 22, 0)[0], M(0, -58 + L)[1], 44 * k, 10 * k, '#d9c27a', `stroke="${OUT}" stroke-width="1.5"`);   // bridge
-            const ve = [xb, -60 + L], rm = [(xc + xb) / 2, (PVY + ve[1]) / 2];
-            vt += bar(M(xc, PVY), M(ve[0], ve[1]), 18 * k, side < 0 ? '#8fb0d6' : '#c4977a', 1.5);                        // rocker
-            const ry = rm[1] - 9;
-            vt += dot(M(xr, ry), 9 * k, '#e8edf3', `stroke="${OUT}" stroke-width="1.5"`);                                // roller
-            const bot = CAMY + CAMR + L / 2, top = CAMY - CAMR - Lo / 2;
+            v += rect(M(xb - 25, 0)[0], M(0, ST - 12 + L)[1], 50 * k, 12 * k, on > 0.05 ? col : '#bfa96a', `stroke="${OUT}" stroke-width="2"`);   // bridge
+            vt += v;
+            // gas through the open valves: blue into the cylinder (intake), grey out of it (exhaust)
+            if (on > 0.05) hl += side < 0 ? farrow(M(xb, HD + L + 4), M(xb, HD + L + 4 + 46 * on), 7 + 5 * on, on, C_NAP) : farrow(M(xb, HD + L + 52), M(xb, HD + L + 6), 7 + 5 * on, on, '#c9d1dc');
+            const ve = [xb, RE + L], rm = [(xc + xb) / 2, (PVY + ve[1]) / 2];
+            vt += bar(M(xc, PVY), M(ve[0], ve[1]), 18 * k, on > 0.05 ? col : (side < 0 ? '#8fb0d6' : '#b8a08e'), 1.5);   // rocker
+            vt += dot(M(xr, rm[1] - 9), 9 * k, '#e8edf3', `stroke="${OUT}" stroke-width="1.5"`);                                // roller
+            const bot = CAMY + CAMR + VX * L0 / 2, top = CAMY - CAMR - VX * Lo / 2;
             cam += rect(M(xr - 10, 0)[0], M(0, top)[1], 20 * k, (bot - top) * k, side < 0 ? '#b8d4f0' : '#e2bea2', `stroke="${OUT}" stroke-width="1.5" rx="3"`);
           }
           vt += dot(M(xc, PVY), 10 * k, '#59616e');
         }
+        vt += hl;
         vt = op(vA, vt + cam);
         if (o.gears) {
           const ga = o.gears, th2 = th * DEG;
-          gi = op(ga, gear(M, k, IDL[0].x, IDL[0].y, IDL[0].r, -th2 * GCR / IDL[0].r, 30, '#3a414c', false, 0.45) + gear(M, k, IDL[1].x, IDL[1].y, IDL[1].r, th2 * GCR / IDL[1].r, 26, '#3a414c', false, 0.45));
+          gi = op(ga, gear(M, k, IDL[0].x, IDL[0].y, IDL[0].r, -th2 * GCR / IDL[0].r, 30, '#3a414c', false, 0.35) + gear(M, k, IDL[1].x, IDL[1].y, IDL[1].r, th2 * GCR / IDL[1].r, 26, '#3a414c', false, 0.35));
           gr += gear(M, k, GX, YC, GCR, th2, 14, '#8e98a6', true);
           gr += gear(M, k, GX, CAMY, GCAM, -th2 / 2, 28, '#8e98a6', true);
           gr = op(ga, gr);
@@ -397,8 +404,8 @@
       for (let q = 0; q < 4; q++) s += `<path d="${arcPath(cx, cy, r, q * TAU / 4 + 0.03, (q + 1) * TAU / 4 - 0.03)}" fill="none" stroke="${SCOL[q]}" stroke-width="16" stroke-linecap="butt" opacity="0.9"/>`;
       s += pline([[cx, cy - r - 14], [cx, cy - r + 14]], WH, 4);
       for (const c of cyls) {
-        const ph = K.phase(th, c), a = ph / 2 * DEG, p = [cx + r * Math.sin(a), cy - r * Math.cos(a)], R = big.includes(c) ? 27 : 21;
-        s += dot(p, R, SCOL[K.stroke(ph)], `stroke="${OUT}" stroke-width="3"`) + TX(p[0], p[1] + 11, String(c), 30, OUT, 900, 'middle', 'data-l="ring"');
+        const ph = K.phase(th, c), a = ph / 2 * DEG, p = [cx + r * Math.sin(a), cy - r * Math.cos(a)], R = big.includes(c) ? 30 : 26;
+        s += dot(p, R, SCOL[K.stroke(ph)], `stroke="${OUT}" stroke-width="3"`) + TX(p[0], p[1] + 12, String(c), 34, OUT, 900, 'middle', 'data-l="ring"');
       }
       return op(al, s);
     }
@@ -461,21 +468,21 @@
     const camPush = (t, i, z0, z1, ax = 480, ay = 1100, cx = 480, cy = 1100) => ({ ax, ay, z: lerp(z0, z1, seg(t, S[i - 1], S[i])), cx, cy });
     function endView(t, th, cx, cy, R, al) {
       if (al < 0.01) return '';
-      let s = dot([cx, cy], R + 58, OUT, 'stroke="none" opacity="0.88"') + `<circle cx="${cx}" cy="${cy}" r="${R + 58}" fill="none" stroke="#3a4658" stroke-width="2"/>`;
+      let s = dot([cx, cy], R + 62, OUT, 'stroke="none" opacity="0.88"') + `<circle cx="${cx}" cy="${cy}" r="${R + 62}" fill="none" stroke="#3a4658" stroke-width="2"/>`;
       const arms = [[1, '1·6'], [2, '2·5'], [3, '3·4']].map(([c, lab]) => { const a = pinA(th, c) * DEG; return { a, lab, p: [cx + R * Math.sin(a), cy - R * Math.cos(a)] }; });
       // the 120° arc between throw 1·6 and the next one (2·5 is 120° behind… drawn between 1·6 and 3·4/2·5 neighbours)
       const a0 = arms[0].a, a1 = a0 - 120 * DEG;
       s += `<path d="${arcPath(cx, cy, R * 0.55, a1, a0)}" fill="none" stroke="${WH}" stroke-width="4" opacity="0.8"/>`;
-      for (const { p } of arms) s += bar([cx, cy], p, 26, '#8e98a6', 2);
+      for (const { p } of arms) s += bar([cx, cy], p, 30, '#8e98a6', 2);
       s += dot([cx, cy], 18, '#7d8696', `stroke="${OUT}" stroke-width="2"`);
-      arms.forEach(({ p }, i) => { s += dot(p, 17, PAIRC[i], `stroke="${OUT}" stroke-width="2"`); });
-      for (const { a, lab } of arms) s += TX(cx + (R + 38) * Math.sin(a), cy - (R + 38) * Math.cos(a) + 11, lab, 30, WH, 800, 'middle', `data-l="ev" ${HALO}`);
+      arms.forEach(({ p }, i) => { s += dot(p, 20, PAIRC[i], `stroke="${OUT}" stroke-width="2"`); });
+      for (const { a, lab } of arms) s += TX(cx + (R + 42) * Math.sin(a), cy - (R + 42) * Math.cos(a) + 12, lab, 34, WH, 800, 'middle', `data-l="ev" ${HALO}`);
       return op(al, s);
     }
     function scene3(t) {
-      const c = camPush(t, 3, 1, 1.03), e = engine(t, { blockA: 0.3, bearA: sm(seg(t, S[2] + 0.4, S[2] + 1.2)), pinCol: sm(seg(t, T.endv3[0], T.endv3[1])) });
+      const c = camPush(t, 3, 1, 1.03, 480, 1180, 480, 1368), e = engine(t, { blockA: 0.12, bearA: sm(seg(t, S[2] + 0.4, S[2] + 1.2)), pinCol: sm(seg(t, T.endv3[0], T.endv3[1])) });
       const D = e.st + FOC('crank', e.bear + e.cr);
-      let O = endView(t, e.anc.th, 700, 655, 62, sm(seg(t, T.endv3[0], T.endv3[1])));
+      let O = endView(t, e.anc.th, 690, 662, 80, sm(seg(t, T.endv3[0], T.endv3[1])));
       O += hero('120°', 120, 700, sm(seg(t, T.hero3, T.hero3 + 0.4)), WH, 'start', '', 96);
       const tt = title(['Sáu khuỷu lệch 120°'], '3 mặt phẳng, 7 cổ trục chính', K.speedLabel(t), KICK);
       return { D, cam: c, O, tt };
@@ -515,15 +522,15 @@
       const D = e.st + e.cr + FOC('pistons', e.mv);
       const th = e.anc.th;
       let O = numbers(c, e, 1, (i) => { const ph = K.phase(th, i); return ph < 110 ? HOT : (hold > 0.5 && (i === 1 || i === 6) ? WH : '#7d8899'); });
-      O += phaseRing(745, 628, 84, th, [1, 2, 3, 4, 5, 6], sm(seg(t, S[4] + 0.2, S[4] + 0.8)), hold > 0.3 ? [1, 6] : []);
+      O += phaseRing(748, 616, 86, th, [1, 2, 3, 4, 5, 6], sm(seg(t, S[4] + 0.2, S[4] + 0.8)), hold > 0.3 ? [1, 6] : []);
       // hero: the firing order, each digit lights up when its cylinder fires
       const ha = sm(seg(t, T.hero5, T.hero5 + 0.4));
       if (ha > 0.01) { const id = ++LID; let s = ''; const str = '1-5-3-6-2-4', adv = 72 * 0.6;
         for (let i = 0; i < str.length; i++) { const ch = str[i]; let col = WH; if (ch !== '-') { const ph = K.phase(th, +ch); if (ph < 110) col = HOT; }
           s += TX(120 + adv * (i + 0.5), 600, ch, 72, col, 900, 'middle', `data-l="${id}" ${HALO}`); }
         O += op(ha, s); }
-      if (hold > 0.01) { const id = ++LID; O += op(hold, TX(120, 718, '1 nổ', 44, HOT, 900, 'start', `data-l="${id}" ${HALO}`) + TX(222, 718, '— 6 đang nạp', 44, C_NAP, 900, 'start', `data-l="${id}" ${HALO}`)); }
-      const tt = title(['Thứ tự nổ 1-5-3-6-2-4'], 'Cặp đôi lệch nhau nửa chu trình', K.speedLabel(t), KICK);
+      if (hold > 0.01) { const id = ++LID; O += op(hold, TX(120, 718, '1 nổ', 44, HOT, 900, 'start', `data-l="${id}" ${HALO}`) + TX(219, 718, '— 6 đang nạp', 44, C_NAP, 900, 'start', `data-l="${id}" ${HALO}`)); }
+      const tt = title(['Thứ tự nổ'], 'Cặp đôi lệch nhau nửa chu trình', K.speedLabel(t), KICK);
       return { D, cam: c, O, tt };
     }
 
@@ -546,11 +553,16 @@
           if (vis) cur.push([TS.X0 + W * (a - th0) / 720, y0 - fns[r](a) * TS.sc]); else if (cur.length) { runs.push(cur); cur = []; }
         }
         if (cur.length) runs.push(cur);
-        for (const R of runs) if (R.length > 1) { s += poly([[R[0][0], y0], ...R, [R[R.length - 1][0], y0]], HOT, 'stroke="none" opacity="0.28"') + pline(R, HOT, 5); }
-        if (r === 1) for (let cc = 1; cc <= 6; cc++) for (const R of runs) if (R.length > 1) s += op(0.35, pline(R.map(([x]) => { const a = th0 + (x - TS.X0) / W * 720; return [x, y0 - K.torque1(a - K.FIRE[cc - 1]) * TS.sc]; }), '#ffb27a', 2));
+        // pushes (above zero) orange; the short pull-backs during compression (below zero) grey and thin
+        for (const R of runs) if (R.length > 1) {
+          const up = R.map(([x, y]) => [x, Math.min(y, y0)]), dn = R.map(([x, y]) => [x, Math.max(y, y0)]);
+          s += poly([[R[0][0], y0], ...dn, [R[R.length - 1][0], y0]], '#7d8899', 'stroke="none" opacity="0.25"') + pline(dn, '#8e98a6', 2.5);
+          s += poly([[R[0][0], y0], ...up, [R[R.length - 1][0], y0]], HOT, 'stroke="none" opacity="0.38"') + pline(up, HOT, 5);
+        }
+        if (r === 1) for (let cc = 1; cc <= 6; cc++) for (const R of runs) if (R.length > 1) s += op(0.2, pline(R.map(([x]) => { const a = th0 + (x - TS.X0) / W * 720; return [x, y0 - K.torque1(a - K.FIRE[cc - 1]) * TS.sc]; }), '#ffb27a', 2));
         // mean torque (yellow = force)
         const ym = y0 - means[r] * TS.sc;
-        s += op(on ? 1 : 0, `<line x1="${TS.X0}" y1="${f1(ym)}" x2="${TS.X1}" y2="${f1(ym)}" stroke="${YEL}" stroke-width="4" stroke-dasharray="14 10"/>`);
+        s += op(on ? 1 : 0, `<line x1="${TS.X0}" y1="${f1(ym)}" x2="${TS.X1}" y2="${f1(ym)}" stroke="${YEL}" stroke-width="9" stroke-linecap="round" stroke-dasharray="22 12"/>`);
         if (on) s += dot([cu, y0 - fns[r](th) * TS.sc], 9, WH);
         O += op(fa, s);
       });
@@ -568,10 +580,10 @@
     function cam7(t, z0 = 0.8, z1 = 0.83) { return { ax: 470, ay: 1080, z: lerp(z0, z1, seg(t, S[6], S[7])), cx: 540, cy: 1100 }; }
     function scene7(t) {
       const c = cam7(t), va = sm(seg(t, S[6] + 0.2, S[6] + 1.0));
-      const e = engine(t, { blockA: 0.35, cylA: [1, 1, 1, 1, 1, 1].map(() => 0.55), throwA: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5], gas: 0.7, valves: va, gears: va });
+      const e = engine(t, { blockA: 0.3, cylA: [1, 1, 1, 1, 1, 1].map(() => 0.45), throwA: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], gas: 0.5, valves: va, gears: va });
       const D = e.st + e.gi + e.cr + e.mv + FOC('valves', e.vt) + FOC('gears', e.gr);
       const M = e.anc.M;
-      const pCam = scr(c, M(-300, CAMY)), pRock = scr(c, M(xCyl(4) - 26, (PVY - 60) / 2 + 2)), pBr = scr(c, M(xCyl(2) - 35, -53 + K.liftI(K.phase(e.anc.th, 2))));
+      const pCam = scr(c, M(-300, CAMY)), pRock = scr(c, M(xCyl(4) - 26, (PVY + RE + VX * K.liftI(K.phase(e.anc.th, 4))) / 2 + 2)), pBr = scr(c, M(xCyl(2) - 35, ST - 6 + VX * K.liftI(K.phase(e.anc.th, 2))));
       const [l1, l2, l3] = T.lb7;
       let O = label('Trục cam', 120, 690, pCam[0], pCam[1], sm(seg(t, l1, l1 + 0.4)), WH, 'start');
       O += label('Cò mổ', 300, 770, pRock[0], pRock[1], sm(seg(t, l2, l2 + 0.4)), WH, 'start');
