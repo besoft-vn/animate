@@ -17,9 +17,9 @@ const stage = { set innerHTML(v) { out = v; } };
 const ctx = { console, Math, window: {}, document: { getElementById: () => stage }, gsap: { timeline: () => ({ to() { return this; }, seek() {} }) } };
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(new URL('esp-time.js', dir), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(new URL('efi-time.js', dir), 'utf8'), ctx);
 vm.runInContext(code + '\n;globalThis.__render = render;', ctx);
-const DUR = ctx.ET.DUR, step = +(process.argv[2] || 0.1);
+const DUR = ctx.EF.DUR, step = +(process.argv[2] || 0.1);
 const dec = (s) => s.replace(/&lt;/g, '<').replace(/&amp;/g, '&');
 const attr = (a, n) => { const m = new RegExp(`(?:^|\\s)${n}="([^"]*)"`).exec(a); return m ? m[1] : null; };
 function texts(svg) {
