@@ -29,13 +29,13 @@
     // 3 sensor (slowed down): tone ring + sensor, pulses, ECU compares, slip climbs to ≈20 %
     lb3a: 16.2, lb3b: 16.9, trace3: 17.4, ecu3: 18.2, slip3: [18.6, 21.6], hero3: 18.9, warn3: 21.0,
     // 4 step 1 hold: holding valve closes, gauge frozen although the pedal pushes harder
-    lb4a: 23.8, lb4b: 24.3, hold4: 25.0, push4: [25.5, 27.6], lb4c: 26.0,
+    lb4a: 23.6, lb4b: 24.1, hold4: 25.0, push4: [25.5, 27.6], lb4c: 26.0,
     // 5 step 2 release: + release valve & accumulator, valve opens, pressure falls, wheel spins up; then + pump
     add5: [30.3, 30.9], dump5: [31.2, 33.4], lb5a: 30.9, lb5b: 31.9, pumpIn5: [34.3, 34.8], pump5: 35.0, lb5c: 35.0,
     // 6 step 3 reapply + repeat: holding valve opens again, pressure rises; then chart, cycles speed up to ≈15/s
     apply6: 38.5, rise6: [38.7, 40.6], hold6: 40.8, lb6a: 38.7, chart6: [41.2, 42.0], cyc6: 42.0, ramp6: [42.3, 46.2], hero6: 46.3,
     // 7 outside: ABS brake & steer, stop ≈44 m, pull back, drive on
-    b7: 50.0, hero7: 53.4, pull7: [53.3, 55.6], go7: 57.6,
+    b7: 50.0, hero7: 53.4, pull7: [53.3, 55.6], go7: 56.4,
   };
   const SPEED = ['tốc độ thật', 'tốc độ thật', 'chậm lại', 'chậm lại', 'chậm lại', 'chậm lại', 'tốc độ thật'];
   const speedLabel = (t) => { const sc = scene(t); if (sc === 6) return t < T.ramp6[0] ? 'chậm lại' : t < T.ramp6[1] ? 'nhanh dần' : 'tốc độ thật'; return SPEED[sc - 1]; };

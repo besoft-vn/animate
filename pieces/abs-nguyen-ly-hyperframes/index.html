@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="abs-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="63" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="63" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="63" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "ABS hoạt động thế nào" — ONE scene = ONE idea = ONE place to look (HYPERFRAMES.md §1b).
+    //  Story (diesel order): outside, the ABS car brakes AND steers round an obstacle → the same without ABS: wheels lock,
+    //  the car slides straight → KEY PART: wheel-speed sensor + tone ring, ECU sees slip ≈20 % → actuator step 1 hold
+    //  (holding valve) → step 2 release (+ release valve & accumulator, then + pump) → step 3 reapply, repeat up to ≈15/s
+    //  → outside again: brakes, steers round, stops in ≈44 m, drives on.
+    //  Colours: BLUE = brake fluid, brighter = higher pressure · YELLOW = force (pedal) · RED = warning (lock, loss of control)
+    //           ABS phases: Giữ áp = neutral grey · Giảm áp = teal · Tăng áp = mint · steel greys = metal.
+    //  Text: titles 64 px, ONE sub-line 34 px, labels 36 px, hero 88 px; nothing under 30 px; text only in y 288–1248.
+    // =====================================================================================================
+    const K = window.AN, T = K.T, S = K.S, DUR = K.DUR, TAU = Math.PI * 2, DEG = Math.PI / 180;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const mod = (a, n) => ((a % n) + n) % n;
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6';
+    const YEL = '#ffd25c', RED = '#ff4d6a', TEAL = '#5fd4d0', MINT = '#a6e9b4', HOLDC = '#d5dbe4', PBL = '#7cc4ff', AMB = '#ffb547';
+    const ST2 = `stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"`;
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const poly = (pts, fill, ex = ST2) => `<polygon points="${P(pts)}" fill="${fill}" ${ex}/>`;
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const ln = (a, b, col, w, ex = '') => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${f1(w)}" ${ex}/>`;
+    const dot = (p, r, col, ex = `stroke="${OUT}" stroke-width="2"`) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(Math.max(0.1, r))}" fill="${col}" ${ex}/>`;
+    const rect = (x, y, w, h, fill, ex = ST2) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.max(0, w))}" height="${f1(Math.max(0, h))}" fill="${fill}" ${ex}/>`;
+    const FOC = (id, s) => (s ? `<!--F:${id}-->${s}<!--/F-->` : '');   // part in focus: tools/layoutcheck.mjs checks it ends above y 1500
+    const add2 = (a, b) => [a[0] + b[0], a[1] + b[1]];
+    const sub2 = (a, b) => [a[0] - b[0], a[1] - b[1]];
+    const nrm = (a) => { const l = Math.hypot(a[0], a[1]) || 1; return [a[0] / l, a[1] / l]; };
+    const arcPts = (cx, cy, r, a0, a1, n = 24) => { const a = []; for (let i = 0; i <= n; i++) { const q = lerp(a0, a1, i / n); a.push([cx + Math.cos(q) * r, cy + Math.sin(q) * r]); } return a; };
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+    const win = (t, a, b, fi = 0.4, fo = 0.4) => Math.min(sm(seg(t, a, a + fi)), 1 - sm(seg(t, b - fo, b)));
+    // brake fluid colour by pressure (relative: 1 = the lock threshold, 1,35 = driver pressing hard): dark navy → bright blue
+    const fl = (p) => { const u = clamp(p / 1.35), a = [28, 50, 88], b = [110, 196, 255]; return `rgb(${Math.round(lerp(a[0], b[0], u))},${Math.round(lerp(a[1], b[1], u))},${Math.round(lerp(a[2], b[2], u))})`; };
+    const PHC = { hold: HOLDC, dump: TEAL, apply: MINT, norm: '#6b7686' };
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#1b2536" stroke-width="1.5"/></pattern>
+      <linearGradient id="steelV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6372"/><stop offset="0.28" stop-color="#eef1f5"/><stop offset="0.55" stop-color="#aeb6c2"/><stop offset="1" stop-color="#3e4552"/></linearGradient>
+      <linearGradient id="steelH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a6372"/><stop offset="0.3" stop-color="#e6eaf0"/><stop offset="0.6" stop-color="#a9b1be"/><stop offset="1" stop-color="#3e4552"/></linearGradient>
+      <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6eaf0"/><stop offset="0.55" stop-color="#a9b1be"/><stop offset="1" stop-color="#6f7887"/></linearGradient>
+      <radialGradient id="disc" cx="0.5" cy="0.5" r="0.5"><stop offset="0.35" stop-color="#6f7887"/><stop offset="0.6" stop-color="#b9c0ca"/><stop offset="1" stop-color="#7d8592"/></radialGradient>
+      <radialGradient id="tyre" cx="0.5" cy="0.5" r="0.5"><stop offset="0.78" stop-color="#2a2e36"/><stop offset="0.9" stop-color="#3a3f48"/><stop offset="1" stop-color="#15181d"/></radialGradient>
+      <linearGradient id="paint" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5f6b7e"/><stop offset="0.35" stop-color="#c9d0db"/><stop offset="0.65" stop-color="#b3bccb"/><stop offset="1" stop-color="#4f5a6c"/></linearGradient>
+      <linearGradient id="paintO" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3f4a5c"/><stop offset="0.4" stop-color="#7f8ba0"/><stop offset="1" stop-color="#3a4456"/></linearGradient>
+      <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3a52"/><stop offset="1" stop-color="#121a28"/></linearGradient>
+      <linearGradient id="copper" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5a2e"/><stop offset="0.45" stop-color="#e0a565"/><stop offset="1" stop-color="#7a4e28"/></linearGradient>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.86" stop-color="#0d121c" stop-opacity="0.9"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+    </defs>`;
+
+    // =============================== SCREEN TEXT ===============================
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    // title: 64 px lines + exactly ONE subtitle line (34 px); kicker (topic) and speed pill above
+    function title(lines, sub, pillTxt, kicker, al = 1) {
+      let s = '';
+      if (kicker) s += TX(120, 332, kicker, 32, KCOL, 800, 'start', 'letter-spacing="3"');
+      if (pillTxt) { const w = pillTxt.length * 32 * 0.57 + 36; s += `<rect x="${f1(880 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(880 - w / 2, 334, pillTxt, 32, GREY, 700, 'middle'); }
+      lines.forEach((l, i) => { s += TX(120, 424 + i * 78, l, 64, WH, 800, 'start', 'letter-spacing="-1"'); });
+      if (sub) s += TX(120, 424 + (lines.length - 1) * 78 + 62, sub, 34, GREY, 700);
+      return op(al, s);
+    }
+    let LID = 0;
+    // slow one-direction camera push of the drawing layer (diagram scenes): leader targets follow through Zp(), text stays put
+    const DR = { z: 1, cx: 540, cy: 950 };
+    const Zp = (x, y) => [DR.cx + (x - DR.cx) * DR.z, DR.cy + (y - DR.cy) * DR.z];
+    // label: text (36 px) + leader that ends exactly on the part (px, py: drawing coordinates, mapped through the camera push)
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', pill = false) {
+      if (al <= 0.01) return '';
+      [px, py] = Zp(px, py);
+      const id = ++LID, size = 36, wd = [...str].length * size * 0.57, h = size + 8;
+      const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
+      if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
+      const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5);
+      const bg = pill ? `<rect x="${f1(bx - 14)}" y="${f1(top - 4)}" width="${f1(wd + 28)}" height="${f1(h + 6)}" rx="12" fill="${OUT}" opacity="0.88"/>` : '';
+      return `<g opacity="${al.toFixed(2)}">${s}${bg}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    const tag = (str, x, y, al, col, size = 36, anchor = 'start', fw = 800) => (al <= 0.01 ? '' : op(al, TX(x, y, str, size, col, fw, anchor, HALO)));
+    function hero(str, x, y, al, col, cap = '', anchor = 'start', size = 88, capCol = GREY) {
+      if (al <= 0.01) return '';
+      const id = ++LID;
+      let s = TX(x, y, str, size, col, 900, anchor, `data-l="${id}" letter-spacing="-2" ${HALO}`);
+      if (cap) s += TX(x, y + 50, cap, 34, capCol, 800, anchor, `data-l="${id}" ${HALO}`);
+      return op(al, s);
+    }
+    function arrow(p, u, L, w, col = YEL) {
+      if (L < 1) return '';
+      const n = [-u[1], u[0]], hl = Math.min(L, w * 1.6), e = add2(p, [u[0] * L, u[1] * L]), b = add2(p, [u[0] * (L - hl), u[1] * (L - hl)]);
+      const Q = (c, s) => add2(c, [n[0] * s, n[1] * s]);
+      return poly([Q(p, w / 2), Q(b, w / 2), Q(b, w * 1.1), e, Q(b, -w * 1.1), Q(b, -w / 2), Q(p, -w / 2)], col, `stroke="${OUT}" stroke-width="3" stroke-linejoin="round"`);
+    }
+    // dots flowing along a screen polyline (fluid moving)
+    function flowAlong(sp, phase, al, col = WH, gap = 30, r = 5) {
+      if (al < 0.01) return '';
+      const L = [0]; for (let i = 1; i < sp.length; i++) L.push(L[i - 1] + Math.hypot(sp[i][0] - sp[i - 1][0], sp[i][1] - sp[i - 1][1]));
+      let s = ''; for (let d = mod(phase, gap); d < L[L.length - 1]; d += gap) { let i = 1; while (i < L.length - 1 && L[i] < d) i++; const u = (d - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]); s += dot([lerp(sp[i - 1][0], sp[i][0], u), lerp(sp[i - 1][1], sp[i][1], u)], r, col, `opacity="${al.toFixed(2)}"`); }
+      return s;
+    }
+    const pipe = (pts, p, w = 14) => pline(pts, OUT, w + 7) + pline(pts, fl(p), w);
+
+    // =============================== ROAD, TOP VIEW (car drives UP; world X = metres to the LEFT, Y = metres forward) ===============================
+    const RDX = 680, TRK = 0.735, WB = 2.55, KB = 26;     // KB: road-view scale, px per metre
+    let CAM = null;                                      // { k, A: screen anchor, W: world anchor }
+    const SP = (X, Y) => [CAM.A[0] - CAM.k * (X - CAM.W[0]), CAM.A[1] - CAM.k * (Y - CAM.W[1])];
+    function roadCam(t) {
+      const sc = K.scene(t), d = K.dist(t);
+      let k = KB, A = [RDX, 1495 - 0.9 * KB], W = [0, d];
+      if (sc === 1) { k = lerp(36, KB, sm(seg(t, 0, 2.6))); A = [RDX, 1495 - 0.9 * k]; }
+      if (sc === 2) { const e = Math.pow(seg(t, K.TIMP + 0.25, S[2]), 1.3); k = KB * Math.pow(42 / KB, e); A = [RDX, lerp(1495 - 3.45 * KB, 1330, e)]; W = [0, d + WB]; }
+      if (sc === 7) { const u = sm(seg(t, T.pull7[0], T.pull7[1])); k = KB * Math.pow(18 / KB, u) * Math.pow(16.5 / 18, seg(t, T.pull7[1] - 0.6, T.go7 + 1)); A = [RDX, lerp(1495 - 0.9 * KB, 690 + 3.52 * k, u) + 520 * sm(seg(t, T.go7, T.go7 + 3))]; }
+      return { k, A, W };
+    }
+    function wheelTop(x, y, steer, sDist, locked) {
+      let q = `<g transform="translate(${x},${y}) rotate(${(-steer).toFixed(2)})"><rect x="-0.11" y="-0.30" width="0.22" height="0.60" rx="0.05" fill="#15181d" stroke="${locked ? RED : OUT}" stroke-width="${locked ? 0.09 : 0.03}"/>`;
+      for (let j = 0; j < 5; j++) { const yy = 0.27 - mod(sDist + j * 0.12, 0.6); if (yy > -0.27) q += `<rect x="-0.09" y="${yy.toFixed(3)}" width="0.18" height="0.035" fill="#6a717d"/>`; }
+      return q + '</g>';
+    }
+    // Vios-like sedan from above, origin = rear-axle centre, front = −y (metres), drawn at scale k
+    function carTop(o) {
+      const { x, y, hd = 0, k, steer = 0, sF = 0, sR = 0, lock = false, brake = 0, paint = 'paint', hazard = 0 } = o;
+      const body = 'M-0.84,-3.22 Q-0.84,-3.50 -0.45,-3.52 L0.45,-3.52 Q0.84,-3.50 0.84,-3.22 L0.86,0.55 Q0.86,0.90 0.45,0.90 L-0.45,0.90 Q-0.86,0.90 -0.86,0.55 Z';
+      let q = `<path d="${body}" fill="#000" opacity="0.35" transform="translate(0.10,0.12)"/>`;
+      q += wheelTop(-TRK, 0, 0, sR, lock) + wheelTop(TRK, 0, 0, sR, lock) + wheelTop(-TRK, -WB, steer, sF, lock) + wheelTop(TRK, -WB, steer, sF, lock);
+      q += `<path d="${body}" fill="url(#${paint})" stroke="${OUT}" stroke-width="0.05"/>`;
+      q += `<path d="M-0.72,-1.98 L0.72,-1.98 L0.62,-1.42 L-0.62,-1.42 Z" fill="url(#glass)"/><rect x="-0.66" y="-1.42" width="1.32" height="1.36" rx="0.12" fill="${paint === 'paint' ? '#a7b1c0' : '#5c677a'}"/>`;
+      q += `<path d="M-0.62,-0.06 L0.62,-0.06 L0.70,0.38 L-0.70,0.38 Z" fill="url(#glass)"/>`;
+      q += `<rect x="-1.02" y="-1.88" width="0.18" height="0.12" rx="0.04" fill="#5f6b7e"/><rect x="0.84" y="-1.88" width="0.18" height="0.12" rx="0.04" fill="#5f6b7e"/>`;
+      q += `<path d="M-0.74,-3.48 L-0.40,-3.50 L-0.40,-3.38 L-0.76,-3.34 Z M0.74,-3.48 L0.40,-3.50 L0.40,-3.38 L0.76,-3.34 Z" fill="#fff4cf"/>`;
+      q += `<path d="M-0.78,0.86 L-0.42,0.88 L-0.42,0.78 L-0.80,0.74 Z M0.78,0.86 L0.42,0.88 L0.42,0.78 L0.80,0.74 Z" fill="${brake ? '#ff5a5a' : '#6a3434'}"/>`;
+      if (brake) q += `<circle cx="-0.6" cy="0.86" r="0.32" fill="#ff5a5a" opacity="0.28"/><circle cx="0.6" cy="0.86" r="0.32" fill="#ff5a5a" opacity="0.28"/>`;
+      if (hazard > 0) for (const [hx, hy] of [[-0.8, -3.36], [0.8, -3.36], [-0.82, 0.78], [0.82, 0.78]]) q += `<circle cx="${hx}" cy="${hy}" r="0.16" fill="${AMB}"/><circle cx="${hx}" cy="${hy}" r="0.42" fill="${AMB}" opacity="0.3"/>`;
+      return `<g transform="translate(${f1(x)},${f1(y)}) rotate(${hd.toFixed(2)}) scale(${CAM.k.toFixed(3)})">${q}</g>`;
+    }
+    // our car's state on the road: d (rear axle, m), lateral (m, + left), heading (deg), steer (deg)
+    function carState(t) {
+      const sc = K.scene(t), d = K.dist(t), db = Math.max(0, K.dBrake(t));
+      if (sc === 2) return { d, lat: 0, hd: 0, steer: 12 * sm(seg(t, T.lock2 + 0.1, T.lock2 + 0.5)) };
+      const L = (q) => K.lat(Math.max(0, q));
+      const dl = (L(db + 0.05) - L(db - 0.05)) / 0.1, c = (L(db + 0.3) - 2 * L(db) + L(db - 0.3)) / 0.09;
+      return { d, lat: L(db), hd: -Math.atan(dl) / DEG, steer: Math.atan(WB * c) / DEG };
+    }
+    const obsRearAxle = (t) => K.dist(K.tBrake(t)) + 3.52 + K.OBS + 0.9;
+    function road(t) {
+      const sc = K.scene(t), cs = carState(t), k = CAM.k, v = K.vCar(t), shift = v * k / 30;
+      const Ymin = CAM.W[1] + (CAM.A[1] - 1940) / k, Ymax = CAM.W[1] + (CAM.A[1] + 20) / k;
+      const xL = (X) => CAM.A[0] - k * (X - CAM.W[0]);
+      let s = rect(0, 0, 1080, 1920, '#17251c', 'stroke="none"');
+      // grass stripes (every 4 m) so the speed reads
+      // uneven bands (seeded hash per 4 m) so camera / car motion always reads, even when periodic marks would alias
+      for (let Y = Math.floor(Ymin / 4) * 4; Y < Ymax; Y += 4) { const h = mod(Math.sin(Y * 12.9898 + 4.1) * 43758.5453, 1), y0 = SP(0, Y + 4)[1], y1 = SP(0, Y)[1]; const g = Math.round(lerp(18, 44, h)); s += rect(0, y0, 1080, y1 - y0 + 0.5, `rgb(${g - 6},${g + 8},${g - 2})`, 'stroke="none"'); }
+      s += rect(xL(5.85), 0, xL(-2.35) - xL(5.85), 1920, '#1a212d', 'stroke="none"');
+      s += rect(xL(5.25) - 3, 0, 6, 1920, '#c9cfd8', 'stroke="none" opacity="0.7"') + rect(xL(-1.75) - 3, 0, 6, 1920, '#c9cfd8', 'stroke="none" opacity="0.7"');
+      for (let Y = Math.floor(Ymin / 9) * 9; Y < Ymax; Y += 9) { const y0 = SP(0, Y + 3)[1], y1 = SP(0, Y)[1]; s += `<rect x="${f1(xL(1.75) - 3)}" y="${f1(y0)}" width="6" height="${f1(y1 - y0 + shift)}" fill="#c9cfd8" opacity="${f1(0.6 * (y1 - y0) / (y1 - y0 + shift))}"/>`; }
+      for (let Y = Math.floor(Ymin / 10) * 10; Y < Ymax; Y += 10) for (const X of [6.7, -3.1]) { const p = SP(X, Y); s += `<rect x="${f1(p[0] - 5)}" y="${f1(p[1] - 5)}" width="10" height="${f1(10 + shift)}" fill="#7d8798" opacity="${f1(10 / (10 + shift))}"/>`; }
+      // tyre marks: no ABS = solid black lines from the lock; ABS = short faint marks, one per 15 Hz cycle
+      const WHL = [[-TRK, 0], [TRK, 0], [-TRK, WB], [TRK, WB]];
+      if (sc === 2 && t > T.lock2) {
+        const Y0 = K.dist(T.lock2);
+        for (const [lx, ly] of WHL) { const a = SP(lx, Y0 + ly), b = SP(lx, cs.d + ly); s += rect(a[0] - 0.1 * k, b[1], 0.2 * k, a[1] - b[1], '#05070a', 'stroke="none" opacity="0.9"'); }
+      }
+      if (sc === 1 || sc === 7) {
+        const tb = K.tBrake(t), te = Math.min(t, K.tStop(tb) - 0.05);
+        for (let i = 0; tb + 0.15 + i / 15 < te; i++) {
+          const ti = tb + 0.15 + i / 15, Yi = K.dist(ti), dbi = K.dBrake(ti);
+          for (const [lx, ly] of WHL) { const p = SP(lx + K.lat(dbi + ly), Yi + ly); s += rect(p[0] - 0.09 * k, p[1] - 0.25 * k, 0.18 * k, 0.5 * k, '#05070a', 'stroke="none" opacity="0.5"'); }
+        }
+      }
+      // obstacle: a stopped car in our lane, hazard lights blinking
+      const oy = obsRearAxle(t), op0 = SP(0, oy);
+      let obs = '';
+      if (op0[1] > -200 && op0[1] < 2100) obs = carTop({ x: op0[0], y: op0[1], k, paint: 'paintO', brake: 1, hazard: mod(t * 1.6, 1) < 0.55 ? 1 : 0 });
+      // our car
+      const cp = SP(cs.lat, cs.d), lock = sc === 2 && K.locked2(t), sD = K.roll(t);
+      const car = carTop({ x: cp[0], y: cp[1], hd: cs.hd, k, steer: cs.steer, sF: sD, sR: sD, lock, brake: t >= K.tBrake(t) ? 1 : 0 });
+      return { s, obs, car, cs, cp };
+    }
+
+    // =============================== SCENE 1: outside, real speed — the ABS car brakes AND steers ===============================
+    function scene1(t) {
+      CAM = roadCam(t);
+      const R = road(t);
+      const D = R.s + R.obs + FOC('car', R.car);
+      const O = hero('100 km/h', 120, 1200, fin(t, T.hero1), WH);
+      return { D, O, tt: title(['Phanh gấp,', 'sao vẫn lái được?'], 'nhờ ABS chống bó cứng', K.speedLabel(t), 'HỆ THỐNG PHANH', fin(t, 0.1, 0.3)), band: 640 };
+    }
+
+    // =============================== SCENE 2: same moment WITHOUT ABS — wheels lock, the car slides straight ===============================
+    function scene2(t) {
+      CAM = roadCam(t);
+      const R = road(t), cs = R.cs, k = CAM.k;
+      let D = R.s + R.obs + FOC('car', R.car), O = '';
+      // where the front wheels point (white dashed arc, radius = wheelbase / tan 12°) vs where the car goes (red, straight)
+      const a1 = fin(t, T.lock2 + 0.25, 0.5);
+      if (a1 > 0.01) {
+        const Rr = WB / Math.tan(12 * DEG), th0 = Math.asin(3.52 / Rr), th1 = th0 + (45 * DEG - th0) * a1, pts = [];
+        for (let j = 0; j <= 24; j++) { const th = lerp(th0, th1, j / 24); pts.push(SP(Rr * (1 - Math.cos(th)), cs.d + Rr * Math.sin(th))); }
+        const e = pts[pts.length - 1], u = nrm(sub2(e, pts[pts.length - 2]));
+        D += FOC('steer', pline(pts, OUT, 11) + pline(pts, WH, 5, `stroke-dasharray="16 11" stroke-dashoffset="${f1(-50 * t)}"`) + arrow(e, u, 30, 14, WH));
+        const r0 = SP(0, cs.d - 0.2), r1 = SP(0, cs.d + 3.52 + 1.0);
+        D += FOC('slide', arrow(r0, [0, -1], r0[1] - r1[1], 0.3 * k, RED));
+        const lp = SP(Rr * (1 - Math.cos(35 * DEG)), cs.d + Rr * Math.sin(35 * DEG));
+        O += label('hướng lái', 160, 1075, lp[0], lp[1], fin(t, T.lb2a), WH);
+        O += label('xe trượt thẳng', 130, 1226, r0[0], r0[1] - 0.9 * k, fin(t, T.lb2b), RED);
+      }
+      // impact at the obstacle's rear bumper: red rings
+      if (t >= K.TIMP) {
+        const c = SP(0, cs.d + 3.55), ph = t - K.TIMP;
+        for (let j = 0; j < 2; j++) { const f = mod(ph * 0.8 + j / 2, 1); D += `<ellipse cx="${f1(c[0])}" cy="${f1(c[1])}" rx="${f1(k * (0.6 + 1.6 * f))}" ry="${f1(k * (0.25 + 0.7 * f))}" fill="none" stroke="${RED}" stroke-width="5" opacity="${f1(0.85 * (1 - f))}"/>`; }
+      }
+      const lk = K.locked2(t);
+      O += hero(lk ? '0' : '880', 120, 900, fin(t, T.hero2), lk ? RED : WH, 'vòng/phút bánh xe');
+      return { D, O, tt: title(['Bó cứng → mất lái'], 'lốp trượt, không còn bám để lái', K.speedLabel(t), 'KHÔNG CÓ ABS', fin(t, S[1] + 0.1, 0.3)), band: 560 };
+    }
+
+    // =============================== SCENE 3: KEY PART — wheel-speed sensor + tone ring, ECU compares ===============================
+    const C3 = [450, 1150], WS = 1.45;                                  // wheel centre, drawing scale
+    const SA = -50 * DEG;                                                   // sensor angle (upper right)
+    const sig3 = (tt) => (mod(K.angW(tt) * 48 / TAU, 1) < 0.5 ? 1 : 0);    // square wave: tooth / gap under the sensor
+    function wheelFace(c, ang, dimA) {
+      let s = '';
+      // tyre + rim (ghost, dimmed: not the point of this scene)
+      let g = dot(c, 230 * WS, 'url(#tyre)', `stroke="${OUT}" stroke-width="3"`) + dot(c, 186 * WS, '#1e232b', 'stroke="none"');
+      g += `<circle cx="${c[0]}" cy="${c[1]}" r="${f1(178 * WS)}" fill="none" stroke="#9aa3b0" stroke-width="12"/>`;
+      g += dot(c, 160 * WS, 'url(#disc)', `stroke="${OUT}" stroke-width="2"`);
+      for (let j = 0; j < 12; j++) { const a = ang + j * TAU / 12; g += dot([c[0] + Math.cos(a) * 150 * WS, c[1] + Math.sin(a) * 150 * WS], 4, '#4a515e', 'stroke="none"'); }
+      s += op(dimA, g);
+      // tone ring: 48 teeth (bright — the part we talk about)
+      s += dot(c, 112 * WS, '#59606d', `stroke="${OUT}" stroke-width="2"`);
+      for (let j = 0; j < 48; j++) {
+        const a = ang + j * TAU / 48, w = TAU / 48 * 0.5;
+        const pts = [[Math.cos(a - w / 2) * 110 * WS, Math.sin(a - w / 2) * 110 * WS], [Math.cos(a - w / 2.6) * 136 * WS, Math.sin(a - w / 2.6) * 136 * WS], [Math.cos(a + w / 2.6) * 136 * WS, Math.sin(a + w / 2.6) * 136 * WS], [Math.cos(a + w / 2) * 110 * WS, Math.sin(a + w / 2) * 110 * WS]].map((p) => add2(c, p));
+        const near = Math.abs(Math.atan2(Math.sin(a - SA), Math.cos(a - SA))) < TAU / 96;
+        s += poly(pts, near ? TEAL : '#c3cad5', `stroke="${OUT}" stroke-width="1.5"`);
+      }
+      s += dot(c, 86 * WS, 'url(#steel)', `stroke="${OUT}" stroke-width="2"`) + dot(c, 34 * WS, '#59606d', `stroke="${OUT}" stroke-width="2"`);
+      for (let j = 0; j < 4; j++) { const a = ang + j * TAU / 4 + 0.4; s += dot([c[0] + Math.cos(a) * 58 * WS, c[1] + Math.sin(a) * 58 * WS], 9, '#8d96a5'); }
+      return s;
+    }
+    function sensor(c) {
+      const u = [Math.cos(SA), Math.sin(SA)], n = [-u[1], u[0]], P0 = add2(c, [u[0] * 142 * WS, u[1] * 142 * WS]), P1 = add2(c, [u[0] * 228 * WS, u[1] * 228 * WS]);
+      const Q = (p, s) => add2(p, [n[0] * s, n[1] * s]);
+      let s = poly([Q(P0, 11 * WS), Q(P1, 11 * WS), Q(P1, -11 * WS), Q(P0, -11 * WS)], '#2a2e36', `stroke="${WH}" stroke-width="3"`);
+      s += poly([Q(P1, 18 * WS), add2(Q(P1, 18 * WS), [u[0] * 26 * WS, u[1] * 26 * WS]), add2(Q(P1, -18 * WS), [u[0] * 26 * WS, u[1] * 26 * WS]), Q(P1, -18 * WS)], '#3a414c', `stroke="${WH}" stroke-width="3"`);
+      return { s, tip: P0, end: add2(P1, [u[0] * 26 * WS, u[1] * 26 * WS]), mid: add2(c, [u[0] * 190 * WS, u[1] * 190 * WS]) };
+    }
+    function scene3(t) {
+      DR.z = 1 + 0.03 * (t - S[2]); DR.cx = 582; DR.cy = 992;             // push in on the sensor tip
+      const st = K.abs(t), ang = K.angW(t), c = C3;
+      let D = wheelFace(c, ang, 0.35);
+      const sn = sensor(c);
+      D += FOC('sensor', sn.s);
+      // wire from the sensor to the ECU, the pulse signal travels along it
+      const se = Zp(sn.end[0], sn.end[1]), wire = [se, [760, se[1]], [760, 802]];       // screen space (the panel is not pushed)
+      const W3 = pline(wire, OUT, 9) + pline(wire, '#7d8798', 4);
+      let O = W3 + label('vòng răng', 130, 1010, c[0] - 178, c[1] - 40, fin(t, T.lb3a), WH, 'start', true);
+      O += label('cảm biến', 440, 900, sn.mid[0] - 10, sn.mid[1] + 8, fin(t, T.lb3b), WH, 'start', true);
+      // ECU panel (screen space, not pushed): pulse trace, then the two speeds compared
+      const pa = fin(t, T.trace3 - 0.3, 0.4);
+      let E = rect(560, 592, 330, 210, '#111826', `stroke="#3a4a62" stroke-width="3" rx="16"`) + TX(580, 632, 'ECU', 30, WH, 900);
+      // pulse trace strip (y 800–848): newest at the right, 230 px per second of screen time
+      { const x0 = 584, x1 = 868, yH = 738, yL = 778, pts = []; const span = (x1 - x0) / 230;
+        for (let j = 0; j <= 240; j++) { const tt = t - span * (1 - j / 240); if (tt < S[2]) continue; const y = sig3(tt) ? yH : yL; const x = x1 - (t - tt) * 230; if (pts.length) pts.push([x, pts[pts.length - 1][1]]); pts.push([x, y]); }
+        E += rect(578, 726, 296, 62, '#0b1018', 'stroke="none" rx="8"');
+        if (pts.length > 1) E += pline(pts, TEAL, 4); }
+      // speeds: car (white) vs wheel (teal, → red when slip > 15 %); car & wheel glyphs instead of words
+      const ea = fin(t, T.ecu3, 0.5), L = 206, x0 = 662, lw = L * (1 - st.slip / 100), bad = st.slip > 15;
+      let B = '';
+      B += carGlyph([622, 667]) + rect(x0, 657, L, 20, WH, `stroke="none" rx="6"`);
+      B += wheelGlyph([622, 704], ang) + rect(x0, 694, lw, 20, bad ? RED : TEAL, `stroke="none" rx="6"`);
+      if (st.slip > 6) B += rect(x0 + lw + 2, 694, L - lw - 2, 20, 'none', `stroke="${RED}" stroke-width="3" stroke-dasharray="6 4" rx="6"`);
+      E = E + op(ea, B);
+      O += op(pa, E);
+      const ha = fin(t, T.hero3), warn = t >= T.warn3;
+      O += hero('≈' + Math.round(st.slip) + ' %', 120, 740, ha, warn ? RED : WH, warn ? 'sắp bó cứng!' : 'trượt', 'start', 88, warn ? RED : GREY);
+      return { D, O, tt: title(['Cảm biến báo sắp bó'], 'ECU so tốc độ bánh với xe', K.speedLabel(t), 'CẢM BIẾN TỐC ĐỘ', fin(t, S[2] + 0.1, 0.3)), band: 560 };
+    }
+    function carGlyph(c) { return rect(c[0] - 26, c[1] - 9, 52, 16, '#c9d0db', `stroke="none" rx="6"`) + rect(c[0] - 14, c[1] - 18, 28, 12, '#c9d0db', `stroke="none" rx="5"`) + dot([c[0] - 14, c[1] + 8], 6, '#5a6372', 'stroke="none"') + dot([c[0] + 14, c[1] + 8], 6, '#5a6372', 'stroke="none"'); }
+    function wheelGlyph(c, a) { let s = dot(c, 17, '#2a2e36', `stroke="#c9d0db" stroke-width="4"`); for (let j = 0; j < 3; j++) { const b = a + j * TAU / 3; s += ln(c, [c[0] + Math.cos(b) * 12, c[1] + Math.sin(b) * 12], '#c9d0db', 3); } return s; }
+
+    // =============================== SCENES 4–6: the actuator, one part at a time ===============================
+    const AC = { mc: [150, 330, 700], J1: [420, 700], H: [590, 700], J2: [800, 700], G: [892, 862], Tt: [800, 1062], R: [690, 1062], acc: [555, 1062], pump: [420, 1062], disc: [800, 1338] };
+    // horizontal solenoid valve: body, coil on top, plunger; open = channel through, closed = plunger blocks the seat
+    function valve(c, open, outline, pIn, pOut, coilOn) {
+      const [cx, cy] = c;
+      let s = rect(cx - 60, cy - 46, 120, 92, '#1e2634', `stroke="${outline}" stroke-width="${outline === '#59606d' ? 3 : 6}" rx="12"`);
+      s += rect(cx - 30, cy - 40, 60, 30, coilOn ? 'url(#copper)' : '#6a5440', `stroke="${OUT}" stroke-width="1.5" rx="4"`);
+      for (let j = 0; j < 5; j++) s += ln([cx - 26 + j * 13, cy - 38], [cx - 26 + j * 13, cy - 12], OUT, 1.5, 'opacity="0.6"');
+      s += rect(cx - 60, cy - 2, 54, 22, fl(pIn), 'stroke="none"') + rect(cx + 6, cy - 2, 54, 22, fl(open ? pIn : pOut), 'stroke="none"');
+      s += rect(cx - 6, cy - 2, 12, 22, open ? fl(pIn) : OUT, 'stroke="none"');
+      s += rect(cx - 9, open ? cy - 14 : cy - 6, 18, open ? 12 : 28, 'url(#steelH)', `stroke="${OUT}" stroke-width="1.5"`);
+      return s;
+    }
+    function gauge(c, p, frozen) {
+      const r = 50, A = (v) => lerp(Math.PI * 0.8, Math.PI * 2.2, clamp(v / 1.4));
+      let s = dot(c, r + 8, '#2a2f37', `stroke="${OUT}" stroke-width="4"`) + dot(c, r, '#e9edf2', `stroke="#5e6876" stroke-width="3"`);
+      s += pline(arcPts(c[0], c[1], r - 12, A(0), A(p), 24), fl(Math.max(0.3, p)), 10);
+      { const a = A(1); s += ln([c[0] + Math.cos(a) * (r - 2), c[1] + Math.sin(a) * (r - 2)], [c[0] + Math.cos(a) * (r - 20), c[1] + Math.sin(a) * (r - 20)], RED, 6); }
+      const a = A(p), tip = [c[0] + Math.cos(a) * (r - 10), c[1] + Math.sin(a) * (r - 10)];
+      s += ln(c, tip, OUT, 6, 'stroke-linecap="round"') + dot(c, 7, OUT, 'stroke="none"');
+      if (frozen > 0.01) s += `<circle cx="${c[0]}" cy="${c[1]}" r="${r + 16}" fill="none" stroke="${HOLDC}" stroke-width="6" stroke-dasharray="10 7" opacity="${f1(frozen)}"/>`;
+      return s;
+    }
+    function masterCyl(pm, push, kick, t) {
+      const [x0, x1, y] = AC.mc, px = x0 + 50 + push - kick;
+      let s = rect(x0 + 40, y - 92, 80, 52, '#232b38', `stroke="#8d96a5" stroke-width="3" rx="6"`) + rect(x0 + 46, y - 66, 68, 22, fl(0.15), 'stroke="none"');
+      s += ln([x0 + 80, y - 40], [x0 + 80, y - 30], '#8d96a5', 6);
+      s += rect(x0, y - 38, x1 - x0, 76, 'url(#steelV)', `stroke="${OUT}" stroke-width="3" rx="8"`);
+      s += rect(px, y - 24, x1 - px - 6, 48, fl(pm), 'stroke="none"');
+      s += rect(px - 22, y - 26, 22, 52, '#8d96a5', `stroke="${OUT}" stroke-width="2"`);
+      s += ln([30, y], [px - 22, y], OUT, 16) + ln([30, y], [px - 22, y], '#aab2be', 10);
+      // driver's force (yellow), grows when the pedal is pushed harder
+      const fw = 12 + 16 * clamp((pm - 0.5) / 0.85);
+      s += arrow([-10 - kick, y - 44], [1, 0], 110 + 40 * clamp((pm - 1) / 0.35), fw, YEL);
+      return s;
+    }
+    function disc(c, ang, pw, al) {
+      let s = dot(c, 106, 'url(#disc)', `stroke="${OUT}" stroke-width="3"`) + dot(c, 52, '#59606d', `stroke="${OUT}" stroke-width="2"`);
+      for (let j = 0; j < 12; j++) { const a = ang + j * TAU / 12; s += dot([c[0] + Math.cos(a) * 80, c[1] + Math.sin(a) * 80], 6, '#4a515e', 'stroke="none"'); }
+      for (let j = 0; j < 4; j++) { const a = ang + j * TAU / 4; s += dot([c[0] + Math.cos(a) * 32, c[1] + Math.sin(a) * 32], 7, '#9aa3b0'); }
+      // spin arrow around the disc: its length follows the wheel speed (drawn exaggerated)
+      const w = K.wVis(K_T) / K.W0, arc = arcPts(c[0], c[1], 128, -Math.PI * 0.95, -Math.PI * 0.95 + Math.PI * 0.9 * clamp(w, 0.1, 1), 20);
+      s += pline(arc, OUT, 12) + pline(arc, w > 0.5 ? MINT : '#8d96a5', 6) + arrow(arc[arc.length - 2], nrm(sub2(arc[arc.length - 1], arc[arc.length - 2])), 22, 12, w > 0.5 ? MINT : '#8d96a5');
+      return op(al, s);
+    }
+    function caliper(c, pw) {
+      const [cx, cy] = [c[0], c[1] - 106];
+      return rect(cx - 50, cy - 46, 100, 70, 'url(#steelV)', `stroke="${OUT}" stroke-width="3" rx="10"`) + rect(cx - 30, cy - 30, 60, 26, fl(pw), `stroke="${OUT}" stroke-width="1.5" rx="4"`);
+    }
+    let K_T = 0;
+    // the whole actuator diagram; vis = per-part opacity (0 hidden … 0,35 dimmed … 1 in focus)
+    function actuator(t, st, vis) {
+      K_T = t;
+      const { pm, pw, H, R, acc, pump } = st, pLow = 0.12, ang = K.angW(t);
+      const kick = pump ? 5 * Math.max(0, Math.sin(TAU * 3.2 * t)) : 0;
+      let s = '';
+      // pipes
+      const mLine = [[330, 700], [530, 700]], wLine = [[650, 700], [800, 700], [800, 1188]], gStub = [[800, AC.G[1]], [842, AC.G[1]]];
+      const rLine = [[800, AC.Tt[1]], [750, AC.Tt[1]]], lowL = [[630, AC.R[1]], [605, AC.R[1]]], accPump = [[505, AC.acc[1]], [462, AC.acc[1]]], ret = [[420, 1020], [420, 700]];
+      s += op(vis.mc, pipe(mLine, pm));
+      s += op(vis.wl, pipe(wLine, pw) + pipe(gStub, pw));
+      s += op(vis.rv, pipe(rLine, pw) + pipe(lowL, pLow));
+      s += op(vis.pump, pipe(accPump, pLow) + pipe(ret, pm));
+      // flow dots: apply (master → wheel), dump (wheel → accumulator), pump return (accumulator → master side)
+      if (st.phase === 'norm' || st.phase === 'apply') s += op(Math.min(vis.wl, vis.mc), flowAlong([[330, 700], [800, 700], [800, 1180]], t * 70, 0.85));
+      if (R > 0.5) s += op(vis.rv, flowAlong([[800, 900], [800, AC.Tt[1]], [600, AC.Tt[1]]], t * 90, 0.95, TEAL, 26));
+      if (pump) s += op(vis.pump, flowAlong([[505, AC.acc[1]], [420, AC.acc[1]], [420, 700], [520, 700]], t * 70, 0.95, MINT, 28));
+      // parts
+      s += op(vis.mc, masterCyl(pm, 14 * clamp((pm - 1) / 0.35), kick, t));
+      const hCol = H > 0.5 ? HOLDC : st.phase === 'apply' ? MINT : '#59606d';
+      s += op(vis.hv, FOC('hv', valve(AC.H, H < 0.5, hCol, pm, pw, H > 0.5)));
+      s += op(vis.wl, FOC('gauge', gauge(AC.G, pw, vis.frozen || 0)));
+      s += op(vis.rv, FOC('rv', valve(AC.R, R > 0.5, R > 0.5 ? TEAL : '#59606d', pw, pLow, R > 0.5)));
+      // accumulator: cylinder, fluid (from below), piston, spring
+      if (vis.acc > 0.01) {
+        const [ax, ay] = AC.acc, lev = 14 + 70 * acc;
+        let a = rect(ax - 46, ay - 64, 92, 128, '#1e2634', `stroke="#aab2be" stroke-width="3" rx="10"`) + rect(ax - 42, ay + 60 - lev, 84, lev, fl(pLow + 0.15 * acc), 'stroke="none"');
+        a += rect(ax - 42, ay + 50 - lev, 84, 10, 'url(#steelV)', 'stroke="none"');
+        const top = ay - 60, bot = ay + 50 - lev, pts = [];
+        for (let j = 0; j <= 10; j++) pts.push([ax + (j % 2 ? 22 : -22) * (j === 0 || j === 10 ? 0 : 1), lerp(top, bot, j / 10)]);
+        a += pline(pts, '#c3cad5', 3);
+        s += op(vis.acc, FOC('acc', a));
+      }
+      // pump + motor
+      if (vis.pump > 0.01) {
+        const [qx, qy] = AC.pump, pa = pump ? t * 9 : 0;
+        let q = dot([qx, qy], 42, '#1e2634', `stroke="${pump ? MINT : '#59606d'}" stroke-width="5"`);
+        for (let j = 0; j < 6; j++) { const b = pa + j * TAU / 6; q += ln([qx, qy], [qx + Math.cos(b) * 34, qy + Math.sin(b) * 34], '#aab2be', 5); }
+        q += dot([qx, qy], 9, '#59606d') + rect(qx - 30, qy + 48, 60, 52, 'url(#steelV)', `stroke="${OUT}" stroke-width="2" rx="6"`);
+        s += op(vis.pump, FOC('pump', q));
+      }
+      s += op(vis.disc, disc(AC.disc, ang, pw, 1) + FOC('cal', caliper(AC.disc, pw)));
+      return s;
+    }
+    function scene4(t) {
+      const st = K.abs(t), fz = fin(t, T.hold4 + 0.6, 0.5);
+      const vis = { mc: 1, wl: 1, hv: 1, rv: 0, acc: 0, pump: 0, disc: t < T.hold4 ? 1 : lerp(1, 0.5, fin(t, T.hold4, 0.5)), frozen: fz };
+      const D = actuator(t, st, vis);
+      let O = label('xi lanh chính', 120, 836, 240, 738, win(t, T.lb4a, T.hold4 + 0.9));
+      O += label('càng phanh', 470, 1234, 752, 1222, win(t, T.lb4b, T.hold4 + 0.9));
+      O += label('van giữ áp', 340, 625, 548, 662, fin(t, T.lb4c - 1.0), WH);
+      return { D, O, tt: title(['Bước 1: giữ áp'], 'van đóng, áp suất không tăng thêm', K.speedLabel(t), 'BỘ CHẤP HÀNH', fin(t, S[3] + 0.1, 0.3)), band: 560 };
+    }
+    function scene5(t) {
+      const st = K.abs(t), add = fin(t, T.add5[0], 0.6), pin = fin(t, T.pumpIn5[0], 0.5), pf = fin(t, T.pump5 - 0.4, 0.4);
+      const f1v = lerp(1, 0.35, pf);                                        // release valve + accumulator: in focus, then dimmed when the pump comes in
+      const vis = { mc: lerp(0.35, 1, pf), wl: lerp(1, 0.6, pf), hv: 0.35, rv: add * f1v, acc: add * f1v, pump: pin, disc: lerp(1, 0.45, pf), frozen: 0 };
+      const D = actuator(t, st, vis);
+      let O = label('van giảm áp', 470, 1196, 690, 1104, win(t, T.lb5a, T.pump5 - 0.3));
+      O += label('bình tích áp', 380, 960, 520, 998, win(t, T.lb5b, T.pump5 - 0.3));
+      O += label('bơm', 200, 1196, 392, 1094, fin(t, T.lb5c));
+      return { D, O, tt: title(['Bước 2: giảm áp'], 'xả dầu, bánh quay trở lại', K.speedLabel(t), 'BỘ CHẤP HÀNH', fin(t, S[4] + 0.1, 0.3)), band: 560 };
+    }
+    // scene 6 chart geometry: slip scale (left) + pressure trace (right)
+    const CH = { sx: 170, y0: 1060, y1: 700, tx0: 380, tx1: 930 };
+    const slipY = (s) => lerp(CH.y0, CH.y1, clamp(s / 30));
+    const presY = (p) => lerp(CH.y0, CH.y1, clamp(p / 1.15));
+    function chart(t, al) {
+      if (al < 0.01) return { D: '', O: '' };
+      const st = K.abs(t);
+      let s = '';
+      // slip scale: 0–30 %, band 10–20 % (mint), over 20 % = red zone
+      s += rect(CH.sx - 22, CH.y1, 44, CH.y0 - CH.y1, '#141b28', `stroke="#3a4a62" stroke-width="3" rx="10"`);
+      s += rect(CH.sx - 22, slipY(30), 44, slipY(20) - slipY(30), RED, 'stroke="none" opacity="0.28" rx="10"');
+      s += rect(CH.sx - 22, slipY(20), 44, slipY(10) - slipY(20), MINT, 'stroke="none" opacity="0.45"');
+      const sy = slipY(st.slip);
+      s += FOC('slip', dot([CH.sx, sy], 17, st.slip > 20.5 ? RED : WH, `stroke="${OUT}" stroke-width="4"`));
+      // pressure trace with the phase colours behind; pen moves right, then the paper scrolls (3 s window)
+      const span = 3, w = CH.tx1 - CH.tx0, t0 = T.cyc6 - 0.4, X = (tt) => (t - t0 < span ? CH.tx0 + (tt - t0) / span * w : CH.tx1 - (t - tt) / span * w);
+      s += rect(CH.tx0 - 10, CH.y1 - 10, w + 20, CH.y0 - CH.y1 + 20, '#111826', `stroke="#3a4a62" stroke-width="3" rx="14"`);
+      s += ln([CH.tx0, presY(1)], [CH.tx1, presY(1)], RED, 3, 'stroke-dasharray="10 8" opacity="0.8"');
+      const ta = Math.max(t0, t - span), pts = [], n = 720;
+      let lastPh = null, bx = 0;
+      for (let j = 0; j <= n; j++) {
+        const tt = lerp(ta, t, j / n), a = K.abs(tt), x = X(tt);
+        pts.push([x, presY(a.pw)]);
+        if (a.phase !== lastPh) { if (lastPh && lastPh !== 'norm') s += rect(bx, CH.y1, x - bx, CH.y0 - CH.y1, PHC[lastPh], 'stroke="none" opacity="0.2"'); lastPh = a.phase; bx = x; }
+      }
+      if (lastPh && lastPh !== 'norm') s += rect(bx, CH.y1, X(t) - bx, CH.y0 - CH.y1, PHC[lastPh], 'stroke="none" opacity="0.2"');
+      s += FOC('trace', pline(pts, OUT, 10) + pline(pts, PBL, 6) + dot(pts[pts.length - 1], 9, PBL));
+      let O = tag('trượt', 120, 652, 1, WH, 34) + tag('10–20 %', CH.sx + 34, slipY(15) + 12, 1, MINT, 32) + tag('áp suất', CH.tx0, 652, 1, PBL, 34);
+      return { D: op(al, s), O: op(al, O) };
+    }
+    function scene6(t) {
+      const st = K.abs(t), cA = fin(t, T.chart6[0] + 0.4, 0.5), dA = 1 - fin(t, T.chart6[0], 0.5);
+      const vis = { mc: 0.35, wl: 1, hv: 1, rv: 0.35, acc: 0.35, pump: 0.35, disc: 0.6, frozen: 0 };
+      let D = dA > 0.01 ? op(dA, actuator(t, st, vis)) : '', O = '';
+      O += op(dA, label('van giữ áp', 340, 625, 548, 662, win(t, T.lb6a, T.chart6[0] + 0.2)));
+      const C = chart(t, cA);
+      O += C.D + C.O;                                                        // chart lives in screen space (no push)
+      O += hero('≈15 lần/giây', 120, 1200, fin(t, T.hero6), WH);
+      return { D, O, tt: title(['Bước 3: tăng áp'], 'rồi lặp lại, mỗi bánh một cặp van', K.speedLabel(t), 'BỘ CHẤP HÀNH', fin(t, S[5] + 0.1, 0.3)), band: 560 };
+    }
+
+    // =============================== SCENE 7: outside again — brakes, steers round, stops in ≈44 m ===============================
+    function scene7(t) {
+      CAM = roadCam(t);
+      const R = road(t);
+      let D = R.s + R.obs + FOC('car', R.car), O = '';
+      // stopping-distance ruler on the left verge: brake point → where the front bumper stopped
+      const ra = win(t, T.hero7 - 0.2, T.go7 + 0.6, 0.5, 0.5);
+      if (ra > 0.01) {
+        const Yb = K.dist(T.b7) + 3.52, Ys = Yb + K.DSTOP, a0 = SP(6.2, Yb), b = SP(6.2, Ys), a = [a0[0], Math.min(a0[1], 1490)];
+        let r = ln(SP(5.25, Ys), SP(-1.75, Ys), WH, 4, 'stroke-dasharray="12 8"');
+        if (a0[1] <= 1490) r += ln(SP(5.25, Yb), SP(-1.75, Yb), WH, 4, 'stroke-dasharray="12 8"');
+        r += ln(a, b, OUT, 12) + ln(a, b, MINT, 6) + (a0[1] <= 1490 ? ln([a[0] - 16, a[1]], [a[0] + 16, a[1]], MINT, 6) : '') + ln([b[0] - 16, b[1]], [b[0] + 16, b[1]], MINT, 6);
+        r = FOC('ruler', r);
+        D += op(ra, r);
+        O += hero('≈44 m', 120, 1060, ra, MINT, 'quãng phanh');
+      }
+      return { D, O, tt: title(['Nhả – nhấp phanh', '→ vẫn lái được'], '≈15 lần/giây, bánh không bó cứng', K.speedLabel(t), 'CÓ ABS', fin(t, S[6] + 0.1, 0.3)), band: 640 };
+    }
+
+    // =============================== RENDER ===============================
+    const SC = [scene1, scene2, scene3, scene4, scene5, scene6, scene7];
+    function render(t) {
+      LID = 0;
+      DR.z = 1; DR.cx = 490; DR.cy = 1030;
+      // actuator scenes 4–6: a push per scene, eased back out at each new step
+      if (t >= S[3] && t < S[4]) DR.z = 0.94 + 0.02 * (t - S[3]);
+      if (t >= S[4] && t < S[5]) DR.z = lerp(1.08, 0.94, sm(seg(t, S[4], S[4] + 0.6))) + 0.02 * (t - S[4]);
+      if (t >= S[5] && t < S[6]) DR.z = lerp(1.10, 0.94, sm(seg(t, S[5], S[5] + 0.6))) + 0.025 * (t - S[5]);
+      let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.5"/>`;
+      const sc = K.scene(t), r = SC[sc - 1](t);
+      // dissolves at the cuts 1→2, 2→3, 3→4, 6→7 (4→5→6 is one continuous diagram)
+      const fi = (a) => lerp(0.15, 1, seg(t, a, a + 0.35)), fo = (b) => clamp((b - t) / 0.25);
+      let a = 1;
+      if (sc === 1) a = fo(S[1]);
+      if (sc === 2) a = Math.min(fi(S[1]), fo(S[2]));
+      if (sc === 3) a = Math.min(fi(S[2]), fo(S[3]));
+      if (sc === 4) a = fi(S[3]);
+      if (sc === 6) a = fo(S[6]);
+      if (sc === 7) a = fi(S[6]);
+      let D = r.D;
+      if (Math.abs(DR.z - 1) > 0.0005) D = `<g transform="translate(${DR.cx} ${DR.cy}) scale(${DR.z.toFixed(4)}) translate(${-DR.cx} ${-DR.cy})">${D}</g>`;
+      s += op(a, D);
+      s += `<rect x="0" y="0" width="1080" height="${r.band}" fill="url(#tb)"/>`;
+      s += op(a, r.O) + r.tt;
+      document.getElementById('stage').innerHTML = s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
