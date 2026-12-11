@@ -90,7 +90,7 @@ pumpW(T.pump5, S[6], (t) => 0.014 * seg(t, T.pump5, T.pump5 + 0.2) * (1 - seg(t,
 
 // ================= SCENE 3: sensor ticks, rising warning =================
 { let prev = Math.floor(K.angW(S[2] + 0.4) * 48 / TAU); for (let t = S[2] + 0.4; t < S[3] - 0.2; t += 1 / 2000) { const c = Math.floor(K.angW(t) * 48 / TAU); if (c !== prev) { click(t, 2300, 0.016 * seg(t, S[2] + 0.4, S[2] + 1.2), 0.6); prev = c; } } }
-tone(T.slip3[0], S[3], (t) => 300 + 300 * clamp(K.abs(t).slip / 20), (t) => 0.012 * seg(t, T.slip3[0], T.slip3[0] + 0.8) * (1 - seg(t, S[3] - 0.4, S[3])), [1, 0.25]);
+tone(T.slip3[0], S[3], (t) => 300 + 300 * clamp(K.abs(t).slip / 30), (t) => 0.012 * seg(t, T.slip3[0], T.slip3[0] + 0.8) * (1 - seg(t, S[3] - 0.4, S[3])), [1, 0.25]);
 // slowed-down hum under the actuator scenes (pitched, soft)
 tone(S[2], S[6], () => 82.4, (t) => 0.008 * seg(t, S[2], S[2] + 0.8) * (1 - seg(t, S[6] - 0.4, S[6])), [1, 0.4, 0.15]);
 

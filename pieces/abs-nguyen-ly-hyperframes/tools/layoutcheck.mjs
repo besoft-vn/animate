@@ -85,7 +85,7 @@ for (let i = 0; i * step <= DUR - 0.01; i++) {
   for (const l of L) for (const tx of T) if (tx.id !== l.id && segBox(l.a, l.b, tx)) add(t, `leader ${T.find((q) => q.id === l.id)?.s} crosses text "${tx.s}"`);
   for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) if (L[a].id === L[b].id) continue; else if (cross(L[a].a, L[a].b, L[b].a, L[b].b)) add(t, `leaders cross: ${T.find((q) => q.id === L[a].id)?.s} × ${T.find((q) => q.id === L[b].id)?.s}`);
     else if (sd(L[a], L[b]) < 24) add(t, `leaders closer than 24 px: ${T.find((q) => q.id === L[a].id)?.s} / ${T.find((q) => q.id === L[b].id)?.s}`);
-  for (let a = 0; a < T.length; a++) for (let b = a + 1; b < T.length; b++) { const p = T[a], q = T[b]; if (p.x0 < q.x1 - 2 && q.x0 < p.x1 - 2 && p.y0 < q.y1 - 2 && q.y0 < p.y1 - 2) add(t, `text overlap: "${p.s}" / "${q.s}"`); }
+  for (let a = 0; a < T.length; a++) for (let b = a + 1; b < T.length; b++) { const p = T[a], q = T[b]; if (p.id && p.id === q.id) continue; if (p.x0 < q.x1 - 2 && q.x0 < p.x1 - 2 && p.y0 < q.y1 - 2 && q.y0 < p.y1 - 2) add(t, `text overlap: "${p.s}" / "${q.s}"`); }
 }
 let n = 0;
 for (const [k, ts] of issues) { n += ts.length; console.log(`${k}  @ ${ts[0]}–${ts[ts.length - 1]} s (${ts.length} frames)`); }

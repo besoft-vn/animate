@@ -5,9 +5,9 @@
 //   ABS: up to ≈15 pressure cycles per second per wheel [V Toyota]; slip held ≈10–20 % [V/E]
 //   tone ring 48 teeth [E] → ≈700 Hz at 100 km/h [C on E] (drawn slowed down)
 // Scenes (s): 1 outside, ABS car brakes & steers 0–7 · 2 same, WITHOUT ABS: wheels lock, car slides straight 7–15
-//   3 wheel-speed sensor + ECU: slip climbs to ≈20 % 15–23 · 4 step 1 hold (holding valve) 23–30
+//   3 wheel-speed sensor + ECU: slip climbs to ≈30 % (above the 10–20 % band) 15–23 · 4 step 1 hold (holding valve) 23–30
 //   5 step 2 release (+ release valve & accumulator, then + pump) 30–38 · 6 step 3 reapply + repeat → ≈15/s 38–48
-//   7 outside again, ABS stop ≈44 m, steering round the obstacle, end card 48–63
+//   7 outside again, ABS stop ≈44 m, steering round the obstacle, hold + end card 48–63
 (function (G) {
   const S = [0, 7, 15, 23, 30, 38, 48, 63];
   const DUR = S[7], NS = 7;
@@ -25,17 +25,17 @@
     // 1 outside (real speed): 100 km/h, obstacle appears, hard brake, ABS car steers into the left lane and stops
     hero1: 1.3, b1: 3.6,
     // 2 without ABS: brake, wheels lock at 8,62 s, car slides straight into the obstacle
-    hero2: 7.7, b2: 8.5, lock2: 8.62, lb2a: 9.9, lb2b: 10.7,
-    // 3 sensor (slowed down): tone ring + sensor, pulses, ECU compares, slip climbs to ≈20 %
+    hero2: 7.7, b2: 8.5, lock2: 8.62, lb2a: 10.6, lb2b: 11.1,
+    // 3 sensor (slowed down): tone ring + sensor, pulses, ECU compares, slip climbs to ≈30 %
     lb3a: 16.2, lb3b: 16.9, trace3: 17.4, ecu3: 18.2, slip3: [18.6, 21.6], hero3: 18.9, warn3: 21.0,
     // 4 step 1 hold: holding valve closes, gauge frozen although the pedal pushes harder
     lb4a: 23.6, lb4b: 24.1, hold4: 25.0, push4: [25.5, 27.6], lb4c: 26.0,
     // 5 step 2 release: + release valve & accumulator, valve opens, pressure falls, wheel spins up; then + pump
-    add5: [30.3, 30.9], dump5: [31.2, 33.4], lb5a: 30.9, lb5b: 31.9, pumpIn5: [34.3, 34.8], pump5: 35.0, lb5c: 35.0,
+    add5: [30.3, 30.9], dump5: [31.8, 33.8], lb5a: 30.9, lb5b: 32.4, pumpIn5: [34.3, 34.8], pump5: 35.0, lb5c: 35.0,
     // 6 step 3 reapply + repeat: holding valve opens again, pressure rises; then chart, cycles speed up to ≈15/s
     apply6: 38.5, rise6: [38.7, 40.6], hold6: 40.8, lb6a: 38.7, chart6: [41.2, 42.0], cyc6: 42.0, ramp6: [42.3, 46.2], hero6: 46.3,
-    // 7 outside: ABS brake & steer, stop ≈44 m, pull back, drive on
-    b7: 50.0, hero7: 53.4, pull7: [53.3, 55.6], go7: 56.4,
+    // 7 outside: ABS brake & steer, stop ≈44 m, pull back to the whole stop, hold with the end card (no drive-off)
+    b7: 50.0, hero7: 53.4, pull7: [51.2, 56.2], card7: 56.6, go7: 999,
   };
   const SPEED = ['tốc độ thật', 'tốc độ thật', 'chậm lại', 'chậm lại', 'chậm lại', 'chậm lại', 'tốc độ thật'];
   const speedLabel = (t) => { const sc = scene(t); if (sc === 6) return t < T.ramp6[0] ? 'chậm lại' : t < T.ramp6[1] ? 'nhanh dần' : 'tốc độ thật'; return SPEED[sc - 1]; };
@@ -84,13 +84,13 @@
     let pm = 1, pw = 1, H = 0, R = 0, acc = 0, pump = 0, slip = 3, phase = 'norm';
     if (sc <= 3) {
       pw = pm = 0.55 + 0.4 * sm(seg(t, 17.6, 21.6));
-      slip = 3 + 17 * sm(seg(t, T.slip3[0], T.slip3[1]));
+      slip = 3 + 27 * sm(seg(t, T.slip3[0], T.slip3[1]));
     } else if (sc === 4) {
       pw = 0.95 + 0.05 * sm(seg(t, S[3], T.hold4));
       pm = t < T.hold4 ? pw : 1 + 0.35 * sm(seg(t, T.push4[0], T.push4[1]));
       H = sm(seg(t, T.hold4, T.hold4 + 0.15));
       phase = t < T.hold4 ? 'norm' : 'hold';
-      slip = 20 + 3 * sm(seg(t, S[3], S[4]));
+      slip = 30 + 2 * sm(seg(t, S[3], S[4]));
     } else if (sc === 5) {
       pm = 1.35; H = 1;
       R = sm(seg(t, T.dump5[0], T.dump5[0] + 0.15)) * (1 - sm(seg(t, T.dump5[1], T.dump5[1] + 0.15)));
@@ -98,7 +98,7 @@
       acc = sm(seg(t, T.dump5[0] + 0.05, T.dump5[0] + 1.5)) * (1 - 0.7 * sm(seg(t, T.pump5 + 0.2, S[5])));
       pump = t >= T.pump5 ? 1 : 0;
       phase = t >= T.dump5[0] && t < T.dump5[1] ? 'dump' : 'hold';
-      slip = 23 - 15 * sm(seg(t, T.dump5[0] + 0.4, T.dump5[0] + 2.4));
+      slip = 32 - 24 * sm(seg(t, T.dump5[0] + 0.4, T.dump5[0] + 2.4));
     } else if (sc === 6) {
       pm = 1.35; pump = 1; acc = 0.3 * (1 - seg(t, S[5], T.hold6));
       if (t < T.cyc6) {
@@ -116,7 +116,7 @@
   }
   // drawn wheel turning rate in the slowed scenes (rad/s): exaggerated so a 20 % slip reads as "almost stopped"
   const W0 = 1.15;
-  const wVis = (t) => { const sc = scene(t); if (sc < 3 || sc > 6) return 0; return W0 * clamp(1 - abs(t).slip / 25, 0.12, 1); };
+  const wVis = (t) => { const sc = scene(t); if (sc < 3 || sc > 6) return 0; return W0 * clamp(1 - abs(t).slip / 36, 0.12, 1); };
 
   // ---------------- integrated tables: distance (m, reset at each road scene), wheel roll (m), drawn wheel angle (rad) ----------------
   const DI = new Float64Array(NT), SW = new Float64Array(NT), AW = new Float64Array(NT);
@@ -137,7 +137,7 @@
 
   // ---------------- sound events [time, kind, value] ----------------
   const EVENTS = [];
-  for (const t of [T.hero1, T.hero2, T.hero3, T.hero6, T.hero7]) EVENTS.push([t, 'hero', 0]);
+  for (const t of [T.hero1, T.hero2, T.hero3, T.hero6, T.hero7, T.card7]) EVENTS.push([t, 'hero', 0]);
   EVENTS.push([T.b1, 'brake', 0], [T.b2, 'brake', 0], [T.b7, 'brake', 0], [T.lock2, 'lock', 0], [TIMP, 'impact', 0]);
   EVENTS.push([T.warn3, 'warn', 0], [T.hold4, 'click', 0], [T.push4[0], 'push', 0]);
   EVENTS.push([T.dump5[0], 'click', 1], [T.dump5[0] + 0.05, 'dump', 0], [T.dump5[1], 'click', 0], [T.pump5, 'pumpOn', 0]);
