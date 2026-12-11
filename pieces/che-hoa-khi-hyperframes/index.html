@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="che-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="69.5" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="69.5" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="69.5" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Bộ chế hoà khí" (Honda Wave α 110, Keihin PB-type slide carb) — HYPERFRAMES.md §1b order:
+    //  outside (idle 1.400 v/ph, twist the throttle) → key part: the venturi throat (air ≈30 m/s) → pressure drops ≈0,5 %, the
+    //  atmosphere pushes fuel up and it breaks into mist → add the float bowl (float + needle valve hold the level) → add the slide +
+    //  tapered needle (more air AND more fuel) → three throttle bands → mixture into the cylinder (slowed → 3.000 v/ph) → outside, ride off.
+    //  ONE scene = ONE idea = ONE place to look; ≤ 3 labels; the rest dimmed to ~35 %.
+    //  Colours: BLUE = air · AMBER = petrol (mist = amber dots in the blue air = mixture) · RED = push / pressure force
+    //           GREEN / YELLOW / ORANGE = throttle bands (gíc lơ phụ / kim xăng / gíc lơ chính) · steel/aluminium greys = metal.
+    //  Text: titles 64 px, ONE sub-line 34 px, labels 36 px, hero 88 px; nothing under 30 px; text only in y 288–1248, x 120–888.
+    // =====================================================================================================
+    const K = window.CH, T = K.T, S = K.S, DUR = K.DUR, TAU = Math.PI * 2, DEG = Math.PI / 180;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const mod = (a, n) => ((a % n) + n) % n;
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const hash = (n) => mod(Math.sin(n * 12.9898 + 78.233) * 43758.5453, 1);
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6';
+    const AIR = '#7cc4ff', FUEL = '#ffcf5a', FUELD = '#d9901f', RED = '#ff4d6a', MINT = '#a6e9b4', YEL = '#ffd25c', ORG = '#ff9a3c';
+    const BANDC = [MINT, YEL, ORG];
+    const ST2 = `stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"`;
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const poly = (pts, fill, ex = ST2) => `<polygon points="${P(pts)}" fill="${fill}" ${ex}/>`;
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const ln = (a, b, col, w, ex = '') => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${f1(w)}" ${ex}/>`;
+    const dot = (p, r, col, ex = `stroke="${OUT}" stroke-width="2"`) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(Math.max(0.1, r))}" fill="${col}" ${ex}/>`;
+    const rect = (x, y, w, h, fill, ex = ST2) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.max(0, w))}" height="${f1(Math.max(0, h))}" fill="${fill}" ${ex}/>`;
+    const FOC = (id, s) => (s ? `<!--F:${id}-->${s}<!--/F-->` : '');   // part in focus: tools/layoutcheck.mjs checks it ends above y 1500 and left of x 960 in the lower half
+    const add2 = (a, b) => [a[0] + b[0], a[1] + b[1]];
+    const nrm = (a) => { const l = Math.hypot(a[0], a[1]) || 1; return [a[0] / l, a[1] / l]; };
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+    const win = (t, a, b, fi = 0.4, fo = 0.4) => Math.min(sm(seg(t, a, a + fi)), 1 - sm(seg(t, b - fo, b)));
+    const vn = (s) => s.replace('.', ',');
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#1b2536" stroke-width="1.5"/></pattern>
+      <pattern id="cut" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#9aa3b2"/><line x1="0" y1="0" x2="0" y2="12" stroke="#6e7787" stroke-width="3"/></pattern>
+      <pattern id="cutP" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="11" height="11" fill="#b9c0cc"/><line x1="0" y1="0" x2="0" y2="11" stroke="#8a93a2" stroke-width="2.5"/></pattern>
+      <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e7ee"/><stop offset="0.55" stop-color="#a9b1be"/><stop offset="1" stop-color="#6f7887"/></linearGradient>
+      <linearGradient id="steelH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a6372"/><stop offset="0.3" stop-color="#e6eaf0"/><stop offset="0.6" stop-color="#a9b1be"/><stop offset="1" stop-color="#3e4552"/></linearGradient>
+      <linearGradient id="steelD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9aa2af"/><stop offset="1" stop-color="#4d5562"/></linearGradient>
+      <linearGradient id="brass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6a2a"/><stop offset="0.45" stop-color="#f0cf7a"/><stop offset="1" stop-color="#7a5a22"/></linearGradient>
+      <linearGradient id="fuel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf5a"/><stop offset="1" stop-color="#d9901f"/></linearGradient>
+      <linearGradient id="float" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2efe6"/><stop offset="1" stop-color="#b8b2a2"/></linearGradient>
+      <linearGradient id="oil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e6556"/><stop offset="1" stop-color="#3b352c"/></linearGradient>
+      <linearGradient id="paint" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7dde6"/><stop offset="0.5" stop-color="#9ea8b8"/><stop offset="1" stop-color="#5d6778"/></linearGradient>
+      <linearGradient id="seat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b414c"/><stop offset="1" stop-color="#1c2027"/></linearGradient>
+      <radialGradient id="tyre" cx="0.5" cy="0.5" r="0.5"><stop offset="0.78" stop-color="#2a2e36"/><stop offset="0.9" stop-color="#3a3f48"/><stop offset="1" stop-color="#15181d"/></radialGradient>
+      <radialGradient id="flame"><stop offset="0" stop-color="#fff6c8"/><stop offset="0.45" stop-color="#ffd25c"/><stop offset="1" stop-color="#ff8a24"/></radialGradient>
+      <radialGradient id="cloud" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.45"/><stop offset="0.6" stop-color="#000" stop-opacity="0.25"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+      <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#9fc0ff" stop-opacity="0.16"/><stop offset="0.6" stop-color="#9fc0ff" stop-opacity="0.07"/><stop offset="1" stop-color="#9fc0ff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="lowp" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#cfeaff" stop-opacity="0.55"/><stop offset="1" stop-color="#cfeaff" stop-opacity="0"/></radialGradient>
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.86" stop-color="#0d121c" stop-opacity="0.9"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+    </defs>`;
+
+    // =============================== SCREEN TEXT ===============================
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    function title(line, sub, pillTxt, kicker, al = 1) {
+      let s = '';
+      if (kicker) s += TX(120, 332, kicker, 32, KCOL, 800, 'start', 'letter-spacing="3"');
+      if (pillTxt) { const w = pillTxt.length * 32 * 0.57 + 36; s += `<rect x="${f1(880 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(880 - w / 2, 334, pillTxt, 32, GREY, 700, 'middle'); }
+      s += TX(120, 424, line, 64, WH, 800, 'start', 'letter-spacing="-1"');
+      if (sub) s += TX(120, 486, sub, 34, GREY, 700);
+      return op(al, s);
+    }
+    const sceneTitle = (t, line, sub, al, kicker = 'ĐỘNG CƠ ĐỐT TRONG') => title(line, sub, K.speedLabel(t), kicker, al);
+    let LID = 0;
+    // camera on the drawing layer: screen = A + z·(p − C); leader targets follow through Zp(), text stays put
+    const DR = { z: 1, cx: 540, cy: 960, ax: 540, ay: 960 };
+    const Zp = (x, y) => [DR.ax + (x - DR.cx) * DR.z, DR.ay + (y - DR.cy) * DR.z];
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', size = 36) {
+      if (al <= 0.01) return '';
+      [px, py] = Zp(px, py);
+      const id = ++LID, wd = [...str].length * size * 0.57, h = size + 8;
+      const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
+      if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
+      const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5);
+      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + TX(bx, y, str, size, col, 800, 'start', `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    function hero(str, x, y, al, col, cap = '', anchor = 'start', size = 88, capXY = null) {
+      if (al <= 0.01) return '';
+      const id = ++LID;
+      let s = TX(x, y, str, size, col, 900, anchor, `data-l="${id}" letter-spacing="-2" ${HALO}`);
+      if (cap) s += capXY ? TX(capXY[0], capXY[1], cap, 34, GREY, 800, 'start', `data-l="${id}" ${HALO}`) : TX(x, y + 50, cap, 34, GREY, 800, anchor, `data-l="${id}" ${HALO}`);
+      return op(al, s);
+    }
+    function arrow(p, u, L, w, col = RED, ex = `stroke="${OUT}" stroke-width="3" stroke-linejoin="round"`) {
+      if (L < 1) return '';
+      const n = [-u[1], u[0]], hl = Math.min(L, w * 1.6), e = add2(p, [u[0] * L, u[1] * L]), b = add2(p, [u[0] * (L - hl), u[1] * (L - hl)]);
+      const Q = (c, s) => add2(c, [n[0] * s, n[1] * s]);
+      return poly([Q(p, w / 2), Q(b, w / 2), Q(b, w * 1.1), e, Q(b, -w * 1.1), Q(b, -w / 2), Q(p, -w / 2)], col, ex);
+    }
+    function flowAlong(sp, phase, al, col = WH, gap = 30, r = 5) {
+      if (al < 0.01) return '';
+      const L = [0]; for (let i = 1; i < sp.length; i++) L.push(L[i - 1] + Math.hypot(sp[i][0] - sp[i - 1][0], sp[i][1] - sp[i - 1][1]));
+      let s = ''; for (let d = mod(phase, gap); d < L[L.length - 1]; d += gap) { let i = 1; while (i < L.length - 1 && L[i] < d) i++; const u = (d - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]); s += dot([lerp(sp[i - 1][0], sp[i][0], u), lerp(sp[i - 1][1], sp[i][1], u)], r, col, `opacity="${al.toFixed(2)}" stroke="none"`); }
+      return s;
+    }
+    const tag = (str, x, y, al, col, size = 36) => (al <= 0.01 ? '' : op(al, TX(x, y, str, size, col, 800, 'start', HALO)));
+    // idle motion so held frames never freeze (stillcheck): a soft light sweep drifting one way
+    const drift = (t, t0, t1, id = 'sun', y0 = 1350, y1 = 650) => { const u = seg(t, t0, t1); return `<ellipse cx="${f1(lerp(-560, 1640, u))}" cy="${f1(lerp(y0, y1, u))}" rx="620" ry="460" fill="url(#${id})"/>`; };
+
+    // =============================== THE CARBURETOR (world coordinates, scenes 2–6) ===============================
+    // Not to scale (enlarged; the needle-jet height is exaggerated). Bore ≈15 mm → ≈96 px at the throat.
+    const YA = 860, RT = 48, RI = 100, RO = 72, CX0 = 110, CX1 = 910, WALLT = 38;
+    const rr = (x) => (x < 520 ? RT + (RI - RT) * sm(clamp((520 - x) / 280)) : x <= 600 ? RT : RT + (RO - RT) * sm(clamp((x - 600) / 260)));
+    const SLOT = [505, 615], SLIDE_H = 150, NEED_L = 210;
+    const slideBot = (u) => lerp(YA + 36, YA - 112, u);
+    const FLOOR_T = YA + RT;                       // needle-jet outlet (throat floor) y = 908
+    const BOWL = { x0: 360, x1: 780, y0: 1040, y1: 1280 }, LEV0 = 1128;
+    const NJ = { x0: 549, x1: 571, bot: 1235 };     // needle jet bore; main jet 1235–1268
+    const PILOT = { x: 744, out: [650, 910] };
+    // top boundary of the air passage at x (ceiling or the slide, if shown)
+    const topAt = (x, sb) => { const c = YA - rr(x); return sb != null && x > SLOT[0] && x < SLOT[1] ? Math.max(c, sb) : c; };
+    function stream(sb) {   // travel-time table τ(x) ∝ ∫ height dx (2-D continuity: speed ∝ 1/height), capped so a nearly shut slide does not explode
+      const X = [], TAUX = [0], hIn = 2 * RI;
+      for (let x = CX0 - 60; x <= CX1 + 40; x += 4) X.push(x);
+      const H = (x) => Math.max((YA + rr(x)) - topAt(x, sb), hIn * 0.22);
+      for (let i = 1; i < X.length; i++) TAUX.push(TAUX[i - 1] + 4 * H(X[i] - 2) / hIn);
+      return { X, TAUX, H, tot: TAUX[TAUX.length - 1] };
+    }
+    const xAt = (st, tau) => { const A = st.TAUX; if (tau <= 0) return st.X[0]; let lo = 0, hi = A.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (A[m] < tau) lo = m; else hi = m; } return lerp(st.X[lo], st.X[hi], (tau - A[lo]) / Math.max(1e-6, A[hi] - A[lo])); };
+    const tauAt = (st, x) => { const i = clamp(Math.floor((x - st.X[0]) / 4), 0, st.X.length - 2); return lerp(st.TAUX[i], st.TAUX[i + 1], (x - st.X[i]) / 4); };
+    const yIn = (x, f, sb) => { const a = topAt(x, sb), b = YA + rr(x); return lerp(a, b, (f + 1) / 2); };
+    function cavityPts(sb) { const top = [], bot = []; for (let x = CX0; x <= CX1; x += 10) { top.push([x, YA - rr(x)]); bot.push([x, YA + rr(x)]); } return top.concat(bot.reverse()); }
+
+    // air streaks (blue): streak length = speed
+    function airStreaks(t, sb, al, k = 1) {
+      if (al < 0.01) return '';
+      const st = stream(sb), ph = K.airPhase(t) * 900 * k, gap = 110;
+      let s = '';
+      const FL = [-0.82, -0.55, -0.27, 0, 0.27, 0.55, 0.82];
+      FL.forEach((f, j) => {
+        for (let d = mod(ph + j * 37, gap) - gap; d < st.tot + gap; d += gap) {
+          const x = xAt(st, d), x0 = xAt(st, d - 26);
+          if (x < CX0 || x0 > CX1 - 6) continue;
+          const xe = Math.min(x, CX1 - 6);
+          const pts = []; for (let q = 0; q <= 4; q++) { const xx = lerp(x0, xe, q / 4); pts.push([xx, yIn(xx, f, sb)]); }
+          s += pline(pts, AIR, 5, `opacity="${(0.85 * al).toFixed(2)}"`);
+        }
+      });
+      return s;
+    }
+    // petrol mist (amber dots) from an outlet, carried downstream, breaking into smaller droplets
+    function mistDots(t, sb, amt, x0, seed, al = 1) {
+      if (amt < 0.02 || al < 0.01) return '';
+      const st = stream(sb), ph = K.airPhase(t) * 900, gap = 6.5 / Math.max(0.15, amt), t0 = tauAt(st, x0);
+      let s = '';
+      for (let d = mod(ph, gap); d < st.tot - t0; d += gap) {
+        const n = Math.round((ph - d) / gap) + seed * 1000, x = xAt(st, t0 + d);
+        if (x > CX1 - 4) continue;
+        const u = clamp((x - x0) / 300), f = lerp(0.92, lerp(-0.7, 0.85, hash(n)), sm(clamp(u * 1.6))), r = lerp(8, 3, sm(clamp(u * 2)));
+        s += dot([x + (hash(n + 3) - 0.5) * 8, yIn(x, f, sb)], r, FUEL, `stroke="none" opacity="${(al * (0.95 - 0.3 * u)).toFixed(2)}"`);
+      }
+      return s;
+    }
+
+    // the carb body; o: what is shown and at what strength (alpha 0…1 each)
+    function carbBody(o) {
+      const sb = o.slide > 0.01 ? o.sb : null;
+      let s = '';
+      // upper wall (split by the slide bore when the slide is shown)
+      const upper = (xa, xb) => { const a = [], b = []; for (let x = xa; x <= xb + 0.1; x += (xb - xa) / 30) { a.push([x, YA - rr(x)]); b.push([x, YA - rr(x) - WALLT]); } return poly(a.concat(b.reverse()), 'url(#cut)'); };
+      if (o.slide > 0.01) { s += upper(CX0, SLOT[0]) + upper(SLOT[1], CX1); }
+      else s += upper(CX0, CX1);
+      const lower = []; { const a = [], b = []; for (let x = CX0; x <= CX1; x += 10) { a.push([x, YA + rr(x)]); b.push([x, YA + rr(x) + WALLT]); } lower.push(...a, ...b.reverse()); }
+      s += poly(lower, 'url(#cut)');
+      // flanges: air-filter side (left) and engine side (right)
+      s += rect(CX0 - 14, YA - RI - WALLT - 16, 22, 2 * (RI + WALLT) + 32, 'url(#cut)') + rect(CX1 - 8, YA - RO - WALLT - 14, 22, 2 * (RO + WALLT) + 28, 'url(#cut)');
+      s += poly(cavityPts(), '#151c29', 'stroke="none"');
+      return s;
+    }
+    function slideBore(o) {
+      if (o.slide < 0.01) return '';
+      let s = rect(485, 592, 20, YA - rr(505) - 592 + 2, 'url(#cut)') + rect(615, 592, 20, YA - rr(615) - 592 + 2, 'url(#cut)');
+      s += rect(505, 592, 110, YA - RT - 592 + 1, '#151c29', 'stroke="none"');
+      s += rect(476, 566, 168, 28, 'url(#cut)');                 // cap
+      return op(o.slide, s);
+    }
+    function slideParts(o, glowNeedle = 0) {
+      if (o.slide < 0.01) return '';
+      const sb = o.sb, top = sb - SLIDE_H;
+      // return spring
+      const sp = []; for (let i = 0; i <= 12; i++) sp.push([560 + (i % 2 ? 30 : -30) * (i === 0 || i === 12 ? 0 : 1), lerp(598, top, i / 12)]);
+      let s = pline(sp, '#c7ced8', 5);
+      s += rect(509, top, 102, SLIDE_H, 'url(#steelH)') + rect(509, sb - 22, 102, 22, '#8a93a2');
+      // throttle cable from the cap
+      s += ln([560, 566], [560, 520], '#2a2f39', 9) + ln([560, top + 4], [560, 566], '#2a2f39', 5);
+      s += needle(sb, glowNeedle);
+      return op(o.slide, s);
+    }
+    // tapered jet needle hanging from the slide: straight 60 px, then tapers 14 → 3 px
+    const needleW = (d) => (d < 60 ? 14 : lerp(14, 3, clamp((d - 60) / 150)));
+    function needle(sb, glow) {
+      const a = [], b = [];
+      for (let d = 0; d <= NEED_L; d += 10) { const w = needleW(d) / 2; a.push([560 - w, sb + d]); b.push([560 + w, sb + d]); }
+      let s = glow > 0.01 ? pline([[560, sb], [560, sb + NEED_L]], YEL, 24, `opacity="${(0.45 * glow).toFixed(2)}"`) : '';
+      return s + poly(a.concat(b.reverse()), 'url(#steel)', 'stroke="#0d121c" stroke-width="2"') + rect(553, sb + 8, 14, 6, '#5c6575', 'stroke="none"');
+    }
+    function bowlBody(o) {
+      let s = rect(460, YA + 70, 200, BOWL.y0 - YA - 70 + 4, 'url(#cut)');    // neck between throat floor and bowl roof
+      s += rect(BOWL.x0 - 28, BOWL.y0 - 28, BOWL.x1 - BOWL.x0 + 56, BOWL.y1 - BOWL.y0 + 56, 'url(#cut)', `${ST2} rx="18"`);
+      s += rect(BOWL.x0, BOWL.y0, BOWL.x1 - BOWL.x0, BOWL.y1 - BOWL.y0, '#151c29', 'stroke="none" rx="8"');
+      // gasket face (bowl roof joint)
+      s += ln([BOWL.x0 - 28, BOWL.y0 - 2], [BOWL.x1 + 28, BOWL.y0 - 2], '#3b4250', 3);
+      return s;
+    }
+    function bowlFuel(level, t) {
+      const wv = []; for (let x = BOWL.x0; x <= BOWL.x1; x += 20) wv.push([x, level + 1.5 * Math.sin(x / 40 + t * 3)]);
+      return poly([...wv, [BOWL.x1, BOWL.y1 - 2], [BOWL.x0, BOWL.y1 - 2]], 'url(#fuel)', 'stroke="none" opacity="0.92"') + pline(wv, '#ffe7a0', 3);
+    }
+    // needle jet (brass tube up to the throat floor) + main jet; fuel column inside
+    function needleJet(level, rise, t, hlMain = 0) {
+      let s = rect(NJ.x0 - 4, FLOOR_T - 2, NJ.x1 - NJ.x0 + 8, NJ.bot - FLOOR_T + 2, 'url(#brass)', 'stroke="#0d121c" stroke-width="2"');
+      s += rect(NJ.x0, FLOOR_T - 2, NJ.x1 - NJ.x0, NJ.bot - FLOOR_T, '#151c29', 'stroke="none"');
+      // air-bleed holes
+      for (let k = 0; k < 4; k++) s += rect(NJ.x0 - 4, BOWL.y0 - 60 + k * 14, 4, 6, '#151c29', 'stroke="none"') + rect(NJ.x1, BOWL.y0 - 60 + k * 14, 4, 6, '#151c29', 'stroke="none"');
+      const top = lerp(level, FLOOR_T - 2, rise);
+      s += rect(NJ.x0, top, NJ.x1 - NJ.x0, NJ.bot - top + 34, 'url(#fuel)', 'stroke="none"');
+      if (rise > 0.98) for (let k = 0; k < 7; k++) { const y = NJ.bot + 20 - mod(t * 260 + k * 46, NJ.bot + 20 - FLOOR_T); s += dot([560, y], 3, '#fff1c0', 'stroke="none" opacity="0.8"'); }
+      // main jet (calibrated hole)
+      if (hlMain > 0.01) s += `<circle cx="560" cy="1252" r="44" fill="${ORG}" opacity="${(0.35 * hlMain).toFixed(2)}"/>`;
+      s += rect(542, NJ.bot, 36, 33, 'url(#brass)', 'stroke="#0d121c" stroke-width="2"') + rect(556, NJ.bot, 8, 33, level < NJ.bot ? FUELD : '#151c29', 'stroke="none"');
+      return s;
+    }
+    // float (two pontoons + bridge) and the needle valve with the fuel inlet from the tank
+    function floatParts(level, open, t, hl) {
+      const ft = level - 22, tongue = ft;
+      let s = rect(520, ft + 6, 80, 10, '#b8b2a2', 'stroke="#0d121c" stroke-width="2"');            // bridge (behind the needle jet in reality)
+      s += rect(395, ft, 125, 56, 'url(#float)', `${ST2} rx="14"`) + rect(600, ft, 115, 56, 'url(#float)', `${ST2} rx="14"`);
+      // needle valve: boss, bore, needle pin resting on the tongue
+      s += rect(436, BOWL.y0 - 2, 38, 32, 'url(#cut)') + rect(449, 1008, 12, 62, '#151c29', 'stroke="none"');
+      const nt = tongue - 36;
+      s += poly([[450, tongue], [460, tongue], [460, nt + 8], [455, nt], [450, nt + 8]], 'url(#steel)', 'stroke="#0d121c" stroke-width="2"');
+      // inlet from the tank (gravity, via the fuel tap)
+      const pipe = [[60, 1020], [455, 1020], [455, Math.min(nt, 1070)]];
+      s += pline(pipe, OUT, 20) + pline(pipe, '#b8761a', 11);
+      if (open > 0.02) s += flowAlong(pipe, t * 160, clamp(open * 3), '#fff1c0', 26, 4) + flowAlong([[455, 1070], [455, ft - 4]], t * 120, clamp(open * 3), FUEL, 14, 5);
+      if (hl > 0.01) s = `<rect x="385" y="${f1(ft - 10)}" width="340" height="76" rx="20" fill="${YEL}" opacity="${(0.0).toFixed(2)}"/>` + s;
+      return s;
+    }
+    // bowl vent: joins the AIR SPACE above the highest fuel level (y 1052 < shut level 1128 and float top 1106), runs out on the
+    // air-filter (left) side and ends in an open mouth facing sideways, above the fuel level
+    const VENT = [[BOWL.x0 + 4, 1052], [240, 1052]];
+    function ventTube() { return pline(VENT, OUT, 22) + pline(VENT, '#2a3446', 13) + rect(232, 1038, 10, 28, '#5a6372', 'stroke="none" rx="3"'); }
+    function pilotCircuit(level, act, t) {
+      const path = [[PILOT.x, 1236], [PILOT.x, 985], PILOT.out];
+      let s = '';
+      if (act > 0.01) s += pline(path, MINT, 26, `opacity="${(0.4 * act).toFixed(2)}"`);
+      s += pline(path, OUT, 16) + pline(path, '#151c29', 9);
+      s += pline([[PILOT.x, BOWL.y1 - 20], [PILOT.x, act > 0.05 ? 985 : level]], FUELD, 9) + (act > 0.05 ? pline([[PILOT.x, 985], PILOT.out], FUELD, 9) : '');
+      s += rect(PILOT.x - 10, 1236, 20, 26, 'url(#brass)', 'stroke="#0d121c" stroke-width="2"');
+      if (act > 0.05) s += flowAlong(path, t * 140, act, '#fff1c0', 24, 3.5);
+      return s;
+    }
+
+    // full carb at state o → { D } (world coords)
+    function carb(t, o) {
+      const sb = o.slide > 0.01 ? o.sb : null, level = LEV0 + (o.drop || 0);
+      let tube = carbBody(o) + slideBore(o);
+      const clip = `<clipPath id="tc"><polygon points="${P(cavityPts())}"/>${o.slide > 0.01 ? `<rect x="505" y="592" width="110" height="${YA - RT - 592}"/>` : ''}</clipPath>`;
+      let flowS = '';
+      if (o.low > 0.01) flowS += `<rect x="420" y="${YA - 120}" width="320" height="240" fill="#bfe6ff" opacity="${(0.28 * o.low).toFixed(2)}"/><ellipse cx="575" cy="${YA + 10}" rx="${f1(120 + 10 * Math.sin(t * 5))}" ry="56" fill="url(#lowp)" opacity="${o.low.toFixed(2)}"/>`;
+      flowS += airStreaks(t, sb, o.air ?? 1);
+      if ((o.mist || 0) > 0.02) { const m = o.mist * (o.mistA ?? 1); flowS += poly([[551, FLOOR_T], [569, FLOOR_T], [700, FLOOR_T - 34 - 30 * m], [760, FLOOR_T - 4]], FUEL, `stroke="none" opacity="${(0.32 * m).toFixed(2)}"`); }
+      flowS += mistDots(t, sb, o.mist || 0, 560, 1, o.mistA ?? 1);
+      if (o.pilotMist) flowS += mistDots(t, sb, o.pilotMist, PILOT.out[0], 2);
+      const tubeAll = tube + clip + `<g clip-path="url(#tc)">${flowS}</g>` + slideParts(o, o.hlNeedle || 0);
+      let bowl = '';
+      if (o.bowl > 0.01) {
+        bowl += bowlBody(o) + bowlFuel(level, t);
+        if (o.vent) bowl += op(o.vent, ventTube());
+        bowl += op(o.njA ?? 1, needleJet(level, o.rise ?? 1, t, o.hlMain || 0));
+        if (o.pilot > 0.01) bowl += op(o.pilot, pilotCircuit(level, o.pilotAct || 0, t));
+        if (o.float > 0.01) bowl += op(o.float, floatParts(level, o.open || 0, t, 0));
+      }
+      return { tube: tubeAll, bowl };
+    }
+
+    // =============================== SCENE 1 & 8: the bike outside (side view, facing right) ===============================
+    // Wave α: wheelbase ≈1,23 m, length ≈1,91 m → 430 px/m; 17-inch wheels (r ≈ 0,29 m ≈ 125 px).
+    const GY = 1440, WR = 125, RW = [270, 1315], FW = [798, 1315], CARB = [560, 1186], GRIP = [702, 942];
+    function wheel(c, ang, blur) {
+      let s = `<circle cx="${c[0]}" cy="${c[1]}" r="${WR}" fill="url(#tyre)" stroke="${OUT}" stroke-width="3"/>`;
+      s += `<circle cx="${c[0]}" cy="${c[1]}" r="${WR - 24}" fill="#1a1f27" stroke="url(#steel)" stroke-width="8"/>`;
+      const n = 18, al = blur > 0.5 ? 0.25 : 1;
+      for (let i = 0; i < n; i++) { const a = ang + i * TAU / n; s += ln([c[0] + Math.cos(a) * 16, c[1] + Math.sin(a) * 16], [c[0] + Math.cos(a + 0.25) * (WR - 28), c[1] + Math.sin(a + 0.25) * (WR - 28)], '#b9c0ca', 2.5, `opacity="${al}"`); }
+      if (blur > 0.5) s += `<circle cx="${c[0]}" cy="${c[1]}" r="${WR - 50}" fill="#b9c0ca" opacity="0.12"/>`;
+      // tread marks (show rolling)
+      for (let i = 0; i < 12; i++) { const a = ang + i * TAU / 12; s += ln([c[0] + Math.cos(a) * (WR - 10), c[1] + Math.sin(a) * (WR - 10)], [c[0] + Math.cos(a) * (WR - 2), c[1] + Math.sin(a) * (WR - 2)], '#4a505a', 5, `opacity="${blur > 0.5 ? 0.3 : 1}"`); }
+      return s + dot(c, 18, 'url(#steel)');
+    }
+    function rider(al) {
+      const C = '#3a4558', L = '#2b3343';
+      let s = pline([[436, 1012], [612, 1046], [590, 1222], [646, 1230]], OUT, 52) + pline([[436, 1012], [612, 1046], [590, 1222], [646, 1230]], L, 44);
+      s += poly([[400, 1030], [470, 1032], [560, 905], [512, 870], [452, 900]], C, `stroke="${OUT}" stroke-width="4" stroke-linejoin="round"`);
+      s += pline([[530, 900], [606, 966], [GRIP[0], GRIP[1]]], OUT, 38) + pline([[530, 900], [606, 966], [GRIP[0], GRIP[1]]], C, 30);
+      s += `<circle cx="528" cy="826" r="50" fill="#56627a" stroke="${OUT}" stroke-width="4"/>` + poly([[540, 806], [578, 812], [576, 840], [544, 842]], '#1c2433', 'stroke="none"');
+      return op(al, s);
+    }
+    function bike(t, o) {
+      const sh = o.shake || 0, dy = sh * Math.sin(K.phi(t) * DEG * 0.5) * 1.6;
+      let s = `<g transform="translate(0 ${f1(dy)})">`;
+      // rear fender, swingarm, muffler
+      s += `<path d="M150,1270 A125,125 0 0 1 380,1220" fill="none" stroke="#5d6778" stroke-width="12"/>`;
+      s += poly([[262, 1305], [455, 1268], [462, 1290], [278, 1326]], 'url(#steelD)');
+      // engine (crankcase + horizontal cylinder with fins) and exhaust
+      s += `<path d="M680,1292 C690,1350 600,1360 480,1352 L240,1340" fill="none" stroke="#262b33" stroke-width="22"/>`;
+      s += poly([[150, 1318], [330, 1316], [345, 1352], [160, 1360]], 'url(#steelH)');
+      s += `<ellipse cx="478" cy="1292" rx="88" ry="66" fill="url(#steelD)" stroke="${OUT}" stroke-width="3"/>`;
+      s += rect(520, 1236, 140, 70, 'url(#steel)', `${ST2} rx="10"`);
+      for (let i = 0; i < 7; i++) s += rect(534 + i * 18, 1226, 8, 90, '#7f8898', 'stroke="#0d121c" stroke-width="1.5" rx="3"');
+      s += rect(652, 1230, 50, 80, 'url(#steelD)', `${ST2} rx="8"`);
+      // frame, leg shield, footboard, front fork, handlebar cover, seat, rear body
+      s += pline([[742, 990], [650, 1120], [560, 1230]], '#2c323c', 26);
+      s += poly([[715, 975], [770, 1000], [700, 1240], [610, 1244], [640, 1110]], 'url(#paint)');
+      s += rect(480, 1236, 230, 18, '#2c323c', `${ST2} rx="6"`);
+      s += pline([[748, 985], [800, 1315]], OUT, 22) + pline([[748, 985], [800, 1315]], 'url(#steel)', 15);
+      s += `<path d="M690,1255 A125,125 0 0 1 900,1230" fill="none" stroke="#5d6778" stroke-width="12"/>`;
+      s += poly([[690, 925], [790, 915], [812, 968], [760, 990], [700, 975]], 'url(#paint)') + `<circle cx="802" cy="948" r="16" fill="#fff3c4" stroke="${OUT}" stroke-width="3"/>`;
+      s += pline([[722, 925], [712, 860]], '#2c323c', 6) + `<ellipse cx="712" cy="852" rx="18" ry="10" fill="#3b414c"/>`;
+      s += poly([[230, 1080], [520, 1074], [560, 1150], [470, 1200], [300, 1190], [222, 1130]], 'url(#paint)');
+      s += poly([[240, 1036], [520, 1030], [540, 1070], [236, 1076]], 'url(#seat)') + rect(214, 1074, 22, 30, '#ff6b6b', `${ST2} rx="5"`);
+      s += wheel(RW, o.ang || 0, o.blur || 0) + wheel(FW, o.ang || 0, o.blur || 0);
+      s += rider(o.riderA ?? 0.8);
+      // the carburetor seen through an x-ray window
+      const cg = o.carbGlow || 0;
+      let c = `<circle cx="${CARB[0]}" cy="${CARB[1]}" r="66" fill="#151c29" opacity="${(0.25 + 0.65 * o.xray).toFixed(2)}" stroke="${YEL}" stroke-width="3" stroke-dasharray="10 8" stroke-opacity="${o.xray.toFixed(2)}"/>`;
+      if (cg > 0.01) c += `<circle cx="${CARB[0]}" cy="${CARB[1]}" r="60" fill="${YEL}" opacity="${(0.18 * cg).toFixed(2)}"/>`;
+      c += rect(CARB[0] - 44, CARB[1] - 18, 88, 30, 'url(#steel)', `${ST2} rx="6"`) + rect(CARB[0] - 14, CARB[1] - 40, 28, 24, 'url(#steelD)', ST2) + rect(CARB[0] - 26, CARB[1] + 12, 52, 30, 'url(#steelD)', `${ST2} rx="8"`);
+      // air in from the filter (left), out to the engine (right)
+      c += flowAlong([[CARB[0] - 60, CARB[1] - 3], [CARB[0] + 60, CARB[1] - 3]], K.airPhase(t) * 80 + t * 60 * (o.flowK || 0.4), o.xray, AIR, 18, 4);
+      s += FOC('carb', c);
+      // throttle cable from the grip to the carb (lights up when twisted)
+      if ((o.cable || 0) > 0.01) { const cb = [[GRIP[0] - 4, GRIP[1] + 8], [690, 1000], [640, 1080], [CARB[0] + 4, CARB[1] - 40]]; s += pline(cb, OUT, 10) + pline(cb, YEL, 5, `opacity="${o.cable.toFixed(2)}"`); }
+      return s + '</g>';
+    }
+    function road(t, x, al = 1, postA = 1) {
+      let s = rect(-20, GY, 1120, 480, '#1a202a', 'stroke="none"') + ln([-20, GY], [1100, GY], '#3a4456', 4);
+      for (let k = -1; k < 8; k++) { const xx = mod(k * 220 - x, 1540) - 220; s += rect(xx, GY + 90, 120, 12, '#3a4456', 'stroke="none"'); }
+      // roadside posts (parallax)
+      for (let k = 0; k < 6; k++) { const xx = mod(k * 300 - x * 0.6, 1800) - 300; s += op(postA, rect(xx, 1180, 12, 260, '#232b38', 'stroke="none"') + rect(xx - 18, 1170, 48, 16, '#2b3546', 'stroke="none"')); }
+      return op(al, s);
+    }
+    function twistArrow(al, k) {
+      if (al < 0.01) return '';
+      const c = GRIP, pts = []; for (let i = 0; i <= 14; i++) { const a = lerp(-2.4, -2.4 + 2.2 * k, i / 14); pts.push([c[0] + Math.cos(a) * 46, c[1] + Math.sin(a) * 46]); }
+      const e = pts[pts.length - 1], u = nrm([e[0] - pts[pts.length - 2][0], e[1] - pts[pts.length - 2][1]]);
+      return op(al, pline(pts, OUT, 13) + pline(pts, YEL, 7) + arrow(e, u, 22, 12, YEL));
+    }
+    function scene1(t) {
+      // slow drift in while 1.400 is on screen (keeps the number clear of the rider), then the push in to the carb after the twist
+      const u = 0.12 * seg(t, 0, 4) + 0.88 * sm(seg(t, 4, S[1]));
+      DR.z = lerp(1, 1.55, u); DR.cx = lerp(540, CARB[0], u); DR.cy = lerp(1150, CARB[1], u); DR.ax = 540; DR.ay = lerp(1130, 1000, u);
+      let D = road(t, 0) + drift(t, -0.5, S[1] + 2, 'sun', 1350, 900);
+      D += bike(t, { shake: 1, xray: fin(t, 0.6, 0.8), carbGlow: fin(t, T.cable1[1], 0.3), cable: win(t, T.cable1[0], S[1], 0.3, 0.3), flowK: lerp(0.3, 1.2, K.throttle(t)), riderA: 0.55 });
+      D += FOC('grip', twistArrow(win(t, T.twist1 - 0.1, T.lb1 + 1.2, 0.2, 0.4), sm(seg(t, T.twist1, T.twist1 + 0.6))));
+      let O = hero('1.400', 120, 600, win(t, T.hero1, T.twist1, 0.4, 0.4), WH, 'vòng/phút · cầm chừng');
+      O += label('vặn ga', 520, 720, GRIP[0], GRIP[1] - 40, win(t, T.twist1, T.lb1 + 0.4, 0.3, 0.3), YEL);
+      O += label('bình xăng con', 240, 820, CARB[0], CARB[1] - 66, win(t, T.lb1, S[1] + 0.3, 0.3, 0.3), YEL);
+      const tt = sceneTitle(t, 'Bộ chế hoà khí', 'Vặn ga: gió và xăng vào máy', fin(t, 0, 0.01));
+      return { D, O, tt, band: 560 };
+    }
+
+    // =============================== SCENES 2–6: inside the carb ===============================
+    function cam(t, cx, cy, z0, z1, a, b) { const u = seg(t, a, b); DR.cx = cx; DR.cy = cy; DR.ax = 540; DR.ay = 960; DR.z = lerp(z0, z1, u); }
+    function scene2(t) {
+      // bigger tube (×1,2), lifted so its lower edge stays above y 960 (right half of the lower frame is the Reels button column)
+      DR.cx = 520; DR.cy = YA; DR.ax = 540; DR.ay = 780; DR.z = lerp(1.2, 1.24, seg(t, S[1], S[2]));
+      const C = carb(t, { slide: 0, bowl: 0, air: 1 });
+      let D = drift(t, S[1] - 1, S[2] + 1, 'sun', 1300, 600) + FOC('throat', C.tube);
+      const pa = fin(t, S[1] + 1.0, 0.5);
+      D += op(pa * 0.9, arrow([560, YA - RT - 90], [0, 1], 44, 16, WH) + arrow([560, YA + RT + 90], [0, -1], 44, 16, WH));
+      // inflow arrow at the air-filter end
+      D += FOC('inflow', op(fin(t, S[1] + 0.3, 0.4), arrow([140, YA + 30], [1, 0], 110, 26, AIR)));
+      let O = tag('gió', 150, Zp(150, YA - 22)[1], fin(t, S[1] + 0.3, 0.4), AIR);
+      O += label('họng gió', 120, 1060, 560, YA + RT + 40, win(t, T.lb2, S[2] + 0.3, 0.3, 0.3), WH);
+      O += hero('≈ 30 m/s', 560, 1200, fin(t, T.hero2), AIR, '', 'middle');
+      return { D, O, tt: sceneTitle(t, 'Họng khuếch tán', 'Ống thắt lại, gió chạy nhanh hơn', 1), band: 560 };
+    }
+    function scene3(t) {
+      cam(t, 533, 960, 0.9, 0.93, S[2], S[3]);
+      // order of the cause → effect: throat goes LOW (pale) → the atmosphere pushes (red, through the vent) → fuel rises → mist
+      const low = fin(t, T.low3, 0.5), push = fin(t, T.push3, 0.4);
+      const C = carb(t, { slide: 0, bowl: 1, vent: 1, air: 1, low, rise: K.fuelRise(t), mist: K.mist(t) });
+      let D = drift(t, S[2] - 1, S[3] + 1, 'sun', 1350, 650) + op(0.6, C.tube) + FOC('bowl', C.bowl);
+      if (push > 0.01) {
+        const pl = 1 + 0.18 * Math.sin(t * 6);
+        let a = '';
+        for (const x of [420, 488, 640, 712]) a += arrow([x, LEV0 - 78 * pl], [0, 1], 66 * pl, 18);
+        a += arrow([236 - 74 * pl, 1052], [1, 0], 64 * pl, 18);     // outside air into the open vent
+        D += FOC('push', op(push, a));
+      }
+      D += FOC('lowzone', op(low, `<rect x="430" y="${YA - RT - 8}" width="290" height="${2 * RT + 16}" fill="none" stroke="#cfeaff" stroke-width="4" stroke-dasharray="14 10" rx="20"/>`));
+      let O = hero('≈ −0,5 %', 120, 650, fin(t, T.hero3), '#cfeaff');
+      O += label('áp thấp', 640, 650, 600, YA - 20, win(t, T.lb3a, S[3] + 0.3, 0.3, 0.3), '#cfeaff');
+      O += label('áp khí quyển', 120, 1150, 236, 1060, win(t, T.lb3b, S[3] + 0.3, 0.3, 0.3), RED, 'start', 32);
+      return { D, O, tt: sceneTitle(t, 'Áp suất giảm', 'Khí quyển đẩy xăng lên thành sương', 1), band: 560 };
+    }
+    function scene4(t) {
+      // pushed in on the bowl so "phao lên → kim đóng" reads at a glance
+      DR.cx = 450; DR.cy = 1150; DR.ax = 540; DR.ay = 960; DR.z = lerp(1.14, 1.16, seg(t, S[3], S[4]));
+      const drop = K.levelDrop(t), open = K.valveOpen(t);
+      const C = carb(t, { slide: 0, bowl: 1, vent: 1, float: 1, open, drop, air: 1, mist: K.mist(t), mistA: 0.5 });
+      let D = drift(t, S[3] - 1, S[4] + 1, 'sun', 1400, 700) + op(0.3, C.tube);
+      const level = LEV0 + drop;
+      D += op(0.55, bowlBody() + bowlFuel(level, t) + ventTube() + needleJet(level, 1, t));
+      // needle valve gap highlighted while open
+      const gp = open > 0.03 ? `<circle cx="455" cy="1062" r="${f1(26 + 10 * open)}" fill="${YEL}" opacity="${(0.25 * open).toFixed(2)}"/>` : '';
+      D += FOC('float', gp + floatParts(level, open, t, 0));
+      let O = label('kim phao', 120, 940, 455, 1050, win(t, T.lb4a, S[4] + 0.3, 0.3, 0.3), WH);
+      O += label('phao', 120, 1040, 400, LEV0 + 12 + drop, win(t, T.lb4b, S[4] + 0.3, 0.3, 0.3), WH);
+      O += hero('≈ 10,7 mm', 120, 1228, fin(t, T.hero4), YEL, 'chiều cao phao', 'start', 88, [120, 1150]);
+      return { D, O, tt: sceneTitle(t, 'Buồng phao', 'Phao giữ mức xăng luôn ngang nhau', 1), band: 560 };
+    }
+    function scene5(t) {
+      cam(t, 533, 900, 0.9, 0.93, S[4], S[5]);
+      const u = K.throttle(t), sb = slideBot(u), sl = fin(t, S[4] + 0.2, 0.6);
+      const C = carb(t, { slide: sl, sb, bowl: 1, vent: 1, float: 1, air: 1, mist: K.mist(t), hlNeedle: win(t, T.lb5b, S[5], 0.3, 0.3) });
+      let D = drift(t, S[4] - 1, S[5] + 1, 'sun', 1300, 600) + op(0.35, C.bowl) + FOC('slide', C.tube);
+      // dimension of the opening under the slide (bore ≈15 mm at full)
+      const ha = fin(t, T.hero5 - 0.2, 0.4), top = Math.max(sb, YA - RT), bot = FLOOR_T;
+      if (ha > 0.01 && bot - top > 30) D += op(ha, ln([478, top], [478, bot], YEL, 3) + arrow([478, (top + bot) / 2], [0, -1], (bot - top) / 2, 10, YEL) + arrow([478, (top + bot) / 2], [0, 1], (bot - top) / 2, 10, YEL));
+      let O = label('con trượt', 660, 690, 611, sb - 60, win(t, T.lb5a, S[5] + 0.3, 0.3, 0.3), WH);
+      O += label('kim xăng', 120, 1240, 556, Math.max(FLOOR_T - 4, sb + 30), win(t, T.lb5b, S[5] + 0.3, 0.3, 0.3), YEL);
+      O += hero('≈ 15 mm', 120, 690, fin(t, T.hero5), YEL, 'họng mở hết');
+      return { D, O, tt: sceneTitle(t, 'Con trượt & kim xăng', 'Vặn ga: thêm gió và thêm xăng', 1), band: 560 };
+    }
+    function scene6(t) {
+      cam(t, 533, 900, 0.9, 0.93, S[5], S[6]);
+      const u = K.throttle(t), sb = slideBot(u);
+      { // during each band hold the camera leans in on that band's fuel path (zoom about its point, screen position kept)
+        const F = [[PILOT.out[0], PILOT.out[1]], [556, 900], [560, 1240]][K.band(u)], k = K.band(u);
+        const s = seg(t, T.band6[k][1], k < 2 ? T.band6[k + 1][0] : S[6]), z1 = DR.z * (1 + 0.09 * Math.sin(Math.PI * s));
+        DR.cx = F[0] - DR.z / z1 * (F[0] - DR.cx); DR.cy = F[1] - DR.z / z1 * (F[1] - DR.cy); DR.z = z1;
+      }
+      const B = T.band6, ka = (k) => win(t, B[k][0] + 0.3, k < 2 ? B[k + 1][0] + 0.3 : S[6] + 0.3, 0.3, 0.3);
+      const a0 = ka(0), a1 = ka(1), a2 = ka(2);
+      // new part: the pilot circuit (fades in at the start, then dims to 35 % when it is no longer the main path)
+      const pilA = fin(t, T.pilot6, 0.5) * (1 - 0.65 * Math.max(a1, a2));
+      const C = carb(t, { slide: 1, sb, bowl: 1, vent: 1, float: 1, pilot: pilA, pilotAct: a0, air: 1, njA: 0.35 + 0.65 * Math.max(a1, a2),
+        mist: 0.6 * a1 + 1.0 * a2, pilotMist: 0.6 * a0, hlNeedle: a1, hlMain: a2 });
+      let D = drift(t, S[5] - 1, S[6] + 1, 'sun', 1350, 650) + op(0.6, C.tube.replace(/<!--F:[^>]*-->|<!--\/F-->/g, '')) + FOC('carb6', op(0.85, C.bowl));
+      const bx0 = 120, bx1 = 480, by = 726;
+      let bar = '';
+      [[0, 0.25], [0.25, 0.75], [0.75, 1]].forEach(([a, b], k) => { bar += rect(lerp(bx0, bx1, a) + 2, by, (b - a) * (bx1 - bx0) - 4, 18, BANDC[k], `stroke="none" rx="6" opacity="${K.band(u) === k ? 1 : 0.35}"`); });
+      bar += poly([[lerp(bx0, bx1, u), by - 4], [lerp(bx0, bx1, u) - 12, by - 22], [lerp(bx0, bx1, u) + 12, by - 22]], WH);
+      let O = bar;
+      const bt = ['0–¼', '¼–¾', '¾–hết'];
+      [a0, a1, a2].forEach((a, k) => { O += hero(bt[k], 120, 690, a, BANDC[k]); });
+      O += label('gíc lơ phụ', 660, 690, PILOT.out[0] + 4, PILOT.out[1] + 10, a0, MINT);
+      O += label('kim xăng', 120, 1240, 556, FLOOR_T + 6, a1, YEL);
+      O += label('gíc lơ chính', 120, 1180, 548, 1252, a2, ORG, 'start', 30);
+      return { D, O, tt: sceneTitle(t, 'Ba chế độ ga', 'Mỗi khoảng ga một đường xăng', 1), band: 560 };
+    }
+
+    // =============================== SCENE 7: into the cylinder (the channel's 4-stroke engine drawing, scaled 0,56) ===============================
+    const E = (() => {
+      const SS = 4.6, BORE = 50 * SS, R = 55.6 * SS / 2, L = R * 3.5, EX = 540, DECK = 520, CLR = 8, PIN = 92, PH = 190, ROOF = 52;
+      const CY = DECK + CLR + PIN + L + R, CROWN_BDC = DECK + CLR + 2 * R;
+      const X0 = EX - BORE / 2, X1 = EX + BORE / 2, WALL = 34;
+      const IVO = -10, IVC = 230, EVO = 495, EVC = 730, SPARK = 350, BURN = 35;
+      const CAM = [EX, DECK - 257], CAMR = 36, CAMH = 22, ROCK_K = 1.25;
+      const ROOF_A = Math.atan2(ROOF, BORE / 2);
+      const VAX = { I: [-Math.sin(ROOF_A), -Math.cos(ROOF_A)], E: [Math.sin(ROOF_A), -Math.cos(ROOF_A)] };
+      const VSEAT = { I: [EX - BORE * 0.25, DECK - ROOF * 0.5], E: [EX + BORE * 0.25, DECK - ROOF * 0.5] };
+      const VDIA = { I: BORE * 0.44, E: BORE * 0.38 }, VSTEM = 236;
+      const FA = { I: Math.atan2(-0.8, -0.6), E: Math.atan2(-0.8, 0.6) };
+      const PLUG = { tip: [EX, DECK - ROOF + 8], ax: [Math.sin(20 * DEG), -Math.cos(20 * DEG)] };
+      const HTOP = DECK - 355;
+      const ST = 'stroke="#0d121c" stroke-width="3" stroke-linejoin="round"';
+      function rockPiv(k) { const tip = [VSEAT[k][0] + VAX[k][0] * VSTEM, VSEAT[k][1] + VAX[k][1] * VSTEM], in0 = [CAM[0] + Math.cos(FA[k]) * CAMR, CAM[1] + Math.sin(FA[k]) * CAMR]; return [lerp(in0[0], tip[0], 0.45), Math.min(in0[1], tip[1]) - 30]; }
+      const PIV = { I: rockPiv('I'), E: rockPiv('E') };
+      const cyc = (p) => mod(p, 720);
+      function liftU(ph, o, c) { const d = mod(c - o, 720), u = mod(ph - o, 720) / d; if (u <= 0 || u >= 1) return 0; const s = Math.sin(Math.PI * u); return s * s; }
+      const liftI = (ph) => liftU(ph, IVO, IVC), liftE = (ph) => liftU(ph, EVO, EVC);
+      function piston(phi) { const th = phi * DEG, sy = R * Math.cos(th) + Math.sqrt(L * L - R * R * Math.sin(th) ** 2), pinY = CY - sy; return { th, crown: pinY - PIN, pin: [EX, pinY], cp: [EX + R * Math.sin(th), CY - R * Math.cos(th)] }; }
+      const gasVol = (phi) => (piston(phi).crown - DECK) * BORE + BORE * ROOF * 0.5;
+      const VB = gasVol(180), VT = gasVol(0);
+      const mix = (a, b, u) => a.map((v, i) => Math.round(lerp(v, b[i], clamp(u))));
+      const rgb = (c, a = 1) => `rgba(${c.join(',')},${a})`;
+      const FRESH = [124, 196, 255], FL1 = [255, 128, 32], HOT = [214, 120, 36], EXH = [141, 132, 120];
+      function gas(phi) {
+        const p = cyc(phi), comp = clamp((VB / gasVol(phi) - 1) / (VB / VT - 1)), b0 = SPARK + 2, b1 = b0 + BURN;
+        if (p >= 200 && p < b0) return { col: mix(FRESH, [60, 130, 230], comp), a: 0.55 + 0.35 * comp, kind: 'fresh' };
+        if (p >= b0 && p < b1) return { col: mix(FRESH, [60, 130, 230], 1), a: 0.9, kind: 'burn', u: (p - b0) / BURN };
+        if (p >= b1 && p < EVO) { const u = (p - b1) / (EVO - b1); return { col: mix(FL1, HOT, u), a: 0.95 - 0.3 * u, kind: 'hot' }; }
+        if (p >= EVO && p < 690) { const u = clamp((p - EVO) / 60); return { col: mix(HOT, [170, 160, 148], u), a: 0.8 - 0.1 * u, kind: 'exh' }; }
+        const u = p >= 690 ? (p - 690) / 30 : clamp(p / 60 + 0.5);
+        return { col: mix(EXH, FRESH, u), a: 0.4 + 0.15 * u, kind: 'intake' };
+      }
+      const PORT_I = [[VSEAT.I[0] - VDIA.I * 0.45, VSEAT.I[1] + 6], [X0 - WALL - 70, DECK - 150], [X0 - WALL - 120, DECK - 148], [X0 - WALL - 120, DECK - 210], [X0 - WALL - 60, DECK - 214], [VSEAT.I[0] + VDIA.I * 0.25, VSEAT.I[1] - 40]];
+      function fixedBack(ph) {
+        let s = '';
+        const ccR = R * 1.62, cylBot = CROWN_BDC + PH - 60;
+        const arc = (r, a0, a1, n = 40) => { const o = []; for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n); o.push([EX + Math.cos(a) * r, CY + Math.sin(a) * r]); } return o; };
+        s += `<polygon points="${P([...arc(ccR + 40, -0.2, Math.PI + 0.2), [X0 - WALL - 30, cylBot], [X1 + WALL + 30, cylBot]])}" fill="url(#cut)" ${ST}/>`;
+        s += `<polygon points="${P([...arc(ccR, -0.35, Math.PI + 0.35), [X0, cylBot - 10], [X1, cylBot - 10]])}" fill="#151c29" ${ST}/>`;
+        s += `<polygon points="${P(arc(ccR - 4, 0.95, Math.PI - 0.95, 20))}" fill="url(#oil)" stroke="none"/>`;
+        for (const sd of [-1, 1]) {
+          const xi = sd < 0 ? X0 : X1, xo = xi + sd * WALL;
+          s += `<rect x="${Math.min(xi, xo)}" y="${DECK}" width="${WALL}" height="${cylBot - DECK}" fill="url(#cut)" ${ST}/>`;
+          for (let k = 0; k < 9; k++) { const y = DECK + 18 + k * 34, len = 88 - Math.abs(k - 4) * 4, fx = sd < 0 ? xo - len : xo; s += `<rect x="${fx}" y="${y}" width="${len}" height="14" rx="3" fill="#7f8898" ${ST}/>`; }
+        }
+        s += `<rect x="${X0}" y="${DECK}" width="${BORE}" height="${cylBot - DECK}" fill="#151c29"/>`;
+        const head = [[X0 - WALL - 20, DECK], [X0 - WALL - 20, HTOP + 40], [EX - 150, HTOP], [EX + 150, HTOP], [X1 + WALL + 20, HTOP + 40], [X1 + WALL + 20, DECK]];
+        s += `<polygon points="${P(head)}" fill="url(#cut)" ${ST}/>`;
+        for (const sd of [-1, 1]) for (let k = 0; k < 4; k++) { const y = HTOP + 60 + k * 34, len = 64, xo = sd < 0 ? X0 - WALL - 20 - len : X1 + WALL + 20; s += `<rect x="${xo}" y="${y}" width="${len}" height="14" rx="3" fill="#7f8898" ${ST}/>`; }
+        s += `<polygon points="${P([[EX - 175, HTOP + 18], [EX + 175, HTOP + 18], [EX + 150, DECK - 175], [EX - 150, DECK - 175]])}" fill="#151c29" ${ST}/>`;
+        const portE = [[VSEAT.E[0] + VDIA.E * 0.45, VSEAT.E[1] + 6], [X1 + WALL + 70, DECK - 120], [X1 + WALL + 130, DECK - 118], [X1 + WALL + 130, DECK - 178], [X1 + WALL + 60, DECK - 182], [VSEAT.E[0] - VDIA.E * 0.25, VSEAT.E[1] - 40]];
+        const eHot = ph >= EVO && ph < EVO + 60 ? 1 - (ph - EVO) / 60 : 0;
+        s += `<polygon points="${P(PORT_I)}" fill="${rgb(FRESH, 0.55)}" ${ST}/>`;
+        s += `<polygon points="${P(portE)}" fill="${rgb(mix(EXH, HOT, eHot), 0.6)}" ${ST}/>`;
+        s += `<polygon points="${P([[EX - 182, HTOP + 30], [EX - 150, HTOP - 34], [EX + 150, HTOP - 34], [EX + 182, HTOP + 30], [EX + 164, HTOP + 30], [EX + 136, HTOP - 16], [EX - 136, HTOP - 16], [EX - 164, HTOP + 30]])}" fill="url(#cut)" ${ST}/>`;
+        return s;
+      }
+      function moving(phi, al, withGas) {
+        const ph = cyc(phi), pc = piston(phi), g = gas(phi);
+        let s = `<g opacity="${al.toFixed(3)}">`;
+        if (withGas) {
+          const gp = [[X0, pc.crown], [X0, DECK], [EX, DECK - ROOF], [X1, DECK], [X1, pc.crown]];
+          s += `<clipPath id="gc${Math.round(phi * 10)}"><polygon points="${P(gp)}"/></clipPath>`;
+          s += `<polygon points="${P(gp)}" fill="${rgb(g.col, g.a)}"/>`;
+          if (g.kind === 'burn') { const r = 18 + g.u * 330; s += `<g clip-path="url(#gc${Math.round(phi * 10)})"><circle cx="${PLUG.tip[0]}" cy="${PLUG.tip[1]}" r="${f1(r)}" fill="url(#flame)"/></g>`; }
+          if (g.kind === 'fresh' || g.kind === 'intake') for (let i = 0; i < 14; i++) { const x = X0 + 20 + hash(i * 7) * (BORE - 40), y = lerp(DECK - 20, pc.crown - 12, hash(i * 3 + 1)); if (y < pc.crown - 8) s += dot([x, y], 5, FUEL, 'stroke="none" opacity="0.8"'); }
+        }
+        const web = R * 1.3;
+        s += `<circle cx="${EX}" cy="${CY}" r="${f1(web)}" fill="url(#steel)" ${ST}/>`;
+        const c0 = pc.th + Math.PI / 2 - 1.05, c1 = pc.th + Math.PI / 2 + 1.05, cw = [[EX, CY]];
+        for (let i = 0; i <= 20; i++) { const a = lerp(c0, c1, i / 20); cw.push([EX + Math.cos(a) * web * 0.92, CY + Math.sin(a) * web * 0.92]); }
+        s += `<polygon points="${P(cw)}" fill="url(#steelD)" ${ST}/>`;
+        s += `<circle cx="${EX}" cy="${CY}" r="28" fill="#dfe4eb" ${ST}/>`;
+        const pw = BORE - 6, px = EX - pw / 2, cr = pc.crown;
+        s += `<path d="M${f1(px)},${f1(cr)} h${pw} v${PH} l-10,4 h${-(pw - 20)} l-10,-4 z" fill="url(#cutP)" ${ST}/>`;
+        s += `<rect x="${f1(px + 22)}" y="${f1(cr + 34)}" width="${pw - 44}" height="${PH - 32}" fill="#151c29" ${ST}/>`;
+        s += `<circle cx="${EX}" cy="${f1(pc.pin[1])}" r="30" fill="#aab2be" ${ST}/>`;
+        const [ax, ay] = pc.pin, [bx, by] = pc.cp, rl = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / rl, uy = (by - ay) / rl, nx = -uy, ny = ux;
+        s += `<polygon points="${P([[ax + nx * 15, ay + ny * 15], [bx + nx * 22, by + ny * 22], [bx - nx * 22, by - ny * 22], [ax - nx * 15, ay - ny * 15]])}" fill="url(#steel)" ${ST}/>`;
+        s += `<circle cx="${f1(bx)}" cy="${f1(by)}" r="46" fill="url(#steel)" ${ST}/><circle cx="${f1(bx)}" cy="${f1(by)}" r="24" fill="#dfe4eb" ${ST}/>`;
+        s += `<circle cx="${f1(ax)}" cy="${f1(ay)}" r="26" fill="url(#steel)" ${ST}/>`;
+        const vl = { I: liftI(ph) * CAMH * ROCK_K, E: liftE(ph) * CAMH * ROCK_K }, tips = {};
+        for (const k of ['I', 'E']) {
+          const a = VAX[k], d = VDIA[k], sd = VSEAT[k], n = [-a[1], a[0]], c = [sd[0] - a[0] * vl[k], sd[1] - a[1] * vl[k]];
+          const pt = (b, al2, ac) => [b[0] + a[0] * al2 + n[0] * ac, b[1] + a[1] * al2 + n[1] * ac];
+          s += `<polygon points="${P([pt(c, 8, -6), pt(c, VSTEM, -6), pt(c, VSTEM, 6), pt(c, 8, 6)])}" fill="url(#steel)" ${ST}/>`;
+          s += `<polygon points="${P([pt(c, -4, -d / 2), pt(c, -4, d / 2), pt(c, 6, d / 2 - 4), pt(c, 18, 8), pt(c, 18, -8), pt(c, 6, -d / 2 + 4)])}" fill="url(#steel)" ${ST}/>`;
+          const sa = 146, sb2 = VSTEM - 26 - vl[k], sp = []; for (let i = 0; i <= 14; i++) sp.push(pt(sd, lerp(sa, sb2, i / 14), i % 2 ? 22 : -22));
+          s += `<polyline points="${P(sp)}" fill="none" stroke="#c7ced8" stroke-width="5" stroke-linejoin="round"/>`;
+          tips[k] = pt(c, VSTEM, 0);
+        }
+        const rho = phi / 2 * DEG;
+        const lobe = (k) => { const lf = k === 'I' ? liftI : liftE, o = []; for (let i = 0; i < 60; i++) { const b = i * TAU / 60, pa = mod(2 * (FA[k] - b) / DEG, 720), r = CAMR + CAMH * lf(pa); o.push([CAM[0] + Math.cos(b + rho) * r, CAM[1] + Math.sin(b + rho) * r]); } return o; };
+        s += `<polygon points="${P(lobe('E'))}" fill="url(#steelD)" ${ST}/><polygon points="${P(lobe('I'))}" fill="url(#steel)" ${ST}/>`;
+        for (const k of ['I', 'E']) {
+          const li = (k === 'I' ? liftI(ph) : liftE(ph)) * CAMH, inn = [CAM[0] + Math.cos(FA[k]) * (CAMR + li), CAM[1] + Math.sin(FA[k]) * (CAMR + li)], pv = PIV[k], tp = tips[k];
+          s += `<polyline points="${P([inn, pv, tp])}" fill="none" stroke="#0d121c" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${P([inn, pv, tp])}" fill="none" stroke="#b9c0cc" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>`;
+        }
+        return s + '</g>';
+      }
+      function plug(ph, al) {
+        const a = PLUG.ax, t0 = PLUG.tip, pp = (al2, ac) => [t0[0] + a[0] * al2 - a[1] * ac, t0[1] + a[1] * al2 + a[0] * ac];
+        let s = `<polygon points="${P([pp(8, -11), pp(40, -11), pp(40, 11), pp(8, 11)])}" fill="#59606d" ${ST}/>`;
+        s += `<polygon points="${P([pp(40, -22), pp(62, -22), pp(62, 22), pp(40, 22)])}" fill="url(#steel)" ${ST}/>`;
+        s += `<polygon points="${P([pp(62, -13), pp(118, -10), pp(118, 10), pp(62, 13)])}" fill="#f1ede4" ${ST}/>`;
+        const sp = clamp(1 - Math.abs(ph - SPARK) / 5) * al;
+        if (sp > 0) s += `<circle cx="${t0[0]}" cy="${t0[1] + 6}" r="${f1(16 + 30 * sp)}" fill="#fff3a0" opacity="${(0.9 * sp).toFixed(2)}" filter="url(#glow)"/>`;
+        return s;
+      }
+      return { EX, DECK, X0, WALL, VSEAT, VDIA, PORT_I, cyc, liftI, fixedBack, moving, plug };
+    })();
+    const ESC = 0.56, EOX = 640, EOY = 790;          // engine world → screen: (EOX, EOY) + ESC·(p − (EX, DECK))
+    const Es = (x, y) => [EOX + ESC * (x - E.EX), EOY + ESC * (y - E.DECK)];
+    function engineView(t) {
+      const ph = K.phi(t), w = K.wDraw(t);
+      let s = `<g transform="translate(${f1(EOX - ESC * E.EX)} ${f1(EOY - ESC * E.DECK)}) scale(${ESC})">`;
+      s += E.fixedBack(E.cyc(ph));
+      const sweep = Math.min(w / 60, 340), N = w > 2400 ? 9 : 1;
+      for (let i = 0; i < N; i++) { const pp = N > 1 ? ph - sweep * (i / (N - 1)) + sweep / 2 : ph; s += E.moving(pp, N > 1 ? (i === Math.floor(N / 2) ? 0.35 : 0.12) : 1, N === 1); }
+      s += E.plug(E.cyc(ph), N === 1 ? 1 : 0.4);
+      return s + '</g>';
+    }
+    // a small carb on the intake port (screen coords): air pulses through it while the intake valve is open
+    function miniCarb(t) {
+      const pe = Es(E.PORT_I[2][0], E.PORT_I[2][1]), pt = Es(E.PORT_I[3][0], E.PORT_I[3][1]), yc = (pe[1] + pt[1]) / 2, hh = (pe[1] - pt[1]) / 2 + 4;
+      const x0 = 150, x1 = pe[0] + 2;
+      let s = rect(x0, yc - hh - 16, x1 - x0, 16, 'url(#cut)') + rect(x0, yc + hh, x1 - x0, 16, 'url(#cut)') + rect(x0, yc - hh, x1 - x0, 2 * hh, '#151c29', 'stroke="none"');
+      s += pline([[328, yc + hh + 50], [328, yc + hh - 2]], '#8a6a2a', 6) + rect(300, yc - hh - 70, 50, 70 + hh * 0.4, 'url(#steelH)') + rect(268, yc + hh + 16, 120, 70, 'url(#cut)', `${ST2} rx="12"`) + rect(280, yc + hh + 46, 96, 30, 'url(#fuel)', 'stroke="none" rx="6"');
+      // flow: slowed → follows the intake-valve lift (cumulative); real speed → continuous
+      const real = K.wDraw(t) > 2400, ph = K.phi(t);
+      let g = 0; { const c = Math.floor(ph / 720); g = c * 132; const r = mod(ph, 720); for (let a = 0; a < r; a += 6) g += E.liftI(a) * 6 * 0.5; }
+      const phase = real ? t * 900 : g * 2.2;
+      s += flowAlong([[x0 - 30, yc - 12], [x1 + 60, yc - 12]], phase, 0.9, AIR, 34, 5) + flowAlong([[x0 - 30, yc + 10], [x1 + 60, yc + 10]], phase + 17, 0.9, AIR, 34, 5);
+      s += flowAlong([[325, yc + 12], [x1 + 60, yc - 2]], phase * 1.1, 0.95, FUEL, 22, 4);
+      return s;
+    }
+    function scene7(t) {
+      DR.z = lerp(1, 1.03, seg(t, S[6], S[7])); DR.cx = DR.ax = 540; DR.cy = DR.ay = 960;
+      let D = drift(t, S[6] - 1, S[7] + 1, 'sun', 1300, 600) + FOC('engine', engineView(t)) + FOC('minicarb', miniCarb(t));
+      const pm = Es(E.PORT_I[1][0], E.PORT_I[1][1]);
+      let O = label('hỗn hợp', 120, 900, pm[0] - 30, pm[1], win(t, T.lb7, S[7] + 0.3, 0.3, 0.3), FUEL);
+      O += hero('3.000', 120, 1060, fin(t, T.hero7), WH, 'vòng/phút');
+      return { D, O, tt: sceneTitle(t, 'Vào xi lanh', 'Hỗn hợp xăng–gió vào, máy nổ', 1), band: 560 };
+    }
+
+    // =============================== SCENE 8: back outside, ride off; end card ===============================
+    function scene8(t) {
+      DR.z = lerp(1, 1.04, seg(t, S[7], DUR)); DR.cx = DR.ax = 540; DR.cy = 1150; DR.ay = 1200;
+      const x = K.roadX(t) * 430, cardA = fin(t, T.card8 - 0.3, 0.4);
+      let D = road(t, x, 1, 1 - 0.75 * cardA) + drift(t, S[7] - 1, DUR + 1, 'sun', 1400, 900);
+      const B = bike(t, { shake: 0.5, xray: 0.7, carbGlow: 0, cable: 0, ang: x / WR, blur: 1, flowK: 2, riderA: 0.85 });
+      D += op(1 - 0.6 * cardA, B);
+      let O = hero('≈ 14,7 : 1', 120, 660, fin(t, T.hero8), WH, 'gió : xăng (khối lượng)');
+      O += op(cardA, rect(120, 746, 600, 60, OUT, `stroke="${AIR}" stroke-width="3" rx="16" opacity="0.92"`) + TX(144, 788, 'Đời mới: phun xăng điện tử ▶', 32, AIR, 800));
+      let tt = sceneTitle(t, 'Gió hút xăng', 'Không bơm xăng, không điện tử', 1 - fin(t, T.card8 - 0.7, 0.35));
+      tt += op(cardA, title('Bộ chế hoà khí', 'Sức gió hút xăng, pha đúng tỉ lệ', null, 'ĐỘNG CƠ ĐỐT TRONG', 1));
+      return { D, O, tt, band: 560 };
+    }
+
+    // =============================== RENDER ===============================
+    const SC = [scene1, scene2, scene3, scene4, scene5, scene6, scene7, scene8];
+    function render(t) {
+      LID = 0;
+      DR.z = 1; DR.cx = DR.ax = 540; DR.cy = DR.ay = 960;
+      let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.5"/>`;
+      const sc = K.scene(t), r = SC[sc - 1](t);
+      const fi = (a) => lerp(0.15, 1, seg(t, a, a + 0.35)), fo = (b) => clamp((b - t) / 0.25);
+      let a = 1;
+      if (sc > 1) a = Math.min(a, fi(S[sc - 1]));
+      if (sc < 8) a = Math.min(a, fo(S[sc]));
+      let D = r.D;
+      if (Math.abs(DR.z - 1) > 0.0005 || DR.ax !== DR.cx || DR.ay !== DR.cy) D = `<g transform="translate(${f1(DR.ax)} ${f1(DR.ay)}) scale(${DR.z.toFixed(4)}) translate(${f1(-DR.cx)} ${f1(-DR.cy)})">${D}</g>`;
+      s += op(a, D);
+      if (r.band) s += `<rect x="0" y="0" width="1080" height="${r.band}" fill="url(#tb)"/>`;
+      s += op(a, r.O) + op(Math.min(1, a + 0.3), r.tt);
+      document.getElementById('stage').innerHTML = s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
