@@ -40,6 +40,10 @@ Mỗi cảnh chỉ một phần mới: 1 bộ chấp hành chung · 2 không (c�
 - SHOULD đã làm: mũi tên phanh + mũi tên cong mờ khi xe thẳng hàng, thêm "≈28 → 19 °/s"; "van hút: ĐÓNG" ≈1 s trước khi MỞ; lốp bánh quay trơn luôn thấy trên vũng bùn; cảnh kết quả 5 s, đèn báo to ×1,5 nháy 4,2 s; đường chỉ "giảm ga" không cắt máy; thẻ kết "ESP kiểm tra hướng xe"; danh mục đủ ba dòng giữ ≈2,3 s; đường đỏ không ESP có bóng xe xoay vòng (cảnh 6; ở cảnh 8 bỏ bóng xe để không lẫn với nhãn).
 - Tổng dài 66 → 69 s.
 
+## Vòng sửa 2 (REVIEW2.md)
+- MUST (51–55 s): lốp trước phía ngoài tô xanh phanh đặc, viền sáng + quầng ≈1,5×; mũi tên phanh bắt đầu sau lốp ≈13 px; đường chỉ "bánh trước ngoài" dừng ở mép trước lốp, không chấm; viền đỏ hai lốp sau tắt lúc 51,45 s; đường đỏ không ESP mờ hết lúc ≈51,75 s (trước khi phanh 52,1 s).
+- SHOULD: số chính cảnh 5 giữ "≈3×" + "lực kéo", thêm dòng "xe: 0 → chạy" bên dưới (33,5 s); nhãn "mô men xoay" đặt ngay cạnh mũi tên cong (đứng yên, đường chỉ ngắn); camera cảnh 5 đi theo xe một phần từ 2,5 m nên xe không chui vào dải tiêu đề lúc 36–37 s.
+
 ## Kỹ thuật
 - `esp-time.js` (`window.ET`): đồng hồ chung cho hình và tiếng. Mốc cảnh `S`, sự kiện `T`.
   - TCS: tốc độ mặt lốp bánh trước trái `vFL` (30 km/h khi quay trơn, cảnh 5 phanh về tốc độ xe), xe leo dốc `vCar5`/`dCar5` (1,0 m/s² từ 33,3 s), áp suất bơm `p4` (0 → 22 bar trong 24,2–26,2 s), vòng tua máy `rpm` (2 000 → 1 150 v/ph khi TCS cắt máy).

@@ -96,7 +96,7 @@
     const DR = { z: 1, cx: 540, cy: 960, ax: 540, ay: 960 };
     const Zp = (x, y) => [DR.ax + (x - DR.cx) * DR.z, DR.ay + (y - DR.cy) * DR.z];
     // label: text (36 px) + leader that ends exactly on the part (px, py: drawing coordinates, mapped through the camera)
-    function label(str, x, y, px, py, al, col = WH, anchor = 'start', pill = false, st = null) {
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', pill = false, st = null, nodot = false) {
       if (al <= 0.01) return '';
       [px, py] = Zp(px, py);
       const id = ++LID, size = 36, w0 = [...str].length * size * 0.57, w1 = [...str].length * size * 0.54, wd = st ? w1 + 16 + [...st[0]].length * size * 0.57 : w0, h = size + 8;
@@ -106,7 +106,7 @@
       const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5);
       const bg = pill ? `<rect x="${f1(bx - 14)}" y="${f1(top - 4)}" width="${f1(wd + 28)}" height="${f1(h + 6)}" rx="12" fill="${OUT}" opacity="0.88"/>` : '';
       const sw = st ? TX(bx + w1 + 16, y, st[0], size, st[1], 900, 'start', `data-l="${id}" ${HALO}`) : '';
-      return `<g opacity="${al.toFixed(2)}">${s}${bg}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + TX(bx, y, str, size, col, 800, 'start', `data-l="${id}" ${HALO}`) + sw + '</g>';
+      return `<g opacity="${al.toFixed(2)}">${s}${bg}${nodot ? '' : `<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>`}` + TX(bx, y, str, size, col, 800, 'start', `data-l="${id}" ${HALO}`) + sw + '</g>';
     }
     const tag = (str, x, y, al, col, size = 36, anchor = 'start', fw = 800) => (al <= 0.01 ? '' : op(al, TX(x, y, str, size, col, fw, anchor, HALO)));
     function hero(str, x, y, al, col, cap = '', anchor = 'start', size = 88, capCol = GREY) {
@@ -147,7 +147,7 @@
     const TRK = 0.735, WB = 2.55, CGB = 1.28;
     const WPOS = [[-TRK, -WB], [TRK, -WB], [-TRK, 0], [TRK, 0]];
     function wheelTop(x, y, steer, sDist, o = {}) {
-      const { ring = null, fast = 0, glow = 0, side = 1 } = o;
+      const { ring = null, fast = 0, glow = 0, side = 1, solid = 0 } = o;
       let q = `<g transform="translate(${x},${y}) rotate(${(-steer).toFixed(2)})">`;
       if (glow > 0.01) q += `<rect x="-0.25" y="-0.45" width="0.5" height="0.9" rx="0.14" fill="${PBL}" opacity="${(0.6 * glow).toFixed(2)}"/>`;
       q += `<rect x="-0.11" y="-0.30" width="0.22" height="0.60" rx="0.05" fill="#15181d" stroke="${ring || OUT}" stroke-width="${ring ? 0.05 : 0.03}"/>`;
@@ -159,6 +159,7 @@
       if (fast < 0.95) for (let j = 0; j < 5; j++) { const yy = 0.27 - mod(sDist + j * 0.12, 0.6); if (yy > -0.27) q += `<rect x="-0.09" y="${yy.toFixed(3)}" width="0.18" height="0.035" fill="#6a717d" opacity="${(1 - fast).toFixed(2)}"/>`; }
       if (glow > 0.01) q += `<rect x="-0.11" y="-0.30" width="0.22" height="0.60" rx="0.05" fill="${PBL}" opacity="${(0.55 * glow).toFixed(2)}"/>`;
       if (glow > 0.01) q += `<rect x="${side > 0 ? 0.105 : -0.175}" y="-0.13" width="0.07" height="0.26" rx="0.02" fill="${PBL}" stroke="${OUT}" stroke-width="0.015" opacity="${glow.toFixed(2)}"/>`;
+      if (solid > 0.01) q += `<ellipse rx="0.42" ry="0.62" fill="${PBL}" opacity="${(0.28 * solid).toFixed(2)}"/><ellipse rx="0.28" ry="0.46" fill="${PBL}" opacity="${(0.4 * solid).toFixed(2)}"/><rect x="-0.13" y="-0.32" width="0.26" height="0.64" rx="0.06" fill="${PBL}" stroke="#e8f2ff" stroke-width="0.04" opacity="${solid.toFixed(2)}"/>`;
       return q + '</g>';
     }
     // o: { x, y (screen of rear axle), hd (deg, clockwise), k (px/m), steer, roll[4], wo[4] (wheel options), body (opacity), inner (local svg, drawn on top) }
@@ -416,7 +417,7 @@
     function scene5(t) {
       // camera: zoomed on the front axle (×2,6), then pulls back to the whole car as it climbs away
       const pu = sm(seg(t, T.pull5[0], T.pull5[1]));
-      DR.cx = RP.x; DR.cy = RP.y - WB * RP.k; DR.z = lerp(2.6 * (1 + 0.02 * (t - S[4])), 1, pu); DR.ax = lerp(480, 540, pu); DR.ay = lerp(1000, 1088, pu);
+      DR.cx = RP.x; DR.cy = RP.y - WB * RP.k; DR.z = lerp(2.6 * (1 + 0.02 * (t - S[4])), 1, pu); DR.ax = lerp(480, 540, pu); DR.ay = lerp(1000, 1088, pu) + 0.45 * RP.k * Math.max(0, K.dCar5(t) - 2.5);
       const br = K.brake5(t), g = sm(seg(t, T.grow5[0], T.grow5[1])), xr = 1 - pu;
       // inside parts, local metres: engine + gearbox ahead of the axle, open diff (offset left), two half-shafts
       const ea = engAngle(t), cut = fin(t, T.cut5, 0.5);
@@ -456,7 +457,8 @@
       let O = label('phanh', 130, 1200, flp[0] - 0.05 * RP.k, flp[1] + 0.3 * RP.k, fin(t, T.lb5a) * lw, PBL);
       O += label('giảm ga', 280, 760, ...carPt(o, 0.05, -3.30), fin(t, T.lb5c) * lw, AMB);
       O += label('bánh bám', 520, 1200, frp[0], frp[1] + 0.3 * RP.k, fin(t, T.lb5b) * lw, MINT);
-      O += hero('≈3×', 880, 760, fin(t, T.hero5), MINT, t >= T.go5 + 0.2 ? 'xe: 0 → chạy' : 'lực kéo', 'end');
+      O += hero('≈3×', 880, 715, fin(t, T.hero5), MINT, 'lực kéo', 'end');
+      O += tag('xe: 0 → chạy', 880, 812, fin(t, T.go5 + 0.2, 0.3), MINT, 34, 'end');
       return { D, O, tt: sceneTitle(t, ['Phanh bánh quay trơn'], 'Vi sai dồn lực sang bánh bám', fin(t, S[4] + 0.1, 0.3)), band: 560 };
     }
 
@@ -497,7 +499,7 @@
       const b = K.beta(t), e = K.drift(t), k = CC.k, cg = CWp(RL + e, CC.th);
       const u = [-Math.sin(b * DEG), -Math.cos(b * DEG)], ra = [cg[0] - CGB * k * u[0], cg[1] - CGB * k * u[1]], sD = K.arcS(t);
       const slide = b > 6;
-      const o = { x: ra[0], y: ra[1], hd: -b, k, steer: 4, wtop: true, roll: [sD, sD, sD, sD], wo: [{}, { glow: extra.glow || 0 }, { ring: slide ? RED : null }, { ring: slide ? RED : null }] };
+      const o = { x: ra[0], y: ra[1], hd: -b, k, steer: 4, wtop: true, roll: [sD, sD, sD, sD], wo: [{}, { glow: extra.glow || 0, solid: extra.solid || 0 }, { ring: slide && !extra.noRing ? RED : null }, { ring: slide && !extra.noRing ? RED : null }] };
       return { o, cg, u };
     }
     function wantedPath(t, len, col, w, march) {
@@ -580,23 +582,26 @@
     // =============================== SCENE 8: ESP brakes the outer front wheel → yaw moment pulls the tail back ===============================
     function scene8(t) {
       CC = curveCam(t);
-      const bk = K.espBrake(t), C = curveCar(t, { glow: bk });
+      const bk = K.espBrake(t), C = curveCar(t, { solid: bk, noRing: t >= S[7] + 0.45 });
       let D = curveRoad(t);
       const fixed = sm(seg(t, T.fix8[1] - 0.6, T.fix8[1] + 0.2));
       D += FOC('want', wantedPath(t, 16, fixed > 0.5 ? MINT : WH, 7, t * 30));
-      D += op(1 - fin(t, T.fix8[0], 1.2), slidePath(t, K.drift(t), false));
+      D += op(1 - fin(t, S[7] + 0.15, 0.6), slidePath(t, K.drift(t), false));
       D += FOC('car', carTop(C.o));
       // brake force at the outer (right) front tyre, backward along the car; yaw moment (violet) around the CG, clockwise
       const fr = carPt(C.o, WPOS[1][0], WPOS[1][1]), back = carDir(C.o, 0, 1);
-      if (bk > 0.01) D += FOC('force', op(bk, arrow(fr, back, 150 * bk, 26, PBL)));
+      const fr0 = carPt(C.o, WPOS[1][0], WPOS[1][1] + 0.30 + 13 / C.o.k);
+      if (bk > 0.01) D += FOC('force', op(bk, arrow(fr0, back, 140 * bk, 26, PBL)));
+      const frE = carPt(C.o, WPOS[1][0] + 0.06, WPOS[1][1] - 0.40);
       const ma = fin(t, T.mom8, 0.4) * (1 - fin(t, T.off8, 0.4));
       if (ma > 0.01) {
         const R = 2.5, pts = []; for (let q = 0; q <= 26; q++) { const ph = lerp(-62, 52, q / 26) * DEG; pts.push(carPt(C.o, R * Math.sin(ph), -CGB - R * Math.cos(ph))); }
         D += FOC('moment', op(ma, arcArrow(pts, VIO, 13)));
       }
       const mp = carPt(C.o, 2.5 * Math.sin(-50 * DEG), -CGB - 2.5 * Math.cos(-50 * DEG));
-      let O = label('bánh trước ngoài', 520, 800, fr[0], fr[1], fin(t, T.lb8a) * (1 - fin(t, T.off8, 0.4)), PBL);
-      O += label('mô men xoay', 120, 900, mp[0], mp[1], fin(t, T.lb8b) * (1 - fin(t, T.off8, 0.4)), VIO);
+      let O = label('bánh trước ngoài', 520, 800, frE[0], frE[1], fin(t, T.lb8a) * (1 - fin(t, T.off8, 0.4)), PBL, 'start', false, null, true);
+      const CCs = CC; CC = curveCam(T.mom8 + 0.6); const Cf = curveCar(T.mom8 + 0.6), mz = Zp(...carPt(Cf.o, 2.5 * Math.sin(-50 * DEG), -CGB - 2.5 * Math.cos(-50 * DEG))); CC = CCs;
+      O += label('mô men xoay', mz[0] - 40, mz[1] - 36, mp[0], mp[1], fin(t, T.lb8b) * (1 - fin(t, T.off8, 0.4)), VIO, 'end');
       O += hero('≈2.200 N·m', 120, 1225, fin(t, T.hero8), VIO);
       O += tag('≈28 → 19 °/s', 120, 1130, fin(t, T.yaw8), MINT, 34);
       return { D, O, tt: sceneTitle(t, ['Phanh bánh ngoài cua'], 'Mô men kéo đuôi xe về', fin(t, S[7] + 0.1, 0.3)), band: 560 };
