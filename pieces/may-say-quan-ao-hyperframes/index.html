@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="ms-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="68" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="68" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="68" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Máy sấy quần áo: thông hơi · ngưng tụ · bơm nhiệt" — comparison video (HYPERFRAMES.md §1b): catalogue first, every detail
+    //  scene carries its place ("THÔNG HƠI · 1/3" …), the end returns to the catalogue (cards → bars of kWh per load).
+    //  Story: 8 kg of spun clothes still hold 4,8 L → the common drum (≈ 50 vòng/phút, reverses) → catalogue (3 ways to deal with
+    //  the moist air) → vented: heater, moist air blown out through the wall → condenser: the loop closes, an air-to-air exchanger
+    //  cooled by room air, water into the tank → heat pump: the evaporator (≈ 25 °C) condenses the water, like an AC indoor coil
+    //  → + compressor and condenser reheat the air (800 W vs 2.100 W) → bars 4,8 / 4,8 / 1,9 kWh, ≈ đ per load → end card.
+    //  One schematic (front section) is shared by scenes 4–7: drum, outlet duct + fan (left), bottom duct, riser (right) back to the drum.
+    //  Colours: ORANGE = thông hơi / heater · TEAL = ngưng tụ / room-air cooling · GREEN = bơm nhiệt
+    //           air: RED-ORANGE = hot dry · BLUE-GREY with white dots = moist · PALE = cool dry / room air · BLUE drops = water
+    //           refrigerant as in the AC video: BLUE cold liquid → PALE BLUE cold vapour → RED hot vapour → ORANGE warm liquid.
+    //  Text: titles 64 px, ONE sub-line 34 px, labels 36 px, hero 88 px; nothing under 30 px; text only in y 288–1248.
+    // =====================================================================================================
+    const K = window.MS, T = K.T, S = K.S, DUR = K.DUR, TAU = Math.PI * 2, DEG = Math.PI / 180;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const mod = (a, n) => ((a % n) + n) % n;
+    const f1 = (v) => (Math.round(v * 10) / 10).toString();
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const hash = (n) => mod(Math.sin(n * 12.9898 + 78.233) * 43758.5453, 1);
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6';
+    const VENT = '#ffa040', COND = '#4fd6c8', HP = '#8be27e';
+    const HOT = '#ff5a3c', MOIST = '#8fa6c0', COOL = '#d6ecff', ROOM = '#c9d3df', WATER = '#4aa8ff';
+    const RED = '#ff5148', ORA = '#ff9b3d', BLU = '#3f95ff', PBL = '#9fd6ff';
+    const TYPEC = [VENT, COND, HP];
+    const hex = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+    const mixC = (a, b, u) => { const A = hex(a), B = hex(b); return '#' + A.map((v, i) => Math.round(lerp(v, B[i], clamp(u))).toString(16).padStart(2, '0')).join(''); };
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const ST2 = `stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"`;
+    const poly = (pts, fill, ex = ST2) => `<polygon points="${P(pts)}" fill="${fill}" ${ex}/>`;
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const ln = (a, b, col, w, ex = '') => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${f1(w)}" ${ex}/>`;
+    const dot = (p, r, col, ex = '') => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(Math.max(0.1, r))}" fill="${col}" ${ex}/>`;
+    const rect = (x, y, w, h, fill, ex = '') => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.max(0, w))}" height="${f1(Math.max(0, h))}" fill="${fill}" ${ex}/>`;
+    const CO = '<' + '!--';                                   // comment opener built at run time (the checker strips literal HTML comments)
+    const FOC = (id, s) => (s ? `${CO}F:${id}-->${s}${CO}/F-->` : '');   // part in focus: tools/layoutcheck.mjs checks y ≤ 1500 and x ≤ 960 in the lower half
+    const add2 = (a, b) => [a[0] + b[0], a[1] + b[1]];
+    const sub2 = (a, b) => [a[0] - b[0], a[1] - b[1]];
+    const nrm = (a) => { const l = Math.hypot(a[0], a[1]) || 1; return [a[0] / l, a[1] / l]; };
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+    const win = (t, a, b, fi = 0.4, fo = 0.4) => Math.min(sm(seg(t, a, a + fi)), 1 - sm(seg(t, b - fo, b)));
+    const arcPts = (cx, cy, r, a0, a1, n = 24) => { const a = []; for (let i = 0; i <= n; i++) { const q = lerp(a0, a1, i / n); a.push([cx + Math.cos(q) * r, cy + Math.sin(q) * r]); } return a; };
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#1b2536" stroke-width="1.5"/></pattern>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.86" stop-color="#0d121c" stop-opacity="0.9"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+      <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#9fc0ff" stop-opacity="0.16"/><stop offset="0.6" stop-color="#9fc0ff" stop-opacity="0.07"/><stop offset="1" stop-color="#9fc0ff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="drumBack" cx="0.5" cy="0.45" r="0.55"><stop offset="0" stop-color="#3a4452"/><stop offset="0.8" stop-color="#222a35"/><stop offset="1" stop-color="#151b24"/></radialGradient>
+      <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6eaf0"/><stop offset="0.55" stop-color="#a9b1be"/><stop offset="1" stop-color="#6f7887"/></linearGradient>
+      <linearGradient id="steelV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6372"/><stop offset="0.28" stop-color="#eef1f5"/><stop offset="0.55" stop-color="#aeb6c2"/><stop offset="1" stop-color="#3e4552"/></linearGradient>
+      <linearGradient id="dark" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22272e"/><stop offset="0.35" stop-color="#5a636f"/><stop offset="0.6" stop-color="#3a414b"/><stop offset="1" stop-color="#1c2026"/></linearGradient>
+      <linearGradient id="plastic" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfcfd"/><stop offset="0.7" stop-color="#e3e8ee"/><stop offset="1" stop-color="#c9d0d9"/></linearGradient>
+      <linearGradient id="cab" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1b2330"/><stop offset="0.5" stop-color="#222c3b"/><stop offset="1" stop-color="#18202b"/></linearGradient>
+      <linearGradient id="brass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6a2a"/><stop offset="0.4" stop-color="#e2c070"/><stop offset="1" stop-color="#7a5c22"/></linearGradient>
+      <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc4ff" stop-opacity="0.9"/><stop offset="1" stop-color="#2f7fd6" stop-opacity="0.95"/></linearGradient>
+      <pattern id="fins" patternUnits="userSpaceOnUse" width="40" height="6"><rect width="40" height="6" fill="#5c6670"/><rect width="40" height="1.6" fill="#9aa6b2"/></pattern>
+      <pattern id="xflow" patternUnits="userSpaceOnUse" width="14" height="14"><rect width="14" height="14" fill="#3f4b59"/><rect width="14" height="3" fill="#8fa0b2"/><rect width="3" height="14" fill="#6f8296" opacity="0.8"/></pattern>
+      <pattern id="hatch" patternUnits="userSpaceOnUse" width="24" height="24" patternTransform="rotate(45)"><rect width="24" height="24" fill="#5b616b"/><rect width="5" height="24" fill="#737a85"/></pattern>
+      <pattern id="weave" patternUnits="userSpaceOnUse" width="22" height="16"><rect width="22" height="16" fill="#a07a4a"/><rect width="22" height="3" fill="#c79a5e"/><rect y="8" width="22" height="3" fill="#8a6538"/></pattern>
+      <radialGradient id="glowO" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff8a3d" stop-opacity="0.6"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></radialGradient>
+      <radialGradient id="glowB" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#6fb8ff" stop-opacity="0.5"/><stop offset="1" stop-color="#6fb8ff" stop-opacity="0"/></radialGradient>
+    </defs>`;
+
+    // =============================== SCREEN TEXT ===============================
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    function title(lines, sub, pillTxt, kicker, al = 1, kcol = KCOL) {
+      let s = '';
+      if (kicker) s += TX(120, 332, kicker, 32, kcol, 800, 'start', 'letter-spacing="3"');
+      if (pillTxt) { const w = pillTxt.length * 32 * 0.57 + 36; s += `<rect x="${f1(880 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(880 - w / 2, 334, pillTxt, 32, GREY, 700, 'middle'); }
+      lines.forEach((l, i) => { s += TX(120, 424 + i * 78, l, 64, WH, 800, 'start', 'letter-spacing="-1"'); });
+      if (sub) s += TX(120, 424 + (lines.length - 1) * 78 + 62, sub, 34, GREY, 700);
+      return op(al, s);
+    }
+    const KICK = (sc) => (sc === 4 ? ['THÔNG HƠI · 1/3', VENT] : sc === 5 ? ['NGƯNG TỤ · 2/3', COND] : sc === 6 || sc === 7 ? ['BƠM NHIỆT · 3/3', HP] : ['MÁY SẤY QUẦN ÁO', KCOL]);
+    const sceneTitle = (t, lines, sub, al) => { const sc = K.scene(t), [kk, kc] = KICK(sc); return title(lines, sub, K.speedLabel(t), kk, al, kc); };
+    let LID = 0;
+    // camera on the drawing layer: screen = A + z·(p − C); leader targets follow through Zp(), text stays put
+    const DR = { z: 1, cx: 540, cy: 960, ax: 540, ay: 960 };
+    const Zp = (x, y) => [DR.ax + (x - DR.cx) * DR.z, DR.ay + (y - DR.cy) * DR.z];
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', side = false) {
+      if (al <= 0.01) return '';
+      [px, py] = Zp(px, py);
+      const id = ++LID, size = 36, wd = [...str].length * size * 0.57, h = size + 8;
+      const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
+      if (side || (py >= top - 10 && py <= bot + 10)) { ly = y - size / 2 + 4; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
+      const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5);
+      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + TX(bx, y, str, size, col, 800, 'start', `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    function hero(str, x, y, al, col, cap = '', anchor = 'start', size = 88, capCol = GREY) {
+      if (al <= 0.01) return '';
+      const id = ++LID;
+      let s = TX(x, y, str, size, col, 900, anchor, `data-l="${id}" letter-spacing="-2" ${HALO}`);
+      if (cap) s += TX(x, y + 50, cap, 34, capCol, 800, anchor, `data-l="${id}" ${HALO}`);
+      return op(al, s);
+    }
+    function arrow(p, u, L, w, col, ex = `stroke="${OUT}" stroke-width="3" stroke-linejoin="round"`) {
+      if (L < 1) return '';
+      const n = [-u[1], u[0]], hl = Math.min(L, w * 1.6), e = add2(p, [u[0] * L, u[1] * L]), b = add2(p, [u[0] * (L - hl), u[1] * (L - hl)]);
+      const Q = (c, s) => add2(c, [n[0] * s, n[1] * s]);
+      return poly([Q(p, w / 2), Q(b, w / 2), Q(b, w * 1.1), e, Q(b, -w * 1.1), Q(b, -w / 2), Q(p, -w / 2)], col, ex);
+    }
+    function arcArrow(pts, col, w) {
+      if (pts.length < 2) return '';
+      const e = pts[pts.length - 1], u = nrm(sub2(e, pts[pts.length - 2])), n = [-u[1], u[0]], hl = w * 1.8;
+      const b = add2(e, [-u[0] * hl, -u[1] * hl]);
+      const body = pts.slice(0, -1).concat([b]);
+      return pline(body, OUT, w + 6) + pline(body, col, w) + poly([add2(b, [n[0] * w * 1.2, n[1] * w * 1.2]), add2(e, [u[0] * 2, u[1] * 2]), add2(b, [-n[0] * w * 1.2, -n[1] * w * 1.2])], col, `stroke="${OUT}" stroke-width="3" stroke-linejoin="round"`);
+    }
+    // a soft light patch drifting one way (keeps quiet frames from freezing; stillcheck)
+    const drift = (t, t0, t1, y0 = 1350, y1 = 650) => { const u = seg(t, t0, t1); return `<ellipse cx="${f1(lerp(-560, 1640, u))}" cy="${f1(lerp(y0, y1, u))}" rx="620" ry="460" fill="url(#sun)"/>`; };
+    // water drop shape (tip up)
+    const drop = (p, r, col = WATER, al = 1) => `<path d="M${f1(p[0])},${f1(p[1] - r * 1.9)} C${f1(p[0] + r * 0.4)},${f1(p[1] - r * 1.1)} ${f1(p[0] + r)},${f1(p[1] - r * 0.4)} ${f1(p[0] + r)},${f1(p[1] + r * 0.15)} A${f1(r)} ${f1(r)} 0 0 1 ${f1(p[0] - r)},${f1(p[1] + r * 0.15)} C${f1(p[0] - r)},${f1(p[1] - r * 0.4)} ${f1(p[0] - r * 0.4)},${f1(p[1] - r * 1.1)} ${f1(p[0])},${f1(p[1] - r * 1.9)} Z" fill="${col}" stroke="${OUT}" stroke-width="2" opacity="${al.toFixed(2)}"/>`;
+
+    // =============================== CLOTHES + DRUM ===============================
+    const CLOTH = ['#5b8def', '#e85d75', '#eef0f4', '#f2c14e', '#5cc98a', '#b07be0', '#4fc3d9'];
+    function cloth(p, r, ang, kind, al = 1) {
+      const c = CLOTH[kind % CLOTH.length];
+      return `<g transform="translate(${f1(p[0])},${f1(p[1])}) rotate(${f1(ang)})" opacity="${al.toFixed(2)}"><ellipse rx="${f1(r * 1.3)}" ry="${f1(r * 0.82)}" fill="${c}" stroke="${OUT}" stroke-width="2.5"/>` +
+        `<path d="M${f1(-r * 0.9)},${f1(-r * 0.1)} Q0,${f1(r * 0.45)} ${f1(r * 0.95)},${f1(-r * 0.2)}" fill="none" stroke="${OUT}" stroke-opacity="0.35" stroke-width="3"/><ellipse cx="${f1(-r * 0.3)}" cy="${f1(-r * 0.35)}" rx="${f1(r * 0.45)}" ry="${f1(r * 0.18)}" fill="#fff" opacity="0.25"/></g>`;
+    }
+    // front section of the drum: perforated back, 3 lifters, steel rim, tumbling clothes from the shared simulation
+    function drum(cx, cy, R, t, o = {}) {
+      const k = R / K.R, a0 = K.drumAng(t);
+      const S2 = (x, y) => [cx + x * k, cy - y * k];
+      let s = dot([cx, cy], R + 14, 'url(#steelV)', `stroke="${OUT}" stroke-width="3"`) + dot([cx, cy], R, 'url(#drumBack)', `stroke="#59616d" stroke-width="2"`);
+      // perforations turning with the drum
+      for (let ring = 0; ring < 3; ring++) { const rr = R * (0.35 + ring * 0.24), n = 10 + ring * 6; for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + ring * 0.3; s += dot([cx + Math.cos(a) * rr, cy - Math.sin(a) * rr], R * 0.018, '#10151c'); } }
+      // air through the drum (optional): a soft colour wash
+      if (o.wash) s += dot([cx, cy], R - 4, o.wash, `opacity="${(o.washA || 0.12).toFixed(2)}"`);
+      // lifters (baffles) on the wall
+      for (let i = 0; i < 3; i++) {
+        const a = a0 + i * TAU / 3, u = [Math.cos(a), -Math.sin(a)], n = [-u[1], u[0]];
+        const b0 = [cx + u[0] * R, cy + u[1] * R], b1 = [cx + u[0] * R * 0.8, cy + u[1] * R * 0.8];
+        s += poly([add2(b0, [n[0] * R * 0.07, n[1] * R * 0.07]), add2(b1, [n[0] * R * 0.03, n[1] * R * 0.03]), add2(b1, [-n[0] * R * 0.03, -n[1] * R * 0.03]), add2(b0, [-n[0] * R * 0.07, -n[1] * R * 0.07])], '#9aa4b2', `stroke="${OUT}" stroke-width="2"`);
+      }
+      if (o.clothes !== false && t >= S[1] - 0.06) for (const c of K.clothes(t)) s += cloth(S2(c.x, c.y), c.r * k, -c.a / DEG, c.kind);
+      s += dot([cx, cy], R, 'none', `stroke="#c3ccd8" stroke-width="3" stroke-opacity="0.6"`);
+      return s;
+    }
+
+    // =============================== THE SHARED SCHEMATIC (scenes 4–7) ===============================
+    const DC = [650, 850], DRR = 165;
+    const INLET = [785, 755], OUTLET = [524, 956];
+    const RISER_X = 870, BOT_Y = 1330, FAN = [520, 1330];
+    const DUCT_TOP = [[RISER_X, 1000], [RISER_X, 760], [858, 722], [822, 716], [790, 748]];
+    const DUCT_RISE = [[RISER_X, BOT_Y], [RISER_X, 1000]];
+    const DUCT_OUT = [[OUTLET[0], OUTLET[1]], [520, 1040], [520, BOT_Y]];
+    const DUCT_BOT = [[520, BOT_Y], [RISER_X, BOT_Y]];
+    function duct(pts, w = 72, al = 1) { return op(al, pline(pts, OUT, w + 8) + pline(pts, '#3a4658', w) + pline(pts, '#18202b', w - 14)); }
+    function cabinet(al) {
+      let s = rect(445, 640, 490, 860, 'url(#cab)', `rx="26" stroke="#3a4658" stroke-width="3"`);
+      s += rect(445, 1470, 490, 30, '#121821', 'rx="8"');
+      return op(al, s);
+    }
+    function fan(t, al, c = FAN, r = 44) {
+      const a0 = t * 7;
+      let s = dot(c, r + 6, '#2a3442', `stroke="#56616d" stroke-width="2"`);
+      for (let i = 0; i < 7; i++) { const a = a0 + i / 7 * TAU; s += poly([c, [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r], [c[0] + Math.cos(a + 0.5) * r * 0.9, c[1] + Math.sin(a + 0.5) * r * 0.9]], '#8d99a6', `stroke="${OUT}" stroke-width="1.5"`); }
+      s += dot(c, r * 0.22, '#c3ccd8', `stroke="${OUT}" stroke-width="2"`);
+      return op(al, s);
+    }
+    function heater(t, glow, al) {
+      const pts = []; for (let i = 0; i <= 10; i++) pts.push([RISER_X + (i % 2 ? 22 : -22), 1090 + i * 12]);
+      const col = mixC('#6b4a3a', '#ffb050', glow);
+      let s = glow > 0.02 ? `<ellipse cx="${RISER_X}" cy="1150" rx="${f1(42 + 3 * Math.sin(t * 5))}" ry="100" fill="url(#glowO)" opacity="${glow.toFixed(2)}"/>` : '';
+      s += pline(pts, OUT, 11) + pline(pts, col, 6);
+      return op(al, s);
+    }
+    function wallOut(al) {
+      let s = rect(-20, 1150, 170, 360, '#141c26') + rect(150, 1150, 46, 360, 'url(#hatch)', `stroke="#2a2e35" stroke-width="3"`);
+      s += rect(150, 1300, 46, 60, '#18202b');
+      return op(al, s);
+    }
+    function hose(al) {
+      const pts = [[520, BOT_Y], [300, BOT_Y], [160, BOT_Y]];
+      let s = pline(pts, OUT, 66) + pline(pts, '#8a95a3', 58) + pline(pts, '#5b6573', 44);
+      for (let x = 210; x < 470; x += 16) s += ln([x, BOT_Y - 29], [x, BOT_Y + 29], '#b0bac6', 3, 'opacity="0.7"');
+      return op(al, s);
+    }
+    function puffs(t, al) {
+      let s = '';
+      for (let i = 0; i < 6; i++) { const u = mod(t * 0.45 + i / 6, 1), x = 150 - u * 190, y = BOT_Y - 10 - u * 120 + 12 * Math.sin(i * 2 + u * 4), r = 16 + 42 * u; s += dot([x, y], r, MOIST, `opacity="${(0.55 * (1 - u) * al).toFixed(2)}"`); for (let j = 0; j < 3; j++) s += dot([x + (j - 1) * r * 0.45, y + (j % 2 ? -1 : 1) * r * 0.3], 3, '#ffffff', `opacity="${(0.7 * (1 - u) * al).toFixed(2)}"`); }
+      return s;
+    }
+    // cross-flow air-to-air heat exchanger (process air → left to right, room air ↑)
+    const HX = { x: 612, y: 1272, w: 156, h: 118 };
+    function exchanger(al) {
+      let s = rect(HX.x - 6, HX.y - 6, HX.w + 12, HX.h + 12, '#2a3442', `rx="8" stroke="#8fa0b2" stroke-width="3"`) + rect(HX.x, HX.y, HX.w, HX.h, 'url(#xflow)', `stroke="${OUT}" stroke-width="2"`);
+      return op(al, s);
+    }
+    function coolAir(t, al) {
+      if (al < 0.01) return '';
+      let s = '';
+      for (let c = 0; c < 3; c++) for (let k = 0; k < 3; k++) {
+        const u = mod(t * 0.5 + k / 3 + c * 0.17, 1), x = HX.x + 32 + c * 46, y = lerp(1450, 1150, u);
+        const col = y > HX.y + HX.h ? '#7ff5e8' : y > HX.y ? mixC('#7ff5e8', '#ffb98a', (HX.y + HX.h - y) / HX.h) : '#ffb98a';
+        const a = Math.min(1, u * 6, (1 - u) * 3) * (y < HX.y ? 0.6 : 1);
+        s += op(a * al, arrow([x, y + 44], [0, -1], 44, 13, col, `stroke="${OUT}" stroke-width="3"`));
+      }
+      // warm haze leaving the cabinet into the room (heat from the exchanger)
+      for (let k = 0; k < 3; k++) { const u = mod(t * 0.35 + k / 3, 1); s += dot([HX.x + 40 + k * 40 + 20 * u, HX.y - 40 - 90 * u], 14 + 20 * u, '#ffb98a', `opacity="${(0.28 * (1 - u) * al).toFixed(2)}"`); }
+      return s;
+    }
+    const TANK0 = { x: 712, y: 1408, w: 100, h: 76 };
+    const TANK = { x: 712, y: 1408, w: 100, h: 76 }, TRAY = { x: 584, y: 1408, w: 112, h: 76 };
+    function tank(litres, cap, al, col = COND, TANK = TANK0) {
+      let s = rect(TANK.x, TANK.y, TANK.w, TANK.h, '#1b2430', `rx="8" stroke="${col}" stroke-width="3"`);
+      const lv = (TANK.h - 8) * clamp(litres / cap);
+      if (lv > 0.5) s += rect(TANK.x + 4, TANK.y + TANK.h - 4 - lv, TANK.w - 8, lv, 'url(#water)', 'rx="4"');
+      return op(al, s);
+    }
+    function drips(t, scn, xs, y0, y1, al) {
+      let s = '';
+      for (const [t0, fall, slot, sc] of K.DROPS) {
+        if (sc !== scn) continue;
+        const x = xs[slot % xs.length];
+        if (t < t0 - 0.5 || t > t0 + fall + 0.25) continue;
+        if (t < t0) { const g = seg(t, t0 - 0.5, t0); s += drop([x, y0 + 4 * g], 3 + 5 * g, WATER, al); }
+        else if (t < t0 + fall) { const u = (t - t0) / fall; s += drop([x, lerp(y0 + 4, y1, u * u)], 8, WATER, al); }
+        else { const u = (t - t0 - fall) / 0.25; s += `<ellipse cx="${f1(x)}" cy="${f1(y1)}" rx="${f1(8 + 16 * u)}" ry="${f1(3 + 3 * u)}" fill="none" stroke="${WATER}" stroke-width="3" opacity="${((1 - u) * al).toFixed(2)}"/>`; }
+      }
+      return s;
+    }
+    // heat-pump coils (same look as the AC video: grey fins, copper tubes coloured by the refrigerant state)
+    const EV = { x: 606, y: 1268, w: 78, h: 126 }, CD = { x: 724, y: 1268, w: 78, h: 126 };
+    function coil(c, cols, t, al, frost = 0) {
+      let s = rect(c.x, c.y, c.w, c.h, 'url(#fins)', `rx="4" stroke="#3b4652" stroke-width="3"`);
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) { const q = (i * 2 + j) / 11; s += dot([c.x + 22 + j * 34, c.y + 14 + i * 20], 8, '#7a4422', `stroke="${OUT}" stroke-width="1.5"`) + dot([c.x + 22 + j * 34, c.y + 14 + i * 20], 5.5, mixC(cols[0], cols[1], q)); }
+      if (frost > 0.01) for (let i = 0; i < 10; i++) { const g = clamp(frost * 1.4 - i * 0.04); s += dot([c.x + 8 + (i % 3) * 30 + 6 * hash(i), c.y + 12 + i * 11], 3.4 * g, WATER, `stroke="${OUT}" stroke-width="1"`); }
+      return op(al, s);
+    }
+    const COMP = { x: 692, y: 1124, w: 62, h: 76 };
+    function compressor(t, al, run) {
+      const sh = run * 0.8 * Math.sin(t * 2 * Math.PI * 25);
+      let s = `<path d="M${COMP.x},${COMP.y + 14} Q${COMP.x},${COMP.y - 4} ${COMP.x + COMP.w / 2},${COMP.y - 4} Q${COMP.x + COMP.w},${COMP.y - 4} ${COMP.x + COMP.w},${COMP.y + 14} L${COMP.x + COMP.w},${COMP.y + COMP.h - 10} Q${COMP.x + COMP.w},${COMP.y + COMP.h} ${COMP.x + COMP.w / 2},${COMP.y + COMP.h} Q${COMP.x},${COMP.y + COMP.h} ${COMP.x},${COMP.y + COMP.h - 10} Z" fill="url(#dark)" stroke="#11151a" stroke-width="2" transform="translate(${f1(sh)},0)"/>`;
+      return op(al, s);
+    }
+    // refrigerant loop: evaporator → compressor (suction, pale blue) → condenser (hot, red) → capillary (orange → blue) → evaporator
+    const RLOOP = [
+      [[EV.x + EV.w / 2, EV.y], [EV.x + EV.w / 2, 1236], [COMP.x + COMP.w / 2, 1236], [COMP.x + COMP.w / 2, COMP.y + COMP.h - 6]], // suction into the middle of the compressor bottom
+      [[COMP.x + COMP.w - 4, 1150], [790, 1150], [790, CD.y]],                                                     // discharge into the condenser top
+      [[CD.x + CD.w / 2, CD.y + CD.h], [CD.x + CD.w / 2, 1426], [712, 1426], [712, 1376], [EV.x + EV.w, 1376]], // out of the condenser bottom → valve → evaporator (beside the tray, not across it)
+    ];
+    const RCOL = [[PBL, PBL], [RED, RED], [ORA, BLU]];
+    function plen(pts) { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; }
+    function pAt(pts, d) { let acc = 0; for (let i = 1; i < pts.length; i++) { const L = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (acc + L >= d) { const w = (d - acc) / (L || 1); return [lerp(pts[i - 1][0], pts[i][0], w), lerp(pts[i - 1][1], pts[i][1], w)]; } acc += L; } return pts[pts.length - 1]; }
+    function refLoop(t, al, flow) {
+      let s = '';
+      RLOOP.forEach((pts, i) => {
+        const c0 = RCOL[i][0], c1 = RCOL[i][1];
+        s += pline(pts, OUT, 13) + pline(pts, '#c07a45', 9) + pline(pts, mixC(c0, c1, 0.5), 5);
+        if (flow > 0.01) { const L = plen(pts); for (let d = mod(t * 60, 26); d < L; d += 26) s += dot(pAt(pts, d), 4.5, mixC(c0, c1, d / L), `stroke="${OUT}" stroke-width="1.5" opacity="${flow.toFixed(2)}"`); }
+      });
+      s += rect(726, 1416, 22, 20, 'url(#brass)', `rx="3" stroke="${OUT}" stroke-width="2"`) + rect(731, 1406, 12, 10, '#262c35', 'rx="2"');   // expansion valve (as in the AC video)
+      return op(al, s);
+    }
+
+    // ---------------- air particles along a path whose vertices carry an air state ----------------
+    const AIRC = { hot: HOT, moist: MOIST, cool: COOL, room: ROOM };
+    function airFlow(path, t, al, o = {}) {
+      if (al < 0.01) return '';
+      const { speed = 300, gap = 44, open = false, len = 24, w = 7, skip = null } = o;
+      const pts = path.map((p) => [p[0], p[1]]), keys = path.map((p) => p[2]);
+      const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      const L = cum[cum.length - 1];
+      const stateAt = (d) => { let i = 1; while (i < cum.length - 1 && cum[i] < d) i++; const u = clamp((d - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1])); const a = keys[i - 1], b = keys[i]; return { col: mixC(AIRC[a], AIRC[b], u), m: lerp(a === 'moist' ? 1 : 0, b === 'moist' ? 1 : 0, u) }; };
+      let s = '';
+      for (let d = mod(t * speed, gap); d < L; d += gap) {
+        if (skip && skip(d / L)) continue;
+        const p1 = pAt(pts, d), p0 = pAt(pts, Math.max(0, d - len)), st = stateAt(d);
+        let a = al; if (open) a *= Math.min(1, d / 60, (L - d) / 80);
+        s += pline([p0, p1], OUT, w + 4, `opacity="${(a * 0.8).toFixed(2)}"`) + pline([p0, p1], st.col, w, `opacity="${a.toFixed(2)}"`);
+        if (st.m > 0.3) { const n = nrm(sub2(p1, p0)); s += dot([p1[0] - n[1] * 9, p1[1] + n[0] * 9], 3, '#ffffff', `opacity="${(a * st.m).toFixed(2)}"`) + dot([p0[0] + n[1] * 9, p0[1] - n[0] * 9], 2.6, '#ffffff', `opacity="${(a * st.m).toFixed(2)}"`); }
+      }
+      return s;
+    }
+    const AIR_SPEED = 300;   // px/s on screen ≈ 2 m/s in the duct slowed ×4 (589 px/m)
+    const LOOP = (k) => [   // closed loop; k: which part dries / heats the air
+      [785, 755, 'hot'], [705, 815, k.inlet], [600, 905, 'moist'], [524, 956, 'moist'], [520, 1040, 'moist'], [520, BOT_Y, 'moist'],
+      [k.x0, BOT_Y, 'moist'], [k.x1, BOT_Y, k.after], [k.x2, BOT_Y, k.after2], [RISER_X, BOT_Y, k.after2], [RISER_X, 1220, k.after2], [RISER_X, 1080, k.top], [RISER_X, 760, k.top],
+      [858, 722, k.top], [822, 716, k.top], [785, 755, k.top]];
+    const VPATH = [[915, 1372, 'room'], [895, 1372, 'room'], [RISER_X, 1340, 'room'], [RISER_X, 1220, 'room'], [RISER_X, 1080, 'hot'], [RISER_X, 760, 'hot'], [858, 722, 'hot'], [822, 716, 'hot'],
+      [785, 755, 'hot'], [705, 815, 'hot'], [600, 905, 'moist'], [524, 956, 'moist'], [520, 1040, 'moist'], [520, BOT_Y, 'moist'], [300, BOT_Y, 'moist'], [160, BOT_Y, 'moist'], [40, BOT_Y, 'moist']];
+
+    // =============================== SCENE 1: 8 kg of spun clothes, where does the water go? ===============================
+    const BASK = { x: 170, y: 1060, w: 400, h: 250 };
+    const PILE = [[250, 1050, 46, 0], [330, 1040, 52, 1], [420, 1046, 50, 2], [500, 1052, 44, 3], [290, 990, 44, 4], [380, 984, 48, 5], [465, 992, 42, 6], [340, 935, 40, 0], [430, 930, 38, 3], [385, 885, 34, 1]];
+    const JUG = { x: 650, y: 820, w: 190, h: 400 };
+    function scene1(t) {
+      DR.z = 1 + 0.012 * t; DR.cx = DR.ax = 540; DR.cy = DR.ay = 1000;
+      let D = drift(t, 0, S[1] + 0.5, 1500, 700);
+      D += rect(60, 1310, 960, 200, '#151b24') + ln([60, 1310], [1020, 1310], '#2a3442', 3);
+      // basket
+      let B = poly([[BASK.x, BASK.y], [BASK.x + BASK.w, BASK.y], [BASK.x + BASK.w - 30, BASK.y + BASK.h], [BASK.x + 30, BASK.y + BASK.h]], 'url(#weave)', `stroke="${OUT}" stroke-width="4"`);
+      B += rect(BASK.x - 12, BASK.y - 14, BASK.w + 24, 22, '#c79a5e', `rx="10" stroke="${OUT}" stroke-width="3"`);
+      // clothes falling into the basket (gravity, staggered), then sitting heavy and wet (slow sag + glisten)
+      let C = '';
+      PILE.forEach(([x, y, r, kd], i) => {
+        const t0 = T.drop1[0] + i * 0.06, u = clamp((t - t0) / 0.4);
+        const yy = lerp(Math.max(600, y - 330), y, u * u) + (u >= 1 ? 3 * sm(seg(t, t0 + 0.5, S[1])) : 0);
+        const sq = u >= 1 ? Math.max(0, 1 - (t - t0 - 0.5) * 6) * 0.15 : 0;
+        if (t > t0 - 0.05) C += `<g transform="translate(${f1(x)},${f1(yy)}) scale(${f1(1 + sq)},${f1(1 - sq)}) translate(${-x},${-y})">${cloth([x, y], r, (hash(i) - 0.5) * 50, kd)}</g>`;
+      });
+      // glisten: drops forming and falling off the basket bottom (real drips)
+      let W = '';
+      for (let i = 0; i < 5; i++) { const ph = mod(t * 0.8 + i * 0.37, 1), x = BASK.x + 60 + i * 70; if (t < 1.4) continue; if (ph < 0.6) W += drop([x, BASK.y + BASK.h + 6 + 4 * ph], 3 + 5 * ph / 0.6); else { const u = (ph - 0.6) / 0.4; W += drop([x, BASK.y + BASK.h + 10 + 160 * u * u], 7, WATER, 1 - u); } }
+      // ghost jug: dashed outline + litre marks, fills with the water hidden in the clothes
+      const ja = fin(t, T.fill1[0] - 0.4, 0.5);
+      let J = rect(JUG.x, JUG.y, JUG.w, JUG.h, '#1a2533', `rx="22" stroke="${WATER}" stroke-width="4" stroke-dasharray="14 10" opacity="0.9"`);
+      const lv = K.jug1(t) / 5 * (JUG.h - 20);
+      if (lv > 0.5) { J += rect(JUG.x + 8, JUG.y + JUG.h - 8 - lv, JUG.w - 16, lv, 'url(#water)', 'rx="14"'); J += `<path d="M${JUG.x + 8},${f1(JUG.y + JUG.h - 8 - lv)} q24,${f1(-6 * Math.sin(t * 6))} 48,0 t48,0 t48,0 t30,0" fill="none" stroke="#bfe3ff" stroke-width="3"/>`; }
+      for (let l = 1; l <= 4; l++) { const y = JUG.y + JUG.h - 8 - l / 5 * (JUG.h - 20); J += ln([JUG.x + JUG.w - 40, y], [JUG.x + JUG.w - 8, y], '#7cc4ff', 4); }
+      // droplets arcing from the pile to the jug
+      for (const t0 of K.SPLASH1) { const u = (t - t0) / 0.42; if (u < 0 || u > 1) continue; const i = Math.round(t0 * 7); const a = [300 + 160 * hash(i), 940 + 40 * hash(i + 3)], b = [JUG.x + 40 + 110 * hash(i + 5), JUG.y + JUG.h - 20 - lv]; J += drop([lerp(a[0], b[0], u), lerp(a[1], b[1], u) - 260 * Math.sin(Math.PI * u) * (1 - 0.4 * u)], 7); }
+      D += FOC('basket', B + C) + W + FOC('jug', op(ja, J));
+      let O = label('đồ vừa vắt', 120, 830, 330, 960, fin(t, T.lb1), WH);
+      O += hero('4,8 L', JUG.x - 30, 770, fin(t, T.hero1), WATER);
+      return { D, O, tt: sceneTitle(t, ['Nước đi đâu?'], '8 kg đồ vắt xong vẫn ngậm nước', fin(t, 0.1, 0.3)), band: 560 };
+    }
+
+    // =============================== SCENE 2: the common drum (front section), ≈ 50 vòng/phút, reverses ===============================
+    const D2 = [560, 940], R2 = 290;
+    function scene2(t) {
+      DR.z = 1 + 0.008 * (t - S[1]); DR.cx = DR.ax = 560; DR.cy = DR.ay = 940;
+      let D = drift(t, S[1], S[2] + 0.5, 1400, 600);
+      // ghost: motor, belt, fan (35 %)
+      const mp = [740, 1340], fp = [400, 1350];
+      let G = ln([D2[0] - R2 - 6, D2[1] + 30], [mp[0] - 22, mp[1]], '#6b7684', 6) + ln([D2[0] + R2 + 6, D2[1] + 30], [mp[0] + 22, mp[1]], '#6b7684', 6);
+      G += rect(mp[0] - 60, mp[1] - 34, 120, 68, 'url(#dark)', 'rx="12"') + dot(mp, 22, '#9aa4b2', `stroke="${OUT}" stroke-width="2"`) + fan(t, 1, fp, 46);
+      D += op(0.35, G);
+      const airA = fin(t, T.air2, 0.6);
+      D += FOC('drum', drum(D2[0], D2[1], R2, t, { wash: HOT, washA: 0.1 * airA }));
+      // direction arrows on the rim
+      const w = K.omega(t), dirA = clamp(Math.abs(w) / K.W0);
+      if (dirA > 0.05) { const sg = Math.sign(w), a0 = -Math.PI * 0.62, pts = arcPts(D2[0], D2[1], R2 + 40, a0, a0 - sg * 0.55, 16); D += op(dirA, arcArrow(pts, WH, 8)); const pts2 = arcPts(D2[0], D2[1], R2 + 40, a0 + Math.PI, a0 + Math.PI - sg * 0.55, 16); D += op(dirA, arcArrow(pts2, WH, 8)); }
+      // hot air in (top right), moist air out (bottom left)
+      if (airA > 0.01) {
+        for (let k = 0; k < 4; k++) { const u = mod((t - T.air2) * 0.9 + k / 4, 1), p = [lerp(930, 770, u), lerp(610, 735, u)]; D += op(airA * Math.min(1, u * 5, (1 - u) * 5), arrow(p, nrm([-160, 125]), 44, 14, HOT)); }
+        for (let k = 0; k < 4; k++) { const u = mod((t - T.air2) * 0.9 + k / 4, 1), p = [lerp(350, 200, u), lerp(1150, 1270, u)]; D += op(airA * Math.min(1, u * 5, (1 - u) * 5), arrow(p, nrm([-150, 120]), 44, 14, MOIST)); D += dot([p[0] + 10, p[1] - 18], 3.5, '#fff', `opacity="${(airA * Math.min(1, u * 5, (1 - u) * 5)).toFixed(2)}"`); }
+      }
+      let O = label('lồng', 140, 1000, D2[0] - R2 - 10, D2[1] + 40, fin(t, T.lb2a), WH);
+      O += label('gió nóng', 600, 610, 790, 728, fin(t, T.lb2b), HOT);
+      O += label('hơi ẩm', 340, 1240, 300, 1180, fin(t, T.lb2c), MOIST, 'start');
+      O += hero('≈ 50', 120, 650, fin(t, T.hero2), WH, 'vòng/phút');
+      return { D, O, tt: sceneTitle(t, ['Lồng quay, gió nóng'], 'Đảo chiều cho đồ không bị rối', fin(t, S[1] + 0.1, 0.3)), band: 560 };
+    }
+
+    // =============================== SCENE 3 + 8: the catalogue cards ===============================
+    const CARDY = [640, 840, 1040], CARDH = 172;
+    const CARDN = ['THÔNG HƠI', 'NGƯNG TỤ', 'BƠM NHIỆT'];
+    const CARD1 = ['thổi hơi ẩm ra ngoài', 'nước đọng vào bình', 'dàn lạnh + dàn nóng'];
+    const CARD2 = [['4,8 kWh · ≈ 14.000 đ', 'rẻ, nhanh, cần ống thoát'], ['4,8 kWh · ≈ 14.000 đ', 'không cần ống thoát'], ['≈ 1,9 kWh · ≈ 5.600 đ', 'sấy ≈ 3 giờ so với ≈ 2,5 giờ']];
+    // tiny diagram of where the moist air goes (box x0..x0+210, y0..y0+130)
+    function mini(i, x0, y0, t, al) {
+      const c = [x0 + 120, y0 + 52], r = 36;
+      let s = rect(x0 + 60, y0 + 6, 140, 120, '#1b2330', `rx="12" stroke="#4a5668" stroke-width="2"`);
+      s += dot(c, r, '#2a3442', `stroke="#9aa4b2" stroke-width="4"`);
+      for (let j = 0; j < 3; j++) { const a = t * 5.2 + j * TAU / 3; s += dot([c[0] + Math.cos(a) * r * 0.55, c[1] + Math.sin(a) * r * 0.55], 7, CLOTH[j], `stroke="${OUT}" stroke-width="1.5"`); }
+      const flow = (pts, cols, n = 6) => { const L = plen(pts); let q = pline(pts, '#3a4658', 9); for (let k = 0; k < n; k++) { const d = mod(t * 55 + k * L / n, L); q += dot(pAt(pts, d), 5, mixC(cols[0], cols[1], d / L), `stroke="${OUT}" stroke-width="1.5"`); } return q; };
+      if (i === 0) {
+        s += rect(x0 + 6, y0 + 70, 14, 60, 'url(#hatch)');
+        s += flow([[c[0] - 26, c[1] + 26], [c[0] - 40, y0 + 108], [x0 + 2, y0 + 108]], [MOIST, MOIST], 5);
+        for (let k = 0; k < 3; k++) { const u = mod(t * 0.5 + k / 3, 1); s += dot([x0 - 4 - 40 * u, y0 + 104 - 30 * u], 6 + 12 * u, MOIST, `opacity="${(0.7 * (1 - u)).toFixed(2)}"`); }
+      } else {
+        const loop = [[c[0] - 26, c[1] + 26], [x0 + 74, y0 + 112], [x0 + 186, y0 + 112], [x0 + 186, y0 + 22], [c[0] + 30, c[1] - 24]];
+        s += flow(loop, [MOIST, HOT], 8);
+        if (i === 1) { s += rect(x0 + 112, y0 + 100, 26, 24, 'url(#xflow)', `stroke="${COND}" stroke-width="2"`); s += drop([x0 + 125, y0 + 140 + 6 * mod(t, 1)], 6); }
+        else { s += rect(x0 + 100, y0 + 99, 20, 26, BLU, `stroke="${OUT}" stroke-width="2" rx="3"`) + rect(x0 + 140, y0 + 99, 20, 26, RED, `stroke="${OUT}" stroke-width="2" rx="3"`); s += drop([x0 + 110, y0 + 140 + 6 * mod(t, 1)], 6); }
+      }
+      return op(al, s);
+    }
+    function card(i, t, al, hi, lines, rectOverride = null) {
+      if (al < 0.01) return { D: '', O: '' };
+      const col = TYPEC[i], y = CARDY[i];
+      const R = rectOverride || { x: 120, y: y, w: 762, h: CARDH };
+      const D = rect(R.x, R.y, R.w, R.h, OUT, `stroke="${col}" stroke-width="${hi ? 5 : 2.5}" rx="22" opacity="0.94"`) + (rectOverride ? '' : rect(R.x, R.y, 16, R.h, col, 'rx="8"'));
+      let O = '';
+      if (!rectOverride) {
+        if (Array.isArray(lines[i])) O += TX(150, y + 56, CARDN[i], 44, col, 900) + TX(150, y + 110, lines[i][0], 40, WH, 900) + TX(150, y + 150, lines[i][1], 30, GREY, 700);
+        else O += TX(150, y + 72, CARDN[i], 46, col, 900) + TX(150, y + 128, lines[i], 32, WH, 700);
+      }
+      return { D: op(al, D + (rectOverride ? '' : mini(i, 660, y + 18, t, 1))), O: op(al, O) };
+    }
+    function scene3(t) {
+      DR.z = 1 + 0.01 * (t - S[2]); DR.cx = DR.ax = 500; DR.cy = DR.ay = 940;
+      let D = drift(t, S[2], S[3] + 0.5, 1400, 600), O = '';
+      const on = [T.cardA, T.cardB, T.cardC];
+      const focus = t >= T.all3 ? -1 : t >= T.cardC ? 2 : t >= T.cardB ? 1 : t >= T.cardA ? 0 : -1;
+      for (let i = 0; i < 3; i++) {
+        const a = fin(t, on[i], 0.4) * (focus === -1 || focus === i ? 1 : 0.4);
+        const sl = 1 - fin(t, on[i], 0.5);
+        const c = card(i, t, a, focus === i || t >= T.all3, CARD1);
+        D += `<g transform="translate(${f1(60 * sl)},0)">${FOC('card' + i, c.D)}</g>`; O += op(1, c.O.replace('<g opacity', `<g transform="translate(${f1(60 * sl)},0)" opacity`));
+      }
+      return { D, O, tt: sceneTitle(t, ['3 cách xử lý hơi ẩm'], 'Cùng lồng quay, khác đường gió', fin(t, S[2] + 0.1, 0.3)), band: 560 };
+    }
+
+    // =============================== SCENES 4–7: detail scenes on the shared schematic ===============================
+    // parts: [svg, alpha, focus?]; non-focus parts dimmed to ≈ 35 %
+    function compose(parts) {
+      const t = window.__t || 0, sc = K.scene(t);
+      let s = drift(t, S[sc - 1], S[sc] + 0.5, 1500, 600);
+      for (const [id, svg, a, f, dimTo = 0.35] of parts) { if (!svg || a < 0.01) continue; const g = op(a * (f ? 1 : dimTo), svg); s += f ? FOC(id, g) : g; }
+      return s;
+    }
+    const camDetail = (t, s0, s1) => { DR.z = 1.1 + 0.016 * (t - s0); DR.cx = DR.ax = 760; DR.cy = DR.ay = 1470; };
+    function drumS(t) { return drum(DC[0], DC[1], DRR, t); }
+
+    function scene4(t) {
+      camDetail(t, S[3], S[4]);
+      const air = fin(t, T.air4, 0.6), glow = fin(t, T.heat4, 0.8), hoseF = t >= T.lb4b - 0.6;
+      const parts = [
+        ['cab', cabinet(1), 1, false],
+        ['wall', wallOut(1), 1 - fin(t, S[4] - 0.35, 0.3), false],
+        ['duct', duct(DUCT_TOP) + duct([[RISER_X, 1372], [RISER_X, 1000]]) + duct(DUCT_OUT) + rect(RISER_X - 36, 1350, 80, 44, '#3a4658', `rx="8"`), 1, false],
+        ['drum', drumS(t), 1, false],
+        ['fan', fan(t, 1), 1, false],
+        ['hose', hose(1), 1 - fin(t, S[4] - 0.35, 0.3), hoseF],
+        ['heater', heater(t, glow, 1), 1, true],
+        ['air', airFlow(VPATH, t - T.air4, air, { speed: AIR_SPEED, open: true }), 1, false, 0.85],
+        ['puffs', puffs(t, air), 1, false, 0.9],
+      ];
+      // focus on the heater first, then the hose too
+      parts[6][3] = true;
+      const D = compose(parts);
+      let O = label('điện trở', 760, 1240, RISER_X - 20, 1208, fin(t, T.lb4a), VENT, 'end');
+      O += label('ống thoát', 120, 1240, 250, BOT_Y - 30, fin(t, T.lb4b), WH);
+      O += hero('2.100 W', 760, 1150, fin(t, T.hero4), VENT, '', 'end', 64);
+      return { D, O, tt: sceneTitle(t, ['Thổi hơi ẩm ra ngoài'], 'Điện trở nung gió ≈ 70–80 °C', fin(t, S[3] + 0.1, 0.3)), band: 560 };
+    }
+
+    function scene5(t) {
+      camDetail(t, S[4], S[5]);
+      const close = sm(seg(t, T.close5[0], T.close5[1])), hxA = fin(t, T.hx5, 0.5), coolA = fin(t, T.cool5, 0.6);
+      const loop = LOOP({ inlet: 'hot', x0: HX.x, x1: HX.x + HX.w, after: 'cool', x2: HX.x + HX.w + 10, after2: 'cool', top: 'hot' });
+      const parts = [
+        ['cab', cabinet(1), 1, false],
+                ['duct', duct(DUCT_TOP) + duct(DUCT_RISE) + duct(DUCT_OUT), 1, false],
+        ['bot', duct([[520, BOT_Y], [lerp(520, RISER_X, close), BOT_Y]]), 1, false],
+        ['drum', drumS(t), 1, false],
+        ['fan', fan(t, 1), 1, false],
+        ['heater', heater(t, 0.85, 1), 1, false],
+        ['hx', exchanger(1), hxA, true],
+        ['cool', coolAir(t, coolA), 1, true],
+        ['tank', tank(K.tank5(t), 5.3, 1), hxA, true],
+        ['drips', drips(t, 5, [HX.x + HX.w - 40, HX.x + HX.w - 22, HX.x + HX.w - 58], HX.y + HX.h + 6, TANK.y + TANK.h - 10 - (TANK.h - 8) * clamp(K.tank5(t) / 5.3), 1), 1, true],
+        ['air', airFlow(loop, t, 1, { speed: AIR_SPEED, skip: close < 0.99 ? (u) => u > 0.33 && u < 0.62 && close < 0.5 : null }), 1, false, 0.85],
+      ];
+      const D = compose(parts);
+      let O = label('trao đổi nhiệt', 470, 1140, HX.x, HX.y + 40, fin(t, T.lb5a), COND, 'end');
+      O += label('bình nước', 750, 1150, TANK.x + TANK.w, TANK.y + 40, fin(t, T.lb5b), WATER, 'end', true);
+      O += hero('≈ 3,9 L', 120, 1000, fin(t, T.hero5), WATER, 'vào bình');
+      return { D, O, tt: sceneTitle(t, ['Làm nguội, nước đọng'], 'Gió phòng làm mát, nước vào bình', fin(t, S[4] + 0.1, 0.3)), band: 560 };
+    }
+
+    // AC indoor unit, small nod to the air-conditioner video (same plastic and cool-air colours)
+    function acInset(t, al) {
+      if (al < 0.01) return '';
+      const x = 130, y = 700;
+      let s = rect(x - 10, y - 14, 270, 170, '#141b26', `rx="18" stroke="#4a5668" stroke-width="2"`);
+      s += rect(x + 10, y + 6, 230, 76, 'url(#plastic)', `rx="20" stroke="#9aa4b2" stroke-width="2"`) + rect(x + 26, y + 68, 198, 10, '#7f8a96', 'rx="4"');
+      s += rect(x + 26, y + 20, 198, 36, 'url(#fins)', 'rx="4" opacity="0.8"');
+      for (let k = 0; k < 4; k++) { const u = mod(t * 0.9 + k / 4, 1); s += op(Math.min(1, u * 5, (1 - u) * 4), pline([[x + 50 + k * 45, y + 92 + u * 44], [x + 42 + k * 45, y + 106 + u * 44]], '#6ff0e6', 6)); }
+      return op(al, s);
+    }
+    function scene6(t) {
+      camDetail(t, S[5], S[6]);
+      const ev = fin(t, T.evap6, 0.6), out = 1 - fin(t, S[5], 0.5);
+      const loop = LOOP({ inlet: 'cool', x0: EV.x, x1: EV.x + EV.w, after: 'cool', x2: EV.x + EV.w + 10, after2: 'cool', top: 'cool' });
+      const frost = seg(t, T.evap6 + 0.4, T.drip6 + 0.6);
+      const parts = [
+        ['cab', cabinet(1), 1, false],
+        ['duct', duct(DUCT_TOP) + duct(DUCT_RISE) + duct(DUCT_OUT) + duct(DUCT_BOT), 1, false],
+        ['drum', drumS(t), 1, false],
+        ['fan', fan(t, 1), 1, false],
+        ['hxOut', exchanger(1) + heater(t, 0.85, 1), out, false],
+        ['evap', coil(EV, [BLU, PBL], t, 1, frost), ev, true],
+        ['tray', tank(K.seg(t, T.drip6, S[7]) * 2.6, 5.3, 1, HP, TRAY), ev, true],
+        ['drips', drips(t, 6, [EV.x + 16, EV.x + 34, EV.x + 52, EV.x + 66], EV.y + EV.h + 6, TRAY.y + TRAY.h - 10 - (TRAY.h - 8) * clamp(K.seg(t, T.drip6, S[7]) * 2.6 / 5.3), 1), 1, true],
+        ['air', airFlow(loop, t, 1, { speed: AIR_SPEED }), 1, false, 0.85],
+      ];
+      const D = compose(parts);
+      let O = acInset(t, win(t, T.ac6[0], T.ac6[1], 0.4, 0.4)) + label('dàn lạnh', 760, 1170, EV.x + 12, EV.y + 4, fin(t, T.lb6a), BLU, 'end');
+      O += label('nước', 760, 1240, TRAY.x + TRAY.w - 6, TRAY.y + 6, fin(t, T.lb6b), WATER, 'end');
+      O += hero('≈ 25 °C', 120, 1180, fin(t, T.hero6), BLU, 'nhiệt độ dàn');
+      return { D, O, tt: sceneTitle(t, ['Dàn lạnh vắt hơi nước'], 'Như dàn lạnh của máy điều hoà', fin(t, S[5] + 0.1, 0.3)), band: 560 };
+    }
+
+    function scene7(t) {
+      camDetail(t, S[6], S[7]);
+      const cp = fin(t, T.comp7, 0.5), cd = fin(t, T.cond7, 0.5), flow = fin(t, T.ref7, 0.6), hot = fin(t, T.hot7, 1.0);
+      const loop = LOOP({ inlet: hot > 0.5 ? 'hot' : 'cool', x0: EV.x, x1: EV.x + EV.w, after: 'cool', x2: CD.x + CD.w, after2: hot > 0.5 ? 'hot' : 'cool', top: hot > 0.5 ? 'hot' : 'cool' });
+      const parts = [
+        ['cab', cabinet(1), 1, false],
+        ['duct', duct(DUCT_TOP) + duct(DUCT_RISE) + duct(DUCT_OUT) + duct(DUCT_BOT), 1, false],
+        ['drum', drumS(t), 1, false],
+        ['fan', fan(t, 1), 1, false],
+        ['evap', coil(EV, [BLU, PBL], t, 1, 1), 1, false],
+        ['tray', tank(2.6 + K.seg(t, S[6], S[7]) * 1.2, 5.3, 1, HP, TRAY), 1, false],
+        ['drips', drips(t, 7, [EV.x + 16, EV.x + 34, EV.x + 52, EV.x + 66], EV.y + EV.h + 6, TRAY.y + TRAY.h - 10 - (TRAY.h - 8) * clamp((2.6 + K.seg(t, S[6], S[7]) * 1.2) / 5.3), 1), 1, false],
+        ['ref', refLoop(t, 1, flow), cp, true],
+        ['comp', compressor(t, 1, cp), cp, true],
+        ['cond', coil(CD, [RED, ORA], t, 1), cd, true],
+        ['air', airFlow(loop, t, 1, { speed: AIR_SPEED }), 1, false, 0.85],
+      ];
+      const D = compose(parts);
+      let O = label('máy nén', 760, 1032, COMP.x + COMP.w / 2, COMP.y - 4, fin(t, T.lb7a), WH, 'end');
+      O += label('dàn nóng', 512, 1100, CD.x + 4, CD.y + 4, fin(t, T.lb7b), RED, 'start');
+      O += hero('800 W', 120, 1110, fin(t, T.hero7), HP);
+      O += op(0.4 * fin(t, T.ghost7, 0.5), TX(120, 1200, '2.100 W', 64, GREY, 900, 'start', `letter-spacing="-1" ${HALO}`) + ln([116, 1178], [392, 1178], GREY, 5));
+      return { D, O, tt: sceneTitle(t, ['Dàn nóng sưởi lại gió'], 'Gió ≈ 60 °C quay về lồng sấy', fin(t, S[6] + 0.1, 0.3)), band: 560 };
+    }
+
+    // =============================== SCENE 8: cards → bars of kWh per load, hold, end card ===============================
+    const BARMAX = 400, BARX = 120;
+    const ROWY8 = [620, 830, 1040];
+    function scene8(t) {
+      const cardA = fin(t, T.card8 - 0.3, 0.5), barsA = 1 - fin(t, T.card8 - 0.8, 0.45);
+      let D = '', O = '', tt = '';
+      DR.z = 1; DR.cx = DR.ax = 540; DR.cy = 960; DR.ay = 960 - 2.5 * (t - S[7]);
+      D += drift(t, S[7], DUR + 0.5, 1450, 550);
+      if (barsA > 0.005) {
+        const mo = sm(seg(t, T.bars8[0], T.bars8[1]));
+        let B = '', BO = '';
+        for (let i = 0; i < 3; i++) {
+          const col = TYPEC[i], y0 = ROWY8[i];
+          const grow = sm(seg(t, T.bars8[0] + i * 0.25, T.bars8[1] + i * 0.25));
+          const bw = BARMAX * K.KWH[i] / 4.81;
+          // morph: card rectangle → bar rectangle
+          const R = { x: BARX, y: lerp(CARDY[i], y0 + 56, mo), w: lerp(762, Math.max(24, bw * grow), mo), h: lerp(CARDH, 66, mo) };
+          const sweep = mod((t - T.bars8[1]) * 0.45 + i * 0.18, 1.6) - 0.3;
+          let bar = rect(R.x, R.y, R.w, R.h, mixC(OUT, col, mo), `rx="14" stroke="${col}" stroke-width="3"`);
+          if (mo > 0.98) bar += rect(R.x + R.w * clamp(sweep, 0, 1) - 10, R.y + 6, 20, R.h - 12, '#ffffff', `opacity="${(0.12 * (sweep > 0 && sweep < 1 ? 1 : 0)).toFixed(2)}" rx="6"`);
+          B += FOC('bar' + i, bar);
+          const cardTxt = 1 - fin(t, T.bars8[0], 0.3);
+          if (cardTxt > 0.01) B += op(cardTxt, mini(i, 660, CARDY[i] + 18, t, 1));
+          // the type name is there from the first frame (card position) and rides down with the morph
+          BO += op(fin(t, S[7], 0.2), TX(lerp(150, BARX, mo), lerp(CARDY[i] + 72, y0 + 36, mo), CARDN[i], lerp(46, 36, mo), col, 900));
+          const ka = fin(t, T.num8 + i * 0.2, 0.35);
+          const kx = BARX + bw + 20;
+          BO += op(ka, `<text x="${f1(kx)}" y="${f1(y0 + 116)}" fill="${WH}" font-size="72" font-weight="900" text-anchor="start" letter-spacing="-2" ${HALO}>${esc(K.KWHS[i])}<tspan dx="14" font-size="36" font-weight="800" fill="${GREY}" letter-spacing="0">kWh</tspan></text>`);
+          BO += op(fin(t, T.cost8 + i * 0.2, 0.35), TX(BARX, y0 + 172, K.COST[i], 36, i === 2 ? HP : GREY, 800, 'start', HALO));
+        }
+        D += op(barsA, B + BO);
+        tt += sceneTitle(t, ['Điện cho mỗi mẻ'], 'Máy 8 kg, giá bậc 3, chưa VAT', fin(t, S[7] + 0.1, 0.3) * barsA);
+      }
+      if (cardA > 0.005) {
+        let C = '', CO2 = '';
+        for (let i = 0; i < 3; i++) { const c = card(i, t, 1, i === 2, CARD2); C += FOC('end' + i, c.D); CO2 += c.O; }
+        D += op(cardA, C + CO2);
+        tt += op(cardA, title(['Bơm nhiệt:', 'ít điện nhất'], 'Đổi lại sấy lâu hơn', null, 'MÁY SẤY QUẦN ÁO', 1));
+      }
+      return { D, O, tt, band: 0 };
+    }
+
+    // =============================== RENDER ===============================
+    const SC = [scene1, scene2, scene3, scene4, scene5, scene6, scene7, scene8];
+    function render(t) {
+      LID = 0; window.__t = t;
+      DR.z = 1; DR.cx = DR.ax = 540; DR.cy = DR.ay = 960;
+      let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.5"/>`;
+      const sc = K.scene(t), r = SC[sc - 1](t);
+      // dissolve at every cut (scene 5 continues the same schematic: shorter dip)
+      const fi = (a) => lerp(sc === 5 ? 0.6 : 0.15, 1, seg(t, a, a + 0.35)), fo = (b) => clamp(sc === 4 ? 0.6 + (b - t) / 0.25 * 0.4 : (b - t) / 0.25, 0, 1);
+      let a = 1;
+      if (sc > 1) a = Math.min(a, fi(S[sc - 1]));
+      if (sc < 8) a = Math.min(a, fo(S[sc]));
+      let D = r.D;
+      if (Math.abs(DR.z - 1) > 0.0005 || DR.ax !== DR.cx || DR.ay !== DR.cy) D = `<g transform="translate(${f1(DR.ax)} ${f1(DR.ay)}) scale(${DR.z.toFixed(4)}) translate(${f1(-DR.cx)} ${f1(-DR.cy)})">${D}</g>`;
+      s += op(a, D);
+      if (r.band) s += `<rect x="0" y="0" width="1080" height="${r.band}" fill="url(#tb)"/>`;
+      s += op(a, r.O) + op(sc < 8 ? Math.min(1, a + 0.3) : 1, r.tt);
+      document.getElementById('stage').innerHTML = s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
