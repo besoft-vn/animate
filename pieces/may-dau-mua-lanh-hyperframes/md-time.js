@@ -38,7 +38,7 @@
     // 6 battery: 100 % → 65 % (0 °C), starter slows
     lb6: 46.6, drop6: [47.0, 49.0], hero6: 48.4,
     // 7 outside: glow light out, crank, catches, smoke clears, drives off
-    light7: [52.3, 53.4], grind7: [53.5, 54.4], catch7: 54.4, go7: 56.6, end7: 57.2,
+    light7: [52.3, 53.4], grind7: [53.5, 54.4], catch7: 54.4, go7: 56.6, end7: 56.0,
   };
   const SPEED = ['tốc độ thật', 'chậm lại', 'chậm lại', 'chậm lại', 'tua nhanh', 'chậm lại', 'tốc độ thật'];
 
