@@ -2,13 +2,14 @@
 // Reference: máy 8 kg (research.md). Drum Ø ≈ 560 mm (R 0,28 m) [C on E], ≈ 50 vòng/phút = 5,24 rad/s [V, secondary].
 //   Water in the load: 8 kg × 60 % = 4,8 L [C]. Condenser: 81 % → ≈ 3,9 L into the tank [V/C].
 //   Energy per load (EU fiches, 8 kg): 4,81 / 4,81 / 1,93 kWh [V]; cost at bậc 3 (2.894 đ/kWh, chưa VAT): ≈ 13.900 / 13.900 / 5.600 đ [C].
+// (8: bars complete 58,7 s, held to 61,4 s; end card 62,2–68 s)
 // Scenes (s): 1 "Nước đi đâu?" 0–7 · 2 drum, reverses 7–15 · 3 catalogue 15–21,5 · 4 THÔNG HƠI 21,5–30 · 5 NGƯNG TỤ 30–38,5
 //   6 BƠM NHIỆT: evaporator 38,5–47 · 7 BƠM NHIỆT: compressor + condenser 47–55,5 · 8 bars (hold ≈ 2,6 s) + end card 55,5–66,5
 // Clothes in the drum: a small deterministic physics simulation (1/240 s step), drum angle integrated from ω(t). Items ride
 //   with the lifters, leave the wall at their own release angle, fly ballistically (g = 9,81) and land: the landing times are the
 //   soft "thump" events of the sound track.
 (function (G) {
-  const S = [0, 7, 15, 21.5, 30, 38.5, 47, 55.5, 66.5];
+  const S = [0, 7, 15, 21.5, 30, 38.5, 47, 55.5, 68];
   const DUR = S[8], NS = 8;
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -27,17 +28,18 @@
     // 4 vented
     air4: 22.0, heat4: 22.5, lb4a: 23.2, hose4: 24.0, lb4b: 24.6, hero4: 25.8,
     // 5 condenser
-    close5: [30.3, 31.1], hx5: 31.0, lb5a: 31.6, cool5: 32.0, drip5: 32.6, lb5b: 34.0, hero5: 35.2,
+    close5: [30.0, 30.7], hx5: 31.0, lb5a: 31.6, cool5: 32.0, drip5: 32.6, lb5b: 34.0, hero5: 35.2,
     // 6 heat pump: evaporator
     evap6: 39.0, lb6a: 39.6, drip6: 40.3, lb6b: 41.2, hero6: 42.0, ac6: [43.0, 45.6],
     // 7 heat pump: compressor + condenser
     comp7: 47.5, lb7a: 47.9, cond7: 48.5, lb7b: 49.0, ref7: 48.0, hot7: 49.2, hero7: 50.6, ghost7: 51.6,
     // 8 bars + end card
-    bars8: [56.2, 57.4], num8: 57.3, cost8: 57.9, hold8: [58.0, 60.6], card8: 61.0,
+    bars8: [56.2, 57.4], num8: 57.3, cost8: 57.9, hold8: [58.7, 61.4], card8: 62.2,
   };
   const speedLabel = (t) => {
     const sc = scene(t);
-    if (sc === 1 || sc === 2) return 'tốc độ thật';
+    if (sc === 1) return 'minh hoạ';
+    if (sc === 2) return 'tốc độ thật';
     if (sc === 3 || sc === 8) return 'sơ đồ';
     if (sc === 4 || sc === 5) return 'gió chậm lại ×4';
     return 'chậm lại';
@@ -110,7 +112,7 @@
   const tank5 = (t) => 3.9 * seg(t, T.drip5 + 0.3, S[5] - 0.2);                        // litres in the tank (≈ 81 % of 4,8 L) — compressed in time
 
   // ---------------- energy per load (scene 8) ----------------
-  const KWH = [4.81, 4.81, 1.93], COST = ['≈ 14.000 đ/mẻ', '≈ 14.000 đ/mẻ', '≈ 5.600 đ/mẻ'];
+  const KWH = [4.81, 4.81, 1.93], COST = ['≈ 14.000 đ/mẻ', '≈ 14.000 đ/mẻ', '≈ 5.600 đ/mẻ'], KWHS = ['4,8', '4,8', '≈ 1,9'];
 
   // ---------------- sound events [time, kind, value] ----------------
   const EVENTS = [];
@@ -124,5 +126,5 @@
   for (const d of DROPS) EVENTS.push([d[0] + d[1], 'drip', d[3]]);
   SPLASH1.forEach((t, i) => EVENTS.push([t + 0.42, 'fill', i / SPLASH1.length]));
 
-  G.MS = { DUR, S, NS, T, speedLabel, W0, omega, R, ITEMS, clothes, drumAng, LAND, DROPS, SPLASH1, jug1, tank5, KWH, COST, EVENTS, scene, clamp, seg, sm, lerp };
+  G.MS = { DUR, S, NS, T, speedLabel, W0, omega, R, ITEMS, clothes, drumAng, LAND, DROPS, SPLASH1, jug1, tank5, KWH, KWHS, COST, EVENTS, scene, clamp, seg, sm, lerp };
 })(typeof window !== 'undefined' ? window : globalThis);
