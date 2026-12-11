@@ -2,7 +2,8 @@
 //   1. no leader line crosses the text of another label (or any other text), 2. no two leaders cross,
 //   2b. no two leaders closer than 24 px (task: ≥ 20) anywhere (no 'double lines'),
 //   3. text inside the safe area (x 120–888, y 288–1248; below y 840 only to x 760), 4. font size ≥ 30 px (HYPERFRAMES.md §1b), 5. no text–text overlap,
-//   6. every part in focus (wrapped <!--F:id--> … <!--/F--> by compose()) ends above y 1500 (HYPERFRAMES.md §2: Reels/Shorts overlay below).
+//   6. every part in focus (screen box wrapped <!--F:id--> … <!--/F--> by FOCB()) ends above y 1500 and, in the lower half, left of x 960
+//      (HYPERFRAMES.md §2: Reels/Shorts overlay below / button column right); 7. no hero-size text (≥ 64 px) below y 1500.
 // usage: node tools/layoutcheck.mjs [step]
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -14,9 +15,9 @@ const stage = { set innerHTML(v) { out = v; } };
 const ctx = { console, Math, window: {}, document: { getElementById: () => stage }, gsap: { timeline: () => ({ to() { return this; }, seek() {} }) } };
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(new URL('pk-time.js', dir), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(new URL('md-time.js', dir), 'utf8'), ctx);
 vm.runInContext(code + '\n;globalThis.__render = render;', ctx);
-const DUR = ctx.PK.DUR, step = +(process.argv[2] || 0.1);
+const DUR = ctx.MD.DUR, step = +(process.argv[2] || 0.1);
 const dec = (s) => s.replace(/&lt;/g, '<').replace(/&amp;/g, '&');
 const attr = (a, n) => { const m = new RegExp(`(?:^|\\s)${n}="([^"]*)"`).exec(a); return m ? m[1] : null; };
 function texts(svg) {
@@ -33,16 +34,16 @@ function texts(svg) {
 function focusBottoms(svg) {
   const r = [], re = /<!--F:([\w-]+)-->([\s\S]*?)<!--\/F-->/g; let m;
   while ((m = re.exec(svg))) {
-    let y = -1e9; const body = m[2], tags = body.match(/<(line|circle|ellipse|rect|polygon|polyline) [^>]*>/g) || [];
+    let y = -1e9, xr = -1e9; const body = m[2], tags = body.match(/<(line|circle|ellipse|rect|polygon|polyline) [^>]*>/g) || [];
     for (const tg of tags) {
       const n = (k) => +(attr(tg, k) ?? NaN);
       if (tg.startsWith('<line')) y = Math.max(y, n('y1'), n('y2'));
       else if (tg.startsWith('<circle')) y = Math.max(y, n('cy') + n('r'));
       else if (tg.startsWith('<ellipse')) y = Math.max(y, n('cy') + n('ry'));
-      else if (tg.startsWith('<rect')) y = Math.max(y, n('y') + n('height'));
+      else if (tg.startsWith('<rect')) { y = Math.max(y, n('y') + n('height')); if (n('y') + n('height') > 960) xr = Math.max(xr, n('x') + n('width')); }
       else { const pts = (attr(tg, 'points') || '').trim().split(/\s+/).map((q) => +q.split(',')[1]); y = Math.max(y, ...pts); }
     }
-    r.push({ id: m[1], y });
+    r.push({ id: m[1], y, xr });
   }
   return r;
 }
@@ -63,9 +64,13 @@ const add = (t, k) => { if (!issues.has(k)) issues.set(k, []); issues.get(k).pus
 for (let i = 0; i * step <= DUR - 0.01; i++) {
   const t = +(i * step).toFixed(3); ctx.__render(t);
   const T = texts(out), L = leaders(out);
-  for (const f of focusBottoms(out)) if (f.y > 1500) add(t, `focus part below y 1500: ${f.id} (to y ${f.y.toFixed(0)})`);
+  for (const f of focusBottoms(out)) {
+    if (f.y > 1500) add(t, `focus part below y 1500: ${f.id} (to y ${f.y.toFixed(0)})`);
+    if (f.xr > 960) add(t, `focus part right of x 960 in the lower half: ${f.id} (to x ${f.xr.toFixed(0)})`);
+  }
   for (const tx of T) {
     if (tx.fs < 30) add(t, `font<30: "${tx.s}"`);
+    if (tx.fs >= 64 && tx.y1 > 1500) add(t, `hero text below y 1500: "${tx.s}"`);
     const bad = tx.x0 < 118 || tx.x1 > 890 || tx.y0 < 286 || tx.y1 > 1250 || (tx.y1 > 840 && tx.x1 > 762);
     if (bad) add(t, `safe area: "${tx.s}" x ${tx.x0.toFixed(0)}–${tx.x1.toFixed(0)} y ${tx.y0.toFixed(0)}–${tx.y1.toFixed(0)}`);
   }
