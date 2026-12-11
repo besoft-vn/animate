@@ -34,7 +34,7 @@
     // 7 heat pump: compressor + condenser
     comp7: 47.5, lb7a: 47.9, cond7: 48.5, lb7b: 49.0, ref7: 48.0, hot7: 49.2, hero7: 50.6, ghost7: 51.6,
     // 8 bars + end card
-    bars8: [56.2, 57.4], num8: 57.3, cost8: 57.9, hold8: [58.7, 61.4], card8: 62.2,
+    bars8: [55.8, 57.0], num8: 56.9, cost8: 57.5, hold8: [58.7, 61.4], card8: 62.2,
   };
   const speedLabel = (t) => {
     const sc = scene(t);
