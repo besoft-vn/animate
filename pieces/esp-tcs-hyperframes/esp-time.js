@@ -23,13 +23,13 @@
   const RW = 0.3015, CIRC = 1.894, VSPIN = 30 / 3.6, V60 = 60 / 3.6, RL = 51.75;   // RL: outer (right) lane centre radius, m
   const T = {
     // 1 catalogue
-    lbAct: 0.9, rowA: 1.4, rowB: 2.5, rowC: 3.6, rowAll: 4.7,
+    lbAct: 0.6, rowA: 1.0, rowB: 2.6, rowC: 4.2, rowAll: 5.3,
     // 2 TCS outside
     hero2: 7.2, lb2a: 8.2, lb2b: 9.1,
     // 3 detection
     lb3: 14.0, trace3: 14.4, hero3: 15.4, warn3: 17.2,
     // 4 actuator
-    lb4a: 21.2, cut4: 22.0, lb4b: 22.5, suck4: 23.0, pump4: 23.6, lb4c: 23.9, rise4: [23.8, 25.8], hero4: 25.9,
+    lb4a: 21.2, cut4: 22.0, lb4b: 22.05, suck4: 23.0, pump4: 23.6, lb4c: 23.9, rise4: [23.8, 25.8], hero4: 25.9,
     // 5 front axle
     brake5: 28.6, lb5a: 28.8, cut5: 29.1, lb5c: 29.3, grow5: [29.7, 30.7], lb5b: 30.0, hero5: 30.6, pull5: [32.6, 34.1], go5: 32.8,
     // 6 ESP outside
