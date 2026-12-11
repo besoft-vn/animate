@@ -2,7 +2,7 @@
 // Reference car: Toyota Vios 1.5 (2NR-FE, 72,5 × 90,6 mm, 4 xi lanh, phun đa điểm vào cổ hút) — research.md.
 // Cycle angle c (deg, 0…720): 0 = TDC at the start of intake. Valve timing / spark / injection angle are [E] (research §2.3, §11).
 // Firing (and injection) order 1-3-4-2 [E]: cylinder k runs at c = φ − OFF[k].
-// Scenes (s): 1 outside, real speed 0–7 · 2 the injector in the port, slowed ×140 7–15 · 3 how long it opens (sweep ×100) 15–23
+// Scenes (s): 1 outside, real speed 0–7 · 2 the injector in the port, slowed ×140 (spray on the closed valves ≈8,3 s, valves open ≈10,7 s) 7–15 · 3 how long it opens (sweep ×100) 15–23
 //   4 four cylinders in section, slowed ×35 → real idle 700 v/ph 23–32 · 5 pump + rail, ≈3 bar 32–39
 //   6 ECU + sensors (MAF → trục khuỷu → nước làm mát), ≈10 µL 39–49,5 · 7 oxygen sensor loop, 14,7 : 1 49,5–57,5
 //   8 outside: accelerate, lift off (fuel cut), resume; end card 62,7–67,5 (4,8 s) 57,5–67,5
@@ -17,7 +17,7 @@
   const scene = (t) => { for (let i = NS - 1; i >= 0; i--) if (t >= S[i]) return i + 1; return 1; };
 
   // engine timing [E]
-  const IDLE = 700, IVO = 710, IVC = 230, EVO = 490, EVC = 730, SPARK = 350, INJ_END = 680;
+  const IDLE = 700, IVO = 710, IVC = 230, EVO = 490, EVC = 730, SPARK = 350, INJ_END = 650;   // closed-valve injection, ends 60° before the intake valve opens [E]
   const OFF = [0, 540, 180, 360];            // cylinders 1, 2, 3, 4 → fire 1-3-4-2
   const PULSE_IDLE = 2.5, PULSE_FULL = 13;   // ms [C] research §2.2
   const SLOW2 = 30, SLOW4 = 120;             // drawn deg/s in scenes 2 and 4 (real idle = 4.200 deg/s)
@@ -26,7 +26,7 @@
     // 1 outside
     xray1: [2.0, 3.2], hero1: 3.6, lb1: 2.8,
     // 2 injector in the port (cycle 620° → 860°)
-    lb2a: 7.8, lb2b: 8.6, hero2: 11.2,
+    lb2a: 7.8, lb2b: 8.6, inj2: 8.3, open2: 10.6, hero2: 11.2,
     // 3 needle + pulse width: sweeps of a 16 ms window every 1,6 s
     lb3c: 15.9, bar3a: 16.2, sweep3: 16.4, hero3: 17.0, bar3b: [19.0, 19.5], lb3b: 19.0, ratio3: 19.9,
     // 4 four cylinders: slow, ramp, real
@@ -114,7 +114,7 @@
     let p = 0, r = 0;
     for (let i = 1; i < NT; i++) {
       const tm = (i - 0.5) * DT;
-      if (Math.abs(tm - S[1]) < DT * 0.51) p = 620;     // scene 2: late exhaust stroke, injection soon
+      if (Math.abs(tm - S[1]) < DT * 0.51) p = 600;     // scene 2: late exhaust stroke, injection at ≈8,3 s, valve opens ≈10,7 s
       if (Math.abs(tm - S[3]) < DT * 0.51) p = 600;     // scene 4: cylinder 1 is about to inject
       p += wDraw(tm) * DT; r += vCar(tm) * DT;
       PH[i] = p; ROAD[i] = r;
