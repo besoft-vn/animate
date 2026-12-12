@@ -106,7 +106,7 @@
     function label(str, x, y, px, py, al, col = WH, anchor = 'start', side = false) {
       if (al <= 0.01) return '';
       [px, py] = Zp(px, py);
-      const id = ++LID, size = 36, wd = [...str].length * size * 0.57, h = size + 8;
+      const id = ++LID, size = 36, wd = Math.max([...str].length * size * 0.57, estW(str, size) + 6), h = size + 8;
       const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
       let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
       if (side || (py >= top - 10 && py <= bot + 10)) { ly = y - size / 2 + 4; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
@@ -123,10 +123,19 @@
       if (cap) s += TX(x, y + 50, cap, 34, capCol, 800, anchor, `data-l="${id}" ${HALO}`);
       return op(al, s);
     }
-    function tag(str, x, y, al, col, fs = 34, anchor = 'start') {   // small boxed note (e.g. "Packard 1940")
+    // text width estimate for Inter ExtraBold (uppercase / diacritics are wider than the 0.57 average)
+    function estW(str, fs) {
+      let w = 0;
+      for (const ch of str) {
+        const b = ch.normalize('NFD')[0];
+        w += ch === ' ' ? 0.27 : ch === '●' ? 0.72 : /[0-9]/.test(b) ? 0.64 : /[:.,]/.test(b) ? 0.3 : /[A-ZĐ]/.test(b) ? (b === 'M' || b === 'W' ? 0.9 : 0.75) : /[mw]/.test(b) ? 0.9 : /[ijlft]/.test(b) ? 0.36 : 0.6;
+      }
+      return w * fs;
+    }
+    function tag(str, x, y, al, col, fs = 34, anchor = 'start') {   // small boxed note (e.g. "Packard 1940"): sized to the text, text centred
       if (al <= 0.01) return '';
-      const w = [...str].length * fs * 0.57 + 28, bx = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
-      return op(al, `<rect x="${f1(bx)}" y="${f1(y - fs - 14)}" width="${f1(w)}" height="${fs + 28}" rx="10" fill="${OUT}" fill-opacity="0.85" stroke="${col}" stroke-width="2.5"/>` + TX(bx + 14, y, str, fs, col, 800));
+      const w = estW(str, fs) + 28, bx = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
+      return op(al, `<rect x="${f1(bx)}" y="${f1(y - fs - 16)}" width="${f1(w)}" height="${fs + 30}" rx="10" fill="${OUT}" fill-opacity="0.85" stroke="${col}" stroke-width="2.5"/>` + TX(bx + w / 2, y, str, fs, col, 800, 'middle'));
     }
     // screen-space gauge: value v of vmax; red zone above rz
     function gauge(x, y, r, v, vmax, rz, txt, al, col = WH, sub2txt = '') {
@@ -137,6 +146,8 @@
       s += pline(arcPts(x, y, r - 12, lerp(a0, a1, rz / vmax), a1, 16), '#ff5148', 8);
       for (let k = 0; k <= 6; k++) { const q = lerp(a0, a1, k / 6); s += ln([x + Math.cos(q) * (r - 22), y + Math.sin(q) * (r - 22)], [x + Math.cos(q) * (r - 6), y + Math.sin(q) * (r - 6)], '#c3ccd8', 3); }
       s += ln([x, y], [x + Math.cos(ang) * (r - 16), y + Math.sin(ang) * (r - 16)], col, 6, 'stroke-linecap="round"') + dot([x, y], 9, col);
+      const cw = estW(txt, 40) + 28;
+      s += `<rect x="${f1(x - cw / 2)}" y="${f1(y + r + 46 - 40 - 14)}" width="${f1(cw)}" height="68" rx="12" fill="${OUT}" fill-opacity="0.88" stroke="${col}" stroke-opacity="0.45" stroke-width="2"/>`;
       s += TX(x, y + r + 46, txt, 40, col, 900, 'middle', HALO);
       return op(al, s);
     }
@@ -259,6 +270,7 @@
       return op(a, s);
     }
     const ENG = ['comp', 'belt', 'clutch', 'cond', 'fan', 'valve', 'moist', 'drier', 'press'];
+    const WDIM = ENG.concat(['ice', 'dust', 'mould', 'filter']);
     function sceneW(list, t) { const sc = K.scene(t), f = (q) => (list.includes(K.LINES[q - 1][0]) ? 1 : 0); return sc === 1 ? f(1) : lerp(f(sc - 1), f(sc), sm(seg(t, S[sc - 1], S[sc - 1] + 0.6))); }
     function carBody(t) {
       const h = K.heat(t);
@@ -278,7 +290,7 @@
       // steering column + wheel
       s += ln([420, 1268], [474, 1226], '#5a6575', 5) + `<ellipse cx="480" cy="1222" rx="7" ry="30" transform="rotate(-24 480 1222)" fill="none" stroke="#8a97a8" stroke-width="5"/>`;
       // wheels
-      for (const [x, y] of WHEELS) { const wa = x < 500 ? 1 - 0.7 * sceneW(ENG, t) : 1; s += `<g opacity="${wa.toFixed(2)}">` + dot([x, y], 74, '#1b1f26', `stroke="#0a0d12" stroke-width="3"`) + dot([x, y], 46, 'url(#steelR)') + dot([x, y], 14, '#4a525e'); for (let k = 0; k < 5; k++) { const q = k / 5 * TAU; s += ln([x + Math.cos(q) * 16, y + Math.sin(q) * 16], [x + Math.cos(q) * 42, y + Math.sin(q) * 42], '#7a8492', 4); } s += '</g>'; }
+      for (const [x, y] of WHEELS) { const wa = x < 500 ? 1 - 0.7 * sceneW(WDIM, t) : 1; s += `<g opacity="${wa.toFixed(2)}">` + dot([x, y], 74, '#1b1f26', `stroke="#0a0d12" stroke-width="3"`) + dot([x, y], 46, 'url(#steelR)') + dot([x, y], 14, '#4a525e'); for (let k = 0; k < 5; k++) { const q = k / 5 * TAU; s += ln([x + Math.cos(q) * 16, y + Math.sin(q) * 16], [x + Math.cos(q) * 42, y + Math.sin(q) * 42], '#7a8492', 4); } s += '</g>'; }
       return s;
     }
     function engineBay(t, a) {
@@ -586,7 +598,7 @@
       drain: [['Nước ngưng'], 'Theo ống xả xuống gầm xe'],
       cold: [['Gió mát ra cửa'], 'Cả hệ thống cùng chạy'],
     };
-    const pillTxt = (id) => (id === 'hook' || id === 'window' || id === 'cold' || id === 'congrats' ? 'minh hoạ' : 'chậm lại');
+    const pillTxt = (id) => (['hook', 'window', 'cold', 'congrats'].includes(id) ? 'minh hoạ' : ENG.includes(id) || id === 'boil' || id === 'ice' ? 'chậm lại' : '');
 
     // per-scene overlay (labels, hero numbers, gauges) — screen space
     function overlay(t, id) {   // labels sit on opaque pills in the clear band (y ≈ 640–720) above the drawing, leaders down to the part
@@ -609,7 +621,7 @@
         O += label('ly hợp điện từ', 140, 680, COMP[0] - 6, COMP[1] - 10, sw(T.clutch, SE), SPARK);
         O += label('nút bấm', 600, 680, 466, 1232, sw(T.button - 0.3, SE));
         const st = t >= T.release && t < T.reEngage ? 'NHẢ' : 'ĐÓNG';
-        O += tag(st, 330, 790, sw(T.engage, SE), st === 'NHẢ' ? '#ff9b3d' : '#7ed957', 40);
+        O += tag(st, 330, 790, sw(T.engage, SE), st === 'NHẢ' ? '#ffa24a' : '#9ff07a', 40);
       }
       if (id === 'cond') { O += label('dàn nóng', 140, 680, 33, 1262, sw(T.cond, SE), '#ff7a4a'); O += hero('≈ 80 °C', 480, 690, sw(T.hotGas, SE), RED, 'hơi sau máy nén', 'start', 76); }
       if (id === 'fan') O += label('quạt điện', 360, 680, 70, 1272, sw(T.fan, SE));
@@ -627,7 +639,7 @@
       if (id === 'ice') {
         O += hero('≈ 3 °C', 140, 700, sw(T.cutIce - 0.1, SE), LBL, '', 'start', 76);
         O += tag('máy nén: ngắt', 470, 700, win(t, T.cutIce, T.reIce + 0.2, 0.3, 0.3), '#ff9b3d');
-        O += label('băng', 140, 820, EVAP.x + 3, EVAP.y + EVAP.h - 20, sw(T.frost + 0.2, SE), ICEC);
+        O += label('băng', 140, 820, EVAP.x + 4, EVAP.y + 4, sw(T.frost + 0.2, SE), ICEC);
         O += label('cảm biến', 560, 820, EVAP.x + EVAP.w + 12, 1300, sw(T.sensor, SE), SPARK);
       }
       if (id === 'press') {

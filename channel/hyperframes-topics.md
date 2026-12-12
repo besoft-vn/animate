@@ -54,7 +54,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [x] Máy giặt — lồng giặt, đảo chiều, vắt ly tâm (CN6 CD)
 - [x] Điều hoà / tủ lạnh — chu trình nén hơi: máy nén, dàn nóng, van tiết lưu, dàn lạnh (CN6 CD; NGHỀ máy lạnh và điều hoà) — `pieces/dieu-hoa-hyperframes/`
 - [x] Máy sấy quần áo: thông hơi, ngưng tụ, bơm nhiệt — video so sánh 3 loại (danh mục → từng loại → tổng kết), điện năng mỗi mẻ — `pieces/may-say-quan-ao-hyperframes/` — làm theo yêu cầu 11/12
-- [~] Điều hoà ô tô — kể kiểu "bạn là nhà phát minh": xe chưa có điều hoà → lắp từng bộ phận → gặp vấn đề → sửa → bản hoàn chỉnh; CÓ LỒNG TIẾNG — `pieces/dieu-hoa-o-to-hyperframes/` — làm theo yêu cầu 12/12
+- [x] Điều hoà ô tô — kể kiểu "bạn là nhà phát minh": xe chưa có điều hoà → lắp từng bộ phận → gặp vấn đề → sửa → bản hoàn chỉnh; CÓ LỒNG TIẾNG — `pieces/dieu-hoa-o-to-hyperframes/` — làm theo yêu cầu 12/12
 - [x] Bếp hồng ngoại — đèn halogen/dây đốt, mặt kính, điều khiển nhiệt (CN6 KNTT B13) — `pieces/bep-hong-ngoai-hyperframes/`
 - [ ] Đèn sợi đốt, huỳnh quang, LED — vì sao LED tiết kiệm (CN6 KNTT B11)
 
