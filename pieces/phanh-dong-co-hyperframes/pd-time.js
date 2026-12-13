@@ -106,14 +106,17 @@
 
   // ---------------- one cylinder (chapter 'cyl'): crank angle θ (deg). θ = 0 and 720: compression TDC of cycle 1 and 2.
   // phase φ = θ mod 720: 0–180 expansion · 180–360 exhaust · 360–540 intake · 540–720 compression.  Slowed ≈ ×100 … ×1000.
+  // cycle 1 (cyl → spring): intake, compression, then the "spring" expansion stops at ≈125° (exhaust still shut).
+  // cycle 2 (release → pop): a clean scene change, the crank restarts just after BDC with both valves shut (θ 572, IVC).
   const TH1 = mono([
     [SS('cyl'), -330], [T.wheels, -250], [SE('cyl'), -182],
     [T.up, -165], [T.heavy, -55], [SE('compress') - 0.3, -2], [T.normal, 0.5],
-    [T.down, 40], [T.back, 120], [SE('spring') - 0.1, 178],
-    [SS('release') + 0.9, 300], [T.tdc + 0.35, 545], [T.open, 699], [T.open + 0.34, 702.5], [T.valve + 0.52, 708], [T.blast - 0.34, 714],
+    [T.down, 40], [T.back, 85], [SE('spring'), 125]]);
+  const TH2 = mono([
+    [SS('release'), 572], [T.tdc + 0.35, 610], [T.open, 699], [T.open + 0.34, 702.5], [T.valve + 0.52, 708], [T.blast - 0.34, 714],
     [T.blast + 0.36, 721], [T.empty - 1.0, 745], [T.empty + 0.16, 850], [SE('pop'), 900],
   ]);
-  const theta1 = (t) => TH1(t);
+  const theta1 = (t) => (t < SS('release') ? TH1(t) : TH2(t));
   const CR = 84.5, ROD = 261.5, STROKE = 169, CLR = 9, BORE = 137, GAM = 1.35, RC = 18.9;
   const pistonS = (deg) => { const a = deg * Math.PI / 180, s = Math.sin(a); return CR * (1 - Math.cos(a)) + ROD - Math.sqrt(ROD * ROD - CR * CR * s * s); };
   const VC = STROKE / (RC - 1);                                     // clearance volume as a height (mm of bore)
@@ -162,7 +165,7 @@
   for (let i = 1; i < N6; i++) for (let c = 1; c <= 6; c++) { const a = Math.floor((TH6[i - 1] - FIRE[c - 1]) / 720), b = Math.floor((TH6[i] - FIRE[c - 1]) / 720); if (b > a) POPS6.push([T6 + i * DT6, c]); }
 
   // ---------------- exhaust brake: butterfly angle (0 open … 1 closed) ----------------
-  const flap = (t) => sm(seg(t, T.shut, T.shut + 0.45));
+  const flap = (t) => sm(seg(t, T.shut - 0.4, T.shut + 0.3));
   // ---------------- cab: lever (0 high gear … 1 low gear), switch, rpm ----------------
   const lever = (t) => sm(seg(t, T.low + 0.1, T.lowIn + 0.25));
   const switchOn = (t) => sm(seg(t, T.sw + 0.15, T.sw + 0.3));
@@ -174,12 +177,12 @@
   const EVENTS = [];
   EVENTS.push([T.hp300, 'hero', 0], [T.t260, 'hero', 1], [T.hp540, 'hero', 2], [T.halfW, 'hero', 3], [T.strong, 'hero', 4], [T.safe, 'hero', 5]);
   EVENTS.push([T.pedal, 'squeal', 0], [T.expand, 'creak', 0], [T.hiddenEng, 'reveal', 0], [T.noFuel, 'tick', 0]);
-  EVENTS.push([T.rocker, 'tick', 1], [T.butterfly, 'tick', 1], [T.shut, 'hiss', 0], [T.lowIn, 'clunk', 0], [T.sw + 0.2, 'click', 0], [T.tap + 1.0, 'hiss', 1], [T.moral, 'end', 0]);
+  EVENTS.push([T.rocker, 'tick', 1], [T.butterfly, 'tick', 1], [T.shut - 0.4, 'hiss', 0], [T.lowIn, 'clunk', 0], [T.sw + 0.2, 'click', 0], [T.tap + 1.0, 'hiss', 1], [T.moral, 'end', 0]);
   // single-cylinder pop: when most of the gas leaves (slow motion), + the 'bành' word
   EVENTS.push([T.blast - 0.05, 'pop', 1.0]);
   for (const [t, c] of POPS6) EVENTS.push([t, 'pop6', c]);
   // chapter cuts
-  const CUTS = []; for (let i = 1; i < NS; i++) if (CHAP[LINES[i][0]] !== CHAP[LINES[i - 1][0]]) CUTS.push(S[i]);
+  const CUTS = []; for (let i = 1; i < NS; i++) if (CHAP[LINES[i][0]] !== CHAP[LINES[i - 1][0]] || LINES[i][0] === 'release') CUTS.push(S[i]);
 
   G.PD = { DUR, S, NS, LINES, T, IDX, scene, sid, chap, CHAP, wd, L0, L1, SS, SE, clamp, seg, sm, lerp, mod, mono,
     TAN, road, truckX, vT, drumTemp, pressDrum,
