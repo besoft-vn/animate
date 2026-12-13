@@ -95,7 +95,9 @@
   // ---------------- truck on the pass (world mm, x forward/right, y up). Crest at x = 0, then a smooth bend to the drawn slope.
   // Drawn slope 8° (tan 0,14) — steeper than the real ≈ 6 % so that it reads on a phone (said in the subtitle).
   const TAN = Math.tan(8 * Math.PI / 180), LB = 9000;
-  const road = (x) => { if (x <= 0) return 0; if (x <= LB) { const u = x / LB; return -TAN * LB * (u * u * u - u * u * u * u / 2); } return -TAN * (LB / 2 + (x - LB)); };
+  // already ≈ 3° downhill before the bend (the hook must read "xuống dốc"), then a smooth bend to the drawn 8°
+  const RA = 0.4;
+  const road = (x) => { if (x <= 0) return -TAN * RA * x; if (x <= LB) { const u = x / LB; return -TAN * (RA * x + (1 - RA) * LB * (u * u * u - u * u * u * u / 2)); } return -TAN * (RA * LB + (1 - RA) * LB / 2 + (x - LB)); };
   // speed (m/s): creeping at the crest, rolling down from "Xuống dốc", ≈ 40 km/h (11 m/s) from the drum scene on
   const vT = (t) => 3.0 + 6.0 * sm(seg(t, T.down0 - 0.2, SE('hook') + 0.3)) + 2.0 * sm(seg(t, SS('hidden'), SS('hidden') + 2));
   const DTT = 1 / 120, NTT = Math.ceil(DUR / DTT) + 2, XT = new Float64Array(NTT);
@@ -111,10 +113,10 @@
   const SP = mono([
     [SS('pump'), 0], [T.press, 0], [T.tight + 0.1, 0.72], [T.effort + 0.4, 0.76], [T.let + 0.15, 0.76],
     [T.let + 0.5, 0.66], [T.ret + 0.3, 0.04], [T.even - 0.1, 0.03],
-    [T.even + 0.45, 0.6], [T.evenRet - 0.05, 0.6], [T.evenRet + 0.45, 0.05], [T.noLoss + 0.2, 0.5], [T.noLoss + 0.6, 0.05], [T.noLoss + 1.0, 0.48], [T.noLoss + 1.4, 0.05], [T.noLoss + 1.75, 0.3], [T.press2 - 0.1, 0.03],
+    [T.even + 0.45, 0.6], [T.evenRet - 0.05, 0.6], [T.evenRet + 0.45, 0.05], [T.noLoss + 0.2, 0.5], [T.noLoss + 0.6, 0.05], [T.noLoss + 1.0, 0.48], [T.noLoss + 1.4, 0.04], [L0('lift') + 0.05, 0.03],
     [T.bottom + 0.25, 0.95], [SE('lost'), 0.95]]);
   const sPump = (t) => (t < SS('cyl') ? clamp(SP(t), 0, 1) : 0.95);
-  const gripP = (t) => (t < T.let ? sm(seg(t, T.pumpW - 0.3, T.pumpW + 0.3)) : t < T.even - 0.6 ? 1 - sm(seg(t, T.let, T.let + 0.35)) : t < T.still ? sm(seg(t, T.even - 0.6, T.even - 0.2)) : 1 - sm(seg(t, T.still, T.still + 0.4)));
+  const gripP = (t) => (t < T.let ? sm(seg(t, T.pumpW - 0.3, T.pumpW + 0.3)) : t < T.even - 0.6 ? 1 - sm(seg(t, T.let, T.let + 0.35)) : t < L0('lost') - 0.1 ? sm(seg(t, T.even - 0.6, T.even - 0.2)) : 1 - sm(seg(t, L0('lost') - 0.1, L0('lost') + 0.3)));
   const fingerB = (t) => (t < T.lift ? sm(seg(t, T.block - 0.1, T.block + 0.3)) : 1 - sm(seg(t, T.lift, T.lift + 0.3)));          // 1 = hose blocked
   const fingerA = (t) => sm(seg(t, T.finger - 0.5, T.finger)) * (1 - sm(seg(t, T.lift + 0.9, T.lift + 1.4)));
   const massP = (t) => 1 - 0.9 * sm(seg(t, T.lift + 0.2, T.hissW + 0.5));
@@ -146,10 +148,11 @@
   const liftE = (ph) => (ph > 130 && ph < 375 ? 14 * Math.pow(Math.sin(Math.PI * (ph - 130) / 245), 2) : 0);
   const liftI = (ph) => (ph > 345 && ph < 570 ? 14 * Math.pow(Math.sin(Math.PI * (ph - 345) / 225), 2) : 0);
   // brake event (cycle 2 only, cò mổ phụ): exhaust valve cracked open from 18° before TDC; drawn 7 mm (real ≈ 2–3 mm [E])
-  const brakeLift1 = (th) => (th > 600 ? sm(seg(th, 699.3, 706)) * (1 - sm(seg(th, 770, 805))) : 0);
+  // opens at "Khí phụt ra" (θ 709), quickly, so the gap and the jet appear together
+  const brakeLift1 = (th) => (th > 600 ? sm(seg(th, 709, 710.6)) * (1 - sm(seg(th, 770, 805))) : 0);
   const BLMAX = 7;
   // mass left in the cylinder (1 → 0,12) while the brake valve is open, cycle 2
-  const mass1 = (th) => (th > 600 ? 1 - 0.88 * sm(seg(th, 709, 721)) : 1);
+  const mass1 = (th) => (th > 600 ? 1 - 0.88 * sm(seg(th, 709.3, 718)) : 1);
   const press1 = (th) => {
     const ph = mod(th, 720), c2 = th > 600;
     let p = 1;
@@ -166,8 +169,8 @@
     if (th <= 180) return eComp(th) + 0.07 * (th / 180);               // "gần hết": a little is lost
     if (th < 540) return 0.07 * (1 - sm(seg(th, 230, 330)));
     const ph = th - 720;
-    if (th <= 709) return eComp(ph);
-    return eComp(709 - 720) * (K1(th));                                           // released: the work is not given back
+    if (th <= 709.3) return eComp(ph);
+    return eComp(709.3 - 720) * (K1(th));                                           // released: the work is not given back
   };
 
   // ---------------- six cylinders: crank θ6 (deg), slowed → real 1.900 v/ph (11.400 °/s) ----------------
@@ -198,7 +201,7 @@
   EVENTS.push([T.lift + 0.15, 'hiss', 2], [T.rocker + 0.2, 'tick', 1], [T.butterfly, 'tick', 1], [T.shut - 0.1, 'hiss', 0], [T.straw, 'blow', 0]);
   EVENTS.push([T.sw + 0.1, 'click', 0], [T.lowIn, 'clunk', 0], [T.moral, 'end', 0], [T.thrownW - 0.6, 'whoosh', 0], [T.slow - 0.3, 'slow', 0]);
   // pump squeaks at the start of each downstroke, compression-release POP at "phụt"
-  for (const t of [T.press, T.even, T.noLoss - 0.2, T.noLoss + 0.6, T.noLoss + 1.4, T.press2]) EVENTS.push([t, 'squeak', 0]);
+  for (const t of [T.press, T.even, T.noLoss - 0.2, T.noLoss + 0.6, L0('lift') + 0.05]) EVENTS.push([t, 'squeak', 0]);
   EVENTS.push([T.blast - 0.05, 'pop', 1.0]);
   for (const [t, c] of POPS6) EVENTS.push([t, 'pop6', c]);
   // chapter cuts (dissolve), not between the pump and the cylinder (the pump shrinks beside it), plus the crank reset at 'open'

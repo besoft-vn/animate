@@ -153,6 +153,15 @@
       return op(al, `<rect x="${f1(bx)}" y="${f1(y - fs - 12)}" width="${f1(w)}" height="${fs + 26}" rx="10" fill="${OUT}" fill-opacity="0.85" stroke="${col}" stroke-width="2.5"/>` + TX(bx + w / 2, y, str, fs, col, 800, 'middle'));
     }
 
+    // dots running along a screen-space path (where the effort-bar's fill goes: green = back to the hand/wheel, red = flies away)
+    function flowDots(pts, t, al, col, n = 8, sp = 0.9) {
+      if (al < 0.01) return '';
+      let s = pline(pts, col, 4, `opacity="${f1(0.35 * al)}" stroke-dasharray="10 12"`);
+      for (let i = 0; i < n; i++) { const u = frac(t * sp + i / n); s += dot(pathAt(pts, u), 9, col, `stroke="${OUT}" stroke-width="2" opacity="${f1(al * Math.min(1, 3 * Math.sin(Math.PI * u)))}"`); }
+      return s;
+    }
+    const meterTop = (v) => [790, 1170 - 6 - Math.max(0, 340 * clamp(v) - 12)];
+
     // =============================== TRUCK (side view, mm; x = 0 at the front axle, + forward; y up) ===============================
     const RT = 512, DRIVE = [-5500, -6820], TRAX = [-14000, -15310, -16620], PIV = [1150, 800], STACK = [-4755, 4350];
     const HOOD = [[1150, 800], [1160, 1700], [1090, 1870], [600, 1965], [-1500, 2160], [-1500, 1150], [-900, 650], ...arcPts(0, RT, 620, Math.PI - 0.2245, 0.2245, 16), [1100, 650]];
@@ -327,7 +336,8 @@
       const k = C1.k, M = (x, y) => [C1.X + x * k, C1.Y + y * k], Mp = (p) => M(p[0], p[1]);
       const th = o.th, ph = mod(th, 720), s = K.pistonS(th), crown = K.CLR + s, p = K.press1(th);
       const LE = th > 0 && th < 400 ? 0 : K.liftE(ph), LI = K.liftI(ph);
-      const nose = th > 600 ? 13 * K.brakeLift1(th) : 0;
+      // brake rocker nose: opens the exhaust valve ≈ 20 mm (≈ 23 px, drawn exaggerated) at "Khí phụt ra"
+      const nose = th > 600 ? 29 * K.brakeLift1(th) : 0;
       const LB = Math.max(0, 0.83 * nose - 4), Lx = Math.max(LE, LB);
       const tn = clamp((Math.pow(p, 0.26) - 1) / (Math.pow(K.PMAX, 0.26) - 1));
       const R = {};
@@ -377,6 +387,8 @@
         const c = M(215, -150);
         if (gone > 0.02 && gone < 1.2) puff += op(Math.min(1, rateG * 1.4 + 0.15) * (1 - seg(gone, 0.95, 1.15)), `<ellipse cx="${f1(c[0] + 30)}" cy="${f1(c[1] - 10)}" rx="${f1(50 + 60 * gone)}" ry="${f1(36 + 40 * gone)}" fill="url(#glowO)"/>`);
         const ring = seg(o.t, T.blast - 0.2, T.blast + 0.5);
+        const jet = K.brakeLift1(th) * (1 - seg(gone, 0.75, 1));
+        if (jet > 0.02) puff += farrow(M(58, -4), M(150, -60), 22, clamp(jet * 1.5), HOT);
         if (ring > 0 && ring < 1) puff += `<circle cx="${f1(c[0] + 20)}" cy="${f1(c[1] - 6)}" r="${f1(20 + 120 * ring)}" fill="none" stroke="${HOT}" stroke-width="${f1(8 * (1 - ring) + 1)}" opacity="${f1(1 - ring)}"/>`;
       }
       R.puff = puff;
@@ -393,6 +405,8 @@
       };
       vv += valve(-38, LI, LI > 0.5 ? AIR : '#8f99a8');
       vv += valve(38, Lx, LB > 0.3 ? YEL : LE > 0.5 ? '#d9e0ea' : '#8f99a8');
+      // highlight ring round the (closed) exhaust valve head
+      if ((o.hlV || 0) > 0.01) vv += op(o.hlV, poly([M(38 - 36, -18 + Lx), M(38 + 36, -18 + Lx), M(38 + 38, 9 + Lx), M(38 - 38, 9 + Lx)], 'none', `stroke="${YEL}" stroke-width="5" stroke-linejoin="round"`));
       // cams (camshaft at ½ crank speed), nose down at max lift
       const cam = (xc, phMax) => { const a = ((ph - phMax) / 2) * DEG, pts = []; for (let i = 0; i < 28; i++) { const b = i * TAU / 28, r = 22 + 12 * Math.max(0, Math.cos(b)) ** 3; pts.push(M(xc + Math.sin(b + a) * r * -1, -208 + Math.cos(b + a) * r)); } return poly(pts, '#7d8696', `stroke="${OUT}" stroke-width="2"`) + dot(M(xc, -208), 7 * k, '#3a414c'); };
       vv += op(0.6, cam(-38, 457) + cam(38, 252));
@@ -420,8 +434,10 @@
       const cw = []; for (let i = 0; i <= 16; i++) { const b = cpA + Math.PI - 1.1 + 2.2 * i / 16; cw.push(M(Math.sin(b) * 118, YC - Math.cos(b) * 118)); }
       pis += poly([...cw, Mp(cp)], '#5d6676') + dot(M(0, YC), 42 * k, '#8d96a5') ;
       pis += bar(Mp(pin), Mp(cp), 34 * k, '#9aa4b2', 2) + dot(Mp(cp), 24 * k, '#c3ccd8');
-      const bw = []; for (let i = 0; i <= 10; i++) { const x = lerp(-40, 40, i / 10); bw.push(M(x, crown + 22 * (1 - (x / 40) ** 2))); }
-      pis += poly([M(-67, crown), M(-40, crown), ...bw, M(40, crown), M(67, crown), M(67, crown + 150), M(-67, crown + 150)], 'url(#chromeV)', `stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"`);
+      const bw = []; for (let i = 0; i <= 8; i++) { const x = lerp(-40, 11, i / 8); bw.push(M(x, crown + 22 * (1 - (x / 40) ** 2))); }
+      // valve-relief pocket under the exhaust valve (so the opened valve clears the piston at TDC)
+      bw.push(M(11, crown + 15), M(64, crown + 15), M(64, crown));
+      pis += poly([M(-67, crown), M(-40, crown), ...bw, M(67, crown), M(67, crown + 150), M(-67, crown + 150)], 'url(#chromeV)', `stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"`);
       pis += poly([...bw], mixC(AIR, HOT, tn), `stroke="none" opacity="${f1(0.25 + 0.4 * tn)}"`);
       for (const yy of [30, 42, 54]) pis += pline([M(-66, crown + yy), M(66, crown + yy)], '#5b6472', 2);
       pis += dot(Mp(pin), 14 * k, '#7d8696');
@@ -438,7 +454,7 @@
       const cC = M(0, YC);
       R.wheel = o.wheelA > 0.01 ? arcArrow(cC, 150 * k, -2.4, -2.4 + 1.6, 12 + 16 * (o.effort || 0), YEL, o.wheelA) : '';
       R.ret = o.retA > 0.01 ? arcArrow(cC, 150 * k, 0.55, 0.55 + 1.5, 12 + 14 * o.retA, GRN, clamp(o.retA * 3)) : '';
-      R.pts = { inj: M(0, -240), valveE: M(38 + 22, Lx - 4), rocker: M(140, -156 - nose * 0.6), crank: M(Math.cos(-1.6) * 150, YC + Math.sin(-1.6) * 150), crown: M(0, crown), tdc: M(-68.5, K.CLR) };
+      R.pts = { inj: M(0, -240), valveE: M(38 + 22, Lx - 4), gap: M(38 + 30, Lx * 0.5), valveH: M(38, 2), rocker: M(140, -156 - nose * 0.6), crank: M(Math.cos(-1.6) * 150, YC + Math.sin(-1.6) * 150), crown: M(0, crown), tdc: M(-68.5, K.CLR) };
       return R;
     }
     // braking-work meter (screen): column x 760–820, y 830–1170, header 1–2 lines above
@@ -500,6 +516,7 @@
       // the other hand: thumb on the hose tip (forearm from the left)
       const yB = 1078 - 95 * (1 - o.blockF);
       if (o.fingerA > 0.01) g += op(o.fingerA, poly([[150, yB - 98], [150, yB - 56], [30, yB - 40], [30, yB - 114]], SKIN2) + `<ellipse cx="196" cy="${f1(yB - 80)}" rx="50" ry="36" fill="${SKIN}" stroke="${OUT}" stroke-width="2.5"/>` + rect(155, yB - 72, 34, 72, SKIN, `stroke="${OUT}" stroke-width="2.5" rx="16"`));
+      if ((o.hlF || 0) > 0.01) g += op(o.hlF, `<ellipse cx="180" cy="${f1(yB - 50)}" rx="74" ry="66" fill="none" stroke="${YEL}" stroke-width="6"/>`);
       return { s: g, pts: { handleL: [326, hY], arrow: [290, hY - 80], chamber: [528, (top + BOT) / 2], thumb: [156, yB - 36], spray: [172, 960], barrel: [400, 1000], handle: [470, hY] } };
     }
 
@@ -779,6 +796,8 @@
       if (id === 'lift') o += label('khí xì ra', 300, 860, P.pts.spray, fin(t, T.lift + 0.3, 0.4), RED);
       if (id === 'lost') { o += tag('lần 1: bật lên', 134, 1150, fin(t, t0g, 0.4), GRN); o += tag('lần 2: nằm im', 134, 1235, fin(t, T.lostW - 0.3, 0.4), RED); }
       if (id !== 'pump') o += meterCol(760, st.E, st.col, ['SỨC', 'CỦA TAY'], id === 'press' ? fin(t, T.press - 0.3, 0.4) : 1);
+      if (id === 'back') { const hy = lerp(840, 1190, st.s) - 190; o += flowDots([meterTop(st.E), [700, hy - 40], Zp([600, hy - 6])], t, win(t, T.let + 0.3, T.ret + 0.6, 0.3, 0.4), GRN); }
+      if (id === 'lift') o += flowDots([meterTop(st.E), [640, 1240], Zp([300, 1300]), Zp([172, 1078]), Zp([172, 820])], t, win(t, T.lift + 0.25, T.hissW + 0.9, 0.3, 0.4), RED);
       return { d, o, cam };
     }
     const wd2 = (id, w) => K.wd(id, w);
@@ -791,7 +810,9 @@
       const effort = th < 0 && th > -180 ? K.eComp(th) : th > 540 && th < 709 ? K.eComp(th - 720) : 0;
       const retA = th > 0 && th < 180 && !c2 ? Math.sin(Math.PI * clamp(th / 160)) * (1 - seg(th, 150, 180)) : 0;
       const rockA = c2 ? fin(t, K.SS('open'), 0.4) * (0.35 + 0.65 * fin(t, T.open - 0.5, 0.4)) : 0;
-      const R = cylinder1({ th, t, injOff, wheelA, effort, retA, rockA, forceA: 1, upA: id === 'cyl' ? 0 : 1 });
+      const map3 = win(t, T.cylX - 0.1, T.noFuel - 0.2, 0.4, 0.3);
+      const hlV = id === 'cyl' || id === 'drive' ? map3 : id === 'open' ? fin(t, T.valve - 0.2, 0.4) * (1 - fin(t, K.SE('open') - 0.1, 0.2)) : 0;
+      const R = cylinder1({ th, t, injOff, wheelA, effort, retA, rockA, forceA: 1, upA: id === 'cyl' ? 0 : 1, hlV });
       const z = lerp(1, 1.04, seg(t, K.SS('cyl'), K.SE('brake'))) + 0.08 * sm(seg(t, T.open, K.SE('open'))) + 0.07 * sm(seg(t, K.SS('thrown'), K.SE('thrown')));
       const cam = { ax: C1.X, ay: 900, z, cx: C1.X, cy: 900 };
       const brk = id === 'brake' ? fin(t, K.SS('brake'), 0.6) : 0;
@@ -810,27 +831,39 @@
       if (id === 'cyl' || (id === 'drive' && t < K.SS('drive') + 0.6)) {
         const u = sm(seg(t, K.SS('cyl'), K.SS('cyl') + 1.1)), sc = lerp(1, PUMPK, u), ax = lerp(470, PUMPC[0], u), ay = lerp(1000, PUMPC[1], u);
         const sP = id === 'cyl' && t < K.SS('cyl') + 1.0 ? 0.95 : clamp(1 - K.pistonS(th) / K.STROKE);
-        const P = pumpDraw({ s: sP, mass: 0.1 + 0.9 * (1 - sP), blockF: 0, esc: false, grip: 0, fingerA: 0, t, ghostA: 0, hlB: fin(t, T.cylW - 0.2, 0.4), hlH: fin(t, T.pis - 1.1, 0.4) });
+        const P = pumpDraw({ s: sP, mass: 1, blockF: 1, esc: false, grip: 0, fingerA: fin(t, T.cylX - 0.3, 0.4), hlF: map3, t, ghostA: 0, hlB: fin(t, wd2('cyl', 'cũng') - 0.1, 0.4) * (1 - fin(t, T.cylX - 0.3, 0.3)), hlH: fin(t, T.pis - 1.9, 0.4) });
         const pa = id === 'drive' ? 1 - seg(t, K.SS('drive'), K.SS('drive') + 0.5) : 1;
         d += op(pa, `<g transform="translate(${f1(ax)} ${f1(ay)}) scale(${sc.toFixed(4)}) translate(-470 -1000)">${P.s}</g>`);
       }
       if (brk > 0.01) {
-        const c = [690, 1060], Rw = 170, ang = wheelAng(t);
+        const c = [640, 1060], Rw = 160, ang = wheelAng(t);
         let w = bigWheel(c, Rw, ang);
         const bf = fin(t, T.lose - 0.2, 0.6);
         w += arcArrow(c, Rw + 40, -Math.PI / 2 + 0.7, -Math.PI / 2 + 0.7 - 1.5 * bf, 26, YEL, clamp(bf * 3));
         d += op(brk, FOC('wheel', w));
       }
       let o = '';
-      if (id === 'cyl') { o += label('bơm ≈ xi lanh', 120, 1150, C1T(-68.5, 150), fin(t, T.cylW - 0.2, 0.4), YEL); o += label('cán bơm ≈ pít tông', 120, 1235, C1T(0, K.CLR + K.pistonS(th) + 60), fin(t, T.pis - 1.1, 0.4), YEL); }
+      // pump ↔ engine mapping: ≤ 3 labels at once (the first one fades as the third arrives)
+      if (id === 'cyl') { o += label('bơm ≈ xi lanh', 120, 1150, C1T(-68.5, 150), fin(t, wd2('cyl', 'cũng') - 0.1, 0.4) * (1 - fin(t, T.cylX - 0.3, 0.3)), YEL); o += label('cán bơm ≈ pít tông', 120, 1235, C1T(0, K.CLR + K.pistonS(th) + 60), fin(t, T.pis - 1.9, 0.4), YEL); }
+      if (id === 'cyl' || id === 'drive') o += label('xu páp đóng ≈ ngón tay bịt', 120, 650, R.pts.valveH, map3, YEL);
       if (id === 'drive') { o += label('kim phun', 560, 640, R.pts.inj, fin(t, T.noFuel - 0.1, 0.4), RED); o += label('bánh xe kéo', 530, 1235, R.pts.crank, wheelA, YEL); }
       if (id === 'normal') o += label('trả lại', 560, 1235, [C1.X + Math.cos(1.3) * 150 * C1.k, C1.Y + YC * C1.k + Math.sin(1.3) * 150 * C1.k], fin(t, T.back - 0.5, 0.4), GRN);
       if (id === 'open') {
         o += label('cò mổ phụ', 560, 640, R.pts.rocker, fin(t, T.rocker + 0.1, 0.4), YEL);
-        o += label('xu páp xả', 560, 1080, R.pts.valveE, fin(t, T.valve - 0.2, 0.4), WH); o += tag('vẽ phóng đại', 540, 1150, fin(t, T.valve, 0.4), GREY, 30);
-        o += label('ép chặt nhất', 120, 1235, C1T(-30, 6), fin(t, T.tightest - 0.2, 0.4), HOT);
+        o += label('xu páp xả', 560, 1080, R.pts.valveE, fin(t, T.valve - 0.2, 0.4), WH);
+        o += label('ép chặt nhất', 120, 650, C1T(-30, 6), fin(t, T.tightest - 0.2, 0.4), HOT);
       }
-      if (id === 'pop') o += label('xu páp xả', 560, 1080, R.pts.valveE, 1 - fin(t, T.bang, 0.4), WH);
+      if (id === 'pop') {
+        const va = 1 - fin(t, T.empty + 0.3, 0.4);
+        o += label('xu páp xả', 560, 1080, R.pts.gap, va, WH); o += tag('vẽ phóng đại', 540, 1150, fin(t, T.blast - 0.25, 0.3) * va, GREY, 30);
+        // the pump twin: finger lifts off the hose as the valve opens
+        const ia = win(t, K.SS('pop'), T.empty + 0.2, 0.15, 0.4);
+        if (ia > 0.01) {
+          const kk = K.K1(th), P = pumpDraw({ s: 0.95, mass: 0.1 + 0.9 * kk, blockF: 1 - sm(seg(t, T.blast - 0.2, T.blast + 0.3)), esc: true, grip: 0, fingerA: 1, hlF: 1, t, escT: 0, ghostA: 0, hlB: 0, hlH: 0 });
+          o += op(ia, rect(112, 596, 236, 208, OUT, 'stroke="#2f3846" stroke-width="3" rx="18" fill-opacity="0.94"') + `<g transform="translate(230 704) scale(0.3) translate(-335 -1060)">${P.s}</g>`);
+          o += tag('≈ nhấc ngón tay', 124, 572, win(t, T.blast - 0.1, T.empty + 0.2, 0.3, 0.4), YEL);
+        }
+      }
       if (id === 'thrown') { o += tag('bình thường: trả lại', 140, 1150, fin(t, T.thrownW - 1.4, 0.4), GRN); o += tag('có phanh: bay mất', 140, 1235, fin(t, T.thrownW - 0.6, 0.4), RED); }
       if (id === 'brake') o += hero('= LỰC HÃM', 120, 800, fin(t, T.brakeF - 0.7, 0.4), YEL);
       // work meter: what the wheels put into the air
@@ -838,6 +871,8 @@
       const mcol = id === 'normal' ? mixC(YEL, GRN, sm(seg(th, 0, 40))) : id === 'pop' ? mixC(YEL, RED, 1 - K.K1(th)) : id === 'thrown' ? RED : YEL;
       const mA = id === 'cyl' ? 0 : id === 'drive' ? fin(t, T.wheels - 0.3, 0.4) : id === 'brake' ? 1 - fin(t, K.SS('brake'), 0.4) : 1;
       o += meterCol(760, mv, mcol, ['SỨC CỦA', 'BÁNH XE'], mA);
+      if (id === 'normal') o += flowDots([meterTop(mv), [700, 1300], Zp(R.pts.crank)], t, win(t, T.back - 0.3, T.notSlow + 0.4, 0.3, 0.4), GRN);
+      if (id === 'pop') o += flowDots([meterTop(mv), [680, meterTop(mv)[1] - 20], [680, 700], Zp(C1T(235, -165)), Zp(C1T(250, -330))], t, win(t, T.blast, T.empty + 0.4, 0.2, 0.4), RED);
       return { d, o, cam };
     }
     const C1T = (x, y) => [C1.X + x * C1.k, C1.Y + y * C1.k];
@@ -852,19 +887,19 @@
         o += hero('540 mã lực', 150, 960, a, YEL);
         o += op(a, rect(150, 990, 600 * a, 46, YEL, `stroke="${OUT}" stroke-width="3" rx="8"`));
         o += op(b, TX(150, 1130, 'công suất máy: 450 mã lực', 34, GREY, 800, 'start', HALO) + rect(150, 1150, 600 * 450 / 540 * b, 40, '#7d8696', `stroke="${OUT}" stroke-width="3" rx="8"`));
-        if (c > 0.01) { const P = drum([775, 712], 0.36, { ang: -t * 3.5, heat: 0, cool: 1, exp: 0, press: 0, glaze: 0, flow: 0, t }); o += op(c, dot([775, 712], 112, OUT, 'stroke="#2f3846" stroke-width="3"') + FOC('drumcool', P.drum + P.shoes + P.hub)); }
+        if (c > 0.01) { const P = drum([560, 1360], 0.36, { ang: -t * 3.5, heat: 0, cool: 1, exp: 0, press: 0, glaze: 0, flow: 0, t }); o += op(c, dot([560, 1360], 108, OUT, 'stroke="#2f3846" stroke-width="3"') + FOC('drumcool', P.drum + P.shoes + P.hub)); }
       }
       return { d, o, cam };
     }
     function sceneExh(t, id) {
-      const straw = id === 'straw', a = fin(t, T.halfS - 0.9, 0.4), b = fin(t, T.halfS - 0.7, 0.6);
+      const straw = id === 'straw', a = fin(t, T.halfS - 1.7, 0.4), b = fin(t, T.halfS - 1.5, 0.6);
       const dimA = straw ? 1 - 0.45 * a : 1;
       const E = exhaustPipe(t, dimA);
       const cam = { ax: 540, ay: 900, z: lerp(1, 1.08, seg(t, K.SS('exhaust'), K.SE('straw'))) + 0.13 * sm(seg(t, T.straw, K.SE('straw'))), cx: 540, cy: 900 };
       let o = '';
       if (!straw) o += label('van bướm', 300, 690, E.pts.disc, fin(t, T.butterfly - 0.1, 0.4), YEL);
       if (straw) {
-        o += label('khe hẹp', 600, 985, E.pts.gap, fin(t, T.gap - 0.2, 0.4) * (1 - a), HOT);
+        o += label('khe hẹp', 600, 985, E.pts.gap, fin(t, T.gap - 0.2, 0.4), HOT);
         o += strawInset(t, fin(t, T.straw - 0.4, 0.4));
         o += op(a, TX(140, 1060, 'phanh cò mổ phụ', 34, YEL, 800, 'start', HALO) + rect(140, 1075, 580, 40, YEL, `stroke="${OUT}" stroke-width="3" rx="8"`));
         o += op(a, TX(140, 1160, 'phanh khí xả', 34, HOT, 800, 'start', HALO) + rect(140, 1175, 290 * b + 0.1, 40, HOT, `stroke="${OUT}" stroke-width="3" rx="8"`));
