@@ -66,11 +66,13 @@ const chapAt = (t) => K.chap(t), idAt = (t) => K.sid(t);
 // diesel drone in the truck scenes (firing frequency of ≈ 1.500 v/ph = 75 Hz, soft)
 tone(0, DUR - 0.4, () => 75, (t) => (chapAt(t) === 'truck' ? 0.006 : 0) * Math.min(1, t / 0.5), [0.6, 1, 0.5, 0.25, 0.1]);
 // cab: engine tone follows the tachometer (firing frequency rpm / 20)
-tone(K.SS('gear'), K.SE('rpm'), (t) => K.rpm(t) / 20, (t) => 0.008 * seg(t, K.SS('gear'), K.SS('gear') + 0.3) * (1 - seg(t, K.SE('rpm') - 0.2, K.SE('rpm'))), [0.5, 1, 0.5, 0.25]);
-// drum heating: soft rising tone (time-lapse) while the drum goes hot; falling as the brake fades
-tone(T.pedal, K.SE('fade'), (t) => 160 + 1.3 * K.drumTemp(t), (t) => 0.005 * seg(t, T.pedal, T.pedal + 0.5) * (1 - seg(t, K.SE('fade') - 0.4, K.SE('fade'))) * (t > T.weak ? 0.6 : 1), [1, 0.3]);
+tone(K.SS('gear'), K.SE('gear'), (t) => K.rpm(t) / 20, (t) => 0.008 * seg(t, K.SS('gear'), K.SS('gear') + 0.3) * (1 - seg(t, K.SE('gear') - 0.2, K.SE('gear'))), [0.5, 1, 0.5, 0.25]);
+// drum heating: soft rising tone (time-lapse) while the drum goes hot; quieter as the brake fades
+tone(T.pedal, K.SE('drum'), (t) => 160 + 1.3 * K.drumTemp(t), (t) => 0.005 * seg(t, T.pedal, T.pedal + 0.5) * (1 - seg(t, K.SE('drum') - 0.4, K.SE('drum'))) * (t > T.weak ? 0.6 : 1), [1, 0.3]);
+// pump: pitched tone ∝ the squeezed air while the hose is blocked (press / back / even / lift)
+tone(K.SS('press'), K.SS('lost'), (t) => 150 + 300 * K.eP(K.sPump(t)), (t) => (K.fingerB(t) > 0.5 ? 0.007 * Math.max(0, K.eP(K.sPump(t))) : 0), [1, 0.4, 0.15]);
 // one cylinder: pitched tone ∝ pressure while it compresses (the "pump" effort), quiet
-tone(K.SS('compress'), K.SE('pop'), (t) => 150 + 260 * K.meter1(K.theta1(t)), (t) => { const th = K.theta1(t), on = (th > -180 && th < 0) || (th > 540 && th < 707); return on ? 0.006 * Math.max(0.2, K.meter1(th)) : 0; }, [1, 0.4, 0.15]);
+tone(K.SS('drive'), K.SE('pop'), (t) => 150 + 260 * K.meter1(K.theta1(t)), (t) => { const th = K.theta1(t), on = (th > -180 && th < 0) || (th > 540 && th < 706.9); return on ? 0.006 * Math.max(0.2, K.meter1(th)) : 0; }, [1, 0.4, 0.15]);
 
 // ================= EVENTS =================
 for (const [t, kind, v] of K.EVENTS) {
@@ -78,20 +80,26 @@ for (const [t, kind, v] of K.EVENTS) {
   if (kind === 'squeal') tone(t, t + 0.9, (tt) => 2150 + 25 * Math.sin(TAU * 7 * tt), (tt) => 0.006 * Math.sin(Math.PI * seg(tt, t, t + 0.9)), [1, 0.15]);
   if (kind === 'creak') glide(t, t + 0.9, 190, 120, 0.03);
   if (kind === 'reveal') { bell(t, n('A5'), 0.02, 0.8); bell(t + 0.12, n('E6'), 0.016, 0.8); }
-  if (kind === 'tick') click(t, v ? 2200 : 1700, 0.06);
-  if (kind === 'hiss') hiss(t, v ? 0.7 : 0.55, v ? 0.06 : 0.05, v ? 3400 : 2600);
+  if (kind === 'tick') click(t, [1700, 2200, 1300][v], 0.06);
+  if (kind === 'hiss') { if (v === 2) hiss(t, 1.6, 0.11, 3200); else hiss(t, 0.55, 0.05, 2600); }
+  if (kind === 'blow') hiss(t, 0.9, 0.05, 900);
+  if (kind === 'whoosh') hiss(t, 1.1, 0.035, 1500);
+  if (kind === 'slow') glide(t, t + 1.4, 320, 110, 0.03);
+  if (kind === 'squeak') tone(t, t + 0.22, (tt) => 1900 + 2600 * seg(tt, t, t + 0.22), (tt) => 0.005 * Math.sin(Math.PI * seg(tt, t, t + 0.22)), [1, 0.3]);
   if (kind === 'clunk') { thump(t, 85, 0.07, 18); click(t + 0.01, 2400, 0.04, 1.5); click(t + 0.05, 1800, 0.03, 1.2); }
   if (kind === 'click') { click(t, 1500, 0.07); thump(t, 140, 0.03, 30); }
   if (kind === 'end') for (let k = 0; k < 5; k++) bell(t + k * 0.11, n(['C5', 'E5', 'G5', 'C6', 'E6'][k]), 0.018, 0.8);
   if (kind === 'pop') { pop(t, 0.5, 0.09, 700); hiss(t + 0.03, 0.45, 0.04, 2200); }
   if (kind === 'pop6') { const r = K.rate6(t), a = 0.36 * Math.pow(240 / r, 0.42); pop(t, Math.max(0.06, a), r > 3000 ? 0.012 : 0.03, 750 + 90 * (v % 3)); }
 }
-// spring: falling pitched glide as the gas pushes the piston back
-glide(T.down - 0.3, T.down + 1.4, 420, 150, 0.03);
+// air gives the handle back (pump, slow motion) and the piston back (normal): falling pitched glides
+glide(T.let + 0.3, T.bounce + 0.9, 460, 170, 0.028);
+glide(T.evenRet - 0.05, T.evenRet + 0.5, 430, 200, 0.02);
+glide(T.pushDown - 0.2, T.pushDown + 1.6, 420, 150, 0.03);
 // engine brake on in the cab (after the switch): pops at the firing frequency, very soft, under the voice
-for (let t = T.sw + 0.35; t < K.SE('rpm') - 0.1; ) { pop(t, 0.05, 0.012, 700); t += 20 / K.rpm(t); }
+for (let t = T.sw + 0.35; t < K.SE('gear') - 0.1; ) { pop(t, 0.05, 0.012, 700); t += 20 / K.rpm(t); }
 // the descent: steady engine-brake rasp ≈ 1.700 v/ph (85 /s), fading out on the end card
-for (let t = K.SS('safe') + 0.2; t < T.moral + 2.5; t += 1 / 85) pop(t, 0.055 * (1 - seg(t, T.moral, T.moral + 2.5)), 0.011, 680 + 60 * Math.sin(t * 3));
+for (let t = K.SS('moral') + 0.2; t < T.moral + 2.5; t += 1 / 85) pop(t, 0.055 * (1 - seg(t, T.moral, T.moral + 2.5)), 0.011, 680 + 60 * Math.sin(t * 3));
 for (const t of K.CUTS) glide(t - 0.2, t + 0.25, 600, 1100, 0.008);
 
 // ================= MIX: voice on top, music ducked under it =================
