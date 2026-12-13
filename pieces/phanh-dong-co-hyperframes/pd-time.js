@@ -80,7 +80,7 @@
     cylW: wd('cyl', 'bơm'), cylX: wd('cyl', 'xi'), pis: wd('cyl', 'pít'),
     noFuel: wd('drive', 'dầu'), wheels: wd('drive', 'bánh'), upW: wd('drive', 'đẩy'), compW: wd('drive', 'ép'),
     pushDown: wd('normal', 'đẩy'), down: wd('normal', 'xuống'), back: wd('normal', 'trả'), toWheel: wd('normal', 'bánh'), notSlow: wd('normal', 'nên'),
-    rocker: wd('open', 'phanh'), open: wd('open', 'mở'), valve: wd('open', 'xu'), tightest: wd('open', 'khí'),
+    rocker: wd('open', 'phanh'), open: wd('open', 'mở'), valve: wd('open', 'xu'), tightest: wd('open', 'khí'), rel: wd('open', 'chặt') + 0.06,
     blast: wd('pop', 'phụt'), bang: wd('pop', 'bành'), empty: wd('pop', 'không'),
     thrownW: wd('thrown', 'ném'), outW: wd('thrown', 'ngoài'),
     lose: wd('brake', 'mất'), slow: wd('brake', 'chậm'), brakeF: wd('brake', 'lực'),
@@ -128,8 +128,8 @@
   // cycle 1 (cyl → normal): intake (slow, in step with the small pump), compression by the wheels, the "spring" expansion (both
   // valves shown shut). Cycle 2 (open → brake): a clean scene change; the crank restarts in the compression stroke, valves shut.
   const TH1 = mono([
-    [SS('cyl'), -334], [SS('cyl') + 1.0, -330], [L1('cyl') + 0.1, -186], [SE('cyl'), -183], [T.wheels - 0.05, -172],
-    [T.upW, -140], [T.compW, -40], [SE('drive') - 0.3, -6], [L0('normal') + 0.1, 0.5],
+    [SS('cyl'), -334], [SS('cyl') + 1.0, -330], [L1('cyl') + 0.1, -186], [SE('cyl'), -183], [T.wheels + 0.1, -150],
+    [T.upW, -122], [T.compW, -40], [SE('drive') - 0.3, -6], [L0('normal') + 0.1, 0.5],
     [T.pushDown, 12], [T.down, 40], [T.back, 75], [T.toWheel, 110], [T.notSlow + 0.4, 150], [SE('normal'), 172]]);
   const TH2 = mono([
     [SS('open'), 625], [T.open, 699], [wd('open', 'xả'), 703], [wd('open', 'nhất'), 707], [T.blast - 0.2, 709.5], [wd('pop', 'ra'), 716],
@@ -148,11 +148,11 @@
   const liftE = (ph) => (ph > 130 && ph < 375 ? 14 * Math.pow(Math.sin(Math.PI * (ph - 130) / 245), 2) : 0);
   const liftI = (ph) => (ph > 345 && ph < 570 ? 14 * Math.pow(Math.sin(Math.PI * (ph - 345) / 225), 2) : 0);
   // brake event (cycle 2 only, cò mổ phụ): exhaust valve cracked open from 18° before TDC; drawn 7 mm (real ≈ 2–3 mm [E])
-  // opens at "Khí phụt ra" (θ 709), quickly, so the gap and the jet appear together
-  const brakeLift1 = (th) => (th > 600 ? sm(seg(th, 709, 710.6)) * (1 - sm(seg(th, 770, 805))) : 0);
+  // opens on "chặt nhất" (θ ≈ 706.7, t ≈ 56.1): the gap and the jet start together, the jet runs on into "Khí phụt ra"
+  const brakeLift1 = (th) => (th > 600 ? sm(seg(th, 706.7, 708.0)) * (1 - sm(seg(th, 770, 805))) : 0);
   const BLMAX = 7;
   // mass left in the cylinder (1 → 0,12) while the brake valve is open, cycle 2
-  const mass1 = (th) => (th > 600 ? 1 - 0.88 * sm(seg(th, 709.3, 718)) : 1);
+  const mass1 = (th) => (th > 600 ? 1 - 0.88 * sm(seg(th, 706.9, 718)) : 1);
   const press1 = (th) => {
     const ph = mod(th, 720), c2 = th > 600;
     let p = 1;
@@ -169,8 +169,8 @@
     if (th <= 180) return eComp(th) + 0.07 * (th / 180);               // "gần hết": a little is lost
     if (th < 540) return 0.07 * (1 - sm(seg(th, 230, 330)));
     const ph = th - 720;
-    if (th <= 709.3) return eComp(ph);
-    return eComp(709.3 - 720) * (K1(th));                                           // released: the work is not given back
+    if (th <= 706.9) return eComp(ph);
+    return eComp(706.9 - 720) * (K1(th));                                           // released: the work is not given back
   };
 
   // ---------------- six cylinders: crank θ6 (deg), slowed → real 1.900 v/ph (11.400 °/s) ----------------
@@ -202,7 +202,7 @@
   EVENTS.push([T.sw + 0.1, 'click', 0], [T.lowIn, 'clunk', 0], [T.moral, 'end', 0], [T.thrownW - 0.6, 'whoosh', 0], [T.slow - 0.3, 'slow', 0]);
   // pump squeaks at the start of each downstroke, compression-release POP at "phụt"
   for (const t of [T.press, T.even, T.noLoss - 0.2, T.noLoss + 0.6, L0('lift') + 0.05]) EVENTS.push([t, 'squeak', 0]);
-  EVENTS.push([T.blast - 0.05, 'pop', 1.0]);
+  EVENTS.push([T.rel + 0.02, 'pop', 1.0]);
   for (const [t, c] of POPS6) EVENTS.push([t, 'pop6', c]);
   // chapter cuts (dissolve), not between the pump and the cylinder (the pump shrinks beside it), plus the crank reset at 'open'
   const CUTS = []; for (let i = 1; i < NS; i++) { const a = CHAP[LINES[i - 1][0]], b = CHAP[LINES[i][0]]; if (a !== b || LINES[i][0] === 'open') CUTS.push(S[i]); }

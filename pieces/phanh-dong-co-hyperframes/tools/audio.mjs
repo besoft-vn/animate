@@ -72,7 +72,7 @@ tone(T.pedal, K.SE('drum'), (t) => 160 + 1.3 * K.drumTemp(t), (t) => 0.005 * seg
 // pump: pitched tone ∝ the squeezed air while the hose is blocked (press / back / even / lift)
 tone(K.SS('press'), K.SS('lost'), (t) => 150 + 300 * K.eP(K.sPump(t)), (t) => (K.fingerB(t) > 0.5 ? 0.007 * Math.max(0, K.eP(K.sPump(t))) : 0), [1, 0.4, 0.15]);
 // one cylinder: pitched tone ∝ pressure while it compresses (the "pump" effort), quiet
-tone(K.SS('drive'), K.SE('pop'), (t) => 150 + 260 * K.meter1(K.theta1(t)), (t) => { const th = K.theta1(t), on = (th > -180 && th < 0) || (th > 540 && th < 709); return on ? 0.006 * Math.max(0.2, K.meter1(th)) : 0; }, [1, 0.4, 0.15]);
+tone(K.SS('drive'), K.SE('pop'), (t) => 150 + 260 * K.meter1(K.theta1(t)), (t) => { const th = K.theta1(t), on = (th > -180 && th < 0) || (th > 540 && th < 706.9); return on ? 0.006 * Math.max(0.2, K.meter1(th)) : 0; }, [1, 0.4, 0.15]);
 
 // ================= EVENTS =================
 for (const [t, kind, v] of K.EVENTS) {
