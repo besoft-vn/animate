@@ -80,9 +80,9 @@
       return s;
     }
     let LID = 0;
-    function label(str, x, y, px, py, al, col = WH, anchor = 'start') {
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', size = 36) {
       if (al <= 0.01) return '';
-      const id = ++LID, size = 36;
+      const id = ++LID;
       const wd = str.length * size * 0.57, h = size + 8;
       const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
       let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
@@ -200,14 +200,17 @@
           const piv = AX(q.c, q.pv[0], q.pv[1]), tip = AX(q.c, q.vtip[0] - q.L, q.vtip[1]);
           rock += pline(Q([top, piv, tip]), OUT, 14 * k + 4) + pline(Q([top, piv, tip]), q.v === 0 ? '#9cc7f0' : '#d0d6de', 14 * k) + dot(M(...piv), 7 * k, '#59616e');
           const on = clamp(q.L / 3), col = mixC('#7f8a99', q.v === 0 ? C_NAP : '#e3e8ef', on);
-          for (const [dx, a2] of [[1, 0.45], [0, 1]]) {   // the second valve of the pair, drawn just behind (4 valves per cylinder)
-            const off = dx * 12, yy = (d) => AX(q.c, d - q.L, q.vl + off);
-            let s1 = bar(M(...yy(q.vtip[0] - 4)), M(...yy(DECK + 10)), 6 * k, col, 1.2);
-            s1 += poly(Q([AX(q.c, DECK + 12 - q.L, q.vl + off - 4), AX(q.c, DECK + 12 - q.L, q.vl + off + 4), AX(q.c, DECK + 6 - q.L, q.vl + off + 15), AX(q.c, DECK + 6 - q.L, q.vl + off - 15)]), col, `stroke="${OUT}" stroke-width="2"`);
-            valv += op(a2, s1);
+          // 2 valves under one bridge: the rocker pushes the bridge, the bridge opens both (2 intake + 2 exhaust = 4 per cylinder)
+          for (const off of [-11, 11]) {
+            const yy = (d) => AX(q.c, d - q.L, q.vl + off);
+            valv += bar(M(...yy(q.vtip[0] - 8)), M(...yy(DECK + 10)), 5 * k, col, 1.2);
+            valv += poly(Q([AX(q.c, DECK + 12 - q.L, q.vl + off - 3), AX(q.c, DECK + 12 - q.L, q.vl + off + 3), AX(q.c, DECK + 6 - q.L, q.vl + off + 10), AX(q.c, DECK + 6 - q.L, q.vl + off - 10)]), col, `stroke="${OUT}" stroke-width="2"`);
           }
+          valv += poly(Q([AX(q.c, q.vtip[0] - 9 - q.L, q.vl - 18), AX(q.c, q.vtip[0] - 9 - q.L, q.vl + 18), AX(q.c, q.vtip[0] - 1 - q.L, q.vl + 18), AX(q.c, q.vtip[0] - 1 - q.L, q.vl - 18)]), on > 0.05 ? col : '#bfa96a', `stroke="${OUT}" stroke-width="2"`);
         }
         vtS += op(vt.push, push) + op(vt.rock, rock) + op(vt.valve, valv);
+        // the 4 valves of one cylinder outlined (with the "4 × 2" hero)
+        if ((vt.hl || 0) > 0.01) vtS += op(vt.hl, poly(Q([AX(0, DECK + 2, -54), AX(0, DECK + 2, 54), AX(0, 410, 54), AX(0, 410, -54)]), 'none', `stroke="${WH}" stroke-width="4" stroke-dasharray="12 8" stroke-linejoin="round"`));
       }
       // ---- balancer (front plane, scene 7): weight turns the other way
       let bl = '';
@@ -333,18 +336,18 @@
     }
 
     // =============================== SCENE 1: the cruiser idling at 850 v/ph (real speed) ===============================
-    const BG = { X: 236, Y: 1440, k: 0.36 };
-    const CAMB = [300, 1250];                                          // bike-scene camera anchor (keeps the muffler and its pulse rings in frame)
+    const BG = { X: 222, Y: 1440, k: 0.33 };
+    const CAMB = [140, 1250];                                          // bike-scene camera anchor at the muffler: the front tyre stays left of x 960
     const ENGS = [BG.X + E0[0] * BG.k, BG.Y - (E0[1] + 200) * BG.k];   // engine centre on screen
     function scene1(t) {
-      const z = 1 + 0.18 * seg(t, 0, 7.0), c = { ax: CAMB[0], ay: CAMB[1], z, cx: CAMB[0], cy: CAMB[1] };
+      const z = 1 + 0.11 * seg(t, 0, 7.0), c = { ax: CAMB[0], ay: CAMB[1], z, cx: CAMB[0], cy: CAMB[1] };
       const { parts, Mb, Mw } = bikeParts(BG, { spin: 0, blur: false, shake: kick(t, 2.2) });
       let D = ground(BG, 0);
       for (const [id, s] of parts) D += id === 'engine' ? FOC('engine', s) : s;
       D += rings(Mw(-238, 268), t);
       const tgt = scr(c, Mb(E0[0] + AX(1, 250, 0)[0], E0[1] + AX(1, 250, 0)[1]));
-      let O = hero('1746 cm³', 130, 860, sm(seg(t, T.hero1, T.hero1 + 0.4)), HOT, 'start', '', 80);
-      O += label('V-twin 45°', 130, 1000, tgt[0], tgt[1], sm(seg(t, T.lab1, T.lab1 + 0.4)), WH, 'start');
+      let O = hero('1746 cm³', 130, 975, sm(seg(t, T.hero1, T.hero1 + 0.4)), HOT, 'start', '', 80);
+      O += label('V-twin 45°', 130, 1060, tgt[0], tgt[1], sm(seg(t, T.lab1, T.lab1 + 0.4)), WH, 'start');
       const tt = title(['Động cơ Harley'], 'Vì sao tiếng nổ lệch nhịp?', K.speedLabel(t));
       return { D, cam: c, O, tt };
     }
@@ -382,20 +385,17 @@
       s += disc([0, 0], FLY, -40, '#3b424e', `stroke="${OUT}" stroke-width="3"`);
       { const pts = [...arcPts(0, 0, 104, A - 1.2, A + 1.2, 16), ...arcPts(0, 0, 52, A + 1.2, A - 1.2, 10)].map((p) => pj(p[0], -p[1], -40)); s += poly(pts, '#5f6977', 'stroke="none"'); }
       s += disc([0, 0], 20, -40.2, '#7d8696');
-      // faint pistons (context)
-      for (let c = 0; c < 2; c++) { const pd = pdist(th, c); s += op(0.28, poly([AX(c, pd + PCH, -49), AX(c, pd + PCH, 49), AX(c, pd - SKT, 49), AX(c, pd - SKT, -49)].map((p) => pj(p[0], p[1], 0)), 'url(#chromeV)', `stroke="${OUT}" stroke-width="2"`)); }
       // the pin (one, shared)
       const pinS = bar(pj(pp[0], pp[1], -40), pj(pp[0], pp[1], 40), 40 * PV.k * 0.92, '#dfe6ee', 2);
       s += pinS;
       // fork: far tine
       const forkF = slab(pp, 34, -27, -14, C_FORK) + pk(pp, J, -20, -4, 14, C_FORK);
       const blade = slab(pp, 31, -9, 9, C_BLADE) + pk(pp, Sa, 0, 0, 20, C_BLADE) + disc(Sa, 15, 0.5, C_BLADE);
+      // fork: near tine joins the shank at J, then the shank is drawn over the joint → one Y
+      const forkN = slab(pp, 34, 14, 27, C_FORK) + pk(pp, J, 20, 0, 14, C_FORK);
       const forkU = pk(J, Sb, 0, 0, 20, C_FORK) + disc(Sb, 15, 0.5, C_FORK);
-      const forkN = slab(pp, 34, 14, 27, C_FORK) + pk(pp, J, 20, 4, 14, C_FORK);
-      s += FOC('pin', forkF + blade + forkU + forkN);
+      s += FOC('pin', forkF + blade + forkN + forkU);
       s += disc(pp, 20, 40, '#eef2f7');
-      // near flywheel: cut away, outline only
-      s += op(0.35, disc([0, 0], FLY, 40, 'none', `stroke="#9aa4b2" stroke-width="3" stroke-dasharray="10 8"`));
       return { s, pp, J, Sa };
     }
     function scene3(t) {
@@ -405,10 +405,9 @@
       const pPin = scr(c, pj(v.pp[0], v.pp[1], 33));
       const mF = [(v.pp[0] + v.J[0]) / 2, (v.pp[1] + v.J[1]) / 2], pFork = scr(c, pj(mF[0], mF[1], 13));
       const mB = [lerp(v.pp[0], v.Sa[0], 0.55), lerp(v.pp[1], v.Sa[1], 0.55)], pBl = scr(c, pj(mB[0], mB[1], 0));
-      let O = label('chốt khuỷu', 130, 1090, pPin[0], pPin[1], sm(seg(t, l1, l1 + 0.4)), WH, 'start');
+      let O = label('1 chốt khuỷu', 130, 1236, pPin[0], pPin[1], sm(seg(t, l1, l1 + 0.4)), WH, 'start', 56);
       O += label('thanh nĩa', 130, 790, pFork[0], pFork[1], sm(seg(t, l2, l2 + 0.4)), C_FORK, 'start');
       O += label('thanh lưỡi', 650, 700, pBl[0], pBl[1], sm(seg(t, l3, l3 + 0.4)), C_BLADE, 'start');
-      O += hero('1 chốt', 130, 1225, sm(seg(t, T.hero3, T.hero3 + 0.4)), WH, 'start', '', 72);
       const tt = title(['Chung một chốt khuỷu'], 'Thanh truyền kiểu nĩa – lưỡi', K.speedLabel(t));
       return { D, cam: c, O, tt };
     }
@@ -454,6 +453,8 @@
       const W = SP.X1 - SP.X0, sweep = Math.floor((t - T0_5) / WSEC), cur = SP.X0 + W * K.mod(t - T0_5, WSEC) / WSEC;
       let s = `<rect x="${SP.X0 - 20}" y="${SP.Y - SP.A - 40}" width="${W + 40}" height="${2 * SP.A + 80}" rx="16" fill="#0f1622" stroke="#2c3850" stroke-width="2"/>`;
       s += `<line x1="${SP.X0}" y1="${SP.Y}" x2="${SP.X1}" y2="${SP.Y}" stroke="#3a4658" stroke-width="2"/>`;
+      // faint band around each short–long pair (one 720° cycle)
+      { const xA0 = xOf(T0_5 + 0.015), dC = (SP.X1 - SP.X0) / 3; for (let i = 0; i < 3; i++) s += `<rect x="${f1(xA0 + i * dC - 10)}" y="${SP.Y - SP.A - 24}" width="${f1(dC - 8)}" height="${2 * SP.A + 48}" rx="12" fill="${WH}" opacity="0.06" stroke="#5a6b86" stroke-width="2" stroke-dasharray="10 8"/>`; }
       // gap bars (fixed pattern): A → B short (315°, yellow), B → A long (405°, lavender)
       const xA = xOf(T0_5 + 0.015), dS = W * (315 / K.R1) / WSEC, dL = W * (405 / K.R1) / WSEC;
       for (let i = 0; i < 3; i++) { const x0 = xA + i * (dS + dL); s += pline([[x0 + 5, SP.GY], [x0 + dS - 5, SP.GY]], YEL, 20) + pline([[x0 + dS + 5, SP.GY], [Math.min(SP.X1, x0 + dS + dL - 5), SP.GY]], LAV, 20); }
@@ -483,7 +484,7 @@
     // =============================== SCENE 6: one camshaft → lifters + pushrods → rockers → 8 valves (×30) ===============================
     function scene6(t) {
       const c = push(t, 6, 1, 1.03);
-      const vt = { cam: sm(seg(t, T.cam6, T.cam6 + 0.5)), push: sm(seg(t, T.push6, T.push6 + 0.5)), rock: sm(seg(t, T.rock6, T.rock6 + 0.5)), valve: sm(seg(t, T.valve6, T.valve6 + 0.5)) };
+      const vt = { cam: sm(seg(t, T.cam6, T.cam6 + 0.5)), push: sm(seg(t, T.push6, T.push6 + 0.5)), rock: sm(seg(t, T.rock6, T.rock6 + 0.5)), valve: sm(seg(t, T.valve6, T.valve6 + 0.5)), hl: sm(seg(t, T.hero6, T.hero6 + 0.4)) };
       const e = engineCut(t, { g: EG, gas: 0.6, vt, flash: 0.5 });
       const D = op(0.4, e.st + e.fw + e.mv) + FOC('valvetrain', e.vt);
       const th = e.th, M = e.M;
@@ -492,16 +493,16 @@
       const pPush = scr(c, M(lerp(b0[0], top0[0], 0.55), lerp(b0[1], top0[1], 0.55)));
       const LE = VX * valveLift(th, 0, 1), pV = scr(c, M(...AX(0, DECK + 9 - LE, 28)));
       let O = label('trục cam', 130, 1150, pCam[0], pCam[1], sm(seg(t, T.cam6 + 0.3, T.cam6 + 0.7)), '#e7c46a', 'start');
-      O += label('đũa đẩy', 560, 700, pPush[0], pPush[1], sm(seg(t, T.push6 + 0.3, T.push6 + 0.7)), WH, 'start');
-      O += label('xu páp', 750, 700, pV[0], pV[1], sm(seg(t, T.valve6 + 0.2, T.valve6 + 0.6)), WH, 'start');
-      O += hero('8 xu páp', 130, 712, sm(seg(t, T.hero6, T.hero6 + 0.4)), WH, 'start', '', 80);
+      O += label('đũa đẩy', 660, 640, pPush[0], pPush[1], sm(seg(t, T.push6 + 0.3, T.push6 + 0.7)), WH, 'start');
+      O += label('xu páp', 760, 762, pV[0], pV[1], sm(seg(t, T.valve6 + 0.2, T.valve6 + 0.6)), WH, 'start');
+      O += hero('4 × 2 = 8 xu páp', 130, 700, sm(seg(t, T.hero6, T.hero6 + 0.4)), WH, 'start', '', 56);
       const tt = title(['Một trục cam'], 'Đũa đẩy mở xu páp', K.speedLabel(t));
       return { D, cam: c, O, tt };
     }
 
     // =============================== SCENE 7: counter-rotating balancer; the shaking shrinks (×12) ===============================
-    const C7 = { ax: 575, ay: 1150, z: 1.4, cx: EG.X, cy: EG.Y };
-    const SHK = { X: 200, Y: 1130, H: 100 };
+    const C7 = { ax: 590, ay: 1195, z: 1.27, cx: EG.X, cy: EG.Y };
+    const SHK = { X: 195, Y: 1135, H: 100 };
     function scene7(t) {
       const ba = sm(seg(t, T.bal7, T.bal7 + 0.6)), red = 1 - 0.75 * sm(seg(t, T.bal7 + 0.3, T.bal7 + 1.4));
       const th = K.crank(t), A = K.pinA(th) * DEG;
@@ -517,14 +518,18 @@
       // shake meter: ghost bracket = without the balancer, bright bracket = now; the dot follows the engine's vertical shake
       let O = '';
       const mH = SHK.H, bh = mH * red;
-      let m = `<rect x="${SHK.X - 46}" y="${SHK.Y - mH - 22}" width="92" height="${2 * mH + 44}" rx="14" fill="${OUT}" opacity="0.85" stroke="#2c3850" stroke-width="2"/>`;
-      m += pline([[SHK.X - 26, SHK.Y - mH], [SHK.X + 26, SHK.Y - mH]], '#8e98a6', 6) + pline([[SHK.X - 26, SHK.Y + mH], [SHK.X + 26, SHK.Y + mH]], '#8e98a6', 6) + pline([[SHK.X, SHK.Y - mH], [SHK.X, SHK.Y + mH]], '#5a6474', 4, 'stroke-dasharray="8 8"');
-      m += pline([[SHK.X - 24, SHK.Y - bh], [SHK.X + 24, SHK.Y - bh]], HOT, 7) + pline([[SHK.X - 24, SHK.Y + bh], [SHK.X + 24, SHK.Y + bh]], HOT, 7) + pline([[SHK.X, SHK.Y - bh], [SHK.X, SHK.Y + bh]], HOT, 5);
-      m += dot([SHK.X, SHK.Y + sh[1] / 11 * mH], 13, WH);
+      // two bars side by side: grey = without the balancer (ghost, full height), orange = now
+      const bx0 = SHK.X - 38, bx1 = SHK.X + 8, bw = 30;
+      let m = `<rect x="${SHK.X - 62}" y="${SHK.Y - mH - 22}" width="124" height="${2 * mH + 44}" rx="14" fill="${OUT}" opacity="0.88" stroke="#2c3850" stroke-width="2"/>`;
+      m += `<rect x="${bx0}" y="${SHK.Y - mH}" width="${bw}" height="${2 * mH}" rx="6" fill="#8e98a6" opacity="0.55"/>`;
+      m += `<rect x="${bx1}" y="${f1(SHK.Y - bh)}" width="${bw}" height="${f1(2 * bh)}" rx="6" fill="${HOT}"/>`;
+      m += dot([bx1 + bw / 2, SHK.Y + sh[1] / 11 * bh], 9, WH);
+      m += pline([[SHK.X - 54, SHK.Y], [SHK.X + 54, SHK.Y]], '#3a4658', 2);
       O += FOC('meter', m);
       const pB = scr(c, e.M(...BC));
       O += label('trục cân bằng', 470, 1236, pB[0], pB[1], sm(seg(t, T.bal7 + 0.4, T.bal7 + 0.8)), C_BAL, 'start');
-      O += hero('−75%', 130, 960, sm(seg(t, T.hero7, T.hero7 + 0.4)), HOT, 'start', '', 64);
+      { const id = ++LID; O += op(sm(seg(t, S[6] + 0.2, S[6] + 0.6)), TX(SHK.X, SHK.Y - mH - 34, 'rung', 36, GREY, 800, 'middle', `data-l="${id}" ${HALO}`)); }
+      O += hero('−75%', 130, 935, sm(seg(t, T.hero7, T.hero7 + 0.4)), HOT, 'start', '', 64);
       const tt = title(['Trục cân bằng'], 'Quay ngược, giảm rung', K.speedLabel(t));
       return { D, cam: c, O, tt };
     }
@@ -532,8 +537,8 @@
     // =============================== SCENE 8: back outside, power to the rear wheel, rolls away; end card ===============================
     function scene8(t) {
       const x = K.xBike(t), v = K.V8 * sm(seg(t, T.go8[0], T.go8[1] + 0.6));
-      const c = { ax: CAMB[0], ay: CAMB[1], z: 1.18 - 0.15 * sm(seg(t, S[7], S[7] + 4)) - 0.06 * seg(t, S[7] + 4, S[8]), cx: CAMB[0], cy: CAMB[1] };
-      const gl = T.drive8.map((q) => sm(seg(t, q, q + 0.4)));
+      const c = { ax: CAMB[0], ay: CAMB[1], z: 1.11 - 0.09 * sm(seg(t, S[7], S[7] + 4)) - 0.04 * seg(t, S[7] + 4, S[8]), cx: CAMB[0], cy: CAMB[1] };
+      const gl = T.drive8.map((q, i) => (i === 0 ? 0 : sm(seg(t, q, q + 0.4))));
       const bob = v > 100 ? 1.6 * Math.sin(t * TAU * 1.7) : 0;
       const kk = kick(t, 1.6);
       const { parts, Mb, Mw } = bikeParts(BG, { spin: x / RW[2], blur: v > 1500, shake: [kk[0], kk[1] + bob], glow: gl, beltPhase: x });
@@ -552,7 +557,9 @@
           TX(134, 740, '→ nổ', 56, WH, 900, 'start', `data-l="${id}"`) + TX(290, 740, '315°', 56, YEL, 900, 'start', `data-l="${id}"`) + TX(418, 740, '/', 56, WH, 900, 'start', `data-l="${id}"`) + TX(452, 740, '405°', 56, LAV, 900, 'start', `data-l="${id}"`) +
           TX(134, 816, '→ tiếng po-ta-to', 56, HOT, 900, 'start', `data-l="${id}"`));
       }
-      const tt = title(['Kéo khỏe ở vòng thấp'], 'Hộp số 6 cấp → dây đai → bánh sau', K.speedLabel(t));
+      // the end card gets its own title (the drive-train title fades out first)
+      const tA = 1 - sm(seg(t, T.card8 - 0.5, T.card8 - 0.1)), tB = sm(seg(t, T.card8, T.card8 + 0.4));
+      const tt = tA > 0.01 ? op(tA, title(['Kéo khỏe ở vòng thấp'], 'Hộp số 6 cấp → dây đai → bánh sau', K.speedLabel(t))) : op(tB, title(['Vì sao lệch nhịp?'], 'Tóm lại', K.speedLabel(t)));
       return { D, cam: c, O, tt };
     }
 
