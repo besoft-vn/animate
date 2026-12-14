@@ -54,3 +54,20 @@ Camera lia và zoom trong ch.3–ch.4 (1:30–1:50 và 2:48–3:05) liên tục 
 ### NÊN SỬA (vòng 2)
 - 0:59.6–1:00.2 (ch.2): cục tẩy xoá kèm lia để lại mép cắt dọc cứng. Lúc 1:00.0 còn sót một mảnh mây trắng và một nét lam dọc ở mép trái, còn ở 0:59.6 Bé và "xanh = xanh" nằm trong dải đáy. Nên crossfade, hoặc xoá hết rồi mới lia.
 - 4:09–4:12: chữ "lam đi thẳng" vẫn dính mép vòng tròn ("g" chạm viền).
+
+---
+
+## Vòng 3 (khung trích mỗi 0,2 s quanh các chỗ đã sửa; lướt lại sheet01–05 mới)
+
+| Mục | Kết quả | Ghi chú |
+|---|---|---|
+| MỚI-1, 2:46–2:48 (ch.4) | **PASS** | Thẻ "xanh da trời" và Bé mờ dần (2:46.2–2:46.6) trước khi lia, nên không còn gì trượt qua dải phụ đề. |
+| MỚI-1, 2:59–3:01 (ch.4) | **PASS** | Thẻ Mặt Trăng được vẽ khi camera đã đứng; đáy thẻ ở y ≈ 860. |
+| MỚI-1, 3:06–3:08 (ch.4) | **PASS** | Zoom ra rồi "xanh da trời" và Bé mới hiện dần (3:07.4–3:07.8), trọn khung. |
+| MỚI-1, 2:09–2:11 (ch.3) | **PASS, còn lưu ý** | Chữ "Rayleigh · 1871" nằm ở y ≈ 890, ngoài dải. Còn khoảng 0,4 s (2:09.1–2:09.5) cạnh của thẻ trống, chưa có chữ, vượt quá y = 960 trước khi camera đứng. Không phải MUST-FIX; nếu tiện thì cho camera dừng sớm hơn khoảng 0,4 s. |
+| NÊN 0:59–1:01 (ch.2) | **PASS** | Tẩy xoá hết rồi mới hiện mây mới; không còn mảnh sót hay nét lam dọc. Bé ra khỏi khung theo cú lia, chấp nhận được. |
+| NÊN 4:09–4:12 (ch.5) | **PASS** | "lam đi thẳng" đã tách khỏi viền vòng tròn. |
+
+**MUST-FIX mới:** không có. Đã lướt cả 5 tờ mới: không thấy cắt chữ, chồng chữ, lỗi font hay trang trống ở chỗ nối, và 10 s cuối nửa phải vẫn trống.
+
+**Nhỏ (tuỳ chọn):** 2:46.6–2:47.0 chữ "ít tím" dưới thẻ ① mờ đi trong khi thẻ vẫn còn trong khung (thẻ ra khỏi khung khoảng 0,5 s sau). Có thể giữ chữ lại cho tới khi thẻ ra khỏi khung.

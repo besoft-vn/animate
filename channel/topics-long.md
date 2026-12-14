@@ -22,7 +22,7 @@ Cột "Đã có" ghi các short đã làm. Video dài dùng lại được nghi�
 | 1 | ✅ 06/12 `mua-long` — Vì sao có mùa nóng, mùa lạnh? (không phải do Trái Đất gần Mặt Trời hơn) | 5 | 4 | 4 | 5 | 18 | hàng chờ |
 | 2 | ✅ 07/12 `dieu-hoa-long` — Điều hoà "đẩy" cái nóng ra ngoài như thế nào? | 4 | 5 | 5 | 4 | 18 | tủ lạnh, điều hoà, bình nóng lạnh bơm nhiệt |
 | 3 | ✅ 10/12 `may-bay-long` — Máy bay nặng hàng trăm tấn sao bay được? | 5 | 5 | 3 | 5 | 18 | máy bay (short) |
-| 4 | Vì sao bầu trời xanh mà hoàng hôn lại đỏ? | 5 | 4 | 4 | 5 | 18 | bầu trời xanh (short) |
+| 4 | ✅ 14/12 `bau-troi-long` — Vì sao bầu trời xanh mà hoàng hôn lại đỏ? | 5 | 4 | 4 | 5 | 18 | bầu trời xanh (short) |
 | 5 | Lò vi sóng: nóng từ trong ra? có phóng xạ? vì sao kim loại toé lửa? | 5 | 4 | 5 | 4 | 18 | lò vi sóng (2 short) |
 | 6 | Sạc pin qua đêm có hại không? Bên trong pin điện thoại | 5 | 4 | 5 | 4 | 18 | pin điện thoại (short) |
 | 7 | Thuỷ triều: vì sao nước dâng 2 lần mỗi ngày? | 4 | 5 | 4 | 5 | 18 | hàng chờ (+ triều cường TP.HCM) |
