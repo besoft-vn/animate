@@ -272,7 +272,7 @@ function c3_rayleigh() {
   // shoulders, head, hair, eyes, a big beard (graphite), a moustache — all ink/graphite
   gline([[cx - 95, y + h - 18], [cx - 70, y + 205], [cx + 70, y + 205], [cx + 95, y + h - 18]], { w: 4, key: 'c3psh', part: seg(kd, 0, 0.4), second: false });
   const Hd = loopPts(cx, hy, 52, 60, 0.06);
-  gfill(Hd, SK.sheet, { key: 'c3phf' }); gline(Hd, { w: 4.5, key: 'c3pho', part: seg(kd, 0.1, 0.5) });
+  if (kd > 0.2) alphaDo(seg(kd, 0.2, 0.5), () => gfill(Hd, SK.sheet, { key: 'c3phf' })); gline(Hd, { w: 4.5, key: 'c3pho', part: seg(kd, 0.1, 0.5) });
   const Bd = [[cx - 48, hy + 8], [cx - 40, hy + 70], [cx - 14, hy + 110], [cx + 14, hy + 110], [cx + 40, hy + 70], [cx + 48, hy + 8], [cx + 20, hy + 34], [cx - 20, hy + 34]];
   if (kd > 0.5) alphaDo(seg(kd, 0.5, 0.8), () => { gfill(Bd, SK.graphL, { key: 'c3pbf', a: 0.7 }); ctx.save(); gclip(Bd); ghatch(cx - 50, hy, cx + 50, hy + 112, { ang: 1.35, gap: 8, col: SK.graph, w: 2, a: 0.8, key: 'c3pbh' }); ctx.restore(); });
   gline(closeP(Bd), { w: 3.5, key: 'c3pbo', part: seg(kd, 0.5, 0.9), second: false });
