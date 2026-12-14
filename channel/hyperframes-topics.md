@@ -56,6 +56,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [x] Máy sấy quần áo: thông hơi, ngưng tụ, bơm nhiệt — video so sánh 3 loại (danh mục → từng loại → tổng kết), điện năng mỗi mẻ — `pieces/may-say-quan-ao-hyperframes/` — làm theo yêu cầu 11/12
 - [x] Điều hoà ô tô — kể kiểu "bạn là nhà phát minh": xe chưa có điều hoà → lắp từng bộ phận → gặp vấn đề → sửa → bản hoàn chỉnh; CÓ LỒNG TIẾNG — `pieces/dieu-hoa-o-to-hyperframes/` — làm theo yêu cầu 12/12
 - [x] Phanh động cơ xe tải — cách hoạt động (xả khí nén cuối kỳ nén, phanh khí xả, retarder) và vì sao cần (xuống đèo dài, phanh bánh quá nhiệt); CÓ LỒNG TIẾNG, dạng giải thích — `pieces/phanh-dong-co-hyperframes/` — làm theo yêu cầu 12/12
+- [x] Máy bơm lốp ô tô cắm tẩu — kể kiểu "bạn là nhà phát minh": bơm tay → … → bơm pin (mau hết) → cắm thẳng tẩu 12 V; giấu tên tới cuối; giải thích kiểu lớp 5; CÓ LỒNG TIẾNG (Tuan Anh) — `pieces/bom-lop-tau-hyperframes/` — làm theo yêu cầu 14/12
 - [x] Bếp hồng ngoại — đèn halogen/dây đốt, mặt kính, điều khiển nhiệt (CN6 KNTT B13) — `pieces/bep-hong-ngoai-hyperframes/`
 - [ ] Đèn sợi đốt, huỳnh quang, LED — vì sao LED tiết kiệm (CN6 KNTT B11)
 

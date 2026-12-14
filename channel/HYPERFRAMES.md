@@ -73,3 +73,5 @@ Không bao giờ giới thiệu nhiều bộ phận cùng lúc ở đầu video 
 
 ## 6. Danh mục chờ (đánh giá lại 04/12/2026)
 Ưu tiên thiết bị trong môn Công nghệ GDPT 2018 (CN11 động cơ, ô tô → CN6 đồ dùng điện → CN12 điện – điện tử; **không làm Công nghệ 8** vì quá đơn giản — yêu cầu của anh 05/12/2026), rồi tới chương trình dạy nghề (cắt gọt kim loại, hàn, điện công nghiệp, máy lạnh, cơ điện tử). Danh sách chi tiết: `channel/hyperframes-topics.md`; nguồn: `channel/research-chuong-trinh-cong-nghe.md`. Mở đầu video: dòng nhỏ phía trên tiêu đề ghi **tên chủ đề** (vd. "ĐỘNG CƠ ĐỐT TRONG", "TRUYỀN ĐỘNG CƠ KHÍ"), **không** ghi lớp/môn ("Công nghệ 11", "Công nghệ 12"…) và **không** thêm dòng tên bài bên dưới (yêu cầu của anh 04/12/2026). Hashtag cũng dùng tên chủ đề, không dùng #CongNghe11.
+
+**Video có lồng tiếng → kèm phụ đề cho FB** (anh yêu cầu 14/12): mỗi video có lời đọc phải giao kèm file `.srt` tiếng Việt, tạo bằng `python3 channel/make-srt.py pieces/<slug>` (đọc `voice.json`, mỗi câu một khối, ≤ 2 dòng ~42 ký tự). Tên file khi giao: `<tên video>.vi_VN.srt` để Facebook nhận đúng ngôn ngữ. Gửi kèm video và tải lên Drive cùng thư mục.
