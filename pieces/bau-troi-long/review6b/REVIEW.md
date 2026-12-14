@@ -27,3 +27,30 @@ Phần khoa học (Rayleigh, ≈6×, >1.000×, tím, mây, Mặt Trăng, ≈40×
 ## Chỗ yếu nhất
 
 Camera lia và zoom trong ch.3–ch.4 (1:30–1:50 và 2:48–3:05) liên tục cắt chữ và vật ở mép khung, và có lúc đẩy ô quan trọng xuống dải phụ đề. Lỗi "giọ t" thì lặp lại trong khoảng 20 s.
+
+---
+
+## Vòng 2 (render mới, sheet mới; khung trích mỗi 0,5 s quanh từng chỗ, có chỗ 0,2 s)
+
+| # | Mục vòng 1 | Kết quả | Ghi chú |
+|---|---|---|---|
+| 1 | Font dấu nặng ("giọt") | **PASS** | Phóng to "giọt mây", "mọi màu", "bụi mịn → đỏ rực", "ngược lại!", "nhạy", "chục nghìn": không còn khoảng hở, đủ dấu. |
+| 2 | 2:48–3:03 cắt chữ / ô "xanh da trời" lọt đáy | **PASS** (khi camera đứng yên) | Thẻ ② và "giọt mây" nằm trọn trong khung. Vẫn còn lỗi chớp nhoáng khi lia, xem MỚI-1. |
+| 3 | 1:33–1:40 "trắng = mọi màu" bị cắt | **PASS** | Chữ trọn khung suốt 1:32–1:47. |
+| 4 | 0:30–0:36 ảnh bị cắt | **PASS** | Ba ảnh trọn khung. |
+| 5 | Nối ch.1 → ch.2 trơn trụi | **PASS** | Đám mây có ngay từ 0:37.5, nhãn chương xong ở 0:38. |
+| 6 | 4:06 Bé lọt dải phụ đề | **PASS** | Mũ ở y ≈ 860–900, vầng sáng lam ở y ≈ 920. |
+| 7 | Camera lia cắt vật | **PASS phần lớn** | Còn cắt thoáng qua dưới 0,5 s: Bé ở 1:15, "n xạ" ở 2:15. Chấp nhận được. Riêng 0:59.6–1:00.2 xem NÊN. |
+| NÊN | 10 s cuối, nửa phải trống | **PASS** | Từ 4:43.0 (283 s) tranh hoàng hôn đã thu về bên trái (x < 1000). Trang "Video sau" có lò vi sóng và "?" ở x < 960. |
+
+### MUST-FIX mới
+- **MỚI-1: camera đi trễ sau nét vẽ, làm chữ/thẻ lọt dải phụ đề chớp nhoáng (mỗi chỗ khoảng 0,5–0,8 s).**
+  - 2:47.2–2:47.6 (ch.4): khi lia sang mây, thẻ "xanh da trời" (có chữ) và đầu Bé trượt qua dải y > 960 rồi biến mất. Đây là chỗ "biến mất" ở ~2:47. Thẻ này còn ở ngoài khung tới 3:06.5, rồi hiện lại khi zoom ra, ban đầu bị cắt mép trái (thẻ ① "ít tím" và ô lam).
+  - 2:59.8–3:00.6 (ch.4): thẻ Mặt Trăng bắt đầu được vẽ nằm hẳn trong dải phụ đề (y ≈ 990–1080), đầu Bé ló ở mép đáy, rồi camera mới hạ xuống.
+  - 2:09.6–2:10.4 (ch.3): thẻ Rayleigh được vẽ với đáy ở y ≈ 1010, chữ "Rayle…" ở y ≈ 960–1000.
+
+  Sửa: cho camera tới vị trí mới trước rồi mới vẽ thẻ, hoặc đặt thẻ mới trong vùng an toàn của khung đang đứng (y ≤ 940). Với 2:47, giữ "xanh da trời" trong khung hoặc làm mờ nó đi thay vì để trượt qua đáy.
+
+### NÊN SỬA (vòng 2)
+- 0:59.6–1:00.2 (ch.2): cục tẩy xoá kèm lia để lại mép cắt dọc cứng. Lúc 1:00.0 còn sót một mảnh mây trắng và một nét lam dọc ở mép trái, còn ở 0:59.6 Bé và "xanh = xanh" nằm trong dải đáy. Nên crossfade, hoặc xoá hết rồi mới lia.
+- 4:09–4:12: chữ "lam đi thẳng" vẫn dính mép vòng tròn ("g" chạm viền).
