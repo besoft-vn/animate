@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bóng đèn LED phát sáng thế nào?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0910; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  VẠN VẬT VẬN HÀNH — "Bóng đèn LED phát sáng thế nào?" — 9:16, PIXEL (270x480, PAL16), voiced (vi), 24fps, 120 BPM.
+//  Format F5 (fixed-hero journey): the orange pixel critter (hero) under a lit LED bulb ("no red-hot wire inside")
+//  -> the old bulb beside it: a white-hot filament, pink heat waves (90% of the power = heat) -> MORPH into the chip's
+//  cross-section: N layer (slate, lime electrons) over P layer (purple, empty-ring holes) -> forward voltage pushes both
+//  to the junction -> MORPH to the energy step: an electron drops off the upper ledge into a hole -> the lost energy
+//  flies out as a photon (sky = blue light) -> a taller step = bluer, a lower step = red -> MORPH to a white LED: blue
+//  chip + yellow phosphor = white -> pause -> SLAM: back in the room, a 9 W LED as bright as a 60 W old bulb -> end:
+//  the same LED bulb, x-ray: inside, electrons keep dropping.
+//  KHUNG HÌNH GỌN: flat night backdrop, one subject per frame, <= ~10 particles of a kind, each r >= 5 px.
+//  The voice is the clock: era i starts on the 8th after line i-1 ends (+0.3s). The payoff era starts on the SLAM.
+//  Shared file: owned by the director; agents never edit it.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const snap8 = (t) => Math.round(t / E8) * E8;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Pangolin", "Segoe Print", "Comic Sans MS", "DejaVu Sans", sans-serif';
+const CX = 500;
+const HAND_PX = '"Pangolin", "DejaVu Sans", sans-serif';
+
+// ---- the voice: VOICE is injected by tools/build.mjs from voice.json
+const VL = (id) => VOICE.lines.find((l) => l.id === id);
+const _vn = (w) => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// VW(id, word, n): when the n-th (1-based) occurrence of `word` in line `id` starts (falls back to the line start)
+function VW(id, word, n = 1) { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t0; return L.t0; }
+const VE = (id, word, n = 1) => { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t1; return L.t1; };
+
+const IDS = ['hook', 'old', 'chip', 'push', 'drop', 'photon', 'color', 'white', 'payoff', 'end'];
+const SLAM_ID = 'payoff';
+const SLAM = snap8(VL('white').t1 + 0.85);
+const ERA_T = IDS.map((id, i) => (i === 0 ? 0 : id === SLAM_ID ? SLAM : snap8(VL(IDS[i - 1]).t1 + 0.3)));
+const DURATION = Math.ceil(VOICE.duration / E8) * E8;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const ET = (id) => ERA_T[IDS.indexOf(id)];                       // era start
+const EE = (id) => (IDS.indexOf(id) + 1 < IDS.length ? ERA_T[IDS.indexOf(id) + 1] : DURATION);   // era end
+
+// ---- colours: PAL16 only (pixel kit). ONE COLOUR = ONE MEANING for the whole video:
+//  ORANGE = the hero only · LIME = electrons (ball with "−") · empty WHITE ring = holes ("+") · SLATE = N layer ·
+//  PURPLE = P layer · SKY = blue light / blue photons (our chip) · YELLOW = the phosphor and its yellow light ·
+//  WHITE = white light (LED glow) · RED = red light (colour beat only) + the old filament's hot rim ·
+//  PINK = wasted heat (wavy rising lines) · GREY/NIGHT/INK = world, wires, metal, notes.
+// (Q = PAL16 is defined in props.js: the kit loads after this file)
+// ---- WORLD: everything drawn at RES (270x480, 4 screen px per pixel); no camera (pixel art moves things).
+const RES = [270, 480], G = 4;
+const ER = 6;                                   // electron / hole radius in px (= 24 screen px)
+// TEXT (Vietnamese, pixel-rasterised Pangolin, see viText): size 14 px = 56 screen px (13 only for tiny notes);
+// CAPTION panel centred at px y 346 (screen 1385); TAG top-left at px (17, 62). Main content px y 95..312
+// (screen 380..1250); nothing important below px 315 except the caption. Text inside px x 15..235 (screen 60..940).
+const CAP_Y = 346, TAG_XY = [17, 62];
+// ---- the bridges' contract: the hero (pixHero r = HRP px, orange) stands at HERO_PX (px, body centre) in EVERY
+// scene during [tc - 0.5, tc + 0.5] (all morphs are hero -> hero at the same spot).  Screen = HERO.
+const HRP = 9, HR = HRP * G;
+const HERO_PX = [30, 300];
+const HERO = [(HERO_PX[0] + 0.5) * G, (HERO_PX[1] + 0.5) * G];
+// SCREENS: A room (hook, old | payoff, end) · B chip section (chip, push) · C energy step (drop, photon, color) ·
+// D white-LED package (white).  Boundaries inside a screen CONTINUE (no bridge); A->B, B->C, C->D are shape-morphs
+// on the hero; white -> payoff is the SLAM (hard cut back to the room, complete on its first frame).
+const BR = {
+  oldChip: { a: HERO, b: HERO }, pushDrop: { a: HERO, b: HERO }, colorWhite: { a: HERO, b: HERO },
+};
+const ERA_LIST = IDS.map((id, i) => [ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, () => SCENES[id]()]);
+const SCENES = {};
+const TITLES = {
+  hook: 'LED: không có dây nóng đỏ', old: 'sợi đốt: 90% điện thành nhiệt', chip: 'chip: lớp N + lớp P', push: 'đẩy về chỗ tiếp giáp',
+  drop: 'electron rơi vào lỗ trống', photon: 'năng lượng dư = phô-tôn', color: 'bậc cao xanh, bậc thấp đỏ',
+  white: 'xanh + vàng = trắng', payoff: '9 W LED = 60 W sợi đốt', end: 'electron nhảy bậc thắp sáng',
+};
+const SHOTS = IDS.map((id, i) => [id, i, ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, TITLES[id]]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'fixed-hero journey (morph-joined, one slam)',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: [ET('old'), ET('push'), ET('photon'), ET('color'), SLAM, ET('end')],   // continuations inside a screen, and the slam
+  morphs: [ET('chip'), ET('drop'), ET('white')],                                // the three real changes of screen
+  cues: { slam: SLAM, bloom: SLAM },
+  acts: [
+    { name: '1 Không có dây nóng', role: 'build',   t0: 0,               t1: ET('chip') },
+    { name: '2 Bên trong chip',    role: 'journey', t0: ET('chip'),      t1: ET('white') },
+    { name: '3 Ánh sáng trắng',    role: 'peak',    t0: ET('white'),     t1: snap8(VL('white').t1) },
+    { name: '4 Lặng',              role: 'silence', t0: snap8(VL('white').t1), t1: SLAM - 0.125 },
+    { name: '5 9 oát = 60 oát!',   role: 'gift',    t0: SLAM,            t1: SLAM + 2.25 },
+    { name: '6 Nhảy bậc',          role: 'goodbye', t0: SLAM + 2.25,     t1: DURATION },
+  ],
+  board: IDS.map((id, i) => ({ t: +(ERA_T[i] + ((i + 1 < IDS.length ? ERA_T[i + 1] : DURATION) - ERA_T[i]) * 0.6).toFixed(2), title: TITLES[id], sound: '', next: i + 1 < IDS.length ? TITLES[IDS[i + 1]] : 'hết' })),
+  narration: VOICE.lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.text })),
+};
+window.TIMELINE = TIMELINE;

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Máy giặt vắt khô quần áo bằng cách nào?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  VẠN VẬT VẬN HÀNH — "Máy giặt vắt khô quần áo bằng cách nào?" — 9:16, isometric line art (+ blue water, orange
+//  clothes, red push), voiced (vi), 24fps, 120 BPM. Format F5 (fixed-hero journey): the hero is ONE small ORANGE TOWEL
+//  with two eyes (props.js heroTowel). Three screens (màn):
+//    A HOME  (the machine from the front, door ring): hook, end
+//    B SECTION (the same machine cut open, front view: cabinet, springs, outer tub, drum, pump): drain, spread, ramp,
+//      wall, force — and, after the SLAM, reveal
+//    C CLOSE-UP (the bottom of the drum wall, magnified: a big arc with holes, the hero towel lying on it): myth, truth
+//  Story: the machine never wrings — it only spins. Drain, slow tumble to spread the load, ramp to 1200 rpm, the
+//  wall pushes the clothes inward (~400× their weight). We think a hidden force throws the water out — really nothing
+//  holds the water on the circle ... SLAM: every drop flies STRAIGHT (tangent), through the holes into the outer tub.
+//  End: the pump sends the water away, the towel comes out only damp, no hands needed.
+//  KHUNG HÌNH GỌN: one subject per frame, white ground, ≤ 12 drops at once, no dot fields.
+//  The voice is the clock: era i starts on the 8th after line i-1 ends (+0.3s). The payoff era "reveal" starts on the
+//  SLAM: a hard cut inside the 1.4s pause after "truth". Shared file: owned by the director; agents never edit it.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const snap8 = (t) => Math.round(t / E8) * E8;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const CX = 500;
+
+// ---- the voice: VOICE is injected by tools/build.mjs from voice.json
+const VL = (id) => VOICE.lines.find((l) => l.id === id);
+const _vn = (w) => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+function VW(id, word, n = 1) { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t0; return L.t0; }
+const VE = (id, word, n = 1) => { const L = VL(id), k = _vn(word); let c = 0; for (const w of L.words) if (_vn(w.w) === k && ++c === n) return w.t1; return L.t1; };
+
+const IDS = ['hook', 'drain', 'spread', 'ramp', 'wall', 'force', 'myth', 'truth', 'reveal', 'end'];
+const SLAM_ID = 'reveal';
+const SLAM = snap8(VL('truth').t1 + 0.85);
+const ERA_T = IDS.map((id, i) => (i === 0 ? 0 : id === SLAM_ID ? SLAM : snap8(VL(IDS[i - 1]).t1 + 0.3)));
+const DURATION = Math.ceil(VOICE.duration / E8) * E8;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const ET = (id) => ERA_T[IDS.indexOf(id)];
+const EE = (id) => (IDS.indexOf(id) + 1 < IDS.length ? ERA_T[IDS.indexOf(id) + 1] : DURATION);
+const SIL = snap8(VL('truth').t1);                               // the pause before the payoff: [SIL, SLAM)
+
+// ---- GEOMETRY CONTRACT (screen px). Every screen uses these; scenes keep them exactly.
+const DRUM = { cx: 530, cy: 780, r: 290 };   // the drum (screen B) = the glass window behind the door (screen A)
+const TUB = { r: 340 };                      // the outer tub around the drum (screen B), same centre
+const DOOR = { r: 330 };                     // the door ring (screen A), same centre
+const CU = { cx: 530, cy: -40, R: 1040 };    // screen C: the drum wall magnified — a circle whose BOTTOM is at y 1000
+// The bridges (BR): where the hero towel MUST be at each boundary. Scenes keep it exactly there during [tc-0.5, tc+0.5].
+//  section / home: the towel lies on the inside of the drum wall at angle HERO_TH(t): centre drumPt(θ, DRUM.r − 34),
+//    ang θ − π/2, s 1, bend 18 (ends curl toward the centre). Cameras: identity within 0.5 s of every boundary.
+//  close-up: centre (CU.cx, CU.cy + CU.R − 60) = (530, 940), ang 0, s 2.4, bend 30 (lying on the bottom of the wall).
+const HERO_SEC = (t) => { const th = HERO_TH(t), p = [DRUM.cx + (DRUM.r - 34) * Math.cos(th), DRUM.cy + (DRUM.r - 34) * Math.sin(th)]; return { x: p[0], y: p[1], ang: th - Math.PI / 2, s: 1, bend: 18 }; };
+const HERO_CU = { x: CU.cx, y: CU.cy + CU.R - 60, ang: 0, s: 2.4, bend: 30 };
+const BR = {
+  hookDrain:   'MORPH: the door ring (DOOR.r) → the outer tub ring (TUB.r); hero at the drum bottom (θ = π/2), resting',
+  drainSpread: 'continues (same section, drum still, hero at the bottom)',
+  spreadRamp:  'continues (hero at HERO_SEC)',
+  rampWall:    'continues', wallForce: 'continues',
+  forceMyth:   'MORPH: drum circle (DRUM.r) → close-up circle (CU); hero θ = π/2 → HERO_CU',
+  mythTruth:   'continues (close-up)',
+  truthReveal: 'SLAM (hard cut, close-up → section, hero at the drum bottom θ = π/2)',
+  revealEnd:   'MORPH: the outer tub ring (TUB.r) → the door ring (DOOR.r) (section → home)',
+};
+
+// ---- the machine's state over the film. The drum turns CLOCKWISE on screen (angle grows). Its drawn speed is a
+// readable "slow motion" (≤ 0.6 turn/s); the real speed is the RPM display (0 → 1200).
+const RATE = (t) => {                          // turns per second (drawn)
+  if (t < ET('spread')) return 0;
+  if (t < ET('ramp')) return 0.22 * EZ.io(seg(t, ET('spread'), ET('spread') + 0.8));
+  if (t < ET('wall')) return lerp(0.22, 0.6, EZ.io(seg(t, ET('ramp'), VE('ramp', 'phút'))));
+  if (t < ET('end')) return 0.6;
+  return 0.6 * (1 - EZ.io(seg(t, ET('end') + 0.4, ET('end') + 3.0)));
+};
+let _ANGC = null;
+const _ANGF = () => {                          // integrate RATE at 1/96 s, quantised so that the hero is at the bottom
+  const dt = 1 / 96, N = Math.ceil(DURATION / dt) + 2, A = new Float64Array(N);   // at ET('spread') AND ET('myth')
+  let raw = 0; for (let i = 0; i < N; i++) { const t = i * dt; if (t >= ET('spread') && t < ET('myth')) raw += RATE(t) * TAU * dt; }
+  const k = (Math.max(1, Math.round(raw / TAU)) * TAU) / raw;
+  let a = 0; for (let i = 0; i < N; i++) { A[i] = a; const t = i * dt; a += RATE(t) * TAU * dt * (t >= ET('spread') && t < ET('myth') ? k : 1); }
+  return { A, dt };
+};
+function DRUM_ANG(t) { const _ANG = _ANGC || (_ANGC = _ANGF()); const f = clamp(t, 0, DURATION) / _ANG.dt, i = Math.floor(f); return lerp(_ANG.A[i], _ANG.A[i + 1] ?? _ANG.A[i], f - i); }
+// the hero's angle on the wall (screen B): at the bottom (π/2) at ET('spread'), ET('myth') and SLAM
+function HERO_TH(t) { return Math.PI / 2 + DRUM_ANG(t) - DRUM_ANG(t < SLAM ? ET('myth') : SLAM); }
+// the display (real rpm), the water lying in the tub (0..1), the pump (0..1), how wet the clothes are (0..1)
+function RPM(t) {
+  if (t < ET('spread')) return 0;
+  if (t < ET('ramp')) return Math.round(40 * EZ.io(seg(t, ET('spread'), ET('spread') + 0.8)));
+  if (t < ET('end')) return Math.round(lerp(40, 1200, EZ.io(seg(t, ET('ramp') + 0.3, VW('ramp', 'vòng')))) / 10) * 10;
+  return Math.round(1200 * (1 - EZ.io(seg(t, ET('end') + 0.4, ET('end') + 3.0))) / 10) * 10;
+}
+function WATER(t) {
+  if (t < ET('drain')) return 0.55;
+  if (t < ET('spread')) return 0.55 * (1 - EZ.io(seg(t, VW('drain', 'hút'), EE('drain') - 0.3)));
+  if (t < SLAM) return 0;
+  if (t < ET('end')) return 0.16 * EZ.o3(seg(t, SLAM + 0.6, EE('reveal')));
+  return 0;
+}
+function PUMP(t) {
+  if (t >= VW('drain', 'bơm') && t < ET('spread') + 0.4) return clamp(seg(t, VW('drain', 'bơm'), VW('drain', 'bơm') + 0.3)) * (1 - seg(t, ET('spread'), ET('spread') + 0.4));
+  if (t >= VW('reveal', 'thùng') && t < ET('end')) return seg(t, VW('reveal', 'thùng'), VW('reveal', 'thùng') + 0.4);
+  if (t >= ET('end')) return 1 - seg(t, VE('end', 'đi') + 0.5, VE('end', 'đi') + 1.2);
+  return 0;
+}
+function WET(t) { if (t < SLAM) return 1; if (t < ET('end')) return lerp(1, 0.25, EZ.io(seg(t, SLAM + 0.3, EE('reveal') - 0.5))); return 0.2; }
+
+const ERA_LIST = IDS.map((id, i) => [ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, () => SCENES[id]()]);
+const SCENES = {};                                               // each scene file registers SCENES.<id> = function () {...}
+const TITLES = {
+  hook: 'không vắt, chỉ quay', drain: 'bơm xả nước', spread: 'đảo đều đồ', ramp: '1200 vòng/phút',
+  wall: 'thành lồng đẩy vào', force: '~400 lần sức nặng', myth: 'lực vô hình?', truth: 'không gì giữ nước...',
+  reveal: 'nước đi thẳng!', end: 'đồ chỉ còn ẩm',
+};
+const SHOTS = IDS.map((id, i) => [id, i, ERA_T[i], i + 1 < IDS.length ? ERA_T[i + 1] : DURATION, TITLES[id]]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'fixed-hero journey (three screens, morphs only on screen changes, one slam)',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: [ET('spread'), ET('ramp'), ET('wall'), ET('force'), ET('truth'), SLAM],
+  morphs: [ET('drain'), ET('myth'), ET('end')],
+  cues: { slam: SLAM, bloom: SLAM },
+  acts: [
+    { name: '1 Chỉ quay',        role: 'build',   t0: 0,           t1: ET('wall') },
+    { name: '2 Thành lồng đẩy',  role: 'journey', t0: ET('wall'),  t1: ET('truth') },
+    { name: '3 Không gì giữ',    role: 'peak',    t0: ET('truth'), t1: SIL },
+    { name: '4 Lặng',            role: 'silence', t0: SIL,         t1: SLAM - 0.125 },
+    { name: '5 Nước đi thẳng',   role: 'gift',    t0: SLAM,        t1: SLAM + 2.25 },
+    { name: '6 Chỉ còn ẩm',      role: 'goodbye', t0: SLAM + 2.25, t1: DURATION },
+  ],
+  board: IDS.map((id, i) => ({ t: +(ERA_T[i] + ((i + 1 < IDS.length ? ERA_T[i + 1] : DURATION) - ERA_T[i]) * 0.6).toFixed(2), title: TITLES[id], sound: '', next: i + 1 < IDS.length ? TITLES[IDS[i + 1]] : 'hết' })),
+  narration: VOICE.lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.text })),
+};
+window.TIMELINE = TIMELINE;
