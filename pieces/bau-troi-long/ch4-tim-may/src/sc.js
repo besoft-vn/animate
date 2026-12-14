@@ -30,8 +30,8 @@ TITLES.n7 = 'Lùi ra cả trang: tia nắng gặp phân tử, lệch về mắt 
 // ---------------------------------------------------------------------------------------------------------------
 const C4_C1 = { x: 200, y: 210, w: 380, h: 345 };
 const C4_C2 = { x: 640, y: 210, w: 380, h: 345 };
-const C4_CHIP = { x: 440, y: 630, w: 360, h: 250, split: 785 };
-const C4_BE = [300, 885, 58];                       // page Bé: feet x, feet y, r
+const C4_CHIP = { x: 220, y: 630, w: 360, h: 250, split: 785 };
+const C4_BE = [760, 895, 58];                       // page Bé: feet x, feet y, r
 const C4_CLOUD = [1180, 330, 90];
 const C4_LENS = [1500, 360, 140];
 const C4_DROP = [1465, 362, 72];
@@ -44,6 +44,25 @@ const C4_SENS = { x0: 680, y0: 462, pk: 832, wd: 78, h: 128 };
 const c4_dotX = (i) => 690 + i * 56;
 const c4_sens = (x) => C4_SENS.y0 - C4_SENS.h * Math.exp(-(((x - C4_SENS.pk) / C4_SENS.wd) ** 2));
 const c4_frac = (x) => x - Math.floor(x);
+
+
+// ---- labels drawn WORD BY WORD (one fillText per word: stacked Vietnamese marks such as "ọ" stay attached and
+//      kerned; the kit's per-letter lettering opened a gap after them). Written on word by word.
+function c4_lab(str, x, y, size, reveal = 1, o = {}) {
+  if (reveal <= 0) return; const font = skFont(size, 'hand'), W = str.split(' ');
+  ctx.save(); ctx.font = font; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
+  const sp = ctx.measureText(' ').width, ws = W.map((w) => ctx.measureText(w).width), tot = ws.reduce((a, b) => a + b, 0) + sp * (W.length - 1);
+  let xx = x - tot / 2; const n = W.length, shown = clamp(reveal) * n;
+  ctx.fillStyle = o.col ?? SK.ink; ctx.strokeStyle = o.col ?? SK.ink; ctx.lineWidth = size * 0.024;
+  const tf = ctx.getTransform(), off = (x0, x1) => { const sx0 = tf.a * x0 + tf.c * (y - size) + tf.e, sx1 = tf.a * x1 + tf.c * y + tf.e, sy0 = tf.b * x0 + tf.d * (y - size) + tf.f, sy1 = tf.b * x1 + tf.d * (y + size * 0.3) + tf.f;
+    return Math.min(sx0, sx1) < 2 || Math.max(sx0, sx1) > W - 2 || Math.min(sy0, sy1) < 2 || Math.max(sy0, sy1) > H - 2; };   // off or crossing the frame edge (only in camera moves): skip
+  for (let i = 0; i < n; i++) { const k = clamp(shown - i); if (k > 0 && !off(xx, xx + ws[i])) { const R = RNG('c4lab', o.key ?? str, i);
+      ctx.save(); ctx.globalAlpha *= 0.25 + 0.75 * k; ctx.translate(xx + R.n(1.2), y + R.n(1.2) + (1 - k) * size * 0.12);
+      ctx.fillText(W[i], 0, 0); ctx.strokeText(W[i], 0, 0); ctx.restore(); }
+    xx += ws[i] + sp; }
+  ctx.restore();
+}
+function c4_labelAt(str, x, y, size, t0, t1, o = {}) { if (TT < t0) return; alphaDo(o.a ?? 1, () => c4_lab(str, x, y, size, ev(t0, o.d ?? 0.4), o)); }
 
 // a taped index card (sheet white), number tab "1"/"2" written inside its top-left corner
 function c4_card(c, num, key, part, tNum) {
@@ -69,7 +88,7 @@ function c4_card1() {
   if (TT >= tS - 0.3) drawSun(528, 262, 24, { key: 'c4c1sun', part: ev(tS - 0.3, 0.5), rays: ev(tS, 0.4) });
   gline([[238, base], [552, base + 2]], { w: 4, key: 'c4c1ax', part: 1 });
   for (let i = 0; i < 6; i++) {
-    const t0 = i < 5 ? 2.0 + i * 0.2 : tT - 0.05, grow = EZ.o3(ev(t0, i < 5 ? 0.45 : 0.55));
+    const t0 = i < 5 ? 0.45 + i * 0.3 : 1.95, grow = EZ.o3(ev(t0, 0.45));
     const h = 150 * C4_BARS[i] * grow * (1 + (i === 5 ? 0.06 * Math.sin(TT * 3) * seg(TT, tI, tI + 0.4) : 0)); if (h < 2) continue;
     const x0 = 258 + i * 48, x1 = x0 + 36, P = [[x0, base], [x0 + 1, base - h], [x1 - 1, base - h + 2], [x1, base]];
     scribbleFill(P, SPEC[i], { key: 'c4bar' + i, gap: 10, w: 4, a: 0.9, base: 0.35, ang: -0.7 });
@@ -81,7 +100,7 @@ function c4_card1() {
     gpencil([[450, yb], [548, yb]], { w: 2.6, key: 'c4c1g', part: ev(tL - 0.15, 0.35), a: 0.85 });
     arrowPencil([[536, yb + 6], [536, yv - 8]], ev(tL + 0.15, 0.35), { key: 'c4c1ga', w: 3 });
   }
-  labelAt('ít tím', 512, 532, 44, tI, null, { key: 'c4lbit', d: 0.35 });
+  c4_labelAt('ít tím', 512, 532, 44, tI, null, { key: 'c4lbit', d: 0.35 });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -106,7 +125,7 @@ function c4_card2() {
     const C = loopPts(x, y, r, r, 0.1); gfill(C, SPEC[i], { a: 0.95, off: [0, 0], key: key + 'f' }); gline(C, { w: 3.5, key: key + 'o' }); };
   dot(5, tV, 'c4dv'); dot(4, tL, 'c4db'); dot(3, tG, 'c4dg');
   if (TT >= tV) { const x = c4_dotX(5), y = c4_sens(x); arrowPencil([[x - 4, y - 120], [x - 2, y - 70], [x, y - 26]], ev(tV + 0.05, 0.35), { key: 'c4dva', w: 3 }); }
-  labelAt('mắt kém nhạy tím', 830, 536, 44, VW('n2', 'nhạy', 1) + 0.25, null, { key: 'c4lbmk', d: 0.5 });
+  c4_labelAt('mắt kém nhạy tím', 830, 536, 44, VW('n2', 'nhạy', 1) + 0.25, null, { key: 'c4lbmk', d: 0.5 });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -115,10 +134,14 @@ function c4_card2() {
 function c4_mix() {
   const tR = VW('n3', 'trộn'), tLai = VW('n3', 'lại'), tN = VW('n3', 'não'), tX = VW('n3', 'xanh'), tNh = VW('n3', 'nhạt');
   if (TT < tR - 0.1) return;
-  handLetter('+', 610, 384, 60, { face: 'hand', key: 'c4plus', reveal: ev(tR - 0.1, 0.3) });
-  arrowPencil([[392, 562], [420, 592], [520, 622]], ev(tR + 0.2, 0.5), { key: 'c4cv1', w: 3.2 });
-  arrowPencil([[830, 562], [800, 592], [718, 622]], ev(tR + 0.35, 0.5), { key: 'c4cv2', w: 3.2 });
-  handLetter('=', 619, 624, 56, { face: 'hand', key: 'c4eq', reveal: ev(tLai + 0.1, 0.3) });
+  const kp = ev(tR - 0.1, 0.3);
+  gline([[592, 380], [628, 380]], { w: 6, key: 'c4plh', part: seg(kp, 0, 0.5), second: false });
+  gline([[610, 362], [610, 398]], { w: 6, key: 'c4plv', part: seg(kp, 0.5, 1), second: false });
+  arrowPencil([[392, 562], [386, 594], [352, 622]], ev(tR + 0.2, 0.5), { key: 'c4cv1', w: 3.2 });
+  arrowPencil([[830, 562], [760, 604], [470, 626]], ev(tR + 0.35, 0.5), { key: 'c4cv2', w: 3.2 });
+  const ke = ev(tLai + 0.1, 0.3);
+  gline([[396, 604], [432, 604]], { w: 5, key: 'c4eq1', part: seg(ke, 0, 0.5), second: false });
+  gline([[396, 617], [432, 617]], { w: 5, key: 'c4eq2', part: seg(ke, 0.5, 1), second: false });
   // the chip
   const c = C4_CHIP, P = sketchBox(c.x, c.y, c.w, c.h, 10), top = sketchBox(c.x, c.y, c.w, c.split - c.y, 10);
   const pc = ev(tLai + 0.25, 0.6); if (pc <= 0) return;
@@ -129,9 +152,9 @@ function c4_mix() {
   gline(P, { w: 4.5, key: 'c4cho', part: pc });
   // the label on the white strip, with the page's ONE highlight
   if (TT >= tX - 0.05) {
-    const s = 52, str = 'xanh da trời', w = letterW(str, s, 'hand'), x0 = 620 - w / 2, y = 850;
+    const s = 52, str = 'xanh da trời', w = letterW(str, s, 'hand'), x0 = 400 - w / 2, y = 850;
     highlight(x0, x0 + w, y - s * 0.28, s * 0.62, ev(tX + 0.45, 0.4), { key: 'c4hi' });
-    label(str, 620, y, s, { key: 'c4lbxd', reveal: ev(tX - 0.05, 0.5) });
+    c4_lab(str, 400, y, s, ev(tX - 0.05, 0.5));
   }
 }
 // the page Bé (from "não" in n3 to the end); n7: the bent blue ray reaches its eye
@@ -141,11 +164,11 @@ function c4_bePage() {
   const tNh = VW('n3', 'nhạt'), tHit = VW('n7', 'lệch') + 0.2;
   const hop = Math.abs(Math.sin((TT - tNh) * 6)) * 16 * seg(TT, tNh, tNh + 0.1) * (1 - seg(TT, tNh + 0.9, tNh + 1.1));
   const hop2 = Math.abs(Math.sin((TT - tHit) * 6)) * 14 * seg(TT, tHit, tHit + 0.1) * (1 - seg(TT, tHit + 0.9, tHit + 1.1));
-  let mood = 'calm', look = [1, -0.2], arms = [null, null];
-  if (TT >= VW('n3', 'thấy')) { mood = 'calm'; arms = [null, 0.25 + 0.08 * Math.sin(TT * 3)]; }
+  let mood = 'calm', look = [-1, -0.2], arms = [null, null];
+  if (TT >= VW('n3', 'thấy')) { mood = 'calm'; arms = [0.25 + 0.08 * Math.sin(TT * 3), null]; }
   if (TT >= tNh - 0.2) { mood = 'happy'; }
-  if (TT >= VW('n4', 'còn') + 0.4) { arms = [null, null]; mood = 'calm'; look = [0.6, -0.8]; }
-  if (TT >= ET('n7') + 0.2) { look = [1, -0.5]; }
+  if (TT >= VW('n4', 'còn') + 0.4) { arms = [null, null]; mood = 'calm'; look = [-0.5, -0.8]; }
+  if (TT >= ET('n7') + 0.2) { look = [-1, -0.5]; }
   if (TT >= tHit) { mood = TT < tHit + 1.0 ? 'wow' : 'happy'; arms = TT < tHit + 1.6 ? [0.9, 0.9] : [null, null]; }
   heroFeet(x, fy - hop - hop2, r * k, { key: 'c4be', mood, look, arms, sy: 1 + 0.012 * Math.sin(TT * 2.6) });
 }
@@ -189,8 +212,8 @@ function c4_cloudPart() {
   }
   if (TT >= tP - 0.1) molecule(C4_MOL[0], C4_MOL[1], 13, { key: 'c4mol', part: ev(tP - 0.1, 0.4), rot: 0.4, shake: 0.5 });
   if (TT >= tP + 0.2) arrowPencil([[C4_MOL[0] + 70, C4_MOL[1] + 52], [C4_MOL[0] + 42, C4_MOL[1] + 34], [C4_MOL[0] + 24, C4_MOL[1] + 20]], ev(tP + 0.2, 0.35), { key: 'c4mola', w: 2.8 });
-  labelAt('giọt mây 10–20 µm', 1440, 562, 46, tTo + 0.1, null, { key: 'c4lbgm', d: 0.5 });
-  labelAt('≈ chục nghìn ×', 1186, 470, 46, tHg - 0.05, null, { key: 'c4lbcn', d: 0.45 });
+  c4_labelAt('giọt mây 10–20 µm', 1440, 562, 46, tTo + 0.1, null, { key: 'c4lbgm', d: 0.5 });
+  c4_labelAt('≈ chục nghìn ×', 1186, 470, 46, tHg - 0.05, null, { key: 'c4lbcn', d: 0.45 });
 }
 // n5: a white ray into the droplet, six colour rays out, all the same length
 function c4_dropRays() {
@@ -212,7 +235,7 @@ function c4_dropRays() {
     const S = writeOn(resample(A, false, 10), pa);
     if (S) for (let j = 0; j + 1 < S.length; j += 2) gpencil([S[j], S[j + 1]], { w: 2.4, key: 'c4arc' + j, a: 0.8 });
   }
-  labelAt('mọi màu → trắng', 1186, 214, 48, VW('n5', 'mây') + 0.1, null, { key: 'c4lbmt', d: 0.5 });
+  c4_labelAt('mọi màu → trắng', 1186, 214, 48, VW('n5', 'mây') + 0.1, null, { key: 'c4lbmt', d: 0.5 });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -240,8 +263,8 @@ function c4_moon() {
   drawSun(sx, sy, sr * (1 + 0.04 * Math.sin(TT * 3.1)), { key: 'c4msun', part: ev(tTr + 0.1, 0.5) });
   const ke = popS(tTr + 0.5); if (ke > 0) { const E = loopPts(1110, 672, 15 * ke, 15 * ke, 0.1); gfill(E, COL.blue, { key: 'c4mearth', off: [0, 0] }); gline(E, { w: 3, col: SK.sheet, key: 'c4mearo', second: false }); }
   // labels on the black sky (paper-coloured)
-  labelAt('Mặt Trăng', 1292, 700, 50, tTr + 0.3, null, { key: 'c4lbmt2', col: SK.sheet, d: 0.4 });
-  labelAt('khí ≈ 0', 1290, 784, 46, tKk - 0.05, null, { key: 'c4lbk0', col: SK.sheet, d: 0.35 });
+  c4_labelAt('Mặt Trăng', 1292, 700, 50, tTr + 0.3, null, { key: 'c4lbmt2', col: SK.sheet, d: 0.4 });
+  c4_labelAt('khí ≈ 0', 1290, 784, 46, tKk - 0.05, null, { key: 'c4lbk0', col: SK.sheet, d: 0.35 });
   // one sunbeam straight down to the ground: nothing knocks it aside
   sunRay([sx - 30, sy + 50], [sx - 46, m.hz - 6], { key: 'c4mray', part: ev(tCh, 0.7), w: 9 });
   // Bé in a helmet, standing on the ground, looking up at the sky
@@ -261,18 +284,19 @@ function c4_moon() {
 function c4_bent() {
   const tA = VW('n7', 'ánh'), tK = VW('n7', 'không'), tH = VW('n7', 'hất'), tL = VW('n7', 'lệch'), tD = VW('n7', 'đường');
   if (TT < tA - 0.2) return;
-  const M = [652, 704];
-  sunRay([792, 636], [M[0] + 26, M[1] - 12], { key: 'c4bw', part: ev(tA - 0.2, 0.7), w: 9, head: false });
+  const M = [462, 700];
+  sunRay([572, 636], [M[0] + 26, M[1] - 12], { key: 'c4bw', part: ev(tA - 0.2, 0.7), w: 9, head: false });
   if (TT >= tK - 0.1) molecule(M[0], M[1], 20, { key: 'c4bmol', part: ev(tK - 0.1, 0.4), rot: -0.5, shake: TT > tH - 0.1 ? 1 : 0 });
   // the bend: a pencil kink mark, then the blue ray to Bé's eye
-  const eye = [C4_BE[0] + 26, C4_BE[1] - C4_BE[2] * 1.42 - 6];
-  sunRay([M[0] - 34, M[1] + 14], [eye[0] + 60, eye[1] - 6], { key: 'c4bb', col: COL.blue, w: 10, part: ev(tH - 0.05, 0.7), headLen: 22 });
-  labelAt('lệch đường', 716, 764, 46, tD - 0.15, null, { key: 'c4lbld', d: 0.45 });
+  const eye = [C4_BE[0] - 26, C4_BE[1] - C4_BE[2] * 1.42 - 6];
+  sunRay([M[0] + 30, M[1] + 22], [eye[0] - 66, eye[1] - 4], { key: 'c4bb', col: COL.blue, w: 10, part: ev(tH - 0.05, 0.7), headLen: 22 });
+  c4_labelAt('lệch đường', 330, 762, 44, tD - 0.15, null, { key: 'c4lbld', d: 0.45 });
 }
 function c4_sunsetCard() {
   const tC = VW('n7', 'còn'), tHo = VW('n7', 'hoàng'), tS = VW('n7', 'sao');
   if (TT < tC - 0.2) return;
-  const s = C4_SET, k = EZ.o3(ev(tC - 0.2, 0.5)), x = s.x + (1 - k) * 140, y = s.y - (1 - k) * 30, rot = 0.04 + (1 - k) * 0.15;
+  const s = C4_SET, k = EZ.o3(ev(tC - 0.2, 0.5)), x = s.x, y = s.y + (1 - k) * 30, rot = 0.04 + (1 - k) * 0.12;
+  if (k <= 0) return; ctx.save(); ctx.globalAlpha *= clamp(k * 1.5);
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
   const P = sketchBox(-s.w / 2, -s.h / 2, s.w, s.h, 10), hz = 34;
   gfill(P, SK.sheet, { key: 'c4sf', off: [6, 6] });
@@ -287,6 +311,7 @@ function c4_sunsetCard() {
   tapeStrip(x, y - s.h / 2 - 2, 110, 0.06, 'c4stp', 36);
   const q = popS(tS - 0.05);
   if (q > 0) handLetter('?', x - 48, y - 4, 74 * q * (1 + 0.04 * Math.sin(TT * 3.4)), { face: 'hand', key: 'c4sq' });
+  ctx.restore();
 }
 
 // ---------------------------------------------------------------------------------------------------------------
