@@ -67,7 +67,7 @@
     hot: wd('heat', 'nóng'), squeeze: wd('heat', 'ép'),
     ten: wd('rest', 'mười'), rest: wd('rest', 'nghỉ'), cool: wd('rest', 'nguội'),
     eye: wd('gauge', 'mắt'), gauge: wd('gauge', 'đồng'), reads: wd('gauge', 'hơi'),
-    preset: wd('auto', 'cài'), stop: wd('auto', 'dừng'),
+    preset: wd('auto', 'cài'), stop: wd('auto', 'dừng'), full: wd('auto', 'đủ') + 0.2,
     screw: wd('chuck', 'vặn'), tight: wd('chuck', 'chặt'), noLeak: wd('chuck', 'không'),
     dEngine: wd('done', 'nổ'), dPlug: wd('done', 'cắm'), dScrew: wd('done', 'vặn'), inflate: wd('done', 'vài'), round: wd('done', 'tròn'),
     congrats: L0('congrats'), name: wd('congrats', 'máy'),
@@ -89,7 +89,7 @@
       case 'heat': return [1, 0.5];
       case 'rest': return t < T.rest ? [1, 3] : [0, 0];
       case 'gauge': return t >= T.gauge ? [1, 3] : [0, 0];
-      case 'auto': return t < T.stop ? [1, 3] : [0, 0];
+      case 'auto': return t < T.full ? [1, 3] : [0, 0];
       case 'done': return t >= T.dScrew + 0.3 && t < T.round + 0.25 ? [1, 3] : [0, 0];
       default: return [0, 0];
     }
@@ -122,7 +122,7 @@
   // tyre: 1 = flat, 0 = round (inflates in the last scene)
   const sag = (t) => 1 - sm(seg(t, T.inflate - 0.1, T.round + 0.2));
   // gauge reading (kg/cm²): 1,6 → 2,1 in 'gauge', 2,1 → 2,3 in 'auto' (stops on "dừng")
-  const pressure = (t) => (t < T.gauge + 0.3 ? 1.6 : t < SS('auto') ? lerp(1.6, 2.1, seg(t, T.gauge + 0.3, SS('auto'))) : lerp(2.1, 2.3, sm(seg(t, SS('auto'), T.stop - 0.1))));
+  const pressure = (t) => (t < T.gauge + 0.3 ? 1.6 : t < SS('auto') ? lerp(1.6, 2.1, seg(t, T.gauge + 0.3, SS('auto'))) : lerp(2.1, 2.3, sm(seg(t, SS('auto'), T.full))));
   // stroke counters
   const countHand = (t) => Math.floor(30 * seg(t, T.pumpOn, SE('hand') - 0.3));
   const countStrokes = (t) => Math.floor(200 * sm(seg(t, SS('strokes') + 0.25, T.n200 + 0.35)) + 50 * seg(t, T.n200 + 0.35, SE('strokes') - 0.3));
@@ -138,7 +138,7 @@
   // reed valve opens once per revolution (push stroke) in the slow valve scene: tiny hiss
   for (let k = 1; k < NSTEP; k++) { const t = k * DT; if (sid(t) !== 'valve') continue; const a = Math.floor(GA[k - 1] / TAU + 0.75), b = Math.floor(GA[k] / TAU + 0.75); if (b > a) EVENTS.push([t, 'hiss', 0]); }
   EVENTS.push([T.xep, 'hero', 0], [T.why23, 'hero', 1], [T.n50, 'hero', 2], [T.four, 'hero', 3], [T.n200, 'hero', 4], [T.v12, 'hero', 5], [T.x30, 'hero', 6], [T.outlet, 'hero', 7], [T.blow + 0.25, 'hero', 8], [T.ten, 'hero', 9]);
-  EVENTS.push([T.bulb, 'idea', 0], [T.jam, 'jam', 0], [T.blow, 'fuse', 0], [T.stop, 'click', 0], [T.round + 0.25, 'click', 1], [T.fit, 'click', 2], [T.dPlug, 'click', 2], [T.lighter + 0.5, 'click', 3]);
+  EVENTS.push([T.bulb, 'idea', 0], [T.jam, 'jam', 0], [T.blow, 'fuse', 0], [T.full, 'click', 0], [T.round + 0.25, 'click', 1], [T.fit, 'click', 2], [T.dPlug, 'click', 2], [T.lighter + 0.5, 'click', 3]);
   EVENTS.push([T.engine, 'engine', 0], [T.dEngine, 'engine', 1], [T.screw - 0.15, 'leak', 0], [T.dScrew, 'tick', 0], [T.tight, 'tick', 1], [T.empty, 'down', 0], [T.weak, 'down', 1]);
   EVENTS.push([T.congrats, 'congrats', 0], [T.name, 'reveal', 0]);
   const ENGINE_ON = [[T.engine, SE('alt') + 0.3], [T.dEngine, DUR]];
