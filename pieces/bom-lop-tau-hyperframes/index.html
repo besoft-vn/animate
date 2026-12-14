@@ -177,13 +177,13 @@
     const MECH = ['motor', 'gear', 'rod', 'piston', 'cyl'];
     const FOCUS = {
       flat: ['tyre'], hand: ['person', 'pump', 'tyre'], why: ['tyre'], wide: ['pump'], narrow: ['pump'], strokes: ['person', 'pump', 'tyre'],
-      foot: ['person', 'foot'], idea: ['motor'], crank: MECH, valve: ['reed', 'cyl', 'piston', 'hose'],
+      foot: ['person', 'foot'], idea: ['motor'], crank: MECH, valve: ['reed', 'cyl', 'piston', 'rod', 'hose'],
       aa: ['aa', 'motor'], aafail: ['aa', 'motor', 'bulbs'], pack: ['pack', 'motor'], carbat: ['bat'], alt: ['bat', 'alt'],
-      socket: ['socket'], plug: ['plug', 'cable'], fuse: ['motor', 'cable', 'plug'], heat: ['cyl', 'piston'], rest: ['cyl', 'motor'],
+      socket: ['socket'], plug: ['plug', 'cable'], fuse: ['motor', 'cable', 'plug'], heat: ['cyl', 'piston', 'rod'], rest: ['cyl', 'motor'],
       gauge: ['gauge', 'hose'], auto: ['gauge', 'motor'], chuck: ['chuck'], done: 'all', congrats: 'all',
     };
     const APPEAR = {
-      motor: T.motor - 0.05, gear: T.gear, rod: T.rod, piston: T.piston - 0.75, cyl: T.piston - 0.75, reed: T.reed, hose: SS('valve') + 0.2,
+      motor: T.motor - 0.05, gear: T.gear, rod: T.rod, piston: T.rod + 0.1, cyl: T.rod + 0.1, reed: T.reed, hose: SS('valve') + 0.2,
       aa: T.aa - 0.15, bulbs: T.bulbs - 0.2, pack: T.pack, bat: T.bat, alt: T.alt, socket: SS('socket'), plug: T.plug - 0.1, cable: T.plug + 0.2,
       gauge: T.gauge - 0.1, chuck: SS('chuck'), shell: T.congrats + 0.2,
     };
@@ -212,7 +212,7 @@
       p.push(...arcPts(222, 1376, 88, 0, -Math.PI, 20), [134, 1408]);
       return p;
     })();
-    const BG = [370, 1422], PIN = [389, 1422], CRANK_R = 8, ROD_L = 20, BORE = [363, 377];
+    const BG = [370, 1422], PIN = [389, 1422], CRANK_R = 4, ROD_L = 26, BORE = [363, 377], PHH = 2.5;
     const MOTOR = { x: 398, y: 1404, w: 32, h: 36 };
     const BAT = { x: 228, y: 1246, w: 54, h: 46 }, ALTC = [150, 1252], CRANKP = [176, 1298];
     const OUTPIPE = [[374, 1380], [374, 1368], [340, 1368]];
@@ -403,7 +403,7 @@
     function crankAt(a) {
       const pin = [BG[0] + CRANK_R * Math.sin(a), BG[1] - CRANK_R * Math.cos(a)];
       const ppy = pin[1] - Math.sqrt(ROD_L * ROD_L - (pin[0] - BG[0]) ** 2);
-      return { pin, pp: [BG[0], ppy], top: ppy - 5 };
+      return { pin, pp: [BG[0], ppy], top: ppy - PHH, tilt: Math.atan2(pin[0] - BG[0], pin[1] - ppy) };
     }
     const valveOpen = (a) => { const m = mod(a, TAU) / Math.PI; return sm(seg(m, 1.3, 1.5)) * (1 - sm(seg(m, 1.88, 1.99))); };
     const inletOpen = (a) => { const m = mod(a, TAU) / Math.PI; return sm(seg(m, 0.08, 0.25)) * (1 - sm(seg(m, 0.75, 0.95))); };
@@ -439,13 +439,28 @@
       s += dot(PIN, 1.4, '#2b2f36');
       return op(a, s);
     }
+    // WOBBLE PISTON: head + connecting rod are ONE rigid piece (no wrist pin). The lower end rides on the eccentric pin of the big
+    // gear; the head stays on the bore axis and tilts with the rod (≈ ±9°, level at top/bottom), sealed by a soft cup around its rim.
+    // The head carries the intake valve: holes covered by a thin flap that lifts on the down stroke (air passes up through the piston).
+    const PCUP = '#ff6fae';
     function rodPiston(t, aRod, aPis) {
-      const ga = K.gearAng(t), v = K.mSpeed(t), n = v > 1.2 ? 4 : 1;
+      const ga = K.gearAng(t), v = K.mSpeed(t), n = v > 1.2 ? 4 : 1, slow = v < 0.9;
       let r = '', p = '';
       for (let g = 0; g < n; g++) {
-        const c = crankAt(ga - g * 0.22), al = g === 0 ? 1 : 0.28;
-        r += op(al, pline([c.pin, c.pp], '#c9d1db', 3.2) + pline([c.pin, c.pp], '#6f7887', 0.8) + dot(c.pin, 2.2, '#ffcf5a', `stroke="${OUT}" stroke-width="0.8" ${NSS}`) + dot(c.pp, 1.6, '#3a414c'));
-        p += op(al, rect(BORE[0] + 0.8, c.top, BORE[1] - BORE[0] - 1.6, 9, 'url(#steel)', `stroke="${OUT}" stroke-width="1" ${NSS}`) + rect(BORE[0] + 0.8, c.top + 2, BORE[1] - BORE[0] - 1.6, 1.1, '#3a414c'));
+        const c = crankAt(ga - g * 0.22), al = g === 0 ? 1 : 0.28, H = c.pp, deg = (-c.tilt * 180 / Math.PI).toFixed(2), L = Math.hypot(c.pin[0] - H[0], c.pin[1] - H[1]);
+        const tr = (x) => `<g transform="rotate(${deg} ${f2(H[0])} ${f2(H[1])})">${x}</g>`;
+        // stem (local: straight down from the head centre to the pin)
+        r += op(al, tr(rect(H[0] - 1.6, H[1] + PHH - 0.2, 3.2, L - PHH, '#c9d1db', `stroke="${OUT}" stroke-width="0.8" ${NSS}`) + rect(H[0] - 0.4, H[1] + PHH, 0.8, L - PHH - 2, '#6f7887')) + dot(c.pin, 2.2, '#ffcf5a', `stroke="${OUT}" stroke-width="0.8" ${NSS}`));
+        // head: steel disc + coloured rim cup + two holes + flap on top
+        const io = g === 0 ? inletOpen(ga) * K.clamp(K.mLevel(t) * 2) : 0, hw = (BORE[1] - BORE[0]) / 2 - 0.9;
+        let h = rect(H[0] - hw, H[1] - PHH, hw * 2, PHH * 2, 'url(#steel)', `stroke="${OUT}" stroke-width="0.8" ${NSS}`);
+        h += rect(H[0] - hw - 0.7, H[1] - PHH - 0.6, 1.4, PHH * 2 + 0.6, PCUP, 'rx="0.5"') + rect(H[0] + hw - 0.7, H[1] - PHH - 0.6, 1.4, PHH * 2 + 0.6, PCUP, 'rx="0.5"');
+        for (const dx of [-2.6, 1.4]) h += rect(H[0] + dx, H[1] - PHH, 1.2, PHH * 2, '#163650');
+        const fh = [H[0] - 4.6, H[1] - PHH], fq = -io * 0.55, fl = 8;
+        h += pline([fh, [fh[0] + fl * Math.cos(fq), fh[1] + fl * Math.sin(fq)]], '#f4f6f8', 1.3) + dot(fh, 0.7, '#6f7887');
+        // air passing up through the piston while its flap is open (slow scenes only)
+        if (g === 0 && slow && io > 0.2) for (let k = 0; k < 3; k++) { const u = mod(t * 1.8 + k / 3, 1), x = H[0] + (k === 1 ? 2 : -2), y = H[1] + 5 - u * 9; h += dot([x, y], 0.8, AIR, `opacity="${(io * Math.sin(Math.PI * u)).toFixed(2)}"`); }
+        p += op(al, tr(h));
       }
       return [op(aRod, r), op(aPis, p)];
     }
@@ -455,7 +470,7 @@
       // air inside (between head and piston): squeezed as the piston rises
       const head = 1386, h = c.top - head, n = 12;
       s += rect(x0, head, x1 - x0, Math.max(0, h), mixC('#163650', '#5a2a14', heat * 0.8), 'opacity="0.9"');
-      const squeeze = clamp((16 - h) / 13);
+      const squeeze = clamp((11.5 - h) / 8);
       for (let k = 0; k < n; k++) s += dot([x0 + 1.6 + hash(k + 1) * (x1 - x0 - 3.2), head + 1 + hash(k + 20) * Math.max(0.5, h - 2)], 0.95, mixC(AIR, HOT, Math.max(heat, 0.6 * squeeze * heat)), 'opacity="0.95"');
       // walls (cut: hatched steel)
       s += rect(x0 - 2.4, 1384, 2.4, 22, hot, `stroke="${OUT}" stroke-width="0.8" ${NSS}`) + rect(x1, 1384, 2.4, 22, hot, `stroke="${OUT}" stroke-width="0.8" ${NSS}`);
@@ -466,9 +481,8 @@
       s += rect(x0 - 4, 1384, x1 - x0 + 8, 2, hot);
       s += rect(366, 1376, 16, 8, mixC('#2b3340', '#6a2a14', heat * 0.7), `stroke="${hot}" stroke-width="1" ${NSS}`);
       s += rect(370, 1384, 4, 2, '#163650');              // outlet hole
-      s += rect(363.5, 1384, 3, 2, '#163650');            // inlet hole (from the side)
       // reed flaps
-      const o = valveOpen(ga) * K.clamp(K.mLevel(t) * 2), io = inletOpen(ga) * K.clamp(K.mLevel(t) * 2);
+      const o = valveOpen(ga) * K.clamp(K.mLevel(t) * 2);
       const hinge = [379, 1384], L = 11, q = -o * 0.55;   // outlet flap lifts up into the chamber
       s += op(aReed, pline([hinge, [hinge[0] - L * Math.cos(q), hinge[1] + L * Math.sin(q)]], '#ffcf5a', 2) + dot(hinge, 1.2, '#8a6420'));
       // valve scene: air in the outlet tries to come back, hits the closed flap and bounces off (red arrow)
@@ -481,8 +495,6 @@
           s += ar;
         }
       }
-      const ih = [361.5, 1386.6], qi = io * 0.6;           // inlet flap hangs down into the cylinder
-      s += pline([ih, [ih[0] + 5 * Math.cos(qi), ih[1] + 5 * Math.sin(qi)]], '#c9d1db', 0.8);
       return op(a, s);
     }
     function outletPipe(a, hot = 0) { return op(a, pline(OUTPIPE, '#5a6575', 4.2) + pline(OUTPIPE, mixC('#9aa5b6', '#ff8a3d', hot), 2.4)); }
@@ -751,11 +763,11 @@
       if (id === 'idea') { O += label('mô tơ điện', 160, 1180, 406, 1430, sw(T.motor + 0.2), SPARK, true); }
       if (id === 'crank') {
         O += label('bánh răng', 130, 1238, 360, 1432, sw(T.gear, T.cyl - 0.1), WH, true);
-        O += label('thanh truyền', 130, 1150, crankAt(K.gearAng(t)).pin[0] * 0.5 + 370 * 0.5 - 1, 1411, sw(T.rod), WH, true);
-        O += label('pít tông', 620, 790, 375.5, crankAt(K.gearAng(t)).top + 4, sw(T.piston), WH);
+        { const c = crankAt(K.gearAng(t)); O += label('thanh truyền', 130, 1150, (c.pin[0] + c.pp[0]) / 2 - 1, (c.pin[1] + c.pp[1]) / 2 + 2, sw(T.rod), WH, true); }
+        O += label('pít tông', 620, 790, 375, crankAt(K.gearAng(t)).pp[1], sw(T.piston), WH);
         O += label('xi lanh', 130, 800, 362, 1385, sw(T.cyl), WH, true);
       }
-      if (id === 'valve') { O += label('lá van', 640, 760, 376, 1382, sw(T.reed - 0.1), SPARK); O += label('vào lốp', 150, 760, 350, 1368, sw(T.reed + 0.6), AIR); }
+      if (id === 'valve') { O += label('lá van', 640, 760, 376, 1382, sw(T.reed - 0.1), SPARK); O += label('vào lốp', 150, 760, 350, 1368, sw(T.reed + 0.6), AIR); const c = crankAt(K.gearAng(t)); O += label('van hút', 150, 1240, c.pp[0] - 3, c.pp[1] - PHH - 0.5, sw(T.close - 0.2), WH, true); }
       if (id === 'aa') O += hero('12 V', 130, 720, sw(T.v12 - 0.2), SPARK, '8 viên × 1,5 V');
       if (id === 'aafail') { O += hero('≈ 10 A', 130, 720, sw(T.bulbs - 0.6), RED, 'như cả chục bóng đèn'); O += label('quay yếu', 170, 1225, 400, 1440, sw(T.weak - 0.2), RED, true); }
       if (id === 'pack') { O += hero('≈ 2 lốp', 130, 720, sw(T.two - 0.2), AMB, 'là pin cạn'); }
