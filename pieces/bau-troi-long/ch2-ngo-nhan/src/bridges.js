@@ -18,14 +18,14 @@ STYLE.post = () => grain({ n: 300, dark: 'rgba(60,56,52,0.07)', light: 'rgba(255
 const c2_KEYS = [
   [0.0, 640, 514, 1.05],            // m1: Bé + bubble 1 (the whole bubble in frame)
   [5.0, 600, 520, 1.12],
-  [7.6, 600, 560, 1.16],            // m2: down onto the beach as it is drawn
-  [10.6, 590, 565, 1.2],
+  [7.6, 600, 540, 1.1],            // m2: down onto the beach as it is drawn
+  [10.6, 600, 545, 1.14],
   [11.6, 960, 540, 1.02],           // m3: pull out to the whole page (beach + desert both whole)
   [14.0, 960, 540, 1.06],
   [15.0, 960, 540, 1.0],            // …pull back: the red cross on bubble 1
   [16.4, 960, 540, 1.03],
-  [17.8, 600, 560, 1.18],           // m4: back on the beach
-  [21.6, 610, 565, 1.24],
+  [17.8, 600, 540, 1.1],           // m4: back on the beach
+  [21.6, 610, 545, 1.15],
   [23.0, 1380, 360, 1.5, 0.12],     // m5: up-right to bubble 2
   [26.6, 1385, 370, 1.56],
   [28.0, 1240, 660, 1.5],           // m6: down to frame C (bubble 2 is rubbed out on the way)
