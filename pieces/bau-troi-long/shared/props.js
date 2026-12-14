@@ -32,7 +32,7 @@ if (!SK.graphL) SK.graphL = '#9a948b';
 // ---- alpha group
 function alphaDo(a, f) { if (a <= 0.005) return; ctx.save(); ctx.globalAlpha *= clamp(a); f(); ctx.restore(); }
 // ---- a short hand-lettered label (Pangolin: Vietnamese-safe), centred by default; returns [x0, x1]
-const label = (str, x, y, size = 52, o = {}) => handLetter(str, x, y, size, { face: 'hand', align: o.align ?? 'center', col: o.col ?? SK.ink, reveal: o.reveal ?? 1, key: o.key ?? ('lb' + str), rot: o.rot });
+const label = (str, x, y, size = 52, o = {}) => handLetter(str, x, y, size, { face: 'hand', align: o.align ?? 'center', col: o.col ?? SK.ink, reveal: o.reveal ?? 1, key: o.key ?? ('lb' + str), rot: o.rot, a: ctx.globalAlpha * (o.a ?? 1) });  // handLetter SETS globalAlpha: pass the group alpha through so alphaDo fades text
 // a label written on at t0 over d, faded out over [t1 - 0.3, t1] (t1 null = stays)
 function labelAt(str, x, y, size, t0, t1, o = {}) {
   const f = t1 == null ? 1 : 1 - seg(TT, t1 - 0.3, t1); if (TT < t0 || f <= 0) return;
@@ -42,7 +42,7 @@ function labelAt(str, x, y, size, t0, t1, o = {}) {
 function chTagDraw(str, now) {
   const size = 54, w = letterW(str, size, 'hand'), x = 170, y = 168;
   tapeStrip(x + w / 2, y - size * 0.3, w + 60, -0.03, 'chtape' + str, size * 1.15);
-  const [x0, x1] = handLetter(str, x, y, size, { face: 'hand', align: 'left', reveal: now ? 1 : ev(0.15, 0.4), key: 'chtag' + str, jit: 0.7 });
+  const [x0, x1] = handLetter(str, x, y, size, { face: 'hand', align: 'left', reveal: now ? 1 : ev(0.15, 0.4), key: 'chtag' + str, jit: 0.7, a: ctx.globalAlpha });
   underline(x0, x1, y + 18, { col: SK.red, w: 4, key: 'chtagu' + str, part: now ? 1 : ev(0.55, 0.25) });
 }
 // chTag(): call once per frame from every era of the chapter (it reads CH_NUM / CH_TITLE); fades out after 6 s

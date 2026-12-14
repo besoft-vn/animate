@@ -11,3 +11,9 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  chime(VW('m1', 'nghĩ'), [nz('B5')], 0.008, -0.2);                               // the thought bubble
+  sweep(VW('m3', 'y') - 0.05, VW('m3', 'y') + 0.5, 0.004, 1400, 700, -0.2);       // the red cross
+  blip(VW('m4', 'ngược'), 900, 1300, 0.07, 0.009, -0.2);                           // "ngược lại!"
+  blip(VW('m5', 'bụi'), 1200, 900, 0.06, 0.008, 0.3);                              // dust in bubble 2
+  sweep(VW('m6', 'trời') - 0.1, VW('m6', 'trắng') + 0.3, 0.003, 2200, 900, 0.2);  // the sky goes hazy
+  chime(VW('m8', 'khí'), [nz('E5'), nz('B5')], 0.010, 0.2);                       // "không khí"

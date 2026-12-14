@@ -189,9 +189,8 @@ function c3_bigMol() {
 // b6–b7: the blue wave arriving and the burst
 function c3_burst() {
   const tW = VW('b6', 'sóng') - 0.1, tB = VW('b6', 'tỏa') - 0.1, fade = 1 - seg(TT, ET('b11') - 0.1, ET('b11') + 0.6);
-  if (TT < tW || fade <= 0) return;
   const [mx, my] = c3_MOL1;
-  alphaDo(fade, () => {
+  if (TT > tW && fade > 0) alphaDo(fade, () => {
     const P = wavePts(170, 468, my, 110, 30, c3_ph(tW, 80));
     gline(P, { w: 8, col: COL.blue, key: 'c3w6', part: ev(tW, 1.0), amp: 1.1, second: false });
     if (TT > tB) {
@@ -205,7 +204,7 @@ function c3_burst() {
   // "tán xạ" — the page's one highlight
   const tT = VW('b7', 'tán') - 0.1, tX = VW('b7', 'xạ');
   if (TT > tT) {
-    const sz = 60, x = 290, y = 372, rv = ev(tT, 0.5);
+    const sz = 60, x = 280, y = 372, rv = ev(tT, 0.5);
     const [x0, x1] = label('tán xạ', x, y, sz, { reveal: rv, key: 'c3tx' });
     highlight(x0, x1, y - sz * 0.3, sz * 0.78, ev(tX, 0.45), { key: 'c3txh' });
     label('tán xạ', x, y, sz, { reveal: rv, key: 'c3tx' });
@@ -225,7 +224,7 @@ function c3_pair() {
   gline(BP, { w: 7, col: COL.blue, key: 'c3pb', part: ev(tBw, 0.7), amp: 1, second: false });
   gline(RPa, { w: 7, col: COL.red, key: 'c3pr', part: ev(tBw + 0.3, 0.7), amp: 1, second: false });
   // the red wave goes straight on through the molecule
-  if (TT > tRd - 0.6) { const RPb = wavePts(bx + 60, 1450, by, 190, 26, c3_ph(tBw + 0.3, 70) + (bx + 60 - 975));
+  if (TT > tRd - 0.6) { const RPb = wavePts(bx + 60, 1390, by, 190, 26, c3_ph(tBw + 0.3, 70) + (bx + 60 - 975));
     gline(RPb, { w: 7, col: COL.red, key: 'c3pr2', part: ev(tRd - 0.6, 0.6), amp: 1, second: false }); }
   c3_mol(tx, ty, 28, 0.3, 'c3mt', ev(tM, 0.6), TT > tBu ? 0.6 : 0);
   c3_mol(bx, by, 28, -0.25, 'c3mb', ev(tM + 0.2, 0.6), TT > tRd ? 0.2 : 0);
@@ -238,13 +237,13 @@ function c3_pair() {
 function c3_violet() {
   const tB = ET('b13') - 0.05, tV = VW('b13', 'tím') - 0.1, tN = VW('b13', 'ngắn') - 0.1, tL = VW('b13', 'vậy') - 0.05;
   if (TT < tB) return;
-  const BP = wavePts(990, 1330, 770, 130, 26, c3_ph(tB, 70)), VP = wavePts(990, 1330, 882, 112, 26, c3_ph(tV, 70));
+  const BP = wavePts(990, 1250, 770, 130, 26, c3_ph(tB, 70)), VP = wavePts(990, 1250, 882, 112, 26, c3_ph(tV, 70));
   gline(BP, { w: 7, col: COL.blue, key: 'c3vb', part: ev(tB, 0.6), amp: 1, second: false });
   gline(VP, { w: 7, col: COL.violet, key: 'c3vv', part: ev(tV, 0.8), amp: 1, second: false });
   c3_pen(VP, tV, 0.8);
   c3_bracket(1000, 1130, 722, ev(tN, 0.5), null, 'c3vbb');
   c3_bracket(1000, 1112, 834, ev(tN + 0.25, 0.5), null, 'c3vvb');
-  labelAt('tím?', 1408, 898, 50, tL, null, { d: 0.4, col: COL.violet });
+  labelAt('tím?', 1312, 898, 50, tL, null, { d: 0.4, col: COL.violet });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -253,21 +252,21 @@ function c3_violet() {
 function c3_bars() {
   const tC = ET('b9') - 0.05, tBl = VW('b9', 'mạnh') - 0.3, tRd = VW('b9', 'đỏ') - 0.1, tS = VW('b9', 'sáu') - 0.05;
   if (TT < tC) return;
-  c3_card(1495, 180, 255, 330, 0.02, 'c3card', ev(tC, 0.7));
+  c3_card(1435, 180, 255, 330, 0.02, 'c3card', ev(tC, 0.7));
   const base = 470, u = 38;
-  gpencil([[1520, base], [1730, base]], { key: 'c3base', w: 3, part: ev(tC + 0.4, 0.5) });
+  gpencil([[1460, base], [1670, base]], { key: 'c3base', w: 3, part: ev(tC + 0.4, 0.5) });
   const hb = 6 * u * EZ.o3(ev(tBl, 1.1)), hr = u * EZ.o3(ev(tRd, 0.5));
-  if (hb > 1) { const P = [[1540, base], [1600, base], [1600, base - hb], [1540, base - hb]];
+  if (hb > 1) { const P = [[1480, base], [1540, base], [1540, base - hb], [1480, base - hb]];
     gfill(P, COL.blue, { key: 'c3bbf', a: 0.85 }); gline(closeP(P), { w: 4, key: 'c3bbo', second: false });
-    for (let i = 1; i < 6; i++) if (hb > i * u + 4) gline([[1540, base - i * u], [1600, base - i * u]], { w: 2.4, key: 'c3tick' + i, col: SK.ink, second: false, a: 0.6 }); }
-  if (hr > 1) { const P = [[1650, base], [1710, base], [1710, base - hr], [1650, base - hr]];
+    for (let i = 1; i < 6; i++) if (hb > i * u + 4) gline([[1480, base - i * u], [1540, base - i * u]], { w: 2.4, key: 'c3tick' + i, col: SK.ink, second: false, a: 0.6 }); }
+  if (hr > 1) { const P = [[1590, base], [1650, base], [1650, base - hr], [1590, base - hr]];
     gfill(P, COL.red, { key: 'c3brf', a: 0.85 }); gline(closeP(P), { w: 4, key: 'c3bro', second: false }); }
-  labelAt('≈ 6×', 1680, 360, 54, tS, null, { d: 0.4 });
+  labelAt('≈ 6×', 1620, 360, 54, tS, null, { d: 0.4 });
 }
 function c3_rayleigh() {
   const tC = ET('b10') - 0.1, tN = VW('b10', 'rây-li') - 0.05, tY = VW('b10', 'một', 1) - 0.05, tS = VW('b10', 'tính') - 0.05;
   if (TT < tC) return;
-  const x = 1500, y = 545, w = 250, h = 290, cx = x + w / 2, k = ev(tC, 0.6);
+  const x = 1440, y = 545, w = 250, h = 290, cx = x + w / 2, k = ev(tC, 0.6);
   c3_card(x, y, w, h, -0.03, 'c3pc', k);
   const kd = ev(tC + 0.3, 1.1), hy = y + 120;
   // shoulders, head, hair, eyes, a big beard (graphite), a moustache — all ink/graphite
@@ -283,10 +282,10 @@ function c3_rayleigh() {
   gline([[cx - 30, hy - 26], [cx - 10, hy - 22]], { w: 3.5, key: 'c3pbr0', part: seg(kd, 0.6, 0.8), second: false });
   gline([[cx + 10, hy - 22], [cx + 30, hy - 26]], { w: 3.5, key: 'c3pbr1', part: seg(kd, 0.6, 0.8), second: false });
   // "tính ra": a little graphite working-out scribble beside the card
-  if (TT > tS) graphiteScribble(1405, 760, 90 * ev(tS, 0.7), 60, 'c3calc', { a: 0.7 });
+  if (TT > tS) graphiteScribble(1350, 770, 90 * ev(tS, 0.7), 60, 'c3calc', { a: 0.7 });
   // "Rayleigh" on the name, "· 1871" on the year
   if (TT > tN) { const str = 'Rayleigh · 1871', n = str.length, rv = (8 / n) * ev(tN, 0.5) + ((n - 8) / n) * ev(tY, 0.7);
-    label(str, 1620, 895, 42, { reveal: rv, key: 'c3rl' }); }
+    label(str, 1565, 895, 44, { reveal: rv, key: 'c3rl' }); }
 }
 
 // ---------------------------------------------------------------------------------------------------------------

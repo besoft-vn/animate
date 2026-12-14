@@ -11,3 +11,13 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  chime(VW('v2', 'bốn'), [nz('B5'), nz('E6')], 0.010, 0.2);                       // "≈ 40×"
+  [0, 1, 2, 3].forEach((i) => blip(13.3 + i * 0.33, 1500 + i * 120, 1100, 0.05, 0.007, 0.3 - i * 0.15));   // blue knocked out
+  chime(VW('v4', 'đỏ'), [nz('E5')], 0.008, -0.2);                                  // the red tail
+  sweep(22.3, 23.3, 0.004, 1800, 700, 0);                                          // into the opening picture
+  chime(VW('v5', 'lửa'), [nz('E5'), nz('G#5'), nz('B5')], 0.010, 0.3);            // the ball of fire
+  sweep(VW('v6', 'hất'), VW('v6', 'hất') + 0.6, 0.004, 900, 2400, -0.3);          // blue flies off
+  chime(VW('v9', 'hứa'), [nz('B5')], 0.009, -0.3);                                // the gift opens
+  sweep(46.75, 47.9, 0.005, 700, 2600, 0);                                         // wipe into Mars
+  chime(VW('v9', 'xanh'), [nz('E6'), nz('B5')], 0.010, 0.3);                       // the blue halo
+  chime(VW('v10', 'xanh'), [nz('G#5'), nz('E6')], 0.008, 0.2);

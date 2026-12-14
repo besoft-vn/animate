@@ -33,14 +33,14 @@ const c3_KEYS = [
   [42.3, 1215, 415, 1.47],
   [44.2, 1258, 380, 1.5],          // b9: lean right onto the bars card
   [46.7, 1262, 395, 1.52],
-  [48.7, 1150, 590, 1.2],          // b10: down onto the portrait
-  [51.9, 1150, 596, 1.24],
+  [48.7, 1152, 590, 1.25],          // b10: down onto the portrait
+  [51.9, 1152, 592, 1.26],
   [53.9, 738, 600, 1.3, 0.12],     // b11: travel left to the dome over Bé
   [57.0, 750, 590, 1.33],
   [58.7, 960, 540, 1.0],           // b12: back to the whole page
   [61.9, 960, 540, 1.03],
-  [63.8, 950, 620, 1.18],          // b13: lean onto the waves + the dome
-  [66.9, 955, 615, 1.21],
+  [63.8, 960, 580, 1.08],          // b13: lean onto the waves + the dome
+  [66.9, 960, 578, 1.09],
   [67.4, 960, 540, 1.0],           // the whole page for the last half second
   [70.0, 960, 540, 1.0],
 ];
