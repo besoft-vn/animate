@@ -80,7 +80,7 @@
     switch (id) {
       case 'idea': return [0.8, 2.2];
       case 'crank': return t < T.fast ? [0.8, 0.55] : [1, 3];
-      case 'valve': return [1, 0.35];
+      case 'valve': return [1, 0.5];
       case 'aa': return t < T.v12 + 0.1 ? [0, 0] : [0.55, 1.4];
       case 'aafail': return t < T.cant ? [0.45, 1.1] : [0.16, 0.28];
       case 'pack': return t >= T.packOk - 0.2 && t < T.empty + 0.25 ? [1, 3] : [0, 0];
