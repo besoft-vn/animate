@@ -312,7 +312,7 @@ function c2_page() {
   sketchPage({ grid: 'dots' });
   chTag();
   // old ideas are rubbed out on purpose (eraser wipes left → right) once the narration has moved on
-  c2_wipeDo(c2_TW1(), 0.9, [140, 120, 920, 915], () => { c2_beach(); c2_bubble1(); });
+  c2_wipeDo(c2_TW1(), 0.8, [140, 120, 920, 915], () => { c2_beach(); c2_bubble1(); });
   if (TT > c2_TW1()) gpencil([[235, 872], [430, 870]], { key: 'c2gnd', w: 3.5, a: 0.85, part: ev(c2_TW1() + 0.4, 0.4) });
   c2_wipeDo(c2_TER(), 0.9, [1000, 430, 1750, 910], c2_desert);
   c2_wipeDo(c2_TW2(), 0.8, [1000, 120, 1770, 490], c2_bubble2);

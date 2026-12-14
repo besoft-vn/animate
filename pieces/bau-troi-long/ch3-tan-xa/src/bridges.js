@@ -33,7 +33,7 @@ const c3_KEYS = [
   [42.3, 1215, 415, 1.47],
   [44.2, 1258, 380, 1.5],          // b9: lean right onto the bars card
   [46.7, 1262, 395, 1.52],
-  [48.7, 1152, 590, 1.25],          // b10: down onto the portrait
+  [47.6, 1152, 590, 1.25],          // b10: down onto the portrait
   [51.9, 1152, 592, 1.26],
   [53.9, 662, 600, 1.45, 0.12],     // b11: travel left to the dome over Bé
   [57.0, 672, 598, 1.47],

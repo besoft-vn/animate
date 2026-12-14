@@ -26,7 +26,9 @@ const c2_KEYS = [
   [16.4, 960, 540, 1.03],
   [17.8, 600, 540, 1.1],           // m4: back on the beach
   [21.6, 610, 545, 1.15],
-  [23.0, 1380, 360, 1.5, 0.12],     // m5: up-right to bubble 2
+  [22.8, 610, 545, 1.16],           // m5: hold while the eraser rubs out bubble 1 + the beach
+  [23.4, 1250, 545, 1.2],           // …pan right at the same height (Bé leaves by the left edge)
+  [24.3, 1380, 360, 1.5],           // …then up to bubble 2
   [26.6, 1385, 370, 1.56],
   [28.0, 1240, 660, 1.5],           // m6: down to frame C (bubble 2 is rubbed out on the way)
   [32.6, 1250, 660, 1.55],
