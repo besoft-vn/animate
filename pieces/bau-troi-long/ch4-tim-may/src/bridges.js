@@ -21,8 +21,8 @@ const c4_KEYS = [
   [24.4, 1240, 370, 1.55],        // n5: lean in on the droplet
   [26.6, 1240, 368, 1.55],
   [27.9, 1252, 360, 1.47],        // n5: ease back to show the shining cloud
-  [29.6, 1254, 362, 1.46],
-  [31.0, 1258, 708, 1.45],        // n6: down to the Moon panel
+  [28.4, 1254, 362, 1.46],
+  [29.45, 1258, 708, 1.45],       // n6: down to the Moon panel BEFORE it is drawn (drawing starts 29.55)
   [35.8, 1258, 708, 1.45],
   [37.3, 960, 540, 1.0],          // n7: the whole page
   [39.9, 940, 560, 1.04],

@@ -55,7 +55,7 @@ function c4_lab(str, x, y, size, reveal = 1, o = {}) {
   let xx = x - tot / 2; const n = W.length, shown = clamp(reveal) * n;
   ctx.fillStyle = o.col ?? SK.ink; ctx.strokeStyle = o.col ?? SK.ink; ctx.lineWidth = size * 0.024;
   const tf = ctx.getTransform(), off = (x0, x1) => { const sx0 = tf.a * x0 + tf.c * (y - size) + tf.e, sx1 = tf.a * x1 + tf.c * y + tf.e, sy0 = tf.b * x0 + tf.d * (y - size) + tf.f, sy1 = tf.b * x1 + tf.d * (y + size * 0.3) + tf.f;
-    return Math.min(sx0, sx1) < 2 || Math.max(sx0, sx1) > W - 2 || Math.min(sy0, sy1) < 2 || Math.max(sy0, sy1) > H - 2; };   // off or crossing the frame edge (only in camera moves): skip
+    return Math.max(sx0, sx1) < 0 || Math.min(sx0, sx1) > W || Math.max(sy0, sy1) < 0 || Math.min(sy0, sy1) > H; };   // wholly off-screen: nothing to draw
   for (let i = 0; i < n; i++) { const k = clamp(shown - i); if (k > 0 && !off(xx, xx + ws[i])) { const R = RNG('c4lab', o.key ?? str, i);
       ctx.save(); ctx.globalAlpha *= 0.25 + 0.75 * k; ctx.translate(xx + R.n(1.2), y + R.n(1.2) + (1 - k) * size * 0.12);
       ctx.fillText(W[i], 0, 0); ctx.strokeText(W[i], 0, 0); ctx.restore(); }
@@ -131,12 +131,19 @@ function c4_card2() {
 // ---------------------------------------------------------------------------------------------------------------
 //  A' — the mix (n3): "+", converging arrows, the paint chip "xanh da trời", Bé
 // ---------------------------------------------------------------------------------------------------------------
+// region A' (arrows, chip, page Bé) fades out before the camera leaves for the cloud (so it never slides through the
+// caption band) and fades back in once the camera has settled on the whole page in n7
+const c4_fadeA2 = () => TT < 37.3 ? 1 - seg(TT, 16.05, 16.4) : seg(TT, 37.3, 37.75);
 function c4_mix() {
   const tR = VW('n3', 'trộn'), tLai = VW('n3', 'lại'), tN = VW('n3', 'não'), tX = VW('n3', 'xanh'), tNh = VW('n3', 'nhạt');
   if (TT < tR - 0.1) return;
   const kp = ev(tR - 0.1, 0.3);
   gline([[592, 380], [628, 380]], { w: 6, key: 'c4plh', part: seg(kp, 0, 0.5), second: false });
   gline([[610, 362], [610, 398]], { w: 6, key: 'c4plv', part: seg(kp, 0.5, 1), second: false });
+}
+function c4_mixB() {
+  const tR = VW('n3', 'trộn'), tLai = VW('n3', 'lại'), tN = VW('n3', 'não'), tX = VW('n3', 'xanh');
+  if (TT < tR - 0.1) return;
   arrowPencil([[392, 562], [386, 594], [352, 622]], ev(tR + 0.2, 0.5), { key: 'c4cv1', w: 3.2 });
   arrowPencil([[830, 562], [760, 604], [470, 626]], ev(tR + 0.35, 0.5), { key: 'c4cv2', w: 3.2 });
   const ke = ev(tLai + 0.1, 0.3);
@@ -323,8 +330,7 @@ function c4_page() {
   c4_card1();
   c4_card2();
   c4_mix();
-  c4_bent();
-  c4_bePage();
+  alphaDo(c4_fadeA2(), () => { c4_mixB(); c4_bent(); c4_bePage(); });
   c4_cloudPart();
   c4_dropRays();
   c4_moon();
