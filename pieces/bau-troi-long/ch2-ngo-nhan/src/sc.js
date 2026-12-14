@@ -38,7 +38,17 @@ const c2_HERO = [330, 868, 62];
 const c2_B1 = [530, 270, 380, 135], c2_B2 = [1385, 270, 370, 135];
 const c2_LR = 165;                                                                  // lens radius
 const c2_TER = () => ET('m4') + 0.1;                                                // the desert is rubbed out (m4 start)
-const c2_fade1 = () => 1 - seg(TT, ET('m5') + 0.1, ET('m5') + 0.7);                 // bubble 1 + beach labels rubbed out (m5)
+const c2_TW1 = () => ET('m5') + 0.1;                                                // bubble 1 + the beach are rubbed out (m5)
+const c2_TW2 = () => ET('m6') + 0.1;                                                // bubble 2 is rubbed out (m6 "Nhưng")
+// draw fn clipped to what the eraser has not yet passed (a wipe from box x0 → x1 over [t0, t0 + d]), eraser riding the edge
+function c2_wipeDo(t0, d, [x0, y0, x1, y1], fn) {
+  const u = seg(TT, t0, t0 + d); if (u >= 1) return;
+  if (u <= 0) { fn(); return; }
+  const xw = lerp(x0 - 30, x1 + 30, u);
+  ctx.save(); ctx.beginPath(); ctx.rect(xw, y0 - 60, x1 - xw + 160, y1 - y0 + 120); ctx.clip(); fn(); ctx.restore();
+  const ym = (y0 + y1) / 2, A = (y1 - y0) / 2 - 50;
+  eraserTool(xw, ym + A * Math.sin(u * Math.PI * 7), -0.5, 0.9);
+}
 const c2_fadeD = () => 1 - seg(TT, c2_TER() + 0.15, c2_TER() + 0.9);
 
 // a thought bubble: a scalloped loop (cusps point inwards), paper-filled
@@ -79,8 +89,7 @@ function c2_skyBox(P, k, key) {
 //  bubble 1 — "phản chiếu biển?" (m1), crossed out in red (m3)
 // ---------------------------------------------------------------------------------------------------------------
 function c2_bubble1() {
-  const t0 = VW('m1', 'nghĩ') - 0.1; if (TT < t0) return;
-  c2_bubble(c2_B1, ev(t0, 0.9), 'c2b1', [[420, 428, 20], [388, 525, 15], [366, 612, 11]]);
+  c2_bubble(c2_B1, 1, 'c2b1', [[420, 428, 20], [388, 525, 15], [366, 612, 11]]);
   // mini sky (blue) up top, mini sea (waves) below
   const tS = VW('m1', 'trời') - 0.05, tW = VW('m1', 'biển') - 0.6, tA = VW('m1', 'phản') - 0.05;
   if (TT > tS) { const sk = loopPts(415, 222, 105, 42, 0.02);
@@ -131,11 +140,11 @@ function c2_beach() {
   gline([[x0, hz], [x1, hz]], { w: 4, key: 'c2Ahz', part: ev(t0 + 0.3, 0.5) });
   gline([[x0, sand], [x1, sand]], { w: 3.5, key: 'c2Asl', part: ev(tSand, 0.5), second: false });
   if (TT > tSky) drawSun(790, 520, 40, { part: ev(tSky + 0.1, 0.7), key: 'c2Asun' });
-  c2_labelAt('xanh = xanh', 690, 866, 50, VW('m2', 'cũng', 2) - 0.1, null, { d: 0.5, key: 'c2l2', a: c2_fade1() });
+  c2_labelAt('xanh = xanh', 690, 866, 50, VW('m2', 'cũng', 2) - 0.1, null, { d: 0.5, key: 'c2l2' });
   // m4: the true arrow — from the sky DOWN to the sea
   const tR = VW('m4', 'phản') - 0.1;
   if (TT > tR) arrow([640, 520], [665, 748], { bend: [70, 0], col: COL.blue, w: 7, part: ev(tR, 0.7), key: 'c2m4ar', head: 22 });
-  c2_labelAt('ngược lại!', 515, 600, 54, VW('m4', 'ngược') - 0.05, null, { d: 0.45, key: 'c2l4', a: c2_fade1() });
+  c2_labelAt('ngược lại!', 515, 600, 54, VW('m4', 'ngược') - 0.05, null, { d: 0.45, key: 'c2l4' });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -302,12 +311,12 @@ function c2_hero() {
 function c2_page() {
   sketchPage({ grid: 'dots' });
   chTag();
-  c2_beach();
-  if (c2_fade1() > 0) alphaDo(c2_fade1(), c2_bubble1);
-  if (TT < c2_TER() + 1) alphaDo(c2_fadeD(), c2_desert);
-  c2_bubble2();
+  // old ideas are rubbed out on purpose (eraser wipes left → right) once the narration has moved on
+  c2_wipeDo(c2_TW1(), 0.9, [140, 120, 920, 915], () => { c2_beach(); c2_bubble1(); });
+  if (TT > c2_TW1()) gpencil([[235, 872], [430, 870]], { key: 'c2gnd', w: 3.5, a: 0.85, part: ev(c2_TW1() + 0.4, 0.4) });
+  c2_wipeDo(c2_TER(), 0.9, [1000, 430, 1750, 910], c2_desert);
+  c2_wipeDo(c2_TW2(), 0.8, [1000, 120, 1770, 490], c2_bubble2);
   c2_frameC();
-  c2_eraser();
   c2_hero();
   c2_lens();
   c2_lensLabels();

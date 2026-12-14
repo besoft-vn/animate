@@ -20,12 +20,12 @@ const c1_KEYS = [
   [5.6, 905, 520, 1.07],          // h1: slow push in on Bé, the ray and the sky
   [11.0, 1060, 575, 1.1],         // h2: drift down-right with the setting Sun
   [12.7, 960, 560, 1.04],         // h3: back to the frame during the swipe
-  [17.95, 915, 560, 1.09],        // h3: push in on the Moon sky
+  [17.95, 900, 545, 1.13],        // h3: push in on the Moon sky
   [19.4, 960, 540, 1.03],         // h4: pull back over the three cards
   [24.4, 985, 566, 1.07],
   [29.7, 960, 600, 1.12],         // h5: push toward the bulb
-  [31.5, 1290, 640, 1.45, 0.08],  // h6: travel right onto the gift
-  [35.7, 1300, 630, 1.5],
+  [31.5, 960, 575, 1.16],      // h6: lean toward the gift, all three cards stay whole in frame  // h6: travel right onto the gift
+  [35.7, 960, 575, 1.18],
   [36.75, 960, 540, 1.0],         // the whole page for the last half second
   [40.0, 960, 540, 1.0],
 ];

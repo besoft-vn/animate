@@ -43,7 +43,7 @@ const c1_CARDS = [
 ];
 const c1_Q = [[720, 668], [1200, 668]];                       // the two big "?" (baselines)
 const c1_BULB = [960, 790];
-const c1_GIFT = { x: 1460, y: 740, w: 200, h: 140 };
+const c1_GIFT = { x: 1380, y: 740, w: 200, h: 140 };
 
 // ---------------------------------------------------------------------------------------------------------------
 //  helpers
@@ -111,8 +111,11 @@ function c1_moonSide() {
   if (dk > 0) gfill(sketchBox(x0, y0, x1 - x0, hz - y0, 18), COL.night, { key: 'c1mdk', a: 0.6 * dk });
   // a small blue Earth hanging in the black sky
   const ek = ev(c1_T.earth - 0.2, 0.7);
-  if (ek > 0) { const E = loopPts(560, 250, 38, 38, 0.05);
-    alphaDo(seg(ek, 0.2, 0.8), () => { gfill(E, COL.blue, { key: 'c1ef' }); gline(arcPts(552, 248, 22, 2.4, 4.2, 8), { w: 5, col: COL.blueL, key: 'c1ec', second: false }); });
+  const eb = 5 * Math.sin(TT * 1.3);   // the little Earth floats; it twinkles twice while the sky goes black
+  sparkle(612, 200 + eb, 34, seg(TT, VW('h3', 'bầu') - 0.1, VW('h3', 'bầu') + 0.6), 'c1es1', SK.sheet);
+  sparkle(508, 298 + eb, 30, seg(TT, c1_T.dark + 1.0, c1_T.dark + 1.7), 'c1es2', SK.sheet);
+  if (ek > 0) { const E = loopPts(560, 250 + eb, 38, 38, 0.05);
+    alphaDo(seg(ek, 0.2, 0.8), () => { gfill(E, COL.blue, { key: 'c1ef' }); gline(arcPts(552, 248 + eb, 22, 2.4, 4.2, 8), { w: 5, col: COL.blueL, key: 'c1ec', second: false }); });
     gline(E, { w: 4, col: SK.sheet, key: 'c1eo', part: ek, second: false }); }
   // the noon Sun, glaring: yellow rays (ink would vanish on the black sky) that flare on "chói"
   const fl = 1 + 0.5 * Math.sin(Math.PI * seg(TT, c1_T.glare - 0.1, c1_T.glare + 0.9));
@@ -246,7 +249,7 @@ function c1_gift() {
   }
   ctx.restore(); ctx.restore();
   // the "?" of the secret, and two sparkles once it is closed ("để dành")
-  if (TT > c1_T.halo + 0.45) handLetter('?', 1712, 566 + 4 * Math.sin(TT * 2.6), 110, { face: 'hand', key: 'c1gq', reveal: ev(c1_T.halo + 0.45, 0.25) });
+  if (TT > c1_T.halo + 0.45) handLetter('?', 1598, 566 + 4 * Math.sin(TT * 2.6), 110, { face: 'hand', key: 'c1gq', reveal: ev(c1_T.halo + 0.45, 0.25) });
   sparkle(x - 34, y - 30, 30, seg(TT, c1_T.end - 0.1, c1_T.end + 0.6), 'c1sp1');
   sparkle(x + w + 30, y + 10, 26, seg(TT, c1_T.end + 0.2, c1_T.end + 0.9), 'c1sp2');
 }
@@ -271,6 +274,7 @@ function c1_hero() {
   let L = [lerp(0.6, 0.95, u), lerp(-0.8, -0.1, u)];
   const mv = (to, k) => { L = [lerp(L[0], to[0], k), lerp(L[1], to[1], k)]; };
   mv([0.6, -0.8], ev(T.wipe + 0.5, 0.5));
+  mv([0.15, -1], ev(T.dark + 0.8, 0.5));   // looks up at the little Earth
   mv([0.25, -0.9], ev(T.shrink + 0.1, 0.5));
   mv([0.8, -0.45], ev(T.look2, 0.4));
   mv([0.9, 0.25], ev(T.ar1, 0.5));

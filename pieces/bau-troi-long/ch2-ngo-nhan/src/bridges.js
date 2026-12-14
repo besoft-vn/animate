@@ -20,22 +20,22 @@ const c2_KEYS = [
   [5.0, 600, 520, 1.12],
   [7.6, 600, 560, 1.16],            // m2: down onto the beach as it is drawn
   [10.6, 590, 565, 1.2],
-  [12.4, 1100, 560, 1.12, 0.04],    // m3: travel right to the desert
-  [14.0, 1100, 566, 1.16],
+  [11.6, 960, 540, 1.02],           // m3: pull out to the whole page (beach + desert both whole)
+  [14.0, 960, 540, 1.06],
   [15.0, 960, 540, 1.0],            // …pull back: the red cross on bubble 1
   [16.4, 960, 540, 1.03],
   [17.8, 600, 560, 1.18],           // m4: back on the beach
   [21.6, 610, 565, 1.24],
   [23.0, 1380, 360, 1.5, 0.12],     // m5: up-right to bubble 2
   [26.6, 1385, 370, 1.56],
-  [28.0, 1220, 710, 1.5],           // m6: down to frame C (bubble 2's words stay above the frame)
-  [32.6, 1230, 712, 1.55],
-  [34.6, 1240, 712, 1.56],          // m7: the lens over frame C
-  [36.7, 1290, 712, 1.6],
+  [28.0, 1240, 660, 1.5],           // m6: down to frame C (bubble 2 is rubbed out on the way)
+  [32.6, 1250, 660, 1.55],
+  [34.6, 1240, 660, 1.56],          // m7: the lens over frame C
+  [36.7, 1290, 660, 1.6],
   [38.5, 960, 540, 1.0],            // …pull back: Bé puzzled, the lens slides off onto clean paper
   [39.5, 960, 540, 1.03],
-  [40.7, 1320, 712, 1.6],           // m8: into the lens (frame C + lens + "không khí")
-  [42.6, 1320, 715, 1.64],
+  [40.7, 1320, 660, 1.6],           // m8: into the lens (frame C + lens + "không khí")
+  [42.6, 1320, 662, 1.64],
   [44.3, 960, 540, 1.0],            // pull back to the whole page
   [44.9, 960, 540, 1.0],
 ];

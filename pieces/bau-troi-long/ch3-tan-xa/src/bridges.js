@@ -16,16 +16,16 @@ STYLE.post = () => grain({ n: 300, dark: 'rgba(60,56,52,0.07)', light: 'rgba(255
 // Keys: [t, centre x, centre y, zoom, dip]; eased between keys; `dip` pulls the zoom out mid-move (a travelling arc).
 // The view is clamped to the page (z >= 1, never past the paper's edge). A slow drift keeps the frame alive.
 const c3_KEYS = [
-  [0.0, 700, 380, 1.45],
-  [5.6, 730, 392, 1.5],            // b1: slow push on sun -> prism -> fan
-  [8.2, 1234, 390, 1.42, 0.06],    // b2: travel right to the colours running back together
-  [10.4, 1240, 395, 1.43],
-  [12.8, 690, 700, 1.42, 0.06],    // b3: down-left onto the waves
-  [16.9, 680, 700, 1.48],
+  [0.0, 760, 400, 1.45],
+  [5.6, 790, 410, 1.5],            // b1: slow push on sun -> prism -> fan
+  [8.0, 960, 450, 1.2],            // b2: pull back right: prism + the colours running back together
+  [10.4, 960, 452, 1.21],
+  [12.6, 960, 628, 1.2],           // b3: pan down onto the waves (the prism stays in view)
+  [16.9, 960, 625, 1.21],
   [19.6, 1040, 598, 1.1],          // b4: pull back to the giant hair
   [21.3, 1040, 598, 1.1],
-  [23.4, 575, 765, 1.75],          // b5: push into one blue wavelength
-  [27.1, 560, 770, 1.8],
+  [23.4, 640, 692, 1.75],          // b5: push into the wave box
+  [27.1, 630, 690, 1.8],
   [29.1, 730, 560, 1.32, 0.22],    // b6: the page is rubbed out, follow the molecule up to its big place
   [33.2, 735, 560, 1.36],
   [38.4, 745, 560, 1.4],           // b7: slow push on the burst + "tán xạ"

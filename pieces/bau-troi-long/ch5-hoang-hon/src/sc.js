@@ -202,11 +202,11 @@ function c5_gift() {
     for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.38, L = 50 + 14 * Math.sin(TT * 5 + i);
       gline([[x + Math.cos(a) * 36, y - 22 + Math.sin(a) * 36], [x + Math.cos(a) * (36 + L * clamp(open)), y - 22 + Math.sin(a) * (36 + L * clamp(open))]], { w: 4, col: COL.blue, key: 'c5gg' + i, second: false }); } }
   const body = sketchBox(x - 40, y - 22, 80, 60, 4);
-  gfill(body, '#e9dcc0', { key: 'c5gbf' }); litHatch(body, { key: 'c5gbh', gap: 9, a: 0.4 }); gline(body, { w: 4, key: 'c5gbo' });
-  gline([[x, y - 22], [x, y + 38]], { w: 4, key: 'c5gr', second: false });
+  gfill(body, SK.sheet, { key: 'c5gbf' }); gline(body, { w: 4, key: 'c5gbo' });
+  for (const dx of [-9, 9]) gline([[x + dx, y - 22], [x + dx, y + 38]], { w: 3.5, key: 'c5gr' + dx, second: false });
   // the lid, hinged at its left end
   ctx.save(); ctx.translate(x - 46, y - 22); ctx.rotate(-1.25 * open);
-  const lid = sketchBox(0, -18, 92, 18, 3); gfill(lid, '#e9dcc0', { key: 'c5glf2' }); gline(lid, { w: 4, key: 'c5glo2' });
+  const lid = sketchBox(0, -18, 92, 18, 3); gfill(lid, SK.sheet, { key: 'c5glf2' }); gline(lid, { w: 4, key: 'c5glo2' });
   gline([[46, -18], [46, 0]], { w: 4, key: 'c5glr', second: false });
   gline(loopPts(36, -28, 12, 9, 0.1), { w: 3.5, key: 'c5bow1', second: false }); gline(loopPts(56, -28, 12, 9, 0.1), { w: 3.5, key: 'c5bow2', second: false });
   ctx.restore(); ctx.restore(); void s;
@@ -263,7 +263,7 @@ function c5_loupe() {
   [[-140, COL.red], [-90, COL.orange], [-38, COL.sunD], [38, COL.red], [90, COL.orange], [140, COL.sunD]].forEach(([d, col], i) => {
     const a = d * c5_D2R, L = 96 + 5 * Math.sin(TT * 2.4 + i);
     arrow([cx + Math.cos(a) * (R + 12), cy + Math.sin(a) * (R + 12)], [cx + Math.cos(a) * (R + 12 + L), cy + Math.sin(a) * (R + 12 + L)], { col, w: 5.5, part: ev(53.75 + i * 0.08, 0.35), key: 'c5lc' + i, head: 16 }); });
-  labelAt('lam đi thẳng', 600, 300, 54, 53.15, null);
+  labelAt('lam đi thẳng', 572, 300, 54, 53.15, null);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -297,7 +297,7 @@ function c5_page() {
   if (dA > 0.005 && TT < c5_TD1) alphaDo(dA, c5_diagram);
   if (TT > c5_TD0 && wipe < 1) alphaDo(EZ.io(seg(TT, c5_TD0 + 0.05, c5_TD1)), () => { c5_openPicture(); c5_card(); c5_blueFlight(); });
   if (wr > 0) { ctx.save(); gclip(loopPts(c5_GIFT[0], c5_GIFT[1] - 20, wr, wr, 0.02)); c5_mars(); ctx.restore();
-    if (wipe < 1) gline(loopPts(c5_GIFT[0], c5_GIFT[1] - 20, wr, wr, 0.02), { w: 5, col: SK.lead, key: 'c5wipe', second: false }); }
+    if (wipe < 1) gline(loopPts(c5_GIFT[0], c5_GIFT[1] - 20, wr, wr, 0.02), { w: 5, col: SK.lead, key: 'c5wipe', second: false, a: 1 - seg(wr, 250, 520) }); }
   c5_hero();
   chTag();
 }

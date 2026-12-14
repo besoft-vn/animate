@@ -35,9 +35,9 @@ const c5_KEYS = [
   [46.6, 800, 600, 1.2],
   [48.3, 960, 540, 1.0],          // the wipe into Mars: whole page
   [50.4, 990, 540, 1.04],
-  [52.3, 950, 430, 1.55],         // v10: into the loupe
-  [54.8, 960, 440, 1.58],
-  [56.2, 1100, 560, 1.25],         // the blue halo round the setting Sun
+  [52.3, 960, 530, 1.25],         // v10: into the loupe
+  [54.8, 965, 532, 1.28],
+  [56.2, 1000, 545, 1.2],         // the blue halo round the setting Sun
   [57.4, 960, 540, 1.0],          // whole page for the end
   [58.0, 960, 540, 1.0],
 ];

@@ -10,7 +10,8 @@
 //    r4      the cards are cleared; the OPENING PICTURE (OPEN coords) is drawn: noon blue sky + Sun, white ray to Bé;
 //            the Sun slides to the horizon, sky → sunset, a long orange/red ray; "khác quãng đường" (the ONE highlight).
 //    r5      a "lost" ray: white from top-right, knocked by 3 molecules into a blue zigzag that ends at Bé; Bé happy.
-//    r6      Bé sits to watch the sunset; 5 blue arrows fly out of the sky to the LEFT; "sáng nơi khác".
+//    r6      Bé sits to watch the sunset; on "nhớ" the picture shrinks into the LEFT half (x 140–980) so the right
+//            half is blank paper from ~28 s; 5 blue arrows fly out of the sky to the LEFT; "sáng nơi khác" below.
 //    r7      the whole picture shrinks into a taped thumbnail top-left; Bé stands on the page; microwave + fork with
 //            orange sparks + "?" — all in x < 1000; the right half (x > 1100) stays blank for the end screen.
 //  Colour: terracotta = Bé · yellow = Sun / white light / the one highlight · blue = blue light, blue sky ·
@@ -36,7 +37,8 @@ const c6_T = {
   lostOut: VW('r6', 'lần') - 0.1,         // the lost ray is rubbed out
   sit: VW('r6', 'ngắm') - 0.1,            // Bé sits down
   fly: VW('r6', 'ánh'),                   // blue arrows fly out to the left
-  shrink: VW('r6', 'nơi') - 0.05,         // the picture shrinks into a thumbnail
+  shrinkA: VW('r6', 'nhớ') + 0.1,         // the picture shrinks into the LEFT half (right half blank from here on)
+  shrink: ET('r7') - 0.1,                 // …then into a thumbnail
 };
 c6_T.shrinkEnd = c6_T.shrink + 1.0;
 
@@ -188,13 +190,16 @@ function c6_r5() {
 }
 // r6: blue arrows leave the sky to the left
 const c6_FLY = [[1150, 190], [950, 300], [1260, 250], [820, 220], [1080, 390]];
+function c6_r6label() {
+  if (TT < c6_T.fly || TT > c6_T.shrink + 0.3) return;
+  alphaDo(1 - seg(TT, c6_T.shrink, c6_T.shrink + 0.3), () => label('sáng nơi khác', 340, 790, 52, { reveal: ev(VW('r6', 'làm') - 0.1, 0.5), key: 'c6l6' }));
+}
 function c6_r6() {
   if (TT < c6_T.fly || TT > c6_T.shrink + 0.3) return;
   const g = 1 - seg(TT, c6_T.shrink, c6_T.shrink + 0.3);
   c6_FLY.forEach(([sx, sy], i) => { const t0 = c6_T.fly + i * 0.34; if (TT < t0) return;
     const hx = sx - 150 - 560 * Math.max(0, TT - t0 - 0.3), a = g * seg(hx, 20, 170); if (a <= 0) return;
-    alphaDo(a, () => arrow([hx + 150, sy], [hx, sy - 6], { col: COL.blue, w: 7, head: 20, part: ev(t0, 0.3), key: 'c6fy' + i })); });
-  alphaDo(g, () => label('sáng nơi khác', 330, 480, 50, { reveal: ev(VW('r6', 'làm') - 0.1, 0.5), key: 'c6l6' }));
+    alphaDo(a, () => arrow([hx + 150, sy], [hx, sy - 6], { col: COL.blue, w: 12, head: 30, part: ev(t0, 0.3), key: 'c6fy' + i })); });
 }
 // the whole opening picture (without the big Bé, who lives on the page)
 function c6_open() {
@@ -203,14 +208,15 @@ function c6_open() {
   c6_skyCol('sunset', c);
   skyScene({ sky: 'paper', part: p, key: 'c6open' });
   c6_sun();
-  if (TT < c6_T.shrink) { c6_r4(); c6_r5(); }
+  if (TT < c6_T.shrink) { c6_r4(); c6_r5(); c6_r6(); }
 }
 // the big Bé from r4 on: stands on the spit, sits in r6, stands and walks to the microwave in r7
 function c6_bigBe() {
   const tO = c6_T.open, a = ev(tO + 0.2, 0.4); if (a <= 0) return;
   const kSit = seg(TT, c6_T.sit, c6_T.sit + 0.45) - seg(TT, c6_T.shrink, c6_T.shrink + 0.3);
   const kGo = EZ.io(seg(TT, c6_T.shrink + 0.2, c6_T.shrinkEnd + 0.4));
-  const x = lerp(OPEN.hero[0], 230, kGo), feet = lerp(OPEN.hz - 26, 792, kGo), r = lerp(HR, 58, kGo);
+  const [mx, mf, ms] = c6_map(OPEN.hero[0], OPEN.hz - 26);
+  const x = lerp(mx, 230, kGo), feet = lerp(mf, 792, kGo), r = lerp(HR * ms, 58, kGo);
   let mood = 'calm', look = [0.6, -0.8], arms = [null, null], hop = 0;
   if (TT > c6_T.set0) { const u = c6_setU(); look = [lerp(0.6, 0.95, u), lerp(-0.8, 0.1, u)]; }
   if (TT > VW('r4', 'quãng')) mood = 'wow';
@@ -229,8 +235,8 @@ function c6_bigBe() {
     const cy = feet - r * 1.42 + kSit * r * 0.5 - hop;
     if (kSit > 0.5) {   // sitting on the spit: legs out to the right
       for (const s of [-1, 1]) { const hip = [x + s * r * 0.3, cy + r * 0.8], foot = [x + r * 1.05 + s * r * 0.2, feet + 2];
-        gline([hip, [lerp(hip[0], foot[0], 0.5), cy + r * 0.62], foot], { w: 4.5, key: 'c6sitL' + s, second: false, amp: 0.6, step: 8 });
-        gline([foot, [foot[0] + r * 0.2, foot[1] - 4]], { w: 5.5, key: 'c6sitF' + s, second: false, amp: 0.5, step: 6 }); }
+        gline([hip, [lerp(hip[0], foot[0], 0.5), cy + r * 0.62], foot], { w: Math.max(3, r * 0.065), key: 'c6sitL' + s, second: false, amp: 0.6, step: 8 });
+        gline([foot, [foot[0] + r * 0.2, foot[1] - 4]], { w: Math.max(3.5, r * 0.08), key: 'c6sitF' + s, second: false, amp: 0.5, step: 6 }); }
       hero(x, cy, r, { key: 'c6hero', legs: false, mood, look, arms });
     } else hero(x, cy, r, { key: 'c6hero', mood, look, arms, step: walking ? Math.sin(TT * 9) : 0 });
   });
@@ -239,9 +245,13 @@ function c6_bigBe() {
 // ---------------------------------------------------------------------------------------------------------------
 //  r7: thumbnail + microwave (left half only)
 // ---------------------------------------------------------------------------------------------------------------
+function c6_grp() {
+  const k1 = EZ.io(seg(TT, c6_T.shrinkA, c6_T.shrinkA + 1.0)), k2 = EZ.io(seg(TT, c6_T.shrink, c6_T.shrinkEnd));
+  return { s: lerp(lerp(1, 0.5, k1), 0.24, k2), cx: lerp(lerp(960, 560, k1), 360, k2), cy: lerp(lerp(525, 500, k1), 290, k2) };
+}
+const c6_map = (X, Y) => { const g = c6_grp(); return [g.cx + (X - 960) * g.s, g.cy + (Y - 525) * g.s, g.s]; };
 function c6_thumb() {
-  const k = EZ.io(seg(TT, c6_T.shrink, c6_T.shrinkEnd)), s = lerp(1, 0.24, k);
-  const cx = lerp(960, 360, k), cy = lerp(525, 290, k);
+  const { s, cx, cy } = c6_grp();
   ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-960, -525); c6_open(); ctx.restore();
   if (TT > c6_T.shrinkEnd) alphaDo(ev(c6_T.shrinkEnd, 0.3), () => tapeStrip(360, 188, 130, -0.05, 'c6thtape', 36));
 }
@@ -295,8 +305,8 @@ function c6_page() {
   chTag();
   c6_cards();
   if (TT > c6_T.open - 0.05) {
-    if (TT < c6_T.shrink) c6_open(); else c6_thumb();
-    c6_r6();
+    c6_thumb();
+    c6_r6label();
     c6_microwave();
     c6_bigBe();
   }
