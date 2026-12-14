@@ -35,8 +35,8 @@ const c3_KEYS = [
   [46.7, 1262, 395, 1.52],
   [48.7, 1152, 590, 1.25],          // b10: down onto the portrait
   [51.9, 1152, 592, 1.26],
-  [53.9, 738, 600, 1.3, 0.12],     // b11: travel left to the dome over Bé
-  [57.0, 750, 590, 1.33],
+  [53.9, 662, 600, 1.45, 0.12],     // b11: travel left to the dome over Bé
+  [57.0, 672, 598, 1.47],
   [58.7, 960, 540, 1.0],           // b12: back to the whole page
   [61.9, 960, 540, 1.03],
   [63.8, 960, 580, 1.08],          // b13: lean onto the waves + the dome
