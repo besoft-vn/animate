@@ -11,3 +11,11 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  // word sfx (soft, under the voice)
+  chime(VW('r1', 'mọi') + 0.05, [nz('E6')], 0.010, -0.3);                          // the spectrum fans out
+  blip(VW('r2', 'hất'), 520, 980, 0.25, 0.008, 0.0);                                // the molecule throws blue
+  sweep(VW('r3', 'nắng'), VW('r3', 'nắng') + 1.0, 0.004, 500, 1800, 0.3);          // the long ray
+  chime(VW('r4', 'đường') + 0.1, [nz('B5'), nz('E6')], 0.011, 0.0);                // "khác quãng đường" highlight
+  blip(VW('r5', 'lạc'), 900, 600, 0.3, 0.008, -0.2);                                // the lost ray reaches Bé
+  sweep(VW('r6', 'ánh'), VW('r6', 'ánh') + 1.4, 0.004, 2200, 700, -0.4);           // blue arrows fly away left
+  chime(VW('r7', 'tóe') + 0.05, [nz('G#5'), nz('C#6')], 0.008, -0.4);               // sparks

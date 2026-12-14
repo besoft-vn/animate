@@ -11,3 +11,11 @@
   each(1.0, DURATION - 2.0, BEAT * 2, (t, k) => pluck(t, nz(['E4', 'B4', 'G#4', 'C#5', 'B4', 'F#4', 'G#4', 'E4'][(k + CH_NUM * 3) % 8]), 0.018, Math.sin(k * 0.7) * 0.3, 0.5, 2200, 0.3));
   to = 's';
   sweep(0.0, 0.45, 0.006, 700, 2600, 0);   // page turn into the chapter
+  chime(VW('n1', 'ít'), [nz('G#5')], 0.008, -0.3);                                   // "ít tím"
+  blip(VW('n2', 'mắt'), 1200, 1500, 0.06, 0.008, -0.1);                              // the eye opens
+  chime(VW('n3', 'xanh'), [nz('E5'), nz('B5')], 0.010, 0.0);                         // "xanh da trời"
+  sweep(VW('n4', 'giọt') - 0.1, VW('n4', 'giọt') + 0.6, 0.004, 900, 2400, 0.3);      // the magnifier
+  chime(VW('n5', 'mọi'), [nz('C#5'), nz('E5'), nz('G#5')], 0.008, 0.3);             // six colours out
+  sweep(VW('n6', 'mặt') - 0.2, VW('n6', 'mặt') + 0.6, 0.004, 2200, 700, 0.2);        // down to the Moon
+  blip(VW('n7', 'lệch'), 1500, 1000, 0.07, 0.009, -0.3);                             // the bent ray
+  chime(VW('n7', 'hoàng'), [nz('B4')], 0.008, 0.4);                                  // the sunset teaser
