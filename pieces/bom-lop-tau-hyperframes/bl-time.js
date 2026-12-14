@@ -88,7 +88,7 @@
       case 'fuse': return t < T.jam ? [1, 3] : [0, 0];
       case 'heat': return [1, 0.5];
       case 'rest': return t < T.rest ? [1, 3] : [0, 0];
-      case 'gauge': return t >= T.gauge ? [1, 3] : [0, 0];
+      case 'gauge': return [1, 3];
       case 'auto': return t < T.full ? [1, 3] : [0, 0];
       case 'done': return t >= T.dScrew + 0.3 && t < T.round + 0.25 ? [1, 3] : [0, 0];
       default: return [0, 0];
