@@ -151,7 +151,7 @@ function c2_beach() {
 //  the desert (m3), rubbed out at m6
 // ---------------------------------------------------------------------------------------------------------------
 function c2_desert() {
-  const t0 = VW('m3', 'giữa') - 0.15; if (TT < t0) return;
+  const t0 = VW('m3', 'sa') - 0.1; if (TT < t0) return;
   const { x0, x1, y0, y1 } = c2_D, panel = sketchBox(x0, y0, x1 - x0, y1 - y0, 16);
   const dune = [[x0, 748], [1120, 715], [1250, 700], [1380, 735], [1470, 762], [1580, 722], [1680, 705], [x1, 718]];
   const tDu = VW('m3', 'mạc') - 0.25, tCa = VW('m3', 'cách') + 0.1, tSky = VW('m3', 'trời') - 0.05;

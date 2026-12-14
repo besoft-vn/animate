@@ -113,7 +113,7 @@ function c3_sumPart() {
     sunRay(a, c3_SUM, { col: SPEC[i], w: 11, part: ev(t0 + i * 0.12, 0.7), head: false, key: 'c3sum' + i }); }
   sunRay(c3_SUM, [1735, c3_SUM[1]], { part: ev(tW, 0.8), key: 'c3sumW', headLen: 26 });
   if (TT > tW) alphaDo(ev(tW, 0.3), () => { ctx.fillStyle = SK.ink; ctx.beginPath(); ctx.arc(c3_SUM[0], c3_SUM[1], 7, 0, TAU); ctx.fill(); });
-  labelAt('trắng = mọi màu', 1430, 478, 44, tL, null, { d: 0.7 });
+  labelAt('trắng = mọi màu', 1330, 478, 44, tL, null, { d: 0.7 });
 }
 function c3_wavesPart() {
   const tR = VW('b3', 'đỏ') - 0.1, tRd = VW('b3', 'dài'), tB = VW('b3', 'xanh') - 0.05, tBn = VW('b3', 'ngắn');
@@ -128,7 +128,7 @@ function c3_wavesPart() {
   // b5 "bước sóng": the blue bracket thickens for a beat
   const pulse = Math.sin(Math.PI * seg(TT, VW('b5', 'bước') - 0.1, VW('b5', 'sóng', 2) + 0.9));
   c3_bracket(500, 500 + R.lam, R.y - 78, ev(tRd - 0.05, 0.6), '~700 nm', 'c3br', 40);
-  c3_bracket(400, 400 + Bw.lam, Bw.y - 78, ev(tBn - 0.05, 0.6), '~450 nm', 'c3bb', 40, { w: 3.4 + 3 * pulse });
+  c3_bracket(580, 580 + Bw.lam, Bw.y - 78, ev(tBn - 0.05, 0.6), '~450 nm', 'c3bb', 40, { w: 3.4 + 3 * pulse });
 }
 const c3_HAIR = [[1150, 540], [1185, 650], [1200, 760], [1190, 870], [1170, 965]];
 function c3_hairPart() {
@@ -157,12 +157,15 @@ function c3_spread1() {
   const ex = lerp(-60, 2000, EZ.io(seg(TT, c3_WIPE0, c3_WIPE1)));
   ctx.save();
   if (TT > c3_WIPE0) { ctx.beginPath(); ctx.rect(ex, -400, 4000, 2000); ctx.clip(); }
-  c3_prismPart(); c3_sumPart(); c3_wavesPart(); c3_hairPart();
+  // b5: everything outside the wave box fades away on purpose (the camera dives into the box)
+  const f5 = 1 - seg(TT, ET('b5') - 0.1, ET('b5') + 0.7);
+  alphaDo(f5, () => { c3_prismPart(); c3_sumPart(); c3_hairPart(); });
+  c3_wavesPart();
   // b5: the magnifier ring and the "> 1.000×" label around the small molecule
   const tM = VW('b5', 'tí') - 0.1, tK = VW('b5', 'một') - 0.05;
   if (TT > tM) gpencil(loopPts(c3_MOL0[0], c3_MOL0[1], 68, 68, 0.1), { key: 'c3mag', w: 3, part: ev(tM, 0.6) });
   if (TT > tM + 0.4) gpencil([[c3_MOL0[0] + 48, c3_MOL0[1] + 48], [c3_MOL0[0] + 84, c3_MOL0[1] + 84]], { key: 'c3magH', w: 6, part: ev(tM + 0.4, 0.3) });
-  labelAt('> 1.000×', 470, 948, 36, tK, null, { d: 0.5 });
+  labelAt('> 1.000×', 300, 736, 36, tK, null, { d: 0.5 });
   ctx.restore();
   // the eraser riding the wipe edge
   if (TT > c3_WIPE0 && TT < c3_WIPE1) { const y = 540 + 380 * Math.sin((TT - c3_WIPE0) * 17); eraserTool(ex + 30, y, 0.35, 1.2); }
@@ -183,12 +186,14 @@ function c3_bigMol() {
   const m = c3_molState(); if (m.k <= 0) return m;
   const tS = VW('b6', 'rung') - 0.1, tE = VW('b6', 'tỏa') + 0.3;
   const shake = TT > tS && TT < ET('b11') ? (TT < tE ? 1 : 0.45) : 0;
-  c3_mol(m.x, m.y, m.r, -0.35, 'c3big', m.k, shake);
+  // b8–b10 the camera leaves: the big molecule fades out on purpose, and comes back as it flies into the dome (b11)
+  const fa = 1 - seg(TT, ET('b8'), ET('b8') + 0.6) + seg(TT, ET('b11') - 0.1, ET('b11') + 0.5);
+  alphaDo(clamp(fa), () => c3_mol(m.x, m.y, m.r, -0.35, 'c3big', m.k, shake));
   return m;
 }
 // b6–b7: the blue wave arriving and the burst
 function c3_burst() {
-  const tW = VW('b6', 'sóng') - 0.1, tB = VW('b6', 'tỏa') - 0.1, fade = 1 - seg(TT, ET('b11') - 0.1, ET('b11') + 0.6);
+  const tW = VW('b6', 'sóng') - 0.1, tB = VW('b6', 'tỏa') - 0.1, fade = 1 - seg(TT, ET('b8'), ET('b8') + 0.6);
   const [mx, my] = c3_MOL1;
   if (TT > tW && fade > 0) alphaDo(fade, () => {
     const P = wavePts(170, 468, my, 110, 30, c3_ph(tW, 80));
@@ -284,7 +289,7 @@ function c3_rayleigh() {
   // "tính ra": a little graphite working-out scribble beside the card
   if (TT > tS) graphiteScribble(1350, 770, 90 * ev(tS, 0.7), 60, 'c3calc', { a: 0.7 });
   // "Rayleigh" on the name, "· 1871" on the year
-  if (TT > tN) { const str = 'Rayleigh · 1871', n = str.length, rv = (8 / n) * ev(tN, 0.5) + ((n - 8) / n) * ev(tY, 0.7);
+  if (TT > tN) { const str = 'Rayleigh · 1871', n = str.length, rv = ev(tN, 0.5);
     label(str, 1565, 895, 44, { reveal: rv, key: 'c3rl' }); }
 }
 

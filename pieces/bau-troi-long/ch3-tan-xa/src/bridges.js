@@ -20,8 +20,8 @@ const c3_KEYS = [
   [5.6, 790, 410, 1.5],            // b1: slow push on sun -> prism -> fan
   [8.0, 960, 450, 1.2],            // b2: pull back right: prism + the colours running back together
   [10.4, 960, 452, 1.21],
-  [12.6, 960, 628, 1.2],           // b3: pan down onto the waves (the prism stays in view)
-  [16.9, 960, 625, 1.21],
+  [12.6, 960, 588, 1.2],           // b3: pan down onto the waves (the prism stays in view)
+  [16.9, 960, 590, 1.21],
   [19.6, 1040, 598, 1.1],          // b4: pull back to the giant hair
   [21.3, 1040, 598, 1.1],
   [23.4, 640, 692, 1.75],          // b5: push into the wave box
