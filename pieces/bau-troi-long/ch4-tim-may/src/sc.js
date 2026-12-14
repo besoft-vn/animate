@@ -100,7 +100,7 @@ function c4_card1() {
     gpencil([[450, yb], [548, yb]], { w: 2.6, key: 'c4c1g', part: ev(tL - 0.15, 0.35), a: 0.85 });
     arrowPencil([[536, yb + 6], [536, yv - 8]], ev(tL + 0.15, 0.35), { key: 'c4c1ga', w: 3 });
   }
-  c4_labelAt('ít tím', 512, 532, 44, tI, null, { key: 'c4lbit', d: 0.35 });
+  c4_labelAt('ít tím', 512, 532, 44, tI, null, { key: 'c4lbit', d: 0.35, a: TT < 37.3 ? 1 - seg(TT, 16.4, 16.8) : seg(TT, 37.3, 37.7) });   // rests while the camera is away
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -242,7 +242,7 @@ function c4_dropRays() {
     const S = writeOn(resample(A, false, 10), pa);
     if (S) for (let j = 0; j + 1 < S.length; j += 2) gpencil([S[j], S[j + 1]], { w: 2.4, key: 'c4arc' + j, a: 0.8 });
   }
-  c4_labelAt('mọi màu → trắng', 1186, 214, 48, VW('n5', 'mây') + 0.1, null, { key: 'c4lbmt', d: 0.5 });
+  c4_labelAt('mọi màu → trắng', 1186, 214, 48, VW('n5', 'mây') + 0.1, null, { key: 'c4lbmt', d: 0.5, a: TT < 37.3 ? 1 - seg(TT, 28.5, 28.9) : seg(TT, 37.3, 37.7) });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
