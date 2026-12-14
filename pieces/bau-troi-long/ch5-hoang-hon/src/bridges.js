@@ -27,17 +27,17 @@ const c5_KEYS = [
   [29.9, 1014, 530, 1.06],        // v5: slow push toward the setting Sun
   [30.6, 1000, 520, 1.065],
   [33.0, 870, 470, 1.12],         // v6: drift up-left after the blue arrows
-  [34.6, 640, 362, 1.5],          // v7: onto the globe card
-  [37.9, 660, 375, 1.46],
+  [34.6, 700, 440, 1.28],          // v7: onto the globe card
+  [37.9, 715, 445, 1.25],
   [39.4, 960, 470, 1.1],          // v8: the dusty, deepening sky
   [43.8, 985, 480, 1.14],
   [44.9, 880, 580, 1.14],         // v9: toward the gift box on the spit
   [46.6, 800, 600, 1.2],
   [48.3, 960, 540, 1.0],          // the wipe into Mars: whole page
   [50.4, 990, 540, 1.04],
-  [52.3, 930, 430, 1.55],         // v10: into the loupe
-  [54.8, 950, 440, 1.58],
-  [56.2, 1180, 590, 1.3],         // the blue halo round the setting Sun
+  [52.3, 950, 430, 1.55],         // v10: into the loupe
+  [54.8, 960, 440, 1.58],
+  [56.2, 1100, 560, 1.25],         // the blue halo round the setting Sun
   [57.4, 960, 540, 1.0],          // whole page for the end
   [58.0, 960, 540, 1.0],
 ];

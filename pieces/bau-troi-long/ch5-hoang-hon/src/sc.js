@@ -234,7 +234,7 @@ function c5_mars() {
   drawSun(sx, sy, sr, { col: '#fbf4d2', colD: '#efe2a8', key: 'c5msun', rays: 0.6, part: ev(47.2, 0.6), clipY: OPEN.hz });
   // a few dust motes in the Mars sky
   [[600, 300], [840, 430], [1180, 300], [1640, 440]].forEach(([x, y], i) => blob(x + 10 * Math.sin(TT * 0.7 + i), y + 6 * Math.sin(TT + i), 16, { key: 'c5md' + i, col: COL.dust, a: 0.9 }));
-  if (TT >= 47.1) { const s = 64, str = 'Sao Hỏa', w = letterW(str, s, 'hand'), x = 1420, y = 330;
+  if (TT >= 47.1) { const s = 64, str = 'Sao Hỏa', w = letterW(str, s, 'hand'), x = 1330, y = 250;
     highlight(x - w / 2, x + w / 2, y - s * 0.28, s * 0.62, ev(47.55, 0.35), { key: 'c5hiM' });
     label(str, x, y, s, { reveal: ev(47.1, 0.45), key: 'c5lM' }); }
   c5_loupe();
@@ -263,7 +263,7 @@ function c5_loupe() {
   [[-140, COL.red], [-90, COL.orange], [-38, COL.sunD], [38, COL.red], [90, COL.orange], [140, COL.sunD]].forEach(([d, col], i) => {
     const a = d * c5_D2R, L = 96 + 5 * Math.sin(TT * 2.4 + i);
     arrow([cx + Math.cos(a) * (R + 12), cy + Math.sin(a) * (R + 12)], [cx + Math.cos(a) * (R + 12 + L), cy + Math.sin(a) * (R + 12 + L)], { col, w: 5.5, part: ev(53.75 + i * 0.08, 0.35), key: 'c5lc' + i, head: 16 }); });
-  labelAt('lam đi thẳng', 560, 330, 54, 53.15, null);
+  labelAt('lam đi thẳng', 600, 300, 54, 53.15, null);
 }
 
 // ---------------------------------------------------------------------------------------------------------------

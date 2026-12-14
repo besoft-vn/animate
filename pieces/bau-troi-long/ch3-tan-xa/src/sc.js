@@ -267,7 +267,7 @@ function c3_bars() {
 function c3_rayleigh() {
   const tC = ET('b10') - 0.1, tN = VW('b10', 'rây-li') - 0.05, tY = VW('b10', 'một', 1) - 0.05, tS = VW('b10', 'tính') - 0.05;
   if (TT < tC) return;
-  const x = 1500, y = 560, w = 250, h = 290, cx = x + w / 2, k = ev(tC, 0.6);
+  const x = 1500, y = 545, w = 250, h = 290, cx = x + w / 2, k = ev(tC, 0.6);
   c3_card(x, y, w, h, -0.03, 'c3pc', k);
   const kd = ev(tC + 0.3, 1.1), hy = y + 120;
   // shoulders, head, hair, eyes, a big beard (graphite), a moustache — all ink/graphite
@@ -286,7 +286,7 @@ function c3_rayleigh() {
   if (TT > tS) graphiteScribble(1405, 760, 90 * ev(tS, 0.7), 60, 'c3calc', { a: 0.7 });
   // "Rayleigh" on the name, "· 1871" on the year
   if (TT > tN) { const str = 'Rayleigh · 1871', n = str.length, rv = (8 / n) * ev(tN, 0.5) + ((n - 8) / n) * ev(tY, 0.7);
-    label(str, 1620, 918, 42, { reveal: rv, key: 'c3rl' }); }
+    label(str, 1620, 895, 42, { reveal: rv, key: 'c3rl' }); }
 }
 
 // ---------------------------------------------------------------------------------------------------------------

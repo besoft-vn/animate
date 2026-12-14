@@ -83,15 +83,15 @@ function c2_bubble1() {
   c2_bubble(c2_B1, ev(t0, 0.9), 'c2b1', [[420, 428, 20], [388, 525, 15], [366, 612, 11]]);
   // mini sky (blue) up top, mini sea (waves) below
   const tS = VW('m1', 'trời') - 0.05, tW = VW('m1', 'biển') - 0.6, tA = VW('m1', 'phản') - 0.05;
-  if (TT > tS) { const sk = loopPts(372, 222, 112, 42, 0.02);
+  if (TT > tS) { const sk = loopPts(415, 222, 105, 42, 0.02);
     alphaDo(ev(tS, 0.3), () => gfill(sk, COL.blueL, { key: 'c2m1sf', a: 0.4 }));
     scribbleFill(sk, COL.blueL, { key: 'c2m1ss', gap: 16, w: 6, base: 0.25, part: ev(tS, 0.7) });
     gpencil(sk, { key: 'c2m1so', part: ev(tS, 0.5), a: 0.6 }); }
   const tSea = Math.min(tW, VW('m1', 'màu') - 0.1);
   for (let i = 0; i < 2; i++) { if (TT < tSea + i * 0.2) continue;
-    waveLine(268, 478, 312 + i * 28, 70, 8, i ? COL.blueL : COL.blue, { part: ev(tSea + i * 0.2, 0.5), phase: TT * 40, w: 6, key: 'c2m1w' + i }); }
+    waveLine(318, 520, 312 + i * 28, 70, 8, i ? COL.blueL : COL.blue, { part: ev(tSea + i * 0.2, 0.5), phase: TT * 40, w: 6, key: 'c2m1w' + i }); }
   // the "reflection" arrow: from the sea curving UP to the sky
-  if (TT > tA) arrow([300, 300], [430, 238], { bend: [-20, -50], w: 5, part: ev(tA, 0.6), key: 'c2m1ar', head: 18 });
+  if (TT > tA) arrow([345, 300], [470, 238], { bend: [-20, -50], w: 5, part: ev(tA, 0.6), key: 'c2m1ar', head: 18 });
   const tL = VW('m1', 'chiếu') - 0.05;
   c2_labelAt('phản chiếu', 700, 258, 54, tL, null, { d: 0.5, key: 'c2l1a' });
   c2_labelAt('biển?', 700, 326, 54, VW('m1', 'biển') - 0.05, null, { d: 0.35, key: 'c2l1b' });
@@ -135,7 +135,7 @@ function c2_beach() {
   // m4: the true arrow — from the sky DOWN to the sea
   const tR = VW('m4', 'phản') - 0.1;
   if (TT > tR) arrow([640, 520], [665, 748], { bend: [70, 0], col: COL.blue, w: 7, part: ev(tR, 0.7), key: 'c2m4ar', head: 22 });
-  c2_labelAt('ngược lại!', 505, 545, 56, VW('m4', 'ngược') - 0.05, null, { d: 0.45, key: 'c2l4', a: c2_fade1() });
+  c2_labelAt('ngược lại!', 515, 600, 54, VW('m4', 'ngược') - 0.05, null, { d: 0.45, key: 'c2l4', a: c2_fade1() });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -238,7 +238,7 @@ function c2_lens() {
   gline(arcPts(x, y, r * 0.78, Math.PI * 1.12, Math.PI * 1.42, 8), { w: 6, col: SK.sheet, key: 'c2lgl', a: 0.9 * k, second: false });
 }
 // m8: three gas molecules jiggling in the lens (lens-local placement)
-const c2_MOL = [[-78, -58, 0.35, 26], [-62, 70, 0.15, 26], [-8, 4, 1.5, 26]];
+const c2_MOL = [[-70, -62, 0.25, 26], [-65, 62, -0.3, 26], [62, 10, 0.05, 24]];
 function c2_molecules(x, y) {
   const t0 = VW('m8', 'không') - 0.05; if (TT < t0) return;
   c2_MOL.forEach(([dx, dy, rot, r], i) => { const k = ev(t0 + i * 0.3, 0.5); if (k <= 0) return;
@@ -247,8 +247,8 @@ function c2_molecules(x, y) {
 function c2_lensLabels() {
   const t0 = VW('m8', 'không') - 0.05; if (TT < t0) return;
   const [x, y] = c2_lensPos();
-  c2_labelAt('ni-tơ', x + 48, y - 48, 46, VW('m8', 'phân') - 0.05, null, { d: 0.35, key: 'c2lnt' });
-  c2_labelAt('ô-xi', x + 50, y + 88, 46, VW('m8', 'khí', 2) - 0.05, null, { d: 0.35, key: 'c2lox' });
+  c2_labelAt('ni-tơ', x + 55, y - 50, 46, VW('m8', 'phân') - 0.05, null, { d: 0.35, key: 'c2lnt' });
+  c2_labelAt('ô-xi', x + 50, y + 80, 46, VW('m8', 'khí', 2) - 0.05, null, { d: 0.35, key: 'c2lox' });
   // "không khí" under the lens: the page's ONE highlight
   const lx = 1610, ly = 880, sz = 62, tH = VW('m8', 'khí') + 0.05;
   if (TT > t0) { const [x0, x1] = letterBox('không khí', lx, sz);
