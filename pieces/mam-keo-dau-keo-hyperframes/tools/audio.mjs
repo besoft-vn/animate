@@ -1,15 +1,15 @@
-// Sound for "Bạn là nhà phát minh" (12 V tyre inflator, name hidden until the last line). Deterministic (seeded), driven by bl-time.js
-// (same clock as the picture), WITH the locked narration voice/voice.wav on top.
-//   bed: soft pitched music (D major, 92 BPM) all the way, ducked ≈ −5 dB under the voice (un-ducked ≈ −19 dB re voice RMS).
-//   machine: motor whirr — pitched buzz whose pitch and level follow the motor state (rises when it runs well, sags when the AA
-//        cells can't feed it, stops on the jam / auto-stop); engine idle hum while the car engine runs.
-//   events (short): hand/foot pump "phì" (≤ 0,2 s band-limited puff, the device's own sound, one per down stroke), reed-valve hiss,
-//        loose-chuck leak (≤ 0,8 s), fuse "tách", auto-stop click, plug click, part bells, hero chimes, end arpeggio.
+// Sound for "Nối đầu kéo với thùng hàng: bạn thử từng cách". Deterministic (seeded), driven by mk-time.js (same clock as the
+// picture), WITH the locked narration voice/voice.wav on top.
+//   bed: soft pitched music (D major, 92 BPM) all the way, ducked under the voice; a bright resolution on the reveal line.
+//   machine: diesel idle/drive hum (pitched, rises with road speed), tyre squeal while the drive wheels spin on the wet slope.
+//   events (short, at the right beats): rope snap "phựt", crash "rầm", jaws "cạch", lever clank, safety-pin tick, ratchet of the
+//        landing-leg crank, air hiss (≤ 0,9 s, band-limited) when the red hose comes off, spring-brake thunk, part bells, number chimes.
 // usage: node tools/audio.mjs → audio-raw.wav, then ffmpeg -y -i audio-raw.wav -af "volume=GAIN,alimiter=limit=0.89:level=false" audio.wav
 import fs from 'node:fs';
 import vm from 'node:vm';
-vm.runInThisContext(fs.readFileSync(new URL('../bl-time.js', import.meta.url), 'utf8'));
-const K = globalThis.DH, T = K.T, S = K.S, DUR = K.DUR;
+vm.runInThisContext(fs.readFileSync(new URL('../mk-lines.js', import.meta.url), 'utf8'));
+vm.runInThisContext(fs.readFileSync(new URL('../mk-time.js', import.meta.url), 'utf8'));
+const K = globalThis.MK, T = K.T, S = K.S, DUR = K.DUR;
 const SR = 48000, N = Math.ceil(DUR * SR), M = new Float32Array(N), X = new Float32Array(N), V = new Float32Array(N), TAU = Math.PI * 2;
 const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const NOTE = { C: 0, 'C#': 1, D: 2, Eb: 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, Bb: 10, B: 11 };
@@ -41,7 +41,7 @@ function plip(t, f, amp) { const i0 = Math.round(t * SR), L = Math.round(0.25 * 
 // ================= MUSIC (92 BPM, D major, soft) =================
 const BEAT = 60 / 92, BAR = BEAT * 4;
 const PROG = [['D3', 'F#3', 'A3'], ['B2', 'D3', 'F#3'], ['G2', 'B2', 'D3'], ['A2', 'C#3', 'E3']], ROOT = ['D2', 'B1', 'G1', 'A1'];
-const ENDT = K.T.congrats;
+const ENDT = T.reveal;
 for (let b = 0; b * BAR < DUR; b++) {
   const t0 = b * BAR; if (t0 >= ENDT - 0.2) break;
   const ch = PROG[b % 4], t1 = Math.min(ENDT, t0 + BAR);
@@ -49,38 +49,57 @@ for (let b = 0; b * BAR < DUR; b++) {
   bass(M, t0, n(ROOT[b % 4]), 0.04, 1.4);
   for (let k = 0; k < 8; k++) { const t = t0 + k * BEAT / 2; if (t > ENDT - 0.1) break; pluck(M, t, n([ch[0], ch[2], ch[1], ch[2]][k % 4]) * 4, k % 2 ? 0.007 : 0.011, 0.35); }
 }
-// end: bright resolution on the reveal, held to the end
-pad(M, ENDT, DUR - 0.6, [n('D3'), n('F#3'), n('A3'), n('D4')], 0.04, 0.4, 0.5);
+pad(M, ENDT, DUR - 0.5, [n('D3'), n('F#3'), n('A3'), n('D4')], 0.04, 0.4, 0.5);
 for (let k = 0; k < 4; k++) pluck(M, ENDT + k * 0.16, n(['D5', 'F#5', 'A5', 'D6'][k]), 0.02, 0.8);
-pad(M, T.name, DUR - 0.6, [n('A3'), n('D4'), n('F#4')], 0.03, 0.3, 0.5);
+pad(M, T.name, DUR - 0.5, [n('A3'), n('D4'), n('F#4')], 0.03, 0.3, 0.5);
+for (let b = 0; ENDT + 2 + b * BEAT < DUR - 1; b++) pluck(M, ENDT + 2 + b * BEAT, n(['D5', 'A4', 'F#5', 'A4'][b % 4]), 0.008, 0.5);
 
 // ================= MACHINE SOUNDS =================
-// motor whirr: f ∝ level (weak AA → low sagging pitch), quieter on the end card
-tone(T.motor, DUR - 0.3, (t) => 70 + 150 * K.mLevel(t), (t) => 0.016 * Math.min(1, K.mLevel(t) * 1.6) * (K.sid(t) === 'congrats' ? 0.35 : 1), [1, 0.55, 0.35, 0.2, 0.12]);
-// engine idle hum while it runs
-for (const [a, b] of K.ENGINE_ON) tone(a, Math.min(b, DUR - 0.3), () => 41, (t) => 0.012 * seg(t, a, a + 0.6) * (1 - seg(t, b - 0.5, b)) * (K.sid(t) === 'congrats' ? 0.4 : 1), [0.6, 1, 0.5, 0.3]);
+// diesel hum: level/pitch follow what the tractor does in each scene
+const TOP = (id) => K.view(id) === 'top';
+function engL(t) {
+  const id = K.sid(t), v = Math.abs(K.speed(t)), s = K.side(t);
+  if (t < T.run - 0.3) return 0.25;
+  if (id === 'heavy') return 0.05;
+  if (id === 'reveal') return 0.6 * (1 - seg(t, T.reveal + 4, DUR - 0.5)) + 0.15;
+  if (TOP(id)) return id === 'turn' || id === 'slot' || id === 'sway' ? 0.55 : 0.3;
+  if (id === 'slip') return 0.9;
+  if (id === 'legs') return 0.3 + 0.6 * clamp((s.tdx - 5) / 60);
+  return 0.35 + 0.65 * clamp(v / 400);
+}
+const engF = (t) => 33 + 22 * clamp(Math.abs(K.speed(t)) / 800) + (K.sid(t) === 'slip' ? 10 : 0);
+{ let lv = 0; const L = new Float32Array(N); for (let i = 0; i < N; i += 48) { const tt = i / SR, g = engL(tt); lv += (g - lv) * 0.02; for (let k = 0; k < 48 && i + k < N; k++) L[i + k] = lv; }
+  tone(0, DUR - 0.2, engF, (t) => 0.014 * L[Math.min(N - 1, Math.round(t * SR))] * (1 + 0.35 * Math.sin(TAU * engF(t) * 0.5 * t)), [0.7, 1, 0.6, 0.35, 0.2, 0.1]); }
+// tyre squeal while the drive wheels spin on the wet slope (pitched, with a slow wobble)
+tone(T.spin - 0.5, K.SE('slip') - 0.1, (t) => 780 + 50 * Math.sin(t * 9) + 30 * Math.sin(t * 23), (t) => 0.006 * seg(t, T.spin - 0.5, T.spin + 0.3) * (1 - seg(t, K.SE('slip') - 0.6, K.SE('slip') - 0.1)) * (0.7 + 0.3 * Math.sin(t * 13)), [1, 0.3, 0.15]);
 
 // ================= EVENTS =================
-const r1 = rng(2026);
-function noise(t, dur, f, q, amp, att = 0.01) { const bp = biquad('bp', f, q), lp = biquad('lp', f * 1.8), i0 = Math.round(t * SR), L = Math.round(dur * SR); for (let k = 0; k < L; k++) { const u = k / L, e = Math.min(1, k / (att * SR)) * (1 - u) ** 2; add(X, i0 + k, lp(bp(r1() * 2 - 1)) * e * amp); } }
-const PARTN = ['A5', 'B5', 'C#6', 'D6', 'E6', 'F#6', 'A5', 'B5', 'C#6', 'D6', 'E6', 'F#6', 'A5', 'B5', 'C#6'];
+const r1 = rng(2027);
+function noise(t, dur, f, q, amp, att = 0.01, shape = 2) { const bp = biquad('bp', f, q), lp = biquad('lp', f * 1.8), i0 = Math.round(t * SR), L = Math.round(dur * SR); for (let k = 0; k < L; k++) { const u = k / L, e = Math.min(1, k / (att * SR)) * (1 - u) ** shape; add(X, i0 + k, lp(bp(r1() * 2 - 1)) * e * amp); } }
+function metal(t, f0, amp, dec = 0.25) { for (const [m, a] of [[1, 1], [2.76, 0.6], [5.4, 0.35], [8.9, 0.2]]) bell(t, f0 * m, amp * a, dec / Math.sqrt(m)); }
+const PARTN = ['A5', 'B5', 'C#6', 'D6', 'E6', 'F#6', 'A5', 'B5', 'C#6', 'D6'];
 for (const [t, kind, v] of K.EVENTS) {
-  if (kind === 'part') { bell(t, n(PARTN[v]), 0.02, 0.6); bell(t + 0.09, n(PARTN[v]) * 1.5, 0.011, 0.5); }
-  if (kind === 'puff') noise(t, v === 2 ? 0.1 : 0.18, v === 1 ? 900 : 1400, 1.4, v === 2 ? 0.05 : 0.08);
-  if (kind === 'hiss') noise(t, 0.22, 2400, 1.6, 0.04);
-  if (kind === 'leak') noise(t, 0.8, 2800, 1.4, 0.05, 0.03);
-  if (kind === 'hero') { bell(t, n('D6'), 0.018, 0.7); bell(t + 0.05, n('A6'), 0.011, 0.6); }
-  if (kind === 'idea') { pluck(X, t, n('A5'), 0.022, 0.4); pluck(X, t + 0.12, n('D6'), 0.022, 0.5); pluck(X, t + 0.24, n('F#6'), 0.018, 0.6); }
-  if (kind === 'jam') { thump(t, 70, 0.06, 10); glide(t, t + 0.5, 220, 90, 0.04); }
-  if (kind === 'fuse') { click(t, 2200, 0.12, 0.6); click(t + 0.012, 3100, 0.06, 0.5); noise(t, 0.12, 3000, 1.2, 0.08, 0.002); }
-  if (kind === 'click') { click(t, [1500, 1300, 1100, 1700][v], 0.08); thump(t, 130, 0.03, 30); }
-  if (kind === 'engine') { glide(t - 0.1, t + 0.5, 60, 140, 0.04); thump(t + 0.35, 55, 0.05, 6); }
-  if (kind === 'tick') for (let k = 0; k < 4; k++) click(t + k * 0.09, 2400 + 200 * k, 0.025, 0.5);
-  if (kind === 'down') glide(t, t + 0.6, 520, 180, 0.03);
-  if (kind === 'congrats') for (let k = 0; k < 5; k++) bell(t + k * 0.11, n(['D5', 'F#5', 'A5', 'D6', 'F#6'][k]), 0.022, 0.8);
-  if (kind === 'reveal') { bell(t, n('D6'), 0.03, 1.2); bell(t, n('A5'), 0.02, 1.2); }
+  if (kind === 'part') { bell(t, n(PARTN[v]), 0.016, 0.6); bell(t + 0.09, n(PARTN[v]) * 1.5, 0.009, 0.5); }
+  if (kind === 'hero') { bell(t, n('D6'), 0.014, 0.7); bell(t + 0.05, n('A6'), 0.009, 0.6); }
+  if (kind === 'idea') { pluck(X, t, n('A5'), 0.02, 0.4); pluck(X, t + 0.12, n('D6'), 0.02, 0.5); pluck(X, t + 0.24, n('F#6'), 0.016, 0.6); }
+  if (kind === 'snap') { noise(t, 0.07, 2600, 1.2, 0.22, 0.001, 3); glide(t, t + 0.18, 340, 110, 0.09); thump(t + 0.01, 95, 0.08, 18); }
+  if (kind === 'creak') glide(t, t + 0.5, 180, 120, 0.03);
+  if (kind === 'crash') { thump(t, 58, 0.22, 7); thump(t + 0.03, 110, 0.1, 14); metal(t + 0.01, 210, 0.05, 0.6); noise(t, 0.3, 700, 0.8, 0.14, 0.002, 2.5); }
+  if (kind === 'down') glide(t, t + 0.55, 480, 190, 0.025);
+  if (kind === 'tick') { click(t, 2600, 0.06, 0.6); click(t + 0.05, 3100, 0.035, 0.5); }
+  if (kind === 'thud') { thump(t, 70, 0.12, 9); metal(t, 160, 0.02, 0.3); }
+  if (kind === 'clunk') { thump(t, 90, 0.1, 14); click(t, 1300, 0.06, 1.2); }
+  if (kind === 'clack') { click(t, 1900, 0.16, 1.4); click(t + 0.018, 2500, 0.1, 1); metal(t, 640, 0.05, 0.3); thump(t, 120, 0.09, 22); }
+  if (kind === 'clank') { click(t, 1250, 0.1, 1.4); metal(t, 380, 0.035, 0.35); thump(t, 100, 0.05, 20); }
+  if (kind === 'scrape') glide(t - 0.4, t + 0.1, 900, 1300, 0.012);
+  if (kind === 'strain') glide(t, t + 0.9, 140, 110, 0.02);
+  if (kind === 'pop') { click(t, 1600, 0.1, 1); thump(t, 160, 0.05, 25); noise(t + 0.01, 0.85, 3200, 1.3, 0.12, 0.012, 1.6); }
+  if (kind === 'brake') { thump(t, 75, 0.12, 10); click(t, 900, 0.06, 1.5); noise(t, 0.35, 2600, 1.4, 0.05, 0.005, 2); }
+  if (kind === 'ratchet') click(t, 2900, 0.045, 0.5);
+  if (kind === 'reveal0') for (let k = 0; k < 3; k++) bell(t + k * 0.11, n(['D5', 'F#5', 'A5'][k]), 0.018, 0.8);
+  if (kind === 'reveal') { bell(t, n('D6'), 0.026, 1.2); bell(t, n('A5'), 0.018, 1.2); bell(t + 0.12, n('F#6'), 0.014, 1.2); }
 }
-for (const t of S.slice(1, K.NS)) glide(t - 0.2, t + 0.25, 700, 1300, 0.010);   // pitched swish at every cut
+for (const t of S.slice(1, K.NS)) glide(t - 0.2, t + 0.25, 700, 1300, 0.008);   // pitched swish at every cut
 
 // ================= MIX: voice on top, music ducked under it =================
 // voice envelope (attack 30 ms, release 300 ms) → duck the music by up to ≈ 5 dB
