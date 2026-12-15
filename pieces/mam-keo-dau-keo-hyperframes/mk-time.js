@@ -97,10 +97,10 @@
         s.tp = t < T.up + 0.4 ? -8 * sm(seg(t, T.tilt - 0.2, T.up + 0.3)) : lerp(-8, 8, sm(seg(t, T.up + 0.4, T.down + 0.4)));
         break;
       }
-      case 'heavy': s.Bf = 632; s.dolly = 0; s.plate = 1; s.pinA = 1; s.tdx = 900; s.legs = 1; s.legA = 0.4; break;
+      case 'heavy': s.Bf = 632; s.dolly = 0; s.plate = 1; s.pinA = 1; s.tdx = 900; s.legs = 1; s.legA = 0.75; break;
       case 'legs': {
         s.Bf = 632; s.dolly = 0; s.plate = 1; s.pinA = 1; s.legA = 1;
-        s.legs = sm(seg(t, T.crank, T.ground + 0.1)); s.crank = seg(t, T.crank, T.ground + 0.1) * 5;
+        s.legs = sm(seg(t, T.crank - 0.1, T.crank + 1.0));
         s.tdx = 420 * Math.pow(seg(t, T.ground + 0.25, SE('legs') + 0.6), 2);
         break;
       }
