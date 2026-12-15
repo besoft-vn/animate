@@ -100,7 +100,7 @@
       case 'heavy': s.Bf = 632; s.dolly = 0; s.plate = 1; s.pinA = 1; s.tdx = 900; s.legs = 1; s.legA = 0.75; break;
       case 'legs': {
         s.Bf = 632; s.dolly = 0; s.plate = 1; s.pinA = 1; s.legA = 1;
-        s.legs = sm(seg(t, T.crank - 0.1, T.crank + 1.0));
+        s.legs = sm(seg(t, T.legs - 0.95, T.legs + 0.35));
         s.tdx = 420 * Math.pow(seg(t, T.ground + 0.25, SE('legs') + 0.6), 2);
         break;
       }
