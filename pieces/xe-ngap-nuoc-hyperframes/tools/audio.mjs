@@ -5,7 +5,7 @@
 //     missing firings of the list; the stop is an abrupt metallic "cục" (low thump + inharmonic partials).
 //   water: bubbles = short rising sine chirps (on the exhaust bubbles of K.BUBS and while wading), drips = single "tóc" chirps (K.DRIPS),
 //     water flowing back up the exhaust = slow falling chirps ("glug").
-//   scene 3/4: compression glide, water-lock "cục", rod groan. scene 5: revs rise, splash, stall. scene 7: fan hum, spark ticks.
+//   outside (1–5): idle, wading splashes, spark ticks, bubbles, glugs, revs + stall. inside (6–7): compression glide, water-lock "cục".
 //   scene 8/9: key click, starter whirr ("rừ rừ": tone chopped at 12 Hz), snap. ✗ = low minor buzz note, ✓ = major chime.
 // usage: node tools/audio.mjs → audio-raw.wav; then normalise (README): ffmpeg -y -i audio-raw.wav -af "volume=GAIN,alimiter=limit=0.89:level=false" audio.wav
 import fs from 'node:fs';
@@ -53,64 +53,59 @@ for (let b = 0; b * BAR < DUR; b++) {
 }
 pad(M, DUR - 3.0, DUR - 0.3, [n('D3'), n('F3'), n('A3'), n('D4')], 0.045, 0.5, 0.3);
 
-// ================= ENGINE =================
+// ================= ENGINE (outside: idle while wading, scenes 1–5) =================
 const fireHz = (t) => K.rate(t) / 180;                       // 4 firings per 720°
-// idle hum while the engine turns at (near) real speed: scene 1 (sags in the sputter), scene 6 until the stop
-tone(0, T.stall1, (t) => 2 * fireHz(t) + 1, (t) => 0.022 * Math.min(1, t / 0.3) * (t > T.sput1[0] ? 0.6 + 0.4 * Math.sin(TAU * 7 * t) : 1), [0.4, 1, 0.8, 0.6, 0.4, 0.25, 0.15]);
-tone(S[5], T.stop6, (t) => 2 * fireHz(t) + 1, (t) => 0.02 * Math.min(1, (t - S[5]) / 0.2), [0.4, 1, 0.8, 0.6, 0.4, 0.25, 0.15]);
-tone(T.run6, S[6], (t) => 2 * fireHz(t) + 1, (t) => 0.02 * Math.min(1, (t - T.run6) / 0.15) * Math.min(1, (S[6] - t) / 0.15), [0.4, 1, 0.8, 0.6, 0.4, 0.25, 0.15]);
+const HARM = [0.4, 1, 0.8, 0.6, 0.4, 0.25, 0.15];
+const ramp = (t, a, b, f = 0.2) => Math.min(1, (t - a) / f) * Math.min(1, (b - t) / f);
+tone(0, T.stop3, (t) => 2 * fireHz(t) + 1, (t) => 0.018 * ramp(t, 0, T.stop3, 0.3), HARM);
+tone(S[3], T.stall5, (t) => 2 * fireHz(t) + 1, (t) => 0.018 * ramp(t, S[3], T.stall5, 0.15) * (t > T.sput5[0] ? 0.6 + 0.4 * Math.sin(TAU * 7 * t) : 1), HARM);
 for (const [t] of K.FIRES) {
   const sc = K.scene(t), sp = K.rate(t) / K.R1, dec = 10 + 20 * clamp(sp);
-  if (sc === 1) thump(t, t > T.sput1[0] ? 0.06 : 0.025, dec);
-  if (sc === 2) thump(t, 0.065 - 0.02 * clamp(sp), dec);
-  if (sc === 6) thump(t, 0.02, dec);
+  if (sc === 1 || sc === 2 || sc === 3) thump(t, 0.012, dec);
+  if (sc === 5 && t > T.sput5[0]) thump(t, 0.06, dec);
+  if (sc === 6) thump(t, 0.065 - 0.02 * clamp(sp), dec);
 }
-clunk(T.stall1, 0.08);
-clunk(T.stop6, 0.08, 0.6);
-// scene 2: air squeezed (rising glide while the piston rises)
-glide(T.comp2[0], T.comp2[1] + 0.2, 160, 520, 0.03, 0.8);
-// scene 3: left piston compresses, right piston hits the water → "cục"
-const LOCK3 = T.rise3[0] + (K.ASTUCK + 180) / 180 * (T.rise3[1] - T.rise3[0]);
-glide(T.rise3[0], T.rise3[1] + 0.2, 160, 520, 0.025, 0.8);
-clunk(LOCK3, 0.08);
-clunk(T.lock4[1], 0.07);
-glide(T.lock4[0], T.lock4[1], 180, 420, 0.02, 0.6);
-// scene 4: rod groan while it bends (low, wavering harmonic tone) + creaks
-tone(T.bend4[0], T.bend4[1] + 0.3, (t) => 72 - 18 * seg(t, T.bend4[0], T.bend4[1]) + 3 * Math.sin(TAU * 5 * t), (t) => 0.03 * Math.sin(Math.PI * seg(t, T.bend4[0], T.bend4[1] + 0.3)), [1, 0.8, 0.6, 0.5, 0.3]);
-for (let t = T.bend4[0] + 0.2; t < T.bend4[1]; t += 0.35 + 0.2 * rnd()) tick(t, 900 + 300 * rnd(), 0.03);
-// scene 5: wading, revs rise (fast), splash into the intake, stall
-tone(S[4], T.stall5, (t) => 50 + 70 * seg(t, T.fast5, T.wave5[1]), (t) => 0.02 * Math.min(1, (t - S[4]) / 0.3), [0.5, 1, 0.8, 0.6, 0.4, 0.25]);
-for (let t = S[4] + 0.1; t < T.cmp5; t += 0.09 + 0.12 * rnd()) { const fast = t > T.wave5[0] && t < T.stall5 + 0.4; chirp(t, 500 + 700 * rnd(), fast ? 0.05 : 0.02); }
-for (let t = T.suck5[0]; t < T.suck5[1]; t += 0.12) glug(t, 380 + 120 * rnd(), 0.04);
-clunk(T.stall5, 0.07);
-for (let t = T.cmp5 + 0.1; t < S[5] - 0.2; t += 0.12 + 0.15 * rnd()) chirp(t, 600 + 600 * rnd(), 0.018);
-// scene 6: exhaust bubbles (on the picture's bubble list), water back up the pipe after the stop
-for (const [tb, h1] of K.BUBS) if (tb > S[5] || tb < T.stall1) { if (h1 < 0.55) chirp(tb, 450 + 600 * h1, 0.03); }
-for (let t = T.back6[0]; t < T.back6[1]; t += 0.18 + 0.1 * rnd()) glug(t, 300 + 100 * rnd() - 80 * seg(t, T.back6[0], T.back6[1]), 0.045);
-clunk(T.eng6, 0.05, 0.5);
-// scene 7: water rising (low swelling tone + trickles), electrical hum of the car until the short, spark ticks, power-down glide
-tone(S[6], T.dark7, () => 120, (t) => 0.01 * Math.min(1, (t - S[6]) / 0.3) * Math.min(1, (T.dark7 - t) / 0.05), [1, 0.5, 0.3, 0.2]);
-for (let t = S[6] + 0.2; t < S[7] - 0.2; t += 0.12 + 0.15 * rnd()) chirp(t, 500 + 500 * rnd(), 0.016);
-glide(T.dark7, T.dark7 + 0.9, 480, 70, 0.03, 0.5);
+// scene 1: wading (tyres through water: soft splashes once it is ankle-deep)
+for (let t = 2.0; t < S[2] - 0.1; t += 0.13 + 0.15 * rnd()) chirp(t, 500 + 600 * rnd(), 0.012 + 0.01 * clamp((t - 2) / 3));
+// scene 2: water reaches the connector → spark ticks, power-down glide when the dash goes dark
 for (const [ts] of K.SPARKS) { tick(ts, 3200, 0.05); tick(ts + 0.03, 2600, 0.035); }
-// scene 8: key click, starter whirr, snap
+glide(T.dark2, T.dark2 + 0.9, 480, 70, 0.03, 0.5);
+// scene 3: exhaust bubbles, the stop "cục", water back up the pipe, engine hit
+for (const [tb, h1] of K.BUBS) if (h1 < 0.55) chirp(tb, 450 + 600 * h1, 0.03);
+clunk(T.stop3, 0.08, 0.6);
+for (let t = T.back3[0]; t < T.back3[1]; t += 0.18 + 0.1 * rnd()) glug(t, 300 + 100 * rnd() - 80 * seg(t, T.back3[0], T.back3[1]), 0.045);
+clunk(T.eng3, 0.05, 0.5);
+// scene 4: two lanes — fast splashing vs slow wading
+for (let t = S[3] + 0.1; t < S[4] - 0.1; t += 0.09 + 0.12 * rnd()) { const fast = t > T.cmp4 && rnd() < 0.6; chirp(t, 500 + 700 * rnd(), fast ? 0.04 : 0.018); }
+// scene 5: revs rise, splash into the intake, sputter, stall "cục"
+for (let t = T.wave5[0]; t < T.stall5 + 0.4; t += 0.08 + 0.1 * rnd()) chirp(t, 600 + 700 * rnd(), 0.045);
+for (let t = T.suck5[0]; t < T.suck5[1]; t += 0.12) glug(t, 380 + 120 * rnd(), 0.04);
+clunk(T.stall5, 0.08);
+// scene 6: air squeezed (rising glide while the piston rises)
+glide(T.comp6[0], T.comp6[1] + 0.2, 160, 520, 0.03, 0.8);
+// scene 7: left piston compresses, right piston hits the water → "cục"
+const LOCK7 = T.rise7[0] + (K.ASTUCK + 180) / 180 * (T.rise7[1] - T.rise7[0]);
+glide(T.rise7[0], T.rise7[1] + 0.2, 160, 520, 0.025, 0.8);
+clunk(LOCK7, 0.08);
+// scene 8: key click, starter whirr + rod groan, snap
 tick(T.key8, 1800, 0.06); tick(T.key8 + 0.05, 2400, 0.04);
 starter(T.crank8[0], T.snap8, 0.03);
+tone(T.crank8[0] + 0.4, T.snap8, (t) => 72 - 18 * seg(t, T.crank8[0], T.snap8) + 3 * Math.sin(TAU * 5 * t), (t) => 0.025 * Math.sin(Math.PI * seg(t, T.crank8[0] + 0.4, T.snap8 + 0.3)), [1, 0.8, 0.6, 0.5, 0.3]);
+for (let t = T.crank8[0] + 0.5; t < T.snap8; t += 0.35 + 0.2 * rnd()) tick(t, 900 + 300 * rnd(), 0.03);
 clunk(T.snap8, 0.09, 1.4);
 tick(T.snap8 + 0.02, 4200, 0.06);
 glide(T.snap8 + 0.05, T.snap8 + 1.6, 260, 90, 0.02, 0.4);
-// scene 9: ✗ panel starter whirr + clunk, ✓ chime; ✗ buzz notes
+// scene 9: ✗ panel starter whirr + clunk, ✓ chime
 for (const [a, b] of T.starts9) { tick(a - 0.08, 1800, 0.05); starter(a, b, 0.022); }
 clunk(T.starts9[0][1], 0.07, 0.8);
 const buzz = (t) => { pluck(X, t, n('D3'), 0.04, 0.5); pluck(X, t + 0.02, n('Ab3'), 0.03, 0.5); };
 const chime = (t) => { pluck(X, t, n('D5'), 0.035, 0.7); pluck(X, t + 0.08, n('F#5'), 0.03, 0.7); pluck(X, t + 0.16, n('A5'), 0.03, 0.8); };
-buzz(T.lab5b); chime(T.hero5); buzz(T.x6); chime(T.hero6); buzz(T.lab7c); buzz(T.pA9 + 0.2); chime(T.pB9 + 0.4); buzz(T.lab8c);
-for (let t = T.card9 + 0.3; t < DUR - 0.8; t += 0.15 + 0.2 * rnd()) chirp(t, 400 + 500 * rnd(), 0.015);
-// drips
+buzz(T.lab2c); chime(T.hero3); buzz(T.x3); buzz(T.lab4b); chime(T.hero4); buzz(T.stall5 + 0.1); buzz(T.lab8c); buzz(T.pA9 + 0.2); chime(T.pB9 + 0.4);
+for (let t = T.card9 + 0.6; t < DUR - 0.8; t += 0.15 + 0.2 * rnd()) chirp(t, 400 + 500 * rnd(), 0.012);
 for (const t of K.DRIPS) chirp(t, 900, 0.04, 0.03, 2.2);
 
 // hero numbers + cuts + end card
-for (const [t, f] of [[T.hero1, 'A5'], [T.hero2, 'D5'], [T.hero3, 'F5'], [T.hero6, 'A5'], [T.hero7, 'D5'], [T.hero8, 'F5']]) { pluck(X, t, n(f), 0.03, 0.7); pluck(X, t + 0.03, n('A4'), 0.018, 0.6); }
+for (const [t, f] of [[T.hero1, 'A5'], [T.hero2, 'D5'], [T.hero6, 'D5'], [T.hero7, 'F5'], [T.hero8, 'F5']]) { pluck(X, t, n(f), 0.03, 0.7); pluck(X, t + 0.03, n('A4'), 0.018, 0.6); }
 for (let k = 0; k < 3; k++) pluck(X, T.card9 + 0.6 + k * 0.3, n(['D5', 'F5', 'A5'][k]), 0.03, 0.8);
 for (const t of S.slice(1, K.NS)) glide(t - 0.3, t + 0.25, 440, 880, 0.02);
 
