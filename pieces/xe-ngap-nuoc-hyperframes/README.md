@@ -3,7 +3,7 @@
 Video dọc 1080×1920, **75,0 giây**, không lời, chữ tiếng Việt, nhạc nền + hiệu ứng âm có cao độ. Kênh "Vạn vật vận hành như thế nào".
 Theo HYPERFRAMES.md §1b (một cảnh, một ý; ngoài → bộ phận chính → ráp dần → ngoài) và §2 (chữ trong x 120–888, y 288–1248; vật chính trên y 1500, tránh x > 960 ở nửa dưới).
 Xe tham chiếu (research.md): **Toyota Vios XP150**, 2NR-FE 4 xi lanh, 72,5 × 90,6 mm, 374 cm³/xi lanh, ε 11,5 : 1 → buồng cháy ≈36 ml; bánh 185/60R15 → tâm bánh ≈30 cm; gầm 133 mm. Hình xe sedan chung chung, không logo.
-Theo yêu cầu thêm: mỗi việc làm SAI có một nhịp minh hoạ hậu quả (chạy nhanh → nước vào cửa hút; dừng → nước chảy ngược ống xả; nước tới giắc → chập; đề lại → tay biên gãy).
+Theo yêu cầu thêm: mỗi việc làm SAI có một nhịp minh hoạ hậu quả (chạy nhanh → nước vào cửa hút; dừng → nước chảy ngược ống xả; đề lại → tay biên gãy).
 
 ## Các cảnh
 Màu: nước **xanh dương** (ngoài xe và trong xi lanh cùng một màu) · không khí trắng xanh nhạt (chấm) · nổ/khí xả cam · lực/hỏng đỏ · cách đúng xanh lá · tâm bánh/gầm vàng.
@@ -11,7 +11,7 @@ Màu: nước **xanh dương** (ngoài xe và trong xi lanh cùng một màu) ·
 | # | Thời gian | Tiêu đề / dòng phụ | Số chính | Hình chính | Thẻ |
 |---|---|---|---|---|---|
 | 1 | 0–7 s | Xe lội nước mùa lũ / Nước ngập dần, phanh ướt | ≈10 cm | Phố khô (mặt đường, vạch kẻ, bó vỉa, vỉa hè, nhà có cửa, cột đèn, biển báo, xe máy) → nước dâng 0 → ≈10 cm, bánh xe té nước, vòng sáng ở moay-ơ. Thước mực nước bên phải bắt đầu tăng. Nhãn: phanh ướt | tốc độ thật |
-| 2 | 7–14 s | Nước chạm gầm xe / Giắc điện ướt dễ chập | 133 mm (gầm xe) | Cận gầm: thước đo mặt đường → gầm 133 mm; nước vượt qua (9,6 s, thước chuyển xanh), chạm giắc dưới sàn (10,9 s) → tia chập; ô đồng hồ (trong cabin) tắt 11,3 s, "✕ mất điện" | tốc độ thật |
+| 2 | 7–14 s | Nước chạm gầm xe / Giắc điện bọc kín, xe vẫn chạy | 133 mm (gầm xe) | Cận gầm: thước đo mặt đường → gầm 133 mm, nước vượt qua ≈9,1 s (thước chuyển xanh). Ô phóng to (8,6 s): giắc điện có vòng cao su kín, nước dâng quanh giắc; 11,0 s "✓ giắc điện bọc kín". Xe vẫn chạy (không chập, không tắt). | tốc độ thật |
 | 3 | 14–23 s | Ống xả: đừng dừng / Khí xả đẩy nước ra ngoài | ✓ Số 1 – giữ ga → ✕ Dừng xe | Nước ≈25 cm tới ống xả. ĐÚNG (15,8–18,2 s): xe chạy, bọt khí đẩy nước ra. SAI (18,4 s): xe dừng → hết bọt, nước vào ống, camera lùi ra, nước chạy dọc ống tới máy (21,3 s máy đỏ ✗) | tốc độ thật → minh hoạ |
 | 4 | 23–31 s | Nước tới tâm bánh / Chạy nhanh: sóng trùm lên mũi xe | ≈5 km/h | Nước dâng tới vạch tâm bánh (≈30 cm). Rồi hai làn cùng khung (25,8–31 s, giữ ≈5 s): ≈30 km/h ✕ sóng mũi cao trùm đầu xe / ≈5 km/h ✓ sóng thấp | minh hoạ |
 | 5 | 31–39 s | Nước vào cửa hút gió / Sóng mũi đẩy nước vào ống gió | — | Khoang máy cắt lớp: tăng tốc, sóng mũi lên tới miệng cửa hút, nước xanh theo ống gió vào máy, máy hụt nổ rồi tắt 35,7 s (đồng hồ vòng tua về 0, đèn cảnh báo), máy đỏ ✗. Nhãn: cửa hút gió, sóng mũi | minh hoạ |
@@ -21,7 +21,7 @@ Màu: nước **xanh dương** (ngoài xe và trong xi lanh cùng một màu) ·
 | 9 | 63–75 s | Sai và đúng / Tắt khoá, đẩy xe, gọi cứu hộ → Vì sao chết máy? / Tóm lại | — | Hai khung y 610–1250 trên phố ngập (giữ ≈3 s đủ cả hai): ✗ Đề lại → hỏng máy / ✓ Tắt khoá → đẩy xe ra (chìa, điện thoại, người đẩy xe lên dốc). Thẻ kết 67,6 s, đủ 5 dòng ≈69,2 s, giữ ≈5,8 s: "Nước mềm, / nhưng không nén được. / ✓ Đi chậm ≈5 km/h / ✓ Đừng dừng giữa nước / ✓ Chết máy: tắt khoá, gọi cứu hộ"; xe lội chậm trên mặt đường | minh hoạ |
 
 ## Kỹ thuật
-- `xn-time.js`: đồng hồ chung — góc trục khuỷu θ(t) (không tải 750 v/ph, thứ tự nổ 1-3-4-2, cảnh 2 ×20 → thật), danh sách nổ (có hụt nổ tất định khi sắp chết máy), bọt khí xả, tia chập, giọt nước, vị trí xe, góc trục khuỷu khi bị khoá nước và độ cong tay biên (tay biên giữ nguyên chiều dài → cong khi trục khuỷu quay tiếp). Hình và tiếng dùng chung.
+- `xn-time.js`: đồng hồ chung — góc trục khuỷu θ(t) (không tải 750 v/ph, thứ tự nổ 1-3-4-2, cảnh 2 ×20 → thật), danh sách nổ (có hụt nổ tất định khi sắp chết máy), bọt khí xả, giọt nước, mực nước HW(t), vị trí xe, góc trục khuỷu khi bị khoá nước và độ cong tay biên (tay biên giữ nguyên chiều dài → cong khi trục khuỷu quay tiếp). Hình và tiếng dùng chung.
 - `index.html`: `render(t)` vẽ lại toàn bộ SVG (tất định). `carSide()` xe nhìn ngang (khoang máy cắt lớp, đường nạp, ống xả, quạt, giắc); `engine4()` mặt cắt 4 xi lanh; `cylClose()` một xi lanh; `crankAsm()` piston + tay biên + trục khuỷu; `water()` nước (lớp sau đậm, lớp trước trong suốt, mặt sóng chạy, sóng mũi).
 - `tools/audio.mjs` → `audio-raw.wav`, rồi `ffmpeg -y -i audio-raw.wav -af "volume=6.0dB,alimiter=limit=0.89:level=false" audio.wav` (−15,2 LUFS).
   Nhạc Rê thứ 88 BPM; máy nổ (tiếng ù theo tần số nổ + nhịp nổ), hụt nổ rồi "cục" kim loại khi chết máy; bọt nước = tiếng "bóp" sin lên giọng đúng lúc bọt khí xả/lội nước; nước chảy ngược = "ọc" xuống giọng; khoá nước, tay biên rên, máy đề "rừ rừ" (âm có cao độ ngắt 12 Hz), gãy; ✗ nốt trầm, ✓ chuông.
@@ -31,7 +31,7 @@ Màu: nước **xanh dương** (ngoài xe và trong xi lanh cùng một màu) ·
 - **≈36 ml** là tính (374 / 10,5) với ε 11,5 : 1 (bản 1NZ/10,5 : 1 ra ≈39 ml). Buồng cháy vẽ thành khe phẳng 8,6 mm. Lớp nước trong xi lanh ≈72 ml là minh hoạ.
 - **Chiều dài tay biên 136 mm**, khoảng cách xi lanh 80 mm, không tải 750 v/ph: [E], chỉ để vẽ/tiếng. Độ cong tay biên tính theo hình học (dây cung ngắn lại), không phải tính bền; không có số lực trên hình.
 - **Vị trí, chiều cao cửa hút gió và miệng ống xả** không có tài liệu hãng: vẽ định tính, không ghi số. Sóng mũi ≈30 km/h vs ≈5 km/h là minh hoạ (thẻ "minh hoạ").
-- **Không ghi "ECU"**; chỉ vẽ một giắc điện và cụm đồng hồ tắt (minh hoạ hậu quả chập điện). Tia chập là minh hoạ.
+- **Không ghi "ECU"**; chỉ vẽ một giắc điện bọc kín (vòng cao su); không vẽ chập điện.
 - **Máy đề có đủ lực bẻ gãy tay biên hay không** còn tranh cãi (research §3); cảnh 8 minh hoạ thông điệp chung của mọi hướng dẫn (đừng đề lại). "Vài chục triệu đồng" là chi phí thay tay biên, piston theo oto.com.vn [B].
 - **30 cm nước chảy cuốn trôi xe**: NWS (12 in), ghi "≈30 cm". ≈30 cm tâm bánh là tính từ cỡ lốp.
 
