@@ -20,32 +20,32 @@ Thang tham chiếu (vẽ không thương hiệu): 1 000 kg · 13 người · ≈
 | 2 | heavy | 0:06.5–0:12.0 | Nặng ơi là nặng (≈ 2 tấn) |
 | 3 | motor | 0:12.0–0:17.1 | Nhờ động cơ |
 | 4 | counter | 0:17.1–0:23.4 | Khối sắt bên kia (bập bênh) |
-| 5 | balance | 0:23.4–0:29.5 | Gần cân bằng (buồng + 40–50 %) |
+| 5 | balance | 0:23.4–0:29.5 | Gần cân bằng (khối sắt = buồng + 40–50 % tải; ↑ buồng / ↓ khối sắt) |
 | 6 | onerope | 0:29.5–0:34.8 | Chỉ một sợi dây (mòn, đứt, rơi) |
 | 7 | ropes | 0:34.8–0:41.0 | Nhiều sợi cáp (4–8 sợi) |
 | 8 | strong | 0:41.0–0:47.6 | Một sợi đứt (× 12) |
 | 9 | whatif | 0:47.6–0:53.7 | Lỡ tuột hết? |
-| 10 | fall | 0:53.7–1:00.7 | Rơi nhanh dần (thanh tốc độ) |
-| 11 | need | 1:00.7–1:06.2 | Canh tốc độ |
-| 12 | loop | 1:06.2–1:13.5 | Vòng cáp nhỏ |
+| 10 | fall | 0:53.7–1:00.7 | Rơi nhanh dần (thanh tốc độ; cảnh dừng khi buồng còn giữa giếng) |
+| 11 | need | 1:00.7–1:06.2 | Canh tốc độ (buồng chạy xuống, nhanh dần theo thanh tốc độ) |
+| 12 | loop | 1:06.2–1:13.5 | Vòng cáp nhỏ (thanh nối buồng–cáp, chấm xanh chạy theo buồng) |
 | 13 | wheel | 1:13.5–1:20.0 | Bánh xe trên đỉnh (quả nặng + lò xo) |
 | 14 | fly | 1:20.0–1:26.6 | Quay nhanh, văng ra (bạn nhỏ dang tay) |
 | 15 | cut | 1:26.6–1:32.8 | Ngắt điện (công tắc) |
 | 16 | grab | 1:32.8–1:39.4 | Kẹp vòng cáp (≥ 115 %, ≈ 2 m/s) |
-| 17 | tug | 1:39.4–1:46.4 | Giật tay đòn |
+| 17 | tug | 1:39.4–1:46.4 | Giật tay đòn (buồng mờ, tay đòn cam bắt vào khung buồng) |
 | 18 | rails | 1:46.4–1:53.5 | Hai thanh ray |
-| 19 | wedges | 1:53.5–2:00.2 | Nêm kẹp ray (má phanh xe đạp) |
-| 20 | gentle | 2:00.2–2:07.3 | Dừng cho êm (so sánh rụp / từ từ) |
+| 19 | wedges | 1:53.5–2:00.2 | Nêm kẹp ray (cận cảnh nêm + ray; ô xe đạp góc dưới) |
+| 20 | gentle | 2:00.2–2:07.3 | Dừng cho êm (✕/✓ đủ cả hai từ ≈ 2:04.4, giữ tới hết cảnh) |
 | 21 | stop | 2:07.3–2:14.0 | Trượt một đoạn ngắn (0,2–1 g) |
 | 22 | buffer | 2:14.0–2:20.1 | Đỡ dưới hố (ống dầu) |
 | 23 | door | 2:20.1–2:26.0 | Cửa tầng có khoá (nối tiếp) |
 | 24 | stuck | 2:26.0–2:31.8 | Nếu bị kẹt (✕ cạy cửa / ✓ bấm chuông) |
-| 25 | together | 2:31.8–2:38.7 | Không rơi (cả hệ thống, 1854) |
+| 25 | together | 2:31.8–2:38.7 | Không rơi (cả hệ thống; nhãn "Otis, 1854: cắt dây, buồng đứng yên") |
 | 26 | reveal | 2:38.7–2:48.6 | Thẻ kết: tên thật |
 
 ## Số trên hình (nguồn: research.md §6)
 ≈ 2 tấn [E, có "≈"] · buồng + 40–50 % tải [A] · 4–8 sợi [B] · × 12 [B] · ≥ 115 % (≈ 2 m/s ở thang 1,75 m/s) [A] · 0,2–1 g [A] ·
-"Elisha Otis, New York, 1854" [B]. Quãng trượt chỉ ghi "một đoạn ngắn" (0,5 m là [E], không đưa lên hình).
+"Otis, 1854" [B] (trên hình: một dòng trong khung tối). Quãng trượt chỉ ghi "một đoạn ngắn" (0,5 m là [E], không đưa lên hình).
 
 ## Chỗ làm chậm / đơn giản hoá
 - Mọi chuyển động của buồng, vòng cáp và bánh khống chế đều chậm lại (nhãn "chậm lại"); rơi tự do vẽ chậm.

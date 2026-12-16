@@ -53,7 +53,13 @@
   const view = (id) => (PANEL[id] ? 'panel' : 'side');
 
   // ---------------- car platform height F (world y) ----------------
-  const BUF_TOP = 1310, UNDER = 56;              // oil-buffer top; the lever under the platform reaches 56 px below it
+  const BUF_TOP = 1310, UNDER = 56;
+  const FALL_D = 430, NEED_D = 540;
+  // "need": the car runs down at the speed the gauge shows; needX = travelled fraction (0 … 1) = ∫v dt / ∫v dt over the scene
+  const vNeed = (t) => V_N0 * sm(seg(t, SS('need') + 0.3, T.canh)) + 0.35 * sm(seg(t, T.nNhanh - 0.2, T.nNhanh + 0.5));
+  const V_N0 = 1.75, NN = 400, NX = new Float64Array(NN + 1);
+  { const a = SS('need'), b = SE('need'), h = (b - a) / NN; for (let i = 1; i <= NN; i++) NX[i] = NX[i - 1] + vNeed(a + (i - 0.5) * h) * h; for (let i = 1; i <= NN; i++) NX[i] /= NX[NN]; }
+  function needX(t) { const a = SS('need'), b = SE('need'), f = clamp((t - a) / (b - a)) * NN, i = Math.min(NN - 1, Math.floor(f)); return lerp(NX[i], NX[i + 1], f - i); }              // oil-buffer top; the lever under the platform reaches 56 px below it
   function carRaw(id, t) {
     switch (id) {
       case 'pulley': return 1220;
@@ -64,9 +70,9 @@
       case 'onerope': { const d = t - T.roi; return d < 0 ? 620 : Math.min(1300, 620 + 520 * d * d); }
       case 'ropes': case 'whatif': return 620;
       case 'strong': return 620 + 3 * Math.exp(-Math.max(0, t - T.sDut) * 6) * (t > T.sDut ? 1 : 0);
-      case 'fall': { const u = seg(t, T.fKeo - 0.3, SE('fall') - 0.05); return 620 + 600 * u * u; }
-      case 'need': return 1220;
-      case 'loop': return lerp(1220, 620, sm(seg(t, T.vong - 0.3, SE('loop') - 0.1)));
+      case 'fall': { const u = seg(t, T.fKeo - 0.3, SE('fall') - 0.05); return 620 + FALL_D * u * u; }   // ends mid-shaft (F ≈ 1050), never near the pit
+      case 'need': return 620 + NEED_D * needX(t);                                                      // a normal run that speeds up, in step with the gauge
+      case 'loop': return lerp(620 + NEED_D, 620, sm(seg(t, SS('loop') + 0.2, SE('loop') - 0.1)));
       case 'wheel': return lerp(620, 1100, seg(t, SS('wheel'), SE('wheel')));            // runs down at ≈ 1 m/s, out of the close-up view
       case 'fly': case 'cut': case 'grab': return 1100;
       case 'tug': return lerp(700, 800, seg(t, SS('tug'), SE('tug')));
@@ -82,14 +88,12 @@
       default: return 920;
     }
   }
-  // car opacity (the falling car fades out before it reaches the pit; it fades back in for the next idea)
+  // car opacity (fades in at the start; the snapped car in "onerope" fades out mid-shaft)
   function carA(t) {
     const id = sid(t);
-    if (id === 'pulley') return sm(seg(t, T.buong - 0.3, T.buong + 0.3));
+    if (id === 'pulley') return lerp(0.45, 1, sm(seg(t, T.buong - 0.3, T.buong + 0.3)));
     if (id === 'onerope') return 1 - sm(seg(t, T.roi + 0.75, T.roi + 1.05));
     if (id === 'ropes') return sm(seg(t, SS('ropes'), SS('ropes') + 0.5));
-    if (id === 'fall') return 1 - sm(seg(t, SE('fall') - 0.45, SE('fall') - 0.05));
-    if (id === 'need') return sm(seg(t, SS('need'), SS('need') + 0.5));
     return 1;
   }
   // continuity: blend from the previous scene's end position over the first 0,6 s (unless the car was invisible)
@@ -159,7 +163,7 @@
   function speedBar(t) {
     const id = sid(t);
     if (id === 'fall') return 3.4 * seg(t, T.fKeo - 0.3, SE('fall') - 0.05);
-    if (id === 'need') return V_N * sm(seg(t, SS('need') + 0.3, T.canh)) + 0.35 * sm(seg(t, T.nNhanh - 0.2, T.nNhanh + 0.5));
+    if (id === 'need') return vNeed(t);
     if (CLOSE[id]) return gv(t);
     if (id === 'tug') return 2.1;
     if (id === 'stop') return 2.1 * (1 - seg(t, T.sTruot - 0.3, T.sDung));
@@ -175,7 +179,7 @@
       const t = k * DT, f = carF(t);
       gs += govV(t) * DT;
       const id = sid(t);
-      if (id !== 'onerope' || t < T.dut) if (id !== 'fall' && id !== 'whatif') sh += (prevF - f) / 95 * (id === 'need' || id === 'ropes' || id === 'tug' || CLOSE[id] ? 0 : 1);
+      if (id !== 'onerope' || t < T.dut) if (id !== 'fall' && id !== 'whatif') sh += (prevF - f) / 95 * (id === 'ropes' || id === 'tug' || CLOSE[id] ? 0 : 1);
       GS[k] = gs; SH[k] = sh; prevF = f;
     }
   }

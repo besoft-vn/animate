@@ -101,7 +101,7 @@
     function title(lines, sub, pillTxt, al = 1) {
       const kick = TX(120, 332, KICK, 32, AMB, 800, 'start', 'letter-spacing="3"');
       let s = '';
-      if (pillTxt) { const w = estW(pillTxt, 32) + 36; s += `<rect x="${f1(888 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(888 - w / 2, 334, pillTxt, 32, GREY, 700, 'middle'); }
+      if (pillTxt) { const w = estW(pillTxt, 32) + 36; s += `<rect x="${f1(872 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(872 - w / 2, 334, pillTxt, 32, GREY, 700, 'middle'); }
       lines.forEach((l, i) => { s += TX(120, 424 + i * 78, l, 64, WH, 800, 'start', 'letter-spacing="-1"'); });
       if (sub) s += TX(120, 424 + (lines.length - 1) * 78 + 62, sub, 34, GREY, 700);
       return kick + op(al, s);
@@ -139,16 +139,16 @@
     // [z0, cx0, cy0, z1, cx1, cy1, ay]  (A = (540, ay))
     const CAM = {
       pulley: [0.48, 480, 740, 0.64, 480, 740, 1060], heavy: [0.64, 500, 740, 0.7, 520, 730, 1060], motor: [0.84, 560, 580, 0.94, 580, 560, 1000],
-      counter: [0.8, 560, 640, 0.88, 580, 640, 1030], balance: [0.88, 570, 640, 0.8, 550, 640, 1030], onerope: [2.0, 485, 300, 2.0, 485, 300, 900],
+      counter: [0.8, 560, 640, 0.88, 580, 640, 1030], balance: [0.88, 470, 640, 0.8, 460, 640, 1030], onerope: [2.0, 485, 300, 2.0, 485, 300, 900],
       ropes: [1.45, 500, 430, 1.62, 500, 430, 900], strong: [2.4, 490, 330, 2.7, 490, 335, 930], whatif: [0.92, 520, 520, 0.84, 520, 530, 1000],
       fall: [0.62, 480, 770, 0.6, 470, 770, 1060], need: [0.6, 470, 770, 0.58, 480, 770, 1060], loop: [0.58, 470, 770, 0.65, 460, 770, 1040],
       wheel: [4.0, 300, 150, 4.6, 300, 150, 940], fly: [4.6, 300, 150, 4.0, 300, 152, 940], cut: [1.75, 450, 168, 1.95, 450, 168, 960],
-      grab: [3.3, 320, 168, 3.8, 326, 178, 960], tug: [2.4, 390, 790, 2.65, 390, 800, 1000], rails: [0.74, 490, 780, 0.82, 490, 780, 980],
-      wedges: [3.0, 380, 716, 3.35, 380, 728, 1000], gentle: [0.7, 490, 720, 0.7, 490, 720, 1040], stop: [1.1, 470, 610, 1.22, 470, 612, 990],
+      grab: [3.3, 320, 168, 3.8, 326, 178, 900], tug: [2.0, 400, 750, 2.2, 400, 760, 1130], rails: [0.74, 490, 780, 0.82, 490, 780, 980],
+      wedges: [7.0, 368, 668, 7.6, 368, 714, 860], gentle: [0.7, 490, 720, 0.7, 490, 720, 1040], stop: [1.1, 470, 610, 1.22, 470, 612, 990],
       buffer: [1.25, 500, 1240, 1.38, 500, 1250, 1050], door: [0.7, 490, 720, 0.7, 490, 720, 1040], stuck: [0.7, 490, 720, 0.7, 490, 720, 1040],
-      together: [0.6, 480, 770, 0.67, 480, 770, 1030], reveal: [0.6, 480, 560, 0.73, 470, 560, 1160],
+      together: [0.6, 480, 770, 0.64, 480, 770, 1080], reveal: [0.6, 480, 560, 0.73, 470, 560, 1160],
     };
-    const PUSH = { pulley: 1.33, onerope: 1, gentle: 1, door: 1, stuck: 1 };
+    const PUSH = { pulley: 1.33, onerope: 1, gentle: 1, door: 1, stuck: 1, together: 1.05 };
     const DRIFT = { onerope: 0, gentle: 0, door: 0, stuck: 0, wheel: 30, fly: 30, grab: 30, wedges: 24, strong: 30, reveal: 40 };
     function camRaw(id, u, t) {
       const c = CAM[id];
@@ -160,6 +160,13 @@
         z = Math.exp(lerp(Math.log(lerp(2.0, 2.25, seg(t, K.SS('onerope'), T.dut))), Math.log(0.6), w));
         cx = lerp(485, 480, w); cy = lerp(300, 770, w); ay = lerp(900, 1060, w);
       }
+      if (id === 'cut') {
+        // close on the governor + switch while the weight flies out; pull back to show the motor as the switch cuts the power
+        const w = sm(seg(t, T.cham - 0.4, T.cham + 0.3));
+        z = Math.exp(lerp(Math.log(lerp(2.5, 2.7, seg(t, K.SS('cut'), T.cham))), Math.log(1.3 * (1 + 0.06 * seg(t, T.cham + 0.3, K.SE('cut')))), w));
+        cx = lerp(330, 535, w); cy = lerp(150, 165, w); ay = 960;
+      }
+      if (id === 'wedges') cy = K.carF(t) + 28;      // the gear stays put on screen, the shaft scrolls past
       return [z, cx, cy, ay];
     }
     function camAt(t) {
@@ -180,7 +187,7 @@
     // =============================== FOCUS / DIM ===============================
     const FOCUS = {
       pulley: ['car', 'rope', 'sheave'], heavy: ['car', 'rope', 'kid'], motor: ['motor', 'meter'], counter: ['cw', 'rope'], balance: ['cw', 'car', 'motor'],
-      onerope: ['rope'], ropes: ['rope'], strong: ['rope'], whatif: ['rope', 'motor'], fall: ['car'], need: [], loop: ['gov', 'car'],
+      onerope: ['rope'], ropes: ['rope'], strong: ['rope'], whatif: ['rope', 'motor'], fall: ['car'], need: ['car'], loop: ['gov', 'lever'],
       wheel: ['govw'], fly: ['govw'], cut: ['switch', 'wire'], grab: ['clamp', 'govw'], tug: ['lever'], rails: ['rails', 'car'],
       wedges: ['wedges'], gentle: [], stop: ['car', 'wedges'], buffer: ['buffer', 'car'], door: [], stuck: [],
       together: 'all', reveal: 'all',
@@ -190,7 +197,7 @@
       const cur = f(sc); if (sc === 1) return cur;
       return lerp(f(sc - 1), cur, sm(seg(t, S[sc - 1], S[sc - 1] + 0.5)));
     }
-    const BRIGHT = { onerope: ['car'], cut: ['motor'], tug: ['gov', 'car'], wedges: ['car'], stop: ['rails'] };
+    const BRIGHT = { onerope: ['car'], cut: ['motor'], tug: ['gov'], loop: ['car'], stop: ['rails'] };
     function fwB(part, t) {
       const sc = K.scene(t), f = (s) => { const id = K.LINES[s - 1][0], L = FOCUS[id]; return L === 'all' || L.includes(part) || (BRIGHT[id] || []).includes(part) ? 1 : 0; };
       const cur = f(sc); if (sc === 1) return cur;
@@ -281,12 +288,17 @@
       if (hot > 0.01 && u > 0.98) s += op(hot * 0.8, dot([x, (y0 + y1) / 2 - lift], 16, 'url(#glowG)', 'stroke="none"'));
       return op(al, s);
     }
-    // lever under the car: pivot at the car's left edge, end tied to the governor rope (x 340)
-    function lever(F, u, al) {
-      const pv = [CAR0 + 2, F + 50], end = [340, F + 50 - 26 * u];
-      let s = ln(pv, end, '#e6c35c', 5, 'stroke-linecap="round"') + dot(pv, 4, '#3a414c') + dot(end, 3.2, '#e6c35c', `stroke="${OUT}" stroke-width="1" ${NSS}`);
-      // link up to the wedges of both gears
-      s += ln([CAR0 - 2, F + 46 - 18 * u], [RL, F + 44 - 9 * u], '#b8973e', 2.4);
+    // lever under the car: a bracket bolted under the platform (x 420) holds the pivot; the arm reaches the governor rope (x 340);
+    // a short rod from the arm pushes the left wedges up. u: 0 rest … 1 yanked (rope end lifted)
+    const LPV = 420, LDY = 60, LLIFT = 16;
+    const leverEnd = (F, u) => [340, F + LDY - LLIFT * u];
+    function lever(F, u, al, col, rodA, wu) {
+      const pv = [LPV, F + LDY], end = leverEnd(F, u), RC = 'stroke-linecap="round"';
+      let s = rect(LPV - 8, F + 12, 16, LDY - 10, '#7c8592', `stroke="${OUT}" stroke-width="1.2" ${NSS}`) + dot([LPV, F + 20], 2.6, '#d9dee6') + dot([LPV, F + 32], 2.6, '#d9dee6');
+      if (rodA > 0.01) { const xr = 347, yr = lerp(pv[1], end[1], (LPV - xr) / (LPV - 340)); s += op(rodA, ln([xr, yr], [xr, F + 44 - 9 * wu], col, 3, RC)); }
+      s += ln(pv, end, OUT, 10, RC) + ln(pv, end, col, 6, RC);
+      s += rect(334, end[1] - 7, 12, 14, '#3a414c', `stroke="${col}" stroke-width="1.5" ${NSS}`);
+      s += dot(pv, 6, '#d9dee6', `stroke="${OUT}" stroke-width="1.5" ${NSS}`) + dot(pv, 2.2, OUT);
       return op(al, s);
     }
     function counterweight(Y, al) {
@@ -366,7 +378,7 @@
             s += pline([[xl, SHC[1]], [xl, SHC[1] + lerp(260, 80, k)]], RED, 2.2) + pline([[xl, top], [xl + 10 * k, top - lerp(140, 70, k)]], RED, 2.2);
           } else s += pline([[xl, SHC[1]], [xl, top]], col, 2.2);
           r += pline(arcPts(SHC[0], SHC[1], rr, Math.PI, TAU, 30), col, 2.2);
-          if (cwY) r += pline([[xr, SHC[1]], [xr, cwY - 10]], col, 2.2);
+          if (cwY) r += br > 0 ? pline([[xr, SHC[1]], [xr + 8 * Math.min(1, br * 3), lerp(cwY - 10, SHC[1] + 90, Math.min(1, br * 3))]], RED, 2.2) : pline([[xr, SHC[1]], [xr, cwY - 10]], col, 2.2);
         }
       }
       return { car: op(o.al, s), rest: op(o.al, r) };
@@ -467,7 +479,7 @@
       // ropes
       const kidOn = !after(t, 'motor') || (id === 'motor' && t < T.dong);
       let kd = null; if (kidOn) kd = kid(t, AL('kid', t) * (id === 'motor' ? 1 - fin(t, T.dong - 0.4, 0.4) : 1), id === 'heavy' ? fin(t, T.keo - 0.2, 0.4) : 0);
-      const ropeA = id === 'pulley' ? fin(t, T.day - 0.3, 0.5) : 1;
+      const ropeA = id === 'pulley' ? lerp(0.4, 1, fin(t, T.day - 0.3, 0.5)) : 1;
       const six = after(t, 'ropes') && !(id === 'ropes' && t < T.nhieu - 0.2);
       const o = { al: AL('rope', t) * ropeA, cwY: cwA > 0.01 ? cwY : 0, n: six ? 6 : 1, kidH: kd && !(id === 'motor' && t > T.dong) ? kd.H : null };
       if (id === 'onerope') { o.fy = 300; o.fray = sm(seg(t, T.mon - 0.3, T.dut)); if (t > T.dut) o.snap = T.dut; }
@@ -479,7 +491,7 @@
       if (id === 'reveal') o.al *= fin(t, T.reveal, 0.6);
       if (o.al > 0.01) { const hs = hoist(t, F, o); W += FOC('rope', hs.car) + hs.rest; }
       if (id === 'whatif' || id === 'fall') W += op(id === 'whatif' ? fin(t, T.tuot, 0.6) * 0.5 : 0.35, (() => { let q = ''; for (let i = 0; i < 6; i++) { const x = 485 + (i - 2.5) * 6; q += pline([[x, SHC[1]], [x, carTopRope(F)]], ROPE, 1.6, 'stroke-dasharray="6 8"'); } return q; })());
-      const shA = id === 'pulley' ? fin(t, T.rong - 0.3, 0.5) : 1;
+      const shA = id === 'pulley' ? lerp(0.4, 1, fin(t, T.rong - 0.3, 0.5)) : 1;
       W += FOC('sheave', sheave(K.sheaveAng(t), AL('sheave', t) * shA));
       if (kd) W += FOC('kid', kd.s);
       // governor (loop from "loop"; inside of the wheel from "wheel")
@@ -489,10 +501,10 @@
         W += FOC('gov', governor(t, F, { al: AL('gov', t) * gA, marks }));
         const insideA = exists(t, 'wheel', T.banh);
         W += FOC('govw', govWheel(t, { al: Math.max(AL('govw', t), AL('gov', t)) * gA, inside: insideA > 0.01, insideA, hotW: id === 'wheel' && t > T.hai - 0.2 || id === 'fly', hotS: id === 'wheel' && t > T.lo - 0.2 }));
-        const swA = exists(t, 'cut', T.congtac - 0.4);
+        const swA = exists(t, 'cut', K.SS('cut') + 0.6);
         if (swA > 0.01) {
           const tripped = (id === 'cut' && t > T.cham) || id === 'grab' || id === 'tug';
-          W += FOC('switch', govSwitch(t, AL('switch', t) * swA, tripped, K.powerOff(t) < 0.5, id === 'cut' ? fin(t, T.cham - 0.2, 0.5) : (id === 'grab' || id === 'tug') ? 0.6 : 0));
+          W += FOC('switch', govSwitch(t, AL('switch', t) * swA, tripped, K.powerOff(t) < 0.5, id === 'cut' ? fin(t, T.cham + 0.25, 0.4) : (id === 'grab' || id === 'tug') ? 0.6 : 0));
         }
         const clA = exists(t, 'grab', T.kep - 0.6);
         if (clA > 0.01) W += FOC('clamp', govClamp(K.clampU(t), AL('clamp', t) * clA));
@@ -503,9 +515,13 @@
         let C = FOC('car', carBody(t, F, AL('car', t), { jolt }));
         const wA = exists(t, 'wedges', T.nem - 0.4);
         if (wA > 0.01) C += FOC('wedges', op(wA, gear(RL, F, K.wedgeU(t), AL('wedges', t), 1))) + op(wA, gear(RR, F, K.wedgeU(t), AL('wedges', t), 1));
-        const lA = exists(t, 'tug', T.tayDon - 0.3);
-        if (lA > 0.01) C += FOC('lever', lever(F, K.leverU(t), AL('lever', t) * lA)) + op(AL('lever', t) * lA * 0.7, ln([CAR0 + 8, F + 52], [RR, F + 46 - 9 * K.leverU(t)], '#b8973e', 2));
-        if (gA > 0.01) C += ln([340, F + 50 - 26 * K.leverU(t)], [340, F + 50 - 26 * K.leverU(t)], '#e6c35c', 2.2);
+        const lA = exists(t, 'loop', T.noi);
+        if (lA > 0.01) {
+          const lu = K.leverU(t), wu = K.wedgeU(t);
+          C += FOC('lever', lever(F, lu, AL('lever', t) * lA, id === 'tug' ? ORG : '#ffd23f', wA, wu)) + op(AL('lever', t) * lA * 0.7 * wA, ln([LPV, F + 56], [RR, F + 46 - 9 * wu], '#b8973e', 2));
+          // "loop": a marker on the car strand, right at the link, riding with the car
+          if (id === 'loop') { const m = leverEnd(F, 0), pu = 0.5 + 0.5 * Math.sin(t * 6); C += op(lA, dot(m, 30 + 6 * pu, 'url(#glowY)', 'stroke="none"') + dot(m, 13, BLUE, `stroke="${WH}" stroke-width="3" ${NSS}`)); }
+        }
         W += op(cA, C);
         // falling ghosts
         if (id === 'onerope' && t > T.roi) W += op(0.25 * cA, carBody(t, F - 60 * Math.min(1, (t - T.roi)), 1));
@@ -514,10 +530,10 @@
       if (id === 'heavy') W += op(fin(t, T.nang - 0.2, 0.5), arrow([485, F + 70], [0, 1], 150 + 10 * Math.sin(t * 6), 46));
       if (id === 'counter' || id === 'balance') {
         const a = id === 'counter' ? fin(t, T.cKeo - 0.2, 0.5) : 1 - fin(t, T.chenh + 0.4, 0.6);
-        W += op(a, arrow([485, F + 70], [0, 1], 120, 36) + arrow([CW_X, cwY + CWH + 14], [0, 1], 115, 32));
+        W += op(a, arrow([300, F - 40], [0, -1], 120, 34) + arrow([CW_X, cwY + CWH + 14], [0, 1], 115, 32));   // car pulled up ↑, iron block goes down ↓
       }
-      if (id === 'fall') W += op(fin(t, T.fKeo - 0.2, 0.4), arrow([485, F + 70], [0, 1], 80 + 140 * seg(t, T.fKeo, SE('fall')), 40));
-      if (id === 'onerope' && t > T.dut) W += op(1 - seg(t, T.roi + 0.6, T.roi + 1.0), arrow([485, F + 70], [0, 1], 160, 44));
+      if (id === 'fall') W += op(fin(t, T.fKeo - 0.2, 0.4), arrow([485, F + 70], [0, 1], 80 + 80 * seg(t, T.fKeo, SE('fall')), 40));
+      if (id === 'onerope' && t > T.dut) { const tip = Zp(485, F + 240)[1]; W += op(Math.min(fin(t, T.roi + 0.35, 0.25), 1 - seg(t, T.roi + 0.6, T.roi + 1.0), clamp((1470 - tip) / 40)), arrow([485, F + 70], [0, 1], 160, 44)); }
       return W;
     }
     const CLOSEV = { wheel: 1, fly: 1, cut: 1, grab: 1 };
@@ -530,24 +546,38 @@
       s += rect(x - 66, y + 130, 132, 14, 'url(#steel)', `stroke="${OUT}" stroke-width="2"`);
       return op(al, s);
     }
+    // both outcomes are resolved by ≈ 124,4 s (✕ at "đau", ✓ when the gentle car stops) and held to the cut (≥ 2,5 s)
+    const G_STOP = () => T.siet - 0.75;
+    function gentleY(t) {
+      const t0 = SS('gentle'), v = 110, TS = G_STOP(), D = TS - T.gKep;
+      const yL = 700 + v * (Math.min(t, T.rup) - t0);
+      let yR; if (t < T.gKep) yR = 700 + v * (t - t0); else { const tau = Math.min(t, TS) - T.gKep; yR = 700 + v * (T.gKep - t0) + v * tau - v * tau * tau / (2 * D); }
+      return { yL, yR, yB: 700 + v * (T.gKep - t0), yRstop: 700 + v * (T.gKep - t0) + v * D / 2 };
+    }
     function gentlePanel(t) {
       let s = '';
-      const t0 = SS('gentle'), v = 110, yL = 700 + v * (Math.min(t, T.rup) - t0), D = T.em - T.gKep;
-      let yR; if (t < T.gKep) yR = 700 + v * (t - t0); else { const tau = Math.min(t, T.em) - T.gKep; yR = 700 + v * (T.gKep - t0) + v * tau - v * tau * tau / (2 * D); }
+      const { yL, yR, yB, yRstop } = gentleY(t), TS = G_STOP();
       const j = t > T.rup ? Math.exp(-(t - T.rup) * 5) * Math.sin((t - T.rup) * 30) : 0;
-      for (const [x, col] of [[320, RED], [720, GREEN]]) s += rect(x - 86, 660, 14, 700, 'url(#steelV)') + rect(x + 72, 660, 14, 700, 'url(#steelV)');
+      for (const x of [320, 720]) s += rect(x - 86, 680, 14, 680, 'url(#steelV)') + rect(x + 72, 680, 14, 680, 'url(#steelV)');
       s += miniCar(320, yL + 3 * j, 1, Math.abs(j)) + miniCar(720, yR, 1, 0);
       if (t > T.rup) s += op(Math.exp(-(t - T.rup) * 2), (() => { let q = ''; for (let i = 0; i < 8; i++) { const a = i * TAU / 8; q += ln([320 + Math.cos(a) * 70, yL + 40 + Math.sin(a) * 70], [320 + Math.cos(a) * 110, yL + 40 + Math.sin(a) * 110], RED, 6, 'stroke-linecap="round"'); } return q; })());
       // stop marks on the rails
       const mk = (x, y, col, a) => op(a, ln([x - 100, y], [x + 100, y], col, 4, 'stroke-dasharray="10 8"'));
       s += mk(320, yL + 144, RED, fin(t, T.rup, 0.3));
-      const yRstop = 700 + v * (T.gKep - t0) + v * D / 2;
-      s += mk(720, yRstop + 144, GREEN, fin(t, T.em - 0.2, 0.3));
-      s += cap('kẹp rụp', 320, 610, fin(t, T.gKep - 0.2, 0.4), RED) + cap('siết từ từ', 650, 610, fin(t, T.siet - 0.3, 0.4), GREEN);
+      s += mk(720, yRstop + 144, GREEN, fin(t, TS - 0.1, 0.3));
+      // the gentle car's longer stopping distance: a bracket that grows while it brakes
+      const ba = fin(t, T.gKep, 0.3), yNow = Math.max(yB, yR) + 144;
+      if (ba > 0.01 && yNow > yB + 146) s += op(ba, ln([812, yB + 144], [812, yNow], ORG, 6) + ln([798, yB + 144], [826, yB + 144], ORG, 5) + ln([798, yNow], [826, yNow], ORG, 5));
       const pu = 0.5 + 0.5 * Math.sin(t * 5);
-      s += op(fin(t, T.dau, 0.3) * 0.6, dot([320, Math.min(1180, yL + 250)], 44 + 14 * pu, 'url(#glowR)', 'stroke="none"')) + op(fin(t, T.em, 0.3) * 0.6, dot([720, Math.min(1290, yRstop + 230)], 44 + 14 * pu, 'url(#glowG)', 'stroke="none"'));
-      s += mark([320, Math.min(1180, yL + 250)], false, fin(t, T.dau - 0.2, 0.3)) + mark([720, Math.min(1290, yRstop + 230)], true, fin(t, T.em - 0.1, 0.3));
+      const pX = [320, Math.min(1180, yL + 250)], pV = [720, Math.min(1290, yRstop + 230)];
+      s += op(fin(t, T.dau, 0.3) * 0.6, dot(pX, 44 + 14 * pu, 'url(#glowR)', 'stroke="none"')) + op(fin(t, TS, 0.3) * 0.6, dot(pV, 44 + 14 * pu, 'url(#glowG)', 'stroke="none"'));
+      s += mark(pX, false, fin(t, T.dau - 0.2, 0.3)) + mark(pV, true, fin(t, TS, 0.25));
       return s;
+    }
+    // fixed, bright column headers (outside the panel zoom so they never drift into the subtitle)
+    function gentleHeads(t, pz) {
+      const a = fin(t, SS('gentle') + 0.2, 0.4), X = (x) => 540 + (x - 540) * pz;
+      return cap('kẹp rụp', X(320), 580, a, RED) + cap('siết từ từ', X(720), 580, a, GREEN);
     }
     function doorPanel(t) {
       let s = '';
@@ -580,7 +610,7 @@
       let m = rect(700, 570, 140, 100, 'url(#motorG)', `stroke="${OUT}" stroke-width="3"`) + dot([770, 620], 32, 'url(#steelR)', `stroke="${OUT}" stroke-width="2"`);
       for (let i = 0; i < 4; i++) { const a = spin + i * TAU / 4; m += ln([770, 620], [770 + Math.cos(a) * 28, 620 + Math.sin(a) * 28], '#59616d', 6); }
       s += op(mA, m);
-      s += mark([872, 700], false, openU > 0.02 ? openU * (0.7 + 0.3 * Math.sin(t * 10)) : 0, 30) + mark([872, 700], true, fin(t, T.khoa2 + 0.2, 0.3), 30);
+      s += mark([840, 712], false, openU > 0.02 ? openU * (0.7 + 0.3 * Math.sin(t * 10)) : 0, 30) + mark([840, 712], true, fin(t, T.khoa2 + 0.2, 0.3), 30);
       s += label('khoá', 650, 790, x0 + Wd + 46, 670, fin(t, T.khoa, 0.4), GREEN, true);
       s += label('nối tiếp', 594, 1236, 586, 1110, fin(t, T.chi + 0.8, 0.4), YEL, true);
       return s;
@@ -659,19 +689,19 @@
       if (id === 'heavy') O += hero('≈ 2 tấn', 150, 720, sw(T.nang), ORG, 'buồng + 13 người');
       if (id === 'motor') { O += label('động cơ', 150, 760, 640, 150, sw(T.dong - 0.1), STEEL); O += label('tốn điện', 150, 1060, 806, 200, sw(T.ton - 0.2), YEL); }
       if (id === 'counter') {
-        O += label('khối sắt', 150, 1200, CW_X - 26, cwTopOf(F) + 80 * fin(t, T.khoi, 0.9), sw(T.khoi + 0.3), STEEL);
+        O += label('khối sắt', 590, 940, CW_X, lerp(270, cwTopOf(F), fin(t, T.khoi - 0.2, 1.1)) + 24, sw(T.khoi + 0.3), STEEL);
         // seesaw inset
         const ia = sw(T.cKeo);
         if (ia > 0.01) { const c = [270, 860], a = 0.12 * Math.sin(t * 1.6); let q = poly([[c[0] - 18, c[1] + 60], [c[0] + 18, c[1] + 60], [c[0], c[1] + 26]], '#8b94a2'); const L = rotP([c[0] - 100, c[1] + 24], [c[0], c[1] + 24], a), R = rotP([c[0] + 100, c[1] + 24], [c[0], c[1] + 24], a); q += ln(L, R, AMB, 10, 'stroke-linecap="round"') + rect(L[0] - 6, L[1] - 50, 40, 44, '#3f6283', `stroke="${OUT}" stroke-width="2"`) + rect(R[0] - 34, R[1] - 46, 36, 40, 'url(#iron)', `stroke="${OUT}" stroke-width="2"`); O += inset(c, 140, ia, q); }
       }
-      if (id === 'balance') O += hero('buồng + 40–50 %', 150, 720, sw(T.bNua - 0.6), ORG, 'của tải tối đa (≈ 1 tấn)', 72);
+      if (id === 'balance') O += hero('40–50 %', 124, 720, sw(T.bNua - 0.6), ORG, 'của tải + buồng', 72);
       if (id === 'onerope') O += label('sợi dây mòn', 150, 1180, 485, 312, win(t, T.mon - 0.4, T.roi + 0.4, 0.3, 0.3), RED);
       if (id === 'ropes') O += hero('4–8 sợi', 150, 760, sw(T.bon - 0.2), ORG, 'cáp thép, song song');
-      if (id === 'strong') { O += hero('× 12', 150, 1180, sw(T.muoi - 0.2), ORG, 'sức chịu mỗi sợi', 88); O += mark([760, 1150], true, sw(T.giu - 0.1)); }
+      if (id === 'strong') { O += hero('× 12', 150, 760, sw(T.muoi - 0.2), ORG, 'sức chịu mỗi sợi', 88); O += mark([760, 1150], true, sw(T.giu - 0.1)); }
       if (id === 'whatif') { const qa = sw(T.tuot - 0.2); if (qa > 0.01) O += op(qa, TX(300, 1160 - 8 * Math.sin(t * 4), '?', 160, AMB, 900, 'middle', HALO)); O += label('máy kéo hỏng', 150, 760, 700, 150, sw(T.may - 0.2), RED); }
       if (id === 'fall') O += label('tốc độ', 220, 1240, 176, 1180 - 470 * Math.min(2.6, K.speedBar(t)) / 2.6, sw(T.moi - 0.4), BLUE, true);
       if (id === 'need') { const yv = (q) => 1180 - 470 * q / 2.6; O += label('bình thường', 240, 940, 186, yv(K.V_N), sw(T.canh - 0.2), GREEN, true); O += label('quá nhanh', 240, 760, 186, yv(2.3), sw(T.nNhanh - 0.2), RED, true); }
-      if (id === 'loop') O += label('vòng cáp nhỏ', 150, 1240, 260, 1000, sw(T.vong), '#e6c35c');
+      if (id === 'loop') { const m = Zp(340, F + 60); O += label('vòng cáp nhỏ', 150, clamp(m[1] + 12, 700, 1240), m[0], m[1], sw(T.noi), '#e6c35c', true); }
       if (id === 'wheel') {
         const e = K.flyE(t), a0 = K.govS(t) / GOVR, a = Math.sin(a0) - Math.cos(a0) > 0 ? a0 : a0 + Math.PI, b = a + Math.PI;
         O += label('quả nặng', 150, 1240, ...add2(GOVC, [Math.cos(a) * lerp(14, 29, e), Math.sin(a) * lerp(14, 29, e)]), sw(T.hai - 0.1), ORG);
@@ -682,13 +712,13 @@
         if (ia > 0.01) { const c = [270, 1100], sp = t * lerp(4, 9, fin(t, T.giong, 2)), arm = lerp(0.3, 1.25, fin(t, T.dang - 0.5, 0.6)); let q = ''; const sh = [c[0], c[1] - 40]; for (const sgn of [-1, 1]) { const hx = Math.cos(sp) * sgn * 70, hy = 40 * (1.3 - arm); q += pline([sh, [sh[0] + hx, sh[1] + hy]], '#e8c9a4', 9); } q += ln([c[0], c[1] - 50], [c[0], c[1] + 30], '#e0574a', 22, 'stroke-linecap="round"') + dot([c[0], c[1] - 72], 18, '#e8c9a4', `stroke="${OUT}" stroke-width="2"`) + pline(arcPts(c[0], c[1] + 70, 60, 0.3, 2.8, 16), BLUE, 4, 'opacity="0.7"'); O += inset(c, 120, ia, q); }
       }
       if (id === 'cut') { O += label('công tắc', 150, 760, 352, 106, sw(T.congtac - 0.2), YEL); O += label('động cơ dừng', 340, 1220, 660, 200, sw(T.ngat - 0.1), RED); }
-      if (id === 'grab') { O += hero('≥ 115 %', 240, 1150, sw(T.muoiLam - 0.3), ORG, '≈ 2 m/s ở thang 1,75 m/s', 80); O += label('cái kẹp', 520, 760, 330, 206, sw(T.kep - 0.3), ORG); }
-      if (id === 'tug') { const lu = K.leverU(t); O += label('tay đòn', 150, 1240, 352, F + 50 - 13 * lu, sw(T.tayDon - 0.3), '#e6c35c'); O += label('cáp đứng yên', 150, 700, 340, 640, sw(T.dungYen - 0.2), BLUE); }
+      if (id === 'grab') { O += hero('≥ 115 %', 220, 1190, sw(T.muoiLam - 0.3), ORG, '≈ 2 m/s ở thang 1,75 m/s', 80); O += label('cái kẹp', 612, 1030, 330, 206, sw(T.kep - 0.3), ORG); }
+      if (id === 'tug') { const lu = K.leverU(t); O += label('tay đòn', 150, 1240, 380, F + 60 - 8 * lu, sw(SS('tug') + 0.5), ORG); O += label('cáp đứng yên', 150, 700, 340, 640, sw(T.dungYen - 0.2), BLUE); }
       if (id === 'rails') O += label('ray thép', 150, 1240, RL, 1050, sw(T.ray - 0.2), STEEL);
       if (id === 'wedges') {
-        O += label('nêm', 150, 1240, RL - 9, F + 26 - 9 * K.wedgeU(t), sw(T.nem - 0.2), GREEN); O += label('ray', 150, 760, RL, F - 20, sw(T.troi), STEEL);
+        O += label('nêm', 150, 860, RL - 10, F + 28 - 9 * K.wedgeU(t), sw(T.nem - 0.2), GREEN); O += label('ray', 150, 1170, RL - 4, F + 75, sw(T.troi), STEEL);
         const ia = sw(T.ma - 0.3);
-        if (ia > 0.01) { const c = [730, 780], sq = fin(t, T.bopW - 0.2, 0.3), ang = t * 2.5; let q = dot(c, 82, 'none', `stroke="#2a2f37" stroke-width="12"`) + dot(c, 72, 'none', 'stroke="#c9d2de" stroke-width="6"'); for (let i = 0; i < 12; i++) { const a = ang * (1 - sq) + i * TAU / 12; q += ln(c, [c[0] + Math.cos(a) * 70, c[1] + Math.sin(a) * 70], '#8b94a2', 1.5); } for (const sgn of [-1, 1]) q += rect(c[0] - 12, c[1] - 96 + (sgn > 0 ? 0 : 0), 24, 18, '#3a414c').replace('', '') ; q += rect(c[0] - 26 + 10 * sq, c[1] - 102, 12, 30, RED, `stroke="${OUT}" stroke-width="2"`) + rect(c[0] + 14 - 10 * sq, c[1] - 102, 12, 30, RED, `stroke="${OUT}" stroke-width="2"`); O += inset(c, 120, ia, q); }
+        if (ia > 0.01) { const c = [640, 1320], sq = fin(t, T.bopW - 0.2, 0.3), ang = t * 2.5; let q = dot(c, 82, 'none', `stroke="#2a2f37" stroke-width="12"`) + dot(c, 72, 'none', 'stroke="#c9d2de" stroke-width="6"'); for (let i = 0; i < 12; i++) { const a = ang * (1 - sq) + i * TAU / 12; q += ln(c, [c[0] + Math.cos(a) * 70, c[1] + Math.sin(a) * 70], '#8b94a2', 1.5); } for (const sgn of [-1, 1]) q += rect(c[0] - 12, c[1] - 96 + (sgn > 0 ? 0 : 0), 24, 18, '#3a414c').replace('', '') ; q += rect(c[0] - 26 + 10 * sq, c[1] - 102, 12, 30, RED, `stroke="${OUT}" stroke-width="2"`) + rect(c[0] + 14 - 10 * sq, c[1] - 102, 12, 30, RED, `stroke="${OUT}" stroke-width="2"`); O += inset(c, 120, ia, q); }
       }
       if (id === 'stop') {
         const yTop = Zp(0, 640 + 50)[1], yNow = Zp(0, F + 50)[1], xR = Zp(RR + 26, 0)[0], ra = fin(t, T.sTruot - 0.2, 0.4);
@@ -696,10 +726,11 @@
         O += label('một đoạn ngắn', 360, 1240, xR, (yTop + yNow) / 2, sw(T.ngan - 0.2), ORG, true);
         O += hero('0,2–1 g', 480, 700, sw(T.ngan + 0.3), ORG, 'giảm tốc khi dừng', 80);
       }
-      if (id === 'buffer') O += label('ống dầu', 150, 1240, 485 - 20, PIT - 40, sw(T.ong - 0.2), AMB);
+      if (id === 'buffer') O += label('ống dầu', 150, 1100, 485 - 20, PIT - 40, sw(T.ong - 0.2), AMB);
       if (id === 'together') {
         const ha = sw(T.tNem + 0.2);
-        O += op(ha, TX(120, 1156, 'Elisha Otis, New York, 1854:', 30, GREY, 700, 'start', HALO) + TX(120, 1196, 'cắt dây treo, buồng chỉ tụt', 30, GREY, 700, 'start', HALO) + TX(120, 1236, 'vài phân rồi đứng yên.', 30, GREY, 700, 'start', HALO));
+        const ot = 'Otis, 1854: cắt dây, buồng đứng yên', ow = estW(ot, 30);
+        O += op(ha, `<rect x="106" y="526" width="${f1(ow + 28)}" height="48" rx="12" fill="${OUT}" fill-opacity="0.92" stroke="#5a6b86" stroke-width="2"/>` + TX(120, 560, ot, 30, GREY, 700));
         O += mark([760, 700], true, sw(T.khong - 0.1));
       }
       return O;
@@ -716,7 +747,7 @@
     }
     function endLabels(t) {
       const F = K.carF(t);
-      return label('khống chế vượt tốc', 380, 836, GOVC[0] + 30, GOVC[1] + 20, fin(t, T.name + 0.6, 0.5), AMB) + label('phanh an toàn', 150, 1240, RL, F + 30, fin(t, T.phanh + 0.3, 0.5), GREEN);
+      return label('khống chế vượt tốc', 120, 836, GOVC[0] + 30, GOVC[1] + 20, fin(t, T.name + 0.6, 0.5), AMB) + label('phanh an toàn', 150, 1240, RL, F + 30, fin(t, T.phanh + 0.3, 0.5), GREEN);
     }
 
     const camG = (c, inner) => `<g transform="translate(${f1(c.ax)} ${f1(c.ay)}) scale(${c.z.toFixed(4)}) translate(${f1(-c.cx)} ${f1(-c.cy)})">${inner}</g>`;
@@ -736,6 +767,7 @@
         s += `<rect width="1080" height="1920" fill="${OUT}" opacity="${f2(0.86 * va)}"/>`;
         const pz = lerp(1, id === 'gentle' ? 1.22 : 1.1, seg(t, S[sc - 1], S[sc]));
         s += op(ca, `<g transform="translate(540 960) scale(${pz.toFixed(4)}) translate(-540 -960)">${PANELF[id](t)}</g>`);
+        if (id === 'gentle') s += op(ca, gentleHeads(t, pz));
       } else if (XF[id] && t < S[sc - 1] + 0.5) {
         const pid = K.LINES[sc - 2][0], pc = camRaw(pid, 1, S[sc - 1]), w = sm(seg(t, S[sc - 1], S[sc - 1] + 0.5));
         const D0 = { z: pc[0], cx: pc[1], cy: pc[2], ax: 540, ay: pc[3] };
