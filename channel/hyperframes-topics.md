@@ -59,6 +59,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [x] Phanh động cơ xe tải — cách hoạt động (xả khí nén cuối kỳ nén, phanh khí xả, retarder) và vì sao cần (xuống đèo dài, phanh bánh quá nhiệt); CÓ LỒNG TIẾNG, dạng giải thích — `pieces/phanh-dong-co-hyperframes/` — làm theo yêu cầu 12/12
 - [x] Máy bơm lốp ô tô cắm tẩu — kể kiểu "bạn là nhà phát minh": bơm tay → … → bơm pin (mau hết) → cắm thẳng tẩu 12 V; giấu tên tới cuối; giải thích kiểu lớp 5; CÓ LỒNG TIẾNG (Tuan Anh) — `pieces/bom-lop-tau-hyperframes/` — làm theo yêu cầu 14/12
 - [x] Đầu kéo nối với thùng xe (mâm kéo) — kể như một đứa trẻ thử làm này làm kia (không dùng chữ "phát minh"), từ cột dây thừng → … → mâm kéo hiện đại (chốt kéo, hàm khoá, chân chống, dây hơi/điện); giấu tên tới cuối; giải thích kiểu lớp 5; CÓ LỒNG TIẾNG (Tuan Anh) + phụ đề — `pieces/mam-keo-dau-keo-hyperframes/` — làm theo yêu cầu 15/12
+- [~] Ô tô lội nước mùa lũ: vì sao chết máy — nước vào cổ hút gió → xi lanh → thuỷ kích (cong tay biên), chập điện, khoá đề lại là hỏng nặng; không lồng tiếng — `pieces/xe-ngap-nuoc-hyperframes/` — làm theo yêu cầu 16/12
 - [x] Bếp hồng ngoại — đèn halogen/dây đốt, mặt kính, điều khiển nhiệt (CN6 KNTT B13) — `pieces/bep-hong-ngoai-hyperframes/`
 - [ ] Đèn sợi đốt, huỳnh quang, LED — vì sao LED tiết kiệm (CN6 KNTT B11)
 
