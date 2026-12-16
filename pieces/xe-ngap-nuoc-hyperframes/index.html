@@ -530,7 +530,7 @@
         D += op(cA, r.s);
         const pM = scr(cam, r.car.M(INT[0][0], INT[0][1])), pW = scr(cam, [r.Fx - 4, r.base - hw * G5.k * 0.85]);
         O += op(cA, label('cửa hút gió', 470, 880, pM[0], pM[1], sm(seg(t, T.lab5, T.lab5 + 0.4)) * (1 - sm(seg(t, T.wave5[0] - 0.2, T.wave5[0] + 0.2))), YEL, 'start'));
-        O += op(cA, label('sóng mũi', 540, 1240, pW[0], pW[1], sm(seg(t, T.wave5[0] + 0.3, T.wave5[0] + 0.7)), WTXT, 'start'));
+        O += op(cA, label('sóng mũi', 590, 990, pW[0], pW[1], sm(seg(t, T.wave5[0] + 0.3, T.wave5[0] + 0.7)), WTXT, 'start'));
         O += op(cA, tag('≈30 km/h', 130, 760, sm(seg(t, T.fast5 + 0.1, T.fast5 + 0.5)), RED, 48, 'start', true));
       } else {
         const xf = (t - T.cmp5) * K.V5F * GT5.k, xs = (t - T.cmp5) * K.V1 * GB5.k;
@@ -577,7 +577,8 @@
         const fo = 1 - sm(seg(t, T.zoom6[0] - 0.3, T.zoom6[0]));
         O += label('khí xả', 130, 900, pB[0], pB[1], sm(seg(t, T.lab6b, T.lab6b + 0.4)) * (1 - sm(seg(t, T.stop6, T.stop6 + 0.4))), HOT, 'start');
         O += label('ống xả', 560, 960, pP[0], pP[1], sm(seg(t, T.lab6a, T.lab6a + 0.4)) * fo, WH, 'start');
-        O += label('nước chảy ngược', 130, 960, pWf[0], pWf[1], sm(seg(t, T.lab6c, T.lab6c + 0.4)), WH, 'start');
+        const pPipe = scr(c, car.M(520, 185));
+        O += label('nước chảy ngược', 130, 960, pPipe[0], pPipe[1], sm(seg(t, T.lab6c, T.lab6c + 0.4)), WH, 'start');
         // the wrong action, on a red chip (held from the stop to the end of beat A)
         const xa = sm(seg(t, T.x6, T.x6 + 0.3)) * (1 - sm(seg(t, T.cutB6 - 0.2, T.cutB6)));
         if (xa > 0.01) { const id = ++LID; O += op(xa, `<rect x="114" y="640" width="400" height="92" rx="18" fill="${OUT}" opacity="0.9" stroke="${RED}" stroke-width="4"/>` + TX(140, 708, '✕ Dừng xe', 64, RED, 900, 'start', `data-l="${id}" letter-spacing="-1"`)); }
@@ -630,21 +631,27 @@
       D += car.wheels + car.body + car.bay + FOC('conn', car.conn);
       // vertical dimension bracket road → underbody (133 mm), turns blue when the water reaches it
       const ha = sm(seg(t, T.hero7, T.hero7 + 0.4)), wet = sm(seg(t, 52.2, 52.45));
-      { const p0 = car.Mw(3150, 0), p1 = car.Mw(3150, 133), col = mixC(YEL, WSURF, wet), cap = 6;
+      let BR = '';
+      { const p0 = car.Mw(2750, 0), p1 = car.Mw(2750, 133), col = mixC(YEL, WSURF, wet), cap = 6;
         let q = pline([p0, p1], col, 2.4) + pline([[p0[0] - cap, p0[1]], [p0[0] + cap, p0[1]]], col, 2.4) + pline([[p1[0] - cap, p1[1]], [p1[0] + cap, p1[1]]], col, 2.4);
-        q += pline([car.Mw(2750, 133), car.Mw(3200, 133)], col, 0.9, 'stroke-dasharray="3 2"');
-        D += op(ha, q); }
-      D += water(base, t, { amp: 1.2, sw: 1.6 });
+        q += pline([car.Mw(2550, 133), car.Mw(2950, 133)], col, 0.9, 'stroke-dasharray="3 2"');
+        // ground: a short road line with hatching under the bracket
+        const g0 = car.Mw(2450, 0), g1 = car.Mw(3050, 0);
+        q += pline([g0, g1], '#9aa4b2', 2.2);
+        for (let x = g0[0] + 2; x < g1[0]; x += 6) q += pline([[x, g0[1] + 1], [x - 4, g0[1] + 6]], '#9aa4b2', 1);
+        BR = op(ha, q); }
+      D += water(base, t, { amp: 1.2, sw: 1.6 }) + BR;
       // sparks at the wet connector
       const cc = car.M(CONN[0], CONN[1]);
       for (const [ts, h] of K.SPARKS) { const age = t - ts; if (age < 0 || age > 0.2) continue; const a = 1 - age / 0.2; let s = `<circle cx="${f1(cc[0])}" cy="${f1(cc[1])}" r="${f1(14 + 10 * age / 0.2)}" fill="url(#glowY)"/>`; for (let i = 0; i < 7; i++) { const q = h * 6 + i * TAU / 7, r1 = 4 + 16 * (0.5 + 0.5 * K.hash(i + Math.round(ts * 100))); s += pline([[cc[0] + Math.cos(q) * 3, cc[1] + Math.sin(q) * 3], [cc[0] + Math.cos(q) * r1, cc[1] + Math.sin(q) * r1]], '#fff3b0', 1.6); } D += op(a, s); }
-      const pC = scr(c, cc), pU = scr(c, car.Mw(3150, 66));
+      const pC = scr(c, cc);
       let O = label('giắc điện', 130, 880, pC[0], pC[1], sm(seg(t, T.lab7b, T.lab7b + 0.4)), YEL, 'start');
-      O += op(ha, chip(130, 1120, '133 mm', 64) + hero('133 mm', 130, 1120, 1, mixC(YEL, WTXT, wet), 'start', '', 64));
-      O += op(ha, pline([[364, 1100], [pU[0] - 12, pU[1]]], mixC(YEL, WTXT, wet), 3));
-      O += tag('gầm xe', 130, 1190, ha, GREY, 34, 'start', true);
-      O += dash(t, sm(seg(t, S[6] + 0.3, S[6] + 0.7)));
-      O += tag('✕ mất điện', 610, 820, sm(seg(t, T.lab7c, T.lab7c + 0.3)), RED, 44, 'start', true);
+      O += op(ha, chip(246, 1122, '133 mm', 60) + hero('133 mm', 246, 1122, 1, mixC(YEL, WTXT, wet), 'start', '', 60));
+      O += tag('gầm xe', 246, 1196, ha, GREY, 34, 'start', true);
+      // instrument cluster in an inset bubble, leader to the dashboard behind the windshield
+      { const da = sm(seg(t, S[6] + 0.3, S[6] + 0.7)), pD = scr(c, car.M(2950, 1000));
+        if (da > 0.01) O += op(da, pline([[300, 668], pD], '#5a6b86', 4) + dot(pD, 7, '#5a6b86', `stroke="${OUT}" stroke-width="2"`) + `<rect x="118" y="552" width="254" height="124" rx="24" fill="${OUT}" stroke="#5a6b86" stroke-width="3"/>` + `<g transform="translate(130 562) scale(0.85) translate(-610 -630)">` + dash(t, 1) + '</g>'); }
+      O += tag('✕ mất điện', 396, 630, sm(seg(t, T.lab7c, T.lab7c + 0.3)), RED, 44, 'start', true);
       const tt = title(['Nước chạm mạch điện'], 'Giắc cắm ướt dễ chập', K.speedLabel(t));
       return { D, cam: c, O, tt };
     }
@@ -673,7 +680,7 @@
       D += op(sm(seg(t, S[7] + 0.1, S[7] + 0.5)), keyIcon([800, 700], ka, 1.1, '#e7c46a'));
       const pS = scr(c, e.M(pcn[0] - 80, pcn[1] - 30)), pR = scr(c, e.M(...e.mid));
       let O = label('máy đề', 130, 1240, pS[0], pS[1], sm(seg(t, T.lab8a, T.lab8a + 0.4)), YEL, 'start');
-      O += label('tay biên', 130, 1010, pR[0], pR[1], sm(seg(t, T.lab8b, T.lab8b + 0.4)) * (1 - sm(seg(t, T.snap8, T.snap8 + 0.2))), WH, 'start');
+      O += label('tay biên', 130, 820, pR[0], pR[1], sm(seg(t, T.lab8b, T.lab8b + 0.4)) * (1 - sm(seg(t, T.snap8, T.snap8 + 0.2))), WH, 'start');
       const ha = sm(seg(t, T.hero8, T.hero8 + 0.4));
       if (ha > 0.01) { const id = ++LID; O += op(ha, TX(130, 800, 'vài chục', 72, RED, 900, 'start', `data-l="${id}" letter-spacing="-2" ${HALO}`) + TX(130, 876, 'triệu đồng', 72, RED, 900, 'start', `data-l="${id}" letter-spacing="-2" ${HALO}`)); }
       const tt = title(['Chết máy: đừng đề lại'], 'Máy đề ép piston vào nước', K.speedLabel(t));
@@ -747,7 +754,7 @@
           op(L(1), TX(134, 770, 'nhưng không nén được.', 56, WH, 900, 'start', `data-l="${id}"`)) +
           op(L(2), TX(134, 865, '✓ Đi chậm ≈5 km/h', 40, GRN, 900, 'start', `data-l="${id}"`)) +
           op(L(3), TX(134, 925, '✓ Đừng dừng giữa nước', 40, GRN, 900, 'start', `data-l="${id}"`)) +
-          op(L(4), TX(134, 985, '✕ Chết máy: đừng đề lại', 40, RED, 900, 'start', `data-l="${id}"`)));
+          op(L(4), TX(134, 985, '✓ Chết máy: tắt khoá, gọi cứu hộ', 34, GRN, 900, 'start', `data-l="${id}"`)));
       }
       const tA = 1 - sm(seg(t, T.card9 - 0.5, T.card9 - 0.1)), tB = sm(seg(t, T.card9, T.card9 + 0.4));
       const tt = tA > 0.01 ? op(tA, title(['Sai và đúng'], 'Tắt khoá, đẩy xe, gọi cứu hộ', K.speedLabel(t))) : op(tB, title(['Vì sao chết máy?'], 'Tóm lại', ''));
