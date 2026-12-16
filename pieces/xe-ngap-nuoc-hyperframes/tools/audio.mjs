@@ -58,6 +58,7 @@ const fireHz = (t) => K.rate(t) / 180;                       // 4 firings per 72
 // idle hum while the engine turns at (near) real speed: scene 1 (sags in the sputter), scene 6 until the stop
 tone(0, T.stall1, (t) => 2 * fireHz(t) + 1, (t) => 0.022 * Math.min(1, t / 0.3) * (t > T.sput1[0] ? 0.6 + 0.4 * Math.sin(TAU * 7 * t) : 1), [0.4, 1, 0.8, 0.6, 0.4, 0.25, 0.15]);
 tone(S[5], T.stop6, (t) => 2 * fireHz(t) + 1, (t) => 0.02 * Math.min(1, (t - S[5]) / 0.2), [0.4, 1, 0.8, 0.6, 0.4, 0.25, 0.15]);
+tone(T.run6, S[6], (t) => 2 * fireHz(t) + 1, (t) => 0.02 * Math.min(1, (t - T.run6) / 0.15) * Math.min(1, (S[6] - t) / 0.15), [0.4, 1, 0.8, 0.6, 0.4, 0.25, 0.15]);
 for (const [t] of K.FIRES) {
   const sc = K.scene(t), sp = K.rate(t) / K.R1, dec = 10 + 20 * clamp(sp);
   if (sc === 1) thump(t, t > T.sput1[0] ? 0.06 : 0.025, dec);
@@ -85,10 +86,12 @@ clunk(T.stall5, 0.07);
 for (let t = T.cmp5 + 0.1; t < S[5] - 0.2; t += 0.12 + 0.15 * rnd()) chirp(t, 600 + 600 * rnd(), 0.018);
 // scene 6: exhaust bubbles (on the picture's bubble list), water back up the pipe after the stop
 for (const [tb, h1] of K.BUBS) if (tb > S[5] || tb < T.stall1) { if (h1 < 0.55) chirp(tb, 450 + 600 * h1, 0.03); }
-for (let t = T.back6[0]; t < T.back6[1]; t += 0.22 + 0.1 * rnd()) glug(t, 300 + 100 * rnd(), 0.04);
-// scene 7: fan hum + splashes once the blades reach the water, spark ticks
-tone(S[6], S[7], () => 220, (t) => 0.012 * Math.min(1, (t - S[6]) / 0.3) * Math.min(1, (S[7] - t) / 0.2), [1, 0.4, 0.2]);
-for (let t = 52.9; t < S[7] - 0.2; t += 0.1 + 0.12 * rnd()) chirp(t, 700 + 600 * rnd(), 0.025);
+for (let t = T.back6[0]; t < T.back6[1]; t += 0.18 + 0.1 * rnd()) glug(t, 300 + 100 * rnd() - 80 * seg(t, T.back6[0], T.back6[1]), 0.045);
+clunk(T.eng6, 0.05, 0.5);
+// scene 7: water rising (low swelling tone + trickles), electrical hum of the car until the short, spark ticks, power-down glide
+tone(S[6], T.dark7, () => 120, (t) => 0.01 * Math.min(1, (t - S[6]) / 0.3) * Math.min(1, (T.dark7 - t) / 0.05), [1, 0.5, 0.3, 0.2]);
+for (let t = S[6] + 0.2; t < S[7] - 0.2; t += 0.12 + 0.15 * rnd()) chirp(t, 500 + 500 * rnd(), 0.016);
+glide(T.dark7, T.dark7 + 0.9, 480, 70, 0.03, 0.5);
 for (const [ts] of K.SPARKS) { tick(ts, 3200, 0.05); tick(ts + 0.03, 2600, 0.035); }
 // scene 8: key click, starter whirr, snap
 tick(T.key8, 1800, 0.06); tick(T.key8 + 0.05, 2400, 0.04);
@@ -101,7 +104,7 @@ for (const [a, b] of T.starts9) { tick(a - 0.08, 1800, 0.05); starter(a, b, 0.02
 clunk(T.starts9[0][1], 0.07, 0.8);
 const buzz = (t) => { pluck(X, t, n('D3'), 0.04, 0.5); pluck(X, t + 0.02, n('Ab3'), 0.03, 0.5); };
 const chime = (t) => { pluck(X, t, n('D5'), 0.035, 0.7); pluck(X, t + 0.08, n('F#5'), 0.03, 0.7); pluck(X, t + 0.16, n('A5'), 0.03, 0.8); };
-buzz(T.lab5b); chime(T.hero5); buzz(T.pA9 + 0.2); chime(T.pB9 + 0.4); buzz(T.lab8c);
+buzz(T.lab5b); chime(T.hero5); buzz(T.x6); chime(T.hero6); buzz(T.lab7c); buzz(T.pA9 + 0.2); chime(T.pB9 + 0.4); buzz(T.lab8c);
 for (let t = T.card9 + 0.3; t < DUR - 0.8; t += 0.15 + 0.2 * rnd()) chirp(t, 400 + 500 * rnd(), 0.015);
 // drips
 for (const t of K.DRIPS) chirp(t, 900, 0.04, 0.03, 2.2);

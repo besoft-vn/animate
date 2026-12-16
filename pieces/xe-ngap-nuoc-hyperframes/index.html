@@ -95,6 +95,11 @@
       return s;
     }
     let LID = 0;
+    // dark rounded backing behind a text line (labels on artwork stay readable)
+    function chip(x, y, str, size, anchor = 'start', a = 0.82) {
+      const wd = str.length * size * 0.56, bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x;
+      return `<rect x="${f1(bx - 12)}" y="${f1(y - size * 0.92)}" width="${f1(wd + 24)}" height="${f1(size * 1.22)}" rx="12" fill="${OUT}" opacity="${a}"/>`;
+    }
     function label(str, x, y, px, py, al, col = WH, anchor = 'start', size = 36) {
       if (al <= 0.01) return '';
       const id = ++LID;
@@ -104,16 +109,16 @@
       if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
       const pts = [[lx, ly], [px, py]];
       const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline(pts, col, 3.5);
-      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
+      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + chip(x, y, str, size, anchor) + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
     }
     function hero(str, x, y, al, col, anchor = 'start', cap = '', size = 88) {
       if (al <= 0.01) return '';
       const id = ++LID;
       let s = TX(x, y, str, size, col, 900, anchor, `data-l="${id}" letter-spacing="-2" ${HALO}`);
-      if (cap) s += TX(x, y + 50, cap, 34, GREY, 700, anchor, `data-l="${id}" ${HALO}`);
+      if (cap) s += chip(x, y + 50, cap, 34, anchor) + TX(x, y + 50, cap, 34, GREY, 700, anchor, `data-l="${id}" ${HALO}`);
       return op(al, s);
     }
-    const tag = (str, x, y, al, col, size = 40, anchor = 'start') => { if (al <= 0.01) return ''; const id = ++LID; return op(al, TX(x, y, str, size, col, 900, anchor, `data-l="${id}" ${HALO}`)); };
+    const tag = (str, x, y, al, col, size = 40, anchor = 'start', ch = false) => { if (al <= 0.01) return ''; const id = ++LID; return op(al, (ch ? chip(x, y, str, size, anchor) : '') + TX(x, y, str, size, col, 900, anchor, `data-l="${id}" ${HALO}`)); };
 
     // =============================== CAMERA (one group; tools/layoutcheck.mjs reads it) ===============================
     const CAM0 = { ax: 0, ay: 0, z: 1, cx: 0, cy: 0 };
@@ -209,7 +214,7 @@
         intake = op(o.intake, q);
       }
       if ((o.exhaust || 0) > 0.01) {
-        const ep = Q(EXH), w = 54 * k;
+        const ep = Q(EXH), w = 54 * k * (o.exW || 1);
         let q = pline(ep, OUT, w + 5) + pline(ep, 'url(#chromeH)', w) + pline(ep, '#141a24', w * 0.6);
         if (o.gas != null) q += pline(ep, HOT, Math.max(2, w * 0.24), `stroke-dasharray="${f1(w * 0.6)} ${f1(w * 0.9)}" stroke-dashoffset="${f1(o.gas)}" opacity="${f1(o.gasA ?? 0.9)}"`);
         const tp = Q(EXH.slice(4));
@@ -278,8 +283,9 @@
           const ox = -0.35 * K.CR * Math.sin(a * DEG), cpv = K.CR * Math.cos(a * DEG);
           let z = '';
           if (j === 0) {
-            const u = (ph % 180) / 180, ga = [0.85 - 0.35 * u, 0.55 - 0.2 * u, 0.35, 0.4 + 0.3 * u][stk];
-            z += op(ga, R(x - 36, crown, x + 36, DECK, SCOL[stk]));
+            // only the cylinder that is firing is coloured (orange); the other three stay neutral and dim
+            const u = (ph % 180) / 180;
+            z += stk === 0 ? op(0.95 - 0.45 * u, R(x - 36, crown, x + 36, DECK, HOT)) : op(0.16, R(x - 36, crown, x + 36, DECK, C_NEN));
             if (stk === 0 && ph < 60) { const ce = M(x, (crown + DECK) / 2); z += `<ellipse cx="${f1(ce[0])}" cy="${f1(ce[1])}" rx="${f1(60 * k)}" ry="${f1(50 * k)}" fill="url(#glowO)" opacity="${f1(1 - ph / 60)}"/>`; }
           }
           z += bar(M(x, pd), M(x + ox, cpv), 13 * k, '#a7b1bf', 1.5);
@@ -345,7 +351,7 @@
       if (o.ring) { const pts = []; for (let i = 0; i < 120; i++) { const q = a * DEG + i * TAU / 120, rr = i % 2 ? FLY : FLY + 5; pts.push(M(rr * Math.sin(q), rr * Math.cos(q))); } fw = poly(pts, '#59616e', `stroke="${OUT}" stroke-width="1.5"`) + dot(M(0, 0), (FLY - 8) * k, '#2c333e', `stroke="${OUT}" stroke-width="2"`); }
       const A = a * DEG, cp = [K.CR * Math.sin(A), K.CR * Math.cos(A)];
       fw += poly([...arcPts(0, 0, 80, A + Math.PI - 1.1, A + Math.PI + 1.1, 16).map((p) => M(p[0], -p[1])), ...arcPts(0, 0, 30, A + Math.PI + 1.1, A + Math.PI - 1.1, 8).map((p) => M(p[0], -p[1]))], '#6b7584', `stroke="${OUT}" stroke-width="2"`);
-      fw += bar(M(0, 0), M(...cp), 30 * k, '#838d9b', 2) + dot(M(0, 0), 16 * k, '#9aa4b2');
+      const web = bar(M(0, 0), M(...cp), 30 * k, '#838d9b', 2) + dot(M(0, 0), 16 * k, '#9aa4b2');
       // water layer between crown and deck
       const wpts = [M(-hb, wtop), M(hb, wtop), M(hb, crown), M(-hb, crown)];
       let wt = poly(wpts, WCOL, 'stroke="none" fill-opacity="0.85"') + pline([M(-hb, wtop - 0.5), M(hb, wtop - 0.5)], WSURF, 3);
@@ -357,11 +363,14 @@
       const P0 = [0, pin], d = [cp[0] - P0[0], cp[1] - P0[1]], L = Math.hypot(...d), nrm = [-d[1] / L, d[0] / L];
       const rcol = mixC('#a7b1bf', RED, clamp(bul / 12)), snap = o.snap || 0;
       const rodPts = (u0, u1, off) => { const p = []; for (let i = 0; i <= 14; i++) { const u = lerp(u0, u1, i / 14), b = -bul * Math.sin(Math.PI * u); p.push(M(P0[0] + d[0] * u + nrm[0] * b + off[0], P0[1] + d[1] * u + nrm[1] * b + off[1])); } return p; };
-      let rod = '';
-      if (snap < 0.01) { const p = rodPts(0, 1, [0, 0]); rod = pline(p, OUT, 16 * k + 6) + pline(p, rcol, 16 * k); }
-      else { const B = o.brk, dl = [B[0] - cp[0], B[1] - cp[1]], Ll = Math.hypot(...dl), lo = [cp[0] + dl[0] / Ll * K.ROD * 0.45, cp[1] + dl[1] / Ll * K.ROD * 0.45];
-        for (const p of [[M(...P0), M(B[0] - 5, B[1] + 4)], [M(...cp), M(...lo)]]) rod += pline(p, OUT, 16 * k + 6) + pline(p, RED, 16 * k); }
-      rod += dot(M(...P0), 7 * k, '#7d8696') + dot(M(...cp), 10 * k, '#b3bcc8');
+      let rod = '', rlo = '';
+      if (snap < 0.01) { const p = rodPts(0, 1, [0, 0]); rod = pline(p, OUT, 16 * k + 6) + pline(p, rcol, 16 * k); rod += dot(M(...cp), 10 * k, '#b3bcc8'); }
+      else { // broken: the upper piece hangs from the piston; the lower piece swings with the crank, in the crank's layer (behind the cut plane)
+        const B = o.brk, dl = [B[0] - cp[0], B[1] - cp[1]], Ll = Math.hypot(...dl), lo = [cp[0] + dl[0] / Ll * K.ROD * 0.45, cp[1] + dl[1] / Ll * K.ROD * 0.45];
+        rod += pline([M(...P0), M(B[0] - 5, B[1] + 4)], OUT, 16 * k + 6) + pline([M(...P0), M(B[0] - 5, B[1] + 4)], RED, 16 * k);
+        rlo = pline([M(...cp), M(...lo)], OUT, 16 * k + 6) + pline([M(...cp), M(...lo)], '#b0565a', 16 * k); }
+      fw += rlo + web + (snap > 0.01 ? dot(M(...cp), 10 * k, '#b3bcc8') : '');
+      rod += dot(M(...P0), 7 * k, '#7d8696');
       const mid = snap > 0.01 ? o.brk : (() => { const b = -bul; return [P0[0] + d[0] * 0.5 + nrm[0] * b, P0[1] + d[1] * 0.5 + nrm[1] * b]; })();
       return { st, fw, wt, pc, rod, M, mid, cp };
     }
@@ -376,6 +385,21 @@
     // =============================== SCENE 1: wading into a flooded street; the engine stops (real speed) ===============================
     const G1 = { X: 80, Y: 1340, k: 0.19 };
     const kick = (t, amp) => { let y = 0, i = K.lastFire(t); for (; i >= 0; i--) { const age = t - K.FIRES[i][0]; if (age > 0.08) break; y += -amp * Math.exp(-age / 0.02) * Math.cos(age * TAU * 18); } return y; };
+    // tachometer (no numbers): needle at idle, flickers in the sputter, drops to 0 at the stall; warning lights come on
+    function tach(t, c, al) {
+      if (al <= 0.01) return '';
+      const r = 74, a0 = 150 * DEG, sw = 240 * DEG;
+      let v = t < T.sput1[0] ? 0.3 + 0.015 * Math.sin(t * 9.3) : t < T.stall1 ? 0.3 - 0.12 * seg(t, T.sput1[0], T.stall1) + 0.07 * Math.sin(t * 37) * Math.sin(t * 11) : 0.18 * Math.exp(-(t - T.stall1) / 0.12);
+      const off = t > T.stall1;
+      let q = dot(c, r + 10, '#0d131c', `stroke="#5a6b86" stroke-width="3"`);
+      for (let i = 0; i <= 8; i++) { const a = a0 + sw * i / 8, r0 = i % 2 ? r - 10 : r - 18; q += pline([[c[0] + Math.cos(a) * r0, c[1] + Math.sin(a) * r0], [c[0] + Math.cos(a) * (r - 2), c[1] + Math.sin(a) * (r - 2)]], i > 6 ? RED : GREY, i % 2 ? 2 : 4); }
+      const a = a0 + sw * v;
+      q += pline([c, [c[0] + Math.cos(a) * (r - 12), c[1] + Math.sin(a) * (r - 12)]], HOT, 6) + dot(c, 9, '#9aa4b2');
+      // warning lamps (battery, oil) below the dial: dark while running, amber after the stall
+      const wl = off ? (0.75 + 0.25 * Math.sin(t * TAU * 1.3)) : 0;
+      for (const [dx, sh] of [[-30, 0], [30, 1]]) { const p = [c[0] + dx, c[1] + 46]; q += `<rect x="${f1(p[0] - 17)}" y="${f1(p[1] - 11)}" width="34" height="22" rx="4" fill="${off ? '#e0a020' : '#2a3340'}" opacity="${off ? wl.toFixed(2) : 1}"/>`; if (!sh) q += pline([[p[0] - 9, p[1] - 11], [p[0] - 9, p[1] - 15]], OUT, 3) + pline([[p[0] + 9, p[1] - 11], [p[0] + 9, p[1] - 15]], OUT, 3); else q += pline([[p[0] - 12, p[1] + 4], [p[0] + 10, p[1] - 4]], OUT, 3); }
+      return op(al, q);
+    }
     function scene1(t) {
       const k = G1.k, H = 300 * sm(seg(t, T.rise1[0], T.rise1[1])), base = G1.Y - H * k, xo = K.xCar1(t) * k;
       const fwc = [G1.X + WB.FX * k, G1.Y - WB.Y * k];
@@ -397,13 +421,13 @@
       let O = label('mực nước', 130, 1230, pW[0], pW[1], sm(seg(t, T.lab1a, T.lab1a + 0.4)), WTXT, 'start');
       O += label('tâm bánh', 560, 1000, pC[0], pC[1], la, YEL, 'start');
       O += hero('≈30 cm', 130, 960, sm(seg(t, T.hero1, T.hero1 + 0.4)), WTXT, 'start', '', 88);
+      O += tach(t, [790, 700], sm(seg(t, 0.6, 1.0)));
       const tt = title(['Xe lội nước mùa lũ'], 'Máy đang nổ bỗng tắt phụt', K.speedLabel(t));
       return { D, cam: c, O, tt };
     }
 
     // =============================== SCENE 2: inside — 4 cylinders in sync (1-3-4-2), then ONE cylinder compresses air ===============================
     const G2 = { X: 540, Y: 1240, k: 2.0 };
-    const nsubAt = (t) => Math.max(1, Math.min(8, Math.ceil(K.rate(t) / 30 / 25)));
     const GC2 = { X: 640, Y: 700, k: 3.3 };
     const dOf = (a) => K.GAP + (K.TDCD - K.pinDist(a));
     function scene2(t) {
@@ -411,7 +435,7 @@
       const c = { ax: 540, ay: 1000, z: 1 + 0.03 * seg(t, S[1], S[2]), cx: 540, cy: 1000 };
       let D = '', O = '';
       if (xa > 0.01) {
-        const e = engine4(t, G2, { nsub: nsubAt(t) });
+        const e = engine4(t, G2, { nsub: 1 });   // crisp: no motion-blur copies
         D += op(xa, e.st + FOC('engine', e.mv));
         const na = sm(seg(t, S[1] + 0.3, S[1] + 0.8)) * xa;
         if (na > 0.01) { for (let c2 = 0; c2 < 4; c2++) { const p = scr(c, e.M(P4[c2], DECK + 64)), f = recentFire(t, c2, 0.3); const id = ++LID; O += op(na, TX(p[0], p[1] - 18, String(c2 + 1), 48, mixC(WH, HOT, f), 900, 'middle', `data-l="${id}" ${HALO}`)); } }
@@ -447,10 +471,10 @@
       O += hero('≈36 ml', 130, 1180, ha, WTXT, 'start', '≈1/9 lon nước ngọt', 80);
       // soda can (330 ml) with 1/9 of it filled
       const ca = sm(seg(t, T.hero3 + 0.5, T.hero3 + 0.9));
-      if (ca > 0.01) { const x0 = 600, y0 = 1080, w = 76, h = 150, f = sm(seg(t, T.hero3 + 0.7, T.hero3 + 1.6)) * h / 9;
-        let s = `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="14" fill="#1c2430" stroke="${GREY}" stroke-width="4"/>`;
+      if (ca > 0.01) { const x0 = 470, y0 = 960, w = 104, h = 200, f = sm(seg(t, T.hero3 + 0.7, T.hero3 + 1.6)) * h / 9;
+        let s = `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="16" fill="#1c2430" stroke="${GREY}" stroke-width="5"/>` + `<rect x="${x0 + 22}" y="${y0 - 10}" width="${w - 44}" height="12" rx="4" fill="${GREY}"/>`;
         s += `<rect x="${x0 + 4}" y="${f1(y0 + h - 4 - f)}" width="${w - 8}" height="${f1(f)}" rx="6" fill="${WCOL}" opacity="0.9"/>`;
-        for (let i = 1; i < 9; i++) s += pline([[x0 + 6, y0 + h * i / 9], [x0 + 16, y0 + h * i / 9]], GREY, 2, 'opacity="0.5"');
+        for (let i = 1; i < 9; i++) s += pline([[x0 + 6, y0 + h * i / 9], [x0 + 22, y0 + h * i / 9]], GREY, 3, 'opacity="0.6"');
         D += op(ca, s); }
       const tt = title(['Nước không nén được'], 'Chỉ ≈36 ml là đủ khoá máy', K.speedLabel(t));
       return { D, cam: c, O, tt };
@@ -481,7 +505,7 @@
     }
 
     // =============================== SCENE 5: the intake — WRONG: fast → bow wave → water sucked in; vs slow ===============================
-    const G5 = { X: 90, Y: 1300, k: 0.19 };
+    const G5 = { X: 50, Y: 1300, k: 0.19 };
     const GT5 = { X: 110, Y: 1000, k: 0.19 }, GB5 = { X: 110, Y: 1440, k: 0.19 };
     function carInWater(t, g, o) {
       const k = g.k, base = g.Y - o.H * k, Fx = g.X + 4428 * k, bow = bowF(Fx + (o.hw > 150 ? -6 : 0), o.hw * k, o.hw > 150 ? 40 : 60, o.hw > 150 ? 1.5 : 0.5);
@@ -507,14 +531,14 @@
         const pM = scr(cam, r.car.M(INT[0][0], INT[0][1])), pW = scr(cam, [r.Fx - 4, r.base - hw * G5.k * 0.85]);
         O += op(cA, label('cửa hút gió', 470, 880, pM[0], pM[1], sm(seg(t, T.lab5, T.lab5 + 0.4)) * (1 - sm(seg(t, T.wave5[0] - 0.2, T.wave5[0] + 0.2))), YEL, 'start'));
         O += op(cA, label('sóng mũi', 540, 1240, pW[0], pW[1], sm(seg(t, T.wave5[0] + 0.3, T.wave5[0] + 0.7)), WTXT, 'start'));
-        O += op(cA, tag('≈30 km/h', 130, 760, sm(seg(t, T.fast5 + 0.1, T.fast5 + 0.5)), RED, 48));
+        O += op(cA, tag('≈30 km/h', 130, 760, sm(seg(t, T.fast5 + 0.1, T.fast5 + 0.5)), RED, 48, 'start', true));
       } else {
         const xf = (t - T.cmp5) * K.V5F * GT5.k, xs = (t - T.cmp5) * K.V1 * GB5.k;
         const top = carInWater(t, GT5, { H: 300, hw: 520, xo: xf, xmm: (t - T.cmp5) * K.V5F, iw: 1, engRed: 1, yTop: 600, y1: 1062, id: 'intakeT' });
         const bot = carInWater(t, GB5, { H: 300, hw: 50, xo: xs, xmm: (t - T.cmp5) * K.V1, air: t * 140, yTop: 1080, y1: 1500, id: 'intakeB' });
         D += op(cB, top.s + `<rect x="-20" y="1062" width="1120" height="18" fill="${OUT}"/>` + bot.s);
         const la = sm(seg(t, T.lab5b, T.lab5b + 0.4));
-        O += op(cB, tag('≈30 km/h', 130, 690, la, RED, 48) + op(la, xMark([392, 674], 18, RED, 9)));
+        O += op(cB, op(la, `<rect x="114" y="640" width="318" height="64" rx="14" fill="${OUT}" opacity="0.85"/>`) + tag('≈30 km/h', 130, 690, la, RED, 48) + op(la, xMark([398, 672], 18, RED, 9)));
         const ha = sm(seg(t, T.hero5, T.hero5 + 0.4));
         O += hero('≈5 km/h', 130, 1160, ha, GRN, 'start', '', 72) + op(ha, vMark([462, 1130], 22, GRN, 9));
       }
@@ -522,55 +546,105 @@
       return { D, cam, O, tt };
     }
 
-    // =============================== SCENE 6: the exhaust — WRONG: stop in the water → water flows back up the pipe ===============================
+    // =============================== SCENE 6: the exhaust — A (WRONG): stop in the water → water runs back up to the engine; B (RIGHT): 1st gear, keep the throttle ===============================
     const G6 = { X: 90, Y: 1430, k: 0.19 };
+    const lerpCam = (a, b, u) => ({ ax: lerp(a.ax, b.ax, u), ay: lerp(a.ay, b.ay, u), z: lerp(a.z, b.z, u), cx: lerp(a.cx, b.cx, u), cy: lerp(a.cy, b.cy, u) });
     function scene6(t) {
-      const k = G6.k, run = t < T.stop6, H = 380, base = G6.Y - H * k;
-      const tr = (tt) => (tt < T.stop6 ? (tt - S[5]) : (T.stop6 - S[5])) * K.V1 * k;   // px travelled (car slowly moving until it stops)
-      const xo = tr(t);
-      const c = { ax: 470, ay: 1060, z: 3.6 + 0.12 * seg(t, S[5], T.stop6) + 0.35 * sm(seg(t, T.stop6, S[6])), cx: 125, cy: 1365 };
-      const ew = 0.2 * sm(seg(t, T.back6[0], T.back6[1]));
-      const car = carSide(G6, { spin: xo / k / WB.R, dim: 0.35, exhaust: 1, gas: run ? t * 90 : null, ew, dy: run ? kick(t, 0.3) : 0 });
-      let D = street(G6.Y, xo, 300) + road(G6.Y) + water(base, t, { layer: 'back', drift: xo, amp: 1.5 });
-      D += car.wheels + car.body + car.exh + FOC('exhaust', car.exhR);
-      const tail = car.M(40, 232);
-      D += bubbles(t, tail, surfY(tail[0], t, base, 1.5, null, xo), (tt) => tr(tt), 1, S[5], T.stop6);
-      D += water(base, t, { drift: xo, amp: 1.5, sw: 1.5 });
-      const ba = sm(seg(t, T.back6[0], T.back6[0] + 0.3)) * (1 - sm(seg(t, T.back6[1] + 0.3, T.back6[1] + 0.8)));
-      D += op(ba, farrow([tail[0] - 26, tail[1] + 2], [tail[0] + 4, tail[1] - 1], 3, 1, RED));
-      const pB = scr(c, [tail[0] - 30, tail[1] - 40]), pP = scr(c, car.M(200, 212));
-      const wf = partial(EXHR.map((p) => car.M(p[0], p[1])), Math.max(0.02, ew)), pWf = scr(c, wf[wf.length - 1]);
-      let O = label('khí xả', 130, 900, pB[0], pB[1], sm(seg(t, T.lab6b, T.lab6b + 0.4)) * (1 - sm(seg(t, T.stop6, T.stop6 + 0.4))), HOT, 'start');
-      O += label('ống xả', 560, 960, pP[0], pP[1], sm(seg(t, T.lab6a, T.lab6a + 0.4)), WH, 'start');
-      O += label('nước chảy ngược', 130, 1240, pWf[0], pWf[1], sm(seg(t, T.lab6c, T.lab6c + 0.4)), RED, 'start');
-      O += hero('Số 1', 130, 740, sm(seg(t, T.hero6, T.hero6 + 0.4)), GRN, 'start', 'giữ ga đều, đừng dừng', 88);
+      const k = G6.k, H = 380, base = G6.Y - H * k;
+      let D = '', O = '', c;
+      if (t < T.cutB6) {
+        // ---- beat A: the car stops, the bubbles stop, the water runs up the pipe through the muffler to the engine
+        const run = t < T.stop6;
+        const tr = (tt) => (Math.min(tt, T.stop6) - S[5]) * K.V1 * k;
+        const xo = tr(t), zu = sm(seg(t, T.zoom6[0], T.zoom6[1]));
+        const cN = { ax: 470, ay: 1060, z: 3.6 + 0.12 * seg(t, S[5], T.stop6), cx: 125, cy: 1365 }, cW = { ax: 540, ay: 1110, z: 1.0 + 0.04 * seg(t, T.zoom6[1], T.cutB6), cx: 520, cy: 1260 };
+        c = lerpCam(cN, cW, zu);
+        const ew = t < T.zoom6[0] ? 0.18 * sm(seg(t, T.back6[0], T.zoom6[0])) : 0.18 + 0.82 * seg(t, T.zoom6[1] - 0.2, T.back6[1]);
+        const jolt = !run ? 3 * Math.exp(-(t - T.stop6) / 0.12) * Math.sin((t - T.stop6) * 40) : 0;
+        const er = sm(seg(t, T.eng6, T.eng6 + 0.3)) * (0.7 + 0.3 * Math.sin(t * TAU * 1.3));
+        const car = carSide(G6, { spin: xo / k / WB.R, dim: 0.35, exhaust: 1, gas: run ? t * 90 : null, ew, dy: run ? kick(t, 0.3) : jolt, cut: zu, engRed: er, exW: 1 + 1.4 * zu });
+        D += street(G6.Y, xo, 300) + road(G6.Y, 2400) + water(base, t, { layer: 'back', drift: xo, amp: 1.5, y1: 2400 });
+        D += car.wheels + car.body + car.bay + car.exh + FOC('exhaust', car.exhR);
+        const tail = car.M(40, 232);
+        D += bubbles(t, tail, surfY(tail[0], t, base, 1.5, null, xo), tr, 1, S[5], T.stop6);
+        D += water(base, t, { drift: xo, amp: 1.5, sw: 1.5, y1: 2400 });
+        // water entering the tailpipe: arrow at the mouth (close-up only)
+        const ba = sm(seg(t, T.back6[0], T.back6[0] + 0.3)) * (1 - zu);
+        D += op(ba, farrow([tail[0] - 26, tail[1] + 2], [tail[0] + 4, tail[1] - 1], 3, 1, RED));
+        if (er > 0.01) D += op(sm(seg(t, T.eng6, T.eng6 + 0.3)), xMark(car.M(3585, 600), 26, RED, 10));
+        const pB = scr(c, [tail[0] - 30, tail[1] - 40]), pP = scr(c, car.M(200, 212));
+        const wf = partial(EXHR.map((p) => car.M(p[0], p[1])), Math.max(0.02, ew)), pWf = scr(c, wf[wf.length - 1]);
+        const fo = 1 - sm(seg(t, T.zoom6[0] - 0.3, T.zoom6[0]));
+        O += label('khí xả', 130, 900, pB[0], pB[1], sm(seg(t, T.lab6b, T.lab6b + 0.4)) * (1 - sm(seg(t, T.stop6, T.stop6 + 0.4))), HOT, 'start');
+        O += label('ống xả', 560, 960, pP[0], pP[1], sm(seg(t, T.lab6a, T.lab6a + 0.4)) * fo, WH, 'start');
+        O += label('nước chảy ngược', 130, 960, pWf[0], pWf[1], sm(seg(t, T.lab6c, T.lab6c + 0.4)), WH, 'start');
+        // the wrong action, on a red chip (held from the stop to the end of beat A)
+        const xa = sm(seg(t, T.x6, T.x6 + 0.3)) * (1 - sm(seg(t, T.cutB6 - 0.2, T.cutB6)));
+        if (xa > 0.01) { const id = ++LID; O += op(xa, `<rect x="114" y="640" width="400" height="92" rx="18" fill="${OUT}" opacity="0.9" stroke="${RED}" stroke-width="4"/>` + TX(140, 708, '✕ Dừng xe', 64, RED, 900, 'start', `data-l="${id}" letter-spacing="-1"`)); }
+      } else {
+        // ---- beat B: same car, 1st gear, steady throttle → the exhaust keeps blowing, the bubbles push the water back out
+        const tr = (tt) => Math.max(0, tt - T.run6) * K.V1 * k;
+        const xo = tr(t);
+        c = { ax: 470, ay: 1060, z: 2.8 + 0.12 * seg(t, T.cutB6, S[6]), cx: 140, cy: 1365 };
+        const ew = 0.07 * (1 - sm(seg(t, T.run6 + 0.2, T.run6 + 1.4)));
+        const car = carSide(G6, { spin: xo / k / WB.R, dim: 0.35, exhaust: 1, gas: t * 90, ew, dy: kick(t, 0.3) });
+        D += street(G6.Y, xo, 300) + road(G6.Y) + water(base, t, { layer: 'back', drift: xo, amp: 1.5 });
+        D += car.wheels + car.body + car.exh + FOC('exhaust', car.exhR);
+        const tail = car.M(40, 232);
+        D += bubbles(t, tail, surfY(tail[0], t, base, 1.5, null, xo), tr, 1, T.run6, S[6]);
+        D += water(base, t, { drift: xo, amp: 1.5, sw: 1.5 });
+        D = op(lerp(0.45, 1, seg(t, T.cutB6, T.cutB6 + 0.25)), D);
+        const pB = scr(c, [tail[0] - 34, tail[1] - 50]);
+        O += label('khí xả đẩy nước ra', 130, 1000, pB[0], pB[1], sm(seg(t, T.run6 + 0.5, T.run6 + 0.9)), HOT, 'start');
+        const ha = sm(seg(t, T.hero6, T.hero6 + 0.4));
+        O += op(ha, `<rect x="114" y="640" width="640" height="104" rx="18" fill="${OUT}" opacity="0.9" stroke="${GRN}" stroke-width="4"/>`) + hero('✓ Số 1 – giữ ga', 136, 716, ha, GRN, 'start', '', 76);
+      }
       const tt = title(['Ống xả: đừng dừng'], 'Khí xả đẩy nước ra ngoài', K.speedLabel(t));
       return { D, cam: c, O, tt };
     }
 
-    // =============================== SCENE 7: electrics — water reaches a connector → short-circuit spark ===============================
+    // =============================== SCENE 7: electrics — water passes the 133 mm underbody, reaches a connector → spark, the dash goes dark ===============================
     const G7 = { X: 90, Y: 1430, k: 0.19 };
+    // instrument cluster (no text): two dials + lamps; lit until the short circuit, then flickers and goes dark
+    function dash(t, al) {
+      if (al <= 0.01) return '';
+      const x0 = 610, y0 = 630, w = 270, h = 130;
+      const dk = t < T.dark7 ? 1 : t < T.dark7 + 0.5 ? (Math.sin((t - T.dark7) * 70) > 0 ? 0.8 : 0.1) : 0;
+      let q = `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="22" fill="#0b1018" stroke="#5a6b86" stroke-width="3"/>`;
+      for (const [cx, v] of [[x0 + 70, 0.3], [x0 + 200, 0.45]]) {
+        const c = [cx, y0 + 66], r = 46, a0 = 150 * DEG, sw = 240 * DEG;
+        q += dot(c, r, '#121a26', `stroke="${dk > 0.5 ? '#7fd4ff' : '#2a3340'}" stroke-width="3"`);
+        for (let i = 0; i <= 6; i++) { const a = a0 + sw * i / 6; q += pline([[c[0] + Math.cos(a) * (r - 12), c[1] + Math.sin(a) * (r - 12)], [c[0] + Math.cos(a) * (r - 4), c[1] + Math.sin(a) * (r - 4)]], dk > 0.5 ? '#bfe6ff' : '#2a3340', 3); }
+        const a = a0 + sw * (dk > 0.5 ? v + 0.01 * Math.sin(t * 8 + cx) : 0);
+        q += pline([c, [c[0] + Math.cos(a) * (r - 10), c[1] + Math.sin(a) * (r - 10)]], dk > 0.5 ? HOT : '#3a4350', 5) + dot(c, 6, '#59616e');
+      }
+      for (let i = 0; i < 3; i++) q += dot([x0 + 115 + i * 20, y0 + 112], 6, dk > 0.5 ? ['#59d18a', '#e0a020', '#7fd4ff'][i] : '#1e2530', 'stroke="none"');
+      if (dk > 0.01) q += op(0.35 * dk, `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="22" fill="#7fd4ff" opacity="0.12"/>`);
+      return op(al, q);
+    }
     function scene7(t) {
-      const k = G7.k, H = 100 + 440 * seg(t, T.rise7[0], T.rise7[1]), base = G7.Y - H * k;
-      const c = { ax: 560, ay: 1040, z: 2.4 + 0.08 * seg(t, S[6], S[7]), cx: G7.X + 3800 * k, cy: G7.Y - 480 * k };
-      const fanA = t * 14;
-      const car = carSide(G7, { dim: 0.5, cut: 1, fan: 1, fanA, conn: 1 });
+      const k = G7.k, H = K.H7(t), base = G7.Y - H * k;
+      const c = { ax: 560, ay: 1000, z: 2.4 + 0.2 * seg(t, S[6], S[7]), cx: G7.X + 3500 * k, cy: G7.Y - 300 * k };
+      const car = carSide(G7, { dim: 0.5, cut: 1, conn: 1 });
       let D = street(G7.Y, 0, 300) + road(G7.Y) + water(base, t, { layer: 'back', amp: 1.2 });
-      D += car.wheels + car.body + car.bay + FOC('fan', car.fan) + FOC('conn', car.conn);
+      D += car.wheels + car.body + car.bay + FOC('conn', car.conn);
+      // vertical dimension bracket road → underbody (133 mm), turns blue when the water reaches it
+      const ha = sm(seg(t, T.hero7, T.hero7 + 0.4)), wet = sm(seg(t, 52.2, 52.45));
+      { const p0 = car.Mw(3150, 0), p1 = car.Mw(3150, 133), col = mixC(YEL, WSURF, wet), cap = 6;
+        let q = pline([p0, p1], col, 2.4) + pline([[p0[0] - cap, p0[1]], [p0[0] + cap, p0[1]]], col, 2.4) + pline([[p1[0] - cap, p1[1]], [p1[0] + cap, p1[1]]], col, 2.4);
+        q += pline([car.Mw(2750, 133), car.Mw(3200, 133)], col, 0.9, 'stroke-dasharray="3 2"');
+        D += op(ha, q); }
       D += water(base, t, { amp: 1.2, sw: 1.6 });
-      // fan blades hitting the water → spray
-      const fb = car.M(FAN[0], FAN[1] - 190), wet = clamp((H - 330) / 40);
-      D += spray(t, [fb[0], base], 12, 18, wet, WSURF, 1);
       // sparks at the wet connector
       const cc = car.M(CONN[0], CONN[1]);
       for (const [ts, h] of K.SPARKS) { const age = t - ts; if (age < 0 || age > 0.2) continue; const a = 1 - age / 0.2; let s = `<circle cx="${f1(cc[0])}" cy="${f1(cc[1])}" r="${f1(14 + 10 * age / 0.2)}" fill="url(#glowY)"/>`; for (let i = 0; i < 7; i++) { const q = h * 6 + i * TAU / 7, r1 = 4 + 16 * (0.5 + 0.5 * K.hash(i + Math.round(ts * 100))); s += pline([[cc[0] + Math.cos(q) * 3, cc[1] + Math.sin(q) * 3], [cc[0] + Math.cos(q) * r1, cc[1] + Math.sin(q) * r1]], '#fff3b0', 1.6); } D += op(a, s); }
-      // ground clearance line 133 mm
-      const ha = sm(seg(t, T.hero7, T.hero7 + 0.4));
-      D += op(ha, pline([car.Mw(700, 133), car.Mw(4425, 133)], YEL, 1.6, 'stroke-dasharray="5 4"'));
-      const pF = scr(c, car.M(FAN[0], FAN[1] + 120)), pC = scr(c, cc);
-      let O = label('quạt', 600, 700, pF[0], pF[1], sm(seg(t, T.lab7a, T.lab7a + 0.4)), WH, 'start');
-      O += label('giắc điện', 130, 1240, pC[0], pC[1], sm(seg(t, T.lab7b, T.lab7b + 0.4)), YEL, 'start');
-      O += hero('133 mm', 130, 760, ha, YEL, 'start', 'khoảng sáng gầm', 80);
+      const pC = scr(c, cc), pU = scr(c, car.Mw(3150, 66));
+      let O = label('giắc điện', 130, 880, pC[0], pC[1], sm(seg(t, T.lab7b, T.lab7b + 0.4)), YEL, 'start');
+      O += op(ha, chip(130, 1120, '133 mm', 64) + hero('133 mm', 130, 1120, 1, mixC(YEL, WTXT, wet), 'start', '', 64));
+      O += op(ha, pline([[364, 1100], [pU[0] - 12, pU[1]]], mixC(YEL, WTXT, wet), 3));
+      O += tag('gầm xe', 130, 1190, ha, GREY, 34, 'start', true);
+      O += dash(t, sm(seg(t, S[6] + 0.3, S[6] + 0.7)));
+      O += tag('✕ mất điện', 610, 820, sm(seg(t, T.lab7c, T.lab7c + 0.3)), RED, 44, 'start', true);
       const tt = title(['Nước chạm mạch điện'], 'Giắc cắm ướt dễ chập', K.speedLabel(t));
       return { D, cam: c, O, tt };
     }
@@ -600,7 +674,6 @@
       const pS = scr(c, e.M(pcn[0] - 80, pcn[1] - 30)), pR = scr(c, e.M(...e.mid));
       let O = label('máy đề', 130, 1240, pS[0], pS[1], sm(seg(t, T.lab8a, T.lab8a + 0.4)), YEL, 'start');
       O += label('tay biên', 130, 1010, pR[0], pR[1], sm(seg(t, T.lab8b, T.lab8b + 0.4)) * (1 - sm(seg(t, T.snap8, T.snap8 + 0.2))), WH, 'start');
-      O += label('✗ hỏng máy', 130, 1010, pR[0], pR[1], sm(seg(t, T.lab8c, T.lab8c + 0.3)), RED, 'start');
       const ha = sm(seg(t, T.hero8, T.hero8 + 0.4));
       if (ha > 0.01) { const id = ++LID; O += op(ha, TX(130, 800, 'vài chục', 72, RED, 900, 'start', `data-l="${id}" letter-spacing="-2" ${HALO}`) + TX(130, 876, 'triệu đồng', 72, RED, 900, 'start', `data-l="${id}" letter-spacing="-2" ${HALO}`)); }
       const tt = title(['Chết máy: đừng đề lại'], 'Máy đề ép piston vào nước', K.speedLabel(t));
@@ -621,52 +694,60 @@
       let D = '', O = '';
       // left panel ✗
       const cr = T.starts9.some(([a, b]) => t > a && t < b), first = T.starts9[0][1];
-      { const g = { X: 150, Y: 1080, k: 0.082 }, base = g.Y - 300 * g.k, car = carSide(g, { dy: cr ? 2 * Math.sin(t * TAU * 12.7) : 0 });
-        let s = `<rect x="130" y="610" width="400" height="560" rx="22" fill="#141b26" stroke="${RED}" stroke-width="5"/>`;
-        s += `<clipPath id="cpL"><rect x="133" y="613" width="394" height="554" rx="20"/></clipPath><g clip-path="url(#cpL)">`;
-        s += `<rect x="133" y="${f1(g.Y)}" width="394" height="${f1(1167 - g.Y)}" fill="#2a2f37"/>` + water(base, t, { layer: 'back', amp: 2, x0: 133, x1: 527, y1: 1167 }) + car.wheels + car.body + water(base, t, { amp: 2, sw: 2.5, x0: 133, x1: 527, y1: 1167 }) + '</g>';
+      { const g = { X: 150, Y: 1200, k: 0.082 }, base = g.Y - 300 * g.k, car = carSide(g, { dy: cr ? 2 * Math.sin(t * TAU * 12.7) : 0 });
+        let s = `<rect x="130" y="610" width="400" height="640" rx="22" fill="#141b26" stroke="${RED}" stroke-width="5"/>`;
+        s += `<clipPath id="cpL"><rect x="133" y="613" width="394" height="634" rx="20"/></clipPath><g clip-path="url(#cpL)">`;
+        s += `<rect x="133" y="${f1(g.Y)}" width="394" height="${f1(1247 - g.Y)}" fill="#2a2f37"/>` + water(base, t, { layer: 'back', amp: 2, x0: 133, x1: 527, y1: 1247 }) + car.wheels + car.body + water(base, t, { amp: 2, sw: 2.5, x0: 133, x1: 527, y1: 1247 }) + '</g>';
         // key turning back and forth while the starter whirs
         const ka = (cr ? 1 : 0) * 70 * DEG;
-        s += keyIcon([200, 830], ka, 0.9, '#e7c46a');
-        if (cr) for (let i = 0; i < 3; i++) { const ph = (t * 3 + i / 3) % 1; s += op(1 - ph, `<path d="M${f1(250 + ph * 30)} ${f1(800 - ph * 20)} q 16 -16 32 0" fill="none" stroke="${YEL}" stroke-width="4"/>`); }
-        // broken rod pictogram
+        s += keyIcon([196, 880], ka, 1.35, '#e7c46a');
+        if (cr) for (let i = 0; i < 3; i++) { const ph = (t * 3 + i / 3) % 1; s += op(1 - ph, `<path d="M${f1(250 + ph * 40)} ${f1(830 - ph * 26)} q 22 -22 44 0" fill="none" stroke="${YEL}" stroke-width="5"/>`); }
+        // broken rod pictogram (scaled ×1.6 around its centre)
         const br = sm(seg(t, first - 0.2, first + 0.2));
+        s += `<g transform="translate(430 905) scale(1.6) translate(-402 -830)">`;
         const rp = [[400, 760], [430, 830], [415, 900]];
         s += poly([[372, 730], [432, 730], [432, 770], [372, 770]], 'url(#chromeV)', `stroke="${OUT}" stroke-width="2"`);
         s += pline([[402, 770], [mixPt(410, 395, br), 830]], OUT, 16) + pline([[402, 770], [mixPt(410, 395, br), 830]], mixC('#a7b1bf', RED, br), 10);
         s += pline([[mixPt(410, 425, br), 842], [405, 905]], OUT, 16) + pline([[mixPt(410, 425, br), 842], [405, 905]], mixC('#a7b1bf', RED, br), 10) + dot([405, 912], 14, '#b3bcc8');
         if (br > 0.5) s += op(0.6 + 0.4 * Math.sin(t * TAU * 1.3), `<circle cx="410" cy="836" r="34" fill="url(#glowR)"/>`);
+        s += '</g>';
         D += op(pa * dim, FOC('panelL', s));
         O += op(tg, tag('✗ Đề lại', 152, 668, pa, RED, 40) + tag('→ hỏng máy', 152, 730, sm(seg(t, first, first + 0.4)), RED, 36));
       }
       // right panel ✓
-      { const pu = sm(seg(t, T.pB9 + 0.3, T.card9)), g = { X: 575 + 110 * pu, Y: 1080 - 40 * pu, k: 0.06 };
-        let s = `<rect x="550" y="610" width="400" height="560" rx="22" fill="#141b26" stroke="${GRN}" stroke-width="5"/>`;
-        s += `<clipPath id="cpR"><rect x="553" y="613" width="394" height="554" rx="20"/></clipPath><g clip-path="url(#cpR)">`;
+      { const pu = sm(seg(t, T.pB9 + 0.3, T.card9)), g = { X: 595 + 30 * pu, Y: 1200 - 10 * pu, k: 0.07 };
+        let s = `<rect x="550" y="610" width="400" height="640" rx="22" fill="#141b26" stroke="${GRN}" stroke-width="5"/>`;
+        s += `<clipPath id="cpR"><rect x="553" y="613" width="394" height="634" rx="20"/></clipPath><g clip-path="url(#cpR)">`;
         // slope out of the water (higher ground to the right)
-        s += poly([[553, 1080], [760, 1080], [947, 990], [947, 1167], [553, 1167]], '#2a2f37', 'stroke="none"');
-        const base = 1080 - 300 * 0.06;
-        s += water(base, t, { layer: 'back', x0: 553, x1: 800, amp: 2, y1: 1167 });
+        s += poly([[553, 1200], [760, 1200], [947, 1110], [947, 1247], [553, 1247]], '#2a2f37', 'stroke="none"');
+        const base = 1200 - 300 * 0.07;
+        s += water(base, t, { layer: 'back', x0: 553, x1: 800, amp: 2, y1: 1247 });
         const car = carSide(g, { spin: pu * 6 });
-        s += car.wheels + car.body + person([g.X - 34, g.Y + 4], 0.8, t * 6);
-        s += water(base, t, { x0: 553, x1: 800, amp: 2, sw: 2.5, y1: 1167 }) + '</g>';
-        s += keyIcon([620, 830], 0, 0.9, GRN);
-        s += `<rect x="840" y="800" width="54" height="86" rx="10" fill="#1c2430" stroke="${GRN}" stroke-width="4"/>` + dot([867, 870], 5, GRN, 'stroke="none"');
+        s += car.wheels + car.body + person([g.X - 30, g.Y + 4], 0.75, t * 6);
+        s += water(base, t, { x0: 553, x1: 800, amp: 2, sw: 2.5, y1: 1247 }) + '</g>';
+        s += keyIcon([616, 880], 0, 1.35, GRN);
+        // phone: call for rescue
+        s += `<rect x="800" y="800" width="80" height="130" rx="14" fill="#1c2430" stroke="${GRN}" stroke-width="5"/><rect x="812" y="818" width="56" height="84" rx="4" fill="#24405a"/>` + dot([840, 916], 7, GRN, 'stroke="none"');
+        if (pb > 0.5) for (let i = 0; i < 2; i++) { const ph = (t * 1.3 + i / 2) % 1; s += op(1 - ph, `<path d="M${f1(890 + ph * 10)} ${f1(830)} q ${f1(14 + ph * 16)} 35 0 ${f1(70)}" fill="none" stroke="${GRN}" stroke-width="4"/>`); }
         D += op(pb * dim, FOC('panelR', s));
         O += op(tg, tag('✓ Tắt khoá', 572, 668, pb, GRN, 40) + tag('→ đẩy xe ra', 572, 730, sm(seg(t, T.pB9 + 0.4, T.pB9 + 0.8)), GRN, 36));
       }
-      if (cd > 0.01) {
+      const fa = sm(seg(t, T.card9 + 0.5, T.card9 + 0.9));   // flood scene only after the panels are gone (no ghost car)
+      if (fa > 0.01) {
         const base = 1180, k = 0.13, X = 70 + 36 * (t - T.card9), Y = base + 250 * k + 4 * Math.sin(t * 2.1), rot = 2.5 * Math.sin(t * 1.3);
         const car = carSide({ X, Y, k }, { spin: 0 }), cxr = X + 2200 * k, cyr = Y - 500 * k;
         let f = water(base, t, { layer: 'back', amp: 9, drift: -t * 220 }) + `<g transform="rotate(${rot.toFixed(2)} ${f1(cxr)} ${f1(cyr)})">` + car.wheels + car.body + '</g>' + water(base, t, { amp: 9, drift: -t * 220 });
         for (let i = 0; i < 7; i++) { const x = ((i * 170 + t * 160) % 1190) - 60, y = 1300 + (i % 3) * 60; f += pline([[x, y - 16], [x + 18, y], [x, y + 16]], '#d6efff', 5, 'opacity="0.55"'); }
-        D += op(cd, f);
-        const id = ++LID;
-        O += op(cd, `<rect x="104" y="600" width="780" height="400" rx="20" fill="${OUT}" opacity="0.92" stroke="#3a4658" stroke-width="2"/>` +
-          op(sm(seg(t, T.card9 + 0.2, T.card9 + 0.6)), TX(134, 690, 'Nước mềm,', 64, WTXT, 900, 'start', `data-l="${id}"`)) +
-          op(sm(seg(t, T.card9 + 0.8, T.card9 + 1.2)), TX(134, 770, 'nhưng không nén được.', 56, WH, 900, 'start', `data-l="${id}"`)) +
-          op(sm(seg(t, T.card9 + 1.6, T.card9 + 2.0)), TX(134, 880, 'Chết máy: đừng đề lại', 40, RED, 900, 'start', `data-l="${id}"`)) +
-          op(sm(seg(t, T.card9 + 2.2, T.card9 + 2.6)), TX(134, 945, 'Nước chảy ≈30 cm cuốn trôi xe', 36, YEL, 800, 'start', `data-l="${id}"`)));
+        D += op(fa, f);
+      }
+      if (cd > 0.01) {
+        const id = ++LID, L = (i) => sm(seg(t, T.card9 + 0.1 + 0.3 * i, T.card9 + 0.4 + 0.3 * i));
+        O += op(cd, `<rect x="104" y="600" width="780" height="420" rx="20" fill="${OUT}" opacity="0.92" stroke="#3a4658" stroke-width="2"/>` +
+          op(L(0), TX(134, 690, 'Nước mềm,', 64, WTXT, 900, 'start', `data-l="${id}"`)) +
+          op(L(1), TX(134, 770, 'nhưng không nén được.', 56, WH, 900, 'start', `data-l="${id}"`)) +
+          op(L(2), TX(134, 865, '✓ Đi chậm ≈5 km/h', 40, GRN, 900, 'start', `data-l="${id}"`)) +
+          op(L(3), TX(134, 925, '✓ Đừng dừng giữa nước', 40, GRN, 900, 'start', `data-l="${id}"`)) +
+          op(L(4), TX(134, 985, '✕ Chết máy: đừng đề lại', 40, RED, 900, 'start', `data-l="${id}"`)));
       }
       const tA = 1 - sm(seg(t, T.card9 - 0.5, T.card9 - 0.1)), tB = sm(seg(t, T.card9, T.card9 + 0.4));
       const tt = tA > 0.01 ? op(tA, title(['Sai và đúng'], 'Tắt khoá, đẩy xe, gọi cứu hộ', K.speedLabel(t))) : op(tB, title(['Vì sao chết máy?'], 'Tóm lại', ''));
