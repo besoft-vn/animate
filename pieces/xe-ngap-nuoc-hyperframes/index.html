@@ -232,7 +232,7 @@
     // Far side (higher on screen): kerb + raised sidewalk (≈15 cm) + a row of house fronts with doors, lamp posts, a sign pole,
     // a parked motorbike. Near side: lane dashes, kerb with drain grates, sidewalk. Below the near sidewalk: the ground, cut (dark).
     const SW_H = 150;                                                    // far sidewalk height (mm)
-    function streetBG(gY, xo, yTop = 560, s = 1) {
+    function streetBG(gY, xo, yTop = 560, s = 1, noSign = false) {
       const ySW = gY - 82 * s, yK = gY - 60 * s;
       let q = '';
       // skyline far away (slow parallax)
@@ -266,7 +266,7 @@
         const x = i * 620 * s - xo + 60 * s, top = Math.max(yTop, base - 330 * s);
         q += `<rect x="${f1(x - 5 * s)}" y="${f1(top)}" width="${f1(10 * s)}" height="${f1(base - top)}" fill="#3a4658"/>` + `<rect x="${f1(x - 10 * s)}" y="${f1(base - 30 * s)}" width="${f1(20 * s)}" height="${f1(30 * s)}" fill="#46536a"/>`;
         if (top > yTop + 1 || base - 330 * s >= yTop) q += dot([x + 16 * s, top + 4 * s], 9 * s, '#e8dca0', 'stroke="none" opacity="0.5"');
-        if (i % 2 === 0) { const xs = x + 300 * s, st = Math.max(yTop, base - 190 * s);  // sign pole
+        if (i % 2 === 0) { if (noSign) continue; const xs = x + 300 * s, st = Math.max(yTop, base - 190 * s);  // sign pole
           q += `<rect x="${f1(xs - 3 * s)}" y="${f1(st)}" width="${f1(6 * s)}" height="${f1(base - st)}" fill="#7d8696"/>`;
           if (base - 190 * s >= yTop) q += `<circle cx="${f1(xs)}" cy="${f1(st + 4 * s)}" r="${f1(26 * s)}" fill="#e9eef5" stroke="#d23a3a" stroke-width="${f1(7 * s)}"/>`; }
         else { const xm = x + 330 * s, wy = base + 2 * s, r = 22 * s;  // motorbike
@@ -299,7 +299,7 @@
       b += poly([...fp, [x1, yW1], [x0, yW1]], WCOL, 'stroke="none" fill-opacity="0.2"') + pline(fp, WSURF, Math.max(1.2, 2.5 * s), 'opacity="0.55"');
       // near water: the surface the car wades in (with the bow wave), translucent so the road and the dashes show through
       const base = gY - H * k, pts = []; for (let x = x0; x <= x1; x += 8) pts.push([x, surfY(x, t, base, amp * Math.min(1, H / 120), o.bow, xo)]);
-      let f = poly([...pts, [x1, yW1], [x0, yW1]], WCOL, 'stroke="none" fill-opacity="0.3"') + pline(pts, WSURF, o.sw || Math.max(1.5, 3.5 * s), 'opacity="0.95"');
+      let f = poly([...pts, [x1, yW1], [x0, yW1]], WCOL, 'stroke="none" fill-opacity="0.42"') + pline(pts, WSURF, o.sw || Math.max(1.5, 3.5 * s), 'opacity="0.95"');
       for (let i = -2; i < 14; i++) { const x = ((i * 97 - xo) % 1200 + 1200) % 1200 - 60; if (x < x0 || x > x1 - 40) continue; const y = surfY(x, t, base, amp, o.bow, xo) + (8 + (i % 3) * 7) * s; if (y > yW1 - 4) continue; f += pline([[x, y], [x + (26 + (i % 4) * 8) * s, y]], '#d6efff', Math.max(1, 3 * s), 'opacity="0.4"'); }
       return { back: b, front: f };
     }
@@ -514,7 +514,7 @@
       D += FOC('conn', hz);
       D += fl.front;
       // bracket road → underbody (133 mm) with a ground tick; turns blue when the water passes it
-      const ha = sm(seg(t, T.hero2, T.hero2 + 0.4)), wet = sm(seg(t, 9.5, 9.75));
+      const ha = sm(seg(t, T.hero2, T.hero2 + 0.4)), wet = sm(seg(t, 9.0, 9.25));
       { const p0 = car.Mw(2300, 0), p1 = car.Mw(2300, 133), col = mixC(YEL, WSURF, wet), cap = 6;
         let q = pline([p0, p1], col, 2.4) + pline([[p0[0] - cap, p0[1]], [p0[0] + cap, p0[1]]], col, 2.4) + pline([[p1[0] - cap, p1[1]], [p1[0] + cap, p1[1]]], col, 2.4);
         q += pline([car.Mw(2100, 133), car.Mw(2500, 133)], col, 0.9, 'stroke-dasharray="3 2"');
@@ -605,7 +605,7 @@
         const la = sm(seg(t, T.lab4b, T.lab4b + 0.4));
         O += op(cB, op(la, `<rect x="114" y="640" width="318" height="64" rx="14" fill="${OUT}" opacity="0.85"/>`) + tag('≈30 km/h', 130, 690, la, RED, 48) + op(la, xMark([398, 672], 18, RED, 9)));
         const ha = sm(seg(t, T.hero4, T.hero4 + 0.4));
-        O += op(ha, `<rect x="114" y="1094" width="370" height="84" rx="14" fill="${OUT}" opacity="0.85"/>`) + hero('≈5 km/h', 130, 1160, ha, GRN, 'start', '', 72) + op(ha, vMark([440, 1130], 22, GRN, 9));
+        O += op(ha, `<rect x="114" y="1094" width="390" height="84" rx="14" fill="${OUT}" opacity="0.85"/>`) + hero('≈5 km/h', 130, 1160, ha, GRN, 'start', '', 72) + op(ha, vMark([466, 1130], 22, GRN, 9));
       }
       const tt = title(['Nước tới tâm bánh'], 'Chạy nhanh: sóng trùm lên mũi xe', K.speedLabel(t));
       return { D, cam, O, tt };
@@ -618,7 +618,7 @@
       const bow = bowF(Fx + (big ? -6 : 0), o.hw * k, big ? 40 : 60, big ? 1.5 : 0.5);
       const car = carSide(g, { spin: o.xmm / WB.R, dim: 0.45, cut: 1, intake: 1, air: o.air, iw: o.iw, engRed: o.engRed, mouthHL: o.hl });
       const fl = flood(g.Y, t, { k, H: o.H, xo: o.xo, bow });
-      let s = streetBG(g.Y, o.xo, 560) + fl.back + car.wheels + car.body + car.bay + FOC('intake', car.intake) + fl.front;
+      let s = streetBG(g.Y, o.xo, 560, 1, true) + fl.back + car.wheels + car.body + car.bay + FOC('intake', car.intake) + fl.front;
       s += spray(t, [Fx + 4, base - o.hw * k * 0.9], big ? 16 : 5, big ? 90 : 25, 1);
       if ((o.x || 0) > 0.01) s += op(o.x, xMark(car.M(3585, 600), 22, RED, 10));
       return { s, car, base, Fx };
@@ -649,7 +649,7 @@
       let O = label('cửa hút gió', 470, 880, pM[0], pM[1], sm(seg(t, T.lab5, T.lab5 + 0.4)) * (1 - sm(seg(t, T.wave5[0] - 0.2, T.wave5[0] + 0.2))), YEL, 'start');
       O += label('sóng mũi', 590, 990, pW[0], pW[1], sm(seg(t, T.lab5b, T.lab5b + 0.4)), WTXT, 'start');
       O += tag('≈30 km/h', 130, 760, sm(seg(t, T.fast5 + 0.1, T.fast5 + 0.5)), RED, 48, 'start', true);
-      O += tach(t, [700, 720], sm(seg(t, S[4] + 0.3, S[4] + 0.7)));
+      O += tach(t, [700, 720], sm(seg(t, S[4] + 0.3, S[4] + 0.7))) + tag('vòng tua', 700, 622, sm(seg(t, S[4] + 0.3, S[4] + 0.7)), GREY, 30, 'middle', true);
       O += gauge(t, 1);
       const tt = title(['Nước vào cửa hút gió'], 'Sóng mũi đẩy nước vào ống gió', K.speedLabel(t));
       return { D, cam, O, tt };
@@ -774,7 +774,7 @@
         if (br > 0.5) s += op(0.6 + 0.4 * Math.sin(t * TAU * 1.3), `<circle cx="410" cy="836" r="34" fill="url(#glowR)"/>`);
         s += '</g>';
         D += op(pa * dim, s1 + FOC('panelL', s));
-        O += op(tg, tag('✗ Đề lại', 152, 668, pa, RED, 40) + tag('→ hỏng máy', 152, 730, sm(seg(t, first, first + 0.4)), RED, 36));
+        O += op(tg, tag('✗ Đề lại', 152, 668, pa, RED, 40) + tag('→ hỏng máy', 152, 730, sm(seg(t, T.pA9 + 0.5, T.pA9 + 0.9)), '#ff7a70', 38));
       }
       // right panel ✓
       { const pu = sm(seg(t, T.pB9 + 0.3, T.card9)), g = { X: 595 + 90 * pu, Y: 1200 - 22 * seg(595 + 90 * pu, 640, 700), k: 0.07 };
@@ -815,7 +815,7 @@
       const tA = 1 - sm(seg(t, T.card9 - 0.5, T.card9 - 0.1)), tB = sm(seg(t, T.card9, T.card9 + 0.4));
       const tt = tA > 0.01 ? op(tA, title(['Sai và đúng'], 'Tắt khoá, đẩy xe, gọi cứu hộ', K.speedLabel(t))) : op(tB, title(['Vì sao chết máy?'], 'Tóm lại', ''));
       // water flowing along the bottom (background, until the end card's flood scene takes over)
-      { const xo = 25 * (t - S[8]), fl = flood(1560, t, { s: 0.6, k: 0.114, H: 300, xo }); D += op(0.7 * (1 - cd), streetBG(1560, xo, 1290, 0.6) + fl.back + fl.front); }
+      { const xo = 25 * (t - S[8]), fl = flood(1560, t, { s: 0.6, k: 0.114, H: 300, xo }); D += op(0.3 * (1 - cd), streetBG(1560, xo, 1290, 0.6) + fl.back + fl.front); }
       return { D, cam: CAM0, O, tt };
     }
     function mixPt(a, b, u) { return lerp(a, b, u); }

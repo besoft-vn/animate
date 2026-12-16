@@ -34,7 +34,7 @@
 
   const T = {
     rise1: [1.2, 5.6], lab1a: 3.0, hero1: 4.8,
-    rise2: [7.4, 11.6], hero2: 7.9, lab2b: 9.2, spark2: 10.9, dark2: 11.3, lab2c: 11.5,
+    rise2: [7.4, 11.6], hero2: 7.9, lab2b: 9.2, spark2: 10.7, dark2: 11.1, lab2c: 11.3,
     rise3: [14.0, 15.5], lab3a: 14.6, lab3b: 15.3, hero3: 15.8, stop3: 18.4, x3: 18.55, back3: [18.8, 21.6], zoom3: [19.6, 20.4], lab3c: 20.1, eng3: 21.3,
     rise4: [23.0, 24.6], lab4a: 23.9, cmp4: 25.8, lab4b: 26.2, hero4: 26.8,
     lab5: 31.2, fast5: 32.6, wave5: [32.9, 34.1], lab5b: 33.5, suck5: [34.1, 35.5], sput5: [35.0, 35.7], stall5: 35.7,
@@ -46,8 +46,8 @@
   // water depth on the street (mm): never drops between outdoor scenes
   const HW = (t) => {
     const s = scene(t), sm2 = (u) => u * u * (3 - 2 * u);
-    if (s === 1) return 100 * sm2(seg(t, T.rise1[0], T.rise1[1])) + 3 * seg(t, T.rise1[1], S[1]);
-    if (s === 2) return 103 + 57 * seg(t, T.rise2[0], T.rise2[1]) + 5 * seg(t, T.rise2[1], S[2]);
+    if (s === 1) return 112 * sm2(seg(t, T.rise1[0], T.rise1[1])) + 3 * seg(t, T.rise1[1], S[1]);
+    if (s === 2) return 115 + 45 * seg(t, T.rise2[0], T.rise2[1]) + 5 * seg(t, T.rise2[1], S[2]);
     if (s === 3) return 165 + 90 * sm2(seg(t, T.rise3[0], T.rise3[1])) + 7 * seg(t, T.rise3[1], S[3]);
     if (s === 4) return 262 + 38 * sm2(seg(t, T.rise4[0], T.rise4[1]));
     return 300 + 5 * seg(t, S[4], S[5]);
