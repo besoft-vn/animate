@@ -4,7 +4,7 @@
 //   Rod length 136 mm (= 3 × crank radius) is [E], drawing only. Idle 750 v/ph [E], sound/picture only, never on screen.
 //   Firing order 1-3-4-2 (inline-4): pins 1,4 at 0°, pins 2,3 at 180°; cylinder c fires at θ ≡ FIRE[c] (mod 720).
 // Scenes (s), in the real order as the water rises (one street, the depth gauge ticks up):
-//   1 ≈10 cm: car wades in, tyres/brakes wet 0–7 · 2 ≈13 cm: water reaches the underbody (133 mm) → wet connector → spark, dash dark 7–14
+//   1 ≈10 cm: car wades in, tyres/brakes wet 0–7 · 2 ≈13 cm: water reaches the underbody (133 mm); the connectors are sealed, the car keeps going 7–14
 //   3 ≈25 cm: tailpipe height — ✓ keep the throttle (bubbles push it out) vs ✕ stop → water runs back up to the engine 14–23
 //   4 ≈30 cm (wheel centre): fast → bow wave over the bonnet vs slow ≈5 km/h 23–31 · 5 bow wave reaches the air intake → engine stalls 31–39
 //   6 inside: 4-cyl sync → one cylinder compresses air 39–47 · 7 air vs water: water can't compress, piston locked 47–56
@@ -34,7 +34,7 @@
 
   const T = {
     rise1: [1.2, 5.6], lab1a: 3.0, hero1: 4.8,
-    rise2: [7.4, 11.6], hero2: 7.9, lab2b: 9.2, spark2: 10.7, dark2: 11.1, lab2c: 11.3,
+    rise2: [7.4, 11.6], hero2: 7.9, inset2: 8.6, ok2: 11.0,
     rise3: [14.0, 15.5], lab3a: 14.6, lab3b: 15.3, hero3: 15.8, stop3: 18.4, x3: 18.55, back3: [18.8, 21.6], zoom3: [19.6, 20.4], lab3c: 20.1, eng3: 21.3,
     rise4: [23.0, 24.6], lab4a: 23.9, cmp4: 25.8, lab4b: 26.2, hero4: 26.8,
     lab5: 31.2, fast5: 32.6, wave5: [32.9, 34.1], lab5b: 33.5, suck5: [34.1, 35.5], sput5: [35.0, 35.7], stall5: 35.7,
@@ -84,9 +84,7 @@
   // exhaust bubbles (scenes 1 and 6 while the engine runs): one every ≈0,07 s, size + drift from hash
   const BUBS = [];
   for (const [a, b] of [[15.0, T.stop3]]) for (let t = a + 0.03, i = 0; t < b; t += 0.055 + 0.04 * hash(i + Math.round(a * 100)), i++) BUBS.push([t, hash(i * 7 + 3), hash(i * 13 + 5)]);
-  // wading splashes (bow-wave droplets, scenes 1 and 5), sparks (scene 7), drips
-  const SPARKS = [];
-  for (let t = T.spark2, i = 0; t < S[2] - 0.3; i++) { SPARKS.push([t, hash(i + 77)]); t += 0.35 + 0.6 * hash(i + 91); }
+  // drips
   const DRIPS = [37.4, 38.3, 54.2, 55.1, 62.2, 71.2];
 
   // ---------------- car speed / position (mm) ----------------
@@ -106,5 +104,5 @@
   const bulge = (a) => { const c = chordAt(a); return c >= ROD ? 0 : Math.sqrt(4 * c * (ROD - c)) / Math.PI; };
 
   G.XN = { DUR, S, NS, T, scene, clamp, seg, sm, mod, hash, BORE, STROKE, CR, ROD, PCH, GAP, WATER, TDCD, STUCK, ASTUCK, pinDist, FIRE, PINOFF,
-    phase, stroke, R1, crank, rate, speedLabel, FIRES, lastFire, BUBS, SPARKS, DRIPS, V1, V5F, v5, HW, xCar5, crankStuck, bulge, chordAt };
+    phase, stroke, R1, crank, rate, speedLabel, FIRES, lastFire, BUBS, DRIPS, V1, V5F, v5, HW, xCar5, crankStuck, bulge, chordAt };
 })(typeof window !== 'undefined' ? window : globalThis);

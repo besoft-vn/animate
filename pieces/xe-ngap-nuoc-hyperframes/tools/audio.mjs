@@ -5,7 +5,7 @@
 //     missing firings of the list; the stop is an abrupt metallic "cục" (low thump + inharmonic partials).
 //   water: bubbles = short rising sine chirps (on the exhaust bubbles of K.BUBS and while wading), drips = single "tóc" chirps (K.DRIPS),
 //     water flowing back up the exhaust = slow falling chirps ("glug").
-//   outside (1–5): idle, wading splashes, spark ticks, bubbles, glugs, revs + stall. inside (6–7): compression glide, water-lock "cục".
+//   outside (1–5): idle, wading splashes, bubbles, glugs, revs + stall. inside (6–7): compression glide, water-lock "cục".
 //   scene 8/9: key click, starter whirr ("rừ rừ": tone chopped at 12 Hz), snap. ✗ = low minor buzz note, ✓ = major chime.
 // usage: node tools/audio.mjs → audio-raw.wav; then normalise (README): ffmpeg -y -i audio-raw.wav -af "volume=GAIN,alimiter=limit=0.89:level=false" audio.wav
 import fs from 'node:fs';
@@ -67,9 +67,7 @@ for (const [t] of K.FIRES) {
 }
 // scene 1: wading (tyres through water: soft splashes once it is ankle-deep)
 for (let t = 2.0; t < S[2] - 0.1; t += 0.13 + 0.15 * rnd()) chirp(t, 500 + 600 * rnd(), 0.012 + 0.01 * clamp((t - 2) / 3));
-// scene 2: water reaches the connector → spark ticks, power-down glide when the dash goes dark
-for (const [ts] of K.SPARKS) { tick(ts, 3200, 0.05); tick(ts + 0.03, 2600, 0.035); }
-glide(T.dark2, T.dark2 + 0.9, 480, 70, 0.03, 0.5);
+// scene 2: water rises around the sealed connector (soft bubbles), ✓ chime
 // scene 3: exhaust bubbles, the stop "cục", water back up the pipe, engine hit
 for (const [tb, h1] of K.BUBS) if (h1 < 0.55) chirp(tb, 450 + 600 * h1, 0.03);
 clunk(T.stop3, 0.08, 0.6);
@@ -100,7 +98,7 @@ for (const [a, b] of T.starts9) { tick(a - 0.08, 1800, 0.05); starter(a, b, 0.02
 clunk(T.starts9[0][1], 0.07, 0.8);
 const buzz = (t) => { pluck(X, t, n('D3'), 0.04, 0.5); pluck(X, t + 0.02, n('Ab3'), 0.03, 0.5); };
 const chime = (t) => { pluck(X, t, n('D5'), 0.035, 0.7); pluck(X, t + 0.08, n('F#5'), 0.03, 0.7); pluck(X, t + 0.16, n('A5'), 0.03, 0.8); };
-buzz(T.lab2c); chime(T.hero3); buzz(T.x3); buzz(T.lab4b); chime(T.hero4); buzz(T.stall5 + 0.1); buzz(T.lab8c); buzz(T.pA9 + 0.2); chime(T.pB9 + 0.4);
+chime(T.ok2); chime(T.hero3); buzz(T.x3); buzz(T.lab4b); chime(T.hero4); buzz(T.stall5 + 0.1); buzz(T.lab8c); buzz(T.pA9 + 0.2); chime(T.pB9 + 0.4);
 for (let t = T.card9 + 0.6; t < DUR - 0.8; t += 0.15 + 0.2 * rnd()) chirp(t, 400 + 500 * rnd(), 0.012);
 for (const t of K.DRIPS) chirp(t, 900, 0.04, 0.03, 2.2);
 
