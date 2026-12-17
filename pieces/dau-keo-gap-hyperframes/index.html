@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="jk-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="74" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="74" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="74" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Vì sao xe đầu kéo bị gập?" — ONE scene = ONE idea = ONE place to look (HYPERFRAMES.md §1b). No narration.
+    //  Story: outside, downhill in the rain, empty trailer, 60 km/h (real speed) → zoom to the key part: drive axles + kingpin,
+    //  ≈6 t vs 18 t → exhaust brake: braking ≈ grip → the drive wheels lock (slow ×4) → top view, slow: the trailer pushes the kingpin,
+    //  ≈1 s to react → the tractor turns about the kingpin, ≈25° → 90°, across both lanes → ✗ keep braking vs ✓ release (held)
+    //  → outside again: brake switch off, 60 → 40 km/h → end card.
+    //  Rig (research.md §0): 6×4 tractor + 3-axle skeletal semitrailer (empty), true dimensions, generic shapes, no logos.
+    //  Colours: WATER/wet blue · GRIP yellow · force / danger / locked RED · right way GREEN · trailer grey (dimmed when not in focus).
+    //  Text: titles 64 px, hero 72–88 px, labels 36 px, nothing under 30 px; text only in y 288–1248 (x ≤ 762 below y 840).
+    // =====================================================================================================
+    const K = window.JK, T = K.T, S = K.S, DUR = K.DUR, TAU = Math.PI * 2, DEG = Math.PI / 180;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const hash = K.hash;
+    const OUT = '#0d121c';
+    const YEL = '#ffd25c', KCOL = '#9aa5b6', WH = '#eef2f7', GREY = '#c3ccd8', RED = '#ff5a4e', GRN = '#5fd38a';
+    const WCOL = '#2f8cff', WSURF = '#a8dcff', WTXT = '#8fd0ff';
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const poly = (pts, fill, ex = `stroke="${OUT}" stroke-width="2" stroke-linejoin="round"`) => `<polygon points="${P(pts)}" fill="${fill}" ${ex}/>`;
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const ln = (a, b, col, w, ex = '') => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${f1(w)}" ${ex}/>`;
+    const dot = (p, r, col, ex = `stroke="${OUT}" stroke-width="2"`) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(Math.max(0.1, r))}" fill="${col}" ${ex}/>`;
+    const hexRGB = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    const mixC = (a, b, u) => { const A = hexRGB(a), B = hexRGB(b); return `rgb(${Math.round(lerp(A[0], B[0], u))},${Math.round(lerp(A[1], B[1], u))},${Math.round(lerp(A[2], B[2], u))})`; };
+    const arcPts = (cx, cy, r, a0, a1, n = 24) => { const a = []; for (let i = 0; i <= n; i++) { const u = lerp(a0, a1, i / n); a.push([cx + r * Math.sin(u), cy - r * Math.cos(u)]); } return a; };
+    // arrow a → b (screen), shaft width w
+    function farrow(a, b, w, al = 1, col = RED) {
+      const d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(...d); if (L < 4) return ''; const u = [d[0] / L, d[1] / L], h = Math.min(w * 2.4, L * 0.6);
+      const e = [b[0] - u[0] * h, b[1] - u[1] * h];
+      return op(al, ln(a, e, OUT, w + 6, 'stroke-linecap="round"') + ln(a, e, col, w, 'stroke-linecap="round"') + poly([b, [e[0] - u[1] * w * 1.6, e[1] + u[0] * w * 1.6], [e[0] + u[1] * w * 1.6, e[1] - u[0] * w * 1.6]], col, `stroke="${OUT}" stroke-width="2.5"`));
+    }
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#1b2536" stroke-width="1.5"/></pattern>
+      <linearGradient id="cab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edf2"/><stop offset="0.6" stop-color="#b9c3cf"/><stop offset="1" stop-color="#7d8898"/></linearGradient>
+      <linearGradient id="cabT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef2f6"/><stop offset="1" stop-color="#9aa6b6"/></linearGradient>
+      <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a4b63"/><stop offset="0.5" stop-color="#1c2737"/><stop offset="1" stop-color="#2b3a50"/></linearGradient>
+      <linearGradient id="steelV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a7380"/><stop offset="0.35" stop-color="#d8dee6"/><stop offset="0.7" stop-color="#99a2ae"/><stop offset="1" stop-color="#4c5561"/></linearGradient>
+      <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a626e"/><stop offset="0.5" stop-color="#3a414c"/><stop offset="1" stop-color="#262b33"/></linearGradient>
+      <radialGradient id="rim" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#eef1f5"/><stop offset="0.6" stop-color="#aab3bf"/><stop offset="1" stop-color="#5d6674"/></radialGradient>
+      <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c333e"/><stop offset="1" stop-color="#1a1f27"/></linearGradient>
+      <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2a3c"/><stop offset="1" stop-color="#121a26"/></linearGradient>
+      <radialGradient id="glowR" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff2ea" stop-opacity="0.95"/><stop offset="0.4" stop-color="#ff5a4e" stop-opacity="0.6"/><stop offset="1" stop-color="#ff5a4e" stop-opacity="0"/></radialGradient>
+      <radialGradient id="glowG" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#eafff0" stop-opacity="0.9"/><stop offset="0.4" stop-color="#5fd38a" stop-opacity="0.55"/><stop offset="1" stop-color="#5fd38a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="glowY" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff8d8" stop-opacity="0.95"/><stop offset="0.4" stop-color="#ffd25c" stop-opacity="0.6"/><stop offset="1" stop-color="#ffd25c" stop-opacity="0"/></radialGradient>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.86" stop-color="#0d121c" stop-opacity="0.9"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+    </defs>`;
+
+    // =============================== SCREEN TEXT ===============================
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    function title(line, sub, pillTxt) {
+      let s = TX(120, 332, 'XE ĐẦU KÉO', 32, KCOL, 800, 'start', 'letter-spacing="3"');
+      if (pillTxt) { const w = pillTxt.length * 34 * 0.57 + 36; s += `<rect x="${f1(880 - w)}" y="298" width="${f1(w)}" height="48" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(880 - w / 2, 334, pillTxt, 34, GREY, 700, 'middle'); }
+      const L = Array.isArray(line) ? line : [line];
+      L.forEach((l, i) => { s += TX(120, 424 + i * 78, l, 64, WH, 800, 'start', 'letter-spacing="-1"'); });
+      if (sub) s += TX(120, 424 + (L.length - 1) * 78 + 62, sub, 34, GREY, 700);
+      return s;
+    }
+    let LID = 0;
+    function chip(x, y, str, size, anchor = 'start', a = 0.82) {
+      const wd = [...str].length * size * 0.56, bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x;
+      return `<rect x="${f1(bx - 12)}" y="${f1(y - size * 0.92)}" width="${f1(wd + 24)}" height="${f1(size * 1.22)}" rx="12" fill="${OUT}" opacity="${a}"/>`;
+    }
+    // label (36 px) with a leader ending exactly on the part (px, py: screen coordinates through the camera)
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', size = 36) {
+      if (al <= 0.01) return '';
+      const id = ++LID, wd = [...str].length * size * 0.57, h = size + 8;
+      const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
+      if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
+      const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5);
+      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + chip(x, y, str, size, anchor) + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    function hero(str, x, y, al, col, anchor = 'start', cap = '', size = 88) {
+      if (al <= 0.01) return '';
+      const id = ++LID;
+      let s = chip(x, y - size * 0.12, str, size * 0.95, anchor, 0.6) + TX(x, y, str, size, col, 900, anchor, `data-l="${id}" letter-spacing="-2" ${HALO}`);
+      if (cap) s += chip(x, y + 52, cap, 34, anchor) + TX(x, y + 52, cap, 34, GREY, 700, anchor, `data-l="${id}" ${HALO}`);
+      return op(al, s);
+    }
+    const tag = (str, x, y, al, col, size = 40, anchor = 'start', ch = true) => { if (al <= 0.01) return ''; const id = ++LID; return op(al, (ch ? chip(x, y, str, size, anchor) : '') + TX(x, y, str, size, col, 900, anchor, `data-l="${id}" ${HALO}`)); };
+
+    // =============================== CAMERA (one group; tools/layoutcheck.mjs reads it) ===============================
+    const CAM0 = { ax: 0, ay: 0, z: 1, cx: 0, cy: 0 };
+    const camG = (c) => `<g transform="translate(${f1(c.ax)} ${f1(c.ay)}) scale(${c.z.toFixed(4)}) translate(${f1(-c.cx)} ${f1(-c.cy)})">`;
+    const scr = (c, p) => [c.ax + (p[0] - c.cx) * c.z, c.ay + (p[1] - c.cy) * c.z];
+    const lerpCam = (a, b, u) => { const z = a.z * Math.pow(b.z / a.z, u), w = (z - a.z) / ((b.z - a.z) || 1); return { ax: lerp(a.ax, b.ax, w), ay: lerp(a.ay, b.ay, w), z, cx: lerp(a.cx, b.cx, w), cy: lerp(a.cy, b.cy, w) }; };
+    const FOC = (id, s) => (s ? `<!--F:${id}-->${s}<!--/F-->` : '');
+
+    // =============================== RAIN (screen space) ===============================
+    // streaks fall fast and lean against the direction of travel; 'top' view = short streaks + splash rings on the road (world)
+    function rain(t, al = 1, lean = -0.32, len = 60, n = 64) {
+      let s = '';
+      for (let i = 0; i < n; i++) {
+        const ph = (t * (1.25 + 0.35 * hash(i + 40)) + hash(i + 99)) % 1, x0 = hash(i) * 1300 - 60 + ph * lean * 900, y0 = -80 + ph * 2080;
+        s += ln([x0, y0], [x0 + lean * len, y0 + len], '#a9c8f2', 2.2, `opacity="${f1(0.22 + 0.2 * hash(i + 7))}" stroke-linecap="round"`);
+      }
+      return op(al, s);
+    }
+
+    // =============================== SIDE VIEW (scenes 1–3, 8) ===============================
+    // truck frame: u forward from the steer axle (m), v up from the road (m); the road descends 3° to the right
+    const SK = 50, ALPHA = 3 * DEG, CA = Math.cos(ALPHA), SA = Math.sin(ALPHA), O1 = [800, 1290];
+    const M1 = (u, v) => [O1[0] + SK * (u * CA + v * SA), O1[1] + SK * (u * SA - v * CA)];
+    const MR1 = (u, v) => M1(u, -v);                                     // mirror image in the wet road
+    const gY = (x) => O1[1] + (x - O1[0]) * SA / CA;                     // road line (screen y at screen x)
+    const RW = K.RW, UK = -3.9, UAX = [0, -3.225, -4.575, UK - 7.62, UK - 8.93, UK - 10.24];
+    const Q = (M, pts) => pts.map((p) => M(p[0], p[1]));
+    const rectU = (M, u0, v0, u1, v1, fill, ex) => poly(Q(M, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]), fill, ex);
+    // wheel (side): tyre, rim, nuts; fast → blurred ring instead of the hand holes; lock = red ring
+    function wheelS(M, u, spin, om, o = {}) {
+      const c = M(u, RW), c2 = M(u + RW, RW), r = Math.hypot(c2[0] - c[0], c2[1] - c[1]);
+      let s = dot(c, r, '#16191e', `stroke="${OUT}" stroke-width="2"`) + dot(c, r * 0.86, 'none', `stroke="#2a2f36" stroke-width="${f1(r * 0.1)}"`);
+      s += dot(c, r * 0.6, 'url(#rim)', `stroke="${OUT}" stroke-width="1.5"`);
+      if (om / 30 > 0.35) s += dot(c, r * 0.4, 'none', `stroke="#5b6471" stroke-width="${f1(r * 0.14)}" opacity="0.75"`);
+      else for (let i = 0; i < 6; i++) { const a = spin + i * TAU / 6; s += dot([c[0] + Math.cos(a) * r * 0.42, c[1] + Math.sin(a) * r * 0.42], r * 0.08, '#3a414c', 'stroke="none"'); }
+      for (let i = 0; i < 10; i++) { const a = spin + i * TAU / 10; if (om / 30 <= 0.35) s += dot([c[0] + Math.cos(a) * r * 0.24, c[1] + Math.sin(a) * r * 0.24], r * 0.035, '#d5dbe3', 'stroke="none"'); }
+      // tread blocks on the tyre edge (show the roll; frozen when locked)
+      if (om / 30 <= 0.35) for (let i = 0; i < 16; i++) { const a = spin + i * TAU / 16; s += ln([c[0] + Math.cos(a) * r * 0.9, c[1] + Math.sin(a) * r * 0.9], [c[0] + Math.cos(a) * r * 0.99, c[1] + Math.sin(a) * r * 0.99], '#3a4049', r * 0.06); }
+      s += dot(c, r * 0.14, '#59616d', `stroke="${OUT}" stroke-width="1"`);
+      if ((o.lock || 0) > 0.01) s += op(o.lock, dot(c, r * 0.95, 'none', `stroke="${RED}" stroke-width="${f1(r * 0.12)}"`));
+      if ((o.grip || 0) > 0.01) { const g0 = M(u - RW * 0.35, 0), g1 = M(u + RW * 0.35, 0); s += op(o.grip, ln(g0, g1, YEL, Math.max(3, r * 0.14 * (o.gw || 1)), 'stroke-linecap="round"')); }
+      return s;
+    }
+    // the rig (side). o: spinR (rolling wheels), spinD (drive wheels), om, omD, lock (0..1), brakeL (stop lights), grip
+    function rigSide(M, o = {}) {
+      const p = {};
+      // ---- trailer (skeletal, empty): gooseneck over the fifth wheel, main beams, landing gear, tridem, rear light bar
+      const A = (a) => UK + a;
+      let tr = '';
+      tr += poly(Q(M, [[A(0.92), 1.62], [A(-11.49), 1.62], [A(-11.49), 1.05], [A(-3.4), 1.05], [A(-2.6), 1.34], [A(0.92), 1.34]]), 'url(#beam)', `stroke="${OUT}" stroke-width="2"`);
+      for (let a = -3.9; a > -11.2; a -= 0.75) { const c = M(A(a), 1.33); tr += dot(c, 0.09 * SK, '#1a1f26', 'stroke="none"'); }
+      for (const a of [0.8, -5.6, -11.35]) tr += rectU(M, A(a) - 0.1, 1.62, A(a) + 0.1, 1.7, '#8d96a3');
+      // landing gear (raised) + side guard
+      tr += rectU(M, A(-2.0) - 0.07, 0.42, A(-2.0) + 0.07, 1.34, 'url(#steelV)') + rectU(M, A(-2.0) - 0.16, 0.36, A(-2.0) + 0.16, 0.42, '#3b414b');
+      tr += rectU(M, A(-2.4), 0.62, A(-7.0), 0.7, '#59616d') + rectU(M, A(-2.4), 0.82, A(-7.0), 0.9, '#59616d');
+      // mudguard over the tridem
+      tr += rectU(M, A(-10.85), 1.06, A(-7.0), 1.16, '#15181c') + rectU(M, A(-11.0), 0.45, A(-10.88), 1.06, '#15181c');
+      // rear light bar
+      tr += rectU(M, A(-11.49), 0.82, A(-11.32), 1.05, '#2b3038');
+      const bl = o.brakeL || 0;
+      tr += rectU(M, A(-11.5), 0.86, A(-11.42), 1.0, bl > 0.5 ? '#ff4b3e' : '#7a2a35', 'stroke="none"');
+      p.trailer = tr;
+      p.trailerW = [3, 4, 5].map((i) => wheelS(M, UAX[i], o.spinR || 0, o.om || 0)).join('');
+      // ---- tractor: chassis, tank, fifth wheel, cab (cab-over), bumper
+      let fr = rectU(M, -5.2, 0.86, 1.15, 1.12, '#22262d');
+      fr += poly(Q(M, [[-2.5, 0.5], [-1.05, 0.5], [-1.05, 1.0], [-2.5, 1.0]]), 'url(#steelV)', `stroke="${OUT}" stroke-width="2"`);
+      fr += rectU(M, -2.95, 0.58, -2.58, 0.84, '#59616d');
+      fr += poly(Q(M, [[-5.18, 1.12], [-2.66, 1.12], [-2.66, 1.24], [-2.9, 1.3], [-4.9, 1.3], [-5.18, 1.24]]), '#15181c', 'stroke="none"');
+      p.frame = fr;
+      let fw = rectU(M, -4.35, 1.12, -3.45, 1.3, 'url(#steelV)');
+      fw += rectU(M, UK - 0.04, 1.27, UK + 0.04, 1.36, '#d8dee6');
+      p.fifth = fw;
+      let cab = '';
+      const CAB = [[-0.85, 1.02], [-0.85, 3.55], [-0.62, 3.82], [0.95, 3.82], [1.22, 3.55], [1.42, 3.3], [1.56, 2.3], [1.58, 1.02]];
+      cab += poly(Q(M, CAB), 'url(#cab)', `stroke="${OUT}" stroke-width="2.5"`);
+      cab += poly(Q(M, [[0.15, 2.35], [1.25, 2.35], [1.38, 3.22], [0.15, 3.22]]), 'url(#glass)', `stroke="${OUT}" stroke-width="2"`);
+      cab += pline(Q(M, [[0.05, 1.15], [0.05, 3.3]]), '#7d8898', 2) + pline(Q(M, [[1.4, 1.15], [1.45, 2.3]]), '#7d8898', 2);
+      cab += pline(Q(M, [[0.95, 2.0], [1.2, 2.0]]), '#59616d', 4);
+      cab += rectU(M, -0.78, 1.25, -0.55, 3.2, '#9aa6b6');
+      cab += poly(Q(M, [[1.5, 2.75], [1.75, 2.8], [1.75, 3.15], [1.62, 3.15]]), '#2b3038');
+      cab += rectU(M, 1.05, 0.42, 1.64, 1.02, '#2b3038') + rectU(M, 1.56, 1.08, 1.64, 1.3, '#f4f1d0', 'stroke="none"');
+      cab += rectU(M, 0.2, 0.55, 0.9, 0.62, '#59616d') + rectU(M, 0.2, 0.8, 0.9, 0.87, '#59616d');
+      cab += rectU(M, -0.1, 1.5, 0.05, 1.62, '#ff9e3d', 'stroke="none"');
+      if ((o.cabDim || 0) > 0.01) cab += op(o.cabDim, poly(Q(M, CAB), OUT, 'stroke="none"'));
+      p.cab = cab;
+      p.steer = wheelS(M, 0, o.spinR || 0, o.om || 0);
+      p.drive = [1, 2].map((i) => wheelS(M, UAX[i], o.spinD ?? (o.spinR || 0), o.omD ?? (o.om || 0), { lock: o.lock || 0, grip: o.grip || 0, gw: o.gw || 1 })).join('');
+      return p;
+    }
+    // road, guard rail and hills scroll with the distance d (m); dz = how much the wet sheen / spray show
+    function roadSide(d, t) {
+      const x0 = -300, x1 = 1400;
+      let s = '';
+      const hp = [[x0, 1920]]; for (let x = x0; x <= x1; x += 30) { const u = (x + d * SK * 0.2) / 620; hp.push([x, gY(x) - 230 - 110 * (0.55 + 0.45 * Math.sin(u * TAU) * Math.sin(u * 2.3 + 1.1))]); } hp.push([x1, 1920]);
+      s += poly(hp, 'url(#hill)', 'stroke="none"');
+      // guard rail on the far edge (posts every 4 m)
+      const rail = (x) => [x, gY(x) - 22];
+      s += pline([rail(x0), rail(x1)].map((p) => [p[0], p[1] - 30]), '#7f8a99', 7) + pline([rail(x0), rail(x1)].map((p) => [p[0], p[1] - 30]), '#c9d2dd', 2.5);
+      const blur = K.vel(t) * K.rate(t) * SK / 30;
+      for (let i = Math.floor((d - 30) / 4); i < Math.floor((d + 30) / 4); i++) { const u = i * 4 - d, x = M1(u, 0)[0]; if (x < x0 || x > x1) continue; const y = gY(x) - 22; s += `<rect x="${f1(x - 4 - (blur > 8 ? blur * 0.5 : 0))}" y="${f1(y - 44)}" width="${f1(8 + (blur > 8 ? blur * 0.5 : 0))}" height="44" fill="#5d6876" opacity="${blur > 8 ? 0.6 : 1}"/>`; }
+      // tall lamp posts on the far side every 24 m (big shapes that pass the frame: motion at real speed)
+      for (let i = Math.floor((d - 40) / 24); i < Math.floor((d + 40) / 24); i++) { const u = i * 24 + 7 - d, x = M1(u, 0)[0]; if (x < x0 - 100 || x > x1 + 100) continue; const y = gY(x) - 40, bw = blur > 8 ? blur * 0.6 : 0;
+        s += `<rect x="${f1(x - 7 - bw / 2)}" y="${f1(y - 380)}" width="${f1(14 + bw)}" height="380" fill="#4a5564" opacity="${blur > 8 ? 0.7 : 1}"/>` + pline([[x, y - 380], [x + 60, y - 400], [x + 110, y - 396]], '#4a5564', 10, blur > 8 ? 'opacity="0.7"' : '') + dot([x + 110, y - 388], 12, '#e8dca0', 'stroke="none" opacity="0.6"'); }
+      // road surface band (wet asphalt) + near lane edge (dashes) + verge
+      const band = [[x0, gY(x0) - 28], [x1, gY(x1) - 28], [x1, gY(x1) + 150], [x0, gY(x0) + 150]];
+      s += poly(band, 'url(#road)', 'stroke="none"');
+      s += poly([[x0, gY(x0) + 150], [x1, gY(x1) + 150], [x1, 1940], [x0, 1940]], '#141a22', 'stroke="none"');
+      for (let i = Math.floor((d - 30) / 9); i < Math.floor((d + 30) / 9); i++) { const a = M1(i * 9 - d, 0)[0], b = M1(i * 9 - d + 3, 0)[0]; if (b < x0 || a > x1) continue; s += ln([a, gY(a) + 105], [b, gY(b) + 105], '#d9dde3', 8, 'opacity="0.55"'); }
+      // wet sheen: light streaks fixed to the road
+      for (let i = Math.floor((d - 30) / 2.3); i < Math.floor((d + 30) / 2.3); i++) { const u = i * 2.3 + 1.7 * hash(i) - d, a = M1(u, 0)[0], b = a + 30 + 70 * hash(i + 3), y = 12 + 120 * hash(i + 11); if (b < x0 || a > x1) continue; s += ln([a, gY(a) + y], [b, gY(b) + y], WSURF, 3, `opacity="${f1(0.12 + 0.18 * hash(i + 5))}"`); }
+      return s;
+    }
+    // spray behind a rolling tyre on the wet road (screen points, deterministic)
+    function spray(c, t, n, len, al) {
+      if (al <= 0.01) return ''; let s = '';
+      for (let i = 0; i < n; i++) { const ph = (t * 2.1 + i / n + hash(i) * 0.3) % 1, x = c[0] - ph * len * (0.7 + 0.5 * hash(i + 3)), y = c[1] - 60 * ph * (1 - ph) * (0.6 + hash(i + 5)) - 4; s += dot([x, y], 3.5 + 3 * hash(i + 9), WSURF, `stroke="none" opacity="${f1((1 - ph) * 0.7)}"`); }
+      return op(al, s);
+    }
+    // whole side picture (inside the camera). focus: 'rig' | 'drive'
+    function sideWorld(t, o = {}) {
+      const d = K.dist(t), roll = d / RW, rollD = K.driveRoll(t) / RW, om = K.omega(t), omD = om * K.lockF(t);
+      const opt = { spinR: roll, spinD: rollD, om, omD, lock: o.lock || 0, brakeL: o.brakeL || 0, grip: o.grip || 0, gw: o.gw || 1, cabDim: 0 };
+      const p = rigSide(M1, opt);
+      let D = roadSide(d, t);
+      // reflection in the wet road (faint, below the road line)
+      const dim = o.dim || 0, dm = (x) => op(1 - 0.65 * dim, x);
+      const rig = dm(p.trailer + p.trailerW) + dm(p.frame) + dm(p.cab + p.steer);
+      const drive = p.fifth + p.drive;
+      if (o.focus === 'drive') D += rig + FOC('drive', drive);
+      else D += FOC('rig', rig + drive);
+      const sp = K.vel(t) * K.rate(t) / K.V60;
+      for (const u of [0, ...UAX.slice(1)]) {
+        const lk = u === UAX[1] || u === UAX[2], L = 0.8 + 3.2 * sp, am = (o.spray ?? 1) * (lk ? 1 : 0.8);
+        // mist trail thrown up and back behind each tyre (the rig moves right → the trail streams left)
+        D += op(0.22 * am, poly(Q(M1, [[u - RW * 0.6, 0.02], [u - RW * 0.9, 0.45], [u - RW - L * 0.5, 0.75], [u - RW - L, 0.45], [u - RW - L * 1.1, 0.02]]), WSURF, 'stroke="none"'));
+        D += spray(M1(u - RW * 0.8, 0.05), t + u, 7, 70 * K.rate(t) + 30, am);
+      }
+      return { D, p };
+    }
+
+    // =============================== SCENE 1: outside — downhill in the rain, empty trailer, 60 km/h (real speed) ===============================
+    const CAMS1 = (t) => ({ ax: 950, ay: 1250, z: 1.4 + 0.06 * seg(t, 0, S[1]), cx: 895, cy: 1290 });
+    function scene1(t) {
+      const c = CAMS1(t), w = sideWorld(t);
+      const tp = scr(c, M1(UK - 4.5, 1.62));
+      let O = label('thùng rỗng', 150, 900, tp[0], tp[1], fin(t, T.lab1), WH);
+      O += hero('60 km/h', 130, 790, fin(t, T.hero1), WTXT);
+      // opening question for ≈1,8 s, then the scene title
+      const q = 1 - fin(t, 1.6, 0.3), tt = q > 0.01 ? op(q, title(['Vì sao xe đầu kéo', 'bị gập?'], '', '')) : op(fin(t, 1.9, 0.3), title('Đổ dốc trời mưa', 'Thùng rỗng, mặt đường ướt', K.speedLabel(t)));
+      return { D: w.D, cam: c, O, tt, rain: 1 };
+    }
+
+    // =============================== SCENE 2: the key part — drive axles + kingpin: ≈6 t (empty) vs 18 t (full) ===============================
+    const ZC = M1(UK, 0.8), CAMZ = { ax: 420, ay: 1130, z: 3, cx: ZC[0], cy: ZC[1] };
+    function scene2(t) {
+      const u = sm(seg(t, T.zoom2[0], T.zoom2[1])), c = lerpCam(CAMS1(S[1]), CAMZ, u);
+      const ga = fin(t, T.hero2);
+      const w = sideWorld(t, { focus: 'drive', dim: u, grip: ga, gw: 0.6, spray: 1 - 0.7 * u });
+      const kp = scr(c, M1(UK, 1.62)), hub = scr(c, M1(UAX[1], RW)), pin = scr(c, M1(UK, 1.3));
+      // 'cầu chủ động' points at the middle of the tandem pair (between the two hubs); both labels sit up right, leaders apart
+      const mid = scr(c, M1((UAX[1] + UAX[2]) / 2, RW));
+      let O = label('chốt kéo', 560, 860, pin[0], pin[1], fin(t, T.lab2b), WH);
+      O += label('cầu chủ động', 760, 1020, mid[0], mid[1], fin(t, T.lab2a), WH, 'end');
+      // load on the drive axles, two separate arrows side by side, same scale: empty ≈6 t (1×) vs full 18 t (3×)
+      const gh = fin(t, T.ghost2), base = kp[1] - 6;
+      O += farrow([kp[0] - 90, base - 100], [kp[0] - 90, base], 20, ga, WH);
+      O += farrow([kp[0] - 22, base - 300], [kp[0] - 22, base], 20, gh, '#8792a3');
+      O += tag('đầy 18 t', kp[0] - 22, base - 316, gh, GREY, 36, 'middle');
+      O += hero('≈ 6 t', 130, kp[1] - 170, ga, WH, 'start', 'thùng rỗng', 72);
+      return { D: w.D, cam: c, O, tt: title('Cầu sau đầu kéo', 'Thùng rỗng: cầu sau đè rất nhẹ', K.speedLabel(t)), rain: 1 - 0.5 * u };
+    }
+
+    // =============================== SCENE 3: exhaust brake: braking force ≈ grip → the drive wheels lock (slow ×4) ===============================
+    function scene3(t) {
+      const c = Object.assign({}, CAMZ, { z: 3 + 0.12 * seg(t, S[2], S[3]) });
+      const lk = sm(seg(t, T.lock3[1] - 0.1, T.lock3[1] + 0.2));
+      const w = sideWorld(t, { focus: 'drive', dim: 1, lock: lk, grip: 1, gw: 0.6, spray: 0.3 });
+      let D = w.D;
+      // locked tyres: a clear wake on the water film behind each contact, growing with the distance slid
+      if (lk > 0.01) for (const i of [1, 2]) { const L = Math.min(9, K.dist(t) - K.dist(T.lock3[1])), a = M1(UAX[i], 0.01), b = M1(UAX[i] - L, 0.01); D += op(lk, ln(a, b, '#cfe6ff', 6, 'opacity="0.5" stroke-linecap="round"') + spray(M1(UAX[i] - RW * 0.7, 0.02), t * 1.6 + i, 9, 90, 1)); }
+      const hub = scr(c, M1(UAX[1], RW)), rr = 0.62 * SK * c.z;
+      // braking torque on the drive wheels (against the roll)
+      const eb = fin(t, T.eb3);
+      let O = '';
+      if (eb > 0.01) for (const i of [1, 2]) { const h = scr(c, M1(UAX[i], RW)), pts = arcPts(h[0], h[1], rr * 0.98, -2.3, -0.5, 18); O += op(eb, pline(pts, OUT, 13) + pline(pts, RED, 7) + poly([pts[0], [pts[0][0] - 8, pts[0][1] + 20], [pts[0][0] + 16, pts[0][1] + 10]], RED, `stroke="${OUT}" stroke-width="2"`)); }
+      // two bars: braking force (red, grows) vs grip (yellow), same scale → ≈ equal
+      const BX = [500, 680], BY = 930, BH = 250, gr = fin(t, T.bar3[0]), br = sm(seg(t, T.bar3[0] + 0.2, T.bar3[1]));
+      if (gr > 0.01) {
+        let b = `<rect x="${BX[0] - 40}" y="${BY}" width="80" height="0" fill="none"/>`;
+        b += `<rect x="${BX[1] - 40}" y="${BY - BH}" width="80" height="${BH}" rx="8" fill="${YEL}" stroke="${OUT}" stroke-width="3"/>`;
+        if (br > 0.01) b += `<rect x="${BX[0] - 40}" y="${f1(BY - BH * br)}" width="80" height="${f1(BH * br)}" rx="8" fill="${RED}" stroke="${OUT}" stroke-width="3"/>`;
+        b += ln([BX[0] - 70, BY], [BX[1] + 70, BY], '#8792a3', 4);
+        O += op(gr, b);
+        O += tag('lực hãm', BX[0], BY + 46, gr, '#ff8a80', 34, 'middle');
+        O += tag('sức bám', BX[1], BY + 46, gr, YEL, 34, 'middle');
+      }
+      O += hero('≈', (BX[0] + BX[1]) / 2, BY - BH * 0.45, fin(t, T.hero3), WH, 'middle', '', 96);
+      O += label('bánh bó cứng', 130, 1010, hub[0] - rr * 0.6, hub[1] - rr * 0.5, fin(t, T.lab3), RED);
+      return { D, cam: c, O, tt: title('Phanh khí xả hãm', 'Phanh khí xả: chỉ hãm cầu sau', K.speedLabel(t)), rain: 0.5 };
+    }
+
+    // =============================== TOP VIEW (scenes 4–7) ===============================
+    // world m: x → right, y → forward (up the screen). The camera follows the kingpin (y) so the road scrolls.
+    // g = { X0, Y0, k, cy }: screen = (X0 + k·x, Y0 − k·(y − cy))
+    const WT = (g, p) => [g.X0 + g.k * p[0], g.Y0 - g.k * (p[1] - g.cy)];
+    const RL = -5.25, RR = 1.75, RC = -1.75;                             // road edges, centre line (two lanes, 3,5 m)
+    function roadTop(g, t, clip) {
+      const yA = g.cy - (clip.y1 - g.Y0) / g.k - 3, yB = g.cy + (g.Y0 - clip.y0) / g.k + 3;
+      const X = (x) => g.X0 + g.k * x, Y = (y) => g.Y0 - g.k * (y - g.cy);
+      let s = `<rect x="${clip.x0}" y="${clip.y0}" width="${clip.x1 - clip.x0}" height="${clip.y1 - clip.y0}" fill="#1d2a22"/>`;
+      // shoulders: gravel strip + grass tufts (world-fixed)
+      s += `<rect x="${f1(X(RL - 1.2))}" y="${clip.y0}" width="${f1(g.k * (RR - RL + 2.4))}" height="${clip.y1 - clip.y0}" fill="#3a3f45"/>`;
+      s += `<rect x="${f1(X(RL))}" y="${clip.y0}" width="${f1(g.k * (RR - RL))}" height="${clip.y1 - clip.y0}" fill="#2b313a"/>`;
+      for (let j = Math.floor(yA / 2.5); j < yB / 2.5; j++) for (const side of [-1, 1]) { const x = side < 0 ? RL - 1.6 - 2.2 * hash(j * 3 + 1) : RR + 1.6 + 2.2 * hash(j * 5 + 2), y = j * 2.5 + 2 * hash(j * 7 + side + 9); s += dot([X(x), Y(y)], g.k * (0.12 + 0.12 * hash(j + 31)), '#26402f', 'stroke="none"'); }
+      // wet patches (puddles reflect the sky)
+      for (let j = Math.floor(yA / 3); j < yB / 3; j++) { const x = RL + 0.6 + (RR - RL - 1.2) * hash(j * 11 + 4), y = j * 3 + 3 * hash(j * 13 + 6); s += `<ellipse cx="${f1(X(x))}" cy="${f1(Y(y))}" rx="${f1(g.k * (0.5 + 1.1 * hash(j + 17)))}" ry="${f1(g.k * (0.8 + 1.6 * hash(j + 19)))}" fill="#4a6a8f" opacity="${f1(0.08 + 0.07 * hash(j + 23))}"/>`; }
+      // edge lines (white), centre line (yellow dashes 3 m / 3 m)
+      for (const x of [RL + 0.15, RR - 0.15]) s += ln([X(x), clip.y0], [X(x), clip.y1], '#d9dde3', Math.max(2, 0.15 * g.k), 'opacity="0.7"');
+      for (let j = Math.floor(yA / 6); j < yB / 6; j++) s += ln([X(RC), Y(j * 6)], [X(RC), Y(j * 6 + 3)], '#e8c45a', Math.max(2, 0.15 * g.k), 'opacity="0.85"');
+      // guard rail on the right shoulder (posts every 4 m)
+      s += ln([X(RR + 1.05), clip.y0], [X(RR + 1.05), clip.y1], '#9aa4b2', Math.max(2, 0.12 * g.k));
+      for (let j = Math.floor(yA / 4); j < yB / 4; j++) s += `<rect x="${f1(X(RR + 0.95))}" y="${f1(Y(j * 4) - 0.1 * g.k)}" width="${f1(0.2 * g.k)}" height="${f1(0.2 * g.k)}" fill="#c9d2dd"/>`;
+      // rain splash rings on the road (world-fixed, each repeats)
+      for (let j = Math.floor(yA / 1.6); j < yB / 1.6; j++) for (let m = 0; m < 2; m++) {
+        const x = RL - 1 + (RR - RL + 2) * hash(j * 7 + m * 3 + 1), y = j * 1.6 + 1.6 * hash(j * 13 + m + 5), ph = (t * 1.4 + hash(j * 17 + m)) % 1;
+        s += dot([X(x), Y(y)], 3 + ph * g.k * 0.35, 'none', `stroke="${WSURF}" stroke-width="2" opacity="${f1(0.5 * (1 - ph))}"`);
+      }
+      return s;
+    }
+    // body-frame point: tractor (origin P, heading u) or trailer (origin K, heading v); a along, s to the right
+    const rn = (h) => [h[1], -h[0]];
+    const BPt = (ps, unit, a, s) => { const h = unit === 'tr' ? ps.u : ps.v, o = unit === 'tr' ? ps.P : ps.K, n = rn(h); return [o[0] + h[0] * a + n[0] * s, o[1] + h[1] * a + n[1] * s]; };
+    const brect = (g, ps, unit, a0, a1, s0, s1) => [WT(g, BPt(ps, unit, a0, s0)), WT(g, BPt(ps, unit, a0, s1)), WT(g, BPt(ps, unit, a1, s1)), WT(g, BPt(ps, unit, a1, s0))];
+    function tyreT(g, ps, unit, a, s, roll, st) {
+      const h = unit === 'tr' ? ps.u : ps.v, n = rn(h), c = BPt(ps, unit, a, s), hl = 0.535, hw = 0.145, pt = (x, y) => WT(g, [c[0] + h[0] * x + n[0] * y, c[1] + h[1] * x + n[1] * y]);
+      const lockC = st === 'lock' ? '#5a1d1d' : '#16181c', edge = st === 'lock' ? RED : st === 'free' ? GRN : OUT;
+      let q = poly([pt(hl, -hw), pt(hl, hw), pt(-hl, hw), pt(-hl, -hw)], lockC, `stroke="${edge}" stroke-width="${st && st !== 'roll' ? 2.5 : 1.2}"`);
+      if (g.k > 25) for (let i = 0; i < 5; i++) { const x = -hl + ((i * 0.214 + (st === 'lock' ? 0 : roll)) % 1.07 + 1.07) % 1.07; q += ln(pt(x, -hw * 0.8), pt(x, hw * 0.8), st === 'lock' ? '#8a3a3a' : '#353a42', Math.max(1, 0.05 * g.k)); }
+      return q;
+    }
+    // the rig (top view). o.st: state of the drive tyres ('lock' | 'free' | 'roll'); o.roll: rolled distance (m); o.dimTr/dimTc
+    function rigTop(g, ps, o = {}) {
+      const sw = f1(Math.max(1, 0.035 * g.k)), roll = o.roll || 0, parts = {};
+      // trailer tyres + skeletal frame (two main beams, outer rails, cross members), landing legs
+      let tw = '';
+      for (const a of [-7.62, -8.93, -10.24]) for (const sd of [-1, 1]) for (const lat of [0.75, 1.09]) tw += tyreT(g, ps, 'sm', a, sd * lat, roll);
+      let tf = '';
+      for (const sd of [-1, 1]) { tf += poly(brect(g, ps, 'sm', 0.92, -11.49, sd * 0.36, sd * 0.56), 'url(#beam)', `stroke="${OUT}" stroke-width="${sw}"`); tf += poly(brect(g, ps, 'sm', 0.92, -11.49, sd * 1.16, sd * 1.25), '#59616d', `stroke="${OUT}" stroke-width="1"`); }
+      for (let a = 0.8; a > -11.5; a -= 1.25) tf += poly(brect(g, ps, 'sm', a, a - 0.14, -1.2, 1.2), '#4a515c', `stroke="${OUT}" stroke-width="1"`);
+      tf += poly(brect(g, ps, 'sm', 0.92, 0.62, -1.25, 1.25), '#59616d', `stroke="${OUT}" stroke-width="${sw}"`) + poly(brect(g, ps, 'sm', -11.3, -11.49, -1.25, 1.25), '#59616d', `stroke="${OUT}" stroke-width="${sw}"`);
+      for (const sd of [-1, 1]) tf += poly(brect(g, ps, 'sm', -1.9, -2.1, sd * 0.8, sd * 1.0), '#8d96a3', 'stroke="none"');
+      for (const sd of [-1, 1]) tf += poly(brect(g, ps, 'sm', -11.32, -11.48, sd * 0.85, sd * 1.15), (o.brakeL || 0) > 0.5 ? '#ff4b3e' : '#7a2a35', 'stroke="none"');
+      parts.trailer = tw + tf;
+      // tractor: tyres, frame, tank, fifth wheel, cab
+      let cw = '';
+      for (const sd of [-1, 1]) cw += tyreT(g, ps, 'tr', 0, sd * 1.04, roll);
+      let dw = '';
+      for (const a of [-3.225, -4.575]) for (const sd of [-1, 1]) for (const lat of [0.75, 1.09]) dw += tyreT(g, ps, 'tr', a, sd * lat, o.rollD ?? roll, o.st || 'roll');
+      let fr = poly(brect(g, ps, 'tr', 0.9, -5.2, -0.48, 0.48), '#262b33', `stroke="${OUT}" stroke-width="${sw}"`);
+      fr += poly(brect(g, ps, 'tr', -1.05, -2.5, -1.22, -0.55), '#aab3bf', `stroke="${OUT}" stroke-width="${sw}"`);
+      for (const sd of [-1, 1]) fr += poly(brect(g, ps, 'tr', -2.62, -5.18, sd * 0.55, sd * 1.27), '#2b3038', `stroke="${OUT}" stroke-width="${sw}" fill-opacity="0.45"`);
+      fr += dot(WT(g, BPt(ps, 'tr', -3.9, 0)), 0.62 * g.k, '#59616e', `stroke="${OUT}" stroke-width="${sw}"`);
+      let cab = poly(brect(g, ps, 'tr', 1.55, -0.85, -1.245, 1.245), 'url(#cabT)', `stroke="${OUT}" stroke-width="${sw}"`);
+      cab += poly(brect(g, ps, 'tr', 1.52, 1.22, -1.12, 1.12), '#1e2a38', 'stroke="none"');
+      cab += poly(brect(g, ps, 'tr', 0.7, -0.7, -0.85, 0.85), '#c7cfda', `stroke="#8792a3" stroke-width="1"`);
+      for (const sd of [-1, 1]) cab += poly(brect(g, ps, 'tr', 1.2, 1.0, sd * 1.25, sd * 1.52), '#1b2230', `stroke="${OUT}" stroke-width="1"`);
+      parts.tractor = cw + fr + cab;
+      parts.drive = dw;
+      parts.kp = dot(WT(g, ps.K), Math.max(5, 0.22 * g.k), YEL, `stroke="${OUT}" stroke-width="2.5"`);
+      return parts;
+    }
+    // locked drive tyres leave clear (squeegeed) marks on the wet road: world polyline from the lock to now
+    function skid(g, vk, tau, tau1 = 99) {
+      if (tau <= 0) return ''; let s = '';
+      for (const a of [-3.225, -4.575]) for (const sd of [-1, 1]) {
+        const pts = []; for (let x = 0; x <= Math.min(tau, tau1) + 1e-9; x += 0.02) pts.push(WT(g, BPt(K.pose(x, vk), 'tr', a, sd * 0.92)));
+        pts.push(WT(g, BPt(K.pose(Math.min(tau, tau1), vk), 'tr', a, sd * 0.92)));
+        s += pline(pts, '#9fb3c9', 0.55 * g.k, 'opacity="0.32"');
+      }
+      return s;
+    }
+    // articulation gauge: quarter dial 0–90°, red zone from ≈25°
+    // mirrored like the tractor: 0° points up, the needle swings LEFT (counter-clockwise) to 90°, pivot at the right
+    const GP = [860, 830], GR = 172;
+    const gA = (deg, r = GR) => [GP[0] - r * Math.sin(deg * DEG), GP[1] - r * Math.cos(deg * DEG)];
+    const gArc = (d0, d1, r, n = 24) => { const a = []; for (let i = 0; i <= n; i++) a.push(gA(lerp(d0, d1, i / n), r)); return a; };
+    function gauge(ph, al, flash = 0) {
+      if (al <= 0.01) return '';
+      const id = ++LID;
+      let s = `<path d="M${GP[0]} ${GP[1]} L${f1(gA(0)[0])} ${f1(gA(0)[1])} A${GR} ${GR} 0 0 0 ${f1(gA(90)[0])} ${f1(gA(90)[1])} Z" fill="${OUT}" opacity="0.78"/>`;
+      s += pline(gArc(0, 25, GR - 14, 10), '#5d6b80', 18) + pline(gArc(25, 90, GR - 14), '#7a2f33', 18);
+      if (ph > 0.3) s += pline(gArc(0, Math.min(90, ph), GR - 14, 30), ph > 25 ? RED : YEL, 18);
+      // the 25° tick (flashes red while it is the point of the scene)
+      if (flash > 0.01) s += dot(gA(25, GR - 14), 16 + 22 * flash, 'url(#glowR)', `stroke="none" opacity="${f1(flash)}"`);
+      s += ln(gA(25, GR + 6), gA(25, GR - 44), flash > 0.01 ? mixC('#eef2f7', RED, flash) : '#eef2f7', 6 + 5 * flash, 'stroke-linecap="round"');
+      const nb = gA(Math.min(90, ph), GR - 8);
+      s += ln(GP, nb, OUT, 11, 'stroke-linecap="round"') + ln(GP, nb, WH, 6, 'stroke-linecap="round"') + dot(GP, 10, WH);
+      s += TX(612, 625, 'góc gập', 34, GREY, 700, 'start', `data-l="${id}" ${HALO}`) + TX(880, 627, `${Math.round(ph)}°`, 56, ph > 25 ? RED : WH, 900, 'end', `data-l="${id}" ${HALO}`);
+      return op(al, s);
+    }
+
+    // =============================== SCENES 4–6: one continuous jackknife (top view, slow motion) ===============================
+    const GT = { X0: 520, Y0: 880, k: 50 };
+    const CLIPF = { x0: -400, y0: -400, x1: 1500, y1: 2400 };
+    function jkWorld(t, tau, o = {}) {
+      const ps = K.pose(tau, 'A'), g = Object.assign({ cy: ps.K[1] }, GT);
+      let D = roadTop(g, t, CLIPF) + skid(g, 'A', tau);
+      const rp = rigTop(g, ps, { roll: K.dist(S[3]) + (ps.T[1]), rollD: 0, st: tau >= 0 ? 'lock' : 'roll' });
+      const dm = (a, x) => op(1 - 0.6 * (a || 0), x);
+      D += dm(o.dimTr, rp.trailer) + FOC('tractor', dm(o.dimTc, rp.tractor) + rp.drive) + rp.kp;
+      return { D, g, ps };
+    }
+    // push of the trailer on the kingpin: arrow along the trailer axis ending just behind the kingpin
+    const pushArrow = (g, ps, al, len = 3.6) => farrow(WT(g, BPt(ps, 'sm', -1.0 - len, 0)), WT(g, BPt(ps, 'sm', -0.75, 0)), 22, al, RED);
+    const camTop = (z) => ({ ax: 520, ay: 880, z, cx: 520, cy: 880 });
+    function scene4(t) {
+      const tau = K.tau456(t), c = camTop(1 + 0.03 * seg(t, S[3], S[4]));
+      const w = jkWorld(t, tau, { dimTr: 0.0, dimTc: 0.6 });
+      let D = w.D + pushArrow(w.g, w.ps, fin(t, T.push4));
+      const kp = scr(c, WT(w.g, w.ps.K)), ar = scr(c, WT(w.g, BPt(w.ps, 'sm', -3.0, 0)));
+      let O = label('chốt kéo', 130, 760, kp[0] - 8, kp[1], fin(t, T.lab4a), YEL);
+      O += label('lực đẩy', 140, 1000, ar[0] - 12, ar[1], fin(t, T.lab4b), RED);
+      O += gauge(w.ps.phi, fin(t, S[3] + 0.3));
+      const ha = fin(t, T.hero4);
+      O += hero('≈ 1 giây', 130, 1130, ha, WH, 'start', 'để kịp nhả phanh', 72);
+      O += tag('minh hoạ', 130, 1236, ha, KCOL, 34);
+      return { D, cam: c, O, tt: title('Thùng đẩy chốt kéo', 'Bánh trượt nên mất bám ngang', K.speedLabel(t)), rain: 0.6, rlen: 26 };
+    }
+    function scene5(t) {
+      const tau = K.tau456(t), c = camTop(1.03 + 0.03 * seg(t, S[4], S[5]));
+      const w = jkWorld(t, tau, { dimTr: 0.6 });
+      let D = w.D;
+      // the angle between the two axes, at the kingpin
+      const ps = w.ps, kp = WT(w.g, ps.K), r = 2.4 * w.g.k, a0 = ps.psi, a1 = ps.th, pts = [kp];
+      for (let i = 0; i <= 20; i++) { const a = lerp(a0, a1, i / 20); pts.push([kp[0] + r * Math.sin(a), kp[1] - r * Math.cos(a)]); }
+      D += poly(pts, ps.phi > 25 ? RED : YEL, 'stroke="none" opacity="0.4"') + ln(kp, [kp[0] + r * 1.3 * Math.sin(a0), kp[1] - r * 1.3 * Math.cos(a0)], '#c3ccd8', 4, 'stroke-dasharray="10 8"');
+      D += pushArrow(w.g, ps, 1);
+      const fl = Math.max(fin(t, T.hero5) * (0.55 + 0.45 * Math.sin(t * TAU * 1.5)), 1 - Math.min(1, Math.abs(t - K.T25) / 0.6));
+      let O = gauge(ps.phi, 1, fl);
+      O += hero('≈ 25°', 130, 1130, fin(t, T.hero5), RED, 'start', 'gần như hết cứu', 88);
+      return { D, cam: c, O, tt: title('Đầu kéo bị xoay', 'Qua ≈ 25° thì gần như hết cứu', K.speedLabel(t)), rain: 0.6, rlen: 26 };
+    }
+    // the oncoming car in the left lane brakes and stops short of the tractor
+    const KF = K.pose(5.6, 'A'), CAR_STOP = KF.K[1] + 2.3;
+    const carY = (t) => CAR_STOP + 1.19 * Math.pow(Math.max(0, T.car6[1] - t), 2);
+    function carTop(g, y, brake) {
+      const x = -3.5, R = (a, s) => WT(g, [x + s, y + a]);
+      let s = poly([R(0, -0.9), R(0, 0.9), R(4.5, 0.9), R(4.5, -0.9)], '#4f7f86', `stroke="${OUT}" stroke-width="2"`);
+      s += poly([R(0.9, -0.75), R(0.9, 0.75), R(1.6, 0.7), R(1.6, -0.7)], '#1e2a38', 'stroke="none"');
+      s += poly([R(1.6, -0.78), R(1.6, 0.78), R(3.3, 0.78), R(3.3, -0.78)], '#5e939a', 'stroke="none"');
+      s += poly([R(3.3, -0.72), R(3.3, 0.72), R(3.8, 0.66), R(3.8, -0.66)], '#1e2a38', 'stroke="none"');
+      for (const sd of [-1, 1]) { s += poly([R(0.05, sd * 0.55), R(0.05, sd * 0.85), R(0.25, sd * 0.85), R(0.25, sd * 0.55)], '#f4f1d0', 'stroke="none"'); s += poly([R(4.45, sd * 0.55), R(4.45, sd * 0.85), R(4.3, sd * 0.85), R(4.3, sd * 0.55)], brake ? '#ff4b3e' : '#7a2a35', 'stroke="none"'); if (brake) s += dot(R(4.5, sd * 0.7), 22, 'url(#glowR)', 'stroke="none"'); }
+      return s;
+    }
+    function scene6(t) {
+      const tau = K.tau456(t), c = camTop(1.06 - 0.22 * seg(t, S[5] + 1, S[6]));
+      const w = jkWorld(t, tau);
+      let D = w.D;
+      const brk = t > T.car6[0] + 0.6;
+      if (t > T.car6[0]) D += carTop(w.g, carY(t), brk);
+      D += pushArrow(w.g, w.ps, 1, 3.6);
+      // impact flash when the tractor reaches the stop (90°)
+      const im = Math.max(0, 1 - Math.abs(t - T.clank6) / 0.35);
+      if (im > 0.01) D += dot(WT(w.g, BPt(w.ps, 'tr', -1.6, 1.0)), 80 * im + 20, 'url(#glowR)', `stroke="none" opacity="${f1(im)}"`);
+      // both lanes blocked: tint the road band under the turned tractor
+      const bl = fin(t, T.hero6, 0.6);
+      if (bl > 0.01) { const a = WT(w.g, [RL, w.ps.K[1] + 1.6]), b = WT(w.g, [RR, w.ps.K[1] - 1.6]); D = D.replace('<!--F:tractor-->', `<rect x="${f1(a[0])}" y="${f1(a[1])}" width="${f1(b[0] - a[0])}" height="${f1(b[1] - a[1])}" fill="${RED}" opacity="${f1(0.22 * bl)}"/><!--F:tractor-->`); }
+      const ar = scr(c, WT(w.g, BPt(w.ps, 'sm', -4.3, 0)));
+      let O = gauge(w.ps.phi, 1);
+      O += hero('≈ 2 làn', 130, 1130, fin(t, T.hero6), RED, 'start', '', 72);
+      O += label('thùng vẫn đẩy', 130, 1236, ar[0] - 12, ar[1], fin(t, T.lab6), RED);
+      return { D, cam: c, O, tt: title('Gập 90 độ', 'Đầu kéo quay ngang, chắn hai làn', K.speedLabel(t)), rain: 0.6, rlen: 26 };
+    }
+
+    // =============================== SCENE 7: ✗ keep braking vs ✓ release, same moment, held ===============================
+    function panel(t, vk, x0, col, al) {
+      const W7 = 395, H0 = 610, H1 = 1450;
+      const tau = K.tau7(t), ps = K.pose(tau, vk), clip = { x0: x0 + 3, y0: H0 + 3, x1: x0 + W7 - 3, y1: H1 - 3 };
+      const g = { X0: x0 + (vk === 'A' ? 262 : 285), Y0: 960, k: 50, cy: ps.K[1] };
+      const freeNow = vk === 'B' && tau >= K.TREL;
+      let s = `<rect x="${x0}" y="${H0}" width="${W7}" height="${H1 - H0}" rx="22" fill="#141b26" stroke="${col}" stroke-width="5"/>`;
+      s += `<clipPath id="cp${vk}"><rect x="${x0 + 3}" y="${H0 + 3}" width="${W7 - 6}" height="${H1 - H0 - 6}" rx="20"/></clipPath><g clip-path="url(#cp${vk})">`;
+      s += roadTop(g, t, clip) + skid(g, vk, tau, vk === 'B' ? K.TREL : 99);
+      const rp = rigTop(g, ps, { roll: ps.T[1], rollD: freeNow ? ps.T[1] : 0, st: freeNow ? 'free' : tau >= 0 ? 'lock' : 'roll' });
+      s += rp.trailer + FOC('rig' + vk, rp.tractor + rp.drive) + rp.kp;
+      // ✓: air-brake release puff at the drive axles
+      if (vk === 'B') { const pu = seg(t, K.REL7, K.REL7 + 0.7); if (pu > 0 && pu < 1) for (const sd of [-1, 1]) { const c = WT(g, BPt(ps, 'tr', -3.9, sd * 1.3)); s += dot(c, 10 + 40 * pu, 'none', `stroke="#e6eef7" stroke-width="4" opacity="${f1(0.8 * (1 - pu))}"`); } }
+      s += '</g>';
+      return op(al, s);
+    }
+    function scene7(t) {
+      const pa = fin(t, T.pA7, 0.5), pb = fin(t, T.pB7, 0.5), ha = fin(t, T.hero7);
+      // background: the same wet road scrolling behind the panels (faint, full frame)
+      const gb = { X0: 640, Y0: 960, k: 60, cy: 14 * t };
+      let D = op(0.6, roadTop(gb, t, CLIPF)) + panel(t, 'A', 120, RED, pa) + panel(t, 'B', 545, GRN, pb);
+      let O = tag('✗ giữ phanh', 140, 672, pa, RED, 40) + tag('✓ nhả phanh', 565, 672, pb, GRN, 40);
+      const pA = Math.round(K.pose(K.tau7(t), 'A').phi), pB = Math.round(K.pose(K.tau7(t), 'B').phi);
+      O += hero(`${pA}°`, 140, 1226, pa, RED, 'start', '', 80);
+      O += hero(`${pB}°`, 565, 1226, pb, pB > 0 ? YEL : GRN, 'start', '', 80);
+      return { D, cam: CAM0, O, tt: title('Giữ phanh hay nhả?', 'Nhả phanh để bánh lăn và bám lại', K.speedLabel(t)), rain: 0.5, rlen: 26 };
+    }
+
+    // =============================== SCENE 8: outside again — brake switch off, 60 → 40 km/h, end card ===============================
+    function switchIcon(c, on, al) {
+      // generic rocker switch (no brand): body, rocker tilted to OFF, label
+      let s = `<rect x="${c[0]}" y="${c[1]}" width="250" height="150" rx="22" fill="#141b26" stroke="#5a6b86" stroke-width="3"/>`;
+      s += `<rect x="${c[0] + 30}" y="${c[1] + 30}" width="70" height="90" rx="12" fill="#262d38" stroke="${OUT}" stroke-width="2"/>`;
+      const up = on > 0.5;
+      s += poly(up ? [[c[0] + 36, c[1] + 36], [c[0] + 94, c[1] + 36], [c[0] + 94, c[1] + 70], [c[0] + 36, c[1] + 80]] : [[c[0] + 36, c[1] + 70], [c[0] + 94, c[1] + 80], [c[0] + 94, c[1] + 114], [c[0] + 36, c[1] + 114]], up ? RED : GRN);
+      return op(al, s);
+    }
+    const CAMS8 = (t) => ({ ax: 950, ay: 1250, z: 1.46 - 0.06 * seg(t, S[7], S[8]), cx: 895, cy: 1290 });
+    function scene8(t) {
+      const c = CAMS8(t), w = sideWorld(t);
+      const cd = fin(t, T.card8, 0.5), pre = 1 - fin(t, T.card8 - 0.5, 0.4);
+      let O = '';
+      if (pre > 0.01) {
+        const sa = fin(t, T.off8);
+        O += switchIcon([610, 556], t < T.off8 + 0.5 ? 1 : 0, sa * pre);
+        O += tag('TẮT', 742, 648, sa * pre * fin(t, T.off8 + 0.5), GRN, 40, 'start', false);
+        O += tag('phanh khí xả', 610, 748, sa * pre, GREY, 34, 'start');
+        const v = Math.round(lerp(60, 40, sm(seg(t, T.slow8[0], T.slow8[1]))));
+        O += hero('60 → 40 km/h', 130, 870, fin(t, T.hero8) * pre, t > T.slow8[1] ? GRN : WTXT, 'start', `đang chạy ${v} km/h`, 80);
+        O += tag('✓ phanh khi xe còn thẳng', 130, 1000, fin(t, T.lab8) * pre, GRN, 36);
+      }
+      if (cd > 0.01) {
+        const id = ++LID, L = (i) => fin(t, T.card8 + 0.1 + 0.3 * i, 0.3);
+        O += op(cd, `<rect x="104" y="560" width="780" height="400" rx="20" fill="${OUT}" opacity="0.92" stroke="#3a4658" stroke-width="2"/>` +
+          op(L(0), TX(134, 645, 'Bánh còn lăn,', 64, YEL, 900, 'start', `data-l="${id}"`)) +
+          op(L(1), TX(134, 722, 'xe còn thẳng.', 64, WH, 900, 'start', `data-l="${id}"`)) +
+          op(L(2), TX(134, 805, '✓ Đường ướt: tắt phanh khí xả', 34, GRN, 900, 'start', `data-l="${id}"`)) +
+          op(L(3), TX(134, 860, '✓ Giảm tốc trước dốc, cua', 34, GRN, 900, 'start', `data-l="${id}"`)) +
+          op(L(4), TX(134, 915, '✓ Bánh trượt: nhả phanh ngay', 34, GRN, 900, 'start', `data-l="${id}"`)));
+      }
+      const tA = pre, tB = fin(t, T.card8, 0.4);
+      const tt = tA > 0.01 ? op(tA, title('Phòng từ trước', 'Đường ướt: tắt phanh khí xả', K.speedLabel(t))) : op(tB, title('Vì sao xe bị gập?', 'Tóm lại', 'tốc độ thật'));
+      return { D: w.D, cam: c, O, tt, rain: 1 };
+    }
+
+    // =============================== RENDER ===============================
+    const SC = [scene1, scene2, scene3, scene4, scene5, scene6, scene7, scene8];
+    const DA = (t, i) => Math.min(lerp(0.45, 1, seg(t, S[i - 1], S[i - 1] + 0.25)), clamp((S[i] - t) / 0.15));
+    function render(t) {
+      LID = 0;
+      let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.5"/>`;
+      const sc = K.scene(t), r = SC[sc - 1](t), a = sc === 1 ? 1 : sc === K.NS ? lerp(0.45, 1, seg(t, S[sc - 1], S[sc - 1] + 0.25)) : (sc === 2 || sc === 3 || sc === 5 || sc === 6) ? 1 : DA(t, sc);
+      s += op(a, camG(r.cam) + r.D + '</g>');
+      s += rain(t, r.rain ?? 1, sc >= 4 && sc <= 7 ? -0.12 : -0.32, r.rlen || 60);
+      s += `<rect x="0" y="0" width="1080" height="590" fill="url(#tb)"/>`;
+      s += op(sc === 1 || sc === K.NS ? 1 : Math.max(a, 0.45), r.O) + r.tt;
+      document.getElementById('stage').innerHTML = s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>

@@ -62,6 +62,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [x] Thang máy đứt cáp không rơi — kể như đứa trẻ tự thử làm (ròng rọc → đối trọng → nhiều sợi cáp → bộ khống chế tốc độ + phanh an toàn kẹp ray → giảm chấn đáy hố, cửa khoá liên động), có lồng tiếng + phụ đề — `pieces/thang-may-hyperframes`
 - [x] Cần cẩu tháp: vì sao cẩu nặng mà không đổ, cẩu tự mọc cao — kể như đứa trẻ tự thử làm (cột + cần → đối trọng → cân mô men, giới hạn tải theo tầm với → móng/neo → tự nâng: lồng leo + chèn đốt), có lồng tiếng + phụ đề — `pieces/can-cau-thap-hyperframes`
 - [x] Ô tô lội nước mùa lũ: vì sao chết máy — nước vào cổ hút gió → xi lanh → thuỷ kích (cong tay biên), chập điện, khoá đề lại là hỏng nặng; không lồng tiếng — `pieces/xe-ngap-nuoc-hyperframes/` — làm theo yêu cầu 16/12
+- [x] Xe đầu kéo bị gập "con dao gấp" (jackknife) — phanh gấp trên dốc ướt, bánh sau đầu kéo bó cứng, rơ moóc đẩy ngược làm đầu kéo xoay gập; cách đúng: về số thấp, phanh động cơ, phanh đều, ABS — không lồng tiếng — `pieces/dau-keo-gap-hyperframes`
 - [x] Bếp hồng ngoại — đèn halogen/dây đốt, mặt kính, điều khiển nhiệt (CN6 KNTT B13) — `pieces/bep-hong-ngoai-hyperframes/`
 - [ ] Đèn sợi đốt, huỳnh quang, LED — vì sao LED tiết kiệm (CN6 KNTT B11)
 
