@@ -79,9 +79,10 @@
     const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
     function title(line, sub, pillTxt) {
       let s = TX(120, 332, 'XE ĐẦU KÉO', 32, KCOL, 800, 'start', 'letter-spacing="3"');
-      if (pillTxt) { const w = pillTxt.length * 32 * 0.57 + 36; s += `<rect x="${f1(880 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(880 - w / 2, 334, pillTxt, 32, GREY, 700, 'middle'); }
-      s += TX(120, 424, line, 64, WH, 800, 'start', 'letter-spacing="-1"');
-      if (sub) s += TX(120, 486, sub, 34, GREY, 700);
+      if (pillTxt) { const w = pillTxt.length * 34 * 0.57 + 36; s += `<rect x="${f1(880 - w)}" y="298" width="${f1(w)}" height="48" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(880 - w / 2, 334, pillTxt, 34, GREY, 700, 'middle'); }
+      const L = Array.isArray(line) ? line : [line];
+      L.forEach((l, i) => { s += TX(120, 424 + i * 78, l, 64, WH, 800, 'start', 'letter-spacing="-1"'); });
+      if (sub) s += TX(120, 424 + (L.length - 1) * 78 + 62, sub, 34, GREY, 700);
       return s;
     }
     let LID = 0;
@@ -237,18 +238,26 @@
       const drive = p.fifth + p.drive;
       if (o.focus === 'drive') D += rig + FOC('drive', drive);
       else D += FOC('rig', rig + drive);
-      for (const u of [0, ...UAX.slice(1)]) { const lk = u === UAX[1] || u === UAX[2]; D += spray(M1(u - RW * 0.8, 0.05), t + u, 6, 70 * K.rate(t) + 20, (o.spray ?? 1) * (lk ? 1 : 0.8)); }
+      const sp = K.vel(t) * K.rate(t) / K.V60;
+      for (const u of [0, ...UAX.slice(1)]) {
+        const lk = u === UAX[1] || u === UAX[2], L = 0.8 + 3.2 * sp, am = (o.spray ?? 1) * (lk ? 1 : 0.8);
+        // mist trail thrown up and back behind each tyre (the rig moves right → the trail streams left)
+        D += op(0.22 * am, poly(Q(M1, [[u - RW * 0.6, 0.02], [u - RW * 0.9, 0.45], [u - RW - L * 0.5, 0.75], [u - RW - L, 0.45], [u - RW - L * 1.1, 0.02]]), WSURF, 'stroke="none"'));
+        D += spray(M1(u - RW * 0.8, 0.05), t + u, 7, 70 * K.rate(t) + 30, am);
+      }
       return { D, p };
     }
 
     // =============================== SCENE 1: outside — downhill in the rain, empty trailer, 60 km/h (real speed) ===============================
-    const CAMS1 = (t) => ({ ax: 480, ay: 1200, z: 1 + 0.04 * seg(t, 0, S[1]), cx: 480, cy: 1200 });
+    const CAMS1 = (t) => ({ ax: 950, ay: 1250, z: 1.4 + 0.06 * seg(t, 0, S[1]), cx: 895, cy: 1290 });
     function scene1(t) {
       const c = CAMS1(t), w = sideWorld(t);
-      const tp = scr(c, M1(UK - 7.0, 1.62));
-      let O = label('thùng rỗng', 150, 1040, tp[0], tp[1], fin(t, T.lab1), WH);
-      O += hero('60 km/h', 130, 900, fin(t, T.hero1), WTXT);
-      return { D: w.D, cam: c, O, tt: title('Đổ dốc trời mưa', 'Thùng rỗng, mặt đường ướt', K.speedLabel(t)), rain: 1 };
+      const tp = scr(c, M1(UK - 4.5, 1.62));
+      let O = label('thùng rỗng', 150, 900, tp[0], tp[1], fin(t, T.lab1), WH);
+      O += hero('60 km/h', 130, 790, fin(t, T.hero1), WTXT);
+      // opening question for ≈1,8 s, then the scene title
+      const q = 1 - fin(t, 1.6, 0.3), tt = q > 0.01 ? op(q, title(['Vì sao xe đầu kéo', 'bị gập?'], '', '')) : op(fin(t, 1.9, 0.3), title('Đổ dốc trời mưa', 'Thùng rỗng, mặt đường ướt', K.speedLabel(t)));
+      return { D: w.D, cam: c, O, tt, rain: 1 };
     }
 
     // =============================== SCENE 2: the key part — drive axles + kingpin: ≈6 t (empty) vs 18 t (full) ===============================
@@ -258,13 +267,16 @@
       const ga = fin(t, T.hero2);
       const w = sideWorld(t, { focus: 'drive', dim: u, grip: ga, gw: 0.6, spray: 1 - 0.7 * u });
       const kp = scr(c, M1(UK, 1.62)), hub = scr(c, M1(UAX[1], RW)), pin = scr(c, M1(UK, 1.3));
-      let O = label('cầu chủ động', 130, 1060, hub[0], hub[1], fin(t, T.lab2a), WH);
-      O += label('chốt kéo', 130, 950, pin[0], pin[1], fin(t, T.lab2b), WH);
-      // load on the drive axles: solid ≈6 t (empty) vs dashed ghost 18 t (full), same frame, 1 : 3
-      const gh = fin(t, T.ghost2);
-      if (gh > 0.01) { const a = [kp[0], kp[1] - 300], b = [kp[0], kp[1] - 6]; O += op(gh, pline([a, [b[0], b[1] - 40]], '#8792a3', 22, 'stroke-dasharray="14 10" opacity="0.8"') + poly([b, [b[0] - 34, b[1] - 44], [b[0] + 34, b[1] - 44]], 'none', 'stroke="#8792a3" stroke-width="5"')); O += tag('đầy: 18 t', kp[0] + 44, kp[1] - 262, gh, GREY, 36); }
-      O += farrow([kp[0], kp[1] - 100], [kp[0], kp[1] - 6], 20, ga, WH);
-      O += hero('≈ 6 t', kp[0] + 44, kp[1] - 110, ga, WH, 'start', 'thùng rỗng', 88);
+      // 'cầu chủ động' points at the middle of the tandem pair (between the two hubs); both labels sit up right, leaders apart
+      const mid = scr(c, M1((UAX[1] + UAX[2]) / 2, RW));
+      let O = label('chốt kéo', 600, 690, pin[0], pin[1], fin(t, T.lab2b), WH);
+      O += label('cầu chủ động', 600, 780, mid[0], mid[1], fin(t, T.lab2a), WH);
+      // load on the drive axles, two separate arrows side by side, same scale: empty ≈6 t (1×) vs full 18 t (3×)
+      const gh = fin(t, T.ghost2), base = kp[1] - 6;
+      O += farrow([kp[0] - 90, base - 100], [kp[0] - 90, base], 20, ga, WH);
+      O += farrow([kp[0] - 22, base - 300], [kp[0] - 22, base], 20, gh, '#8792a3');
+      O += tag('đầy 18 t', kp[0] - 22, base - 316, gh, GREY, 36, 'middle');
+      O += hero('≈ 6 t', 130, kp[1] - 170, ga, WH, 'start', 'thùng rỗng', 72);
       return { D: w.D, cam: c, O, tt: title('Cầu sau đầu kéo', 'Thùng rỗng: cầu sau đè rất nhẹ', K.speedLabel(t)), rain: 1 - 0.5 * u };
     }
 
@@ -275,7 +287,7 @@
       const w = sideWorld(t, { focus: 'drive', dim: 1, lock: lk, grip: 1, gw: 0.6, spray: 0.3 });
       let D = w.D;
       // locked tyres: a clear wake on the water film behind each contact, growing with the distance slid
-      if (lk > 0.01) for (const i of [1, 2]) { const L = Math.min(9, K.dist(t) - K.dist(T.lock3[1])), a = M1(UAX[i], 0.01), b = M1(UAX[i] - L, 0.01); D += op(lk, ln(a, b, '#cfe6ff', 6, 'opacity="0.5" stroke-linecap="round"') + spray(M1(UAX[i] + RW * 0.7, 0.02), t * 1.6 + i, 9, -45, 1)); }
+      if (lk > 0.01) for (const i of [1, 2]) { const L = Math.min(9, K.dist(t) - K.dist(T.lock3[1])), a = M1(UAX[i], 0.01), b = M1(UAX[i] - L, 0.01); D += op(lk, ln(a, b, '#cfe6ff', 6, 'opacity="0.5" stroke-linecap="round"') + spray(M1(UAX[i] - RW * 0.7, 0.02), t * 1.6 + i, 9, 90, 1)); }
       const hub = scr(c, M1(UAX[1], RW)), rr = 0.62 * SK * c.z;
       // braking torque on the drive wheels (against the roll)
       const eb = fin(t, T.eb3);
@@ -294,7 +306,7 @@
       }
       O += hero('≈', (BX[0] + BX[1]) / 2, BY - BH * 0.45, fin(t, T.hero3), WH, 'middle', '', 96);
       O += label('bánh bó cứng', 130, 1010, hub[0] - rr * 0.6, hub[1] - rr * 0.5, fin(t, T.lab3), RED);
-      return { D, cam: c, O, tt: title('Phanh khí xả hãm', 'Phanh động cơ: chỉ hãm cầu sau', K.speedLabel(t)), rain: 0.5 };
+      return { D, cam: c, O, tt: title('Phanh khí xả hãm', 'Phanh khí xả: chỉ hãm cầu sau', K.speedLabel(t)), rain: 0.5 };
     }
 
     // =============================== TOP VIEW (scenes 4–7) ===============================
@@ -378,19 +390,22 @@
       return s;
     }
     // articulation gauge: quarter dial 0–90°, red zone from ≈25°
-    const GP = [690, 830], GR = 172;
+    // mirrored like the tractor: 0° points up, the needle swings LEFT (counter-clockwise) to 90°, pivot at the right
+    const GP = [860, 830], GR = 172;
+    const gA = (deg, r = GR) => [GP[0] - r * Math.sin(deg * DEG), GP[1] - r * Math.cos(deg * DEG)];
+    const gArc = (d0, d1, r, n = 24) => { const a = []; for (let i = 0; i <= n; i++) a.push(gA(lerp(d0, d1, i / n), r)); return a; };
     function gauge(ph, al, flash = 0) {
       if (al <= 0.01) return '';
-      const id = ++LID, A = (deg) => [GP[0] + GR * Math.sin(deg * DEG), GP[1] - GR * Math.cos(deg * DEG)];
-      let s = `<path d="M${GP[0]} ${GP[1]} L${f1(A(0)[0])} ${f1(A(0)[1])} A${GR} ${GR} 0 0 1 ${f1(A(90)[0])} ${f1(A(90)[1])} Z" fill="${OUT}" opacity="0.78"/>`;
-      s += pline(arcPts(GP[0], GP[1], GR - 14, 0, 25 * DEG, 10), '#5d6b80', 18) + pline(arcPts(GP[0], GP[1], GR - 14, 25 * DEG, 90 * DEG, 24), '#7a2f33', 18);
-      if (ph > 0.3) s += pline(arcPts(GP[0], GP[1], GR - 14, 0, Math.min(90, ph) * DEG, 30), ph > 25 ? RED : YEL, 18);
-      const t25 = [A(25), [GP[0] + (GR - 40) * Math.sin(25 * DEG), GP[1] - (GR - 40) * Math.cos(25 * DEG)]];
-      s += ln(t25[0], t25[1], flash > 0.01 ? mixC('#eef2f7', RED, flash) : '#eef2f7', 5 + 4 * flash);
-      const nd = A(Math.min(90, ph)), nb = [GP[0] + (GR - 8) * Math.sin(ph * DEG), GP[1] - (GR - 8) * Math.cos(ph * DEG)];
+      const id = ++LID;
+      let s = `<path d="M${GP[0]} ${GP[1]} L${f1(gA(0)[0])} ${f1(gA(0)[1])} A${GR} ${GR} 0 0 0 ${f1(gA(90)[0])} ${f1(gA(90)[1])} Z" fill="${OUT}" opacity="0.78"/>`;
+      s += pline(gArc(0, 25, GR - 14, 10), '#5d6b80', 18) + pline(gArc(25, 90, GR - 14), '#7a2f33', 18);
+      if (ph > 0.3) s += pline(gArc(0, Math.min(90, ph), GR - 14, 30), ph > 25 ? RED : YEL, 18);
+      // the 25° tick (flashes red while it is the point of the scene)
+      if (flash > 0.01) s += dot(gA(25, GR - 14), 16 + 22 * flash, 'url(#glowR)', `stroke="none" opacity="${f1(flash)}"`);
+      s += ln(gA(25, GR + 6), gA(25, GR - 44), flash > 0.01 ? mixC('#eef2f7', RED, flash) : '#eef2f7', 6 + 5 * flash, 'stroke-linecap="round"');
+      const nb = gA(Math.min(90, ph), GR - 8);
       s += ln(GP, nb, OUT, 11, 'stroke-linecap="round"') + ln(GP, nb, WH, 6, 'stroke-linecap="round"') + dot(GP, 10, WH);
-      s += TX(600, 625, 'góc gập', 32, GREY, 700, 'start', `data-l="${id}" ${HALO}`) + TX(880, 627, `${Math.round(ph)}°`, 56, ph > 25 ? RED : WH, 900, 'end', `data-l="${id}" ${HALO}`);
-      void nd;
+      s += TX(612, 625, 'góc gập', 34, GREY, 700, 'start', `data-l="${id}" ${HALO}`) + TX(880, 627, `${Math.round(ph)}°`, 56, ph > 25 ? RED : WH, 900, 'end', `data-l="${id}" ${HALO}`);
       return op(al, s);
     }
 
@@ -418,7 +433,7 @@
       O += gauge(w.ps.phi, fin(t, S[3] + 0.3));
       const ha = fin(t, T.hero4);
       O += hero('≈ 1 giây', 130, 1130, ha, WH, 'start', 'để kịp nhả phanh', 72);
-      O += tag('minh hoạ', 130, 1236, ha, KCOL, 30);
+      O += tag('minh hoạ', 130, 1236, ha, KCOL, 34);
       return { D, cam: c, O, tt: title('Thùng đẩy chốt kéo', 'Bánh trượt nên mất bám ngang', K.speedLabel(t)), rain: 0.6, rlen: 26 };
     }
     function scene5(t) {
@@ -430,7 +445,7 @@
       for (let i = 0; i <= 20; i++) { const a = lerp(a0, a1, i / 20); pts.push([kp[0] + r * Math.sin(a), kp[1] - r * Math.cos(a)]); }
       D += poly(pts, ps.phi > 25 ? RED : YEL, 'stroke="none" opacity="0.4"') + ln(kp, [kp[0] + r * 1.3 * Math.sin(a0), kp[1] - r * 1.3 * Math.cos(a0)], '#c3ccd8', 4, 'stroke-dasharray="10 8"');
       D += pushArrow(w.g, ps, 1);
-      const fl = Math.max(fin(t, T.hero5) * (0.5 + 0.5 * Math.sin(t * TAU * 1.5)), sm(seg(t, K.T25 - 0.2, K.T25 + 0.2)));
+      const fl = Math.max(fin(t, T.hero5) * (0.55 + 0.45 * Math.sin(t * TAU * 1.5)), 1 - Math.min(1, Math.abs(t - K.T25) / 0.6));
       let O = gauge(ps.phi, 1, fl);
       O += hero('≈ 25°', 130, 1130, fin(t, T.hero5), RED, 'start', 'gần như hết cứu', 88);
       return { D, cam: c, O, tt: title('Đầu kéo bị xoay', 'Qua ≈ 25° thì gần như hết cứu', K.speedLabel(t)), rain: 0.6, rlen: 26 };
@@ -457,23 +472,27 @@
       // impact flash when the tractor reaches the stop (90°)
       const im = Math.max(0, 1 - Math.abs(t - T.clank6) / 0.35);
       if (im > 0.01) D += dot(WT(w.g, BPt(w.ps, 'tr', -1.6, 1.0)), 80 * im + 20, 'url(#glowR)', `stroke="none" opacity="${f1(im)}"`);
-      const ar = scr(c, WT(w.g, BPt(w.ps, 'sm', -3.4, 0)));
+      // both lanes blocked: tint the road band under the turned tractor
+      const bl = fin(t, T.hero6, 0.6);
+      if (bl > 0.01) { const a = WT(w.g, [RL, w.ps.K[1] + 1.6]), b = WT(w.g, [RR, w.ps.K[1] - 1.6]); D = D.replace('<!--F:tractor-->', `<rect x="${f1(a[0])}" y="${f1(a[1])}" width="${f1(b[0] - a[0])}" height="${f1(b[1] - a[1])}" fill="${RED}" opacity="${f1(0.22 * bl)}"/><!--F:tractor-->`); }
+      const ar = scr(c, WT(w.g, BPt(w.ps, 'sm', -4.3, 0)));
       let O = gauge(w.ps.phi, 1);
-      O += hero('90°', 130, 1130, fin(t, T.hero6), RED, 'start', '', 88);
+      O += hero('≈ 2 làn', 130, 1130, fin(t, T.hero6), RED, 'start', '', 72);
       O += label('thùng vẫn đẩy', 130, 1236, ar[0] - 12, ar[1], fin(t, T.lab6), RED);
       return { D, cam: c, O, tt: title('Gập 90 độ', 'Đầu kéo quay ngang, chắn hai làn', K.speedLabel(t)), rain: 0.6, rlen: 26 };
     }
 
     // =============================== SCENE 7: ✗ keep braking vs ✓ release, same moment, held ===============================
     function panel(t, vk, x0, col, al) {
-      const tau = K.tau7(t), ps = K.pose(tau, vk), clip = { x0: x0 + 3, y0: 613, x1: x0 + 377, y1: 1247 };
-      const g = { X0: x0 + 190 + 52, Y0: 820, k: 30, cy: ps.K[1] };
+      const W7 = 395, H0 = 610, H1 = 1450;
+      const tau = K.tau7(t), ps = K.pose(tau, vk), clip = { x0: x0 + 3, y0: H0 + 3, x1: x0 + W7 - 3, y1: H1 - 3 };
+      const g = { X0: x0 + 285, Y0: 960, k: 50, cy: ps.K[1] };
       const freeNow = vk === 'B' && tau >= K.TREL;
-      let s = `<rect x="${x0}" y="610" width="380" height="640" rx="22" fill="#141b26" stroke="${col}" stroke-width="5"/>`;
-      s += `<clipPath id="cp${vk}"><rect x="${x0 + 3}" y="613" width="374" height="634" rx="20"/></clipPath><g clip-path="url(#cp${vk})">`;
+      let s = `<rect x="${x0}" y="${H0}" width="${W7}" height="${H1 - H0}" rx="22" fill="#141b26" stroke="${col}" stroke-width="5"/>`;
+      s += `<clipPath id="cp${vk}"><rect x="${x0 + 3}" y="${H0 + 3}" width="${W7 - 6}" height="${H1 - H0 - 6}" rx="20"/></clipPath><g clip-path="url(#cp${vk})">`;
       s += roadTop(g, t, clip) + skid(g, vk, tau, vk === 'B' ? K.TREL : 99);
       const rp = rigTop(g, ps, { roll: ps.T[1], rollD: freeNow ? ps.T[1] : 0, st: freeNow ? 'free' : tau >= 0 ? 'lock' : 'roll' });
-      s += FOC('rig' + vk, rp.trailer + rp.tractor + rp.drive) + rp.kp;
+      s += rp.trailer + FOC('rig' + vk, rp.tractor + rp.drive) + rp.kp;
       // ✓: air-brake release puff at the drive axles
       if (vk === 'B') { const pu = seg(t, K.REL7, K.REL7 + 0.7); if (pu > 0 && pu < 1) for (const sd of [-1, 1]) { const c = WT(g, BPt(ps, 'tr', -3.9, sd * 1.3)); s += dot(c, 10 + 40 * pu, 'none', `stroke="#e6eef7" stroke-width="4" opacity="${f1(0.8 * (1 - pu))}"`); } }
       s += '</g>';
@@ -483,11 +502,11 @@
       const pa = fin(t, T.pA7, 0.5), pb = fin(t, T.pB7, 0.5), ha = fin(t, T.hero7);
       // background: the same wet road scrolling behind the panels (faint, full frame)
       const gb = { X0: 640, Y0: 960, k: 60, cy: 14 * t };
-      let D = op(0.6, roadTop(gb, t, CLIPF)) + panel(t, 'A', 120, RED, pa) + panel(t, 'B', 580, GRN, pb);
-      let O = tag('✗ giữ phanh', 140, 672, pa, RED, 40) + tag('✓ nhả phanh', 600, 672, pb, GRN, 40);
+      let D = op(0.6, roadTop(gb, t, CLIPF)) + panel(t, 'A', 120, RED, pa) + panel(t, 'B', 545, GRN, pb);
+      let O = tag('✗ giữ phanh', 140, 672, pa, RED, 40) + tag('✓ nhả phanh', 565, 672, pb, GRN, 40);
       const pA = Math.round(K.pose(K.tau7(t), 'A').phi), pB = Math.round(K.pose(K.tau7(t), 'B').phi);
-      O += hero(`${pA}°`, 140, 1226, Math.max(ha, 0.0), RED, 'start', '', 80);
-      O += hero(`${pB}°`, 600, 1226, ha, GRN, 'start', '', 80);
+      O += hero(`${pA}°`, 140, 772, pa, RED, 'start', '', 80);
+      O += hero(`${pB}°`, 565, 772, pb, pB > 0 ? YEL : GRN, 'start', '', 80);
       return { D, cam: CAM0, O, tt: title('Giữ phanh hay nhả?', 'Nhả phanh để bánh lăn và bám lại', K.speedLabel(t)), rain: 0.5, rlen: 26 };
     }
 
@@ -500,28 +519,28 @@
       s += poly(up ? [[c[0] + 36, c[1] + 36], [c[0] + 94, c[1] + 36], [c[0] + 94, c[1] + 70], [c[0] + 36, c[1] + 80]] : [[c[0] + 36, c[1] + 70], [c[0] + 94, c[1] + 80], [c[0] + 94, c[1] + 114], [c[0] + 36, c[1] + 114]], up ? RED : GRN);
       return op(al, s);
     }
-    const CAMS8 = (t) => ({ ax: 480, ay: 1200, z: 1.06 - 0.06 * seg(t, S[7], S[8]), cx: 480, cy: 1200 });
+    const CAMS8 = (t) => ({ ax: 950, ay: 1250, z: 1.46 - 0.06 * seg(t, S[7], S[8]), cx: 895, cy: 1290 });
     function scene8(t) {
       const c = CAMS8(t), w = sideWorld(t);
       const cd = fin(t, T.card8, 0.5), pre = 1 - fin(t, T.card8 - 0.5, 0.4);
       let O = '';
       if (pre > 0.01) {
         const sa = fin(t, T.off8);
-        O += switchIcon([610, 600], t < T.off8 + 0.5 ? 1 : 0, sa * pre);
-        O += tag('TẮT', 742, 692, sa * pre * fin(t, T.off8 + 0.5), GRN, 40, 'start', false);
-        O += tag('phanh khí xả', 610, 790, sa * pre, GREY, 34, 'start');
+        O += switchIcon([610, 556], t < T.off8 + 0.5 ? 1 : 0, sa * pre);
+        O += tag('TẮT', 742, 648, sa * pre * fin(t, T.off8 + 0.5), GRN, 40, 'start', false);
+        O += tag('phanh khí xả', 610, 748, sa * pre, GREY, 34, 'start');
         const v = Math.round(lerp(60, 40, sm(seg(t, T.slow8[0], T.slow8[1]))));
-        O += hero('60 → 40 km/h', 130, 960, fin(t, T.hero8) * pre, t > T.slow8[1] ? GRN : WTXT, 'start', `đang chạy ${v} km/h`, 80);
-        O += tag('✓ phanh khi xe còn thẳng', 130, 1120, fin(t, T.lab8) * pre, GRN, 36);
+        O += hero('60 → 40 km/h', 130, 870, fin(t, T.hero8) * pre, t > T.slow8[1] ? GRN : WTXT, 'start', `đang chạy ${v} km/h`, 80);
+        O += tag('✓ phanh khi xe còn thẳng', 130, 1000, fin(t, T.lab8) * pre, GRN, 36);
       }
       if (cd > 0.01) {
         const id = ++LID, L = (i) => fin(t, T.card8 + 0.1 + 0.3 * i, 0.3);
-        O += op(cd, `<rect x="104" y="590" width="780" height="440" rx="20" fill="${OUT}" opacity="0.92" stroke="#3a4658" stroke-width="2"/>` +
-          op(L(0), TX(134, 680, 'Bánh còn lăn,', 64, YEL, 900, 'start', `data-l="${id}"`)) +
-          op(L(1), TX(134, 760, 'xe còn thẳng.', 64, WH, 900, 'start', `data-l="${id}"`)) +
-          op(L(2), TX(134, 850, '✓ Đường ướt: tắt phanh khí xả', 34, GRN, 900, 'start', `data-l="${id}"`)) +
-          op(L(3), TX(134, 910, '✓ Giảm tốc trước dốc, cua', 34, GRN, 900, 'start', `data-l="${id}"`)) +
-          op(L(4), TX(134, 970, '✓ Bánh trượt: nhả phanh ngay', 34, GRN, 900, 'start', `data-l="${id}"`)));
+        O += op(cd, `<rect x="104" y="560" width="780" height="400" rx="20" fill="${OUT}" opacity="0.92" stroke="#3a4658" stroke-width="2"/>` +
+          op(L(0), TX(134, 645, 'Bánh còn lăn,', 64, YEL, 900, 'start', `data-l="${id}"`)) +
+          op(L(1), TX(134, 722, 'xe còn thẳng.', 64, WH, 900, 'start', `data-l="${id}"`)) +
+          op(L(2), TX(134, 805, '✓ Đường ướt: tắt phanh khí xả', 34, GRN, 900, 'start', `data-l="${id}"`)) +
+          op(L(3), TX(134, 860, '✓ Giảm tốc trước dốc, cua', 34, GRN, 900, 'start', `data-l="${id}"`)) +
+          op(L(4), TX(134, 915, '✓ Bánh trượt: nhả phanh ngay', 34, GRN, 900, 'start', `data-l="${id}"`)));
       }
       const tA = pre, tB = fin(t, T.card8, 0.4);
       const tt = tA > 0.01 ? op(tA, title('Phòng từ trước', 'Đường ướt: tắt phanh khí xả', K.speedLabel(t))) : op(tB, title('Vì sao xe bị gập?', 'Tóm lại', 'tốc độ thật'));

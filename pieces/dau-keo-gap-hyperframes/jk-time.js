@@ -59,8 +59,8 @@
     const h = PX[i + 1] - PX[i], u = (tau - PX[i]) / h, h00 = 2 * u ** 3 - 3 * u * u + 1, h10 = u ** 3 - 2 * u * u + u, h01 = -2 * u ** 3 + 3 * u * u, h11 = u ** 3 - u * u;
     return h00 * PY[i] + h10 * h * MS[i] + h01 * PY[i + 1] + h11 * h * MS[i + 1];
   }
-  const TREL = 1.0;                                              // ✓ variant: brake released 1,0 s after the lock (≈2,5°)
-  const phiR = (tau) => (tau <= TREL ? phi(tau) : phi(TREL) * Math.exp(-(tau - TREL) / 0.35));
+  const TREL = 1.2;                                              // ✓ variant: brake released 1,2 s after the lock (≈4°, research §2c: still straightens)
+  const phiR = (tau) => (tau <= TREL ? phi(tau) : phi(TREL) * Math.exp(-(tau - TREL) / 0.45));
   const V = (tau) => (tau < 0 ? V60 : tau < 2.9 ? V60 - 2.5 * tau : tau < 5.5 ? (V60 - 7.25) * Math.pow(1 - (tau - 2.9) / 2.6, 1.6) : 0);
   const VR = (tau) => (tau < 0 ? V60 : tau < TREL ? V60 - 2.5 * tau : Math.max(0, V60 - 2.5 * TREL - 0.8 * (tau - TREL)));
   // poses: T = tridem centre (rolls along the trailer heading ψ), K = kingpin, P = steer-axle centre; headings from +y, clockwise +
