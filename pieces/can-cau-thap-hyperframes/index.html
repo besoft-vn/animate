@@ -141,9 +141,9 @@
     // [z0, cx0, cy0, z1, cx1, cy1, ay]  (A = (540, ay))
     const CAM = {
       build: [1.6, 560, 1170, 1.72, 557, 1167, 1050], short: [1.72, 560, 1167, 1.82, 575, 1160, 1050],
-      giant: [1.6, 560, 1150, 0.9, 520, 1040, 1050], stack: [2.25, 420, 1085, 2.45, 420, 1080, 1050],
-      sections: [2.05, 380, 1240, 2.3, 380, 1235, 1050], frame: [2.4, 385, 1095, 2.65, 385, 1085, 1050],
-      push: [2.85, 372, 1090, 3.1, 372, 1080, 1050], slide: [2.3, 440, 1075, 2.0, 450, 995, 1050],
+      giant: [1.5, 430, 1120, 0.9, 300, 1030, 1050], stack: [2.25, 420, 1085, 2.45, 420, 1080, 1050],
+      sections: [2.05, 380, 1240, 2.3, 380, 1235, 1050], frame: [2.4, 335, 1095, 2.65, 335, 1085, 1050],
+      push: [2.85, 360, 1090, 3.1, 360, 1080, 1050], slide: [2.3, 440, 1075, 2.0, 450, 995, 1050],
       wobble: [1.55, 530, 1000, 1.42, 540, 1000, 1050], seesaw: [1.42, 540, 1000, 1.36, 540, 1000, 1050],
       tip: [0.95, 590, 985, 0.92, 592, 975, 1050], counter: [1.0, 520, 985, 1.55, 340, 1010, 1050],
       lever: [0.95, 588, 975, 0.92, 592, 970, 1050], trim: [1.9, 420, 1005, 2.1, 420, 995, 1050],
@@ -151,16 +151,23 @@
       trolley: [0.94, 590, 985, 0.98, 588, 980, 1050], chart: [1.14, 600, 990, 0.95, 618, 980, 1050],
       limiter: [1.15, 525, 990, 1.26, 510, 985, 1050], ties: [1.0, 560, 1080, 0.62, 560, 730, 1050],
       wind: [2.3, 400, 135, 2.55, 400, 130, 1050], vane: [2.55, 400, 130, 1.7, 430, 200, 1050],
-      down: [1.6, 440, 300, 1.72, 445, 300, 1050], reveal: [0.6, 560, 770, 0.66, 560, 780, 1050],
+      down: [1.6, 440, 300, 1.72, 445, 300, 1050], reveal: [0.6, 560, 700, 0.66, 560, 640, 1050],
     };
-    const PUSH = { seesaw: 1, reveal: 1.35, push: 1.2, stack: 1.2, frame: 1.2, chart: 1, down: 1.15 };
-    const DRIFT = { seesaw: 0, vane: 0, push: 30, stack: 30, frame: 30, wind: 30, sections: 30, ties: 0, down: 30, reveal: 40 };
+    const PUSH = { trim: 1.15, seesaw: 1, reveal: 1.3, push: 1.2, stack: 1.2, frame: 1.2, chart: 1, down: 1.15 };
+    const DRIFT = { giant: 0, seesaw: 0, vane: 0, push: 30, stack: 30, frame: 30, wind: 30, sections: 30, ties: 0, down: 30, reveal: 40 };
     function camRaw(id, u, t) {
       const c = CAM[id];
       const lr = Math.log(c[3] / c[0]), sg = lr < 0 ? -1 : 1, lz = sg * Math.max(Math.abs(lr), Math.log(PUSH[id] || 1.3));
       let z = c[0] * Math.exp(lz * u), cx = lerp(c[1], c[4], u) + (u - 0.5) * (DRIFT[id] ?? 80) / z, cy = lerp(c[2], c[5], u), ay = c[6];
       if (id === 'ties') { const w = sm(u); z = Math.exp(lerp(Math.log(1.0), Math.log(0.62), w)); cy = lerp(1080, 730, w); }
       if (id === 'down') { const s = K.state(t); cy = K.headBase(s) + 40; }
+      if (id === 'slide') {
+        // stay close on frame + gap through carry-in, slide and bolts; pull out only when the fast-forward starts
+        const c0 = T.lLap - 0.55, w = sm(seg(t, c0, c0 + 1.1));
+        const zc = 3.0 * Math.exp(Math.log(1.12) * seg(t, S[K.scene(t) - 1], c0));
+        z = Math.exp(lerp(Math.log(zc), Math.log(2.0 * Math.exp(Math.log(0.93) * seg(t, c0 + 1.1, S[K.scene(t)]))), w));
+        cx = lerp(425, 450, w) + 20 * seg(t, c0, S[K.scene(t)]); cy = lerp(1050, 1000, w);
+      }
       return [z, cx, cy, ay];
     }
     function camAt(t) {
@@ -176,7 +183,7 @@
 
     // =============================== FOCUS / DIM ===============================
     const FOCUS = {
-      build: ['mast', 'jib', 'hook', 'load'], short: ['bld', 'hook', 'load'], giant: ['ghost'], stack: ['newsec', 'jib', 'cab'],
+      build: ['mast', 'jib', 'hook', 'load'], short: ['bld', 'hook', 'load'], giant: ['mast', 'head'], stack: ['newsec', 'jib', 'cab'],
       sections: ['mast'], frame: ['frame', 'cyl'], push: ['cyl', 'frame', 'gap', 'head'], slide: ['newsec', 'frame', 'hook', 'mast'],
       wobble: ['head', 'frame'], seesaw: [], tip: ['head', 'mast', 'load', 'hook'], counter: ['cj', 'blocks'], lever: ['cj', 'blocks', 'jib', 'load', 'hook'],
       trim: ['load', 'hook', 'ring', 'trolley'], backward: ['cj', 'blocks', 'hook'], base: ['found', 'blocks', 'cj'],
@@ -191,7 +198,7 @@
       return lerp(f(sc - 1), cur, sm(seg(t, S[sc - 1], S[sc - 1] + 0.5)));
     }
     const AL = (part, t) => lerp(part === 'bld' ? 0.5 : 0.36, 1, fw(part, t));
-    const fwNow = (part) => { const id = K.sid(NOWT); return FOCUS[id] !== 'all' && inF(id, part) && NOWT > S[K.scene(NOWT) - 1] + 0.9; };
+    const fwNow = (part) => { const id = K.sid(NOWT); if (id === 'giant' && part !== 'mast' && NOWT > SE('giant') - 0.8) return false; return FOCUS[id] !== 'all' && inF(id, part) && NOWT > S[K.scene(NOWT) - 1] + 0.9; };
     const FOC = (part, s) => (s && fwNow(part) ? `${CO}F:${part}-->${s}${CO}/F-->` : s);
     const IDN = (id) => K.LINES.findIndex((l) => l[0] === id);
     const after = (t, id) => K.scene(t) - 1 > IDN(id);
@@ -211,8 +218,8 @@
     // foundation block under the mast (cut-away) with anchor bolts
     function foundation(al, hl) {
       if (al <= 0.01) return '';
-      let s = rect(MX - 90, GY + 4, 180, 78, 'url(#hatch)', `stroke="${OUT}" stroke-width="2"`) + rect(MX - 90, GY + 4, 180, 6, '#c6c8ca');
-      for (const dx of [-11, -5, 5, 11]) s += rect(MX + dx - 1.5, GY - 14, 3, 66, hl ? YEL : '#d9dee6');
+      let s = rect(MX - 150, GY + 4, 300, 120, 'url(#hatch)', `stroke="${OUT}" stroke-width="2"`) + rect(MX - 150, GY + 4, 300, 6, '#c6c8ca');
+      for (const dx of [-11, -5, 5, 11]) s += rect(MX + dx - 1.5, GY - 14, 3, 100, hl ? YEL : '#d9dee6');
       return op(al, s);
     }
     function building(t, f, al) {
@@ -241,13 +248,17 @@
       const hlSec = id === 'sections' ? (k) => 0.5 + 0.5 * Math.sin((t - T.cGiong) * 6 - k * 0.9) : null;
       let lo = '';
       const cut = DR.cy + (1470 - DR.ay) / DR.z;
+      const nT = st.n + st.grow, bx = (i) => st.bend * ((i + 1) / nT) ** 2;
+      const colI = (i) => (id === 'giant' && i >= K.N0 ? (GY - (i + 1) * SH < GY - 40 * U ? '#ff8a80' : '#ffd0a8') : CR);
       for (let i = 0; i < st.n; i++) {
         const top = GY - (i + 1) * SH;
-        if (top + SH > cut) { lo += section(MX, top, CR, 0, false); continue; }
+        if (top + SH > cut) { lo += section(MX + bx(i), top, CR, 0, false); continue; }
+        if (id === 'giant') { s += section(MX + bx(i), top, colI(i)); continue; }
         let hl = 0; if (hlSec && t > T.cGiong - 0.2 && t < T.cBa + 0.3) hl = clamp(hlSec(i)) * fin(t, T.cGiong - 0.2, 0.3);
         if (id === 'sections' && i === 5) hl = Math.max(hl, fin(t, T.cMoi - 0.2, 0.3));
         s += section(MX, top, CR, hl, id === 'sections' || id === 'push' || id === 'slide' || id === 'frame');
       }
+      if (st.grow > 0.001) s += section(MX + st.bend, mastTop(st.n) - st.grow * SH, colI(st.n));
       // bolt flash on the joints of the section just set in
       if (st.bolt > 0.01) for (const y of [mastTop(st.n), mastTop(st.n - 1)]) for (const x of [MX - MW, MX + MW]) s += dot([x, y], 9 * st.bolt + 2, YEL, `opacity="${f2(st.bolt)}"`);
       return { hi: s, lo };
@@ -316,7 +327,7 @@
       s += op(A.cab, FOC('cab', cb));
       return s;
     }
-    function trolleyPt(st, rotF) { const hb = K.headBase(st); return rotF([MX + st.r * U, hb - RING + 5]); }
+    function trolleyPt(st, rotF) { const hb = K.headBase(st); return rotF([MX + st.bend + st.r * U * st.slew, hb - RING + 5]); }
     function hookLoad(t, st, id, A, P) {
       const ax = P[0], attach = P[1] + st.L + 7;
       let s = '';
@@ -348,6 +359,11 @@
       const fa = id === 'base' ? fin(t, T.aMong - 0.4, 0.5) : after(t, 'base') ? 0.45 : 0;
       s += FOC('found', foundation(fa * AL('found', t), id === 'base' && t > T.aBat - 0.2));
       s += building(t, st.f, AL('bld', t));
+      if (id === 'short') {
+        // the floors still to come (dashed): soon the roof is above where the hook can reach
+        const ga = win(t, T.sKhong - 1.6, SE('short') - 0.05, 0.6, 0.4), f1_ = st.f, f2_ = lerp(st.f, 8.6, sm(seg(t, T.sKhong - 1.6, T.sKhong + 0.2)));
+        if (ga > 0.01 && f2_ > f1_ + 0.05) { let q = ''; const yT = GY - f2_ * FH, yB = GY - f1_ * FH; q += rect(BX0, yT, BX1 - BX0, yB - yT, '#ff5148', `fill-opacity="0.10" stroke="${RED}" stroke-width="3" stroke-dasharray="10 7"`); for (let k = Math.ceil(f1_); k < f2_; k++) q += ln([BX0, GY - k * FH], [BX1, GY - k * FH], RED, 1.6, 'stroke-dasharray="8 8" opacity="0.7"'); s += op(ga, q); }
+      }
       if (id === 'build' && st.hookA < 0.99) { let q = ''; for (let k = 0; k < 4; k++) q += rect(MX + 40 + k * 3, GY - 6 - k * 4, 70, 3.4, '#c8794a', `stroke="${OUT}" stroke-width="0.6"`); s += op(1 - st.hookA, q); }
       // roof stock of sections
       const roof = GY - st.f * FH, inDown = id === 'down' || id === 'reveal';
@@ -366,15 +382,7 @@
       const rotW = (p) => (Math.abs(ang) < 1e-4 ? p : rotP(p, piv, rad));
       const rotWhole = st.piv !== 'H' ? rotW : (p) => p, rotHead = rotW;
       const G0 = (inner, whole) => (Math.abs(ang) < 1e-4 || (whole ? st.piv === 'H' : false) ? inner : `<g transform="rotate(${ang.toFixed(3)} ${f1(piv[0])} ${f1(piv[1])})">${inner}</g>`);
-      // ghost tall column (giant)
       let gh = '';
-      if (id === 'giant') {
-        const ga = fin(t, SS('giant') + 0.1, 0.6), H0 = mastTop(st.n), Htop = GY - 60 * U, sway = 26 * K.windL(t) * Math.sin(t * 2.4);
-        const pts = (sgn) => { const a = []; for (let i = 0; i <= 12; i++) { const y = lerp(H0, Htop, i / 12), q = ((H0 - y) / (H0 - Htop)) ** 2; a.push([MX + sgn * MW + sway * q, y]); } return a; };
-        gh += pline(pts(-1), RED, 3) + pline(pts(1), RED, 3);
-        for (let i = 0; i < 12; i++) { const L = pts(-1), R = pts(1); gh += ln(L[i], R[i + 1], RED, 1.3); }
-        gh = op(ga * 0.85, gh);
-      }
       let wholeIn = '';
       { const m = mast(t, st, id), cut = DR.cy + (1480 - DR.ay) / DR.z; wholeIn += op(AL('mast', t), FOC('mast', m.hi) + m.lo); void cut; }
       const cylA = id === 'frame' ? fin(t, T.fKich - 0.3, 0.5) : after(t, 'frame') ? 1 : 0;
@@ -387,13 +395,14 @@
       }
       // gap outline (push)
       let gp = '';
-      if (id === 'push' && st.gap > 2) { const bl = t > T.pLo - 0.2 ? 0.55 + 0.45 * Math.sin((t - T.pLo) * 9) : 0.8; gp = rect(MX - MW - 4, mastTop(st.n) - st.gap, 2 * MW + 8, st.gap, 'none', `stroke="${YEL}" stroke-width="2.5" stroke-dasharray="6 4" opacity="${f2(bl)}"`); }
+      if ((id === 'push' || (id === 'slide' && t < T.lLap - 0.55 && (!st.sec || st.sec.hook || st.sec.x > MX + 2 * MW))) && st.gap > 2) { const bl = t > T.pLo - 0.2 ? 0.55 + 0.45 * Math.sin((t - T.pLo) * 9) : 0.8; gp = rect(MX - MW - 4, mastTop(st.n) - st.gap, 2 * MW + 8, st.gap, 'none', `stroke="${YEL}" stroke-width="2.5" stroke-dasharray="6 4" opacity="${f2(bl)}"`); }
       const A = {
         cj: AL('cj', t), blocks: AL('blocks', t), apex: AL('apex', t) * st.headA, anemo: AL('anemo', t) * st.headA, jib: AL('jib', t) * st.headA, ring: AL('ring', t) * st.headA,
         cab: AL('cab', t) * st.headA, trolley: AL('trolley', t) * st.headA, hook: AL('hook', t), load: AL('load', t),
-        ringHot: id === 'trolley' && t > T.yQuay - 0.3, ringTick: id === 'trolley' ? Math.max(0, t - T.yQuay) : 0, cabHot: id === 'limiter' && t > T.iNgat - 0.1,
+        ringHot: id === 'trolley' && t > T.yQuay - 0.3, ringTick: id === 'trolley' ? Math.max(0, t - T.yQuay) : 0, cabHot: false,
       };
-      const hd = op(st.headA < 0.999 ? 1 : 1, `<g transform="translate(0 ${f1(-26 * (1 - st.headA))})">${head(t, st, id, A)}</g>`);
+      const slw = Math.abs(st.slew - 1) > 1e-3 ? ` translate(${f1(MX)} 0) scale(${st.slew.toFixed(4)} 1) translate(${f1(-MX)} 0)` : '';
+      const hd = `<g transform="translate(${f1(st.bend)} ${f1(-26 * (1 - st.headA))})${slw}">${head(t, st, id, A)}</g>`;
       const headIn = st.piv === 'H' ? G0(hd, false) : hd;
       wholeIn += FOC('frame', fg.s) + FOC('cyl', fg.c) + FOC('newsec', op(AL('newsec', t), ns)) + FOC('gap', gp) + headIn;
       s += gh;
@@ -403,6 +412,10 @@
       // hook + load (rope stays vertical)
       const P = trolleyPt(st, st.piv === 'H' ? rotHead : rotWhole);
       const hl = hookLoad(t, st, id, A, P); WS.attach = hl.attach; WS.P = P;
+      if (id === 'chart' && st.r > 13) {
+        const ga = fin(t, T.hNhung - 0.1, 0.4) * 0.9, gx = MX + 12 * U, gy = hl.attach;
+        s += op(ga, rect(gx - 10, P[1] - 5, 20, 9, '#cfd6e0', `stroke="${OUT}" stroke-width="1.2"`) + ln([gx, P[1] + 4], [gx, gy], ROPE, 1.4) + ln([gx, gy], [gx - 18, gy + 12], ROPE, 1) + ln([gx, gy], [gx + 18, gy + 12], ROPE, 1) + rect(gx - 20, gy + 12, 40, 72, ORG, `stroke="${OUT}" stroke-width="1.2"`));
+      }
       s += hl.s;
       // wind streaks
       const wl = K.windL(t);
@@ -427,7 +440,7 @@
       if (fa > 0.01) {
         let q = arrow([kL[0], kL[1] + 14], [0, 1], 90, 20, ORG) + arrow([kR[0], kR[1] + 14], [0, 1], 90, 20, ORG);
         const da = fin(t, T.eKhoang - 0.4, 0.4);
-        for (const [k, sg] of [[kL, -1], [kR, 1]]) { const y0 = c[1] - 170 - (sg > 0 ? 0 : 26); q += op(da, ln([c[0], y0], [k[0], y0], BLUE, 5) + ln([c[0], y0 - 14], [c[0], y0 + 14], BLUE, 4) + ln([k[0], y0 - 14], [k[0], y0 + 14], BLUE, 4)); void sg; }
+        for (const [k, sg] of [[kL, -1], [kR, 1]]) { const y0 = c[1] - 170, x0 = c[0] + sg * 8; q += op(da, ln([x0, y0], [k[0], y0], BLUE, 5) + ln([x0, y0 - 14], [x0, y0 + 14], BLUE, 4) + ln([k[0], y0 - 14], [k[0], y0 + 14], BLUE, 4)); }
         s += op(fa, q);
       }
       return s;
@@ -436,25 +449,25 @@
       // plan view, two cases side by side: rigid (brake on) vs free (brake released) — wind turns slowly
       let s = '';
       const wa = lerp(-0.15, 0.85, seg(t, SS('vane') + 0.2, SE('vane') - 0.3));           // wind direction (rad, 0 = blowing to +x)
-      for (let k = 0; k < 30; k++) {
-        const d = mod(k * 157 + t * 260, 1300) - 650, o = ((k * 97) % 700) - 350;
+      for (let k = 0; k < 48; k++) {
+        const d = mod(k * 157 + t * 330, 1300) - 650, o = ((k * 97) % 700) - 350;
         const p = [540 + Math.cos(wa) * d - Math.sin(wa) * o, 1040 + Math.sin(wa) * d + Math.cos(wa) * o];
-        if (p[1] < 830 || p[1] > 1260 || p[0] < 40 || p[0] > 1040) continue;
+        if (p[1] < 820 || p[1] > 1270 || p[0] < 60 || p[0] > 1020) continue;
         s += ln(p, [p[0] + Math.cos(wa) * 80, p[1] + Math.sin(wa) * 80], SKYB, 4, 'opacity="0.7" stroke-linecap="round"');
       }
       const crane = (c, jibA, bend, al, col) => {
-        let q = dot(c, 175, OUT, 'fill-opacity="0.5" stroke="#5a6b86" stroke-width="2" stroke-dasharray="6 6"');
-        const u = [Math.cos(jibA), Math.sin(jibA)], n = [-u[1], u[0]], tip = 165;
+        let q = dot(c, 140, OUT, 'fill-opacity="0.5" stroke="#5a6b86" stroke-width="2" stroke-dasharray="6 6"');
+        const u = [Math.cos(jibA), Math.sin(jibA)], n = [-u[1], u[0]], tip = 128;
         const pts = []; for (let i = 0; i <= 10; i++) { const d = tip * i / 10, b = bend * (i / 10) ** 2; pts.push([c[0] + u[0] * d + Math.cos(wa) * b, c[1] + u[1] * d + Math.sin(wa) * b]); }
-        q += pline(pts, col, 11) + ln(c, [c[0] - u[0] * 46, c[1] - u[1] * 46], col, 12) + rect(c[0] - u[0] * 46 - 9, c[1] - u[1] * 46 - 9, 18, 18, CONC, `stroke="${OUT}" stroke-width="2"`);
+        q += pline(pts, col, 11) + ln(c, [c[0] - u[0] * 38, c[1] - u[1] * 38], col, 12) + rect(c[0] - u[0] * 38 - 9, c[1] - u[1] * 38 - 9, 18, 18, CONC, `stroke="${OUT}" stroke-width="2"`);
         q += rect(c[0] - 10, c[1] - 10, 20, 20, '#4b5a6e', `stroke="${OUT}" stroke-width="2"`) + dot(pts[6], 6, '#cfd6e0');
         void n; return op(al, q);
       };
       // free: jib follows the wind (downwind) with a small lag + flutter
       const fA = wa - 0.12 * Math.sin(seg(t, SS('vane') + 0.3, SE('vane') - 0.4) * Math.PI) + 0.03 * Math.sin(t * 2.3);
       const lA = fin(t, T.qThay - 0.6, 0.5) * 0.64 + 0.36;
-      s += crane([300, 1050], -Math.PI / 2, 22 * sm(seg(t, T.qThay - 0.4, T.qCung + 0.2)) + 4, lA, t > T.qThay - 0.4 ? RED : CR);
-      s += crane([760, 1050], fA, 0, 1, GREEN);
+      s += crane([360, 1040], -Math.PI / 2, 18 * sm(seg(t, T.qThay - 0.4, T.qCung + 0.2)) + 4, lA, t > T.qThay - 0.4 ? RED : CR);
+      s += crane([720, 1040], fA, 0, 1, GREEN);
       return s;
     }
     const PANELF = { seesaw: seesawPanel, vane: vanePanel };
@@ -503,14 +516,14 @@
       }
       if (id === 'short') {
         const wk = 1 + Math.min(3, Math.floor(seg(t, T.sTuan - 0.2, T.sKhong) * 4));
-        O += hero('tuần ' + wk, 470, 720, sw(T.sTuan - 0.3), WH, '', 80);
+        O += hero('tuần ' + wk, 470, 1225, sw(T.sTuan - 0.3), WH, '', 80);
         const qa = sw(T.sKhong - 0.2); if (qa > 0.01) { const p = Zp(P[0] - 60, at + 10); O += op(qa, TX(p[0], p[1] - 10 * Math.sin(t * 4), '?', 120, RED, 900, 'middle', HALO)); }
       }
       if (id === 'giant') {
-        const ra = sw(T.gKhong - 0.2), a = Zp(MX - 70, GY), b = Zp(MX - 70, GY - 40 * U);
+        const ra = sw(T.gKhong - 0.3), a = Zp(MX + 45, GY), b = Zp(MX + 45, GY - 40 * U);
         O += ruler(a, b, BLUE, ra);
-        O += hero('≈ 40 m', 150, 760, sw(T.gBon - 0.3), BLUE, 'đứng một mình (loại này)', 80);
-        O += mark(Zp(MX + 70, GY - 52 * U), false, sw(T.gKhong - 0.1), 40);
+        O += hero('≈ 40 m', 150, 930, sw(T.gKhong - 0.3), BLUE, 'đứng một mình', 80);
+        O += mark(Zp(MX + st.bend + 95, K.headBase(st) - 60), false, sw(T.gKhong - 0.1), 40);
       }
       if (id === 'stack') {
         O += label('buồng lái', 150, 1240, MX - 38, y0 + 20, sw(T.kBuong - 0.1), RED);
@@ -520,17 +533,18 @@
       if (id === 'sections') {
         const ra = sw(T.cMoi - 0.2), a = Zp(MX + 34, GY - 5 * SH), b = Zp(MX + 34, GY - 6 * SH);
         O += ruler(a, b, AMB, ra);
-        O += hero('2,8 m', 150, 760, sw(T.cMoi - 0.1), AMB, 'mỗi khúc', 88);
+        O += hero('2,8 m', 560, 700, sw(T.cMoi - 0.1), AMB, 'mỗi khúc', 88);
         O += label('bu lông', 560, 1180, MX + MW, GY - 4 * SH, sw(T.cBu - 0.2), WH);
       }
       if (id === 'frame') {
-        O += label('khung nâng', 560, 760, MX + 24, hb + 50, sw(T.fKhung + 0.4), AMB);
-        O += label('kích thuỷ lực', 150, 1240, MX - 19, mastTop(st.n) + 2 * SH - 20, sw(T.fKich - 0.1), YEL);
+        O += label('khung nâng', 540, 1240, MX + 24, hb + 50, sw(T.fKhung + 0.4), AMB);
+        O += label('kích thuỷ lực', 150, 1240, MX - 19, mastTop(st.n) + 2 * SH - 20, win(t, T.fKich - 0.9, SEe + 1, 0.3, 0.3), YEL);
       }
+      if (id === 'push') O += label('kích thuỷ lực', 150, 1240, MX - 19, mastTop(st.n) + 2 * SH - 20 - st.step, win(t, SS('push') - 1, T.pLo - 0.5, 0.3, 0.3), YEL);
       if (id === 'push') O += label('khoảng trống', 505, 1200, MX + MW + 4, mastTop(st.n) - st.gap / 2, sw(T.pLo - 0.2), YEL);
       if (id === 'slide') {
         O += label('xe nhỏ', 600, 760, MX + BEAM, hb + 6, win(t, T.lXe - 0.2, T.lLap - 0.4), WH);
-        O += label('bu lông', 150, 1240, MX - MW, mastTop(st.n) + 2, win(t, T.lBat - 0.2, T.lLap - 0.4), YEL);
+        O += label('bu lông', 470, 1240, MX + MW, mastTop(st.n) + 2, win(t, T.lBat - 0.2, T.lLap - 0.4), YEL);
       }
       if (id === 'wobble') O += label('điểm tựa', 150, 1240, MX, hb + 2, sw(T.wTua - 0.2), RED);
       if (id === 'tip') {
@@ -541,7 +555,7 @@
       }
       if (id === 'counter') {
         O += label('cánh tay ngắn', 150, 760, MX - 90, y0 - 6, sw(T.oNgan - 0.1), STEEL);
-        O += hero('≈ 14,6 t', 470, 760, sw(T.oMuoi - 0.2), ORG, 'khối bê tông', 88);
+        O += hero('≈ 15 t', 150, 1150, sw(T.oMuoi - 0.2), ORG, 'khối bê tông', 88);
       }
       if (id === 'lever') {
         const ra = sw(SS('lever') + 0.2);
@@ -558,21 +572,20 @@
         O += op(la, rect(c[0] - 60, c[1] - 14, 120, 28, OUT, `rx="14" stroke="${bub < 3 ? GREEN : AMB}" stroke-width="4"`) + ln([c[0], c[1] - 18], [c[0], c[1] + 18], WH, 2) + dot([c[0] + bub * 2.6, c[1]], 10, bub < 3 ? GREEN : AMB));
         O += label('cân đều', 560, 1240, c[0] + 60, c[1], sw(T.mDeu - 0.2), GREEN, true);
         const lk = sw(T.mKhong - 0.2);
-        O += op(lk, `<rect x="140" y="700" width="300" height="56" rx="14" fill="${OUT}" fill-opacity="0.9" stroke="${GREEN}" stroke-width="2"/>`) + lockIcon(178, 734, lk) + cap('không quay', 210, 742, lk, WH, 34, 'start');
+        O += op(lk, `<rect x="140" y="532" width="300" height="56" rx="14" fill="${OUT}" fill-opacity="0.9" stroke="${GREEN}" stroke-width="2"/>`) + lockIcon(178, 566, lk) + cap('không quay', 210, 574, lk, WH, 34, 'start');
         const lk2 = sw(T.mKeo - 0.2);
-        O += op(lk2, `<rect x="470" y="700" width="290" height="56" rx="14" fill="${OUT}" fill-opacity="0.9" stroke="${GREEN}" stroke-width="2"/>`) + lockIcon(508, 734, lk2) + cap('không kéo', 540, 742, lk2, WH, 34, 'start');
+        O += op(lk2, `<rect x="470" y="532" width="290" height="56" rx="14" fill="${OUT}" fill-opacity="0.9" stroke="${GREEN}" stroke-width="2"/>`) + lockIcon(508, 566, lk2) + cap('không kéo', 540, 574, lk2, WH, 34, 'start');
       }
       if (id === 'backward') O += label('móc trống', 560, 1240, P[0] + 4, at - 6, sw(T.kwKhong - 0.2), AMB);
       if (id === 'base') {
-        O += hero('≈ ½', 520, 1090, sw(T.aNua - 0.3), ORG, 'khối bê tông', 88);
+        const ha = sw(T.aNua - 0.3), bk = Zp(MX - 140, y0 + 40);
+        O += op(ha, ln([504, 850], bk, ORG, 3, 'stroke-dasharray="8 6"') + dot(bk, 7, ORG, `stroke="${OUT}" stroke-width="2"`));
+        O += hero('≈ ½', 520, 900, ha, ORG, 'khối bê tông', 88);
         O += label('móng bê tông', 500, 1240, MX + 80, GY + 40, sw(T.aMong - 0.2), CONC);
       }
       if (id === 'trolley') {
-        O += label('xe nhỏ', 560, 760, P[0], P[1] - 4, sw(T.yXe - 0.2), WH);
-        O += label('mâm xoay', 150, 760, MX - 27, y0 + RING - 5, sw(T.yQuay - 0.2), YEL);
-        // plan-view inset: the jib sweeping round the mast
-        const ia = sw(T.yQuay - 0.3);
-        if (ia > 0.01) { const c = [700, 1270], a = (t - T.yQuay) * 1.3 - 0.4; let q = dot(c, 120, 'none', 'stroke="#5a6b86" stroke-width="2" stroke-dasharray="6 6"') + rect(c[0] - 8, c[1] - 8, 16, 16, '#4b5a6e'); q += ln(c, [c[0] + Math.cos(a) * 112, c[1] + Math.sin(a) * 112], CR, 7) + ln(c, [c[0] - Math.cos(a) * 34, c[1] - Math.sin(a) * 34], CR, 9) + pline(arcPts(c[0], c[1], 96, a - 0.9, a - 0.15, 10), YEL, 4); O += inset(c, 132, ia, q); }
+        O += label('xe treo móc', 560, 760, P[0], P[1] - 4, win(t, T.yXe - 0.2, T.yQuay + 0.2), WH);
+        O += label('mâm xoay', 150, 760, MX - 27, y0 + RING - 5, sw(T.yMam - 0.4), YEL);
       }
       if (id === 'chart') {
         // pinned near-mast box (6 t) and the far one (≈ 1 t)
@@ -589,10 +602,8 @@
         O += gauge([720, 790], 96, pct, sw(T.iDo - 0.3));
         O += cap('bộ phận đo', 720, 660, sw(T.iDo - 0.3), WH, 36);
         O += stopSign(Zp(P[0] + 70, at + 20), 40, sw(T.iNgat - 0.1));
-        O += hero('3 t', 150, 1180, sw(SS('limiter') + 0.4), ORG, 'hàng treo', 80);
-        const ua = sw(T.iLen - 0.2), ra = sw(T.iRa - 0.2), h = Zp(P[0], at);
-        O += op(ua, arrow([h[0] - 70, h[1] + 20], [0, -1], 100, 26, '#aab3c0')) + mark([h[0] - 120, h[1] - 50], false, ua, 28);
-        O += op(ra, arrow([h[0] + 20, h[1] - 110], [1, 0], 100, 26, '#aab3c0')) + mark([h[0] + 70, h[1] - 160], false, ra, 28);
+        const lp = Zp(P[0], at + 12);
+        O += hero('3 t', clamp(lp[0] - 262, 130, 560), 1150, sw(SS('limiter') + 0.4), ORG, 'hàng treo', 80);
       }
       if (id === 'ties') {
         O += ruler(Zp(MX - 60, GY), Zp(MX - 60, GY - 40 * U), BLUE, sw(T.zBon - 0.4));
@@ -601,25 +612,25 @@
         O += hero('≈ 220 m', 480, 790, sw(T.zVuon - 0.3), BLUE, 'khi có giằng', 80);
       }
       if (id === 'wind') {
-        O += label('đo gió', 560, 760, MX + 6, y0 - 118, sw(T.nGio - 0.4), SKYB);
-        O += hero('cấp 5', 450, 1180, sw(T.nCap - 0.2), SKYB, 'Quy định TP.HCM', 88);
-        O += stopSign([800, 930], 46, sw(T.nNgung - 0.1));
+        O += label('đo gió', 150, 700, MX + 6, y0 - 118, sw(T.nGio - 0.4), SKYB);
+        O += hero('cấp 5', 520, 700, sw(T.nCap - 0.2), SKYB, 'Quy định TP.HCM', 88);
+        O += stopSign([805, 668], 38, sw(T.nNgung - 0.1));
       }
       if (id === 'vane') {
-        O += cap('phanh giữ', 300, 812, fin(t, T.qThay - 0.6, 0.4) * 0.64 + 0.36, RED, 36);
-        O += cap('thả phanh', 760, 812, 1, GREEN, 36);
-        O += mark([470, 1240], false, fin(t, T.qCung - 0.3, 0.4), 30) + mark([620, 1240], true, fin(t, T.qQuay, 0.4), 30);
+        O += cap('phanh giữ', 306, 818, fin(t, T.qThay - 0.6, 0.4) * 0.64 + 0.36, RED, 36);
+        O += cap('thả phanh', 700, 818, 1, GREEN, 36);
+        O += mark([306, 1290], false, fin(t, T.qCung - 0.3, 0.4), 30) + mark([774, 1290], true, fin(t, T.qQuay, 0.4), 30);
       }
       if (id === 'down') O += label('rút khúc', 560, 1240, MX + 40, hb + 30, sw(T.dRut - 0.2), AMB);
       if (id === 'seesaw') {
         O += hero('nặng × xa', 150, 760, fin(t, T.eCan - 0.3, 0.4), ORG, 'cân nặng × khoảng cách tới trục', 88);
-        O += cap('khoảng cách', 600, 895, fin(t, T.eKhoang - 0.3, 0.4), BLUE, 36);
+        O += cap('khoảng cách', 540, 850, fin(t, T.eKhoang - 0.3, 0.4), BLUE, 36);
       }
       return O;
     }
 
     function endCard(t) {
-      const a = fin(t, T.reveal, 0.3), r = fin(t, T.rName - 0.1, 0.45), r2 = fin(t, T.rName + 1.3, 0.5);
+      const a = fin(t, T.reveal, 0.3), r = fin(t, T.rName, 0.35), r2 = fin(t, T.rName + 1.3, 0.5);
       let s = TX(120, 332, KICK, 32, AMB, 800, 'start', 'letter-spacing="3"');
       s += op(a, TX(120, 404, 'Hoá ra đó là…', 64, WH, 800, 'start', 'letter-spacing="-1"'));
       const sc = lerp(0.85, 1, sm(r));
@@ -629,7 +640,7 @@
     }
     function endLabels(t) {
       const st = WS, hb = K.headBase(st);
-      return label('khung nâng', 560, 760, MX + 24, hb + 40, fin(t, T.rMay, 0.5), AMB) + label('đối trọng', 150, 760, MX - 140, hb - RING + 30, fin(t, T.rMay + 0.5, 0.5), CONC) + label('đốt tháp', 150, 1240, MX - MW, GY - 10 * SH, fin(t, T.rMay + 1.0, 0.5), STEEL);
+      return label('khung nâng', 545, 920, MX + 24, hb + 40, fin(t, T.rMay, 0.5), AMB) + label('đối trọng', 150, 760, MX - 140, hb - RING + 30, fin(t, T.rMay + 0.5, 0.5), CONC) + label('đốt tháp', 150, 1240, MX - MW, GY - 10 * SH, fin(t, T.rMay + 1.0, 0.5), STEEL);
     }
 
     const camG = (c, inner) => `<g transform="translate(${f1(c.ax)} ${f1(c.ay)}) scale(${c.z.toFixed(4)}) translate(${f1(-c.cx)} ${f1(-c.cy)})">${inner}</g>`;

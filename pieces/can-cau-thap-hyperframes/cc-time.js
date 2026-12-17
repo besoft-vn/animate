@@ -29,7 +29,7 @@
   const T = {
     bLen: wd('build', 'lên'), bDung: wd('build', 'dựng'), bCot: wd('build', 'cột'), bDinh: wd('build', 'đỉnh'), bCanh: wd('build', 'cánh'), bMoc: wd('build', 'móc'),
     sTuan: wd('short', 'tuần'), sCao: wd('short', 'cao'), sKhong: wd('short', 'không'),
-    gCao: wd('giant', 'cao'), gKhong: wd('giant', 'không'), gGio: wd('giant', 'gió'), gBon: wd('giant', 'bốn'),
+    gDung: wd('giant', 'dựng'), gCao: wd('giant', 'cao'), gKhong: wd('giant', 'không'), gGio: wd('giant', 'gió'), gBon: wd('giant', 'bốn'),
     kChong: wd('stack', 'chồng'), kDinh: wd('stack', 'đỉnh'), kCanh: wd('stack', 'cánh'), kBuong: wd('stack', 'buồng'), kChan: wd('stack', 'chắn'), kMay: wd('stack', 'máy'),
     cGhep: wd('sections', 'ghép'), cGiong: wd('sections', 'giống'), cMoi: wd('sections', 'mỗi'), cBa: wd('sections', 'ba'), cBu: wd('sections', 'bu'),
     fKhung: wd('frame', 'khung'), fOm: wd('frame', 'ôm'), fKich: wd('frame', 'kích'),
@@ -92,17 +92,17 @@
   const N0 = 10, N1 = 13, NT = 36, ND = 33;
   const FTOP = (nf) => 8 + (nf - N1) * (19 / (NT - N1));    // floors keep pace with the mast while it climbs (ties scene)
   function raw(id, t) {
-    const s = { n: N1, gap: 0, ext: 0, step: 0, r: 14, L: 70, load: '', tilt: 0, piv: 'R', f: 8, cj: 1, blk: 8, fr: 1, stock: 0, sec: null, secHook: false, bolt: 0, headA: 1, hookA: 1 };
+    const s = { slew: 1, bend: 0, grow: 0, n: N1, gap: 0, ext: 0, step: 0, r: 14, L: 70, load: '', tilt: 0, piv: 'R', f: 8, cj: 1, blk: 8, fr: 1, stock: 0, sec: null, secHook: false, bolt: 0, headA: 1, hookA: 1 };
     switch (id) {
       case 'build': {
-        s.n = Math.floor(N0 * seg(t, T.bDung - 0.15, T.bDung + 1.05) + 1e-6); s.headA = sm(seg(t, T.bDinh - 0.15, T.bDinh + 0.45));
+        s.n = Math.floor(lerp(5, N0, sm(seg(t, 0.15, T.bDung + 1.0))) + 1e-6); s.headA = sm(seg(t, T.bDinh - 0.15, T.bDinh + 0.45));
         s.hookA = sm(seg(t, T.bMoc - 0.35, T.bMoc + 0.1)); s.f = 3; s.cj = 0; s.blk = 0; s.fr = -1; s.load = 'steel'; s.r = 34;
         s.L = 150;
         return s;
       }
       case 'short': {
         s.n = N0; s.cj = 0; s.blk = 0; s.fr = -1; s.load = 'steel';
-        s.L = lerp(150, 34, sm(seg(t, SS('short'), SS('short') + 1.6)));
+        s.L = lerp(lerp(150, 34, sm(seg(t, SS('short'), SS('short') + 1.6))), 16, sm(seg(t, T.sKhong - 1.2, T.sKhong + 0.2)));
         s.r = lerp(34, 26, sm(seg(t, SS('short') + 0.2, T.sTuan + 1.2)));
         s.f = 3 + 3.55 * sm(seg(t, T.sTuan, T.sKhong + 0.1));
         return s;
@@ -110,6 +110,13 @@
       case 'giant': case 'stack': case 'sections': case 'frame': {
         s.n = N0; s.cj = 0; s.blk = 0; s.load = 'steel'; s.r = 26; s.L = 34; s.f = 6.55;
         s.fr = id === 'frame' ? sm(seg(t, T.fKhung - 0.1, T.fOm + 0.6)) : -1;
+        if (id === 'giant') {
+          // the kid's idea: a much taller column from the start — the whole top rides up on extra sections, then the lone column bends in the wind
+          const back = sm(seg(t, SE('giant') - 0.75, SE('giant') - 0.1));
+          const nf = N0 + 9 * sm(seg(t, T.gDung - 0.1, T.gCao + 0.3)) * (1 - back);
+          s.n = Math.floor(nf + 1e-6); s.grow = nf - s.n; s.gap = s.grow * SH;
+          s.bend = 30 * sm(seg(t, T.gKhong - 0.3, T.gGio + 0.3)) * (1 - back) * Math.sin((t - T.gKhong) * 2.3);
+        }
         if (id === 'sections' || id === 'frame') { s.load = ''; s.r = 12; s.L = 40; s.stock = id === 'frame' ? sm(seg(t, SS('frame'), SS('frame') + 0.6)) * 3 : 0; }
         if (id === 'stack') {
           // a section coming down from above lands on the head — blocked by the jib and the cab
@@ -173,13 +180,13 @@
       case 'tip': {
         s.cj = 0; s.blk = 0; s.load = 'crate';
         s.r = lerp(34, 55, sm(seg(t, T.tNam - 0.3, T.tTreo + 0.5))); s.L = lerp(90, 140, sm(seg(t, T.tTreo - 0.2, T.tTreo + 0.6)));
-        s.piv = 'R'; s.tilt = 4.2 * sm(seg(t, T.tDo - 0.6, T.tDo + 0.5));
+        s.piv = 'R'; s.tilt = 6 * sm(seg(t, T.tTreo - 0.3, T.tDo + 0.4));
         return s;
       }
       case 'counter': {
         s.load = 'crate'; s.r = 55; s.L = 140;
         s.cj = sm(seg(t, T.oNgan - 0.6, T.oNgan + 0.5)); s.blk = 8 * seg(t, T.oKhoi - 0.5, T.oMuoi + 0.6);
-        s.piv = 'R'; s.tilt = 4.2 * (1 - sm(seg(s.blk, 0, 8)));
+        s.piv = 'R'; s.tilt = 6 * (1 - sm(seg(s.blk, 0, 8)));
         return s;
       }
       case 'lever': { s.load = 'crate'; s.r = 55; s.L = 140; return s; }
@@ -196,18 +203,20 @@
       case 'base': { s.load = ''; s.r = 8; s.L = 34; s.piv = 'L'; s.tilt = -3.4 * (1 - sm(seg(t, SS('base') + 0.1, SS('base') + 1.0))); return s; }
       case 'trolley': {
         s.load = 'crate'; s.L = 90;
-        s.r = lerp(lerp(8, 44, sm(seg(t, T.yXe - 0.2, T.yChay + 0.9))), 22, sm(seg(t, T.yQuay - 0.2, SE('trolley') - 0.3)));
+        s.r = lerp(8, 34, sm(seg(t, T.yXe - 0.2, T.yChay + 0.9)));
+        // slewing seen from the side: the arms foreshorten as the top turns away and comes back
+        s.slew = Math.cos(1.15 * Math.sin(Math.PI * sm(seg(t, T.yQuay - 0.1, SE('trolley') - 0.2))));
         return s;
       }
       case 'chart': {
-        s.load = 'cap'; s.L = 140;
+        s.load = 'cap'; s.L = 40;
         s.r = lerp(lerp(22, 12, sm(seg(t, SS('chart') + 0.1, T.hGan))), 55, sm(seg(t, T.hNhung - 0.15, T.hNhung + 1.0)));
         return s;
       }
       case 'limiter': {
-        s.load = 'heavy'; s.L = 130;
+        s.load = 'heavy'; s.L = 80;
         const go = seg(t, T.iNang - 0.2, T.iNgat - 0.05);
-        s.r = lerp(lerp(55, 14, sm(seg(t, SS('limiter'), SS('limiter') + 1.1))), R_LIM, go) + 0.25 * Math.sin(seg(t, T.iNgat - 0.05, T.iNgat + 0.25) * Math.PI) * (t > T.iNgat - 0.05 ? 1 : 0);
+        s.r = lerp(lerp(55, 23, sm(seg(t, SS('limiter'), SS('limiter') + 1.1))), R_LIM, go) + 0.25 * Math.sin(seg(t, T.iNgat - 0.05, T.iNgat + 0.25) * Math.PI) * (t > T.iNgat - 0.05 ? 1 : 0);
         return s;
       }
       case 'ties': {
@@ -249,7 +258,7 @@
         s[k] = lerp(q[k], s[k], w);
       }
     }
-    if (id === 'reveal') s.r = lerp(6, 20, sm(seg(t, T.reveal + 1, T.reveal + 4)));
+    if (id === 'reveal') s.r = lerp(6, 34, seg(t, T.reveal + 0.6, DUR));
     return s;
   }
   // derived: head base y (top of the climbing frame / bottom of the slewing unit)
@@ -262,7 +271,7 @@
   const EVENTS = [
     [T.bDung, 'part', 0], [T.bDinh, 'clank', 0], [T.bMoc, 'part', 1],
     [T.sTuan, 'hero', 0], [T.sTuan + 1.1, 'tick', 1], [T.sTuan + 2.2, 'tick', 2], [T.sKhong, 'x', 0],
-    [T.gCao, 'creak', 0], [T.gKhong, 'x', 0], [T.gBon, 'hero', 1],
+    [T.gCao + 0.4, 'creak', 0], [T.gKhong, 'x', 0], [T.gBon, 'hero', 1],
     [T.kDinh + 0.15, 'clank', 1], [T.kChan, 'x', 0], [T.kMay, 'idea', 0],
     [T.cGhep, 'part', 2], [T.cMoi, 'hero', 2], [T.cBu, 'bolt', 0], [T.cBu + 0.18, 'bolt', 1],
     [T.fKhung, 'part', 3], [T.fOm + 0.6, 'clank', 2], [T.fKich, 'part', 4],
@@ -289,6 +298,7 @@
   for (let k = 0; k < 8; k++) EVENTS.push([lerp(T.oKhoi - 0.5, T.oMuoi + 0.6, (k + 1) / 8) + 0.05, 'thud', k < 6 ? 1 : 2]);
   { const c0 = T.lLap - 0.55; for (let k = 0; k < 2; k++) { const a = c0 + k * 1.25; EVENTS.push([a + 0.3 * 1.25, 'pump', 0.35], [a + 0.6 * 1.25, 'roll', 0.3], [a + 0.86 * 1.25, 'bolt', k], [a + 0.92 * 1.25, 'bolt', k + 1]); } }
   { const c0 = T.dKich - 0.1, CD = (SE('down') - 0.15 - c0) / 3; for (let k = 0; k < 3; k++) { const a = c0 + k * CD; EVENTS.push([a + 0.02, 'roll', 0.3], [a + 0.28 * CD, 'clank', 3], [a + 0.35 * CD, 'pump', 0.5]); } }
+  for (let k = 0; k < 9; k++) EVENTS.push([lerp(T.gDung - 0.1, T.gCao + 0.3, (k + 0.5) / 9), 'tick', k % 3]);
   // ties appear while the mast climbs: one clank each
 
   G.CC = { DUR, S, NS, LINES, T, scene, sid, wd, L0, L1, SS, SE, view, state, raw, headBase, mastTop, windL, cap, R_LIM, ROOF_X,
