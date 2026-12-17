@@ -1,15 +1,16 @@
-// Sound for "Thang máy đứt cáp không rơi: bạn thử từng cách". Deterministic (seeded), driven by tm-time.js (same clock as the
-// picture), WITH the locked narration voice/voice.wav on top.
+// Sound for the tower video ("bạn thử từng cách"). Deterministic (seeded), driven by cc-time.js (same clock as the picture),
+// WITH the locked narration voice/voice.wav on top.
 //   bed: soft pitched music (C major, 88 BPM) all the way, ducked under the voice; a bright resolution on the reveal line.
-//   machine: motor hum (pitched, follows the car speed), governor whir (pitch ∝ rope speed) in the governor close-ups.
-//   events (short, at the right beats): rope creak, snap "phựt", pitched fall whoosh, switch click, clamp clack, wedge screech
-//        (pitched, ≤ 1 s), lever clank, oil-buffer thump, door-lock clicks, alarm-bell dings, part bells, number chimes.
+//   machine: trolley drive whine (pitch ∝ trolley speed), pitched wind whistle in the wind scenes.
+//   events (short, at the right beats): hydraulic pump hum (pitched, pulsing) + a short release hiss (≤ 0,4 s), section trolley
+//        roll, bolt clicks, steel clanks, concrete-block thuds, creaks when tipping, lock clicks, limiter alarm beeps,
+//        part bells, number chimes.
 // usage: node tools/audio.mjs → audio-raw.wav, then ffmpeg -y -i audio-raw.wav -af "volume=GAIN,alimiter=limit=0.89:level=false" audio.wav
 import fs from 'node:fs';
 import vm from 'node:vm';
-vm.runInThisContext(fs.readFileSync(new URL('../tm-lines.js', import.meta.url), 'utf8'));
-vm.runInThisContext(fs.readFileSync(new URL('../tm-time.js', import.meta.url), 'utf8'));
-const K = globalThis.TM, T = K.T, S = K.S, DUR = K.DUR;
+vm.runInThisContext(fs.readFileSync(new URL('../cc-lines.js', import.meta.url), 'utf8'));
+vm.runInThisContext(fs.readFileSync(new URL('../cc-time.js', import.meta.url), 'utf8'));
+const K = globalThis.CC, T = K.T, S = K.S, DUR = K.DUR;
 const SR = 48000, N = Math.ceil(DUR * SR), M = new Float32Array(N), X = new Float32Array(N), V = new Float32Array(N), TAU = Math.PI * 2;
 const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const NOTE = { C: 0, 'C#': 1, D: 2, Eb: 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, Bb: 10, B: 11 };
@@ -55,49 +56,38 @@ pad(M, T.name, DUR - 0.5, [n('G3'), n('C4'), n('E4')], 0.03, 0.3, 0.5);
 for (let b = 0; ENDT + 2 + b * BEAT < DUR - 1; b++) pluck(M, ENDT + 2 + b * BEAT, n(['C5', 'G4', 'E5', 'G4'][b % 4]), 0.008, 0.5);
 
 // ================= MACHINE SOUNDS =================
-// motor hum: when the motor exists and drives the car (level ∝ car speed; strains in "motor"); off while the power is cut
-function motL(t) {
-  const id = K.sid(t); if (t < T.dong) return 0;
-  if (K.powerOff(t) > 0.5 || id === 'fall' || id === 'whatif' || id === 'onerope' && t > T.dut) return 0;
-  if (K.view(id) === 'panel') return 0.1;
-  const v = Math.abs(K.carV(t)) / 80;
-  return (id === 'motor' ? 0.7 : 0.15) + 0.6 * clamp(v / 2);
-}
-const motF = (t) => 48 + 30 * clamp(Math.abs(K.carV(t)) / 160) + (K.sid(t) === 'motor' ? 6 * Math.sin(t * 3) : 0);
-{ let lv = 0; const L = new Float32Array(N); for (let i = 0; i < N; i += 48) { const g = motL(i / SR); lv += (g - lv) * 0.03; for (let k = 0; k < 48 && i + k < N; k++) L[i + k] = lv; }
-  tone(0, DUR - 0.2, motF, (t) => 0.012 * L[Math.min(N - 1, Math.round(t * SR))], [0.6, 1, 0.5, 0.3, 0.15]); }
-// governor whir (close-ups + loop): a soft pitched tick-tone following the rope speed
-{ let lv = 0; const L = new Float32Array(N); for (let i = 0; i < N; i += 48) { const t = i / SR, id = K.sid(t), g = (K.CLOSE[id] || id === 'loop') ? clamp(Math.abs(K.govV(t)) / 120) : 0; lv += (g - lv) * 0.03; for (let k = 0; k < 48 && i + k < N; k++) L[i + k] = lv; }
-  tone(0, DUR - 0.2, (t) => 180 + 2.2 * Math.abs(K.govV(t)), (t) => 0.005 * L[Math.min(N - 1, Math.round(t * SR))] * (0.75 + 0.25 * Math.sin(TAU * Math.abs(K.govV(t)) / 60 * t)), [1, 0.3, 0.12]); }
+// trolley drive: a soft pitched whine while the trolley runs (level and pitch follow its speed in m/s)
+{ const R = (t) => K.state(t).r; let lv = 0, fq = 0; const L = new Float32Array(N), F = new Float32Array(N);
+  for (let i = 0; i < N; i += 240) { const t = i / SR, v = Math.abs(R(t + 0.02) - R(t - 0.02)) / 0.04, id = K.sid(t), g = K.view(id) === 'panel' ? 0 : clamp(v / 12); lv += (g - lv) * 0.3; fq = 160 + 18 * Math.min(v, 30); for (let k = 0; k < 240 && i + k < N; k++) { L[i + k] = lv; F[i + k] = fq; } }
+  tone(0, DUR - 0.2, (t) => F[Math.min(N - 1, Math.round(t * SR))], (t) => 0.01 * L[Math.min(N - 1, Math.round(t * SR))], [1, 0.4, 0.2, 0.1]); }
+// wind: a pitched whistle (two slowly gliding sines) that grows with the wind level
+{ tone(0, DUR - 0.2, (t) => 520 + 160 * Math.sin(t * 0.9) + 120 * Math.sin(t * 0.37), (t) => 0.006 * clamp((K.windL(t) - 0.15) / 0.85) ** 1.5, [1, 0.25]);
+  tone(0, DUR - 0.2, (t) => 780 + 200 * Math.sin(t * 0.61 + 1), (t) => 0.003 * clamp((K.windL(t) - 0.15) / 0.85) ** 1.5, [1]); }
 
 // ================= EVENTS =================
 const r1 = rng(2026);
 function noise(t, dur, f, q, amp, att = 0.01, shape = 2) { const bp = biquad('bp', f, q), lp = biquad('lp', f * 1.8), i0 = Math.round(t * SR), L = Math.round(dur * SR); for (let k = 0; k < L; k++) { const u = k / L, e = Math.min(1, k / (att * SR)) * (1 - u) ** shape; add(X, i0 + k, lp(bp(r1() * 2 - 1)) * e * amp); } }
 function metal(t, f0, amp, dec = 0.25) { for (const [m, a] of [[1, 1], [2.76, 0.6], [5.4, 0.35], [8.9, 0.2]]) bell(t, f0 * m, amp * a, dec / Math.sqrt(m)); }
-const PARTN = ['G5', 'A5', 'B5', 'C6', 'D6', 'E6', 'G5', 'A5', 'B5', 'C6', 'D6'];
+const PARTN = ['G5', 'A5', 'B5', 'C6', 'D6', 'E6', 'G5', 'A5', 'B5', 'C6', 'D6', 'E6'];
+function pump(t, d, amp = 0.022) { tone(t, t + d, (tt) => 92 + 10 * seg(tt, t, t + d), (tt) => amp * Math.min(1, (tt - t) / 0.08) * Math.min(1, (t + d - tt) / 0.15) * (0.7 + 0.3 * Math.sin(TAU * 11 * tt)), [1, 0.6, 0.35, 0.2, 0.1]); }
 for (const [t, kind, v] of K.EVENTS) {
-  if (kind === 'part') { bell(t, n(PARTN[v]), 0.016, 0.6); bell(t + 0.09, n(PARTN[v]) * 1.5, 0.009, 0.5); }
+  if (kind === 'part') { bell(t, n(PARTN[v % PARTN.length]), 0.016, 0.6); bell(t + 0.09, n(PARTN[v % PARTN.length]) * 1.5, 0.009, 0.5); }
   if (kind === 'hero') { bell(t, n('C6'), 0.014, 0.7); bell(t + 0.05, n('G6'), 0.009, 0.6); }
   if (kind === 'idea') { pluck(X, t, n('G5'), 0.02, 0.4); pluck(X, t + 0.12, n('C6'), 0.02, 0.5); pluck(X, t + 0.24, n('E6'), 0.016, 0.6); }
   if (kind === 'ok') { pluck(X, t, n('E5'), 0.02, 0.4); pluck(X, t + 0.1, n('G5'), 0.022, 0.6); }
-  if (kind === 'creak') { glide(t, t + 0.55, 210 - v * 15, 150 - v * 10, 0.035); glide(t + 0.05, t + 0.5, 320, 260, 0.012); }
-  if (kind === 'thud') { thump(t, 70, 0.12, 9); metal(t, 160, 0.02, 0.3); }
-  if (kind === 'snap') { noise(t, 0.06, 2600, 1.2, 0.2, 0.001, 3); glide(t, t + 0.2, 380, 120, 0.09); thump(t + 0.01, 95, 0.07, 18); }
-  if (kind === 'whoosh') { glide(t, t + v, 160, 700, 0.03); glide(t + 0.05, t + v, 240, 1050, 0.012); }
-  if (kind === 'slip') { glide(t, t + 0.7, 520, 260, 0.03); glide(t + 0.15, t + 0.8, 470, 230, 0.02); }
-  if (kind === 'buzz') tone(t, t + 0.6, () => 110, (tt) => 0.02 * (1 - seg(tt, t, t + 0.6)) * (Math.sin(TAU * 7 * tt) > 0 ? 1 : 0.2), [1, 0.5, 0.3, 0.2]);
-  if (kind === 'warn') { pluck(X, t, n('A5'), 0.02, 0.3); pluck(X, t + 0.18, n('A5'), 0.02, 0.3); }
-  if (kind === 'switch') { click(t, 2400, 0.12, 0.8); click(t + 0.03, 3200, 0.06, 0.6); }
-  if (kind === 'powerdown') glide(t, t + 0.9, 320, 70, 0.04);
-  if (kind === 'clack') { click(t, 1900, 0.16, 1.4); click(t + 0.018, 2500, 0.1, 1); metal(t, 640, 0.05, 0.3); thump(t, 120, 0.09, 22); }
-  if (kind === 'clank') { click(t, 1250, 0.1, 1.4); metal(t, 380, 0.035, 0.35); thump(t, 100, 0.05, 20); }
-  if (kind === 'screech') tone(t, t + v, (tt) => 1450 + 60 * Math.sin(tt * 31) + 30 * Math.sin(tt * 57), (tt) => 0.012 * Math.min(1, (tt - t) / 0.04) * (1 - seg(tt, t, t + v)) ** 1.5, [1, 0.35, 0.15]);
-  if (kind === 'crash') { thump(t, 62, 0.2, 8); metal(t + 0.01, 220, 0.05, 0.5); click(t, 900, 0.1, 2); }
-  if (kind === 'oil') { thump(t, 55, 0.12, 4); glide(t, t + 0.8, 140, 90, 0.025); }
-  if (kind === 'lock') { click(t, 2200, 0.1, 0.8); click(t + 0.06, 1600, 0.08, 1.2); }
   if (kind === 'x') { pluck(X, t, n('E4'), 0.02, 0.3); pluck(X, t + 0.12, n('C4'), 0.02, 0.4); }
-  if (kind === 'ding') { bell(t, n('A5'), 0.03, 0.9); bell(t, n('A5') * 2.01, 0.01, 0.5); }
   if (kind === 'tick') pluck(X, t, n('C6') * Math.pow(2, v / 12), 0.012, 0.15);
+  if (kind === 'creak') { glide(t, t + 0.6, 200 - v * 12, 140 - v * 8, 0.03); glide(t + 0.05, t + 0.55, 310, 250, 0.01); }
+  if (kind === 'clank') { click(t, 1250, 0.09, 1.4); metal(t, 330 + 20 * (v % 3), 0.035, 0.4); thump(t, 105, 0.05, 20); }
+  if (kind === 'clunk') { thump(t, 85, 0.09, 14); metal(t, 210, 0.025, 0.3); }
+  if (kind === 'thud') { thump(t, v === 2 ? 90 : 68, v === 2 ? 0.07 : 0.1, 10); metal(t, 150, 0.015, 0.25); }
+  if (kind === 'bolt') { click(t, 2300 + 200 * (v % 3), 0.11, 0.8); click(t + 0.035, 3100, 0.05, 0.6); metal(t, 900, 0.012, 0.15); }
+  if (kind === 'pump') { pump(t, v); noise(t + v - 0.02, 0.32, 3200, 1.4, 0.035, 0.01, 2.5); }
+  if (kind === 'hiss') noise(t, 0.38, 3000, 1.3, 0.04, 0.01, 2.5);
+  if (kind === 'roll') { tone(t, t + v, () => 140, (tt) => 0.012 * Math.min(1, (tt - t) / 0.05) * (1 - seg(tt, t, t + v)), [1, 0.5, 0.25]); for (let k = 0; k * 0.16 < v; k++) click(t + k * 0.16, 1700, 0.03, 0.8); }
+  if (kind === 'lock') { click(t, 2200, 0.1, 0.8); click(t + 0.06, 1600, 0.08, 1.2); }
+  if (kind === 'click') click(t, 1900, 0.1, 1);
+  if (kind === 'alarm') for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++) { const a = t + r * 0.75 + k * 0.17; tone(a, a + 0.11, () => 1180, (tt) => 0.02 * Math.min(1, (tt - a) / 0.005) * Math.min(1, (a + 0.11 - tt) / 0.01), [1, 0, 0.3, 0, 0.12]); }
   if (kind === 'reveal0') for (let k = 0; k < 3; k++) bell(t + k * 0.11, n(['C5', 'E5', 'G5'][k]), 0.018, 0.8);
   if (kind === 'reveal') { bell(t, n('C6'), 0.026, 1.2); bell(t, n('G5'), 0.018, 1.2); bell(t + 0.12, n('E6'), 0.014, 1.2); }
 }

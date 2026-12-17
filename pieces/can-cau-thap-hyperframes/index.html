@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="cc-lines.js"></script>
+    <script src="cc-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="169.2" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="169.2" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="169.2" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  Tower-crane video, "a curious kid tries one thing after another", WITH narration (voice.json, 24 lines).
+    //  The name is NOT written anywhere before the reveal line (end card from the reveal line; the name at its word "cần").
+    //  One persistent side view of the site; every line adds or changes ONE part, the rest dims to ≈ 36 %.
+    //  Two flat "panel" scenes (seesaw, weathervaning plan view) sit over the dimmed site.
+    //  Camera: translate(A) scale(z) translate(−C), one-way slow push in each scene; labels follow through Zp().
+    //  Colours = meaning: ORANGE weight / load · BLUE distance · RED danger / tipping · STEEL structure · GREEN safe / balanced ·
+    //  YELLOW hydraulics · AMBER climbing frame + new section · LIGHT BLUE wind.
+    //  Text: titles 64 px + ONE sub-line 34 px, labels 36 px, hero 80–88 px; nothing under 30 px; text only in y 288–1248.
+    // =====================================================================================================
+    const K = window.CC, T = K.T, S = K.S, DUR = K.DUR, TAU = Math.PI * 2;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const mod = (a, n) => ((a % n) + n) % n;
+    const f1 = (v) => (Math.round(v * 10) / 10).toString();
+    const f2 = (v) => (Math.round(v * 100) / 100).toString();
+    const P = (pts) => pts.map((p) => f2(p[0]) + ',' + f2(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#c3ccd8';
+    const RED = '#ff5148', YEL = '#ffd23f', BLUE = '#5cc8ff', ORG = '#ff9a3d', GREEN = '#7ed957', STEEL = '#c9d2de', AMB = '#ffb35c', ROPE = '#d9dee6';
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const NSS = 'vector-effect="non-scaling-stroke"';
+    const ST = `stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round" ${NSS}`;
+    const poly = (pts, fill, ex = ST) => `<polygon points="${P(pts)}" fill="${fill}" ${ex}/>`;
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f2(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const ln = (a, b, col, w, ex = '') => `<line x1="${f2(a[0])}" y1="${f2(a[1])}" x2="${f2(b[0])}" y2="${f2(b[1])}" stroke="${col}" stroke-width="${f2(w)}" ${ex}/>`;
+    const dot = (p, r, col, ex = '') => `<circle cx="${f2(p[0])}" cy="${f2(p[1])}" r="${f2(Math.max(0.05, r))}" fill="${col}" ${ex}/>`;
+    const rect = (x, y, w, h, fill, ex = '') => `<rect x="${f2(x)}" y="${f2(y)}" width="${f2(Math.max(0, w))}" height="${f2(Math.max(0, h))}" fill="${fill}" ${ex}/>`;
+    const CO = '<' + '!--';
+    let NOWT = 0;
+    const add2 = (a, b) => [a[0] + b[0], a[1] + b[1]];
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+    const win = (t, a, b, fi = 0.4, fo = 0.4) => Math.min(sm(seg(t, a, a + fi)), 1 - sm(seg(t, b - fo, b)));
+    const arcPts = (cx, cy, r, a0, a1, n = 24) => { const a = []; for (let i = 0; i <= n; i++) { const q = lerp(a0, a1, i / n); a.push([cx + Math.cos(q) * r, cy + Math.sin(q) * r]); } return a; };
+    const rotP = (p, c, a) => { const s = Math.sin(a), co = Math.cos(a), dx = p[0] - c[0], dy = p[1] - c[1]; return [c[0] + dx * co - dy * s, c[1] + dx * s + dy * co]; };
+    const rectP = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    function arrow(p, u, L, w, col = ORG) {
+      if (L < 1) return '';
+      const n = [-u[1], u[0]], hl = Math.min(L, w * 1.7), e = add2(p, [u[0] * L, u[1] * L]), b = add2(p, [u[0] * (L - hl), u[1] * (L - hl)]);
+      const Q = (c, s) => add2(c, [n[0] * s, n[1] * s]);
+      return poly([Q(p, w / 2), Q(b, w / 2), Q(b, w * 1.15), e, Q(b, -w * 1.15), Q(b, -w / 2), Q(p, -w / 2)], col, `stroke="${OUT}" stroke-width="2" stroke-linejoin="round" ${NSS}`);
+    }
+    function zig(a, b, n, amp, col, w) { const d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d[0], d[1]) || 1, u = [d[0] / L, d[1] / L], nn = [-u[1], u[0]], pts = [a]; for (let i = 1; i < n * 2; i++) { const s = i / (n * 2), k = i % 2 ? amp : -amp; pts.push([a[0] + d[0] * s + nn[0] * k, a[1] + d[1] * s + nn[1] * k]); } pts.push(b); return pline(pts, col, w); }
+
+
+    // =============================== SCREEN TEXT ===============================
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    const KICK = 'MÁY XÂY DỰNG';
+    function estW(str, fs) {
+      let w = 0;
+      for (const ch of str) {
+        const b = ch.normalize('NFD')[0];
+        w += ch === ' ' ? 0.27 : /[0-9]/.test(b) ? 0.64 : /[:.,]/.test(b) ? 0.3 : /[A-ZĐ]/.test(b) ? (b === 'M' || b === 'W' ? 0.9 : 0.75) : /[mw]/.test(b) ? 0.9 : /[ijlft]/.test(b) ? 0.36 : /[×÷≈→²±°%✓✕–]/.test(b) ? 0.66 : 0.6;
+      }
+      return w * fs;
+    }
+    function title(lines, sub, pillTxt, al = 1) {
+      const kick = TX(120, 332, KICK, 32, AMB, 800, 'start', 'letter-spacing="3"');
+      let s = '';
+      if (pillTxt) { const w = estW(pillTxt, 32) + 36; s += `<rect x="${f1(872 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(872 - w / 2, 334, pillTxt, 32, GREY, 700, 'middle'); }
+      lines.forEach((l, i) => { s += TX(120, 424 + i * 78, l, 64, WH, 800, 'start', 'letter-spacing="-1"'); });
+      if (sub) s += TX(120, 424 + (lines.length - 1) * 78 + 62, sub, 34, GREY, 700);
+      return kick + op(al, s);
+    }
+    let LID = 0;
+    const DR = { z: 1, cx: 480, cy: 760, ax: 540, ay: 1060 };
+    const Zp = (x, y) => [DR.ax + (x - DR.cx) * DR.z, DR.ay + (y - DR.cy) * DR.z];
+    // label: text at screen (x, y) with a leader to world point (px, py); scr = true → (px, py) already in screen coordinates
+    function label(str, x, y, px, py, al, col = WH, scr = false) {
+      if (al <= 0.01) return '';
+      if (!scr) [px, py] = Zp(px, py);
+      const id = ++LID, size = 36, wd = estW(str, size) + 6, h = size + 8;
+      const bx = x, top = y - size, bot = top + h;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot + 8 : top - 14;
+      if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2 + 4; lx = px > bx + wd / 2 ? bx + wd + 14 : bx - 14; }
+      const pill = `<rect x="${f1(bx - 10)}" y="${f1(top - 8)}" width="${f1(wd + 20)}" height="${f1(size + 22)}" rx="10" fill="${OUT}" fill-opacity="0.88" stroke="${col}" stroke-opacity="0.45" stroke-width="2"/>`;
+      const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5);
+      return `<g opacity="${al.toFixed(2)}">${s}${pill}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + TX(bx, y, str, size, col, 800, 'start', `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    // caption without leader (panel scenes)
+    function cap(str, x, y, al, col = WH, size = 36, anchor = 'middle') { if (al <= 0.01) return ''; return op(al, TX(x, y, str, size, col, 800, anchor, HALO)); }
+    function hero(str, x, y, al, col, capS = '', size = 88, capCol = GREY) {
+      if (al <= 0.01) return '';
+      const id = ++LID;
+      const w = Math.max(estW(str, size), estW(capS, 34));
+      let s = `<rect x="${f1(x - 16)}" y="${f1(y - size * 0.86)}" width="${f1(w + 32)}" height="${f1(size * 0.86 + (capS ? 70 : 22))}" rx="14" fill="${OUT}" fill-opacity="0.85"/>`;
+      s += TX(x, y, str, size, col, 900, 'start', `data-l="${id}" letter-spacing="-2" ${HALO}`);
+      if (capS) s += TX(x, y + 50, capS, 34, capCol, 800, 'start', `data-l="${id}" ${HALO}`);
+      return op(al, s);
+    }
+    const mark = (p, ok, al, r = 34) => (al <= 0.01 ? '' : op(al, dot(p, r, OUT, `stroke="${ok ? GREEN : RED}" stroke-width="5"`) + (ok ? pline([[p[0] - r * 0.44, p[1] + 1], [p[0] - r * 0.12, p[1] + r * 0.38], [p[0] + r * 0.5, p[1] - r * 0.35]], GREEN, 8) : ln([p[0] - r * 0.38, p[1] - r * 0.38], [p[0] + r * 0.38, p[1] + r * 0.38], RED, 8, 'stroke-linecap="round"') + ln([p[0] + r * 0.38, p[1] - r * 0.38], [p[0] - r * 0.38, p[1] + r * 0.38], RED, 8, 'stroke-linecap="round"'))));
+    const inset = (c, r, al, inner, col = '#5a6b86') => (al <= 0.01 ? '' : op(al, dot(c, r, OUT, `fill-opacity="0.94" stroke="${col}" stroke-width="3"`) + inner));
+
+
+    const { U, SH, GY, MX, FH, MW, RING, BX0, BX1, BEAM } = K;
+    const SS = K.SS, SE = K.SE;
+    const CR = '#e3e8ef', CRD = '#8f99a8', CONC = '#a7a9ab', SKYB = '#9fd8ff';
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1a2c"/><stop offset="0.55" stop-color="#1d3150"/><stop offset="1" stop-color="#2a3a52"/></linearGradient>
+      <radialGradient id="glowSky" cx="0.75" cy="0.45" r="0.6"><stop offset="0" stop-color="#ffcf8a" stop-opacity="0.16"/><stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.84" stop-color="#0d121c" stop-opacity="0.88"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+      <linearGradient id="earth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3026"/><stop offset="1" stop-color="#17120e"/></linearGradient>
+      <linearGradient id="bldG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b4658"/><stop offset="1" stop-color="#2b3445"/></linearGradient>
+      <linearGradient id="cyl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6a10"/><stop offset="0.45" stop-color="#ffd23f"/><stop offset="1" stop-color="#8a6a10"/></linearGradient>
+      <linearGradient id="rod" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d8794"/><stop offset="0.5" stop-color="#ffffff"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
+      <linearGradient id="crate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d79a52"/><stop offset="1" stop-color="#9a6630"/></linearGradient>
+      <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#8b8e92"/><line x1="0" y1="0" x2="0" y2="10" stroke="#5f6368" stroke-width="2.5"/></pattern>
+      <pattern id="hatchE" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#2e261f"/><line x1="0" y1="0" x2="0" y2="12" stroke="#40352b" stroke-width="2"/></pattern>
+      <radialGradient id="glowR" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff3b30" stop-opacity="0.75"/><stop offset="1" stop-color="#ff3b30" stop-opacity="0"/></radialGradient>
+      <radialGradient id="glowY" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffd23f" stop-opacity="0.9"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient>
+      <radialGradient id="glowG" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#7ed957" stop-opacity="0.7"/><stop offset="1" stop-color="#7ed957" stop-opacity="0"/></radialGradient>
+    </defs>`;
+
+    // =============================== CAMERA ===============================
+    // [z0, cx0, cy0, z1, cx1, cy1, ay]  (A = (540, ay))
+    const CAM = {
+      build: [1.6, 560, 1170, 1.72, 557, 1167, 1050], short: [1.72, 560, 1167, 1.82, 575, 1160, 1050],
+      giant: [1.6, 560, 1150, 0.9, 520, 1040, 1050], stack: [2.25, 420, 1085, 2.45, 420, 1080, 1050],
+      sections: [2.05, 380, 1240, 2.3, 380, 1235, 1050], frame: [2.4, 385, 1095, 2.65, 385, 1085, 1050],
+      push: [2.85, 372, 1090, 3.1, 372, 1080, 1050], slide: [2.3, 440, 1075, 2.0, 450, 995, 1050],
+      wobble: [1.55, 530, 1000, 1.42, 540, 1000, 1050], seesaw: [1.42, 540, 1000, 1.36, 540, 1000, 1050],
+      tip: [0.95, 590, 985, 0.92, 592, 975, 1050], counter: [1.0, 520, 985, 1.55, 340, 1010, 1050],
+      lever: [0.95, 588, 975, 0.92, 592, 970, 1050], trim: [1.9, 420, 1005, 2.1, 420, 995, 1050],
+      backward: [0.92, 575, 975, 0.96, 570, 975, 1050], base: [1.05, 420, 1150, 1.3, 390, 1250, 1050],
+      trolley: [0.94, 590, 985, 0.98, 588, 980, 1050], chart: [1.14, 600, 990, 0.95, 618, 980, 1050],
+      limiter: [1.15, 525, 990, 1.26, 510, 985, 1050], ties: [1.0, 560, 1080, 0.62, 560, 730, 1050],
+      wind: [2.3, 400, 135, 2.55, 400, 130, 1050], vane: [2.55, 400, 130, 1.7, 430, 200, 1050],
+      down: [1.6, 440, 300, 1.72, 445, 300, 1050], reveal: [0.6, 560, 770, 0.66, 560, 780, 1050],
+    };
+    const PUSH = { seesaw: 1, reveal: 1.35, push: 1.2, stack: 1.2, frame: 1.2, chart: 1, down: 1.15 };
+    const DRIFT = { seesaw: 0, vane: 0, push: 30, stack: 30, frame: 30, wind: 30, sections: 30, ties: 0, down: 30, reveal: 40 };
+    function camRaw(id, u, t) {
+      const c = CAM[id];
+      const lr = Math.log(c[3] / c[0]), sg = lr < 0 ? -1 : 1, lz = sg * Math.max(Math.abs(lr), Math.log(PUSH[id] || 1.3));
+      let z = c[0] * Math.exp(lz * u), cx = lerp(c[1], c[4], u) + (u - 0.5) * (DRIFT[id] ?? 80) / z, cy = lerp(c[2], c[5], u), ay = c[6];
+      if (id === 'ties') { const w = sm(u); z = Math.exp(lerp(Math.log(1.0), Math.log(0.62), w)); cy = lerp(1080, 730, w); }
+      if (id === 'down') { const s = K.state(t); cy = K.headBase(s) + 40; }
+      return [z, cx, cy, ay];
+    }
+    function camAt(t) {
+      const sc = K.scene(t), id = K.LINES[sc - 1][0], u = seg(t, S[sc - 1], S[sc]);
+      let [z, cx, cy, ay] = camRaw(id, u, t);
+      if (sc > 1) {
+        const pid = K.LINES[sc - 2][0];
+        const [pz, px, py, pa] = camRaw(pid, 1, S[sc - 1] - 1e-3), w = sm(seg(t, S[sc - 1], S[sc - 1] + 0.9));
+        if (w < 1) { z = Math.exp(lerp(Math.log(pz), Math.log(z), w)); cx = lerp(px, cx, w); cy = lerp(py, cy, w); ay = lerp(pa, ay, w); }
+      }
+      return { z, cx, cy, ax: 540, ay };
+    }
+
+    // =============================== FOCUS / DIM ===============================
+    const FOCUS = {
+      build: ['mast', 'jib', 'hook', 'load'], short: ['bld', 'hook', 'load'], giant: ['ghost'], stack: ['newsec', 'jib', 'cab'],
+      sections: ['mast'], frame: ['frame', 'cyl'], push: ['cyl', 'frame', 'gap', 'head'], slide: ['newsec', 'frame', 'hook', 'mast'],
+      wobble: ['head', 'frame'], seesaw: [], tip: ['head', 'mast', 'load', 'hook'], counter: ['cj', 'blocks'], lever: ['cj', 'blocks', 'jib', 'load', 'hook'],
+      trim: ['load', 'hook', 'ring', 'trolley'], backward: ['cj', 'blocks', 'hook'], base: ['found', 'blocks', 'cj'],
+      trolley: ['trolley', 'hook', 'load', 'ring'], chart: ['load', 'hook', 'trolley'], limiter: ['load', 'hook', 'trolley', 'cab'],
+      ties: ['ties', 'mast'], wind: ['anemo'], vane: [], down: ['mast', 'frame', 'newsec', 'hook'], reveal: 'all',
+    };
+    const PARENT = { ring: 'head', jib: 'head', cj: 'head', blocks: 'head', cab: 'head', apex: 'head', trolley: 'head', anemo: 'head' };
+    const inF = (id, part) => { const L = FOCUS[id]; return L === 'all' || L.includes(part) || (PARENT[part] && L.includes(PARENT[part])); };
+    function fw(part, t) {
+      const sc = K.scene(t), f = (s) => (inF(K.LINES[s - 1][0], part) ? 1 : 0);
+      const cur = f(sc); if (sc === 1) return cur;
+      return lerp(f(sc - 1), cur, sm(seg(t, S[sc - 1], S[sc - 1] + 0.5)));
+    }
+    const AL = (part, t) => lerp(part === 'bld' ? 0.5 : 0.36, 1, fw(part, t));
+    const fwNow = (part) => { const id = K.sid(NOWT); return FOCUS[id] !== 'all' && inF(id, part) && NOWT > S[K.scene(NOWT) - 1] + 0.9; };
+    const FOC = (part, s) => (s && fwNow(part) ? `${CO}F:${part}-->${s}${CO}/F-->` : s);
+    const IDN = (id) => K.LINES.findIndex((l) => l[0] === id);
+    const after = (t, id) => K.scene(t) - 1 > IDN(id);
+    const exists = (t, id, tw, d = 0.5) => (K.scene(t) - 1 > IDN(id) ? 1 : K.sid(t) === id ? fin(t, tw - 0.3, d) : 0);
+
+    // =============================== WORLD ===============================
+    function backdrop(t) {
+      let s = '';
+      // far city (dark), ground, site fence
+      const city = [[-700, 180], [-560, 260], [-430, 150], [-300, 220], [-170, 120], [960, 200], [1080, 300], [1210, 170], [1340, 240], [1480, 140], [1620, 280]];
+      for (const [x, h] of city) s += rect(x, GY - h, 120, h, '#1b2638', 'opacity="0.85"');
+      s += rect(-2200, GY, 5600, 1400, 'url(#earth)') + rect(-2200, GY - 2, 5600, 4, '#5d5247');
+      for (let x = -900; x < 2000; x += 46) s += rect(x, GY - 26, 4, 26, '#4a4f58') ;
+      s += rect(-900, GY - 22, 2900, 3, '#4a4f58');
+      return s;
+    }
+    // foundation block under the mast (cut-away) with anchor bolts
+    function foundation(al, hl) {
+      if (al <= 0.01) return '';
+      let s = rect(MX - 90, GY + 4, 180, 78, 'url(#hatch)', `stroke="${OUT}" stroke-width="2"`) + rect(MX - 90, GY + 4, 180, 6, '#c6c8ca');
+      for (const dx of [-11, -5, 5, 11]) s += rect(MX + dx - 1.5, GY - 14, 3, 66, hl ? YEL : '#d9dee6');
+      return op(al, s);
+    }
+    function building(t, f, al) {
+      let s = '';
+      const top = GY - f * FH, nF = Math.floor(f + 1e-6), w = BX1 - BX0;
+      s += rect(BX0, top, w, GY - top, 'url(#bldG)', `stroke="${OUT}" stroke-width="1.5"`);
+      for (let i = 1; i <= nF; i++) { const y = GY - i * FH; s += rect(BX0 - 4, y - 3, w + 8, 6, '#7d8796'); }
+      s += rect(BX0 - 4, top - 3, w + 8, 6, '#9aa3b0');
+      for (let i = 0; i < nF; i++) { const y = GY - (i + 1) * FH; for (let k = 0; k < 7; k++) { const lit = ((i * 7 + k * 3) % 5) === 0; s += rect(BX0 + 18 + k * 61, y + 10, 34, 22, lit ? '#ffd9a0' : '#5d7392', `opacity="${lit ? 0.55 : 0.5}"`); } }
+      // rebar / columns sticking up on the slab being built
+      for (let k = 0; k < 9; k++) s += rect(BX0 + 12 + k * 52, top - 16, 3, 13, '#c8794a');
+      return op(al, s);
+    }
+    // one mast section (lattice), top y, centre x
+    function section(cx, top, col = CR, hl = 0, bolts = false) {
+      const l = cx - MW, r = cx + MW, b = top + SH;
+      let s = rect(l, top, 2 * MW, SH, '#0d121c', 'opacity="0.18"');
+      s += ln([l, top], [l, b], col, 4.8) + ln([r, top], [r, b], col, 4.8) + ln([l, top + 1], [r, top + 1], col, 3.6) + ln([l, b - 1], [r, b - 1], col, 3.6);
+      s += pline([[l, top + 1], [r, top + SH / 2], [l, b - 1]], col, 2.7) + pline([[r, top + 1], [l, top + SH / 2], [r, b - 1]], col, 1.2, 'opacity="0.55"');
+      if (hl > 0.01) s += rect(l - 3, top + 1, 2 * MW + 6, SH - 2, 'none', `stroke="${AMB}" stroke-width="2.5" opacity="${f2(hl)}"`);
+      if (bolts) for (const x of [l, r]) for (const y of [top + 2, b - 2]) s += dot([x, y], 2.6, '#ffffff', `stroke="${OUT}" stroke-width="0.8" ${NSS}`);
+      return s;
+    }
+    function mast(t, st, id) {
+      let s = '';
+      const hlSec = id === 'sections' ? (k) => 0.5 + 0.5 * Math.sin((t - T.cGiong) * 6 - k * 0.9) : null;
+      let lo = '';
+      const cut = DR.cy + (1470 - DR.ay) / DR.z;
+      for (let i = 0; i < st.n; i++) {
+        const top = GY - (i + 1) * SH;
+        if (top + SH > cut) { lo += section(MX, top, CR, 0, false); continue; }
+        let hl = 0; if (hlSec && t > T.cGiong - 0.2 && t < T.cBa + 0.3) hl = clamp(hlSec(i)) * fin(t, T.cGiong - 0.2, 0.3);
+        if (id === 'sections' && i === 5) hl = Math.max(hl, fin(t, T.cMoi - 0.2, 0.3));
+        s += section(MX, top, CR, hl, id === 'sections' || id === 'push' || id === 'slide' || id === 'frame');
+      }
+      // bolt flash on the joints of the section just set in
+      if (st.bolt > 0.01) for (const y of [mastTop(st.n), mastTop(st.n - 1)]) for (const x of [MX - MW, MX + MW]) s += dot([x, y], 9 * st.bolt + 2, YEL, `opacity="${f2(st.bolt)}"`);
+      return { hi: s, lo };
+    }
+    const mastTop = K.mastTop;
+    // climbing frame + ram + guide beam
+    function frameG(t, st, al, cylA) {
+      if (st.fr < 0) return { s: '', c: '' };
+      const hb = K.headBase(st), ftop = lerp(mastTop(st.n) + 3 * SH, hb, st.fr), FH2 = 74, xl = MX - 24, xr = MX + 24;
+      const fa = al * clamp(st.fr * 6 + (st.fr >= 1 ? 1 : 0));
+      let s = '';
+      s += ln([xl, ftop], [xl, ftop + FH2], AMB, 6.0) + ln([xr, ftop + SH + 4], [xr, ftop + FH2], AMB, 6.0) + ln([xr, ftop], [xr, ftop + 6], AMB, 6.0);
+      s += ln([xl, ftop + 2], [xr, ftop + 2], AMB, 5.25) + ln([xl, ftop + FH2], [xr, ftop + FH2], AMB, 5.25) + ln([xl, ftop + SH + 4], [xl + 8, ftop + SH + 4], AMB, 4.5);
+      s += pline([[xl, ftop + SH + 6], [xl - 8, ftop + FH2 / 2 + 14], [xl, ftop + FH2]], AMB, 3.0);
+      // guide beam with the little section trolley
+      s += ln([xr, ftop + 1], [MX + BEAM + 22, ftop + 1], AMB, 6.0) + ln([xr, ftop + 22], [MX + BEAM - 4, ftop + 2], AMB, 3.3);
+      const tx = st.sec && !st.sec.hook && Math.abs(st.sec.top - hb) < 2 ? st.sec.x : (st.sec && !st.sec.hook ? st.sec.x : MX + BEAM);
+      if (st.fr >= 1) s += rect(tx - 9, ftop + 3, 18, 6, '#cfd6e0', `stroke="${OUT}" stroke-width="1"`) + dot([tx - 5, ftop + 3], 2.4, OUT) + dot([tx + 5, ftop + 3], 2.4, OUT);
+      // ram (barrel + rod), foot on a lug of the mast
+      let c = '';
+      if (cylA > 0.01) {
+        const x = MX - 19, top = ftop + 6, foot = mastTop(st.n) + 2 * SH - st.step, bar = 34;
+        c += rect(x - 1.8, top, 3.6, Math.max(0, foot - bar - top), 'url(#rod)') + rect(x - 4, foot - bar, 8, bar, 'url(#cyl)', `stroke="${OUT}" stroke-width="1" ${NSS}`);
+        c += poly([[x - 5, foot], [MX - MW, foot], [MX - MW, foot - 6]], YEL);
+        c = op(cylA * al, c);
+      }
+      return { s: op(fa, s), c };
+    }
+    // the slewing upper part: turntable + ring, jib, apex, counter-jib + blocks, cab, trolley
+    function head(t, st, id, A) {
+      const hb = K.headBase(st), y0 = hb - RING, tipX = MX + 56 * U;
+      let s = '';
+      // counter-jib + blocks
+      const cjL = 151 * st.cj, cx0 = MX - 20, cxe = MX - 20 - cjL;
+      let cj = '';
+      if (st.cj > 0.01) {
+        cj += ln([cx0, y0], [cxe, y0], CR, 4.5) + ln([cx0, y0 - 14], [cxe, y0 - 12], CR, 3.6);
+        for (let x = cx0; x > cxe + 6; x -= 18) cj += ln([x, y0], [Math.max(cxe, x - 9), y0 - 13], CR, 2.1) + ln([Math.max(cxe, x - 9), y0 - 13], [Math.max(cxe, x - 18), y0], CR, 2.1);
+        cj += rect(cxe + 46, y0 - 26, 30, 14, '#5b6b80', `stroke="${OUT}" stroke-width="1"`);
+        cj += ln([MX, y0 - 102], [cxe + 4, y0 - 13], CR, 2.25);
+      }
+      let bl = '';
+      for (let k = 0; k < 8; k++) {
+        const fr = clamp(st.blk - k); if (fr <= 0.001) continue;
+        const big = k < 6, h = big ? 54 : 36, x = MX - 20 - 151 + 4 + k * 8.2, dy = -70 * (1 - fr) * (1 - fr);
+        bl += rect(x, y0 + 2 + dy, 7.4, h, CONC, `stroke="#4a4d52" stroke-width="1" opacity="${f2(Math.min(1, fr * 2.5))}"`);
+      }
+      s += op(A.cj, cj) + op(A.blocks, FOC('blocks', bl));
+      // apex (tower head) with pendants to the jib
+      let ap = pline([[MX - 16, y0], [MX - 5, y0 - 102], [MX + 5, y0 - 102], [MX + 16, y0]], CR, 4.5);
+      for (let k = 0; k < 4; k++) { const ya = y0 - k * 25, yb = y0 - (k + 1) * 25, wa = lerp(16, 5, k / 4), wb = lerp(16, 5, (k + 1) / 4); ap += ln([MX - wa, ya], [MX + wb, yb], CR, 1.95) + ln([MX + wa, ya], [MX - wb, yb], CR, 1.95); }
+      ap += ln([MX, y0 - 102], [MX + 330, y0 - 20], CR, 2.25) + ln([MX, y0 - 102], [MX + 560, y0 - 18], CR, 2.25);
+      // anemometer on the apex top
+      const an = (() => { const ph = t * lerp(3, 26, K.windL(t)), c = [MX, y0 - 118]; let q = ln([MX, y0 - 102], c, CR, 3.0); for (let k = 0; k < 3; k++) { const a = ph + k * TAU / 3, x = c[0] + Math.cos(a) * 10; q += ln(c, [x, c[1]], CR, 2.25) + dot([x, c[1]], 3.2 + 1.2 * Math.sin(a), Math.sin(a) > 0 ? '#f2f5f9' : '#9aa3b0'); } return q; })();
+      s += op(A.apex, ap) + op(A.anemo, FOC('anemo', an));
+      // jib: bottom chord, top chord tapering to the tip, web
+      let jb = ln([MX + 16, y0], [tipX, y0], CR, 4.5) + ln([MX + 10, y0 - 20], [tipX - 10, y0 - 6], CR, 3.9) + ln([tipX - 10, y0 - 6], [tipX, y0], CR, 3.9);
+      for (let x = MX + 16; x < tipX - 12; x += 24) { const hA = lerp(20, 6, (x - MX) / (tipX - MX)), hB = lerp(20, 6, (x + 12 - MX) / (tipX - MX)); jb += ln([x, y0], [x + 12, y0 - hB], CR, 2.1) + ln([x + 12, y0 - hB], [x + 24, y0], CR, 2.1); void hA; }
+      s += op(A.jib, FOC('jib', jb));
+      // turntable + slewing ring
+      let rg = rect(MX - 22, y0, 44, RING, '#4b5a6e', `stroke="${OUT}" stroke-width="1.5"`) + rect(MX - 27, y0 + RING - 9, 54, 7, A.ringHot ? YEL : '#b9c3d0', `stroke="${OUT}" stroke-width="1"`);
+      if (A.ringTick) for (let k = 0; k < 6; k++) { const x = MX - 27 + mod(k * 9 + A.ringTick * 30, 54); rg += rect(x, y0 + RING - 9, 2, 7, OUT); }
+      s += op(A.ring, FOC('ring', rg));
+      // cab (left, under the counter-jib root)
+      let cb = rect(MX - 52, y0 + 2, 28, 26, '#e8edf3', `stroke="${OUT}" stroke-width="1.5" rx="3"`) + rect(MX - 49, y0 + 6, 22, 12, A.cabHot ? RED : '#5cc8ff', 'opacity="0.85"');
+      s += op(A.cab, FOC('cab', cb));
+      return s;
+    }
+    function trolleyPt(st, rotF) { const hb = K.headBase(st); return rotF([MX + st.r * U, hb - RING + 5]); }
+    function hookLoad(t, st, id, A, P) {
+      const ax = P[0], attach = P[1] + st.L + 7;
+      let s = '';
+      const tr = rect(ax - 10, P[1] - 5, 20, 9, '#cfd6e0', `stroke="${OUT}" stroke-width="1.2"`) + dot([ax - 6, P[1] - 5], 2.5, OUT) + dot([ax + 6, P[1] - 5], 2.5, OUT);
+      s += op(A.trolley, FOC('trolley', tr));
+      let h = ln([ax - 3, P[1] + 4], [ax - 3, attach - 13], ROPE, 1.4) + ln([ax + 3, P[1] + 4], [ax + 3, attach - 13], ROPE, 1.4);
+      h += rect(ax - 6, attach - 14, 12, 10, '#ffb35c', `stroke="${OUT}" stroke-width="1"`) + pline([[ax, attach - 4], [ax, attach + 1], [ax + 3, attach + 3]], '#ffb35c', 2.2);
+      s += op(A.hook * st.hookA, FOC('hook', h));
+      let ld = '';
+      if (st.sec && st.sec.hook) ld += ln([ax, attach], [st.sec.x - MW, st.sec.top], ROPE, 1) + ln([ax, attach], [st.sec.x + MW, st.sec.top], ROPE, 1);
+      else if (st.load === 'steel') { ld += ln([ax, attach], [ax - 22, attach + 20], ROPE, 1) + ln([ax, attach], [ax + 22, attach + 20], ROPE, 1); for (let k = 0; k < 3; k++) ld += rect(ax - 34, attach + 19 + k * 3.4, 68, 3, '#c8794a', `stroke="${OUT}" stroke-width="0.6"`); }
+      else if (st.load === 'crate') ld += ln([ax, attach], [ax - 13, attach + 12], ROPE, 1) + ln([ax, attach], [ax + 13, attach + 12], ROPE, 1) + rect(ax - 15, attach + 12, 30, 24, 'url(#crate)', `stroke="${OUT}" stroke-width="1.2"`) + ln([ax - 15, attach + 12], [ax + 15, attach + 36], '#7a4e22', 1.2);
+      else if (st.load === 'sec') ld += section(ax, attach, AMB, 0, true);
+      else if (st.load === 'cap' || st.load === 'heavy') {
+        const hh = st.load === 'cap' ? 12 * K.cap(st.r) : 36, ww = st.load === 'cap' ? 40 : 40;
+        ld += ln([ax, attach], [ax - ww / 2 + 2, attach + 12], ROPE, 1) + ln([ax, attach], [ax + ww / 2 - 2, attach + 12], ROPE, 1) + rect(ax - ww / 2, attach + 12, ww, hh, st.load === 'cap' ? ORG : '#c9772f', `stroke="${OUT}" stroke-width="1.2"`);
+      }
+      if (st.sec && st.sec.hook) ld += section(st.sec.x, st.sec.top, AMB, 0, true);
+      s += op(A.load * st.hookA, FOC('load', ld));
+      return { s, attach };
+    }
+
+    // =============================== SIDE VIEW ===============================
+    let WS = null;   // world state of the current frame (shared with the overlay)
+    function sideWorld(t, id) {
+      const st = K.state(t); WS = st;
+      let s = backdrop(t);
+      // foundation (shown from "base" on)
+      const fa = id === 'base' ? fin(t, T.aMong - 0.4, 0.5) : after(t, 'base') ? 0.45 : 0;
+      s += FOC('found', foundation(fa * AL('found', t), id === 'base' && t > T.aBat - 0.2));
+      s += building(t, st.f, AL('bld', t));
+      if (id === 'build' && st.hookA < 0.99) { let q = ''; for (let k = 0; k < 4; k++) q += rect(MX + 40 + k * 3, GY - 6 - k * 4, 70, 3.4, '#c8794a', `stroke="${OUT}" stroke-width="0.6"`); s += op(1 - st.hookA, q); }
+      // roof stock of sections
+      const roof = GY - st.f * FH, inDown = id === 'down' || id === 'reveal';
+      for (let k = 0; k < Math.ceil(st.stock - 1e-6); k++) { const a = clamp(st.stock - k); s += op(a * AL('newsec', t) * (inDown ? 0.8 : 1), section(K.ROOF_X(k) + (inDown ? 120 : 0), roof - SH, CR, 0, false)); }
+      // tie-ins to the floors
+      let ti = '';
+      for (const h of K.TIES) {
+        const a = (after(t, 'limiter') ? 1 : 0) * clamp((st.n - h - 3) / 1.5) * clamp((st.f * FH - h * SH) / 30); if (a <= 0.01) continue;
+        const y = GY - h * SH - SH / 2;
+        ti += op(a, rect(MX - 17, y - 5, 34, 10, 'none', `stroke="${GREEN}" stroke-width="3"`) + ln([MX + 17, y - 3], [BX0, y - 16], GREEN, 3.5) + ln([MX + 17, y + 3], [BX0, y + 14], GREEN, 3.5) + rect(BX0 - 3, y - 20, 8, 38, '#7d8796'));
+      }
+      s += op(AL('ties', t), FOC('ties', ti));
+      // tilt (whole crane about a foot, or the head on the frame)
+      const ang = st.tilt, rad = ang * Math.PI / 180, hb = K.headBase(st);
+      const piv = st.piv === 'R' ? [MX + MW, GY] : st.piv === 'L' ? [MX - MW, GY] : [MX, hb];
+      const rotW = (p) => (Math.abs(ang) < 1e-4 ? p : rotP(p, piv, rad));
+      const rotWhole = st.piv !== 'H' ? rotW : (p) => p, rotHead = rotW;
+      const G0 = (inner, whole) => (Math.abs(ang) < 1e-4 || (whole ? st.piv === 'H' : false) ? inner : `<g transform="rotate(${ang.toFixed(3)} ${f1(piv[0])} ${f1(piv[1])})">${inner}</g>`);
+      // ghost tall column (giant)
+      let gh = '';
+      if (id === 'giant') {
+        const ga = fin(t, SS('giant') + 0.1, 0.6), H0 = mastTop(st.n), Htop = GY - 60 * U, sway = 26 * K.windL(t) * Math.sin(t * 2.4);
+        const pts = (sgn) => { const a = []; for (let i = 0; i <= 12; i++) { const y = lerp(H0, Htop, i / 12), q = ((H0 - y) / (H0 - Htop)) ** 2; a.push([MX + sgn * MW + sway * q, y]); } return a; };
+        gh += pline(pts(-1), RED, 3) + pline(pts(1), RED, 3);
+        for (let i = 0; i < 12; i++) { const L = pts(-1), R = pts(1); gh += ln(L[i], R[i + 1], RED, 1.3); }
+        gh = op(ga * 0.85, gh);
+      }
+      let wholeIn = '';
+      { const m = mast(t, st, id), cut = DR.cy + (1480 - DR.ay) / DR.z; wholeIn += op(AL('mast', t), FOC('mast', m.hi) + m.lo); void cut; }
+      const cylA = id === 'frame' ? fin(t, T.fKich - 0.3, 0.5) : after(t, 'frame') ? 1 : 0;
+      const fg = frameG(t, st, AL('frame', t), cylA);
+      // new section (on the beam / sliding in / coming down from above)
+      let ns = '';
+      if (st.sec && !st.sec.hook) {
+        ns += section(st.sec.x, st.sec.top, AMB, 0, true);
+        if (st.sec.hang) ns += ln([st.sec.x, st.sec.top], [st.sec.x, st.sec.top - 700], ROPE, 1.4, 'stroke-dasharray="6 6"') + ln([st.sec.x - MW, st.sec.top], [st.sec.x, st.sec.top - 26], ROPE, 1) + ln([st.sec.x + MW, st.sec.top], [st.sec.x, st.sec.top - 26], ROPE, 1);
+      }
+      // gap outline (push)
+      let gp = '';
+      if (id === 'push' && st.gap > 2) { const bl = t > T.pLo - 0.2 ? 0.55 + 0.45 * Math.sin((t - T.pLo) * 9) : 0.8; gp = rect(MX - MW - 4, mastTop(st.n) - st.gap, 2 * MW + 8, st.gap, 'none', `stroke="${YEL}" stroke-width="2.5" stroke-dasharray="6 4" opacity="${f2(bl)}"`); }
+      const A = {
+        cj: AL('cj', t), blocks: AL('blocks', t), apex: AL('apex', t) * st.headA, anemo: AL('anemo', t) * st.headA, jib: AL('jib', t) * st.headA, ring: AL('ring', t) * st.headA,
+        cab: AL('cab', t) * st.headA, trolley: AL('trolley', t) * st.headA, hook: AL('hook', t), load: AL('load', t),
+        ringHot: id === 'trolley' && t > T.yQuay - 0.3, ringTick: id === 'trolley' ? Math.max(0, t - T.yQuay) : 0, cabHot: id === 'limiter' && t > T.iNgat - 0.1,
+      };
+      const hd = op(st.headA < 0.999 ? 1 : 1, `<g transform="translate(0 ${f1(-26 * (1 - st.headA))})">${head(t, st, id, A)}</g>`);
+      const headIn = st.piv === 'H' ? G0(hd, false) : hd;
+      wholeIn += FOC('frame', fg.s) + FOC('cyl', fg.c) + FOC('newsec', op(AL('newsec', t), ns)) + FOC('gap', gp) + headIn;
+      s += gh;
+      s += st.piv === 'H' ? wholeIn : G0(wholeIn, true);
+      // red glow when tipping
+      if (Math.abs(ang) > 0.3) { const P = rotWhole([MX + (ang > 0 ? 300 : -120), hb - 40]); s += dot(P, 120, 'url(#glowR)', `opacity="${f2(clamp(Math.abs(ang) / 4) * 0.55)}"`); }
+      // hook + load (rope stays vertical)
+      const P = trolleyPt(st, st.piv === 'H' ? rotHead : rotWhole);
+      const hl = hookLoad(t, st, id, A, P); WS.attach = hl.attach; WS.P = P;
+      s += hl.s;
+      // wind streaks
+      const wl = K.windL(t);
+      if (wl > 0.15) { let w = ''; for (let k = 0; k < 16; k++) { const y = -200 + ((k * 137) % 1500), x = mod(k * 211 + t * lerp(120, 700, wl), 1900) - 500, L = lerp(40, 140, wl); w += ln([x, y], [x + L, y + 2], SKYB, 2.2, `opacity="${f2(0.25 + 0.4 * wl)}" stroke-linecap="round"`); } s += w; }
+      return s;
+    }
+
+    // =============================== PANELS ===============================
+    function kidG(x, y, col, s = 1) { return dot([x, y - 58 * s], 15 * s, '#e8c9a4', `stroke="${OUT}" stroke-width="2"`) + poly([[x - 17 * s, y - 42 * s], [x + 17 * s, y - 42 * s], [x + 14 * s, y], [x - 14 * s, y]], col, `stroke="${OUT}" stroke-width="2"`); }
+    function seesawPanel(t) {
+      const c = [540, 1110], L = 330;
+      const dR = lerp(150, 300, sm(seg(t, T.eXa - 0.3, T.eXa + 0.5))), dL = 150;
+      const a = 0.21 * sm(seg(t, T.eXa - 0.1, T.eDe + 0.3)) + 0.05 * Math.sin(t * 2.2) * (1 - 0.6 * seg(t, T.eXa - 0.1, T.eDe));
+      let s = poly([[c[0] - 34, c[1] + 70], [c[0] + 34, c[1] + 70], [c[0], c[1]]], '#8b94a2') + rect(160, c[1] + 70, 760, 10, '#4a4f58');
+      const Lp = rotP([c[0] - L, c[1]], c, a), Rp = rotP([c[0] + L, c[1]], c, a);
+      s += ln(Lp, Rp, AMB, 14, 'stroke-linecap="round"') + dot(c, 9, OUT, `stroke="${WH}" stroke-width="3"`);
+      const kL = rotP([c[0] - dL, c[1] - 7], c, a), kR = rotP([c[0] + dR, c[1] - 7], c, a);
+      s += `<g transform="rotate(${(a * 180 / Math.PI).toFixed(2)} ${f1(kL[0])} ${f1(kL[1])})">${kidG(kL[0], kL[1], '#5a8fc8', 1.7)}</g>`;
+      s += `<g transform="rotate(${(a * 180 / Math.PI).toFixed(2)} ${f1(kR[0])} ${f1(kR[1])})">${kidG(kR[0], kR[1], '#c86b5a', 1.7)}</g>`;
+      // weight arrows + distance brackets
+      const fa = fin(t, T.eCan - 0.4, 0.4);
+      if (fa > 0.01) {
+        let q = arrow([kL[0], kL[1] + 14], [0, 1], 90, 20, ORG) + arrow([kR[0], kR[1] + 14], [0, 1], 90, 20, ORG);
+        const da = fin(t, T.eKhoang - 0.4, 0.4);
+        for (const [k, sg] of [[kL, -1], [kR, 1]]) { const y0 = c[1] - 170 - (sg > 0 ? 0 : 26); q += op(da, ln([c[0], y0], [k[0], y0], BLUE, 5) + ln([c[0], y0 - 14], [c[0], y0 + 14], BLUE, 4) + ln([k[0], y0 - 14], [k[0], y0 + 14], BLUE, 4)); void sg; }
+        s += op(fa, q);
+      }
+      return s;
+    }
+    function vanePanel(t) {
+      // plan view, two cases side by side: rigid (brake on) vs free (brake released) — wind turns slowly
+      let s = '';
+      const wa = lerp(-0.15, 0.85, seg(t, SS('vane') + 0.2, SE('vane') - 0.3));           // wind direction (rad, 0 = blowing to +x)
+      for (let k = 0; k < 30; k++) {
+        const d = mod(k * 157 + t * 260, 1300) - 650, o = ((k * 97) % 700) - 350;
+        const p = [540 + Math.cos(wa) * d - Math.sin(wa) * o, 1040 + Math.sin(wa) * d + Math.cos(wa) * o];
+        if (p[1] < 830 || p[1] > 1260 || p[0] < 40 || p[0] > 1040) continue;
+        s += ln(p, [p[0] + Math.cos(wa) * 80, p[1] + Math.sin(wa) * 80], SKYB, 4, 'opacity="0.7" stroke-linecap="round"');
+      }
+      const crane = (c, jibA, bend, al, col) => {
+        let q = dot(c, 175, OUT, 'fill-opacity="0.5" stroke="#5a6b86" stroke-width="2" stroke-dasharray="6 6"');
+        const u = [Math.cos(jibA), Math.sin(jibA)], n = [-u[1], u[0]], tip = 165;
+        const pts = []; for (let i = 0; i <= 10; i++) { const d = tip * i / 10, b = bend * (i / 10) ** 2; pts.push([c[0] + u[0] * d + Math.cos(wa) * b, c[1] + u[1] * d + Math.sin(wa) * b]); }
+        q += pline(pts, col, 11) + ln(c, [c[0] - u[0] * 46, c[1] - u[1] * 46], col, 12) + rect(c[0] - u[0] * 46 - 9, c[1] - u[1] * 46 - 9, 18, 18, CONC, `stroke="${OUT}" stroke-width="2"`);
+        q += rect(c[0] - 10, c[1] - 10, 20, 20, '#4b5a6e', `stroke="${OUT}" stroke-width="2"`) + dot(pts[6], 6, '#cfd6e0');
+        void n; return op(al, q);
+      };
+      // free: jib follows the wind (downwind) with a small lag + flutter
+      const fA = wa - 0.12 * Math.sin(seg(t, SS('vane') + 0.3, SE('vane') - 0.4) * Math.PI) + 0.03 * Math.sin(t * 2.3);
+      const lA = fin(t, T.qThay - 0.6, 0.5) * 0.64 + 0.36;
+      s += crane([300, 1050], -Math.PI / 2, 22 * sm(seg(t, T.qThay - 0.4, T.qCung + 0.2)) + 4, lA, t > T.qThay - 0.4 ? RED : CR);
+      s += crane([760, 1050], fA, 0, 1, GREEN);
+      return s;
+    }
+    const PANELF = { seesaw: seesawPanel, vane: vanePanel };
+
+    // =============================== OVERLAY (screen text) ===============================
+    const TITLES = {
+      build: [['Lên nóc nhà'], 'Cột thép, cánh tay dài, cái móc'], short: [['Không với tới'], 'Toà nhà cao thêm mỗi tuần'],
+      giant: [['Cột thật cao?'], 'Đứng một mình giữa gió'], stack: [['Chồng thêm khúc?'], 'Cánh tay và buồng lái chắn'],
+      sections: [['Ghép từng khúc'], 'Giống hệt nhau, bắt bu lông'], frame: [['Khung ôm cột'], 'Bên trong có kích thuỷ lực'],
+      push: [['Kích đẩy lên'], 'Nâng phần đầu đúng một khúc'], slide: [['Lùa khúc mới vào'], 'Bắt bu lông, rồi lặp lại'],
+      wobble: [['Dễ chúi'], 'Phần đầu chỉ tựa trên khung'], seesaw: [['Cái bập bênh'], 'Càng xa trục, đè càng mạnh'],
+      tip: [['Đổ chúi về trước'], 'Cánh tay dài, hàng treo ở đầu'], counter: [['Khối bê tông'], 'Cánh tay ngắn phía sau kéo lại'],
+      lever: [['Cân như bập bênh'], 'Ngắn mà nặng, dài mà nhẹ'], trim: [['Cân rồi mới kích'], 'Lúc kích: không quay, không kéo'],
+      backward: [['Móc trống thì sao?'], 'Khối bê tông kéo ngả ra sau'], base: [['Móng thật nặng'], 'Khối bê tông chỉ cân một nửa'],
+      trolley: [['Xe nhỏ, mâm xoay'], 'Đưa hàng ra vào, quay tròn'], chart: [['Càng xa càng nhẹ'], 'Gần cột nặng, đầu tay nhẹ'],
+      limiter: [['Tự ngắt'], 'Quá nặng hay quá xa là dừng'], ties: [['Giằng vào nhà'], 'Thanh thép nối cột với sàn'],
+      wind: [['Gió mạnh thì nghỉ'], 'Trên cao gió rất mạnh'], vane: [['Quay theo gió'], 'Thả phanh mâm xoay, như lá cờ'],
+      down: [['Hạ xuống'], 'Rút bớt từng khúc cột'],
+    };
+    function pillTxt(id, t) {
+      if (id === 'slide' && t > T.lLap - 0.6) return 'tua nhanh';
+      if ({ ties: 1, down: 1, short: 1 }[id]) return 'tua nhanh';
+      if ({ giant: 1, stack: 1, wobble: 1, tip: 1, backward: 1, seesaw: 1, counter: 1 }[id]) return 'minh hoạ';
+      return '';
+    }
+    function ruler(a, b, col, al, tick = 0) { if (al <= 0.01) return ''; const d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(...d), n = [-d[1] / L, d[0] / L]; let s = ln(a, b, OUT, 9) + ln(a, b, col, 4); for (const p of [a, b]) s += ln([p[0] - n[0] * 14, p[1] - n[1] * 14], [p[0] + n[0] * 14, p[1] + n[1] * 14], col, 4); void tick; return op(al, s); }
+    function lockIcon(x, y, al, col = GREEN) { if (al <= 0.01) return ''; return op(al, `<path d="M ${x - 11} ${y - 6} v -9 a 11 11 0 0 1 22 0 v 9" fill="none" stroke="${col}" stroke-width="5"/>` + rect(x - 17, y - 7, 34, 28, col, 'rx="5"') + dot([x, y + 6], 4, OUT)); }
+    function stopSign(c, r, al) { if (al <= 0.01) return ''; const p = []; for (let k = 0; k < 8; k++) { const a = (k + 0.5) * TAU / 8; p.push([c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]); } return op(al, poly(p, RED, `stroke="${WH}" stroke-width="4"`) + rect(c[0] - r * 0.55, c[1] - r * 0.13, r * 1.1, r * 0.26, WH)); }
+    function gauge(c, r, pct, al) {
+      if (al <= 0.01) return '';
+      const A0 = Math.PI * 0.8, A1 = Math.PI * 2.2, ang = (p) => lerp(A0, A1, clamp(p / 120));
+      let s = dot(c, r + 10, OUT, `fill-opacity="0.9" stroke="#5a6b86" stroke-width="3"`);
+      s += pline(arcPts(c[0], c[1], r - 6, A0, ang(100), 30), GREEN, 12) + pline(arcPts(c[0], c[1], r - 6, ang(100), A1, 10), RED, 12);
+      const a = ang(pct); s += ln(c, [c[0] + Math.cos(a) * (r - 14), c[1] + Math.sin(a) * (r - 14)], pct >= 100 ? RED : WH, 6, 'stroke-linecap="round"') + dot(c, 9, WH);
+      return op(al, s);
+    }
+    function overlay(t, id) {
+      let O = '';
+      const SEe = K.SE(id), sw = (a, b = SEe) => win(t, a, b, 0.35, 0.3), st = WS, hb = K.headBase(st), y0 = hb - RING, P = st.P, at = st.attach;
+      if (id === 'build') {
+        const pa = win(t, T.bLen - 0.3, T.bDung + 0.3), p0 = Zp(MX + 20, GY - 20), p1 = Zp(MX + 120, GY - 4.4 * FH);
+        O += op(pa, arrow(p0, [(p1[0] - p0[0]) / Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), (p1[1] - p0[1]) / Math.hypot(p1[0] - p0[0], p1[1] - p0[1])], Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), 22, ORG));
+        O += label('cột thép', 150, 1180, MX - MW, GY - 5 * SH, sw(T.bCot - 0.1), STEEL);
+        O += label('cánh tay dài', 400, 760, MX + 260, y0 - 10, sw(T.bCanh - 0.1), STEEL);
+        O += label('cái móc', 560, 1240, P[0], at - 8, sw(T.bMoc - 0.1), AMB);
+      }
+      if (id === 'short') {
+        const wk = 1 + Math.min(3, Math.floor(seg(t, T.sTuan - 0.2, T.sKhong) * 4));
+        O += hero('tuần ' + wk, 470, 720, sw(T.sTuan - 0.3), WH, '', 80);
+        const qa = sw(T.sKhong - 0.2); if (qa > 0.01) { const p = Zp(P[0] - 60, at + 10); O += op(qa, TX(p[0], p[1] - 10 * Math.sin(t * 4), '?', 120, RED, 900, 'middle', HALO)); }
+      }
+      if (id === 'giant') {
+        const ra = sw(T.gKhong - 0.2), a = Zp(MX - 70, GY), b = Zp(MX - 70, GY - 40 * U);
+        O += ruler(a, b, BLUE, ra);
+        O += hero('≈ 40 m', 150, 760, sw(T.gBon - 0.3), BLUE, 'đứng một mình (loại này)', 80);
+        O += mark(Zp(MX + 70, GY - 52 * U), false, sw(T.gKhong - 0.1), 40);
+      }
+      if (id === 'stack') {
+        O += label('buồng lái', 150, 1240, MX - 38, y0 + 20, sw(T.kBuong - 0.1), RED);
+        O += label('cánh tay', 560, 760, MX + 120, y0 - 12, sw(T.kCanh - 0.1), RED);
+        O += mark(Zp(MX + 70, st.sec ? st.sec.top + 10 : y0 - 140), false, sw(T.kChan - 0.1), 38);
+      }
+      if (id === 'sections') {
+        const ra = sw(T.cMoi - 0.2), a = Zp(MX + 34, GY - 5 * SH), b = Zp(MX + 34, GY - 6 * SH);
+        O += ruler(a, b, AMB, ra);
+        O += hero('2,8 m', 150, 760, sw(T.cMoi - 0.1), AMB, 'mỗi khúc', 88);
+        O += label('bu lông', 560, 1180, MX + MW, GY - 4 * SH, sw(T.cBu - 0.2), WH);
+      }
+      if (id === 'frame') {
+        O += label('khung nâng', 560, 760, MX + 24, hb + 50, sw(T.fKhung + 0.4), AMB);
+        O += label('kích thuỷ lực', 150, 1240, MX - 19, mastTop(st.n) + 2 * SH - 20, sw(T.fKich - 0.1), YEL);
+      }
+      if (id === 'push') O += label('khoảng trống', 505, 1200, MX + MW + 4, mastTop(st.n) - st.gap / 2, sw(T.pLo - 0.2), YEL);
+      if (id === 'slide') {
+        O += label('xe nhỏ', 600, 760, MX + BEAM, hb + 6, win(t, T.lXe - 0.2, T.lLap - 0.4), WH);
+        O += label('bu lông', 150, 1240, MX - MW, mastTop(st.n) + 2, win(t, T.lBat - 0.2, T.lLap - 0.4), YEL);
+      }
+      if (id === 'wobble') O += label('điểm tựa', 150, 1240, MX, hb + 2, sw(T.wTua - 0.2), RED);
+      if (id === 'tip') {
+        const tipW = rotP([MX + 56 * U, y0], [MX + MW, GY], st.tilt * Math.PI / 180), rootW = rotP([MX, y0], [MX + MW, GY], st.tilt * Math.PI / 180);
+        const a = Zp(rootW[0], rootW[1] - 30), b = Zp(tipW[0], tipW[1] - 30);
+        O += ruler(a, b, BLUE, sw(T.tNam - 0.3));
+        O += hero('56 m', 470, 760, sw(T.tNam - 0.2), BLUE, 'cánh tay phía trước', 88);
+      }
+      if (id === 'counter') {
+        O += label('cánh tay ngắn', 150, 760, MX - 90, y0 - 6, sw(T.oNgan - 0.1), STEEL);
+        O += hero('≈ 14,6 t', 470, 760, sw(T.oMuoi - 0.2), ORG, 'khối bê tông', 88);
+      }
+      if (id === 'lever') {
+        const ra = sw(SS('lever') + 0.2);
+        O += ruler(Zp(MX, y0 + 80), Zp(MX - 151, y0 + 80), BLUE, sw(T.vSau - 0.4));
+        O += ruler(Zp(MX, y0 - 40), Zp(MX + 56 * U, y0 - 40), BLUE, ra * 0.7);
+        O += hero('≈ 12 m', 150, 760, sw(T.vMuoi - 0.2), BLUE, 'cánh tay sau', 88);
+        const aa = sw(T.vKhoi - 0.3);
+        O += op(aa, arrow(Zp(MX - 151 + 34, y0 + 60), [0, 1], 150 * DR.z, 30 * DR.z, ORG) + arrow(Zp(P[0], at + 40), [0, 1], 40 * DR.z, 14 * DR.z, ORG));
+        O += mark([800, 760], true, sw(T.vCan - 0.1));
+      }
+      if (id === 'trim') {
+        const la = sw(T.mDeu - 1.0), bub = lerp(18, 0, sm(seg(t, T.mChinh, T.mDeu + 0.2)));
+        const c = Zp(MX, y0 + RING + 14);
+        O += op(la, rect(c[0] - 60, c[1] - 14, 120, 28, OUT, `rx="14" stroke="${bub < 3 ? GREEN : AMB}" stroke-width="4"`) + ln([c[0], c[1] - 18], [c[0], c[1] + 18], WH, 2) + dot([c[0] + bub * 2.6, c[1]], 10, bub < 3 ? GREEN : AMB));
+        O += label('cân đều', 560, 1240, c[0] + 60, c[1], sw(T.mDeu - 0.2), GREEN, true);
+        const lk = sw(T.mKhong - 0.2);
+        O += op(lk, `<rect x="140" y="700" width="300" height="56" rx="14" fill="${OUT}" fill-opacity="0.9" stroke="${GREEN}" stroke-width="2"/>`) + lockIcon(178, 734, lk) + cap('không quay', 210, 742, lk, WH, 34, 'start');
+        const lk2 = sw(T.mKeo - 0.2);
+        O += op(lk2, `<rect x="470" y="700" width="290" height="56" rx="14" fill="${OUT}" fill-opacity="0.9" stroke="${GREEN}" stroke-width="2"/>`) + lockIcon(508, 734, lk2) + cap('không kéo', 540, 742, lk2, WH, 34, 'start');
+      }
+      if (id === 'backward') O += label('móc trống', 560, 1240, P[0] + 4, at - 6, sw(T.kwKhong - 0.2), AMB);
+      if (id === 'base') {
+        O += hero('≈ ½', 520, 1090, sw(T.aNua - 0.3), ORG, 'khối bê tông', 88);
+        O += label('móng bê tông', 500, 1240, MX + 80, GY + 40, sw(T.aMong - 0.2), CONC);
+      }
+      if (id === 'trolley') {
+        O += label('xe nhỏ', 560, 760, P[0], P[1] - 4, sw(T.yXe - 0.2), WH);
+        O += label('mâm xoay', 150, 760, MX - 27, y0 + RING - 5, sw(T.yQuay - 0.2), YEL);
+        // plan-view inset: the jib sweeping round the mast
+        const ia = sw(T.yQuay - 0.3);
+        if (ia > 0.01) { const c = [700, 1270], a = (t - T.yQuay) * 1.3 - 0.4; let q = dot(c, 120, 'none', 'stroke="#5a6b86" stroke-width="2" stroke-dasharray="6 6"') + rect(c[0] - 8, c[1] - 8, 16, 16, '#4b5a6e'); q += ln(c, [c[0] + Math.cos(a) * 112, c[1] + Math.sin(a) * 112], CR, 7) + ln(c, [c[0] - Math.cos(a) * 34, c[1] - Math.sin(a) * 34], CR, 9) + pline(arcPts(c[0], c[1], 96, a - 0.9, a - 0.15, 10), YEL, 4); O += inset(c, 132, ia, q); }
+      }
+      if (id === 'chart') {
+        // pinned near-mast box (6 t) and the far one (≈ 1 t)
+        const pa = fin(t, T.hSau - 0.2, 0.35), near = Zp(MX + 12 * U, at + 12), boxW = 40 * DR.z;
+        if (pa > 0.01 && st.r > 13) O += op(pa * 0.9, rect(near[0] - boxW / 2, near[1], boxW, 72 * DR.z, 'none', `stroke="${ORG}" stroke-width="3" stroke-dasharray="7 5"`));
+        O += hero('6 t', 200, 780, pa, ORG, '', 88);
+        const fa = fin(t, T.hNhung + 0.85, 0.35);
+        O += hero('≈ 1 t', 630, 780, fa, ORG, '', 88);
+        if (fa > 0.01) O += op(fa, ln([750, 806], Zp(P[0], at + 12), ORG, 3));
+        if (pa > 0.01) O += op(pa, ln([260, 806], [near[0], near[1]], ORG, 3));
+      }
+      if (id === 'limiter') {
+        const pct = 300 / K.cap(st.r);
+        O += gauge([720, 790], 96, pct, sw(T.iDo - 0.3));
+        O += cap('bộ phận đo', 720, 660, sw(T.iDo - 0.3), WH, 36);
+        O += stopSign(Zp(P[0] + 70, at + 20), 40, sw(T.iNgat - 0.1));
+        O += hero('3 t', 150, 1180, sw(SS('limiter') + 0.4), ORG, 'hàng treo', 80);
+        const ua = sw(T.iLen - 0.2), ra = sw(T.iRa - 0.2), h = Zp(P[0], at);
+        O += op(ua, arrow([h[0] - 70, h[1] + 20], [0, -1], 100, 26, '#aab3c0')) + mark([h[0] - 120, h[1] - 50], false, ua, 28);
+        O += op(ra, arrow([h[0] + 20, h[1] - 110], [1, 0], 100, 26, '#aab3c0')) + mark([h[0] + 70, h[1] - 160], false, ra, 28);
+      }
+      if (id === 'ties') {
+        O += ruler(Zp(MX - 60, GY), Zp(MX - 60, GY - 40 * U), BLUE, sw(T.zBon - 0.4));
+        O += label('≈ 40 m', 150, 1240, ...Zp(MX - 60, GY - 40 * U), sw(T.zBon - 0.3), BLUE, true);
+        O += label('thanh giằng', 520, 1180, BX0 - 40, GY - 8 * SH - SH / 2, sw(T.zGiang), GREEN);
+        O += hero('≈ 220 m', 480, 790, sw(T.zVuon - 0.3), BLUE, 'khi có giằng', 80);
+      }
+      if (id === 'wind') {
+        O += label('đo gió', 560, 760, MX + 6, y0 - 118, sw(T.nGio - 0.4), SKYB);
+        O += hero('cấp 5', 450, 1180, sw(T.nCap - 0.2), SKYB, 'Quy định TP.HCM', 88);
+        O += stopSign([800, 930], 46, sw(T.nNgung - 0.1));
+      }
+      if (id === 'vane') {
+        O += cap('phanh giữ', 300, 812, fin(t, T.qThay - 0.6, 0.4) * 0.64 + 0.36, RED, 36);
+        O += cap('thả phanh', 760, 812, 1, GREEN, 36);
+        O += mark([470, 1240], false, fin(t, T.qCung - 0.3, 0.4), 30) + mark([620, 1240], true, fin(t, T.qQuay, 0.4), 30);
+      }
+      if (id === 'down') O += label('rút khúc', 560, 1240, MX + 40, hb + 30, sw(T.dRut - 0.2), AMB);
+      if (id === 'seesaw') {
+        O += hero('nặng × xa', 150, 760, fin(t, T.eCan - 0.3, 0.4), ORG, 'cân nặng × khoảng cách tới trục', 88);
+        O += cap('khoảng cách', 600, 895, fin(t, T.eKhoang - 0.3, 0.4), BLUE, 36);
+      }
+      return O;
+    }
+
+    function endCard(t) {
+      const a = fin(t, T.reveal, 0.3), r = fin(t, T.rName - 0.1, 0.45), r2 = fin(t, T.rName + 1.3, 0.5);
+      let s = TX(120, 332, KICK, 32, AMB, 800, 'start', 'letter-spacing="3"');
+      s += op(a, TX(120, 404, 'Hoá ra đó là…', 64, WH, 800, 'start', 'letter-spacing="-1"'));
+      const sc = lerp(0.85, 1, sm(r));
+      if (r > 0.01) s += op(r, `<g transform="translate(120 500) scale(${sc.toFixed(3)}) translate(-120 -500)">` + TX(120, 500, 'CẦN CẨU THÁP', 88, AMB, 900, 'start', HALO + ' letter-spacing="-2"') + '</g>');
+      if (r2 > 0.01) s += op(r2, `<rect x="104" y="522" width="440" height="100" rx="14" fill="${OUT}" fill-opacity="0.85"/>` + TX(120, 560, '(quy chuẩn: cần trục tháp', 32, GREY, 700, 'start', HALO) + TX(120, 604, '· thợ gọi: cẩu tháp)', 32, GREY, 700, 'start', HALO));
+      return s;
+    }
+    function endLabels(t) {
+      const st = WS, hb = K.headBase(st);
+      return label('khung nâng', 560, 760, MX + 24, hb + 40, fin(t, T.rMay, 0.5), AMB) + label('đối trọng', 150, 760, MX - 140, hb - RING + 30, fin(t, T.rMay + 0.5, 0.5), CONC) + label('đốt tháp', 150, 1240, MX - MW, GY - 10 * SH, fin(t, T.rMay + 1.0, 0.5), STEEL);
+    }
+
+    const camG = (c, inner) => `<g transform="translate(${f1(c.ax)} ${f1(c.ay)}) scale(${c.z.toFixed(4)}) translate(${f1(-c.cx)} ${f1(-c.cy)})">${inner}</g>`;
+    const stripF = (x) => x.replace(/<!--F:[\w-]+-->|<!--\/F-->/g, '');
+    function render(t) {
+      LID = 0; window.__t = t; NOWT = t;
+      const sc = K.scene(t), id = K.LINES[sc - 1][0];
+      let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#glowSky)"/>`;
+      // drifting clouds (screen space, very soft)
+      for (let k = 0; k < 5; k++) { const x = mod(k * 330 + t * (26 + k * 7), 1600) - 260, y = 640 + k * 85; s += `<ellipse cx="${f1(x)}" cy="${y}" rx="${150 + k * 24}" ry="${26 + k * 5}" fill="#c9d8ee" opacity="0.11"/>`; }
+      const c = camAt(t); Object.assign(DR, c);
+      const isP = (q) => K.view(q) === 'panel';
+      if (isP(id)) {
+        s += camG(DR, stripF(sideWorld(t, id)));
+        const va = Math.min(fin(t, S[sc - 1], 0.4), 1 - sm(seg(t, S[sc] - 0.35, S[sc])));
+        s += `<rect width="1080" height="1920" fill="${OUT}" opacity="${f2((id === 'vane' ? 0.88 : 0.84) * va)}"/>`;
+        const pz = Math.exp(Math.log(1.3) * seg(t, S[sc - 1], S[sc]));
+        s += op(va, `<g transform="translate(540 1040) scale(${pz.toFixed(4)}) translate(-540 -1040)">${PANELF[id](t)}</g>`);
+      } else s += camG(DR, sideWorld(t, id));
+      s += `<rect x="0" y="0" width="1080" height="${id === 'reveal' ? 640 : 600}" fill="url(#tb)"/>`;
+      if (id === 'reveal') s += endCard(t) + endLabels(t);
+      else {
+        const [lines, sub] = TITLES[id], a = Math.min(fin(t, S[sc - 1], 0.16), 1 - sm(seg(t, S[sc] - 0.12, S[sc])));
+        s += title(lines, sub, pillTxt(id, t), Math.max(0, a));
+        s += overlay(t, id);
+      }
+      document.getElementById('stage').innerHTML = s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
