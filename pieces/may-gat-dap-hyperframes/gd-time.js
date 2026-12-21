@@ -170,7 +170,7 @@
     }
     const H = (p, a = 1) => { if (out[p]) { out[p].vis = true; out[p].k = 1; out[p].hl = a; } };
     const Hf = (p, t0) => H(p, sm(seg(t, t0 - 0.3, t0 + 0.5)) * 0.9 + 0.1);
-    if (id === 'scissor') { H('cutter'); out.pan.k = 0.55; }
+    if (id === 'scissor') { H('cutter'); out.pan.vis = false; }
     if (id === 'fall') { H('cutter', 0.2); out.pan.k = 0.6; }
     if (id === 'reel') { Hf('reel', T.reel); out.cutter.k = 0.6; }
     if (id === 'pile') { out.pan.k = 0.9; out.reel.k = 0.5; out.cutter.k = 0.55; }
@@ -205,7 +205,7 @@
     const C = CLEAR[id] || 0;
     return { n, xh: 2.94 - 2 * n, lane, patches, hero, blade, clear: C };
   }
-  const CLEAR = { drum: 2.6, knock: 2.6, axial: 2.6, mix: 2.6, sieve: 2.6, fan: 2.6, return: 2.6, lift: 2.6, sink: 2.4, track: 2.4, engine: 2.4, belts: 2.6, charge: 1.6, scissor: 0.9, fall: 1.6, reel: 2.6, hand: 1.5, try: 1.4, blade: 1.7, flail: 1.5, safe: 2.0, farm: 0.5 };
+  const CLEAR = { drum: 2.6, knock: 2.6, axial: 2.6, mix: 2.6, sieve: 2.6, fan: 2.6, return: 2.6, lift: 2.6, sink: 2.4, track: 2.4, engine: 2.4, belts: 2.6, charge: 1.6, scissor: 0, fall: 1.6, reel: 4.6, hand: 1.5, try: 1.4, blade: 1.7, flail: 1.5, safe: 2.0, farm: 2.2 };
   function isCut(F, x, z) {
     if (x > F.xh && x < WORLD.dikeX0) return true;
     if (F.lane && x > F.lane.x + MC.head.x0 && x < F.lane.x + MC.head.x1 && z > F.lane.cz) return true;
@@ -220,32 +220,32 @@
     const id = sid(t), u = seg(t, st(id), en(id)), m = mach(t), L = (p) => ML(m, p), us = sm(u);
     switch (id) {
       case 'charge': return C([-4.3 + 0.12 * t, 1.65 - 0.06 * t, -2.0 - 0.3 * t], [m.x + 0.05, 1.05, m.z - 0.6], 50);
-      case 'farm': return C([FARM[0] + 4.6 + 0.3 * u, 1.75, FARM[1] + 2.3], [FARM[0] - 0.8, 0.55, FARM[1] - 0.1], 44);
+      case 'farm': return C([FARM[0] + 4.3 + 0.25 * u, 1.75, FARM[1] - 2.6 + 0.1 * u], [FARM[0] - 0.9, 1.0, FARM[1] + 0.1], 42);
       case 'pour': return C(V3([11.6, 3.0, -4.6], [10.6, 2.7, -5.6], us), V3([4.4, 1.25, -11.0], [4.8, 1.1, -11.2], us), 48);
       case 'try': return C([KID[0] - 2.2 - 0.2 * u, 2.3, KID[1] - 3.4 - 0.25 * u], [KID[0] + 0.6, 0.55, KID[1] + 1.8], 50);
       case 'hand': return C([KID[0] - 1.25 - 0.15 * u, 1.85, KID[1] - 1.55 - 0.15 * u], [KID[0] + 0.05, 0.5, KID[1] + 0.3], 46);
       case 'blade': { const bz = bladeZ(t); return C([BLADE.x - 1.5, 1.75, bz - 2.0], [BLADE.x - 0.5, 0.2, bz + 0.1], 46); }
-      case 'scissor': { const cz = cutterZ(m); return C([m.x - 1.3 + 0.08 * u, 0.85, cz - 1.25 + 0.1 * u], [m.x - 0.75, 0.2, cz + 0.05], 40); }
-      case 'fall': { const cz = cutterZ(m); return C([m.x - 2.3 - 0.15 * u, 2.4, cz - 2.3], [m.x - 0.4, 0.25, cz + 0.1], 44); }
-      case 'reel': { const cz = cutterZ(m); return C([m.x - 3.9 - 0.15 * u, 1.9, cz + 0.45], [m.x - 0.4, 0.62, cz + 0.2], 40); }
+      case 'scissor': { const cz = cutterZ(m); return C([m.x - 0.3 + 0.03 * u, 0.42, cz + 0.34], [m.x - 0.3, 0.1, cz - 0.1], 44); }
+      case 'fall': { const cz = cutterZ(m); return C([m.x - 0.35 - 0.1 * u, 2.25, cz + 1.5], [m.x - 0.4, 0.3, cz - 0.55], 46); }
+      case 'reel': { const cz = cutterZ(m); return C([m.x - 5.4 - 0.1 * u, 0.88, cz + 0.32], [m.x - 0.3, 0.8, cz + 0.32], 40); }
       case 'pile': { const cz = cutterZ(m); return C([m.x - 0.06, 4.7 + 0.2 * u, cz + 0.52], [m.x - 0.06, 0.2, cz + 0.5], 46, [1, 0, 0]); }
       case 'auger': { const cz = cutterZ(m), k = sm(seg(t, T.feed - 0.6, T.feed + 1.4)); return C(V3([m.x - 1.75, 2.0, cz - 1.05], [m.x - 2.0, 2.05, cz + 0.05], k), V3([m.x - 0.25, 0.42, cz + 0.42], [m.x - 0.3, 0.75, cz + 1.25], k), 44); }
       case 'flail': return C([TUB[0] - 2.4 - 0.15 * u, 1.95, TUB[1] - 0.5 - 0.2 * u], [TUB[0] + 0.1, 0.45, TUB[1] + 0.45], 46);
       case 'drum': return C(L([-3.2 + 0.25 * u, 2.45, -1.5]), L([-0.55, 1.42, 0.5]), 44);
       case 'knock': return C(L([-2.1 + 0.12 * u, 1.75, -0.45]), L([-0.47, 1.38, 0.25]), 42);
-      case 'axial': return C(L([-3.9 + 0.2 * u, 2.3, 0.4]), L([-0.47, 1.4, 0.45]), 44);
+      case 'axial': return C(L([-3.75 + 0.55 * us, 3.55 - 0.25 * us, -2.5 + 0.35 * us]), L([-0.47, 1.25, 0.45 + 0.1 * us]), 50);
       case 'mix': return C(L([-2.25 + 0.12 * u, 1.45, 0.55]), L([-0.47, 0.95, 0.5]), 42);
-      case 'sieve': return C(L([-3.8 + 0.15 * u, 1.75, 0.55]), L([-0.47, 0.72, 0.62]), 48);
-      case 'fan': return C(L([-3.6 + 0.15 * u, 1.6, 0.2]), L([-0.47, 0.85, 0.3]), 50);
-      case 'return': return C(L([-3.8 + 0.15 * u, 2.1, 0.35]), L([-0.75, 0.95, 0.62]), 48);
-      case 'lift': return C(L([-1.9 + 0.15 * u, 3.6, 3.3]), L([0.15, 1.6, 0.35]), 46);
-      case 'unload': return C(V3([11.2, 3.4, -4.4], [10.4, 3.0, -5.2], us), [4.0, 1.4, -11.4], 50);
+      case 'sieve': return C(L([-3.8 + 0.15 * u, 1.95, 0.55]), L([-0.47, 1.0, 0.62]), 48);
+      case 'fan': return C(L([-3.6 + 0.15 * u, 1.85, 0.1]), L([-0.47, 1.15, 0.1]), 50);
+      case 'return': return C(L([-3.8 + 0.15 * u, 2.3, 0.35]), L([-0.75, 1.25, 0.62]), 48);
+      case 'lift': return C(L([-0.3 + 0.1 * u, 2.9, 4.5]), L([0.35, 1.75, 0.4]), 46);
+      case 'unload': return C(V3([11.2, 3.4, -4.4], [10.4, 3.0, -5.2], us), [4.0, 0.9, -11.4], 50);
       case 'sink': return C(L([7.4, 3.8 + 0.1 * u, -6.4 - 0.2 * u]), L([0.25, 0.8 + m.y * 0.5, -0.1]), 46);
-      case 'track': return C(L([5.0 + 0.1 * u, 2.5, -3.6]), L([0.4, 0.45, 0.05]), 46);
+      case 'track': return C(L([8.2, 0.95, -0.15 + 0.1 * u]), L([0.625, 0.6, -0.15]), 42);
       case 'engine': return C(L([2.75 - 0.15 * u, 1.75, -2.2]), L([0.62, 0.98, -0.75]), 44);
       case 'belts': return C(L([-3.5 + 0.15 * u, 2.2, -3.2]), L([-0.9, 0.95, -0.55]), 50);
-      case 'safe': return C(L([-2.9 - 0.1 * u, 2.1, -4.9]), L([-0.6, 0.6, -2.6]), 46);
-      case 'real': return C(L([6.5 - 0.5 * u, 6.5 + 0.6 * u, -10.7 + 0.7 * u]), L([-0.2, 1.0, -0.6]), 44);
+      case 'safe': return C(L([-3.75 - 0.1 * u, 2.0, -6.3]), L([-0.6, 1.0, -2.75]), 46);
+      case 'real': { const k = sm(seg(u, 0.3, 1)), ph = lerp(0.546, 1.75, k), Rr = 12.5; return C(L([Rr * Math.sin(ph), lerp(6.5, 6.0, k), -Rr * Math.cos(ph)]), L([-0.2, 1.0, lerp(-0.6, -1.6, k)]), 44); }
       case 'reveal': return C(L([6.0 + 0.6 * u, 7.1 + 0.9 * u, -10.0 - 0.7 * u]), L([-0.55, 1.1, -0.4]), 44);
       case 'card': return C(L([6.6 + 0.25 * u, 8.0 + 0.5 * u, -10.7 - 0.4 * u]), L([-0.4, 1.1, -0.4]), 44);
     }

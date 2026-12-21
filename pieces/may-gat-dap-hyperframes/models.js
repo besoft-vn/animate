@@ -166,7 +166,7 @@ function tillerParts(rnd, H, lean, az, opt = {}) {
   const parts = [], y0 = opt.y0 || 0, dir = [Math.sin(az), 0, Math.cos(az)];
   const P = (h) => [dir[0] * Math.sin(lean) * h, h * Math.cos(lean), dir[2] * Math.sin(lean) * h];
   const top = P(H);
-  parts.push(paintG(rodG(P(y0), top, 0.0042, 3), rnd() < 0.5 ? RC.stalk : RC.stalk2));
+  parts.push(paintG(rodG(P(y0), top, opt.sr ?? 0.0042, opt.sn ?? 3), rnd() < 0.5 ? RC.stalk : RC.stalk2));
   // leaves: flat curved strips
   for (let l = 0; l < (opt.leaves ?? 2); l++) {
     const h0 = y0 + (0.18 + 0.22 * l + 0.05 * rnd()) * (H / 0.8), a2 = az + (l ? 2.3 : -0.9) + rnd() * 0.6, L = 0.3 + 0.15 * rnd(), w = 0.011;
@@ -193,10 +193,10 @@ function tillerParts(rnd, H, lean, az, opt = {}) {
 export function riceGeos() {
   const rnd = prng(42);
   // clump (a "hill"): 5 tillers
-  const cl = []; for (let k = 0; k < 5; k++) { const az = k / 5 * Math.PI * 2 + rnd() * 0.6; const g = tillerParts(rnd, 0.74 + 0.1 * rnd(), 0.06 + 0.1 * rnd(), az, { lite: true, leaves: k % 2 ? 1 : 2 }); g.forEach((q) => q.translate(Math.sin(az) * 0.02, 0, Math.cos(az) * 0.02)); cl.push(...g); }
+  const cl = []; for (let k = 0; k < 5; k++) { const az = k / 5 * Math.PI * 2 + rnd() * 0.6; const g = tillerParts(rnd, 0.74 + 0.1 * rnd(), 0.06 + 0.1 * rnd(), az, { lite: true, leaves: k % 2 ? 1 : 2, sr: 0.0028 }); g.forEach((q) => q.translate(Math.sin(az) * 0.02, 0, Math.cos(az) * 0.02)); cl.push(...g); }
   const clump = merge(cl);
   // single tiller above the cut (base at y 0 = cut height 0,17 m), panicle drooping towards +z
-  const tl = tillerParts(rnd, 0.62, 0.04, 0, { leaves: 1 });
+  const tl = tillerParts(rnd, 0.62, 0.04, 0, { leaves: 1, sr: 0.0026, sn: 6 });
   const tiller = merge(tl);
   // stubble: 5 short stubs
   const st = []; for (let k = 0; k < 5; k++) { const az = k / 5 * Math.PI * 2 + rnd(); const b = [Math.sin(az) * 0.022, 0, Math.cos(az) * 0.022]; st.push(paintG(rodG(b, [b[0] * 1.6, 0.16 + 0.02 * rnd(), b[2] * 1.6], 0.0055, 4), k % 2 ? RC.stub : '#b3a35a')); }
@@ -331,15 +331,17 @@ export function buildCombine(MC) {
   const H = MC.head, pan = P('pan');
   const panM = paint('#6f767e', 0.5, 0.45), panM2 = paint('#d9dcd6', 0.4, 0.15), divM = paint('#e6c34a', 0.4, 0.2);
   // floor: slopes up from the knife to the back wall
-  { const fl = mesh(box(H.x1 - H.x0, 0.02, H.zb - H.zk), panM, [0, 0, 0], null, pan); fl.position.set((H.x0 + H.x1) / 2, (H.yk + 0.06 + H.yb) / 2, (H.zk + H.zb) / 2); fl.rotation.x = -Math.atan2(H.yb - (H.yk + 0.06), H.zb - H.zk); fl.scale.z = Math.hypot(H.yb - H.yk - 0.06, H.zb - H.zk) / (H.zb - H.zk); }
+  { const fl = mesh(box(H.x1 - H.x0, 0.02, H.zb - H.zk), panM, [0, 0, 0], null, pan); fl.position.set((H.x0 + H.x1) / 2, (H.yk + 0.025 + H.yb) / 2, (H.zk + H.zb) / 2); fl.rotation.x = -Math.atan2(H.yb - (H.yk + 0.025), H.zb - H.zk); fl.scale.z = Math.hypot(H.yb - H.yk - 0.025, H.zb - H.zk) / (H.zb - H.zk); }
   // back wall with the feeder opening
   const bw = (x0, x1) => mesh(box(x1 - x0, 0.75, 0.03), panM2, [(x0 + x1) / 2, H.yb + 0.37, H.zb], null, pan);
   bw(H.x0, F.x - F.w / 2); bw(F.x + F.w / 2, H.x1);
   mesh(box(F.w, 0.75 - F.h - 0.1, 0.03), panM2, [F.x, H.yb + 0.1 + F.h + (0.75 - F.h - 0.1) / 2, H.zb], null, pan);
   // side walls with pointed crop dividers
+  A.panSideL = new THREE.Group(); pan.add(A.panSideL);
   for (const x of [H.x0, H.x1]) {
-    mesh(sideExtrude([[H.zk - 0.05, H.yk - 0.02], [H.zb, H.yb - 0.02], [H.zb, H.yb + 0.78], [H.zk + 0.15, H.yb + 0.6], [H.zk - 0.05, H.yk + 0.3]], x - 0.015, x + 0.015, 0.005), panM2, [0, 0, 0], null, pan);
-    mesh(sideExtrude([[H.zk - 0.42, H.yk + 0.05], [H.zk - 0.05, H.yk - 0.03], [H.zk - 0.05, H.yk + 0.32]], x - 0.035, x + 0.035, 0.01), divM, [0, 0, 0], null, pan);
+    const par = x === H.x0 ? A.panSideL : pan;
+    mesh(sideExtrude([[H.zk - 0.05, H.yk - 0.02], [H.zb, H.yb - 0.02], [H.zb, H.yb + 0.78], [H.zk + 0.15, H.yb + 0.6], [H.zk - 0.05, H.yk + 0.3]], x - 0.015, x + 0.015, 0.005), panM2, [0, 0, 0], null, par);
+    mesh(sideExtrude([[H.zk - 0.42, H.yk + 0.05], [H.zk - 0.05, H.yk - 0.03], [H.zk - 0.05, H.yk + 0.32]], x - 0.035, x + 0.035, 0.01), divM, [0, 0, 0], null, par);
   }
   // top beam over the back wall + reel support arms
   mesh(box(H.x1 - H.x0 + 0.06, 0.08, 0.08), panM, [(H.x0 + H.x1) / 2, H.yb + 0.78, H.zb], null, pan);
@@ -351,14 +353,14 @@ export function buildCombine(MC) {
   const nG = Math.round((H.x1 - H.x0 - 0.04) / H.pitch);
   { const gs = []; for (let i = 0; i < nG; i++) { const x = H.x0 + 0.04 + (i + 0.5) * H.pitch;
       const s = new THREE.Shape(); s.moveTo(-0.0, 0); s.lineTo(0.022, -0.02); s.lineTo(0.016, -0.12); s.lineTo(0, -0.15); s.lineTo(-0.016, -0.12); s.lineTo(-0.022, -0.02); s.lineTo(0, 0);
-      const gg = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false }); gg.rotateX(-Math.PI / 2); gg.translate(x, H.yk - 0.012, H.zk + 0.01);   // finger below the knife
-      gs.push(gg); const top = new THREE.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: false }); top.scale(0.8, 0.55, 1); top.rotateX(-Math.PI / 2); top.translate(x, H.yk + 0.016, H.zk + 0.01); gs.push(top); }
+      const gg = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false }); gg.rotateX(Math.PI / 2); gg.translate(x, H.yk - 0.012, H.zk + 0.01);   // finger below the knife
+      gs.push(gg); const top = new THREE.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: false }); top.scale(0.8, 0.55, 1); top.rotateX(Math.PI / 2); top.translate(x, H.yk + 0.016, H.zk + 0.01); gs.push(top); }
     mesh(merge(gs), guardM, [0, 0, 0], null, cut); }
   mesh(box(H.x1 - H.x0, 0.03, 0.05), barM, [(H.x0 + H.x1) / 2, H.yk - 0.02, H.zk + 0.035], null, cut);    // cutter-bar beam
   const knife = new THREE.Group(); cut.add(knife); A.knife = knife;
   { const ks = []; for (let i = 0; i < nG; i++) { const x = H.x0 + 0.04 + (i + 0.5) * H.pitch;
       const s = new THREE.Shape(); s.moveTo(-0.037, 0); s.lineTo(0.037, 0); s.lineTo(0.009, -0.075); s.lineTo(-0.009, -0.075); s.lineTo(-0.037, 0);
-      const kg = new THREE.ExtrudeGeometry(s, { depth: 0.004, bevelEnabled: false }); kg.rotateX(-Math.PI / 2); kg.translate(x, H.yk, H.zk + 0.012); ks.push(kg); }
+      const kg = new THREE.ExtrudeGeometry(s, { depth: 0.004, bevelEnabled: false }); kg.rotateX(Math.PI / 2); kg.translate(x, H.yk + 0.004, H.zk + 0.012); ks.push(kg); }
     mesh(merge(ks), knifeM, [0, 0, 0], null, knife);
     mesh(box(H.x1 - H.x0 - 0.02, 0.008, 0.018), barM, [(H.x0 + H.x1) / 2, H.yk + 0.004, H.zk + 0.02], null, knife); }
   // knife drive (wobble box at the left end)
@@ -452,6 +454,28 @@ export function buildCombine(MC) {
   const fillG = new THREE.Group(); fillG.position.set((T.x0 + T.x1) / 2, T.y0 + 0.02, (T.z0 + T.z1) / 2); tk.add(fillG); A.fill = fillG;
   const fb = mesh(box(T.x1 - T.x0 - 0.1, 1, T.z1 - T.z0 - 0.1), fillM, [0, 0.5, 0], null, fillG); A.fillBox = fb;
   const heap = mesh(new THREE.ConeGeometry(0.55, 0.25, 20), fillM, [0, 1.12, 0.05], null, fillG); heap.scale.set(0.8, 1, 1.4); A.fillHeap = heap;
+  // see-through tank walls (cutaway scenes: the opaque tank skin is part of the ghosted shell)
+  { const gw = new THREE.BoxGeometry(T.x1 - T.x0 - 0.02, T.y1 - T.y0 - 0.02, T.z1 - T.z0 - 0.02);
+    const gm = new THREE.MeshBasicMaterial({ color: '#bcd6ee', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
+    const gb = new THREE.Mesh(gw, gm); gb.position.set((T.x0 + T.x1) / 2, (T.y0 + T.y1) / 2, (T.z0 + T.z1) / 2); gb.renderOrder = 2; tk.add(gb);
+    const ge = new THREE.LineSegments(new THREE.EdgesGeometry(gw), new THREE.LineBasicMaterial({ color: '#f4f8ff' })); ge.position.copy(gb.position); tk.add(ge);
+    for (const [dx, dy] of [[0.006, 0], [0, 0.006], [-0.006, 0], [0, -0.006]]) { const e2 = ge.clone(); e2.position.x += dx; e2.position.y += dy; tk.add(e2); }
+    A.tankGlass = [gb, ge]; }
+  // ============ CUTAWAY HOUSING (vỏ cắt dọc): floor / grain pan, back wall, cut edges — only in the inside scenes ============
+  { const hs = P('housing'), Bd = MC.body, xw = 0.31, floorM = paint('#3b4047', 0.7, 0.3), wallM = paint('#4a5058', 0.75, 0.25), cutM = M({ color: '#ff8a2a', roughness: 0.5, emissive: '#ff6a00', emissiveIntensity: 0.45 });
+    const zl = Bd.z1 - Bd.z0, zc = (Bd.z0 + Bd.z1) / 2;
+    mesh(box(xw - Bd.x0, 0.03, zl), floorM, [(Bd.x0 + xw) / 2, Bd.y0 + 0.015, zc], null, hs);                       // floor (khay hứng)
+    A.backLo = mesh(box(0.025, 1.4 - Bd.y0, zl), wallM, [xw, (Bd.y0 + 1.4) / 2, zc], null, hs);                       // back wall, lower
+    A.backHi = mesh(box(0.025, Bd.y1 - 1.4, zl), wallM, [xw, (1.4 + Bd.y1) / 2, zc], null, hs);                       // back wall, upper
+    mesh(box(xw - Bd.x0, 0.06, 0.03), wallM, [(Bd.x0 + xw) / 2, Bd.y0 + 0.03, Bd.z0], null, hs);                       // low end lips
+    mesh(box(xw - Bd.x0, 0.06, 0.03), wallM, [(Bd.x0 + xw) / 2, Bd.y0 + 0.03, Bd.z1], null, hs);
+    mesh(box(0.025, 0.1, zl), wallM, [Bd.x0, Bd.y0 + 0.05, zc], null, hs);                                            // near side: cut low
+    const ce = (a, b) => { const o = rod(a, b, 0.016, cutM, hs, 6); o.castShadow = false; };
+    ce([Bd.x0, Bd.y0 + 0.1, Bd.z0], [Bd.x0, Bd.y0 + 0.1, Bd.z1]);                                                     // orange cut edges
+    ce([Bd.x0, Bd.y0 + 0.1, Bd.z0], [Bd.x0, Bd.y1 - 0.2, Bd.z0]); ce([Bd.x0, Bd.y0 + 0.1, Bd.z1], [Bd.x0, 1.78, Bd.z1]);
+    A.cutBack = new THREE.Group(); hs.add(A.cutBack); const cb = (a, b) => { const o = rod(a, b, 0.016, cutM, A.cutBack, 6); o.castShadow = false; };
+    cb([xw, Bd.y1, Bd.z0], [xw, Bd.y1, Bd.z1]); cb([xw, Bd.y0, Bd.z1], [xw, Bd.y1, Bd.z1]); cb([xw, Bd.y0, Bd.z0], [xw, Bd.y1, Bd.z0]);
+    hs.visible = false; }
   // ============ UNLOADING AUGER (ống xả): vertical tube + swinging horizontal pipe ============
   const U = MC.unl, unl = P('unload');
   const uM = paint('#d9dcd6', 0.4, 0.2), uD = paint('#3a3f45', 0.5, 0.4);
@@ -542,6 +566,7 @@ export function buildBoat() {
   const rail = M({ color: '#5a341a', roughness: 0.7 });
   for (const sx of [-1, 1]) { const pts = []; for (let i = 0; i <= NS; i++) { const s = i / NS, z = (s - 0.5) * L, e = Math.abs(2 * s - 1); pts.push(new THREE.Vector3(sx * (B / 2 * Math.pow(1 - Math.pow(e, 2.4), 0.6) + 0.02), Dp + 0.32 * Math.pow(e, 3), z)); } mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.035, 5), rail, [0, 0, 0], null, g); }
   for (const z of [-1.9, -0.3, 1.3]) mesh(box(B - 0.08, 0.05, 0.22), rail, [0, Dp - 0.06, z], null, g);
+  { const fl = M({ color: '#8a5a32', map: wood, roughness: 0.8 }); mesh(box(0.84, 0.03, L * 0.55), fl, [0, 0.3, 0], null, g, false); }   // floor boards (sàn ghe)
   // painted eyes on the bow (mắt ghe), both sides
   const eyeT = canvasTex(64, 64, (c) => { c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(32, 32, 30, 18, 0, 0, 7); c.fill(); c.fillStyle = '#c02020'; c.beginPath(); c.ellipse(32, 32, 30, 18, 0, 0, 7); c.lineWidth = 5; c.strokeStyle = '#c02020'; c.stroke(); c.fillStyle = '#111'; c.beginPath(); c.arc(32, 32, 11, 0, 7); c.fill(); });
   const eyeM = M({ map: eyeT, transparent: true, roughness: 0.6 });
