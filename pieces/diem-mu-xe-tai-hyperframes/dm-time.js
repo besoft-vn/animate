@@ -89,7 +89,7 @@
 
   // ---------------- events ----------------
   const T = {
-    title1: 0.3, light1: 1.4, stop1: 5.0, you1: 5.4,
+    title1: 0.3, light1: 1.4, stop1: 5.0, you1: 4.4,
     drv2: 8.0, sill2: 9.0, you2: 9.9, sec2: 12.6, hero2: 13.4, ray2: 13.0,
     z3: [18.0, 19.5, 21.0, 22.5], hero3: 23.2,
     drv4: 26.0, ride4: [26.5, 29.0], out4: 29.6, hero4: 30.4, mir4: 31.0, leave4: [32.2, 33.8],
@@ -110,7 +110,7 @@
   }
   // when does the waiting rider climb the kerb (before the truck reaches the rider)?
   const tOfS7 = (s) => { for (let t = T.go7; t < S[7]; t += 0.005) if (s7(t) >= s) return t; return S[7]; };
-  const T_ESC = tOfS7(Math.max(0.3, S_C - 1.6));
+  const T_ESC = tOfS7(Math.max(0.3, S_C - 1.6)), T_HIT = tOfS7(S_C);
 
   // ---------------- indicator (right, 1,5 Hz, on half the period) ----------------
   const blinkOn = (t) => scene(t) <= 7 && ((t * 1.5) % 1) < 0.5;
@@ -131,8 +131,8 @@
   // {x, z, a (rotation.y), y (kerb), v (m/s), foot (0 ridden … 1 left foot on the ground), dist (wheel roll, m)}
   const bez = (P, u) => { const v = 1 - u; return [v * v * v * P[0][0] + 3 * v * v * u * P[1][0] + 3 * v * u * u * P[2][0] + u * u * u * P[3][0], v * v * v * P[0][1] + 3 * v * v * u * P[1][1] + 3 * v * u * u * P[2][1] + u * u * u * P[3][1]]; };
   const bezD = (P, u) => { const v = 1 - u; return [3 * v * v * (P[1][0] - P[0][0]) + 6 * v * u * (P[2][0] - P[1][0]) + 3 * u * u * (P[3][0] - P[2][0]), 3 * v * v * (P[1][1] - P[0][1]) + 6 * v * u * (P[2][1] - P[1][1]) + 3 * u * u * (P[3][1] - P[2][1])]; };
-  const P4 = [[10.2, 13.6], [10.2, 11.0], [9.9, 11.25], [8.7, 11.25]];
-  const P4B = [[8.7, 11.25], [7.7, 11.25], [6.6, 11.1], [5.5, 10.9]];
+  const P4 = [[10.2, 13.6], [10.2, 11.3], [9.9, 11.6], [8.7, 11.6]];
+  const P4B = [[8.7, 11.6], [7.7, 11.6], [6.6, 11.3], [5.5, 10.9]];
   const P6 = [[8.1, 37.6], [8.1, 36.6], [6.6, 37.4], [6.6, 36.4]];
   const P7E = [[10.2, 13.6], [10.25, 13.0], [11.1, 13.2], [11.85, 13.25]];
   function ease(t, a, b) { return sm(seg(t, a, b)); }
@@ -151,8 +151,8 @@
       const u = ease(t, T.leave4[0], T.leave4[1]), r = along(P4B, u, t < T.leave4[1] ? 2.6 : 0); return { ...r, y: 0, foot: footBefore(t, T.leave4[0] + 0.3) + footAfter(t, T.leave4[1] - 0.2), dist: 17.8 + 4.3 * u };
     }
     if (sc === 5) {
-      const u = ease(t, T.ride5[0], T.ride5[1]); const z = lerp(31.0, 21.5, u);
-      return { x: RIDER_WRONG[0], z, a: 0, y: 0, v: t > T.ride5[0] && t < T.ride5[1] ? 1.9 : 0, foot: footBefore(t, T.ride5[0] + 0.3) + footAfter(t, T.ride5[1] - 0.3), dist: 31 - z };
+      const u = ease(t, T.ride5[0], T.ride5[1]); const z = lerp(31.0, RIDER_WRONG[1], u);
+      return { x: RIDER_WRONG[0], z, a: 0, y: 0, v: t > T.ride5[0] && t < T.ride5[1] ? 3.2 : 0, foot: footBefore(t, T.ride5[0] + 0.3) + footAfter(t, T.ride5[1] - 0.3), dist: 31 - z };
     }
     if (sc === 6) {
       if (t < T.shift6[0]) { const u = clamp((t - S[5]) / (T.stop6[1] - S[5])), z = 37.6 + 7 * (1 - u) * (1 - u); return { x: 8.1, z, a: 0, y: 0, v: 14 / 1.6 * (1 - u) * 0.5, foot: footAfter(t, T.stop6[1] - 0.3), dist: 7 - (z - 37.6) }; }
@@ -167,9 +167,7 @@
   }
   // scene 7, ✗ panel: waits beside the passenger door, then is squeezed up onto the kerb before the truck sweeps the spot
   function riderWrong(t) {
-    const u = ease(t, T_ESC, T_ESC + 1.1), r = along(P7E, u, u > 0 && u < 1 ? 1.4 : 0);
-    const kerbX = 16.5 - Math.sqrt(Math.max(0, 36 - (r.z - 16.5) ** 2)), y = r.x > kerbX - 0.1 ? 0.15 * clamp((r.x - (kerbX - 0.1)) / 0.4) : 0;
-    return { ...r, y, foot: footBefore(t, T_ESC + 0.25) * 1 + footAfter(t, T_ESC + 0.9), dist: 3 * u };
+    return { x: RIDER_WRONG[0], z: RIDER_WRONG[1], a: 0, y: 0, v: 0, foot: 1, dist: 0 };
   }
   // scene 7, ✓ panel: waits behind the trailer, shifted left; sets off when the trailer has cleared the lane
   function riderRight(t) {
@@ -185,12 +183,12 @@
   const TR0 = { x: JN.xT, z: JN.z0, a: 0 };
   const EYE0 = L2W(TR0, TR.eye);
   const PANEL7 = [[0, 548, 1080, 470], [0, 1030, 1080, 470]];
-  const STRIP5 = [90, 540, 900, 200], FRAME5 = [150, 900, 780, 570];
+  const STRIP5 = [90, 540, 900, 200], FRAME5 = [120, 700, 840, 548];
   const MIR8 = [600, 560, 280, 280];
   // mirror camera (wide-angle IV, right side) from the tractor pose
   function mirrorCam5() {
-    const p = L2W(TR0, TR.mIV), d = [0.10, -0.26, 1];
-    return { pos: p, tgt: add(p, d), up: [0, 1, 0], fov: 40, vp: FRAME5, flip: true };
+    const p = L2W(TR0, TR.mII), d = [0.035, -0.07, 1];   // main mirror (class II): looks back along the side, not down beside the door
+    return { pos: p, tgt: add(p, d), up: [0, 1, 0], fov: 24, vp: FRAME5, flip: true };
   }
   function cams(t) {
     const sc = scene(t), r = rider(t);
@@ -199,7 +197,7 @@
       return { main: { pos: [r.x + 1.1, 1.9 + lift, r.z + 7.2 + back], tgt: [9.4, 2.0 - 0.9 * sm(seg(t, T.stop1 - 2.5, S[1])), 9.5], up: [0, 1, 0], fov: 56, vp: FULL } };
     }
     if (sc === 2) {
-      if (t < T.sec2) { const u = seg(t, S[1], T.sec2); return { main: { pos: EYE0, tgt: add(EYE0, [1, lerp(-0.42, -0.5, u), lerp(-0.05, 0.02, u)]), up: [0, 1, 0], fov: 70, vp: FULL }, drv: true }; }
+      if (t < T.sec2) { const u = seg(t, S[1], T.sec2); return { main: { pos: EYE0, tgt: add(EYE0, [1, -0.24, lerp(-0.24, -0.2, u)]), up: [0, 1, 0], fov: 88, vp: FULL }, drv: true }; }
       const u = seg(t, T.sec2, S[2]);
       return { main: { pos: [lerp(8.65, 8.55, u), 2.0, lerp(-13, -11.6, u)], tgt: [8.6, 1.55, 13.7], up: [0, 1, 0], fov: 17, vp: FULL }, section: true };
     }
@@ -208,14 +206,13 @@
       return { main: { pos: [c[0] + Math.sin(ph) * D, H, c[2] + Math.cos(ph) * D], tgt: [c[0], 0, c[2] - 1.5], up: [0, 1, 0], fov: 44, vp: FULL }, diagram: true };
     }
     if (sc === 4) {
-      if (t < T.out4) { const u = seg(t, S[3], T.out4); return { main: { pos: EYE0, tgt: add(EYE0, [lerp(0.36, 0.42, u), -0.36, -1]), up: [0, 1, 0], fov: 70, vp: FULL }, drv: true }; }
+      if (t < T.out4) { const u = seg(t, S[3], T.out4); return { main: { pos: EYE0, tgt: add(EYE0, [lerp(0.24, 0.28, u), -0.34, -1]), up: [0, 1, 0], fov: 76, vp: FULL }, drv: true }; }
       const u = sm(seg(t, T.out4, S[4]));
       return { main: { pos: V3([16.0, 6.8, 3.2], [15.2, 6.2, 4.2], u), tgt: [6.6, 0.4, 11.9], up: [0, 1, 0], fov: 50, vp: FULL }, diagram: true };
     }
     if (sc === 5) {
       const u = seg(t, S[4], S[5]);
-      return { main: { pos: EYE0, tgt: add(EYE0, [1, lerp(-0.02, -0.08, u), lerp(-0.22, 0.2, u)]), up: [0, 1, 0], fov: 62, vp: FULL }, drv: true, dim: 0.35,
-        strip: { pos: [9.9, 70, lerp(21.6, 21.2, u)], tgt: [9.9, 0, lerp(21.6, 21.2, u)], up: [-1, 0, 0], fov: 6.0, vp: STRIP5 }, mirror: mirrorCam5() };
+      return { main: { pos: EYE0, tgt: add(EYE0, [1, lerp(-0.02, -0.08, u), lerp(-0.22, 0.2, u)]), up: [0, 1, 0], fov: 62, vp: FULL }, drv: true, dim: 0.35, mirror: mirrorCam5() };
     }
     if (sc === 6) {
       const e = [r.x - 0.02 * Math.sin(r.a), 1.46 + 0.0, r.z - 0.05 - 1.1 * sm(seg(t, T.shift6[1] + 0.2, S[6]))];  // slow creep toward the trailer after the mirror check
@@ -254,7 +251,7 @@
   // front-mirror (class VI) field on the ground, R46: 2 m deep, from the left side to 2 m beyond the right side
   const MIRVI = [[-1.25, -1.5], [-1.25, -3.5], [1.25, -3.5], [2.4, -3.1], [3.1, -2.4], [3.25, -1.5]];
 
-  G.DM = { DUR, S, NS, T, TR, JN, scene, clamp, lerp, seg, sm, hermite, L2W, head, turnPose, innerFront, innerTrail, S_M, S_C, T_ESC, s7, tOfS7,
+  G.DM = { DUR, S, NS, T, TR, JN, scene, clamp, lerp, seg, sm, hermite, L2W, head, turnPose, innerFront, innerTrail, S_M, S_C, T_ESC, T_HIT, s7, tOfS7,
     truck, rider, riderWrong, riderRight, blinkOn, cams, project, ZONES, ZONE_LBL, MIRVI, RIDER_WRONG, RIDER_RIGHT, EYE0, TR0,
     PANEL7, STRIP5, FRAME5, MIR8, V8T, V8R, X8 };
 })(typeof window !== 'undefined' ? window : globalThis);

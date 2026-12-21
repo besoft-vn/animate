@@ -9,6 +9,7 @@ export function prng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b7
 
 // ---------------------------------------------------------------- materials
 export const MATS = [];               // every material, so the scene can tint / ghost them
+export const INT_MATS = [];
 const M = (o, kind = 'std') => { const m = kind === 'phys' ? new THREE.MeshPhysicalMaterial(o) : kind === 'basic' ? new THREE.MeshBasicMaterial(o) : new THREE.MeshStandardMaterial(o); MATS.push(m); return m; };
 function canvasTex(w, h, draw, rep = [1, 1], srgb = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
@@ -249,7 +250,7 @@ export function buildBike(o = {}) {
     const pel = [0, 0.95, 0.19], chest = [0, 1.25 - 0.02 * f, 0.07];
     const sh = [[-0.19, 1.31, 0.06], [0.19, 1.31, 0.06]], hand = [[-0.3, 1.07, -0.38], [0.3, 1.07, -0.38]];
     const hip = [[-0.1, 0.92, 0.17], [0.1, 0.92, 0.17]];
-    const footL = [lerp(-0.22, -0.46, f), lerp(0.33, 0.06 + lean, f), lerp(-0.02, -0.16, f)], footR = [0.22, 0.33, -0.02];
+    const footL = [lerp(-0.22, -0.37, f), lerp(0.33, 0.06 + lean, f), lerp(-0.02, -0.1, f)], footR = [0.22, 0.33, -0.02];
     P.pose({ pelvis: pel, chest, head: [0, 1.5, 0.02], sh, hand, hip, foot: [footL, footR], elbowPole: [[-1, -1.2, 0.4], [1, -1.2, 0.4]], kneePole: [0, 0.5, -1], headYaw: r.headYaw || 0, headPitch: r.headPitch || 0 });
   }
   return { group: root, update, mats: [body, ...P.mats] };
@@ -314,23 +315,57 @@ export function buildTractor() {
     mesh(cyl(0.06, 0.06, 0.04, 16), MAT.lens, [s * 0.92, 0.6, ZF - 0.24], [Math.PI / 2, 0, 0], g);
   }
   mesh(box(0.5, 0.12, 0.01), M({ color: '#f1f3f5', roughness: 0.5 }), [0, 0.6, ZF - 0.235], null, g);
-  // interior: dashboard, steering wheel + column, seats, gear lever, driver
-  mesh(roundedBox(2.3, 0.4, 0.45, 0.06), MAT.interior, [0, 1.82, ZF + 0.33], null, cabG);
-  mesh(roundedBox(0.7, 0.18, 0.12, 0.04), MAT.black, [-0.6, 2.02, ZF + 0.42], [-0.4, 0, 0], cabG);
-  const sw = new THREE.Group(); sw.position.set(-0.6, 1.98, -0.92); sw.rotation.x = -1.0; cabG.add(sw);
-  mesh(new THREE.TorusGeometry(0.23, 0.022, 8, 28), MAT.black, [0, 0, 0], null, sw);
-  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 - Math.PI / 2; mesh(box(0.2, 0.03, 0.02), MAT.black, [Math.cos(a) * 0.11, Math.sin(a) * 0.11, 0], [0, 0, a], sw); }
-  mesh(cyl(0.05, 0.05, 0.05, 12), MAT.black, [0, 0, 0], [Math.PI / 2, 0, 0], sw);
-  rod([-0.6, 1.98, -0.92], [-0.6, 1.55, -1.25], 0.035, MAT.black, cabG);
-  for (const s of [-1, 1]) {
-    mesh(roundedBox(0.5, 0.14, 0.5, 0.05), MAT.seat, [s * 0.6, 1.58, -0.25], null, cabG);
-    mesh(roundedBox(0.5, 0.7, 0.13, 0.05), MAT.seat, [s * 0.6, 2.0, 0.05], [0.12, 0, 0], cabG);
-    mesh(roundedBox(0.3, 0.2, 0.1, 0.04), MAT.seat, [s * 0.6, 2.47, 0.11], [0.12, 0, 0], cabG);
-    mesh(box(0.3, 0.3, 0.4), MAT.black, [s * 0.6, 1.4, -0.25], null, cabG);
+  // interior: dashboard (body, padded top with a light edge, binnacle with 2 gauges, vents, console), steering wheel, seats, door trims
+  const dashTop = M({ color: '#6f7680', roughness: 0.7 }), dashEdge = M({ color: '#a3abb5', roughness: 0.6 }), trimM = M({ color: '#8b9098', roughness: 0.75 }), trimD = M({ color: '#262a30', roughness: 0.7 });
+  INT_MATS.push(dashTop, dashEdge, trimM, trimD);
+  const gaugeFace = M({ color: '#e9eef3', roughness: 0.5, emissive: '#3a4450', emissiveIntensity: 0.4 }), needle = M({ color: '#ff4a2e', roughness: 0.4, emissive: '#ff4a2e', emissiveIntensity: 0.6 });
+  mesh(roundedBox(2.3, 0.4, 0.45, 0.06), MAT.interior, [0, 1.82, ZF + 0.33], null, cabG);                      // dash body
+  mesh(roundedBox(2.34, 0.07, 0.36, 0.03), dashTop, [0, 2.05, -1.27], null, cabG);                             // padded dash top
+  mesh(roundedBox(2.3, 0.035, 0.04, 0.015), dashEdge, [0, 2.07, -1.1], null, cabG);                           // light dash edge
+  for (const s of [-1, 1]) mesh(roundedBox(0.12, 1.0, 0.1, 0.03), MAT.interior, [s * 1.15, 2.42, -1.33], [0.1, 0, 0], cabG);   // A-pillar trims
+  // instrument binnacle: hood + tilted panel + two round gauges (chrome ring, light face, red needle)
+  const bin = new THREE.Group(); bin.position.set(-0.6, 2.17, -1.03); bin.rotation.x = -0.45; cabG.add(bin);
+  mesh(roundedBox(0.62, 0.2, 0.05, 0.02), MAT.black, [0, 0, -0.02], null, bin);
+  mesh(roundedBox(0.68, 0.035, 0.16, 0.015), trimD, [0, 0.11, 0.04], null, bin);
+  for (const [gx, a] of [[-0.15, 0.6], [0.15, -0.9]]) {
+    mesh(cyl(0.075, 0.075, 0.012, 28), gaugeFace, [gx, 0, 0.012], [Math.PI / 2, 0, 0], bin);
+    mesh(new THREE.TorusGeometry(0.077, 0.009, 8, 32), MAT.chrome, [gx, 0, 0.02], null, bin);
+    mesh(box(0.008, 0.06, 0.004), needle, [gx + Math.sin(-a) * 0.025, Math.cos(a) * 0.025, 0.021], [0, 0, a], bin);
   }
+  for (const vx of [-0.15, 0.2, 0.75]) mesh(cyl(0.055, 0.055, 0.03, 18), trimD, [vx, 1.9, -0.94], [Math.PI / 2, 0, 0], cabG);    // round vents
+  mesh(roundedBox(0.36, 0.16, 0.04, 0.02), trimD, [0.42, 1.78, -0.93], null, cabG);                          // radio
+  mesh(box(0.14, 0.04, 0.005), M({ color: '#5fd3ff', emissive: '#2a9fd0', emissiveIntensity: 0.8 }), [0.42, 1.8, -0.908], null, cabG);
+  // steering wheel: full rim, 3 spokes (left, right, bottom), round hub; column to the dash
+  const sw = new THREE.Group(); sw.position.set(-0.6, 1.9, -0.82); sw.rotation.x = -1.05; cabG.add(sw);
+  mesh(new THREE.TorusGeometry(0.22, 0.021, 12, 56), MAT.black, [0, 0, 0], null, sw);
+  for (const a of [0, Math.PI, -Math.PI / 2]) mesh(roundedBox(0.16, 0.05, 0.018, 0.008), MAT.black, [Math.cos(a) * 0.13, Math.sin(a) * 0.13, -0.01], [0, 0, a], sw);
+  mesh(cyl(0.068, 0.068, 0.05, 28), MAT.black, [0, 0, -0.005], [Math.PI / 2, 0, 0], sw);
+  mesh(cyl(0.05, 0.05, 0.012, 28), trimD, [0, 0, 0.022], [Math.PI / 2, 0, 0], sw);
+  rod([-0.6, 1.88, -0.84], [-0.6, 1.58, -1.12], 0.035, MAT.black, cabG);
+  // seats (the passenger seat is tagged so eye-view shots can hide it)
+  const seatsR = [];
+  for (const s of [-1, 1]) {
+    const parts = [mesh(roundedBox(0.5, 0.14, 0.5, 0.05), MAT.seat, [s * 0.6, 1.58, -0.25], null, cabG),
+      mesh(roundedBox(0.5, 0.7, 0.13, 0.05), MAT.seat, [s * 0.6, 2.0, 0.05], [0.12, 0, 0], cabG),
+      mesh(roundedBox(0.3, 0.2, 0.1, 0.04), MAT.seat, [s * 0.6, 2.47, 0.11], [0.12, 0, 0], cabG),
+      mesh(box(0.3, 0.3, 0.4), MAT.black, [s * 0.6, 1.4, -0.25], null, cabG)];
+    if (s > 0) seatsR.push(...parts);
+    // door trim (inside): panel, window-sill trim, armrest, pull handle, pocket, speaker, window switch
+    const ix = s * 1.16;
+    mesh(roundedBox(0.03, 0.6, 1.06, 0.02), trimM, [ix, 1.58, -0.86], null, cabG);
+    mesh(roundedBox(0.06, 0.035, 1.12, 0.015), trimD, [s * 1.15, 1.89, -0.86], null, cabG);
+    mesh(roundedBox(0.08, 0.05, 0.42, 0.02), trimD, [s * 1.12, 1.66, -0.72], null, cabG);
+    mesh(roundedBox(0.035, 0.05, 0.17, 0.012), MAT.chrome, [s * 1.135, 1.79, -1.13], null, cabG);
+    mesh(roundedBox(0.04, 0.09, 0.55, 0.02), trimD, [s * 1.14, 1.36, -0.82], null, cabG);
+    mesh(roundedBox(0.03, 1.3, 0.95, 0.03), M({ color: '#4b525c', roughness: 0.8 }), [s * 1.16, 1.95, 0.24], null, cabG);   // sleeper wall trim
+    mesh(cyl(0.085, 0.085, 0.02, 24), trimD, [s * 1.145, 1.42, -1.22], [0, 0, Math.PI / 2], cabG);
+    mesh(box(0.03, 0.015, 0.08), MAT.chrome, [s * 1.07, 1.72, -0.6], null, cabG);
+  }
+  // wipers resting at the bottom of the windscreen (outside)
+  for (const wx of [-0.75, 0.25]) rod([wx, 2.06, ZF + 0.07], [wx + 0.62, 2.12, ZF + 0.06], 0.012, MAT.black, cabG);
   rod([0, 1.3, -0.55], [0, 1.75, -0.65], 0.012, MAT.chrome, cabG); mesh(new THREE.SphereGeometry(0.035, 10, 8), MAT.black, [0, 1.76, -0.66], null, cabG);
   const drv = buildPerson({ jacket: '#3f5f86', pants: '#2b2b30', glove: '#d9a07c' }); cabG.add(drv.group);
-  drv.pose({ pelvis: [-0.6, 1.75, -0.12], chest: [-0.6, 2.1, -0.1], head: [-0.6, 2.36, -0.22], sh: [[-0.8, 2.2, -0.1], [-0.4, 2.2, -0.1]], hand: [[-0.8, 2.02, -0.86], [-0.4, 2.02, -0.86]],
+  drv.pose({ pelvis: [-0.6, 1.75, -0.12], chest: [-0.6, 2.1, -0.1], head: [-0.6, 2.36, -0.22], sh: [[-0.8, 2.2, -0.1], [-0.4, 2.2, -0.1]], hand: [[-0.82, 1.9, -0.82], [-0.38, 1.9, -0.82]],
     hip: [[-0.7, 1.72, -0.15], [-0.5, 1.72, -0.15]], foot: [[-0.72, 1.32, -0.92], [-0.48, 1.32, -0.95]], elbowPole: [[-1, -1, 0.3], [1, -1, 0.3]], kneePole: [0, 1, -0.6] });
   // --- mirrors: main (II) + wide-angle (IV) on arms both sides, kerb mirror (V) right, front mirror (VI) above the windscreen
   const mirrorHead = (w, h, p, rotY, parent) => {
@@ -378,7 +413,7 @@ export function buildTractor() {
   const front = axle(0, 2.06, false, g, true);
   const r1 = axle(3.225, 1.84, true, g), r2 = axle(4.575, 1.84, true, g);
   const spin = [...front.spin, ...r1.spin, ...r2.spin];
-  return { group: g, cab: cabG, spin, steer: front.piv, driver: drv, ws };
+  return { group: g, cab: cabG, spin, steer: front.piv, driver: drv, ws, seatsR };
 }
 
 // ---------------------------------------------------------------- SEMITRAILER + 40 ft container
@@ -492,7 +527,7 @@ export function buildWorld(J) {
   const dashes = (x0, z0, x1, z1, dash = 3, gap = 6, w = 0.15) => { const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L; for (let d = 0; d < L - dash; d += dash + gap) rects.push([x0 + ux * (d + dash / 2), z0 + uz * (d + dash / 2), Math.abs(ux) > 0.5 ? dash : w, Math.abs(ux) > 0.5 ? w : dash]); };
   for (const x of [-7, -3.5, 3.5, 7]) { dashes(x, W + 2.6, x, FAR); dashes(x, -W - 0.5, x, -FAR); }
   for (const z of [-7, -3.5, 3.5, 7]) { dashes(W + 0.5, z, FAR + 80, z); dashes(-W - 0.5, z, -FAR, z); }
-  yRects.push([0, (W + 1.2 + FAR) / 2, 0.15, FAR - W - 1.2], [0, -(W + FAR) / 2, 0.15, FAR - W], [(W + FAR + 80) / 2, 0, FAR + 80 - W, 0.15], [-(W + FAR) / 2, 0, FAR - W, 0.15]);
+  for (const o of [-0.13, 0.13]) yRects.push([o, (W + 1.2 + FAR) / 2, 0.13, FAR - W - 1.2], [o, -(W + FAR) / 2, 0.13, FAR - W], [(W + FAR + 80) / 2, o, FAR + 80 - W, 0.13], [-(W + FAR) / 2, o, FAR - W, 0.13]);   // double centre line
   rects.push([W / 2, J.stopZ + 0.2, W, 0.4]);                                          // stop line (northbound)
   for (let x = -W + 0.6; x < W - 0.3; x += 1.2) rects.push([x + 0.3, W + 1.3, 0.6, 3.6]); // zebra on the south leg
   for (let z = -W + 0.6; z < W - 0.3; z += 1.2) rects.push([W + 2.0, z + 0.3, 3.6, 0.6]); // zebra on the east leg

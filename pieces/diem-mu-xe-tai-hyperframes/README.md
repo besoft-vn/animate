@@ -10,13 +10,13 @@ Màu: vùng mù **đỏ trong suốt** · chỗ an toàn **xanh lá** · ngườ
 | # | Thời gian | Tiêu đề / dòng phụ | Số chính | Hình |
 |---|---|---|---|---|
 | 1 | 0–8 s | Đứng đâu thì khuất? / Đèn đỏ, bạn dừng sát cửa phải | – | Camera theo mắt người lái xe máy, tốc độ thật, dừng đèn đỏ cạnh cửa phải đầu kéo |
-| 2 | 8–17 s | Nhìn từ ghế lái / Bạn nằm dưới mép kính cửa phải | ≈ 2,4 m (mắt tài xế) | Camera đặt ở mắt tài xế, người lái biến mất dưới mép kính. Từ 12,6 s chuyển sang mặt cắt, có tia nhìn sượt qua mép kính |
-| 3 | 17–26 s | Bốn vùng mù / Trước · phải · sau · trái | 4 | Camera quay quanh xe từ trên cao; 4 khối đỏ hiện lần lượt |
-| 4 | 26–34 s | Vùng 1/4 · Trước mũi xe | ≈ 2 m | Nhìn từ ghế lái xuống mũi xe, rồi ra ngoài: xe máy chui sát mũi xe, sau đó rời đi |
-| 5 | 34–44 s | Vùng 2/4 · Bên phải: lớn nhất / Trong gương, bạn rất nhỏ | ≈ 1 làn | Ảnh gương góc rộng phải (camera thật đặt ở gương, lật trái–phải) và dải nhìn từ trên xuống |
+| 2 | 8–17 s | Nhìn từ ghế lái / Bạn nằm dưới mép kính cửa phải | ≈ 2,4 m (mắt tài xế) | Camera đặt ở mắt tài xế nhìn sang cửa phải (kính, ốp cửa, tay nắm, táp-lô, cần số); người lái hiện thành bóng cam xuyên thấu nằm dưới mép kính. Từ 12,6 s chuyển sang mặt cắt, có tia nhìn sượt qua mép kính |
+| 3 | 17–26 s | Bốn vùng mù / Trước · phải · sau · trái | (huy hiệu 1–4) | Camera quay quanh xe từ trên cao; 4 khối đỏ hiện lần lượt |
+| 4 | 26–34 s | Vùng 1/4 · Trước mũi xe | ≈ 2 m | Nhìn từ ghế lái (vô-lăng 3 chấu, cụm 2 đồng hồ, mép táp-lô, cần gạt nước); xe máy là bóng xuyên thấu dưới mép táp-lô. Rồi ra ngoài: xe máy sát mũi xe, sau đó rời đi |
+| 5 | 34–44 s | Vùng 2/4 · Bên phải: lớn nhất / Sát cửa phải: mất khỏi gương | ≈ 1 làn | Ảnh gương phải (camera thật đặt ở gương, lật trái–phải): xe máy chạy lên từ phía sau rồi trượt ra khỏi mép gương khi tới sát cửa → "✗ mất khỏi gương" |
 | 6 | 44–53 s | Vùng 3/4 · Sau đuôi xe / Không thấy gương – không được thấy | 0 | Mắt người lái phía sau rơ moóc, nhích sang trái tới khi thấy gương trái |
-| 7 | 53–63 s | Rẽ phải · Xe tải rẽ phải / Bánh rơ moóc cắt vào trong | ≈ 3,6 m | Hai khung nhìn từ trên (✗ chờ bên phải / ✓ chờ phía sau, lệch trái), xe chạy nhanh ×2; 54,2 s có tiếng xì phanh hơi; khung giữ 57,0–59,8 s |
-| 8 | 63–68,8 s | Vượt trái, dứt khoát / Thấy cả đầu xe trong gương mới vào | ≈ 2× (quãng dừng) | Camera bám theo xe máy vượt bên trái, có ô gương xe máy |
+| 7 | 53–63 s | Rẽ phải · Xe tải rẽ phải / Bánh rơ moóc cắt vào trong | ≈ 3,6 m (nối bằng đường dẫn tới thước đo) | Hai khung nhìn từ trên (✗ chờ bên phải / ✓ chờ phía sau, lệch trái, có vòng xanh), xe chạy nhanh ×2; 54,2 s có tiếng xì phanh hơi; lúc xe chạm tới, người ✗ thành bóng đỏ kèm vòng đỏ (không có lưới xuyên nhau); khung giữ 57,0–59,8 s |
+| 8 | 63–68,8 s | Vượt trái, dứt khoát / Thấy cả đầu xe trong gương mới vào | ≈ 2× (quãng dừng: xe tải / xe con) | Camera bám theo xe máy vượt bên trái, có ô gương xe máy |
 | – | 68,8–73 s | Thẻ kết: "Không thấy gương tài xế – tài xế không thấy bạn." và 3 dòng ✓ | – | ghi chú "Vùng mù: minh hoạ, số đo ≈" |
 
 ## Dựng 3D (để dùng lại)
@@ -25,6 +25,7 @@ Màu: vùng mù **đỏ trong suốt** · chỗ an toàn **xanh lá** · ngườ
 - **Hai script**: script thường giữ `render(t)` của lớp SVG và đăng ký timeline gsap tạm dừng `window.__timelines.main`, với `onUpdate: () => render(clock.t)`. `render` vẽ SVG xong thì gọi `window.GLR(t)`. Script module dựng cảnh 3D rồi gán `window.GLR`. Mọi thứ chỉ phụ thuộc vào t: không `Math.random` (dùng `prng` có seed trong models.js), không mạng.
 - **`dm-time.js`**: đồng hồ thuần dùng chung cho lớp SVG, lớp GL, `tools/audio.mjs` và `tools/layoutcheck.mjs`. Gồm mốc cảnh, quỹ đạo xe và người, camera dạng `{pos, tgt, up, fov, vp}`. `DM.project()` dùng cùng phép phối cảnh với `lookAt` của Three, nên đường dẫn nhãn SVG chạm đúng điểm 3D.
 - **`models.js`**: hàm dựng người (khớp con nhộng, IK hai đoạn, mũ có kính), xe máy, đầu kéo (đủ gương II/IV/V/VI, bậc lên, bình dầu, mâm kéo, bánh đôi), rơ moóc (vách container sóng bằng bump map vẽ bằng canvas), ngã tư, và `makeEnv()` (PMREM từ bầu trời gradient; thiếu nó thì crôm đen sì).
+- **Bóng xuyên thấu** (`ghostPass` trong index.html): vẽ lại một nhóm vật thể sau khung chính, trong một Scene phụ: xoá depth, prepass chỉ ghi depth (`colorWrite:false`), rồi một lớp màu trong suốt `depthFunc: LessEqual`, nên bóng đều màu và tự che đúng. Dùng cho người bị che (cảnh 2, 4) và bóng đỏ khi va chạm (cảnh 7).
 - **Nhiều khung nhìn**: `setViewport` và `setScissor`, gốc toạ độ ở góc dưới trái (`y = 1920 − vy − h`). Ô gương vẽ vào `WebGLRenderTarget` (HalfFloat, 4 mẫu) rồi dán lên quad ortho với UV lật, giữ tone mapping trên quad để màu khớp.
 - **Nhẹ cho SwiftShader**: một đèn đổ bóng, shadow map 2048, `shadowMap.autoUpdate = false` và đặt `needsUpdate` mỗi khung, mặt trời bám theo vật chính. Render 73 s mất ≈ 38 phút (4 worker cũng không nhanh hơn 2, vì SwiftShader là nút thắt). Lệnh render chạy nền cần timeout dài hơn 30 phút. Cảnh có camera đứng yên phải có chuyển động chậm (quay đầu, nhích, zoom), nếu không stillcheck báo đơ.
 - **layoutcheck**: ngoài hộp chữ, còn phát marker `<!--F:id-->` tại góc hộp chiếu của người lái, nên vật chính trong 3D cũng được kiểm tra vùng an toàn.
