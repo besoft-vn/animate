@@ -45,6 +45,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [x] Động cơ đầu xe kéo — diesel 6 xi lanh thẳng hàng dung tích lớn, tăng áp turbo + két làm mát khí nạp, common rail, phanh động cơ — `pieces/dong-co-dau-keo-hyperframes/` — làm theo yêu cầu 10/12
 - [x] 6 xi lanh đầu kéo chạy thế nào — trục khuỷu 6 cổ biên lệch 120°, piston đi theo cặp 1–6 / 2–5 / 3–4, thứ tự nổ 1-5-3-6-2-4, kỳ nổ gối nhau, trục cam và 24 xu páp — `pieces/sau-xi-lanh-dau-keo-hyperframes/` — làm theo yêu cầu 11/12
 - [x] Động cơ Harley-Davidson (V-twin 45°) — chung một chốt khuỷu, tay biên kiểu nĩa, nổ lệch 315°/405° nên tiếng "potato-potato" đặc trưng; KHÔNG lồng tiếng — `pieces/harley-vtwin-hyperframes/` — làm theo yêu cầu 14/12
+- [~] Động cơ V8 — hai dãy 4 xi lanh lệch 90°, trục khuỷu chữ thập, thứ tự nổ, vì sao tiếng "ục ục" đặc trưng — không lồng tiếng — `pieces/dong-co-v8-hyperframes`
 - [x] Vì sao xe tải càng nặng càng nhiều bánh — áp lực lên mặt đường, tải trọng trục, bánh đôi, cụm trục, luật mũ 4 — `pieces/xe-tai-nhieu-banh-hyperframes/` — làm theo yêu cầu 10/12
 - [x] Xe tải nhiều bánh vào cua — vệt từng bánh, bánh sau cắt góc (off-tracking), cụm trục bị kéo lết, trục nâng/trục tự lái — `pieces/xe-tai-vao-cua-hyperframes/` — làm theo yêu cầu 10/12
 - [x] Hệ thống phanh khí nén xe tải — máy nén, bình khí, van phanh, bầu phanh lò xo tích năng, phanh tự khoá khi mất hơi — `pieces/phanh-khi-nen-hyperframes/` — làm theo yêu cầu 10/12
