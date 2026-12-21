@@ -64,6 +64,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [x] Cần cẩu tháp: vì sao cẩu nặng mà không đổ, cẩu tự mọc cao — kể như đứa trẻ tự thử làm (cột + cần → đối trọng → cân mô men, giới hạn tải theo tầm với → móng/neo → tự nâng: lồng leo + chèn đốt), có lồng tiếng + phụ đề — `pieces/can-cau-thap-hyperframes`
 - [x] Ô tô lội nước mùa lũ: vì sao chết máy — nước vào cổ hút gió → xi lanh → thuỷ kích (cong tay biên), chập điện, khoá đề lại là hỏng nặng; không lồng tiếng — `pieces/xe-ngap-nuoc-hyperframes/` — làm theo yêu cầu 16/12
 - [x] Điểm mù xe tải / xe container — dựng 3D bằng Three.js: nhìn từ ghế tài xế qua gương, 4 vùng mù (trước mũi, sát cửa phải, sau đuôi, sát bên trái), xe máy đứng đâu là nguy hiểm, khi xe rẽ phải — không lồng tiếng — `pieces/diem-mu-xe-tai-hyperframes`
+- [~] Máy gặt đập liên hợp — 3D (Three.js): đi theo bông lúa từ guồng gạt, dao cắt, băng tải, trống đập, sàng lắc, quạt thổi trấu, vít tải lên bồn; máy dầu kéo mọi cơ cấu — `pieces/may-gat-dap-hyperframes/`
 - [x] Xe đầu kéo bị gập "con dao gấp" (jackknife) — phanh gấp trên dốc ướt, bánh sau đầu kéo bó cứng, rơ moóc đẩy ngược làm đầu kéo xoay gập; cách đúng: về số thấp, phanh động cơ, phanh đều, ABS — không lồng tiếng — `pieces/dau-keo-gap-hyperframes`
 - [x] Bếp hồng ngoại — đèn halogen/dây đốt, mặt kính, điều khiển nhiệt (CN6 KNTT B13) — `pieces/bep-hong-ngoai-hyperframes/`
 - [ ] Đèn sợi đốt, huỳnh quang, LED — vì sao LED tiết kiệm (CN6 KNTT B11)
