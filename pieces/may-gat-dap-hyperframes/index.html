@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="gd-lines.js"></script>
+    <script src="gd-time.js"></script>
+    <script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.min.js" } }</script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #gl, #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="189" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="gl" class="clip" width="1080" height="1920" data-start="0" data-duration="189" data-track-index="0"></canvas>
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="189" data-track-index="1" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="189" data-track-index="2" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Máy gặt đập liên hợp" — narrated 3D build-up ("bạn thử dần từng cách"). The world is Three.js (module script below); this
+    //  script draws the text overlay (SVG) for time t and drives one paused GSAP timeline that also calls the WebGL render (GLR).
+    //  Story (voice.json): hook (machine charges at you; 4 people · 1 day vs ≈15 min; grain pours into a ghe) → a kid tries:
+    //  sickle → one long blade (✕ torn) → scissor knife → (✕ falls) → reel → (2 m row) → auger + chain feeder → (hand threshing ✕)
+    //  → spike drum 560 rpm → grate → axial flow → (✕ mixed) → sieve → fan → returns → elevator + 1 t tank → unloading pipe 90 s
+    //  → (✕ wheels sink) → rubber tracks 19 kPa → 70 hp diesel → belts + hydraulics → safety → real speed → name → end card.
+    //  Colours: grain GOLD · straw GREEN-YELLOW · chaff/empty grain GREY · power ORANGE · air BLUE · danger RED · ok GREEN.
+    // =====================================================================================================
+    const K = window.GD, T = K.T, S = K.S, DUR = K.DUR, MC = K.MC;
+    const clamp = K.clamp, lerp = K.lerp, seg = K.seg, sm = K.sm;
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6', RED = '#ff695e', GRN = '#5fd38a', YEL = '#ffd25c', ORG = '#ff9a3c', BLU = '#6cb8ff', GOLD = '#f2c14e';
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const ln = (a, b, col, w, ex = '') => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${f1(w)}" ${ex}/>`;
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const DEFS = `<defs>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.92"/><stop offset="0.78" stop-color="#0d121c" stop-opacity="0.72"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+    </defs>`;
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    function title(line, sub, pillTxt, topic = 'MÁY NÔNG NGHIỆP', topicCol = KCOL, big = 64) {
+      let s = TX(120, 332, topic, 32, topicCol, 800, 'start', 'letter-spacing="3"');
+      if (pillTxt) { const w = [...pillTxt].length * 30 * 0.57 + 36; s += `<rect x="${f1(886 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(886 - w / 2, 333, pillTxt, 30, GREY, 700, 'middle'); }
+      s += TX(120, 424, line, big, WH, 800, 'start', 'letter-spacing="-1"');
+      if (sub) s += TX(120, 486, sub, 34, GREY, 700, 'start', HALO);
+      return s;
+    }
+    let LID = 0;
+    function chip(x, y, str, size, anchor = 'start', a = 0.82) {
+      const wd = [...str].length * size * 0.56, bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x;
+      return `<rect x="${f1(bx - 12)}" y="${f1(y - size * 0.92)}" width="${f1(wd + 24)}" height="${f1(size * 1.22)}" rx="12" fill="${OUT}" opacity="${a}"/>`;
+    }
+    // label (36 px) with a leader ending exactly on the projected 3D point
+    function label(str, x, y, pt, al, col = WH, anchor = 'start', size = 36) {
+      if (al <= 0.01 || !pt || pt[2] <= 0.05) return '';
+      const [px, py] = pt, id = ++LID, wd = [...str].length * size * 0.57, h = size + 8;
+      const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
+      if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
+      const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5);
+      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="8" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + chip(x, y, str, size, anchor) + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    function hero(str, x, y, al, col, anchor = 'start', cap = '', size = 88) {
+      if (al <= 0.01) return '';
+      const id = ++LID;
+      let s = chip(x, y - size * 0.12, str, size * 0.95, anchor, 0.94) + TX(x, y, str, size, col, 900, anchor, `data-l="${id}" letter-spacing="-2" ${HALO}`);
+      const cy = y + Math.round(Math.max(52, size * 0.5));
+      if (cap) s += chip(x, cy, cap, 34, anchor) + TX(x, cy, cap, 34, GREY, 700, anchor, `data-l="${id}" ${HALO}`);
+      return op(al, s);
+    }
+    const tag = (str, x, y, al, col, size = 40, anchor = 'start') => { if (al <= 0.01) return ''; const id = ++LID; return op(al, chip(x, y, str, size, anchor) + TX(x, y, str, size, col, 900, anchor, `data-l="${id}" ${HALO}`)); };
+    const FOC = (id, pts) => `<!--F:${id}-->` + pts.filter((p) => p[2] > 0.05).map((p) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="0" fill="none"/>`).join('') + '<!--/F-->';
+    const pj = (c, p) => K.project(c, p);
+    // dimension line between two projected points
+    const dim = (a, b, col, al) => op(al, ln(a, b, OUT, 10, 'stroke-linecap="round"') + ln(a, b, col, 4) + `<circle cx="${f1(a[0])}" cy="${f1(a[1])}" r="7" fill="${col}"/><circle cx="${f1(b[0])}" cy="${f1(b[1])}" r="7" fill="${col}"/>`);
+    // icons
+    const xMark = (x, y, r, col, al) => op(al, `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="${OUT}" opacity="0.75"/><circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="none" stroke="${col}" stroke-width="7"/>` + ln([x - r * 0.45, y - r * 0.45], [x + r * 0.45, y + r * 0.45], col, 9, 'stroke-linecap="round"') + ln([x + r * 0.45, y - r * 0.45], [x - r * 0.45, y + r * 0.45], col, 9, 'stroke-linecap="round"'));
+    const keyIcon = (x, y, al, out) => op(al, `<g transform="translate(${f1(x + out * 60)} ${f1(y)})"><circle cx="0" cy="0" r="26" fill="none" stroke="${YEL}" stroke-width="10"/><rect x="24" y="-6" width="70" height="12" rx="4" fill="${YEL}"/><rect x="70" y="4" width="10" height="20" fill="${YEL}"/><rect x="84" y="4" width="10" height="14" fill="${YEL}"/></g>`);
+    const MACHPTS = [[-1.12, 0.12, -2.3], [1.0, 0.12, -2.3], [-1.1, 1.47, -2.2], [0.95, 1.47, -2.2], [0.28, 2.62, -1.45], [1.12, 2.62, -1.45], [1.12, 2.55, 1.5], [0.3, 2.55, 1.5], [-1.12, 2.12, 1.85], [-0.9, 0.05, 1.3], [0.9, 0.05, 1.3], [-0.9, 0.05, -1.1], [0.9, 0.05, -1.1]];
+    const MACHBOX = (m, c) => MACHPTS.map((p) => pj(c, K.ML(m, p)));
+    const speedPill = (t) => (K.realMix(t) > 0.5 ? 'tốc độ thật' : 'chậm lại');
+
+    // =============================== SCENES (text per voice line) ===============================
+    function sceneText(id, t, c, m) {
+      const L = (p) => pj(c, K.ML(m, p));
+      let O = '', F = '';
+      const st = K.st(id), en = K.en(id);
+      switch (id) {
+        case 'charge': O += title('Cỗ máy gì đây?', 'Lao qua ruộng lúa chín', 'tốc độ thật'); F = FOC('m', MACHBOX(m, c)); break;
+        case 'farm': {
+          O += title('Cắt bằng tay', 'Một công lúa ≈ 1.000 m²', '');
+          O += hero('4 người · 1 ngày', 130, 640, fin(t, st + 0.15), YEL, 'start', 'cắt, gom, đập', 80);
+          // sun arc: morning → evening, sweeping fast
+          const u = seg(t, st, en), cx = 800, cy = 800, r = 60, a = Math.PI * (1 - u);
+          O += op(fin(t, st + 0.3), `<path d="M${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="${GREY}" stroke-width="4" stroke-dasharray="10 9"/><circle cx="${f1(cx + Math.cos(a) * r)}" cy="${f1(cy - Math.sin(a) * r)}" r="26" fill="${YEL}" stroke="${OUT}" stroke-width="4"/>`);
+          break;
+        }
+        case 'pour': {
+          O += title('Còn cỗ máy này', 'Hạt lúa sạch tuôn xuống ghe', 'tốc độ thật');
+          O += hero('≈ 15 phút', 130, 650, fin(t, T.hero2 - 0.1), GOLD, 'start', 'cho một công lúa');
+          F = FOC('m', [L([0, 2.8, 0]), L([0, 0, 0])]); break;
+        }
+        case 'try': {
+          O += title('Thử tự làm', 'Từng bước một nhé', '');
+          const k = K.KID; O += label('bạn nhỏ', 560, 1180, pj(c, [k[0], 1.05, k[1]]), fin(t, T.kid), ORG);
+          F = FOC('kid', [pj(c, [k[0], 0, k[1]]), pj(c, [k[0], 1.25, k[1]])]); break;
+        }
+        case 'hand': {
+          O += title('Cắt bằng liềm', 'Mỗi lần một bó nhỏ', '');
+          const a = fin(t, T.vast - 0.2), bx = 130, by = 600, bw = 620;
+          O += op(a, `<rect x="${bx}" y="${by}" width="${bw}" height="34" rx="10" fill="${OUT}" opacity="0.8" stroke="${GREY}" stroke-width="3"/><rect x="${bx + 4}" y="${by + 4}" width="${f1(10 + 6 * seg(t, T.bundle, en))}" height="26" rx="6" fill="${GOLD}"/>`);
+          O += tag('phần đã cắt', bx, by + 86, a, GOLD, 34) + tag('cả công ruộng →', bx + bw, by + 86, a, GREY, 34, 'end');
+          const k = K.KID; F = FOC('kid', [pj(c, [k[0], 0, k[1]]), pj(c, [k[0], 1.1, k[1]])]); break;
+        }
+        case 'blade': {
+          O += title('Một lưỡi dao dài', 'Chạy ngang sát gốc lúa', 'minh hoạ');
+          const bz = K.bladeZ(t), b = K.BLADE;
+          O += label('lưỡi dao', 150, 1130, pj(c, [b.x - 0.55, 0.17, bz]), fin(t, T.blade), WH);
+          O += tag('✕ bị đẩy rạp, rách', 130, 660, fin(t, T.push - 0.1), RED, 44);
+          F = FOC('blade', [pj(c, [b.x - 1, 0.17, bz]), pj(c, [b.x + 0.2, 0.5, bz])]); break;
+        }
+        case 'scissor': {
+          O += title('Dao kiểu cái kéo', 'Lưỡi chạy qua lại trên ngón thép', 'chậm lại');
+          const H = MC.head, xs = H.x0 + 0.04 + 10.5 * H.pitch, ko = knifeOff(t);
+          O += label('lưỡi dao', 150, 640, L([xs + ko, H.yk + 0.004, H.zk - 0.03]), fin(t, T.sec), YEL);
+          O += label('ngón chắn', 560, 1200, L([xs + 1.5 * H.pitch, H.yk - 0.006, H.zk - 0.12]), fin(t, T.guard), GREY, 'start');
+          O += tag('✓ đứt gọn', 560, 640, fin(t, T.cut - 0.1), GRN, 44);
+          F = FOC('knife', [L([xs - 0.08, H.yk, H.zk - 0.1]), L([xs + 0.04, H.yk, H.zk - 0.1])]); break;
+        }
+        case 'fall': {
+          O += title('Lúa ngã lung tung', 'Có cọng rơi ra ngoài ruộng', 'chậm lại');
+          O += label('✕ rơi ra ngoài', 130, 640, L([-0.42, 0.72, MC.head.zk - 0.3]), fin(t, K.st('fall') + 1.3), RED, 'start', 40);
+          F = FOC('h', [L([-0.65, 0.17, -2.3]), L([-0.1, 0.17, -2.3])]); break;
+        }
+        case 'reel': {
+          O += title('Guồng gạt', 'Đè lúa vào dao, gạt vào trong', 'chậm lại');
+          const R = MC.reel; O += label('guồng', 620, 1210, L([R.x0, R.y - R.r * 0.75, R.z - R.r * 0.66]), fin(t, T.reel), YEL);
+          O += hero('≈ 1,5×', 130, 650, fin(t, T.faster), YEL, 'start', 'tốc độ xe · minh hoạ', 80);
+          F = FOC('reel', [L([R.x0, R.y + R.r, R.z]), L([R.x0, 0.17, R.z - R.r]), L([R.x0, 0.2, MC.head.zb])]); break;
+        }
+        case 'pile': {
+          O += title('Lúa nằm thành hàng', 'Phải dồn về một chỗ', '');
+          const H = MC.head, a = fin(t, T.m2 - 0.3), z = H.zk - 0.08;
+          const p0 = L([H.x0 + 0.03, H.yk, z]), p1 = L([H.x1 - 0.03, H.yk, z]);
+          O += dim(p0, p1, YEL, a) + hero('≈ 2 m', 150, 1060, a, YEL, 'start', 'bề ngang', 88);
+          F = FOC('pan', [p0, p1]); break;
+        }
+        case 'auger': {
+          O += title('Vít tải, băng cào', 'Dồn vào giữa, kéo lên cao', 'chậm lại');
+          O += label('vít tải', 150, 640, L([-0.75, MC.aug.y + MC.aug.r1, MC.aug.z]), fin(t, T.aug) * (1 - fin(t, T.feed - 0.4, 0.3)), YEL);
+          const Fd = MC.feed; O += label('băng xích cào', 150, 650, L([Fd.x - Fd.w / 2, (Fd.y0 + Fd.y1) / 2 + 0.1, (Fd.z0 + Fd.z1) / 2]), fin(t, T.feed + 0.2), ORG);
+          F = FOC('aug', [L([-0.3, 0.5, -1.86]), L([-0.3, 0.9, -1.0])]); break;
+        }
+        case 'flail': {
+          O += title('Đập bằng tay', 'Đập từng bó vào bồ', '');
+          O += tag('✕ vừa chậm, vừa mỏi tay', 130, 640, fin(t, T.slow - 0.2), RED, 42);
+          const k = K.TUB; F = FOC('tub', [pj(c, [k[0], 0, k[1]]), pj(c, [k[0], 1.2, k[1]])]); break;
+        }
+        case 'drum': {
+          O += title('Trống răng đinh', 'Đập cho hạt rụng khỏi bông', speedPill(t));
+          const D = MC.drum; O += label('răng đinh', 560, 1200, L([D.x - (D.r + 0.045) * 0.8, D.y - (D.r + 0.045) * 0.6, D.z0 + 0.62]), fin(t, T.spikes), WH);
+          O += hero('560 vòng/phút', 130, 650, fin(t, T.r560 - 0.2), YEL, 'start', '≈ 9 vòng mỗi giây', 84);
+          F = FOC('drum', [L([D.x, D.y + D.r, D.z0]), L([D.x, D.y - D.r, D.z1])]); break;
+        }
+        case 'knock': {
+          O += title('Hạt rụng, lọt lưới', 'Răng đinh đánh vào bông lúa', 'chậm lại');
+          const D = MC.drum;
+          O += label('răng đinh', 150, 1200, L([D.x - D.r - 0.06, D.y - 0.05, D.z0 + 0.45]), fin(t, T.hit), WH);
+          O += label('lưới cong', 560, 1200, L([D.x - D.rg * 0.6, D.y - D.rg * 0.8, D.z0 + 0.55]), fin(t, T.grate), GREY);
+          F = FOC('drum', [L([D.x, D.y + D.r, 0.2]), L([D.x, D.y - D.rg, 0.6])]); break;
+        }
+        case 'axial': {
+          O += title('Đi dọc theo trống', 'Bị đánh rất nhiều lần', 'chậm lại');
+          const D = MC.drum, a = fin(t, T.along - 0.2);
+          const p0 = L([D.x, D.y + D.r + 0.1, D.z0]), p1 = L([D.x, D.y + D.r + 0.1, D.z1]);
+          O += dim(p0, p1, YEL, a) + hero('1,65 m', 130, 650, a, YEL, 'start', 'chiều dài trống', 84);
+          O += label('lúa vào', 560, 640, L([MC.feed.x, MC.feed.y1 + 0.1, MC.feed.z1 + 0.05]), fin(t, T.along - 0.6), YEL);
+          O += label('rơm ra sau', 430, 1200, L([D.x, 1.05, MC.body.z1 + 0.3]), fin(t, T.straw - 0.2), GRN);
+          F = FOC('drum', [L([D.x, D.y, D.z0]), L([D.x, D.y, D.z1]), L([D.x, 0.75, MC.body.z1])]); break;
+        }
+        case 'mix': {
+          O += title('Vẫn còn lẫn lộn', 'Hạt chắc, rơm vụn, hạt lép', '');
+          O += label('hạt chắc', 150, 640, L([-0.55, 0.86, 0.38]), fin(t, T.full - 0.1), GOLD);
+          O += label('rơm vụn', 560, 640, L([-0.38, 0.88, 0.6]), fin(t, T.bits - 0.1), GRN);
+          O += label('hạt lép', 150, 1200, L([-0.6, 0.84, 0.62]), fin(t, T.empty - 0.1), GREY);
+          F = FOC('heap', [L([-0.47, 0.8, 0.5]), L([-0.47, 1.2, 0.5])]); break;
+        }
+        case 'sieve': {
+          O += title('Sàng lắc', 'Hạt lọt xuống, rơm bò ra sau', 'chậm lại');
+          const Sv = MC.sieve; O += label('sàng', 150, 1180, L([Sv.x0 + 0.1, Sv.y, (Sv.z0 + Sv.z1) / 2]), fin(t, T.sieve), YEL);
+          O += label('rơm to', 560, 640, L([-0.47, Sv.y + 0.08, Sv.z1 - 0.15]), fin(t, T.crawl - 0.1), GRN);
+          F = FOC('sv', [L([Sv.x0, Sv.y, Sv.z0]), L([Sv.x0, Sv.y, (Sv.z0 + Sv.z1) / 2])]); break;
+        }
+        case 'fan': {
+          O += title('Quạt gió', 'Nhẹ bay ra, nặng rơi xuống', 'chậm lại');
+          const Fn = MC.fan; O += label('quạt', 150, 1180, L([Fn.x0, Fn.y, Fn.z]), fin(t, T.fan), BLU);
+          O += label('rác, hạt lép', 500, 640, L([-0.47, 1.12, MC.body.z1 + 0.35]), fin(t, T.light - 0.1), GREY);
+          O += label('hạt chắc', 560, 1180, L([-0.6, 0.84, 0.5]), fin(t, T.heavy - 0.1), GOLD);
+          F = FOC('fan', [L([Fn.x0, Fn.y, Fn.z]), L([-0.47, 1.0, 0.4])]); break;
+        }
+        case 'return': {
+          O += title('Ống xoắn hồi', 'Bông sót hạt về đập lại', 'chậm lại');
+          const R = MC.ret; O += label('vít tải hồi', 150, 1180, L([R.x0, (R.y0 + R.y1) / 2, (R.z0 + R.z1) / 2]), fin(t, T.ret), YEL);
+          F = FOC('ret', [L([R.x0, R.y0, R.z0]), L([R.x0, R.y1, R.z1])]); break;
+        }
+        case 'lift': {
+          O += title('Lên bồn chứa', 'Ống xoắn đứng đưa hạt lên', 'chậm lại');
+          const Lf = MC.lift, Tk = MC.tank;
+          O += label('ống xoắn đứng', 150, 1180, L([Lf.x1, (Lf.y0 + Lf.y1) / 2, Lf.z]), fin(t, T.lift), YEL);
+          O += label('bồn', 620, 1180, L([(Tk.x0 + Tk.x1) / 2, Tk.y0 + 0.4, Tk.z1]), fin(t, T.tank), GOLD);
+          O += hero('≈ 1 tấn', 130, 650, fin(t, T.ton - 0.2), GOLD, 'start', 'bồn ≈ 1.700 lít');
+          F = FOC('lift', [L([Lf.x1, Lf.y0, Lf.z]), L([Lf.x1, Lf.y1, Lf.z])]); break;
+        }
+        case 'unload': {
+          O += title('Ống xả', 'Xoay ra bờ, trút xuống ghe', 'tốc độ thật');
+          O += label('ống xả', 560, 640, pj(c, pipeMid(t, m)), fin(t, T.swing - 0.4), YEL);
+          O += label('ghe', 560, 1200, pj(c, [K.BOAT.x, 0.0, K.BOAT.z + 1.2]), fin(t, T.pourU), WH);
+          O += hero('≈ 90 giây', 130, 1060, fin(t, T.sec90 - 0.3), GOLD, 'start', 'xả hết ≈ 1 tấn', 84);
+          F = FOC('m', [L([0, 2.8, 0]), L([0, 0, 0])]); break;
+        }
+        case 'sink': {
+          O += title('Bánh xe thì lún', 'Máy nặng hơn 3 tấn', 'minh hoạ');
+          O += tag('✕ lún sâu xuống bùn', 130, 650, fin(t, T.sinkD - 0.2), RED, 44);
+          F = FOC('m', [L([-1.1, 0.6, -0.95]), L([1.1, 2.6, 0.95])]); break;
+        }
+        case 'track': {
+          O += title('Xích cao su', 'Sức nặng trải đều ra', 'chậm lại');
+          O += label('mặt tiếp đất', 150, 1200, L([MC.track.x + 0.25, 0.0, 0.3]), fin(t, T.wide), GRN);
+          O += hero('19 kPa', 130, 650, fin(t, T.light2 - 0.3), GRN, 'start', '≈ như một người đứng');
+          F = FOC('trk', [L([0.9, 0, -1.2]), L([0.4, 0.7, 1.2])]); break;
+        }
+        case 'engine': {
+          O += title('Động cơ dầu', 'Một máy chạy tất cả', 'minh hoạ');
+          const E = MC.engine; O += label('động cơ', 560, 1180, L([E.x + 0.1, E.y + 0.3, E.z]), fin(t, T.eng), ORG);
+          O += hero('≈ 70 mã lực', 130, 650, fin(t, T.hp - 0.2), ORG, 'start', '4 xi lanh, ≈ 2.700 vòng/phút', 84);
+          F = FOC('eng', [L([E.x - 0.35, E.y - 0.2, E.z]), L([E.x + 0.35, E.y + 0.35, E.z])]); break;
+        }
+        case 'belts': {
+          O += title('Dây curoa, puly', 'Chia sức cho từng bộ phận', 'sơ đồ minh hoạ');
+          const B = MC.belt; O += label('dây curoa', 150, 640, L([B.x, 1.2, -0.55]), fin(t, T.belts), ORG);
+          O += label('bơm dầu', 560, 1200, L(MC.hyd.pump), fin(t, T.pump - 0.1), YEL);
+          F = FOC('belt', [L([B.x, 0.8, -0.8]), L([B.x, 1.6, -0.3])]); break;
+        }
+        case 'safe': {
+          O += title('Khi bị nghẹt', 'Tắt máy, rút chìa khoá', '');
+          const hand = pj(c, K.ML(m, [-0.5, 0.4, -2.62]));
+          const a1 = fin(t, T.clog - 0.1) * (1 - fin(t, T.off - 0.15, 0.3));
+          O += tag('✕ Đừng thò tay khi máy chạy', 130, 650, a1, RED, 40) + tag('dao vẫn đang chạy!', 130, 730, a1 * fin(t, T.clog + 0.5), RED, 36) + xMark(hand[0], hand[1] - 60, 54, RED, a1);
+          const a2 = fin(t, T.off + 0.16, 0.3), a2k = a2 * (1 - fin(t, T.reach - 0.4, 0.3));
+          O += tag('✓ Tắt máy · rút chìa khoá', 130, 650, a2k, GRN, 40) + keyIcon(720, 637, a2k, fin(t, T.key, 0.6));
+          O += tag('✓ Dừng hẳn mới gỡ', 130, 650, fin(t, T.reach - 0.09, 0.3), GRN, 40);
+          const wb = K.ML(m, [-0.5, 0, -3.25]);
+          F = FOC('cut', [L([-1.1, 0.17, -2.3]), L([0.3, 0.6, -2.3]), pj(c, wb), pj(c, [wb[0], 1.8, wb[2]]), pj(c, [wb[0] - 0.35, 1.0, wb[2]]), pj(c, [wb[0] + 0.35, 1.0, wb[2]])]); break;
+        }
+        case 'real': {
+          O += title('Chạy hết tốc độ', 'Trước nuốt lúa, sau nhả rơm', 'tốc độ thật');
+          O += hero('2 người', 130, 650, fin(t, T.people2 - 0.2), YEL, 'start', 'thay ≈ 34 người cắt tay');
+          F = FOC('m', MACHBOX(m, c)); break;
+        }
+        case 'reveal': case 'card': {
+          const nm = fin(t, T.name, 0.35), nm0 = fin(t, T.name - 0.32, 0.3);
+          if (nm0 < 0.99) O += op(1 - nm0, title('Hoá ra đó là…', 'Cỗ máy bạn vừa làm', 'tốc độ thật'));
+          O += op(nm, title('MÁY GẶT ĐẬP LIÊN HỢP', '(nông dân gọi: máy cắt lúa)', 'tốc độ thật', 'MÁY NÔNG NGHIỆP', KCOL, 64));
+          const w1 = K.W('reveal', 'cắt'), w2 = K.W('reveal', 'đập'), w3 = K.W('reveal', 'sạch');
+          if (id === 'reveal') {
+            O += label('cắt', 150, 1180, L([-0.6, 0.2, -2.35]), fin(t, w1 - 0.1), YEL);
+            O += label('đập', 560, 640, L([MC.body.x0, MC.drum.y, 0.4]), fin(t, w2 - 0.1), YEL);
+            O += label('làm sạch', 560, 1200, L([MC.body.x0, MC.sieve.y, 0.7]), fin(t, w3 - 0.1), YEL);
+            F = FOC('m', MACHBOX(m, c));
+          }
+          if (id === 'card') {
+            const cd = fin(t, T.cardT, 0.5), id2 = ++LID, Lr = (i) => fin(t, T.cardT + 0.1 * i, 0.35);
+            O += op(cd, `<rect x="104" y="560" width="784" height="520" rx="22" fill="${OUT}" opacity="0.9" stroke="#3a4658" stroke-width="2"/>` +
+              op(Lr(0), TX(140, 660, 'Cắt – đập – làm sạch:', 56, GOLD, 900, 'start', `data-l="${id2}"`)) +
+              op(Lr(1), TX(140, 760, 'một lần chạy', 64, WH, 900, 'start', `data-l="${id2}"`)) +
+              op(Lr(1), TX(140, 850, 'qua ruộng.', 64, WH, 900, 'start', `data-l="${id2}"`)) +
+              op(Lr(2), TX(140, 940, '2 người thay ≈ 34 người cắt tay', 34, GRN, 800, 'start', `data-l="${id2}"`)) +
+              op(Lr(3), TX(140, 1030, 'Số liệu ≈ · hình minh hoạ', 30, KCOL, 700, 'start', `data-l="${id2}"`)));
+          }
+          break;
+        }
+      }
+      return { O, F };
+    }
+    function knifeOff(t) { return MC.head.pitch / 2 * Math.sin(K.phase('knife', t) * Math.PI * 2); }
+    function pipeMid(t, m) { const y = K.pipeYaw(t), U = MC.unl, d = U.L * 0.55; return [m.x + U.x - Math.sin(y) * d, m.y + U.y1 + 0.05, m.z + U.z - Math.cos(y) * d]; }
+
+    // =============================== RENDER ===============================
+    const CUTS = S.slice(1, K.NS);
+    function dip(t) { let a = 0; for (const c of CUTS) a = Math.max(a, 1 - Math.abs(t - c) / 0.2); return clamp(a); }
+    function render(t) {
+      LID = 0;
+      const id = K.sid(t), C = K.cams(t), m = K.mach(t), r = sceneText(id, t, C, m);
+      let s = DEFS + r.F;
+      s += `<rect x="0" y="0" width="1080" height="560" fill="url(#tb)"/>`;
+      s += r.O;
+      const d = dip(t); if (d > 0.01) s += `<rect width="1080" height="1920" fill="${OUT}" opacity="${(0.85 * d).toFixed(3)}"/>`;
+      document.getElementById('stage').innerHTML = s;
+      if (window.GLR) window.GLR(t);
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    window.__clock = clock;
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+    <script type="module">
+    // =============================== WEBGL WORLD (Three.js r170, SwiftShader-friendly) ===============================
+    import * as THREE from 'three';
+    import { buildCombine, buildPerson, buildSickle, buildBoat, buildTub, buildBladeTool, buildWorld, riceGeos, makeEnv, PART, loopAt, prng } from './models.js';
+    const K = window.GD, T = K.T, MC = K.MC, clamp = K.clamp, lerp = K.lerp, seg = K.seg, sm = K.sm;
+    const canvas = document.getElementById('gl');
+    const R = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    R.setPixelRatio(1); R.setSize(1080, 1920, false); R.autoClear = false;
+    R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15; R.outputColorSpace = THREE.SRGBColorSpace;
+    R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
+    const scene = new THREE.Scene();
+    scene.environment = makeEnv(R); scene.environmentIntensity = 0.7;
+    scene.fog = new THREE.Fog('#e9e1c8', 45, 190);
+    {
+      const g = new THREE.SphereGeometry(400, 32, 16), col = [], top = new THREE.Color('#86acd8'), hor = new THREE.Color('#f1e8cf'), pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) { const y = Math.max(0, pos.getY(i) / 400), c = hor.clone().lerp(top, Math.pow(y, 0.45)); col.push(c.r, c.g, c.b); }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      const sky = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -10; scene.add(sky);
+    }
+    scene.add(new THREE.HemisphereLight('#f3ecd8', '#6a5a40', 1.0));
+    const sun = new THREE.DirectionalLight('#fff0d6', 2.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 80 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
+    scene.add(sun, sun.target);
+    const SUNDIR = new THREE.Vector3(-0.55, 1, 0.42).normalize();
+
+    // ---------- world, machine, boat, people, props
+    const world = buildWorld(K.WORLD); scene.add(world.group);
+    const CB = buildCombine(MC); scene.add(CB.group); const A = CB.A;
+    const boat = buildBoat(); boat.group.position.set(K.BOAT.x, K.WORLD.waterY - 0.34, K.BOAT.z); scene.add(boat.group);
+    const kid = buildPerson({ shirt: '#f4f1ea', pants: '#2f5f9e', hat: 'non', scale: 0.74, shorts: true, barefoot: true, sleeve: 'short' }); scene.add(kid.group);
+    const kidSickle = buildSickle(); scene.add(kidSickle);
+    const farmers = [0, 1, 2, 3].map((i) => { const p = buildPerson({ shirt: ['#5b4a3a', '#3e4f6e', '#6d3f3a', '#4c5c44'][i], pants: '#262626', hat: 'non', barefoot: true }); scene.add(p.group); const s = buildSickle(); scene.add(s); return { p, s }; });
+    const worker = buildPerson({ shirt: '#4a6fa5', pants: '#2e3440', hat: 'cap', capCol: '#f0ead8' }); scene.add(worker.group);
+    const tub = buildTub(); tub.position.set(K.TUB[0], 0, K.TUB[1]); tub.rotation.y = 0.5; scene.add(tub);
+    const bladeTool = buildBladeTool(); scene.add(bladeTool);
+
+    // ---------- rice field: cells on a 0,25 m grid, LOD: detailed clumps near, crossed cards far, stubble where cut
+    const RG = riceGeos();
+    const riceMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color(1.55, 1.5, 1.42) });
+    const cardMat = new THREE.MeshLambertMaterial({ map: RG.cardTex, alphaTest: 0.5, side: THREE.DoubleSide, color: new THREE.Color(1.5, 1.42, 1.25) });
+    const strawMat = new THREE.MeshLambertMaterial({ color: new THREE.Color('#cdb46a').multiplyScalar(1.4) });
+    const IM = (g, m, n, shadow = false) => { const o = new THREE.InstancedMesh(g, m, n); o.frustumCulled = false; o.castShadow = shadow; o.receiveShadow = true; o.count = 0; scene.add(o); return o; };
+    const DET = IM(RG.clump, riceMat, 9000), CARD = IM(RG.card, cardMat, 42000), STUB = IM(RG.stubble, riceMat, 16000);
+    const TILL = IM(RG.tiller, riceMat, 2600, true);
+    const straw = (() => { const g = new THREE.CylinderGeometry(0.005, 0.005, 0.4, 3); g.rotateZ(Math.PI / 2); return g; })();
+    const ROW = IM(straw, strawMat, 9000);
+    for (const o of [TILL, STUB]) { for (let i = 0; i < o.instanceMatrix.count; i++) o.setColorAt(i, new THREE.Color(1, 1, 1)); }
+    const CELL = 0.25, FX0 = -40, FX1 = 3.2, FZ0 = -72, FZ1 = 30, NX = Math.round((FX1 - FX0) / CELL), NZ = Math.round((FZ1 - FZ0) / CELL), NC = NX * NZ;
+    const cx = new Float32Array(NC), cz = new Float32Array(NC), cr = new Float32Array(NC), csc = new Float32Array(NC), cj = new Float32Array(NC * 8);
+    { const r = prng(77); for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) { const k = i * NZ + j; cx[k] = FX0 + (i + 0.5) * CELL + (r() - 0.5) * 0.06; cz[k] = FZ0 + (j + 0.5) * CELL + (r() - 0.5) * 0.06; cr[k] = r() * Math.PI * 2; csc[k] = 0.92 + 0.16 * r(); for (let q = 0; q < 8; q++) cj[k * 8 + q] = r(); } }
+    // windrow straw pieces along the lanes (behind the straw outlet, x = lane + drum.x)
+    const WR = []; { const r = prng(91); for (let k = 0; k < 8; k++) { const x0 = K.LANE(k) + MC.drum.x; for (let z = FZ0; z < FZ1; z += 0.045) WR.push([k, x0 + (r() - 0.5) * 0.75, z + r() * 0.04, r() * Math.PI, 0.02 + r() * 0.06, 0.6 + r() * 0.7]); } }
+    const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _e = new THREE.Euler(), _ax = new THREE.Vector3();
+    const qY = new THREE.Quaternion(), qT = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
+    function setRY(o, n, x, y, z, ry, s, sy = s) { const c = Math.cos(ry), sn = Math.sin(ry), e = o.instanceMatrix.array, b = n * 16; e[b] = c * s; e[b + 1] = 0; e[b + 2] = -sn * s; e[b + 3] = 0; e[b + 4] = 0; e[b + 5] = sy; e[b + 6] = 0; e[b + 7] = 0; e[b + 8] = sn * s; e[b + 9] = 0; e[b + 10] = c * s; e[b + 11] = 0; e[b + 12] = x; e[b + 13] = y; e[b + 14] = z; e[b + 15] = 1; }
+    // tilt: rotate ry about Y, then tilt by th towards horizontal direction (dx, dz)
+    function qTilt(ry, th, dx, dz) { qY.setFromAxisAngle(Y, ry); if (th === 0) return qY; _ax.set(dz, 0, -dx).normalize(); qT.setFromAxisAngle(_ax, th); return qT.multiply(qY); }
+    function setQ(o, n, x, y, z, q, s = 1) { _p.set(x, y, z); _s.set(s, s, s); _m.compose(_p, q, _s); _m.toArray(o.instanceMatrix.array, n * 16); }
+    const frustum = new THREE.Frustum(), _pm = new THREE.Matrix4(), _sph = new THREE.Sphere(new THREE.Vector3(), 0.7);
+    const COL_TORN = new THREE.Color(1.0, 0.62, 0.48), COL_W = new THREE.Color(1, 1, 1), COL_OUT = new THREE.Color(1.5, 0.28, 0.22);
+    const H = MC.head, floorY = (lz) => H.yk + 0.025 + (lz - H.zk) / (H.zb - H.zk) * (H.yb - H.yk - 0.025);
+    const FANG = Math.atan2(MC.feed.y1 - MC.feed.y0, MC.feed.z1 - MC.feed.z0), FLEN = Math.hypot(MC.feed.y1 - MC.feed.y0, MC.feed.z1 - MC.feed.z0);
+    // one tiller of a build-lane plant (4 per cell): returns false if hidden
+    function tillerBuild(t, x, z, r1, r2, r3, ry, m, n) {
+      const B = K.BUILD, tc = B.t0 + (B.z0 + H.zk - z) / B.v, cutZ = K.cutterZ(m);
+      if (t < tc) {
+        const d = cutZ - z; let th = 0;
+        if (t >= K.st('reel') && d < 0.55) th = 0.42 * sm(clamp(1 - d / 0.55));
+        setQ(TILL, n, x, 0.17, z, qTilt(ry, th, 0, 1)); return true;
+      }
+      const tau = t - tc;
+      if (tc < K.st('reel')) {      // knife only: falls somewhere, mostly forward / sideways, onto the ground
+        const phi = Math.PI + (r1 - 0.5) * 2.4, dx = Math.sin(phi), dz = Math.cos(phi), u = clamp(tau / 0.8), fwd = r2 < 0.45, th = (fwd ? 1.35 : 1.5) * u * u;
+        // some topple out over the uncut crop in front (lying on the panicles), the rest drop to the ground
+        setQ(TILL, n, x + dx * 0.06 * u, fwd ? 0.17 + 0.5 * u * u : 0.17 - 0.13 * u, z + dz * (fwd ? 0.25 : 0.06) * u, qTilt(ry, th, dx, dz));
+        if (fwd) TILL.setColorAt(n, u > 0.5 && t > K.st('fall') + 0.7 && K.sid(t) === 'fall' ? COL_OUT : COL_W); else TILL.setColorAt(n, COL_W);
+        return true;
+      }
+      TILL.setColorAt(n, COL_W);
+      // reel stage: swept back onto the platform, lying heads-first towards the auger
+      const lx0 = x - m.x, lz0 = H.zk + 0.02 + 0.05 * r2, ryL = (r3 < 0.5 ? -1 : 1) * Math.PI / 2;
+      if (tau < 0.55) { const u = sm(tau / 0.55); const wx = x, wy = lerp(0.17, floorY(lz0) + 0.035, u), wz = lerp(z, m.z + lz0, u); setQ(TILL, n, wx, wy, wz, qTilt(lerp(ry, ryL, u), lerp(0.42, 1.5, u), 0, 1)); return true; }
+      const ta = Math.max(tc + 0.55, T.aug + 0.4), xT = MC.feed.x + (r1 - 0.5) * 0.36, dxT = xT - lx0, vA = 0.32, tArr = ta + Math.abs(dxT) / vA;
+      if (t < tArr || t < T.feed + 0.4) {
+        const u = t < ta ? 0 : clamp((t - ta) * vA / Math.max(1e-3, Math.abs(dxT))), lx = lx0 + dxT * u, lz = lerp(lz0, H.zk + 0.08, u);
+        setQ(TILL, n, m.x + lx, floorY(lz) + 0.035, m.z + lz, qTilt(ryL, 1.5, 0, 1)); return true;
+      }
+      const tf = Math.max(tArr, T.feed + 0.4), s = 0.45 * (t - tf) - 0.25 * r2;
+      if (s < 0) { const lx = xT; setQ(TILL, n, m.x + lx, floorY(H.zk + 0.08) + 0.035, m.z + H.zk + 0.08, qTilt(ryL, 1.5, 0, 1)); return true; }
+      if (s > FLEN + 0.3) return false;
+      const F = MC.feed, lz = s < 0.5 ? lerp(H.zk + 0.08, F.z0, s / 0.5) : F.z0 + (s - 0.5) * Math.cos(FANG), ly = s < 0.5 ? lerp(floorY(H.zk + 0.08), F.y0 + 0.03, s / 0.5) : F.y0 + 0.03 + (s - 0.5) * Math.sin(FANG);
+      setQ(TILL, n, m.x + xT, ly + 0.035, m.z + lz, qTilt(ryL, s < 0.5 ? 1.5 : Math.PI / 2 - FANG + 0.02, 0, 1)); return true;
+    }
+    let HOLES = [];
+    const holeAt = (x, z) => { for (const h of HOLES) if (x > h[0] && x < h[1] && z > h[2] && z < h[3]) return true; return false; };
+    function fieldUpdate(t, cam, m) {
+      const F = K.field(t), id = K.sid(t);
+      HOLES = [];
+      if (m.mode !== 'none' && id !== 'try') { const Tk = MC.track, hw = Tk.w / 2 + 0.06; for (const sx of [-1, 1]) HOLES.push([m.x + sx * Tk.x - hw, m.x + sx * Tk.x + hw, m.z - 1.3, m.z + 1.25]); }
+      _pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); frustum.setFromProjectionMatrix(_pm);
+      const px = cam.position.x, pz = cam.position.z, py = cam.position.y;
+      const dDet = py > 4 ? 6.5 : 5.5, dCard = 24;
+      let nd = 0, nc = 0, ns = 0, nt = 0;
+      const B = K.BLADE, bz = K.bladeZ(t);
+      for (let i = 0; i < NX; i++) {
+        const x0 = FX0 + (i + 0.5) * CELL; if (x0 > K.WORLD.dikeX0 - 0.1) continue;
+        for (let j = 0; j < NZ; j++) {
+          const k = i * NZ + j, x = cx[k], z = cz[k], dx = x - px, dz = z - pz, d2 = dx * dx + dz * dz;
+          if (d2 > 140 * 140) continue;
+          _sph.center.set(x, 0.45, z); _sph.radius = d2 > dCard * dCard ? 1.2 : 0.6;
+          if (!frustum.intersectsSphere(_sph)) continue;
+          const inHero = F.hero && x > F.hero.x0 && x < F.hero.x1 && z > F.hero.z0 && z < F.hero.z1;
+          const inBlade = F.blade && x > F.blade.x0 && x < F.blade.x1 && z > F.blade.z0 && z < F.blade.z1;
+          if (F.clear && d2 < F.clear * F.clear && !inHero) continue;
+          if (inHero) {
+            if (F.clear && d2 < (F.clear * 0.8) ** 2) continue;
+            if (ns < 16000 && !holeAt(x, z)) { setRY(STUB, ns, x, 0, z, cr[k], csc[k]); STUB.setColorAt(ns, COL_W); ns++; }
+            for (let q = 0; q < 4; q++) { if (nt >= 2600) break; const a = cr[k] + q * 1.57, ox = Math.sin(a) * 0.024, oz = Math.cos(a) * 0.024;
+              if (tillerBuild(t, x + ox, z + oz, cj[k * 8 + q], cj[k * 8 + 4 + q], cj[k * 8 + ((q + 2) % 8)], cr[k] + q * 1.9, m, nt)) nt++; }
+            continue;
+          }
+          if (inBlade) {    // plant pushed flat by the single blade (pivot at the ground)
+            const th = 1.3 * sm(clamp((z - bz + 0.12) / 0.3)), q = qTilt(cr[k], 0, 0, 1).clone(), tq = qTilt(0, th, 0, -1).clone(), torn = th > 0.6 && t > T.push;
+            if (ns < 16000) { setQ(STUB, ns, x, 0, z, tq.clone().multiply(q), csc[k]); STUB.setColorAt(ns, torn ? COL_TORN : COL_W); ns++; }
+            for (let s4 = 0; s4 < 4; s4++) { if (nt >= 2600) break; const a = cr[k] + s4 * 1.57, ox = Math.sin(a) * 0.024, oz = Math.cos(a) * 0.024;
+              const base = new THREE.Vector3(ox, 0.17, oz).applyQuaternion(tq); setQ(TILL, nt, x + base.x, base.y, z + base.z, tq.clone().multiply(qTilt(cr[k] + s4 * 1.9, (cj[k * 8 + s4] - 0.5) * 0.12, 1, 0))); TILL.setColorAt(nt, torn ? COL_TORN : COL_W); nt++; }
+            continue;
+          }
+          if (K.isCut(F, x, z)) { if (holeAt(x, z)) continue; if (d2 < 30 * 30 && ns < 16000) { setRY(STUB, ns, x, 0, z, cr[k], csc[k]); STUB.setColorAt(ns, COL_W); ns++; } continue; }
+          if (d2 < dDet * dDet && nd < 9000) {
+            let th = 0;    // stalks just ahead of the running header lean back (reel)
+            if (F.lane && x > F.lane.x + H.x0 && x < F.lane.x + H.x1) { const dd = F.lane.cz - z; if (dd > 0 && dd < 0.6) th = 0.4 * (1 - dd / 0.6); }
+            if (th > 0) setQ(DET, nd, x, 0, z, qTilt(cr[k], th, 0, 1), csc[k]); else setRY(DET, nd, x, 0, z, cr[k], csc[k]);
+            nd++;
+          } else if (d2 < dCard * dCard) { if (nc < 42000) setRY(CARD, nc++, x, 0, z, cr[k], csc[k]); }
+          else if ((i & 1) === 0 && (j & 1) === 0 && nc < 42000) setRY(CARD, nc++, x + 0.12, 0, z + 0.12, cr[k], 1.9 * csc[k], csc[k]);
+        }
+      }
+      DET.count = nd; CARD.count = nc; STUB.count = ns; TILL.count = nt;
+      for (const o of [DET, CARD, STUB, TILL]) o.instanceMatrix.needsUpdate = true;
+      if (STUB.instanceColor) STUB.instanceColor.needsUpdate = true; if (TILL.instanceColor) TILL.instanceColor.needsUpdate = true;
+      // windrows
+      let nw = 0;
+      for (const w of WR) {
+        const [k, x, z, ry, y, s] = w;
+        const done = k < F.n, cur = F.lane && Math.abs(K.LANE(k) - F.lane.x) < 0.1 && z > F.lane.rz + 0.2;
+        if (!done && !cur) continue;
+        const dx = x - px, dz = z - pz; if (dx * dx + dz * dz > 50 * 50) continue;
+        _sph.center.set(x, 0.1, z); _sph.radius = 0.3; if (!frustum.intersectsSphere(_sph)) continue;
+        if (nw < 9000) setRY(ROW, nw++, x, y, z, ry, s);
+      }
+      ROW.count = nw; ROW.instanceMatrix.needsUpdate = true;
+    }
+
+    // ---------- particles (machine-local): grain, chaff, straw bits, air arrows, unthreshed heads
+    const PG = new THREE.Group(); CB.group.add(PG);
+    const grainG = new THREE.SphereGeometry(0.007, 6, 4); grainG.scale(1, 1, 1.9);
+    const gMat = new THREE.MeshStandardMaterial({ color: '#f0bd3c', roughness: 0.5, emissive: '#5a3a00', emissiveIntensity: 0.5 });
+    const chMat = new THREE.MeshStandardMaterial({ color: '#9aa0a4', roughness: 0.8, side: THREE.DoubleSide, emissive: '#303030' });
+    const bitMat = new THREE.MeshStandardMaterial({ color: '#a7b65a', roughness: 0.8, emissive: '#283010' });
+    const airMat = new THREE.MeshBasicMaterial({ color: '#6cb8ff', transparent: true, opacity: 0.85, depthWrite: false });
+    const headMat = new THREE.MeshStandardMaterial({ color: '#e7b340', roughness: 0.6, emissive: '#604000', emissiveIntensity: 0.6 });
+    const PIM = (g, mtl, n) => { const o = new THREE.InstancedMesh(g, mtl, n); o.frustumCulled = false; o.count = 0; PG.add(o); return o; };
+    const PGR = PIM(grainG, gMat, 1400), PCH = PIM(new THREE.PlaneGeometry(0.022, 0.014), chMat, 500), PBT = PIM((() => { const g = new THREE.CylinderGeometry(0.004, 0.004, 0.09, 3); return g; })(), bitMat, 500);
+    const PST = PIM((() => { const g = new THREE.CylinderGeometry(0.005, 0.005, 0.32, 3); return g; })(), strawMat, 160);
+    const PAIR = PIM((() => { const a = new THREE.ConeGeometry(0.03, 0.08, 8); a.rotateX(Math.PI / 2); a.translate(0, 0, 0.1); const b = new THREE.CylinderGeometry(0.008, 0.008, 0.14, 6); b.rotateX(Math.PI / 2); return mergeG([a, b]); })(), airMat, 80);
+    const PHD = PIM((() => { const g = new THREE.SphereGeometry(0.03, 8, 6); g.scale(0.6, 0.6, 1.8); return g; })(), headMat, 24);
+    const streamM = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 1, 12, 1, true), new THREE.MeshStandardMaterial({ color: '#e8b844', roughness: 0.7, transparent: true, opacity: 0.38, depthWrite: false })); scene.add(streamM);
+    const mixHeap = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.12, 18), new THREE.MeshStandardMaterial({ color: '#c9a64a', roughness: 0.9 })); mixHeap.position.set(-0.47, 0.8, 0.45); PG.add(mixHeap);
+    const mudRings = new THREE.Group(); scene.add(mudRings);
+    for (const [x, z] of [[-0.85, -0.95], [0.85, -0.95], [-0.85, 0.95], [0.85, 0.95]]) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshStandardMaterial({ color: '#3b2f22', roughness: 0.6, metalness: 0.1 })); d.rotation.x = -Math.PI / 2; d.position.set(x, 0.012, z); d.scale.set(0.8, 1.4, 1); mudRings.add(d); }
+    const prints = new THREE.Group(); scene.add(prints);
+    for (const sx of [-1, 1]) { const d = new THREE.Mesh(new THREE.BoxGeometry(MC.track.w + 0.1, 0.07, MC.track.contact[1] - MC.track.contact[0] + 0.1), new THREE.MeshBasicMaterial({ color: '#5fff9a', transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false })); d.position.set(sx * MC.track.x, 0.0, (MC.track.contact[0] + MC.track.contact[1]) / 2); d.renderOrder = 3; prints.add(d); }
+    const clogG = new THREE.Group(); scene.add(clogG);
+    { const r = prng(5); const geo = RG.tiller; for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(geo, riceMat); o.rotation.set(1.2 + r() * 0.8, r() * 6.28, (r() - 0.5) * 1.2); o.position.set((r() - 0.5) * 0.25, 0.05 + r() * 0.08, (r() - 0.5) * 0.15); o.scale.setScalar(0.8); clogG.add(o); } }
+    const bundle = new THREE.Group(); scene.add(bundle);
+    const fb = [0, 1, 2, 3].map((i) => { const g = new THREE.Group(), r = prng(60 + i); for (let k = 0; k < 6; k++) { const o = new THREE.Mesh(RG.tiller, riceMat); o.rotation.set((r() - 0.5) * 0.3, r() * 6.28, (r() - 0.5) * 0.3); o.position.set((r() - 0.5) * 0.03, -0.1, (r() - 0.5) * 0.03); g.add(o); } scene.add(g); g.visible = false; return g; });
+    { const r = prng(6); for (let i = 0; i < 7; i++) { const o = new THREE.Mesh(RG.tiller, riceMat); o.rotation.set((r() - 0.5) * 0.25, r() * 6.28, (r() - 0.5) * 0.25); o.position.set((r() - 0.5) * 0.03, -0.12, (r() - 0.5) * 0.03); bundle.add(o); } }
+    function mergeG(list) { const pos = [], nor = []; for (const g0 of list) { const g = g0.index ? g0.toNonIndexed() : g0; const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); } } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return o; }
+    const hsh = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
+
+    function particles(t, id, m) {
+      let ng = 0, nch = 0, nb = 0, ns = 0, na = 0, nh = 0;
+      const D = MC.drum, Sv = MC.sieve, Lf = MC.lift, slow = 0.35;
+      const G = (x, y, z, ry = 0, s = 1) => { if (ng < 1400) setQ(PGR, ng++, x, y, z, _q.setFromEuler(_e.set(0, ry, 0.6)), s); };
+      const sieveOn = ['sieve', 'fan', 'return', 'lift'].includes(id), fanOn = ['fan', 'return'].includes(id);
+      const inside = ['drum', 'knock', 'axial', 'mix', 'sieve', 'fan', 'return', 'lift'].includes(id);
+      const sieveDz = sieveOn ? 0.03 * Math.sin(K.phase('sieve', t) * Math.PI * 2) : 0;
+      if (inside) {
+        const dPh = K.phase('drum', t) * Math.PI * 2;
+        // straw spiralling along the drum (axial flow), then out of the rear
+        const showStraw = (id !== 'drum' || t > T.spikes - 0.5) && id !== 'lift';
+        if (showStraw) for (let i = 0; i < 70; i++) {
+          const L = 2.4, u = ((hsh(i, 1) * L + t * 0.22) % L), z = D.z0 + 0.06 + u;
+          if (z < D.z1) { const a = hsh(i, 2) * 6.28 + dPh * 0.55, r = D.r + 0.018; _q.setFromEuler(_e.set(0.35, 0, a + Math.PI / 2)); setQ(PST, ns++, D.x + Math.cos(a) * r, D.y + Math.sin(a) * r, z, _q, 0.55); }
+          else if (id === 'axial' || id === 'drum' || id === 'knock') { const tt = (z - D.z1) / 0.22, x = D.x + (hsh(i, 3) - 0.5) * 0.3, y = 1.25 - 1.1 * tt * tt, zz = MC.body.z1 + 0.05 + tt * 0.35; if (y > 0.05) { _q.setFromEuler(_e.set(1.2, hsh(i, 4) * 3, tt * 2)); setQ(PST, ns++, x, y, zz, _q, 0.8); } }
+        }
+        // grains knocked off, through the concave, falling down
+        const nG = id === 'drum' ? Math.round(160 * seg(t, T.spikes, T.spikes + 1.5)) : id === 'lift' ? 0 : 420;
+        for (let i = 0; i < nG; i++) {
+          const P = 1.3, ph = (hsh(i, 5) * P + t) % P, z = D.z0 + 0.12 + hsh(i, 6) * (D.z1 - D.z0 - 0.2), a0 = -Math.PI * (0.15 + 0.7 * hsh(i, 7));
+          if (ph < 0.25) { const a = a0 + ph * 2.4, r = D.r + 0.01 + ph * 0.12; G(D.x + Math.cos(a) * r, D.y + Math.sin(a) * r, z, i); continue; }
+          const tt = ph - 0.25, x0 = D.x + Math.cos(a0 + 0.6) * (D.rg + 0.01), y0 = D.y + Math.sin(a0 + 0.6) * (D.rg + 0.01);
+          let y = y0 - 0.5 * 2.2 * tt * tt, x = x0 + Math.cos(a0 + 0.6) * 0.08 * tt, zz = z;
+          if (sieveOn && y < Sv.y + 0.02) { // on the sieve: drop through the holes to the trough, then to the lift auger
+            const t2 = tt - Math.sqrt(Math.max(0, 2 * (y0 - Sv.y - 0.02) / 2.2)); y = Math.max(Lf.y0 + 0.02, Sv.y - 0.6 * t2); zz = z + sieveDz;
+            if (y <= Lf.y0 + 0.021) { zz = Lf.z + (hsh(i, 8) - 0.5) * 0.05; x = x + Math.min(1, t2 * 0.4) * (Lf.x1 - x); }
+            if (fanOn && y > Lf.y0 + 0.03) x += 0; }
+          if (!sieveOn && y < 0.765) { if (id === 'mix') continue; y = 0.765; }
+          if (x < -1.1 || x > 0.3) continue;
+          G(x, y, zz, i);
+        }
+        // mix: straw bits + empty grains falling with the good grain onto the floor heap
+        if (['mix', 'sieve', 'fan'].includes(id)) for (let i = 0; i < 160; i++) {
+          const P = 1.6, ph = (hsh(i, 11) * P + t) % P, z = D.z0 + 0.2 + hsh(i, 12) * 1.2, a = -Math.PI * (0.25 + 0.5 * hsh(i, 13));
+          const x0 = D.x + Math.cos(a) * D.rg, y0 = D.y + Math.sin(a) * D.rg; let x = x0, y = y0 - 0.5 * 1.6 * ph * ph, zz = z;
+          const light = i % 2 === 0;
+          if (fanOn && y < Sv.y + 0.15) { const tt = ph - Math.sqrt(Math.max(0, 2 * (y0 - Sv.y - 0.15) / 1.6)); y = Sv.y + 0.15 + (light ? 0.25 * tt : -0.6 * tt); zz = z + (light ? 1.3 * tt : 0.5 * tt); if (zz > MC.body.z1 + 0.2) y -= (zz - MC.body.z1 - 0.2) * 0.8; if (!light && y < Sv.y + 0.03) { y = Sv.y + 0.03; zz = Math.min(Sv.z1, zz); } }
+          else if (sieveOn && y < Sv.y + 0.03) { const tt = ph - Math.sqrt(Math.max(0, 2 * (y0 - Sv.y - 0.03) / 1.6)); y = Sv.y + 0.03; zz = z + 0.18 * tt + sieveDz; if (zz > Sv.z1) { y -= (zz - Sv.z1) * 2.5; } }
+          else if (y < 0.77) y = 0.77 + 0.03 * hsh(i, 14);
+          if (y < 0.05) continue;
+          _q.setFromEuler(_e.set(ph * 5, i, ph * 3));
+          if (light) { if (nch < 500) setQ(PCH, nch++, x + (hsh(i, 15) - 0.5) * 0.4, y, zz, _q, fanOn ? 2.3 : 1.5); } else if (nb < 500) setQ(PBT, nb++, x + (hsh(i, 16) - 0.5) * 0.4, y, zz, _q, 1);
+        }
+        // fan air: blue arrows from the fan outlet rearwards through the sieve
+        if (id === 'fan' || id === 'return') for (let i = 0; i < 36; i++) { const u = (hsh(i, 21) + t * 0.45) % 1, z = MC.fan.z + 0.2 + u * (MC.body.z1 + 0.3 - MC.fan.z - 0.2), y = Sv.y - 0.05 + (hsh(i, 22)) * 0.3 + u * 0.12, x = Sv.x0 + 0.08 + hsh(i, 23) * (Sv.x1 - Sv.x0 - 0.16); _q.setFromEuler(_e.set(-0.12, 0, 0)); setQ(PAIR, na++, x, y, z, _q, 1.6); }
+        // returns: unthreshed heads from the sieve end → trough → up the inclined tube → drum front
+        if (id === 'return') { const Rt = MC.ret, path = [[-0.47, Sv.y + 0.05, Sv.z1 - 0.05], [-0.47, Rt.y0, Rt.z0], [Rt.x0, Rt.y0, Rt.z0], [Rt.x0, Rt.y1, Rt.z1], [-0.47, D.y + 0.1, D.z0 + 0.1]], seglen = [], tot = []; let acc = 0;
+          for (let k = 0; k < path.length - 1; k++) { const a = path[k], b = path[k + 1]; const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); seglen.push(l); acc += l; tot.push(acc); }
+          for (let i = 0; i < 7; i++) { let s = ((i / 7) * acc + t * 0.35) % acc, k = 0; while (s > seglen[k]) { s -= seglen[k]; k++; } const a = path[k], b = path[k + 1], u = s / seglen[k]; _q.setFromEuler(_e.set(0, t * 2 + i, 0)); setQ(PHD, nh++, lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u), _q, 1); } }
+        // elevator: grain climbing the vertical auger and dropping into the tank
+        if (id === 'lift') for (let i = 0; i < 220; i++) { const u = (hsh(i, 31) + t * 0.3) % 1, a = hsh(i, 32) * 6.28 + K.phase('lift', t) * 6.28; let x, y, z;
+          if (u < 0.25) { x = lerp(Lf.x0 + 0.3, Lf.x1, u / 0.25); y = Lf.y0 - 0.02; z = Lf.z + Math.sin(a) * 0.025; }
+          else if (u < 0.85) { const v = (u - 0.25) / 0.6; x = Lf.x1 + Math.cos(a) * 0.03; y = lerp(Lf.y0, Lf.y1, v); z = Lf.z + Math.sin(a) * 0.03; }
+          else { const v = (u - 0.85) / 0.15; x = Lf.x1 + 0.22 + v * 0.15; y = Lf.y1 - 0.05 - v * v * 0.8; z = Lf.z + (hsh(i, 33) - 0.5) * 0.1; const top = MC.tank.y0 + 0.02 + K.tankFill(t) * (MC.tank.y1 - MC.tank.y0 - 0.15); if (y < top) continue; }
+          G(x, y, z, i, 1.1); }
+      }
+      // straw spilling out of the rear hood when driving (outside, real speed)
+      if (['charge', 'real', 'reveal', 'card', 'track'].includes(id)) for (let i = 0; i < 50; i++) { const P = 0.55, ph = (hsh(i, 41) * P + t) % P; const y = 1.1 - 0.5 * 9.8 * ph * ph * 0.45; if (y < 0.03) continue; _q.setFromEuler(_e.set(ph * 6 + i, i, ph * 4)); setQ(PST, ns++, D.x + (hsh(i, 42) - 0.5) * 0.45, y, MC.body.z1 + 0.25 + ph * 0.4, _q, 1); }
+      // unloading stream: grains around the column from the spout down into the boat
+      streamM.visible = false;
+      const pr = K.pouring(t);
+      if (pr > 0.01 && m.mode !== 'none') {
+        const sp = spoutWorld(t, m), bot = boat.group.position.y + 0.12 + 0.42 * K.boatHeap(t) + 0.05, h = sp[1] - bot;
+        streamM.visible = true; streamM.position.set(sp[0], (sp[1] + bot) / 2, sp[2]); streamM.scale.set(pr, h, pr);
+        for (let i = 0; i < 520; i++) { const u = (hsh(i, 51) + t * 2.2) % 1, y = sp[1] - u * h, r = 0.03 + 0.1 * u * hsh(i, 52), a = hsh(i, 53) * 6.28 + u * 2;
+          const lx = sp[0] + Math.cos(a) * r - m.x, lz = sp[2] + Math.sin(a) * r - m.z; G(lx, y - m.y, lz, i, 1.6); }
+      }
+      PGR.count = ng; PCH.count = nch; PBT.count = nb; PST.count = ns; PAIR.count = na; PHD.count = nh;
+      for (const o of [PGR, PCH, PBT, PST, PAIR, PHD]) o.instanceMatrix.needsUpdate = true;
+      mixHeap.visible = false; if (mixHeap.visible) mixHeap.scale.setScalar(0.5 + 0.8 * seg(t, K.st('mix'), K.en('mix')));
+    }
+    function spoutWorld(t, m) { const y = K.pipeYaw(t), U = MC.unl, d = U.L - 0.02; return [m.x + U.x - Math.sin(y) * d, m.y + U.y1 + 0.05 - 0.3, m.z + U.z - Math.cos(y) * d]; }
+
+    // ---------- people poses
+    // generic bend-and-cut pose (forward = −z in the person's frame)
+    function cutPose(p, sk, ph, bendK = 1) {
+      const c = ph % 1, reach = sm(clamp(c / 0.35)), cut = sm(clamp((c - 0.35) / 0.3)), lift = sm(clamp((c - 0.7) / 0.3));
+      // bent ≈ 55° at the hips, knees soft, torso kept at its natural length (no stretched capsule), face forward-down
+      const a = 0.96 * bendK, TL = 0.34, pel = [0, 0.84, 0.1], chest = [0, pel[1] + Math.cos(a) * TL, pel[2] - Math.sin(a) * TL], head = [0, chest[1] + 0.13, chest[2] - 0.17];
+      const sh = [[-0.17, chest[1] + 0.03, chest[2] + 0.03], [0.17, chest[1] + 0.03, chest[2] + 0.03]];
+      const lh = [lerp(-0.1, -0.04, reach) - 0.06 * lift, lerp(0.74, 0.56, reach) + 0.28 * lift, lerp(-0.4, -0.56, reach) + 0.2 * lift];
+      const rh = [lerp(0.26, -0.06, cut), lerp(0.7, 0.5, reach) + 0.02 * cut + 0.25 * lift, lerp(-0.34, -0.54, reach)];
+      p.pose({ pelvis: pel, chest, head, sh, hand: [lh, rh], hip: [[-0.1, pel[1] - 0.04, pel[2]], [0.1, pel[1] - 0.04, pel[2]]], foot: [[-0.2, 0.05, -0.1], [0.2, 0.05, 0.2]], elbowPole: [[-1, -0.5, 0.5], [1, -0.5, 0.5]], kneePole: [0, 0.2, -1], headPitch: 0.12 });
+      sk.position.set(rh[0], rh[1], rh[2]); sk.rotation.set(-0.3, lerp(-0.6, 0.6, cut), 0);
+    }
+    function standPose(p, armL = [-0.22, 0.8, -0.05], armR = [0.24, 0.85, -0.2]) {
+      p.pose({ pelvis: [0, 0.95, 0], chest: [0, 1.3, -0.01], head: [0, 1.57, -0.03], sh: [[-0.18, 1.4, 0], [0.18, 1.4, 0]], hand: [armL, armR], hip: [[-0.1, 0.92, 0], [0.1, 0.92, 0]], foot: [[-0.14, 0.05, 0.02], [0.14, 0.05, -0.04]], elbowPole: [[-1, -1, 0.6], [1, -1, 0.6]], kneePole: [0, 0, -1], headPitch: 0.05 });
+    }
+    function peopleUpdate(t, id, m) {
+      kid.group.visible = kidSickle.visible = ['try', 'hand', 'flail'].includes(id); bundle.visible = id === 'flail' || id === 'hand';
+      for (const f of farmers) f.p.group.visible = f.s.visible = id === 'farm';
+      worker.group.visible = id === 'safe'; tub.visible = id === 'flail' || id === 'hand' || id === 'try'; bladeTool.visible = id === 'blade';
+      clogG.visible = id === 'safe';
+      if (id === 'farm') farmers.forEach((f, i) => { const x = K.FARM[0] - 2.0 + i * 1.35, z = K.FARM[1] + (i % 2) * 0.35 + 0.15; f.p.group.position.set(x, 0, z); f.p.group.rotation.y = -0.55 + (i - 1.5) * 0.08; f.s.parent !== f.p.inner && f.p.inner.add(f.s); cutPose(f.p, f.s, t / 1.7 + i * 0.29, 1.0);
+        fb[i].visible = true; fb[i].position.copy(f.p.hands[0].getWorldPosition(new THREE.Vector3())); fb[i].rotation.set(0.2, 0, -0.3); });
+      fb.forEach((b) => { if (id !== 'farm') b.visible = false; });
+      if (kid.group.visible) {
+        kid.group.position.set(K.KID[0], 0, K.KID[1] + 0.25); kid.group.rotation.y = id === 'try' ? Math.PI - 0.55 : 0;
+        if (kidSickle.parent !== kid.inner) kid.inner.add(kidSickle);
+        if (id === 'try') { standPose(kid, [-0.24, 0.82, -0.02], [0.26, 0.95, -0.22]); kidSickle.position.set(0.26, 0.95, -0.22); kidSickle.rotation.set(-0.2, 0.3, 0); }
+        if (id === 'hand') { const ph = Math.max(0, t - K.st('hand') - 0.3) / 1.7; cutPose(kid, kidSickle, ph, 1.0); const c = ph % 1; bundle.visible = c > 0.7; if (bundle.visible) { const h = kid.hands[0].getWorldPosition(new THREE.Vector3()); bundle.position.copy(h); bundle.rotation.set(0.3, 0, 0.2); bundle.scale.setScalar(0.9); } }
+        if (id === 'flail') {   // swing the bundle overhead and slam it on the tub ladder
+          kid.group.position.set(K.TUB[0] - 0.05, 0, K.TUB[1] + 0.95); kid.group.rotation.y = 0.12; kidSickle.visible = false;
+          const c = ((t - K.st('flail')) / 1.25) % 1, up = c < 0.6 ? sm(c / 0.6) : 1 - sm((c - 0.6) / 0.22) * (c < 0.82 ? 1 : 1);
+          const hy = lerp(0.62, 1.55, c < 0.82 ? up : 0), hz = lerp(-0.62, -0.05, c < 0.82 ? up : 0);
+          kid.pose({ pelvis: [0, 0.92, 0.05], chest: [0, 1.25, -0.08 + 0.05 * up], head: [0, 1.5, -0.12], sh: [[-0.17, 1.36, -0.06], [0.17, 1.36, -0.06]], hand: [[-0.06, hy, hz], [0.06, hy + 0.02, hz + 0.03]], hip: [[-0.1, 0.9, 0.05], [0.1, 0.9, 0.05]], foot: [[-0.18, 0.05, -0.1], [0.18, 0.05, 0.15]], elbowPole: [[-1, -0.3, 0.6], [1, -0.3, 0.6]], kneePole: [0, 0, -1], headPitch: 0.35 });
+          const h = kid.hands[0].getWorldPosition(new THREE.Vector3()); bundle.position.copy(h); bundle.rotation.set(-0.4 + 2.2 * (c < 0.82 ? up : 0) - 1.6, 0.1, 0); bundle.scale.setScalar(0.85);
+        }
+      }
+      if (id === 'safe') {   // worker in front of the header: ✕ reaches in while it runs → steps back → ✓ after stop
+        const base = K.ML(m, [-0.5, 0, -3.25]); worker.group.position.set(base[0], 0, base[2]); worker.group.rotation.y = Math.PI;
+        const r1 = sm(seg(t, T.clog - 0.1, T.clog + 0.7)) * (1 - sm(seg(t, T.off - 0.4, T.off + 0.3))), r2 = sm(seg(t, T.reach - 0.2, T.reach + 0.6)), r = Math.max(r1, r2);
+        const ch = [0, lerp(1.3, 1.08, r), lerp(-0.01, -0.35, r)], pel = [0, lerp(0.95, 0.88, r), lerp(0, 0.12, r)];
+        worker.pose({ pelvis: pel, chest: ch, head: [0, ch[1] + lerp(0.27, 0.12, r), ch[2] - lerp(0.02, 0.2, r)], sh: [[-0.18, ch[1] + 0.08, ch[2]], [0.18, ch[1] + 0.08, ch[2]]], hand: [[-0.24, lerp(0.8, 0.75, r), lerp(-0.05, -0.3, r)], [lerp(0.24, 0.05, r), lerp(0.85, 0.42, r), lerp(-0.2, -0.62, r)]], hip: [[-0.1, pel[1] - 0.03, pel[2]], [0.1, pel[1] - 0.03, pel[2]]], foot: [[-0.15, 0.05, 0.05], [0.15, 0.05, -0.15]], elbowPole: [[-1, -1, 0.6], [1, -1, 0.6]], kneePole: [0, 0, -1], headPitch: 0.4 * r });
+        clogG.position.set(...K.ML(m, [-0.5, H.yk + 0.02, H.zk - 0.05])); const gone = sm(seg(t, T.reach + 0.5, T.reach + 1.0)); clogG.scale.setScalar(1 - 0.999 * gone);
+        A.key.visible = t < T.key + 0.2;
+      } else A.key.visible = true;
+    }
+
+    // ---------- machine per-frame state
+    function setPart(name, vis, k, hl) { const g = CB.parts[name]; if (g) g.visible = vis; for (const r of PART[name] || []) { r.m.color.copy(r.c).multiplyScalar(k); if (r.e) r.m.emissive.copy(r.c).multiplyScalar(0.55 * hl); } }
+    const lugQ = new THREE.Quaternion(), INSIDE = ['drum', 'knock', 'axial', 'mix', 'sieve', 'fan', 'return', 'lift'];
+    function machineUpdate(t, id, m) {
+      CB.group.visible = m.mode !== 'none';
+      CB.group.position.set(m.x, m.y, m.z);
+      const ps = K.partsState(t); for (const p in ps) setPart(p, ps[p].vis, ps[p].k, ps[p].hl);
+      CB.parts.shell.visible = true; setPart('shell', true, 1, 0); CB.parts.wheels.visible = !!m.wheels; CB.parts.tracks.visible = !m.wheels && CB.parts.tracks.visible;
+      // mechanisms
+      { const up = id === 'auger' ? 1 : 0; CB.parts.reel.position.set(0, 1.5 * up, -0.25 * up); if (id === 'pile') CB.parts.reel.visible = false; }
+      A.panSideL.visible = id !== 'reel';
+      const inside = INSIDE.includes(id); CB.parts.housing.visible = inside; A.backHi.visible = A.cutBack.visible = id !== 'lift';
+      A.tankGlass.forEach((o) => (o.visible = inside || id === 'engine' || id === 'belts'));
+      boat.group.visible = !inside && !['drum', 'engine', 'belts'].includes(id);
+      if (id === 'lift') { CB.parts.drum.visible = false; CB.parts.concave.visible = false; }
+      if (id === 'safe') { const fl = (0.55 + 0.45 * Math.sin(t * 14)) * sm(seg(t, T.clog + 0.2, T.clog + 0.6)) * (1 - sm(seg(t, T.off - 0.2, T.off + 0.1))); for (const n of ['cutter', 'reel']) for (const r of PART[n] || []) if (r.e) r.m.emissive.setRGB(0.9 * fl, 0.05 * fl, 0.02 * fl); }
+      A.knife.position.x = MC.head.pitch / 2 * Math.sin(K.phase('knife', t) * Math.PI * 2);
+      const ra = K.phase('reel', t); A.reelSpider.rotation.x = -ra;
+      A.bats.forEach((b, i) => { const a = -ra + i / MC.reel.nBat * Math.PI * 2; b.position.set(0, MC.reel.y + Math.cos(a) * MC.reel.r, MC.reel.z + Math.sin(a) * MC.reel.r); });
+      A.auger.rotation.x = K.phase('auger', t) * Math.PI * 2;
+      { const fl = A.feedLoop, s0 = K.phase('feed', t), L = fl.L, per = 2 * L + 0.44; for (let i = 0; i < 16; i++) { let s = ((s0 + i * per / 16) % per + per) % per, y, z; if (s < L) { z = s; y = 0.03; } else if (s < L + 0.22) { const a = (s - L) / 0.22 * Math.PI; z = L - 0.08 + Math.sin(a) * 0.07 + 0.08 - 0.0; y = 0.1 - Math.cos(a) * 0.07; } else if (s < 2 * L + 0.22) { z = L - (s - L - 0.22); y = 0.17; } else { const a = (s - 2 * L - 0.22) / 0.22 * Math.PI; z = -Math.sin(a) * 0.07 + 0.0; y = 0.1 + Math.cos(a) * 0.07; } setQ(A.slats, i, 0, y + 0.013, clamp(z, 0.02, L - 0.02), _q.identity()); } A.slats.instanceMatrix.needsUpdate = true; }
+      A.drum.rotation.z = -K.phase('drum', t) * Math.PI * 2;
+      A.sieve.position.z = 0.03 * Math.sin(K.phase('sieve', t) * Math.PI * 2);
+      A.fan.rotation.x = -K.phase('fan', t) * Math.PI * 2;
+      A.liftH.rotation.x = K.phase('lift', t) * Math.PI * 2; A.liftV.rotation.y = K.phase('lift', t) * Math.PI * 2;
+      A.retFlight.rotation.y = K.phase('ret', t) * Math.PI * 2;
+      A.engFan.rotation.x = K.phase('engine', t) * Math.PI * 2; A.crank.rotation.x = K.phase('engine', t) * Math.PI * 2 * 0.3; A.jack.rotation.x = A.crank.rotation.x;
+      for (const p of A.pulleys) p.w.rotation.x = -K.phase('belt', t) * 0.25 / p.r;
+      for (const b of A.belts) b.tex.offset.x = -(K.phase('belt', t) * 0.25 / b.L * b.tex.repeat.x) % 1;
+      A.pipe.rotation.y = K.pipeYaw(t);
+      A.fill.scale.y = 1; A.fillBox.scale.y = Math.max(0.01, K.tankFill(t) * (MC.tank.y1 - MC.tank.y0 - 0.2)); A.fillBox.position.y = A.fillBox.scale.y / 2; A.fillHeap.position.y = A.fillBox.scale.y + 0.1;
+      // tracks: lugs along the loop, wheels spin with ground distance
+      const ts = K.phase('track', t) || 0, lp = A.trackLoop;
+      for (const im of A.lugs) { for (let i = 0; i < MC.track.lugN; i++) { const [z, y, a] = loopAt(lp, i * lp.len / MC.track.lugN + ts); const nz = Math.sin(a), ny = -Math.cos(a); lugQ.setFromAxisAngle(_ax.set(1, 0, 0), a); setQ(im, i, 0, y + ny * 0.035, z + nz * 0.035 * 0, lugQ); } im.instanceMatrix.needsUpdate = true; }
+      for (const w of A.trackWheels) w.w.rotation.x = -ts / w.r;
+      for (const w of A.wheels) w.rotation.x = -ts / 0.55;
+      // belts glow by branch (belts scene)
+      const lit = { knife: T.bKnife, reel: T.bReel, drum: T.bDrum, sieve: T.bSieve, fan: T.bFan, aug: T.bAug };
+      const litT = Object.values(lit).sort((a, b) => a - b), nxt = (v) => { for (const w of litT) if (w > v + 0.05) return w; return T.pump; };
+      for (const b of A.belts) { const a = id === 'belts' ? sm(seg(t, lit[b.id] - 0.15, lit[b.id] + 0.3)) * (1 - 0.85 * sm(seg(t, nxt(lit[b.id]) - 0.15, nxt(lit[b.id]) + 0.3))) : 0, dimK = id === 'belts' ? lerp(0.3, 1, a) : 1; b.mat.emissive.setRGB(1.0 * a, 0.42 * a, 0.05 * a); b.mat.color.setRGB(dimK, lerp(1, 0.7, a) * dimK, lerp(1, 0.4, a) * dimK); }
+      const hp = id === 'belts' ? sm(seg(t, T.pump - 0.1, T.pump + 0.4)) : 0; A.hydM.emissive.setRGB(0.9 * hp, 0.7 * hp, 0.05 * hp);
+      if (id === 'belts') { const e = sm(seg(t, K.st('belts'), K.st('belts') + 0.8)) * (1 - 0.6 * sm(seg(t, T.bKnife - 0.3, T.bKnife + 0.3))); for (const r of PART.engine) r.m.emissive.copy(r.c).multiplyScalar(0.35 * e); const tr = sm(seg(t, T.bTrack - 0.2, T.bTrack + 0.4)); setPart('tracks', true, lerp(0.42, 1, tr), tr); }
+      mudRings.visible = !!m.wheels; mudRings.position.set(m.x, 0, m.z);
+      prints.visible = id === 'track' && t > T.wide - 0.2; prints.position.set(m.x, 0, m.z); prints.children.forEach((p) => (p.material.opacity = 0.85 * sm(seg(t, T.wide - 0.2, T.wide + 0.4))));
+      // boat heap
+      boat.heap.scale.setScalar(0.35 + 0.65 * K.boatHeap(t)); boat.heap.scale.y = 0.35 + 0.65 * K.boatHeap(t);
+    }
+
+    // ---------- cameras + passes
+    const camCache = new THREE.PerspectiveCamera();
+    function mkCam(c) { const cam = camCache; cam.fov = c.fov; cam.aspect = c.vp[2] / c.vp[3]; cam.near = 0.04; cam.far = 700; cam.position.set(...c.pos); cam.up.set(...c.up); cam.lookAt(...c.tgt); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return cam; }
+    const gScene = new THREE.Scene(), gDepth = new THREE.MeshBasicMaterial({ colorWrite: false }),
+      gCol = new THREE.MeshBasicMaterial({ color: '#d8e8f6', transparent: true, opacity: 0.16, depthWrite: false, depthFunc: THREE.LessEqualDepth, fog: false, toneMapped: false });
+    // ghost of the outer skin (+ parts not built yet): depth prepass then one translucent layer; built parts stay solid
+    function ghostMachine(cam, col, opac, red = false) {
+      if (opac <= 0.01) return;
+      const save = {}; for (const n in CB.parts) { save[n] = CB.parts[n].visible; }
+      const built = K.partsState(lastT);
+      for (const n in CB.parts) { const p = CB.parts[n]; if (n === 'shell') p.visible = true; else if (n === 'wheels') p.visible = red ? save[n] : false; else if (red) p.visible = save[n] && n !== 'belts' && n !== 'hyd' && n !== 'housing'; else p.visible = !(built[n] && built[n].vis) && !['belts', 'hyd', 'tank', 'wheels', 'housing'].includes(n); }
+      const pgv = PG.visible, egv = A.edges.visible, ex = EDGX.map((e) => e.visible); PG.visible = false; A.edges.visible = false; EDGX.forEach((e) => (e.visible = false)); A.glass.forEach((g) => (g.visible = false));
+      const par = CB.group.parent; gScene.add(CB.group); gCol.color.set(col); gCol.opacity = opac;
+      gScene.overrideMaterial = gDepth; R.render(gScene, cam); gScene.overrideMaterial = gCol; R.render(gScene, cam); gScene.overrideMaterial = null;
+      par.add(CB.group); for (const n in CB.parts) CB.parts[n].visible = save[n]; PG.visible = pgv; A.edges.visible = egv; EDGX.forEach((e, i) => (e.visible = ex[i])); A.glass.forEach((g) => (g.visible = true));
+    }
+    const EDGX = [[0.005, 0.004, 0], [-0.004, 0, 0.005]].map((o) => { const e = A.edges.clone(); e.position.set(...o); CB.group.add(e); return e; });
+    const glowMat = new THREE.MeshBasicMaterial({ color: '#ffd25c', transparent: true, opacity: 0.5, depthTest: false, depthWrite: false, fog: false, toneMapped: false });
+    function glowParts(cam, names, col, opac) {      // see-through glow of inner parts (drawn over the solid skin)
+      if (opac <= 0.01) return;
+      const save = {}; for (const n in CB.parts) { save[n] = CB.parts[n].visible; CB.parts[n].visible = names.includes(n); }
+      const pgv = PG.visible, egv = A.edges.visible; PG.visible = false; A.edges.visible = false; EDGX.forEach((e) => (e.visible = false));
+      const par = CB.group.parent; gScene.add(CB.group); glowMat.color.set(col); glowMat.opacity = opac;
+      gScene.overrideMaterial = glowMat; R.render(gScene, cam); gScene.overrideMaterial = null;
+      par.add(CB.group); for (const n in CB.parts) CB.parts[n].visible = save[n]; PG.visible = pgv; A.edges.visible = egv;
+    }
+    let lastT = 0;
+    function GLR(t) {
+      lastT = t;
+      const id = K.sid(t), C = K.cams(t), m = K.mach(t), cam = mkCam(C);
+      machineUpdate(t, id, m);
+      peopleUpdate(t, id, m);
+      fieldUpdate(t, cam, m);
+      particles(t, id, m);
+      bladeTool.position.set(K.BLADE.x, 0, K.bladeZ(t)); bladeTool.rotation.y = 0;
+      // shell solid or ghost
+      const ghostish = m.mode === 'ghost' || m.mode === 'cut' || (id === 'try');
+      const tryFade = id === 'try' ? sm(seg(t, K.st('try') + 0.3, K.st('try') + 1.4)) : 1;
+      const showShell = !ghostish || (id === 'try' && tryFade < 0.5);
+      CB.parts.shell.visible = showShell; A.edges.visible = ghostish && !showShell; A.edges.material.opacity = m.mode === 'cut' ? 0.62 : 0.5; EDGX.forEach((e) => (e.visible = A.edges.visible && m.mode === 'cut'));
+      A.glass.forEach((g) => (g.visible = showShell));
+      if (id === 'try') { for (const n in CB.parts) if (n !== 'shell') CB.parts[n].visible = n === 'tracks' ? false : false; if (tryFade < 0.5) for (const n of ['tracks', 'pan', 'cutter', 'reel', 'auger', 'unload']) CB.parts[n].visible = true; }
+      // shadow light follows the focus
+      const f = C.tgt; sun.target.position.set(f[0], 0, f[2]); sun.position.set(f[0] + SUNDIR.x * 40, SUNDIR.y * 40, f[2] + SUNDIR.z * 40); sun.target.updateMatrixWorld();
+      const big = ['real', 'reveal', 'card', 'pour', 'unload', 'charge'].includes(id); const sc = big ? 14 : 7; Object.assign(sun.shadow.camera, { left: -sc, right: sc, top: sc, bottom: -sc }); sun.shadow.camera.updateProjectionMatrix();
+      R.shadowMap.needsUpdate = true;
+      R.setScissorTest(false); R.setViewport(0, 0, 1080, 1920); R.setClearColor('#0d121c', 1); R.clear(true, true, true);
+      R.render(scene, cam);
+      if (ghostish && !showShell) ghostMachine(cam, '#d8e8f6', id === 'try' ? lerp(0.5, 0.18, sm(seg(t, K.st('try') + 0.7, K.st('try') + 1.6))) : m.mode === 'cut' ? (INSIDE.includes(id) ? 0.28 : 0.18) : 0.16);
+      if (id === 'try' && tryFade > 0.1 && tryFade < 0.5) ghostMachine(cam, '#ffffff', tryFade * 0.9);
+      if (id === 'sink') ghostMachine(cam, '#ff3b30', 0.45 * sm(seg(t, T.sinkD - 0.2, T.sinkD + 0.4)), true);
+      if (id === 'reveal') { const g = (w, d = 1.1) => sm(seg(t, w - 0.1, w + 0.25)) * (1 - sm(seg(t, w + d, w + d + 0.4)));
+        glowParts(cam, ['cutter'], '#ffd25c', 0.55 * g(K.W('reveal', 'cắt'))); glowParts(cam, ['drum', 'concave'], '#ffd25c', 0.55 * g(K.W('reveal', 'đập'))); glowParts(cam, ['sieve', 'fan'], '#ffd25c', 0.55 * g(K.W('reveal', 'sạch'), 1.6)); }
+    }
+    window.GLR = GLR;
+    GLR(window.__clock ? window.__clock.t : 0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,61 @@
+# Máy gặt đập liên hợp — HyperFrames + Three.js (3D, có lồng tiếng)
+
+Video dọc 1080×1920, **189 giây** (lời đọc 0,8–183,8 s, thẻ kết giữ ≈ 5,2 s sau lời). Loại D+F theo `channel/HYPERFRAMES.md` §0: "bạn nhỏ thử tự chế", có lồng tiếng, dựng 3D. Lời đọc (voice/, voice.json) là bản khoá, không tạo lại. Hình bám theo thời điểm từng chữ trong voice.json (`gd-lines.js` sinh bằng `tools/mklines.py`).
+Máy tham chiếu: máy gặt đập liên hợp bánh xích cao su cỡ 4,8 × 2,25 × 2,8 m (research §1). Hình chung chung, không logo. Số liệu theo research.md, số ước lượng có "≈", chi tiết vẽ minh hoạ có ghi "minh hoạ".
+
+## Các cảnh (thời điểm cắt ngay trước mỗi câu)
+Màu: hạt **vàng** · rơm **xanh vàng** · rác/hạt lép **xám** · truyền động **cam** · gió **xanh dương** · lỗi **đỏ** · đúng **xanh lá**.
+
+| # | Thời gian | Tiêu đề / dòng phụ | Số chính | Hình |
+|---|---|---|---|---|
+| hook | 0–2,45 | Cỗ máy gì đây? / Lao qua ruộng lúa chín | – | Máy lao thẳng về camera thấp, tốc độ thật, rơm phun phía sau |
+| farm | 2,45–4,2 | Cắt bằng tay / Một công lúa ≈ 1.000 m² | 4 người · 1 ngày | 4 nông dân nón lá cầm liềm cúi cắt; mặt trời chạy từ sáng tới chiều |
+| pour | 4,2–9,2 | Còn cỗ máy này / Hạt lúa sạch tuôn xuống ghe | ≈ 15 phút | Ống xả vươn qua bờ, dòng hạt trút xuống ghe gỗ (mắt ghe, mui, người chèo) |
+| try | 9,2–14,5 | Thử tự làm / Từng bước một nhé | – | Bạn nhỏ cầm liềm giữa ruộng, bóng mờ cỗ máy phía sau |
+| hand | 14,5–20,4 | Cắt bằng liềm / Mỗi lần một bó nhỏ | (thanh tiến độ) | Bạn nhỏ cắt từng bó; thanh "phần đã cắt" so với cả công ruộng |
+| blade | 20,4–29 | Một lưỡi dao dài / Chạy ngang sát gốc lúa | – | Lưỡi dao đơn đẩy cây rạp, cọng rách đỏ → ✕ |
+| scissor | 29–38,2 | Dao kiểu cái kéo | – | Lưỡi dao qua lại trên ngón chắn (chậm lại), cọng đứt gọn ✓ |
+| fall | 38,2–42,8 | Lúa ngã lung tung | – | Cọng cắt rơi lung tung, cọng ra ngoài tô đỏ ✕ |
+| reel | 42,8–51,2 | Guồng gạt | ≈ 1,5× (tốc độ xe · minh hoạ) | Nhìn ngang: guồng quay, răng gạt đè cây vào dao rồi lên mâm |
+| pile | 51,2–56,6 | Lúa nằm thành hàng | ≈ 2 m | Nhìn từ trên: cọng nằm dồn trên mâm (guồng nâng lên cho thấy) |
+| auger | 56,6–65,1 | Vít tải, băng cào | – | Vít tải dồn cọng vào giữa, rồi băng xích cào có thanh gạt kéo lên |
+| flail | 65,1–71,1 | Đập bằng tay | – | Bạn nhỏ quật bó lúa vào bồ có thang ✕ chậm |
+| drum | 71,1–77,4 | Trống răng đinh | 560 vòng/phút | Mặt cắt: trống quay chậm rồi lên tốc độ thật khi đọc số, rồi chậm lại |
+| knock | 77,4–82,9 | Hạt rụng, lọt lưới | – | Răng đinh đánh bông, hạt lọt qua lưới cong |
+| axial | 82,9–91 | Đi dọc theo trống | 1,65 m | Rơm xoắn dọc trống rồi ra sau |
+| mix | 91–96,2 | Vẫn còn lẫn lộn | – | Hạt chắc, rơm vụn, hạt lép rơi chung |
+| sieve | 96,2–102,9 | Sàng lắc | – | Sàng lắc: hạt lọt xuống, rơm bò ra sau |
+| fan | 102,9–110,6 | Quạt gió | – | Mũi tên gió xanh: rác/hạt lép bay ra sau, hạt chắc rơi |
+| return | 110,6–115,4 | Ống xoắn hồi | – | Bông sót đi theo ống hồi về trống |
+| lift | 115,4–122,3 | Lên bồn chứa | ≈ 1 tấn | Hạt leo ống xoắn đứng, đổ vào bồn đang đầy dần |
+| unload | 122,3–129,9 | Ống xả | ≈ 90 giây | Ống xả xoay ra bờ, trút xuống ghe (tốc độ thật) |
+| sink | 129,9–135,5 | Bánh xe thì lún | – | Máy lắp bánh lún xuống bùn, bóng đỏ ✕ |
+| track | 135,5–144,9 | Xích cao su | 19 kPa (≈ như một người đứng) | Xích chạy, mặt tiếp đất xanh |
+| engine | 144,9–150,4 | Động cơ dầu | ≈ 70 mã lực | Động cơ 4 xi lanh sáng lên, quạt và puly quay |
+| belts | 150,4–161,5 | Dây curoa, puly | – | Từng nhánh curoa sáng cam theo lời: dao, guồng, trống, sàng, quạt, ống xoắn; bơm dầu → xích |
+| safe | 161,5–169,4 | Khi bị nghẹt | – | Dao nghẹt rơm; ✕ thò tay khi máy chạy → ✓ tắt máy, rút chìa (biểu tượng chìa) → ✓ dừng hẳn mới gỡ |
+| real | 169,4–177,2 | Chạy hết tốc độ | 2 người (thay ≈ 34 người cắt tay) | Nhìn chéo trước, tốc độ thật, nuốt lúa phía trước, nhả rơm phía sau |
+| reveal | 177,2–184,2 | MÁY GẶT ĐẬP LIÊN HỢP (hiện đúng lúc đọc "máy") | – | Nhãn cắt / đập / làm sạch theo lời |
+| card | 184,2–189 | Thẻ kết: "Cắt – đập – làm sạch: một lần chạy qua ruộng." | – | ghi chú "Số liệu ≈ · hình minh hoạ" |
+
+## Dựng 3D (khác với mẫu điểm mù)
+- **Đồng hồ chung `gd-time.js`** (cảnh, mốc chữ `T`, bố trí máy `MC`, tư thế máy `mach(t)`, trạng thái bộ phận `partsState`, trạng thái ruộng `field`, camera `cams`). Tốc độ cơ cấu có hai mức [chậm, thật] (`RATE`), và pha được tích phân trước ở 120 Hz (`phase(k, t)`) nên đổi tốc độ không làm giật.
+- **Lúa instanced, có LOD**: lưới 0,25 m. Gần camera ≤ 7,5–9 m là bụi lúa chi tiết (5 nhánh, lá, bông rủ có hạt). Đến 26 m là 2 tấm card chéo vẽ bằng canvas. Xa hơn thì card thưa, phóng to. Chỗ đã cắt là gốc rạ, hàng rơm rải sau máy. Có cắt bớt theo frustum mỗi khung. Lúa không đổ bóng. Mỗi cảnh có `CLEAR`: bán kính quanh camera không vẽ lúa, để camera không bị lúa che.
+- **Cây trong làn dựng máy** (`tillerBuild`): từng nhánh đi theo câu chuyện. Khi chỉ có dao, nhánh ngã lung tung. Có guồng thì lên mâm. Có vít tải thì vào giữa, rồi lên băng cào.
+- **Bóng mờ / mặt cắt**: vỏ máy vẽ bằng prepass depth cộng một lớp trong suốt (`ghostMachine`), kèm đường viền cạnh. Bộ phận đã dựng thì đặc, bộ phận đang nói thì sáng (emissive), các bộ phận cũ tối đi.
+- **Vỏ cắt dọc (bản sửa vòng 2)**: trong 8 cảnh bên trong (71–122 s) có phần `housing`: sàn xám đậm (hạt rơi xuống đây, không rơi ra ruộng), vách sau, mép cắt màu cam. Lớp vỏ mờ đậm hơn (≈ 0,28), đường viền dày gấp ba (vẽ thêm hai bản lệch). Người chèo ghe bị ẩn. Mũi tên gió chỉ có ở cảnh quạt và ống hồi; bông sót chỉ có ở cảnh ống hồi. Bồn hạt có vách kính (hộp trong ≈ 30% và viền đặc). Ở cảnh ống đứng thì trống được ẩn.
+- **Dao cắt**: ngón chắn và lưỡi dao chĩa về phía trước (vòng 1 bị ngược, nằm dưới sàn bàn cắt). Sàn bàn cắt hạ xuống sát dao. Cảnh dao kéo quay cận cảnh từ phía sau thanh dao, và ẩn sàn. Nhánh lúa mảnh hơn (0,6×), nhánh rời có 6 cạnh.
+- **Hạt** (hạt, rác, rơm vụn, mũi tên gió, bông sót, dòng hạt xả) là InstancedMesh trong toạ độ máy, viết thành hàm của t.
+- Nhẹ cho SwiftShader: một đèn đổ bóng 2048 bám theo điểm nhìn. Lúa dùng MeshLambertMaterial (đổi từ Standard, nhanh hơn ≈ 30%, màu đã nhân sáng bù), bụi chi tiết bản rút gọn (bỏ nhánh phụ) và chỉ vẽ trong ≈ 5,5 m quanh camera. Thử cho thấy gần như toàn bộ thời gian một khung nằm ở phần vẽ lúa. Render đủ 189 s (5.670 khung, 2 worker, 4 lõi) mất **≈ 128 phút** (vòng 1). Vòng 2 mất ≈ 127 phút. Sau đó cảnh trống dọc (82,9–91 s, 244 khung) bị stillcheck báo đơ. Đã sửa camera cho chuyển động rõ hơn, chụp lại từng khung bằng `snapshot --at` (SwiftShader), rồi ghép vào `final.mp4` bằng ffmpeg (video mã hoá lại với crf 16, âm thanh giữ nguyên). Vòng 3: camera cảnh lộ tên được lật sang phía thân đập (−x), để chữ "đập" và "làm sạch" chỉ vào thân máy chứ không vào cabin. Cảnh này (177,2–184,13 s, 209 khung) được chụp lại và ghép theo cùng cách. `renders/upload.mp4` là bản để đăng (crf 19, âm thanh chép nguyên). Lệnh render phải chạy tách khỏi phiên (`setsid nohup`), vì tác vụ nền bị dừng sau 2 giờ.
+
+## Âm thanh
+`node tools/audio.mjs` → `audio-raw.wav`, rồi `ffmpeg -y -i audio-raw.wav -af "volume=-1.5dB,alimiter=limit=0.89:level=false" audio.wav` cho ra **−15,0 LUFS**, không có khoảng lặng > 1 s ở −40 dB.
+- Lời đọc nằm trên cùng. Nhạc Sol trưởng 92 BPM, bị nén xuống (duck) khi có lời, ở mức −19 dB so với lời.
+- Tiếng máy diesel là hài của 90 Hz; máy tắt thì tiếng hạ dần. Có tiếng dao lách cách, răng trống tích tắc (lên tốc độ thật thì thành tiếng ù), sàng gõ, quạt vù, vít tải rít.
+- Tiếng hạt đổ dài ≤ 0,9 s. Có tiếng liềm, quật bó lúa, bánh lún, ống xả xoay, rút chìa, chuông ✕/✓, chuông số, hợp âm tên máy và thẻ kết.
+
+## Chỗ sơ đồ / chưa chắc
+- Bố trí bên trong máy (trống dọc, sàng, quạt, ống hồi, ống đứng, puly, đường curoa) là sơ đồ minh hoạ theo research, không theo bản vẽ của một hãng.
+- Cảnh "Bánh xe thì lún" dùng bánh lốp gắn tạm vào cùng thân máy (minh hoạ).
+- Tốc độ dao ≈ 4,5 Hz, sàng ≈ 5 Hz, quạt ≈ 15 vòng/s là ước lượng. Riêng trống 560 vòng/phút được chiếu đúng tốc độ khi đọc số.
+- Kiểm tra: `npx hyperframes@0.10.9 check` (0 lỗi; các cảnh báo `line_unread` là do lấy mẫu, vì tiêu đề giữ suốt cảnh), `node tools/layoutcheck.mjs 0.05` (PASS), `renders/final.mp4`, `python3 ../../channel/stillcheck.py renders/final.mp4`, ebur128, silencedetect. Phụ đề: `subtitles.vi_VN.srt`.
