@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="v8-time.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="72" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="72" data-track-index="0" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="72" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Động cơ V8" — ONE scene = ONE idea = ONE place to look (HYPERFRAMES.md §1b). No narration.
+    //  Story: SUV idling (real speed) → inline 8 vs V8 (≈ ½ length), 90° V → whole block in sync (×20 → real) → one crankpin, two rods
+    //  → the cross-plane crank ("+") → exhaust per bank: 180-90-180-270° → flat-plane comparison (even 180°) → outside, real speed, end card.
+    //  Reference engine (research.md §0): 4,6 L V8, 94 × 83 mm, pitch 105,5 mm, banks offset 21 mm, 90° V; drawn in mm with the real slider-crank.
+    //  Colours: LEFT bank blue · RIGHT bank pink · firing / hot gas orange · YELLOW = marks, force, counterweights · steel grey.
+    //  Text: titles 64 px, hero 64–96 px, labels 36 px, nothing under 30 px; text only in y 288–1248 (x ≤ 762 below y 840).
+    // =====================================================================================================
+    const K = window.V8, T = K.T, S = K.S, DUR = K.DUR, TAU = Math.PI * 2, DEG = Math.PI / 180;
+    const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const sm = (u) => u * u * (3 - 2 * u);
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const OUT = '#0d121c';
+    const ST2 = `stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"`;
+    const HOT = '#ff8a3c', YEL = '#ffd25c', WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6', BLU = '#5fb4ff', PNK = '#ff7ab8';
+    const BANKC = [BLU, PNK];
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const poly = (pts, fill, ex = ST2) => `<polygon points="${P(pts)}" fill="${fill}" ${ex}/>`;
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const bar = (a, b, w, col, ow = 3) => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${OUT}" stroke-width="${f1(w + 2 * ow)}" stroke-linecap="round"/><line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${f1(w)}" stroke-linecap="round"/>`;
+    const dot = (p, r, col, ex = `stroke="${OUT}" stroke-width="2"`) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(Math.max(0.1, r))}" fill="${col}" ${ex}/>`;
+    const rect = (x, y, w, h, fill, ex = ST2) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.max(0, w))}" height="${f1(Math.max(0, h))}" fill="${fill}" ${ex}/>`;
+    const hexRGB = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    const mixC = (a, b, u) => { const A = hexRGB(a), B = hexRGB(b); return `rgb(${Math.round(lerp(A[0], B[0], u))},${Math.round(lerp(A[1], B[1], u))},${Math.round(lerp(A[2], B[2], u))})`; };
+    function arcPath(cx, cy, r, a0, a1) { const p0 = [cx + r * Math.sin(a0), cy - r * Math.cos(a0)], p1 = [cx + r * Math.sin(a1), cy - r * Math.cos(a1)]; return `M${f1(p0[0])} ${f1(p0[1])} A${f1(r)} ${f1(r)} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${f1(p1[0])} ${f1(p1[1])}`; }
+
+    const DEFS = `<defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#0a0e16"/></linearGradient>
+      <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#1b2536" stroke-width="1.5"/></pattern>
+      <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4f58"/><stop offset="0.04" stop-color="#3a3e46"/><stop offset="1" stop-color="#1c1f25"/></linearGradient>
+      <linearGradient id="suv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8796aa"/><stop offset="0.45" stop-color="#55657a"/><stop offset="1" stop-color="#2b3543"/></linearGradient>
+      <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f6680"/><stop offset="1" stop-color="#1e2a38"/></linearGradient>
+      <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6a7380"/><stop offset="0.35" stop-color="#f2f5f8"/><stop offset="0.7" stop-color="#a9b2be"/><stop offset="1" stop-color="#525b67"/></linearGradient>
+      <linearGradient id="chromeV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a7380"/><stop offset="0.35" stop-color="#f2f5f8"/><stop offset="0.7" stop-color="#a9b2be"/><stop offset="1" stop-color="#525b67"/></linearGradient>
+      <radialGradient id="rim" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#eef1f5"/><stop offset="0.6" stop-color="#aab3bf"/><stop offset="1" stop-color="#5d6674"/></radialGradient>
+      <linearGradient id="alu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9d3df"/><stop offset="1" stop-color="#7d8b9c"/></linearGradient>
+      <linearGradient id="webG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9aa3b0"/><stop offset="0.55" stop-color="#66707e"/><stop offset="1" stop-color="#3e4550"/></linearGradient>
+      <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7dee7"/><stop offset="0.5" stop-color="#8f9aa8"/><stop offset="1" stop-color="#4e5764"/></linearGradient>
+      <linearGradient id="engD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6676"/><stop offset="1" stop-color="#2f3540"/></linearGradient>
+      <pattern id="hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#8d96a5"/><line x1="0" y1="0" x2="0" y2="12" stroke="#5f6878" stroke-width="3"/></pattern>
+      <pattern id="hatchAlu" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#a9b6c6"/><line x1="0" y1="0" x2="0" y2="12" stroke="#7d8a9c" stroke-width="3"/></pattern>
+      <radialGradient id="glowO" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffd0a0" stop-opacity="0.95"/><stop offset="0.45" stop-color="#ff8a3c" stop-opacity="0.55"/><stop offset="1" stop-color="#ff8a3c" stop-opacity="0"/></radialGradient>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.86" stop-color="#0d121c" stop-opacity="0.9"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121a27"/><stop offset="1" stop-color="#1d2a3a"/></linearGradient>
+    </defs>`;
+
+    // =============================== SCREEN TEXT ===============================
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    const KICK = 'ĐỘNG CƠ ĐỐT TRONG';
+    // title 64 px + exactly ONE subtitle line (34 px); kicker (topic) and speed pill above
+    function title(line, sub, pillTxt) {
+      let s = TX(120, 332, KICK, 32, KCOL, 800, 'start', 'letter-spacing="3"');
+      if (pillTxt) { const w = pillTxt.length * 32 * 0.57 + 36; s += `<rect x="${f1(880 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(880 - w / 2, 334, pillTxt, 32, GREY, 700, 'middle'); }
+      s += TX(120, 424, line, 64, WH, 800, 'start', 'letter-spacing="-1"');
+      if (sub) s += TX(120, 486, sub, 34, GREY, 700);
+      return s;
+    }
+    let LID = 0;
+    // label (36 px) + leader that ends exactly on the part (px, py, screen coordinates)
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', size = 36) {
+      if (al <= 0.01) return '';
+      const id = ++LID, wd = str.length * size * 0.57, h = size + 8;
+      const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
+      if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
+      const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5);
+      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="7" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    function hero(str, x, y, al, col, anchor = 'start', cap = '', size = 88) {
+      if (al <= 0.01) return '';
+      const id = ++LID;
+      let s = TX(x, y, str, size, col, 900, anchor, `data-l="${id}" letter-spacing="-2" ${HALO}`);
+      if (cap) s += TX(x, y + 52, cap, 34, GREY, 700, anchor, `data-l="${id}" ${HALO}`);
+      return op(al, s);
+    }
+    const note = (str, x, y, al, col = GREY, anchor = 'start', size = 34) => (al <= 0.01 ? '' : op(al, TX(x, y, str, size, col, 800, anchor, `data-l="${++LID}" ${HALO}`)));
+
+    // =============================== CAMERA (one group; tools/layoutcheck.mjs reads it) ===============================
+    const CAM0 = { ax: 0, ay: 0, z: 1, cx: 0, cy: 0 };
+    const camG = (c) => `<g transform="translate(${f1(c.ax)} ${f1(c.ay)}) scale(${c.z.toFixed(4)}) translate(${f1(-c.cx)} ${f1(-c.cy)})">`;
+    const scr = (c, p) => [c.ax + (p[0] - c.cx) * c.z, c.ay + (p[1] - c.cy) * c.z];
+    const FOC = (id, s) => (s ? `<!--F:${id}-->${s}<!--/F-->` : '');
+
+    // =============================== V8 GEOMETRY (mm) ===============================
+    // engine frame: X right, Y up, Z along the crank from the front (Z = 0: cylinder 1). Bank b axis β = ∓45°.
+    // bp(b, d, l): point d along bank b's axis from the crank axis, l sideways (+ = towards the V for bank A, away for bank B).
+    const PCH = 30, SKT = 24, DECK = K.CR + K.ROD + PCH + 2, HTOP = 330, LINB = 96, BW = 47, HW = 64, OS = [-1, 1];
+    const bp = (b, d, l) => { const be = K.BETA[b] * DEG, s = Math.sin(be), c = Math.cos(be); return [d * s + l * c, d * c - l * s]; };
+    const zA = (p) => (p - 1) * K.PITCH, zOf = (c) => zA(K.pinOf(c)) + (K.bankOf(c) ? K.OFF : 0), zPin = (p) => zA(p) + K.OFF / 2;
+    const pinXY = (th, p, flat = false) => { const a = (flat ? -45 - (th - [0, 180, 180, 0][p - 1]) : K.pinAng(th, p)) * DEG; return [K.CR * Math.sin(a), K.CR * Math.cos(a)]; };
+    const polar = (r, a) => [r * Math.sin(a), r * Math.cos(a)];          // a: rad, clockwise from vertical
+    // oblique projection: yaw ψ about the vertical, pitch ε (camera above), k px/mm, origin = crank axis at Z = 0
+    function mkPr(X0, Y0, k, yaw, pitch) {
+      const cy = Math.cos(yaw * DEG), sy = Math.sin(yaw * DEG), ce = Math.cos(pitch * DEG), se = Math.sin(pitch * DEG);
+      const f = (x, y, z) => { const d = -x * sy + z * cy; return [X0 + k * (x * cy + z * sy), Y0 - k * (y * ce + d * se)]; };
+      f.depth = (x, y, z) => { const d = -x * sy + z * cy; return d * ce - y * se; };
+      f.k = k; return f;
+    }
+    const SIL = [[-150, -135], [150, -135], [190, -55], bp(1, 80, HW), bp(1, HTOP, HW), bp(1, HTOP, -HW), bp(1, 150, -HW), bp(0, 150, HW), bp(0, HTOP, HW), bp(0, HTOP, -HW), bp(0, 80, -HW), [-190, -55]];
+    const nSub = (t, max = 10) => Math.max(1, Math.min(max, Math.ceil(K.rate(t) / 30 / 16)));
+
+    // whole V8, cut away (scenes 2–4, 6). o: { pr, nsub, cylA[8], thrA[4], blockA, gas, tint, rodBank, pinHi, man:[a,b], manA, pulses, headA }
+    function engineV(t, o) {
+      const pr = o.pr, k = pr.k, n = o.nsub || 1;
+      const ths = []; for (let j = 0; j < n; j++) ths.push(K.crank(t - (n > 1 ? j / n / 30 : 0)));
+      const al = n > 1 ? Math.min(1, 2.2 / n) : 1;
+      const cylA = o.cylA || [1, 1, 1, 1, 1, 1, 1, 1], thrA = o.thrA || [1, 1, 1, 1];
+      const Q = (pts, z) => pts.map((p) => pr(p[0], p[1], z));
+      // ---- block: back face (filled), crank axis
+      let back = op((o.blockA ?? 1) * 0.9, poly(Q(SIL, 365), '#151c27', `stroke="#2c3646" stroke-width="2"`));
+      for (const i of [4, 5, 8, 9]) back += op((o.blockA ?? 1) * 0.5, pline([pr(SIL[i][0], SIL[i][1], -25), pr(SIL[i][0], SIL[i][1], 365)], '#3a4658', 2));
+      back += bar(pr(0, 0, -60), pr(0, 0, 390), 40 * k, '#6f7988', 2);
+      // ---- per crankpin, back to front
+      let mid = '', mid1 = '';
+      const cylDraw = (c, th, j) => {
+        const b = K.bankOf(c), z = zOf(c), ph = K.phase(th, c), d = K.pistonD(th, c), p = K.pinOf(c), pin = pinXY(th, p);
+        let s = '';
+        if (j === 0) {
+          const tc = mixC('#5a6474', BANKC[b], o.tint ?? 0.6);
+          s += op(o.headA ?? 0.5, poly(Q([bp(b, DECK, -HW), bp(b, DECK, HW), bp(b, HTOP, HW), bp(b, HTOP, -HW)], z), '#2a3342', `stroke="#4a5668" stroke-width="2" fill-opacity="0.35"`));
+          if (o.tube) s += op(o.tube, poly(Q([bp(b, LINB, -BW), bp(b, LINB, BW), bp(b, DECK, BW), bp(b, DECK, -BW)], z), tc, 'stroke="none"'));
+          for (const l of [-BW, BW]) s += pline(Q([bp(b, LINB, l), bp(b, DECK, l)], z), tc, Math.max(2.5, 4 * k));
+          if ((o.gas ?? 1) > 0.01 && ph < 150) {
+            const g = Math.pow(1 - ph / 150, 0.8) * 0.85 * (o.gas ?? 1);
+            s += op(g, poly(Q([bp(b, d + PCH, -BW + 2), bp(b, d + PCH, BW - 2), bp(b, DECK, BW - 2), bp(b, DECK, -BW + 2)], z), HOT, 'stroke="none"'));
+            if (ph < 60 && n === 1) { const ce = pr(...bp(b, (d + PCH + DECK) / 2, 0), z); s += op((1 - ph / 60) * (o.gas ?? 1), `<ellipse cx="${f1(ce[0])}" cy="${f1(ce[1])}" rx="${f1(70 * k)}" ry="${f1(70 * k)}" fill="url(#glowO)"/>`); }
+          }
+        }
+        const rodC = o.rodBank ? mixC('#a7b1bf', BANKC[b], o.rodBank) : '#a7b1bf';
+        s += bar(pr(pin[0], pin[1], z), pr(...bp(b, d, 0), z), 22 * k, rodC, 1.5);
+        s += poly(Q([bp(b, d + PCH, -46), bp(b, d + PCH, 46), bp(b, d - SKT, 46), bp(b, d - SKT, -46)], z), 'url(#chromeV)', `stroke="${OUT}" stroke-width="2"`);
+        s += pline(Q([bp(b, d + PCH - 9, -45), bp(b, d + PCH - 9, 45)], z), '#5b6472', 2);
+        s += dot(pr(...bp(b, d, 0), z), 8 * k, '#7d8696');
+        s += dot(pr(pin[0], pin[1], z), 25 * k, rodC, `stroke="${OUT}" stroke-width="2"`);
+        return op(cylA[c - 1], s);
+      };
+      for (let p = 4; p >= 1; p--) {
+        let s = '';
+        for (const [j, th] of ths.entries()) {
+          const pin = pinXY(th, p), a = K.pinAng(th, p) * DEG;
+          let w = '';
+          for (const zz of [zPin(p) + 30, zPin(p) - 30]) {
+            const cw = []; for (let i = 0; i <= 10; i++) cw.push(polar(78, a + Math.PI - 1.0 + 0.2 * i)); cw.push(polar(28, a + Math.PI + 0.9), polar(28, a + Math.PI - 0.9));
+            w += poly(Q(cw, zz), '#59626f', `stroke="${OUT}" stroke-width="2"`) + bar(pr(0, 0, zz), pr(pin[0], pin[1], zz), 44 * k, '#7a8492', 1.5);
+          }
+          w += bar(pr(pin[0], pin[1], zPin(p) - 26), pr(pin[0], pin[1], zPin(p) + 26), 46 * k, o.pinHi && p === 1 ? mixC('#c3ccd8', YEL, o.pinHi) : '#c3ccd8', 2);
+          s += op(j === 0 ? 1 : al, op(thrA[p - 1], w) + cylDraw(2 * p, th, j) + cylDraw(2 * p - 1, th, j));
+        }
+        if (p === 1) mid1 = s; else mid += s;
+      }
+      // ---- exhaust manifold: 4 runners from the outer face of the head merge into one collector pipe that goes down
+      //      (o.man[b] = opacity per bank); a gas pulse leaves the cylinder at o.pulseAt° after its firing (default: EVO)
+      let man = '';
+      const ZC = 175, colP = (b) => [...bp(b, 105, OS[b] * (HW + 150)), ZC];
+      const manPath = (c) => { const b = K.bankOf(c), z = zOf(c), C = colP(b); return [[...bp(b, 292, OS[b] * HW), z], [...bp(b, 268, OS[b] * (HW + 70)), z], [...bp(b, 190, OS[b] * (HW + 125)), lerp(z, ZC, 0.55)], C, [C[0], -175, ZC]]; };
+      const tube = (pts, w, col) => { const q = pts.map((x) => pr(...x)); return pline(q, OUT, w + 6) + pline(q, col, w) + pline(q.map((x) => [x[0] - w * 0.12, x[1] - w * 0.2]), '#ffffff', w * 0.22, 'opacity="0.45"'); };
+      if (o.man) for (let b = 0; b < 2; b++) {
+        if (o.man[b] < 0.01) continue;
+        const col = mixC('#9aa5b3', BANKC[b], 0.22);
+        let s = '';
+        const cs = []; for (let c = b + 1; c <= 8; c += 2) cs.push(c);
+        cs.sort((x, y) => pr.depth(0, 0, zOf(y)) - pr.depth(0, 0, zOf(x)));
+        for (const c of cs) s += tube(manPath(c).slice(0, 4), 30 * k, col);
+        s += tube(manPath(1).slice(3), 42 * k, col) + dot(pr(...colP(b)), 26 * k, col, `stroke="${OUT}" stroke-width="2.5"`);
+        if (o.pulses) for (let c = b + 1; c <= 8; c += 2) {
+          const P0 = manPath(c), L = []; let tot = 0;
+          for (let i = 1; i < P0.length; i++) { const dd = Math.hypot(P0[i][0] - P0[i - 1][0], P0[i][1] - P0[i - 1][1], P0[i][2] - P0[i - 1][2]); L.push(dd); tot += dd; }
+          const u = K.mod(ths[0] - K.FIRE[c - 1] - (o.pulseAt ?? K.EVO), 720) * (o.pulseV ?? 4.2);
+          if (u < tot) {
+            let r = u, i = 0; while (i < L.length - 1 && r > L[i]) { r -= L[i]; i++; }
+            const f = clamp(r / L[i]), q = [lerp(P0[i][0], P0[i + 1][0], f), lerp(P0[i][1], P0[i + 1][1], f), lerp(P0[i][2], P0[i + 1][2], f)];
+            const sp = pr(...q), fr = u / tot;
+            s += `<circle cx="${f1(sp[0])}" cy="${f1(sp[1])}" r="${f1(40 * k)}" fill="url(#glowO)" opacity="${f1(1 - 0.5 * fr)}"/>` + dot(sp, 16 * k, mixC(HOT, '#d8b49a', fr), `stroke="${OUT}" stroke-width="2"`);
+          }
+        }
+        man += op(o.man[b], s);
+      }
+      // ---- front face outline
+      const front = op((o.blockA ?? 1) * 0.55, poly(Q(SIL, -25), 'none', `stroke="#4a5668" stroke-width="2.5" stroke-dasharray="10 8"`));
+      const head = (b, z) => pr(...bp(b, (DECK + HTOP) / 2, 0), z);
+      return { back, mid: mid + mid1, midB: mid, mid1, man, front, pr, th: ths[0], head, pinS: (p, z) => { const q = pinXY(ths[0], p); return pr(q[0], q[1], z ?? zPin(p)); },
+        rodS: (c, f = 0.5) => { const q = pinXY(ths[0], K.pinOf(c)), b = K.bankOf(c), e = bp(b, K.pistonD(ths[0], c), 0); return pr(lerp(q[0], e[0], f), lerp(q[1], e[1], f), zOf(c)); },
+        manS: (b) => { const C = colP(b); return pr(C[0], -110, ZC); } };
+    }
+
+    // =============================== SIDE ELEVATION ROW (scene 2) ===============================
+    // cylinders as vertical columns: cx (px), axis vertical, foreshortening f (1 inline, cos 45° for a V bank), d = piston-pin distance (mm)
+    const I8F = [0, 180, 450, 630, 270, 90, 540, 360];        // inline 8, order 1-6-2-5-8-3-7-4 (any valid order: drawing only)
+    function sideCyl(M, k, cx, f, d, pinY, ph, tint, al) {
+      const y = (mm) => M(0, mm * f)[1];
+      let s = rect(cx - 62 * k, y(HTOP), 124 * k, y(DECK) - y(HTOP), 'url(#hatchAlu)', `stroke="${OUT}" stroke-width="2"`);
+      s += rect(cx - BW * k, y(DECK), 2 * BW * k, y(LINB) - y(DECK), '#0b1018', `stroke="${tint}" stroke-width="3"`);
+      if (ph < 150) s += op(Math.pow(1 - ph / 150, 0.8) * 0.9, rect(cx - BW * k + 2, y(DECK), 2 * BW * k - 4, y(d + PCH) - y(DECK), HOT, 'stroke="none"'));
+      s += bar([cx, y(d)], [cx, M(0, pinY * f)[1]], 20 * k, '#a7b1bf', 1.5);
+      s += rect(cx - 45 * k, y(d + PCH), 90 * k, y(d - SKT) - y(d + PCH), 'url(#chromeV)', `stroke="${OUT}" stroke-width="2"`);
+      s += dot([cx, M(0, pinY * f)[1]], 20 * k, '#c3ccd8');
+      return op(al, s);
+    }
+
+    // =============================== CRANKSHAFT IN 3-D (scene 5) ===============================
+    function hull(P0) {
+      const P = P0.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+      const lo = [], up = [];
+      for (const p of P) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+      for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+      return lo.slice(0, -1).concat(up.slice(0, -1));
+    }
+    // round steel bar with a light streak along it (reads as a cylinder, not a flat pill)
+    const barS = (a, b, w, col, ow = 2) => bar(a, b, w, col, ow) + `<line x1="${f1(a[0])}" y1="${f1(a[1] - w * 0.2)}" x2="${f1(b[0])}" y2="${f1(b[1] - w * 0.2)}" stroke="#ffffff" stroke-width="${f1(w * 0.22)}" stroke-linecap="round" opacity="0.45"/>` + `<line x1="${f1(a[0])}" y1="${f1(a[1] + w * 0.28)}" x2="${f1(b[0])}" y2="${f1(b[1] + w * 0.28)}" stroke="#1e242d" stroke-width="${f1(w * 0.2)}" stroke-linecap="round" opacity="0.45"/>`;
+    function crank3(t, pr, o) {
+      const k = pr.k, th = K.crank(t), items = [];
+      const add = (pt, s) => items.push([pr.depth(...pt), s]);
+      // nose, 5 main journals, rear flange
+      const mains = [-52.75, 52.75, 158.25, 263.75, 369.25];
+      add([0, 0, -95], barS(pr(0, 0, -120), pr(0, 0, -70), 36 * k, '#8e98a6', 2));
+      for (const z of mains) add([0, 0, z], barS(pr(0, 0, z - 20), pr(0, 0, z + 20), 58 * k, '#aeb7c3', 2));
+      for (let w = 0; w < 8; w++) add([0, 0, 395 + w * 3], '');
+      { let fl = ''; for (let zz = 392; zz <= 410; zz += 6) { const pts = []; for (let i = 0; i < 36; i++) pts.push(pr(...polar(75, i * TAU / 36), zz)); fl += poly(pts, '#59626f', `stroke="${OUT}" stroke-width="2"`); } add([0, 0, 401], fl); }
+      const CWW = [1, 1, 0, 1, 1, 0, 1, 1];                  // 6 counterweights (research §0) on 8 webs [E: positions illustrative]
+      const webA = o.webA ?? 1;
+      for (let p = 1; p <= 4; p++) {
+        const pin = pinXY(th, p), a = K.pinAng(th, p) * DEG, zp = zPin(p);
+        for (const [wi, zz] of [[2 * p - 2, zp - 32], [2 * p - 1, zp + 32]]) {
+          const pts = [];
+          for (let i = 0; i < 16; i++) { const q = polar(34, i * TAU / 16); pts.push([pin[0] + q[0], pin[1] + q[1]]); pts.push(polar(44, i * TAU / 16)); }
+          if (CWW[wi]) for (let i = 0; i <= 12; i++) pts.push(polar(84, a + Math.PI - 1.05 + 2.1 * i / 12));
+          const H = hull(pts), col = CWW[wi] && o.cwHi ? mixC('#66707e', '#b39350', o.cwHi) : '#66707e', side = mixC('#3a414c', col.startsWith('#') ? col : '#66707e', 0.35);
+          const z0 = zz - 10, z1 = zz + 10, c0 = pr.depth(0, 0, z0), c1 = pr.depth(0, 0, z1);
+          const [zb, zf] = c0 > c1 ? [z0, z1] : [z1, z0];
+          let s = poly(H.map((q) => pr(q[0], q[1], zb)), side, `stroke="${OUT}" stroke-width="1.5"`);
+          for (let i = 0; i < H.length; i++) { const A = H[i], B = H[(i + 1) % H.length]; s += poly([pr(A[0], A[1], zb), pr(B[0], B[1], zb), pr(B[0], B[1], zf), pr(A[0], A[1], zf)], side, `stroke="${side}" stroke-width="1"`); }
+          s += poly(H.map((q) => pr(q[0], q[1], zf)), CWW[wi] && o.cwHi ? col : 'url(#webG)', `stroke="${OUT}" stroke-width="2"`);
+          add([0, 0, zz], op(webA, s));
+        }
+        const pc = o.pinHi ? mixC('#cfd6df', YEL, o.pinHi) : '#cfd6df';
+        add([pin[0], pin[1], zp], barS(pr(pin[0], pin[1], zp - 22), pr(pin[0], pin[1], zp + 22), 48 * k, pc, 2.5));
+      }
+      items.sort((a, b) => b[0] - a[0]);
+      let top = '';
+      if ((o.xray || 0) > 0.01) for (let p = 1; p <= 4; p++) { const q = pinXY(th, p); top += bar(pr(q[0], q[1], zPin(p) - 22), pr(q[0], q[1], zPin(p) + 22), 48 * k, '#f4f6f9', 2.5) + dot(pr(q[0], q[1], zPin(p) - 22), 30 * k, 'none', `stroke="${YEL}" stroke-width="5"`); }
+      return { s: items.map((q) => q[1]).join('') + op(o.xray || 0, top), pin: (p) => { const q = pinXY(th, p); return pr(q[0], q[1], zPin(p)); },
+        cw: (p) => { const a = K.pinAng(th, p) * DEG; return pr(...polar(70, a + Math.PI + 0.75), zPin(p) - 32); }, th };
+    }
+
+    // =============================== PULSE STRIP (scenes 6–7) ===============================
+    // one 720° cycle from W0 to W0 + 720; marks at the bank's firing angles; cursor at θ; recent marks glow
+    const W0 = -45;
+    function strip(x0, x1, y, angles, col, th, al, o = {}) {
+      if (al < 0.01) return '';
+      const X = (a) => x0 + (x1 - x0) * K.mod(a - W0, 720) / 720, h = o.h || 56;
+      let s = `<line x1="${f1(x0)}" y1="${y}" x2="${f1(x1)}" y2="${y}" stroke="#4a5668" stroke-width="4" stroke-linecap="round"/>`;
+      for (let a = 0; a < 720; a += 90) { const x = X(a); s += `<line x1="${f1(x)}" y1="${y - 9}" x2="${f1(x)}" y2="${y + 9}" stroke="#4a5668" stroke-width="3"/>`; }
+      for (const a of angles) {
+        const x = X(a), age = K.mod(th - a, 720), g = (o.cursor ?? 0) * Math.exp(-age / 60);
+        if (g > 0.02) s += op(g, `<ellipse cx="${f1(x)}" cy="${y}" rx="${f1(h * 0.7)}" ry="${f1(h * 0.95)}" fill="url(#glowO)"/>`);
+        s += `<rect x="${f1(x - 8)}" y="${f1(y - h / 2)}" width="16" height="${h}" rx="6" fill="${g > 0.3 ? mixC(col, '#ffffff', 0.5) : col}" stroke="${OUT}" stroke-width="2"/>`;
+      }
+      if ((o.cursor ?? 0) > 0.01) { const x = X(th); s += op(o.cursor, `<line x1="${f1(x)}" y1="${f1(y - h / 2 - 16)}" x2="${f1(x)}" y2="${f1(y + h / 2 + 16)}" stroke="${WH}" stroke-width="4" stroke-linecap="round"/>`); }
+      for (const [a0, a1, gc, ga] of o.gaps || []) {
+        if (ga < 0.01) continue;
+        const xa = X(a0) + 10, xb = X(a0) + (x1 - x0) * (a1 - a0) / 720 - 10, yy = y + h / 2 + 12;
+        s += op(ga, pline([[xa, yy - 8], [xa, yy], [xb, yy], [xb, yy - 8]], gc, 4));
+      }
+      return op(al, s);
+    }
+    const gapX = (x0, x1, a0, a1) => x0 + (x1 - x0) * (K.mod(a0 - W0, 720) + (a1 - a0) / 2) / 720;
+
+    // small end view of a crank (scene 7): 4 pins, arms, counterweight disc; flat = pins at 0/180/180/0
+    function endView(cx, cy, R, th, flat, al, nsub = 1, t = 0) {
+      if (al < 0.01) return '';
+      let s = dot([cx, cy], R * 1.55, '#1a222e', `stroke="#3a4658" stroke-width="2"`);
+      const n = nsub, a1 = n > 1 ? Math.min(1, 2.2 / n) : 1;
+      for (let j = 0; j < n; j++) {
+        const thj = flat ? K.crankF(t - (n > 1 ? j / n / 30 : 0)) : K.crank(t - (n > 1 ? j / n / 30 : 0));
+        let q = '';
+        for (let p = 1; p <= 4; p++) { const pp = pinXY(thj, p, flat), e = [cx + pp[0] / K.CR * R, cy - pp[1] / K.CR * R]; q += bar([cx, cy], e, 20, '#7a8492', 2) + dot(e, 17, '#cfd6df', `stroke="${OUT}" stroke-width="2.5"`); }
+        s += op(j === 0 ? 1 : a1, q);
+      }
+      s += dot([cx, cy], 12, '#8e98a6');
+      return op(al, s);
+    }
+
+    // =============================== SUV (side view, mm: x forward from the front axle, y up from the ground) ===============================
+    // generic large SUV (≈4,95 m, wheelbase 2,85 m, tyres Ø ≈ 0,78 m): plain shapes, no badge, no grille pattern of any brand.
+    const RW = 390, WB = 2850;
+    const arch = (ax, r = 465) => { const a = []; for (let i = 0; i <= 14; i++) { const u = Math.PI - Math.PI * i / 14; a.push([ax + r * Math.cos(u), 400 + r * Math.sin(u)]); } return a; };
+    const BODY = [[-3960, 440], [-3330, 440], ...arch(-WB), [-2370, 440], [-470, 440], ...arch(0), [470, 440], [905, 450], [975, 560], [985, 790], [935, 1060], [250, 1140], [-300, 1195], [-1080, 1820], [-1300, 1880], [-3700, 1895], [-3905, 1835], [-4000, 1500], [-4010, 620]];
+    const GLASS = [[-390, 1240], [-1065, 1768], [-1290, 1808], [-3640, 1818], [-3830, 1765], [-3885, 1310]];
+    const geo = (ox, oy, k) => ({ M: (x, y) => [ox + k * x, oy - k * y], k });
+    const PM = (g, pts) => pts.map((p) => g.M(p[0], p[1]));
+    function wheel(g, x, spin, blur, glow = 0) {
+      const c = g.M(x, RW), r = RW * g.k;
+      let s = dot(c, r, '#1b1e23', `stroke="${OUT}" stroke-width="3"`) + dot(c, r * 0.62, 'url(#rim)', `stroke="${OUT}" stroke-width="2"`);
+      if (blur) s += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r * 0.42)}" fill="none" stroke="#6f7884" stroke-width="${f1(r * 0.16)}" opacity="0.75"/>`;
+      else for (let i = 0; i < 6; i++) { const a = spin + i * TAU / 6; s += bar([c[0] + Math.cos(a) * r * 0.18, c[1] + Math.sin(a) * r * 0.18], [c[0] + Math.cos(a) * r * 0.55, c[1] + Math.sin(a) * r * 0.55], r * 0.1, '#8a939f', 1); }
+      s += dot(c, r * 0.16, '#5d6674');
+      if (glow > 0.01) s += op(glow, `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r * 1.04)}" fill="none" stroke="${HOT}" stroke-width="7"/>`);
+      return s;
+    }
+    // ghost engine in the bay (side view of the near bank) + gearbox and shafts (chain highlight in scene 8)
+    function bay(g, t, al, ch = [0, 0, 0]) {
+      if (al < 0.01) return '';
+      const sh = 1.2 * Math.sin(TAU * 5.4 * t), M = (x, y) => { const p = g.M(x, y); return [p[0], p[1] + sh]; }, Q = (pts) => pts.map((p) => M(p[0], p[1]));
+      const glowE = ch[0];
+      let s = poly(Q([[-180, 540], [660, 540], [700, 880], [-150, 900]]), glowE > 0.01 ? mixC('#6b7686', HOT, glowE * 0.6) : 'url(#engD)', `stroke="${OUT}" stroke-width="2.5"`);
+      s += poly(Q([[-140, 900], [690, 880], [660, 1050], [-100, 1060]]), 'url(#alu)', `stroke="${OUT}" stroke-width="2.5"`);
+      for (let i = 0; i < 4; i++) { const x = 10 + i * 160; s += pline(Q([[x, 900], [x + 20, 760], [x + 60, 650]]), mixC('#8c96a4', PNK, 0.45), 26 * g.k + 2); }
+      s += dot(M(770, 720), 95 * g.k, '#3a414c', `stroke="${OUT}" stroke-width="2"`) + dot(M(770, 720), 40 * g.k, '#7d8696');
+      // gearbox + transfer case, shafts
+      s += poly(Q([[-180, 560], [-900, 600], [-900, 820], [-180, 880]]), ch[1] > 0.01 ? mixC('#4a525e', HOT, ch[1] * 0.6) : '#3a414c', `stroke="${OUT}" stroke-width="2.5"`);
+      const shC = ch[2] > 0.01 ? mixC('#5a6270', HOT, ch[2]) : '#5a6270';
+      s += bar(M(-900, 600), M(-WB, RW), 46 * g.k, shC, 1.5) + bar(M(-700, 560), M(0, RW), 40 * g.k, shC, 1.5);
+      return op(al, s);
+    }
+    function suv(g, t, o) {
+      const k = g.k, spin = (o.x || 0) / RW;
+      let s = poly(PM(g, [[1050, -6], [-4100, -6], [-4100, 30], [1050, 30]]), '#000', 'stroke="none" opacity="0.4"');
+      s += poly(PM(g, BODY), 'url(#suv)', `stroke="${OUT}" stroke-width="${f1(Math.max(2, 18 * k))}" stroke-linejoin="round"`);
+      s += poly(PM(g, GLASS), 'url(#glass)', `stroke="${OUT}" stroke-width="${f1(Math.max(2, 14 * k))}"`);
+      for (const x of [-1500, -2700]) s += pline(PM(g, [[x, 1240], [x - 40, 1820]]), '#2b3543', Math.max(3, 70 * k));
+      s += pline(PM(g, [[-420, 480], [-1420, 470], [-1460, 1230]]), '#2b3543', Math.max(2, 14 * k)) + pline(PM(g, [[-1460, 470], [-2420, 470]]), '#2b3543', Math.max(2, 14 * k));
+      s += pline(PM(g, [[-1200, 1905], [-3600, 1915]]), '#9aa4b2', Math.max(2, 26 * k));
+      s += poly(PM(g, [[985, 830], [985, 960], [860, 990], [840, 860]]), '#f4f1d0', `stroke="${OUT}" stroke-width="2"`);
+      s += poly(PM(g, [[-3990, 1300], [-4005, 1500], [-3930, 1500], [-3915, 1300]]), '#c2444a', `stroke="${OUT}" stroke-width="2"`);
+      s += poly(PM(g, [[910, 450], [995, 470], [990, 640], [900, 640]]), '#23292f', `stroke="${OUT}" stroke-width="2"`);
+      s += poly(PM(g, [[-3950, 440], [-4030, 460], [-4030, 640], [-3970, 640]]), '#23292f', `stroke="${OUT}" stroke-width="2"`);
+      // tailpipes (near = right bank, far = left bank)
+      s += bar(g.M(-3700, 470), g.M(-4060, 470), 70 * k, '#8a939f', 1.5) + dot(g.M(-4060, 470), 36 * k, '#20262e', `stroke="${OUT}" stroke-width="1.5"`);
+      // hood (fades to show the engine)
+      const bayS = bay(g, t, o.ghost || 0, o.chain);
+      const hood = poly(PM(g, [[935, 1060], [250, 1140], [-300, 1195], [-330, 760], [905, 760]]), 'url(#suv)', 'stroke="none"');
+      s += bayS + op(o.hood ?? 1, hood);
+      const ch = o.chain || [0, 0, 0, 0];
+      s += wheel(g, 0, spin, o.blur, ch[3]) + wheel(g, -WB, spin, o.blur, ch[3]);
+      return s;
+    }
+    // sound rings from the tailpipes: one per exhaust pulse of each bank (real timing), colour = bank
+    const EVOS = K.EVENTS.filter((e) => e[1] === 'evo');
+    function rings(g, t, al) {
+      if (al < 0.01) return '';
+      let s = '';
+      for (const [te, , c] of EVOS) {
+        if (te > t) break; const age = t - te; if (age > 0.42) continue;
+        const b = K.bankOf(c), p = g.M(-4060 - 300 * age, 470 + (b ? 0 : 60)), r = (40 + 1500 * age) * g.k;
+        s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(r)}" fill="none" stroke="${BANKC[b]}" stroke-width="5" opacity="${f1(0.9 * (1 - age / 0.42))}"/>`;
+      }
+      return op(al, s);
+    }
+    function landscape(xs, gy) {
+      let s = rect(0, 0, 1080, gy, 'url(#sky)', 'stroke="none"');
+      for (let L = 0; L < 2; L++) {
+        const pts = [[-40, gy]], base = gy - 140 + L * 60, amp = 150 - L * 50, per = 600 + L * 260, px = xs * (L ? 0.05 : 0.03);
+        for (let x = -40; x <= 1120; x += 20) { const u = (x + px) / per; pts.push([x, base - amp * (0.55 + 0.45 * Math.sin(u * TAU) * Math.sin(u * 2.3 + 1.1))]); }
+        pts.push([1120, gy]); s += poly(pts, L ? '#17212e' : '#1b2738', 'stroke="none"');
+      }
+      s += rect(0, gy, 1080, 1920 - gy, 'url(#road)', 'stroke="none"');
+      return s;
+    }
+    function posts(g, xs) {
+      let s = '';
+      for (let i = Math.floor((xs - 20000) / 7000); i < Math.floor((xs + 20000) / 7000) + 1; i++) {
+        const xw = i * 7000 - xs, a = g.M(xw, 0), b = g.M(xw, 3400), c = g.M(xw + 800, 3400);
+        if (a[0] < -60 || a[0] > 1140) continue;
+        s += `<line x1="${f1(a[0])}" y1="${f1(a[1] - 30)}" x2="${f1(b[0])}" y2="${f1(b[1] - 30)}" stroke="#3a4658" stroke-width="16"/>` + `<line x1="${f1(b[0])}" y1="${f1(b[1] - 30)}" x2="${f1(c[0])}" y2="${f1(c[1] - 30)}" stroke="#3a4658" stroke-width="12"/>` + dot([c[0], c[1] - 24], 14, '#e8dca0', 'stroke="none" opacity="0.7"');
+      }
+      return s;
+    }
+    function dashes(g, xs, y = -900) {
+      let s = '';
+      for (let i = Math.floor((xs - 20000) / 6000); i < Math.floor((xs + 20000) / 6000) + 1; i++) { const xw = i * 6000 - xs, a = g.M(xw, 0), b = g.M(xw + 3000, 0); if (b[0] < -40 || a[0] > 1120) continue; s += `<line x1="${f1(a[0])}" y1="${f1(a[1] + 200)}" x2="${f1(b[0])}" y2="${f1(b[1] + 200)}" stroke="#c9cdd3" stroke-width="10" opacity="0.6"/>`; }
+      return s;
+    }
+
+    // =============================== SCENE 1: the SUV idling (real speed) ===============================
+    const G1 = geo(830, 1440, 0.13);
+    // x-ray V seen through the hood: two banks at ±45°, crank with the 4 pins; a bank flashes when one of its cylinders fires
+    function veeIcon(t, X0, Y0, k, al) {
+      if (al < 0.01) return '';
+      const th = K.crank(t), M = (q) => [X0 + q[0] * k, Y0 - q[1] * k];
+      let s = '';
+      for (let b = 0; b < 2; b++) {
+        let fl = 0; for (let c = b + 1; c <= 8; c += 2) fl = Math.max(fl, Math.max(0, 1 - K.phase(th, c) / 120));
+        const body = [bp(b, 70, -HW - 10), bp(b, 70, HW + 10), bp(b, HTOP, HW + 10), bp(b, HTOP, -HW - 10)].map(M);
+        s += poly(body, mixC(['#3f6b96', '#93507a'][b], HOT, fl * 0.9), `stroke="${BANKC[b]}" stroke-width="4"`);
+        s += pline([M(bp(b, 90, 0)), M(bp(b, DECK, 0))], OUT, 6, 'opacity="0.5"');
+      }
+      s += dot([X0, Y0], 62 * k, '#59626f', `stroke="${OUT}" stroke-width="3"`);
+      for (let p = 1; p <= 4; p++) s += dot(M(pinXY(th, p)), 12 * k + 2, '#cfd6df', `stroke="${OUT}" stroke-width="2"`);
+      return op(al, s);
+    }
+    const E1 = G1.M(250, 760);
+    function scene1(t) {
+      const u = sm(seg(t, 3.0, 6.6)), u0 = seg(t, 0, 3), c = { ax: lerp(lerp(580, 540, u0), 470, u), ay: lerp(1290, 1040, u), z: (1 + 0.14 * u0) * lerp(1, 1.6, u), cx: lerp(600, E1[0], u), cy: lerp(1300, E1[1], u) };
+      const hoodA = 1 - 0.7 * sm(seg(t, T.hood1[0], T.hood1[1]));
+      let D = suv(G1, t, { x: 0, hood: hoodA, ghost: 0 }) + rings(G1, t, 1) + veeIcon(t, E1[0], E1[1] + 22, 0.22, (1 - hoodA) / 0.7);
+      const e = scr(c, [E1[0] + 45, E1[1] - 50]);
+      let O = hero('8 xi lanh', 120, 650, fin(t, T.hero1), YEL, 'start', '', 88);
+      O += label('V8', 640, 860, e[0], e[1], fin(t, T.lab1), WH, 'start');
+      return { D, pre: landscape(0, 1440), cam: c, O, tt: title('Tiếng V8 “ục ục”', 'Vì sao 8 xi lanh lại kêu như vậy?', K.speedLabel(t)) };
+    }
+
+    // =============================== SCENE 2: inline 8 vs V8, ≈ ½ the length; the 90° V ===============================
+    const K2 = 0.8, X2 = 170, Y2a = 900, Y2b = 1290;
+    function scene2(t) {
+      const th = K.crank(t), u = sm(seg(t, T.fold2[0], T.fold2[1])), vee = sm(seg(t, T.vee2[0], T.vee2[1]));
+      const Ma = (x, y) => [x, Y2a - y * K2], Mb = (x, y) => [x, Y2b - y * K2];
+      const dimRows = 1 - 0.8 * vee;
+      // inline 8 (top)
+      let A = rect(X2 - 50, Ma(0, HTOP + 20)[1], 8 * K.PITCH * K2 + 100 - 50 * K2, Ma(0, -90)[1] - Ma(0, HTOP + 20)[1], '#151c27', `stroke="#3a4658" stroke-width="3" rx="14"`);
+      for (let i = 1; i <= 8; i++) {
+        const a = (th - I8F[i - 1]) * DEG, d = K.CR * Math.cos(a) + Math.sqrt(K.ROD ** 2 - (K.CR * Math.sin(a)) ** 2);
+        A += sideCyl(Ma, K2, X2 + (i - 0.5) * K.PITCH * K2, 1, d, K.CR * Math.cos(a), K.mod(th - I8F[i - 1], 720), '#5a6474', 1);
+      }
+      // V8 (bottom): starts as a copy of the row, the 8 cylinders fold into two banks of 4 (B behind, 21 mm back)
+      const f = lerp(1, Math.SQRT1_2, u), lenB = lerp(8 * K.PITCH, 4 * K.PITCH + K.OFF, u);
+      let B = rect(X2 - 50, Mb(0, (HTOP + 20) * f)[1], lenB * K2 + 100 - 50 * K2, Mb(0, -90)[1] - Mb(0, (HTOP + 20) * f)[1], '#151c27', `stroke="#3a4658" stroke-width="3" rx="14"`);
+      for (const bk of [1, 0]) for (let c = 1 + bk; c <= 8; c += 2) {
+        const x = X2 + lerp((c - 0.5) * K.PITCH, zOf(c) + K.PITCH / 2, u) * K2, d = K.pistonD(th, c), b = K.bankOf(c);
+        const pin = pinXY(th, K.pinOf(c)), pinAx = pin[0] * Math.sin(K.BETA[b] * DEG) + pin[1] * Math.cos(K.BETA[b] * DEG);
+        B += sideCyl(Mb, K2, x, f, d, pinAx, K.phase(th, c), mixC('#5a6474', BANKC[b], u), b ? lerp(1, 0.62, u) : 1);
+      }
+      let D = op(lerp(1, 0.7, u) * dimRows, FOC('i8', A)) + op(dimRows, FOC('v8row', B));
+      // rulers (same scale): white = inline 8, yellow = V8
+      const ra = fin(t, T.ruler2, 0.6);
+      if (ra > 0.01) {
+        const L8 = 8 * K.PITCH * K2, LV = (4 * K.PITCH + K.OFF) * K2;
+        D += op(ra * dimRows, pline([[X2, 970], [X2, 988], [X2 + L8, 988], [X2 + L8, 970]], WH, 6) + pline([[X2, 1366], [X2, 1386], [X2 + LV * ra, 1386], [X2 + LV * ra, 1366]], YEL, 7));
+      }
+      // the 90° V (front view of one slice), lower right
+      if (vee > 0.01) {
+        const VX = 540, VY = 1215, kv = lerp(0.7, 1.0, vee), pr = mkPr(VX, VY, kv, 0, 0), e = engineV(t, { pr, cylA: [1, 1, 0, 0, 0, 0, 0, 0], thrA: [1, 0, 0, 0], blockA: 0, tint: 1, headA: 0.8 });
+        let v = op(0.92, rect(VX - 330, VY - 400, 660, 500, OUT, 'stroke="none" rx="30"')) + e.mid + `<path d="${arcPath(VX, VY, 130, -Math.PI / 4, Math.PI / 4)}" fill="none" stroke="${YEL}" stroke-width="7"/>`;
+        for (const b of [0, 1]) { const q = bp(b, 330, 0); v += pline([[VX, VY], pr(q[0], q[1], 0)], YEL, 4, 'stroke-dasharray="12 9"'); }
+        D += op(vee, FOC('vee', v));
+      }
+      const pI = [X2 + 1.5 * K.PITCH * K2, Ma(0, HTOP)[1]], pV = [X2 + 1.5 * K.PITCH * K2, Mb(0, HTOP * f)[1]];
+      let O = label('thẳng hàng 8', 120, 590, pI[0], pI[1] - 4, fin(t, T.lab2) * dimRows, WH);
+      O += label('V8', 120, 1062, pV[0], pV[1] - 4, fin(t, T.fold2[1] - 0.4) * dimRows, YEL);
+      O += op(1 - seg(t, T.vee2[0] - 0.25, T.vee2[0] + 0.1), hero('≈ ½', 560, 1100, fin(t, T.hero2), YEL, 'start', '', 96) + note('chiều dài', 566, 1150, fin(t, T.hero2), GREY, 'start', 34));
+      O += hero('90°', 540, 1062, fin(t, T.vee2[0] + 0.15, 0.45), YEL, 'middle', '', 64);
+      return { D, cam: { ax: 540, ay: 1100, z: 1 + 0.03 * seg(t, S[1], S[2]), cx: 540, cy: 1100 }, O, tt: title('Xếp thành chữ V', 'Hai dãy 4 xi lanh, lệch nhau 90°', K.speedLabel(t)) };
+    }
+
+    // =============================== SCENE 3: the whole block in sync, ×20 → real speed ===============================
+    const PR3 = (yaw = 10) => mkPr(470, 1345, 1.15, yaw, 30);
+    function scene3(t) {
+      const pr = PR3(), e = engineV(t, { pr, nsub: nSub(t), gas: 1, tint: 0.75, headA: 0.7, tube: 0.22 });
+      const D = e.back + FOC('block', e.mid) + e.front;
+      const c = { ax: 470, ay: 1150, z: 1 + 0.04 * seg(t, S[2], S[3]), cx: 470, cy: 1150 };
+      const hA = scr(c, e.head(0, zOf(1))), hB = scr(c, e.head(1, zOf(2)));
+      let O = hero('90°', 120, 660, fin(t, T.hero3), HOT, 'start', '', 96);
+      O += label('dãy trái', 130, 790, hA[0], hA[1], fin(t, T.lab3[0]), BLU);
+      O += label('dãy phải', 560, 790, hB[0], hB[1], fin(t, T.lab3[1]), PNK);
+      return { D, cam: c, O, tt: title('Cả khối cùng chạy', 'Cứ 90° trục quay lại có một lần nổ', K.speedLabel(t)) };
+    }
+
+    // =============================== SCENE 4: one crankpin, two rods side by side (×20) ===============================
+    function scene4(t) {
+      const orbit = sm(seg(t, S[3], S[3] + 1.6)), pr = PR3(lerp(10, 18, orbit));
+      const dim = 0.72 * sm(seg(t, S[3] + 0.2, S[3] + 1.2));          // the other slices: one flat veil (no see-through layers)
+      const e = engineV(t, { pr, gas: 0.5, tint: 0.75, headA: 0.4, rodBank: fin(t, T.lab4[1], 0.5), pinHi: fin(t, T.lab4[0], 0.5), blockA: 0.5 });
+      const c = { ax: 488, ay: 1000, z: lerp(1, 1.45, sm(seg(t, S[3], S[3] + 1.6))) + 0.03 * seg(t, S[3] + 1.6, S[4]), cx: 470, cy: 1200 };
+      const D = e.back + e.midB + op(dim, rect(-1500, -1500, 5000, 5000, OUT, 'stroke="none"')) + FOC('pin1', e.mid1) + op(1 - dim, e.front);
+      const pp = scr(c, e.pinS(1)), rr = scr(c, e.rodS(1, 0.55));
+      let O = label('chốt khuỷu', 520, 780, pp[0], pp[1], fin(t, T.lab4[0]), YEL);
+      O += label('thanh truyền', 130, 780, rr[0], rr[1], fin(t, T.lab4[1]), BLU);
+      O += hero('2 thanh · 1 chốt', 120, 640, fin(t, T.hero4), WH, 'start', '', 72);
+      return { D, cam: c, O, tt: title('Chung một chốt khuỷu', 'Hai thanh truyền nằm cạnh nhau', K.speedLabel(t)) };
+    }
+
+    // =============================== SCENE 5: the cross-plane crankshaft, side view → end view "+" (×20) ===============================
+    function scene5(t) {
+      const u = sm(seg(t, T.turn5[0], T.turn5[1])), yaw = lerp(62, 0, u), k = lerp(1.38, 2.3, u), pitch = lerp(20, 6, u);
+      const zc = lerp(158, 0, u), pr = mkPr(0, 0, k, yaw, pitch), o = pr(0, 0, zc);
+      const pr2 = mkPr(450 - o[0], 1000 - o[1], k, yaw, pitch);
+      const cr = crank3(t, pr2, { pinHi: fin(t, T.hero5 - 0.6, 0.6), cwHi: fin(t, T.lab5[1], 0.6), xray: sm(seg(t, T.turn5[1] - 0.8, T.turn5[1])), webA: 1 - 0.25 * u });
+      let D = FOC('crank', cr.s);
+      // the "+" drawn through the four pins (end view)
+      const pa = fin(t, T.turn5[1] - 0.2, 0.6);
+      if (pa > 0.01) { let s = ''; for (let p = 1; p <= 4; p++) { const q = cr.pin(p), cc = pr2(0, 0, zPin(p)); const dx = q[0] - cc[0], dy = q[1] - cc[1]; s += pline([[cc[0] - dx * 0.2, cc[1] - dy * 0.2], [cc[0] + dx * 1.55, cc[1] + dy * 1.55]], YEL, 7, 'stroke-dasharray="14 10"'); } D += op(pa, s); }
+      const p1 = cr.pin(1), w1 = cr.cw(3);
+      let O = label('chốt', 740, 660, p1[0], p1[1], (fin(t, T.lab5[0]) * (1 - fin(t, T.turn5[0] - 0.4, 0.4)) + fin(t, T.turn5[1], 0.4)) * (1 - fin(t, T.lab5[1] - 0.4, 0.4)), YEL);
+      O += label('đối trọng', 130, 1220, w1[0], w1[1], fin(t, T.lab5[1]), YEL);
+      O += hero('4 chốt', 120, 680, fin(t, T.hero5), YEL, 'start', '', 96);
+      return { D, cam: CAM0, O, tt: title('Trục khuỷu chữ thập', '4 chốt lệch 90°, đối trọng cân rung', K.speedLabel(t)) };
+    }
+
+    // =============================== SCENE 6: one bank fires unevenly: 270 – 180 – 90 – 180° (×30 → real) ===============================
+    // slow part: the cursor sweeps a full 720° of the LEFT-bank strip; at each mark the cylinder lights, a pulse leaves into the manifold
+    // and (audio) a click sounds, all at the same instant. The 90° pair is framed in orange and held ≥ 2 s, then real speed (burble).
+    const SX0 = 250, SX1 = 870, SYA = 650, SYB = 880;
+    function scene6(t) {
+      const th = K.crank(t), fa = fin(t, T.strip6, 0.5), cur = clamp((K.slow(t) - 1.8) / 1.5);
+      const pr = mkPr(530, 1330, 1.1, 10, 30), man = fin(t, S[5] + 0.2, 0.6);
+      const e = engineV(t, { pr, nsub: nSub(t), gas: 1, tint: 0.8, headA: 0.45, man: [man, 0], pulses: 1, pulseAt: 0, cylA: [1, 0.35, 1, 0.35, 1, 0.35, 1, 0.35] });
+      const D = e.back + e.mid + FOC('manifold', e.man) + e.front;
+      const F = T.f6, gA = fin(t, F[1], 0.3), gB = fin(t, F[2], 0.3), gC = fin(t, F[3], 0.3);
+      let O = strip(SX0, SX1, SYA, K.BANKF[0], BLU, th, fa, { cursor: cur, h: 64, gaps: [[0, 270, WH, gA], [270, 450, GREY, gB], [450, 540, HOT, gC]] });
+      O += op(0.35, strip(SX0, SX1, SYB, K.BANKF[1], PNK, th, fa, { cursor: cur, h: 48 }));
+      O += note('dãy trái', 120, SYA - 58, fa, BLU, 'start', 34) + note('dãy phải', 120, SYB - 46, fa * 0.5, PNK, 'start', 32);
+      // the 90° pair: orange frame, held until real speed
+      const X = (a) => SX0 + (SX1 - SX0) * K.mod(a - W0, 720) / 720, fr = gC * (1 - fin(t, T.ramp6[1] + 0.6, 0.4));
+      O += op(fr, `<rect x="${f1(X(450) - 26)}" y="${SYA - 52}" width="${f1(X(540) - X(450) + 52)}" height="104" rx="16" fill="none" stroke="${HOT}" stroke-width="5"/>`);
+      O += hero('270°', gapX(SX0, SX1, 0, 270), SYA + 120, gA, WH, 'middle', '', 64);
+      O += note('180°', gapX(SX0, SX1, 270, 450), SYA + 104, gB, GREY, 'middle', 34);
+      O += hero('90°', gapX(SX0, SX1, 450, 540), SYA + 120, gC, HOT, 'middle', '', 64);
+      const m = e.manS(0);
+      O += label('ống góp xả', 120, 1040, m[0], m[1], fin(t, T.lab6), BLU);
+      return { D, cam: CAM0, O, tt: title('Mỗi dãy nổ lệch nhịp', 'Cùng dãy: lúc cách 90°, lúc 270°', K.speedLabel(t)) };
+    }
+
+    // =============================== SCENE 7: cross-plane vs flat-plane, side by side ===============================
+    const C7 = [300, 690], Y7 = 770;
+    const EV7 = K.EVENTS.filter((e) => e[0] > S[6] - 1 && e[0] < S[7] && (e[1] === 'fire' || e[1] === 'ffire'));
+    function rings7(t, flat, cx, cy, al) {
+      if (al < 0.01) return '';
+      let s = '';
+      for (const [te, kind, c] of EV7) {
+        if (te > t) break; const age = t - te; if (age > 0.5 || (kind === 'ffire') !== flat) continue;
+        const b = flat ? c - 1 : K.bankOf(c), r = 132 + 70 * age;
+        s += `<circle cx="${cx}" cy="${cy}" r="${f1(r)}" fill="none" stroke="${BANKC[b]}" stroke-width="5" opacity="${f1(0.5 * (1 - age / 0.5))}"/>`;
+      }
+      return op(al, s);
+    }
+    function scene7(t) {
+      const th = K.crank(t), thf = K.crankF(t), fa = fin(t, S[6], 0.5);
+      const act = t < T.flat7[0] ? 0 : 1, sw = fin(t, T.flat7[0] - 0.2, 0.4);
+      const aC = lerp(1, 0.4, sw), aF = lerp(0.45, 1, sw);
+      const cur = clamp((K.slow(t) - 1.8) / 1.5), nC = 1, nF = 1;   // no multi-exposure here: the + and the − must stay readable at speed
+      const SHK = 18, shk = fin(t, S[6] + 1.0, 0.6), shake = SHK * Math.sin(2 * thf * DEG) * shk;   // 2nd-order shake (twice per turn), flat-plane only
+      let D = rings7(t, false, C7[0], Y7, fa * (1 - sw)) + rings7(t, true, C7[1], Y7, fa * sw);
+      D += op(aC * fa, FOC('cross', endView(C7[0], Y7, 82, th, false, 1, nC, t)));
+      D += op(aF * fa * shk * 0.45, [-SHK, SHK].map((d) => `<rect x="${f1(C7[1] - 150 + d)}" y="${Y7 - 150}" width="300" height="300" rx="30" fill="none" stroke="${YEL}" stroke-width="2" stroke-dasharray="4 10"/>`).join(''));
+      D += op(aF * fa, FOC('flat', `<rect x="${f1(C7[1] - 150 + shake)}" y="${Y7 - 150}" width="300" height="300" rx="30" fill="none" stroke="#5a6b86" stroke-width="4" stroke-dasharray="14 10"/>` + endView(C7[1] + shake, Y7, 82, thf, true, 1, nF, t)));
+      const xa = [[128, 472], [518, 862]];
+      let O = '';
+      O += strip(xa[0][0], xa[0][1], 990, K.BANKF[0], BLU, th, fa * aC, { cursor: cur, h: 60, gaps: [[0, 270, WH, 1], [450, 540, HOT, 1]] });
+      O += strip(xa[0][0], xa[0][1], 1090, K.BANKF[1], PNK, th, fa * aC, { cursor: cur, h: 60 });
+      O += strip(xa[1][0], xa[1][1], 990, K.FLATF[0], BLU, thf, fa * aF, { cursor: cur, h: 60, gaps: [[0, 180, WH, 1], [180, 360, WH, 1], [360, 540, WH, 1]] });
+      O += strip(xa[1][0], xa[1][1], 1090, K.FLATF[1], PNK, thf, fa * aF, { cursor: cur, h: 60 });
+      O += note('90°', gapX(xa[0][0], xa[0][1], 450, 540), 1186, fa * aC, HOT, 'middle', 34) + note('270°', gapX(xa[0][0], xa[0][1], 0, 270), 1186, fa * aC, WH, 'middle', 34);
+      O += hero('180°', 655, 1226, fin(t, T.hero7) * aF, WH, 'middle', '', 72);
+      O += label('chữ thập', 120, 568, C7[0] - 30, Y7 - 128, fin(t, T.lab7) * lerp(1, 0.6, sw), WH);
+      O += label('phẳng', 640, 568, C7[1] + shake, Y7 - 152, fin(t, T.lab7 + 0.4) * lerp(0.6, 1, sw), WH);
+      // which one is playing: a soft frame around it
+      const fx = act ? 500 : 104;
+      O += op(fa, `<rect x="${fx}" y="612" width="${act ? 382 : 384}" height="650" rx="22" fill="none" stroke="${HOT}" stroke-width="4" opacity="0.7"/>`);
+      return { D, cam: CAM0, O, tt: title('Trục phẳng thì gào', 'Mỗi dãy đều 180°, nhưng rung hơn', K.speedLabel(t)) };
+    }
+
+    // =============================== SCENE 8: back outside, real speed, drive away, end card ===============================
+    const G8 = geo(757, 1440, 0.165);
+    function scene8(t) {
+      const xs = K.xCar(t), ch = T.chain8.map((a) => fin(t, a, 0.4));
+      const ghost = 0.75 * fin(t, S[7], 0.6) * (1 - 0.5 * fin(t, T.card8, 0.6));
+      const g = { M: (x, y) => G8.M(x, y), k: G8.k };
+      let D = posts(g, xs) + dashes(g, xs) + suv(g, t, { x: xs, hood: 1 - ghost, ghost, chain: [ch[0], ch[1], ch[2], ch[3]], blur: K.vCar(t) > 2 }) + rings(g, t, 1 - fin(t, T.go8[0], 0.5));
+      const c = { ax: 560, ay: 1290, z: t < T.go8[0] ? lerp(1.4, 1.05, (t - S[7]) / (T.go8[0] - S[7])) : 1.05 - 0.07 * seg(t, T.go8[0], S[8]), cx: 640, cy: 1290 };
+      const ha = fin(t, T.hero8) * (1 - fin(t, T.card8 - 0.3, 0.3));
+      let O = hero('≈ 367 lần nổ/giây', 120, 650, ha, HOT, 'start', 'ở 5.500 vòng/phút', 72);
+      const ca = fin(t, T.card8 + 0.2, 0.4);
+      if (ca > 0.01) { const id = ++LID; O += op(ca, `<rect x="104" y="572" width="700" height="246" rx="18" fill="${OUT}" opacity="0.85" stroke="#3a4658" stroke-width="2"/>` + TX(130, 636, 'Hai dãy lệch 90°,', 54, WH, 900, 'start', `data-l="${id}"`) + TX(130, 704, 'trục chữ thập:', 54, WH, 900, 'start', `data-l="${id}"`) + TX(130, 778, 'êm mà vẫn ục ục.', 54, HOT, 900, 'start', `data-l="${id}"`)); }
+      return { D, pre: landscape(xs, 1440), cam: c, O, tt: title('Về tốc độ thật', 'Lực đẩy nối nhau, không ngắt quãng', K.speedLabel(t)) };
+    }
+
+    // =============================== RENDER ===============================
+    const SC = [scene1, scene2, scene3, scene4, scene5, scene6, scene7, scene8];
+    const DA = (t, i) => Math.min(lerp(0.45, 1, seg(t, S[i - 1], S[i - 1] + 0.25)), clamp((S[i] - t) / 0.15));
+    function render(t) {
+      LID = 0;
+      let s = DEFS + `<rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#grid)" opacity="0.5"/>`;
+      const sc = K.scene(t), r = SC[sc - 1](t), a = sc === 1 ? clamp((S[1] - t) / 0.15) : sc === K.NS ? lerp(0.45, 1, seg(t, S[sc - 1], S[sc - 1] + 0.25)) : DA(t, sc);
+      s += op(a, (r.pre || '') + camG(r.cam) + r.D + '</g>');
+      s += `<rect x="0" y="0" width="1080" height="560" fill="url(#tb)"/>`;
+      s += op(Math.max(a, 0.45), r.O) + r.tt;
+      document.getElementById('stage').innerHTML = s;
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+  </body>
+</html>
