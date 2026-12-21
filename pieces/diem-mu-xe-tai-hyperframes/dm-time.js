@@ -93,7 +93,7 @@
     drv2: 8.0, sill2: 9.0, you2: 9.9, sec2: 12.6, hero2: 13.4, ray2: 13.0,
     z3: [18.0, 19.5, 21.0, 22.5], hero3: 23.2,
     drv4: 26.0, ride4: [26.5, 29.0], out4: 29.6, hero4: 30.4, mir4: 31.0, leave4: [32.2, 33.8],
-    hero5: 35.0, ride5: [35.4, 41.4], you5: 36.2,
+    hero5: 35.0, ride5: [35.4, 41.4], you5: 34.3,
     stop6: [44.0, 45.6], no6: 45.9, hero6: 46.6, shift6: [48.2, 50.0], yes6: 50.1,
     hiss7: 54.2, go7: 54.4, holdA7: 57.0, holdB7: 59.8, hero7: 56.6,
     pass8: 63.0, hero8: 64.4, mir8: [65.6, 68.4], merge8: [66.9, 68.3], card8: 68.8,
@@ -223,9 +223,9 @@
       return { panels: PANEL7.map((vp) => ({ pos: [c[0], H, c[2]], tgt: [c[0], 0, c[2]], up: [1, 0, 0], fov: 22.5, vp })), diagram: true };
     }
     // scene 8: chase camera behind-left of the rider; then the card
-    const cp = [r.x - 8.5, 3.4, r.z - 3.6], tg = [r.x + 9, 0.5, r.z + 3.4];
+    const cp = [r.x - 8.5, 3.6, r.z - 5.0], tg = [r.x + 12, 0.4, r.z + 3.2];
     const mp = L2W({ x: r.x, z: r.z, a: r.a }, [0.33, 1.27, -0.52]);
-    return { main: { pos: cp, tgt: tg, up: [0, 1, 0], fov: 50, vp: FULL },
+    return { main: { pos: cp, tgt: tg, up: [0, 1, 0], fov: 60, vp: FULL },
       mirror: { pos: mp, tgt: add(mp, [-1, -0.05, 0.16]), up: [0, 1, 0], fov: 30, vp: MIR8, flip: true, round: true } };
   }
   // world → screen through a camera {pos,tgt,up,fov,vp}; returns [x, y, depth] (depth ≤ 0 = behind)
