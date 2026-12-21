@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="dm-time.js"></script>
+    <script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.min.js" } }</script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #gl, #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="73" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="gl" class="clip" width="1080" height="1920" data-start="0" data-duration="73" data-track-index="0"></canvas>
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="73" data-track-index="1" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="73" data-track-index="2" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Điểm mù xe tải" — the channel's first 3D video. The world is Three.js (WebGL, module script below); this script draws the
+    //  text overlay (SVG) for time t and drives one paused GSAP timeline that also calls the WebGL render (window.GLR).
+    //  Story: rider's eye, red light, you stop beside the passenger door → driver's seat: you vanish under the window sill (≈2,4 m eye)
+    //  → catalogue: 4 blind zones → zone 1 front → zone 2 right (largest; tiny in the convex mirror) → zone 3 behind (can you see the
+    //  driver's mirror?) → right turn: ✗ waiting on the right vs ✓ behind, held → outside again: overtake on the left → end card.
+    //  Colours: blind zone RED · mirror field / sight line YELLOW · safe GREEN · "you" ORANGE. Text 30–88 px, only in y 288–1248.
+    // =====================================================================================================
+    const K = window.DM, T = K.T, S = K.S, DUR = K.DUR;
+    const clamp = K.clamp, lerp = K.lerp, seg = K.seg, sm = K.sm;
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6', RED = '#ff695e', GRN = '#5fd38a', YEL = '#ffd25c', ORG = '#ff9a3c';
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const ln = (a, b, col, w, ex = '') => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${f1(w)}" ${ex}/>`;
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const DEFS = `<defs>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.94"/><stop offset="0.8" stop-color="#0d121c" stop-opacity="0.78"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+    </defs>`;
+
+    // =============================== SCREEN TEXT ===============================
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    function title(line, sub, pillTxt, topic = 'AN TOÀN GIAO THÔNG', topicCol = KCOL) {
+      let s = TX(120, 332, topic, 32, topicCol, 800, 'start', 'letter-spacing="3"');
+      if (pillTxt) { const w = [...pillTxt].length * 30 * 0.57 + 36; s += `<rect x="${f1(886 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(886 - w / 2, 333, pillTxt, 30, GREY, 700, 'middle'); }
+      s += TX(120, 424, line, 64, WH, 800, 'start', 'letter-spacing="-1"');
+      if (sub) s += TX(120, 486, sub, 34, GREY, 700);
+      return s;
+    }
+    let LID = 0;
+    function chip(x, y, str, size, anchor = 'start', a = 0.82) {
+      const wd = [...str].length * size * 0.56, bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x;
+      return `<rect x="${f1(bx - 12)}" y="${f1(y - size * 0.92)}" width="${f1(wd + 24)}" height="${f1(size * 1.22)}" rx="12" fill="${OUT}" opacity="${a}"/>`;
+    }
+    // label (36 px) with a leader ending exactly on the 3D point (px, py: projected through the camera of that frame)
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', size = 36, dash = false) {
+      if (al <= 0.01) return '';
+      const id = ++LID, wd = [...str].length * size * 0.57, h = size + 8;
+      const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
+      if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
+      const dd = dash ? 'stroke-dasharray="10 8"' : '';
+      const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5, dd);
+      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="8" fill="${dash ? 'none' : col}" stroke="${dash ? col : OUT}" stroke-width="${dash ? 4 : 2}"/>` + chip(x, y, str, size, anchor) + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    function hero(str, x, y, al, col, anchor = 'start', cap = '', size = 88) {
+      if (al <= 0.01) return '';
+      const id = ++LID;
+      let s = chip(x, y - size * 0.12, str, size * 0.95, anchor, 0.7) + TX(x, y, str, size, col, 900, anchor, `data-l="${id}" letter-spacing="-2" ${HALO}`);
+      if (cap) s += chip(x, y + 52, cap, 34, anchor) + TX(x, y + 52, cap, 34, GREY, 700, anchor, `data-l="${id}" ${HALO}`);
+      return op(al, s);
+    }
+    const tag = (str, x, y, al, col, size = 40, anchor = 'start') => { if (al <= 0.01) return ''; const id = ++LID; return op(al, chip(x, y, str, size, anchor) + TX(x, y, str, size, col, 900, anchor, `data-l="${id}" ${HALO}`)); };
+    const FOC = (id, pts) => `<!--F:${id}-->` + pts.map((p) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="0" fill="none"/>`).join('') + '<!--/F-->';
+    // projection helpers (same cameras as the WebGL pass)
+    const pj = (c, p) => K.project(c, p);
+    const helmet = (r) => [r.x, 1.62 + (r.y || 0), r.z];
+    const riderBox = (c, r) => { const out = []; for (const dx of [-0.35, 0.35]) for (const dz of [-0.95, 0.95]) for (const y of [0, 1.7]) { const q = K.L2W({ x: r.x, z: r.z, a: r.a }, [dx, y, dz]); const s = pj(c, q); if (s[2] > 0.2) out.push(s); } return out; };
+    const SIGNAL = [K.JN.W + 1.0, 4.07, K.JN.stopZ - 0.45];
+    const SILL_R = K.L2W(K.TR0, [1.245, 1.9, -0.75]);
+
+    // =============================== SCENES ===============================
+    function scene1(t, C) {
+      const c = C.main, r = K.rider(t), sl = pj(c, SIGNAL), hm = pj(c, helmet(r));
+      let O = op(fin(t, T.title1), title('Đứng đâu thì khuất?', 'Đèn đỏ, bạn dừng sát cửa phải', 'tốc độ thật'));
+      O += label('đèn đỏ', 600, 640, sl[0], sl[1], fin(t, T.light1) * (sl[2] > 0 ? 1 : 0), RED, 'start');
+      O += label('bạn', 180, 1080, hm[0], hm[1], fin(t, T.you1), ORG, 'start');
+      return { O, F: t > T.stop1 ? FOC('rider', riderBox(c, r)) : '' };
+    }
+    function scene2(t, C) {
+      const c = C.main, r = K.rider(t), hm = pj(c, helmet(r)), sill = pj(c, SILL_R);
+      let O = title('Nhìn từ ghế lái', 'Bạn nằm dưới mép kính cửa phải', 'minh hoạ');
+      if (t < T.sec2) {
+        O += label('mép kính', 560, 700, sill[0], sill[1], fin(t, T.sill2) * (1 - fin(t, T.sec2 - 0.3, 0.25)), YEL, 'start');
+        O += label('bạn (bị che)', 380, 1210, hm[0], hm[1], fin(t, T.you2) * (1 - fin(t, T.sec2 - 0.3, 0.25)), ORG, 'start', 36, true);
+        return { O, F: '' };
+      }
+      const eye = pj(c, K.EYE0), g0 = pj(c, [K.EYE0[0], 0, K.EYE0[2]]), xl = pj(c, [K.TR0.x - 1.55, 0, K.EYE0[2]])[0];
+      const a = fin(t, T.hero2);
+      O += op(a, ln([xl, g0[1]], [xl, eye[1]], OUT, 9, 'stroke-linecap="round"') + ln([xl, g0[1]], [xl, eye[1]], YEL, 4) + ln([xl - 16, eye[1]], [eye[0] - 12, eye[1]], YEL, 3, 'stroke-dasharray="8 7"') + ln([xl - 16, g0[1]], [xl + 16, g0[1]], YEL, 4) + ln([xl - 16, eye[1]], [xl + 16, eye[1]], YEL, 4));
+      O += hero('≈ 2,4 m', 880, 640, a, YEL, 'end', 'mắt tài xế');
+      O += label('mép kính', 140, 690, sill[0], sill[1], fin(t, T.ray2 + 0.3), YEL, 'start');
+      O += label('bạn', 140, 1220, hm[0], hm[1], fin(t, T.ray2 + 0.9), ORG, 'start');
+      return { O, F: FOC('rider', riderBox(c, r)) };
+    }
+    function scene3(t, C) {
+      let O = title('Bốn vùng mù', 'Trước · phải · sau · trái', 'minh hoạ');
+      O += hero('4', 130, 680, fin(t, T.hero3), RED, 'start', 'vùng tài xế không thấy');
+      const c = C.main, tr = K.TR0, pts = [];
+      for (const [x, z] of [[-1.25, -1.5], [1.25, -1.5], [-1.25, 15.4], [1.25, 15.4]]) pts.push(pj(c, K.L2W(tr, [x, 0, z])));
+      return { O, F: FOC('truck', pts) };
+    }
+    function scene4(t, C) {
+      const c = C.main, r = K.rider(t), hm = pj(c, helmet(r));
+      let O = title('Trước mũi xe', 'Sát mũi xe: tài xế không thấy', 'minh hoạ', 'VÙNG 1/4', RED);
+      if (t < T.out4) {
+        O += label('bạn (bị che)', 420, 1150, hm[0], hm[1], fin(t, T.ride4[1] - 0.9) * (1 - fin(t, T.out4 - 0.3, 0.25)), ORG, 'start', 36, true);
+        return { O, F: '' };
+      }
+      const a = fin(t, T.hero4), d0 = pj(c, K.L2W(K.TR0, [-1.6, 0, -1.5])), d1 = pj(c, K.L2W(K.TR0, [-1.6, 0, -3.5]));
+      O += hero('≈ 2 m', 130, 770, a, YEL, 'start', 'trước mũi', 80);
+      const mv = pj(c, K.L2W(K.TR0, K.TR.mVI));
+      O += label('gương trước', 140, 610, mv[0], mv[1], fin(t, T.mir4), YEL, 'start');
+      const inZone = t < T.leave4[0] + 0.9;
+      O += label('bạn', 560, 1236, hm[0], hm[1], fin(t, T.out4 + 0.3), inZone ? ORG : GRN, 'start');
+      return { O, F: FOC('rider', riderBox(c, r)) };
+    }
+    function scene5(t, C) {
+      const r = K.rider(t), m = C.mirror, hm = pj(m, helmet(r));
+      const [fx, fy, fw, fh] = K.FRAME5, [sx, sy, sw, sh] = K.STRIP5;
+      // dim the background (driver's view) around the two windows, frames on top
+      let O = `<path d="M0 0H1080V1920H0Z M${sx} ${sy}h${sw}v${sh}h${-sw}Z M${fx + 24} ${fy}h${fw - 48}a24 24 0 0 1 24 24v${fh - 48}a24 24 0 0 1 -24 24h${-(fw - 48)}a24 24 0 0 1 -24 -24v${-(fh - 48)}a24 24 0 0 1 24 -24Z" fill="${OUT}" fill-rule="evenodd" opacity="0.62"/>`;
+      O += `<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" fill="none" stroke="#5a6b86" stroke-width="3"/>`;
+      O += `<rect x="${fx}" y="${fy}" width="${fw}" height="${fh}" rx="24" fill="none" stroke="#1c2027" stroke-width="16"/><rect x="${fx}" y="${fy}" width="${fw}" height="${fh}" rx="24" fill="none" stroke="#5a6b86" stroke-width="3"/>`;
+      O += title('Bên phải: lớn nhất', 'Trong gương, bạn rất nhỏ', 'minh hoạ', 'VÙNG 2/4', RED);
+      O += tag('gương góc rộng (phải)', fx + 26, fy + 52, 1, GREY, 32);
+      O += hero('≈ 1 làn', 130, 836, fin(t, T.hero5), RED, 'start', '', 72);
+      const inF = hm[2] > 0 && hm[0] > fx + 20 && hm[0] < fx + fw - 20 && hm[1] > fy && hm[1] < fy + fh;
+      O += label('bạn', 200, 1210, hm[0], hm[1], fin(t, T.you5) * (inF ? 1 : 0), ORG, 'start');
+      return { O, F: inF ? FOC('rider', [hm]) : '' };
+    }
+    function scene6(t, C) {
+      const c = C.main, lm = pj(c, K.L2W(K.TR0, K.TR.mII));
+      let O = title('Sau đuôi xe', 'Không thấy gương – không được thấy', 'minh hoạ', 'VÙNG 3/4', RED);
+      O += hero('0', 130, 700, fin(t, T.hero6), RED, 'start', 'gương nhìn thẳng ra sau');
+      O += tag('✗ không thấy gương tài xế', 130, 1000, fin(t, T.no6 - 0.2) * (1 - fin(t, T.shift6[0] + 0.5, 0.3)), RED, 38);
+      const a = fin(t, T.yes6);
+      O += label('gương trái ✓', 420, 1010, lm[0] - 4, lm[1], a, GRN, 'start');
+      return { O, F: '' };
+    }
+    function scene7(t, C) {
+      const [A, B] = C.panels;
+      let O = '';
+      // panel frames and captions
+      for (const [i, vp] of K.PANEL7.entries()) O += `<rect x="${vp[0] + 2}" y="${vp[1]}" width="${vp[2] - 4}" height="${vp[3]}" fill="none" stroke="${i ? GRN : RED}" stroke-width="5" opacity="0.9"/>`;
+      O += title('Xe tải rẽ phải', 'Bánh rơ moóc cắt vào trong', 'minh hoạ · nhanh ×2', 'RẼ PHẢI');
+      O += tag('✗ chờ bên phải', 130, K.PANEL7[0][1] + 62, fin(t, S[6] + 0.4), RED, 40);
+      O += tag('✓ chờ phía sau, lệch trái', 130, K.PANEL7[1][1] + 62, fin(t, S[6] + 0.7), GRN, 40);
+      // hero: off-tracking ≈ 3,6 m measured at the apex (45°) between front inner wheel path and rear trailer inner wheel path
+      const C0 = [K.JN.xT + 11.5, K.JN.z0], u = [-Math.SQRT1_2, -Math.SQRT1_2];
+      const pF = pj(A, [C0[0] + u[0] * 10.48, 0, C0[1] + u[1] * 10.48]), pT = pj(A, [C0[0] + u[0] * 6.82, 0, C0[1] + u[1] * 6.82]);
+      const a = fin(t, T.hero7);
+      O += op(a, ln(pF, pT, OUT, 10, 'stroke-linecap="round"') + ln(pF, pT, WH, 4) + `<circle cx="${f1(pF[0])}" cy="${f1(pF[1])}" r="7" fill="${WH}"/><circle cx="${f1(pT[0])}" cy="${f1(pT[1])}" r="7" fill="${WH}"/>`);
+      O += hero('≈ 3,6 m', 560, 760, a, WH, 'start', '', 72);
+      const rw = K.riderWrong(t), rr = K.riderRight(t);
+      const ghost = pj(A, [K.RIDER_WRONG[0], 0, K.RIDER_WRONG[1]]);
+      O += label('chỗ bạn đứng', 160, 980, ghost[0], ghost[1], fin(t, T.holdA7 - 0.2) * (1 - fin(t, S[7] - 0.4, 0.3)), RED, 'start', 34);
+      return { O, F: FOC('riderA', riderBox(A, rw)) + FOC('riderB', riderBox(B, rr)) };
+    }
+    function scene8(t, C) {
+      const c = C.main, r = K.rider(t);
+      const cd = fin(t, T.card8, 0.5), pre = 1 - fin(t, T.card8 - 0.4, 0.4);
+      let O = '';
+      if (pre > 0.01) {
+        const [mx, my, mw] = K.MIR8, ma = fin(t, T.mir8[0], 0.3) * (1 - fin(t, T.mir8[1] - 0.3, 0.3));
+        O += op(ma * pre, `<circle cx="${mx + mw / 2}" cy="${my + mw / 2}" r="${mw / 2 + 6}" fill="none" stroke="#1c2027" stroke-width="14"/><circle cx="${mx + mw / 2}" cy="${my + mw / 2}" r="${mw / 2}" fill="none" stroke="${GRN}" stroke-width="4"/>`);
+        O += op(pre, title('Vượt trái, dứt khoát', 'Thấy cả đầu xe trong gương mới vào', 'tốc độ thật'));
+        O += tag('gương xe máy', 430, my + mw + 44, ma * pre, GRN, 32);
+        O += hero('≈ 2×', 130, 700, fin(t, T.hero8) * pre, YEL, 'start', 'quãng dừng xe tải', 88);
+        O += tag('✓ vượt bên trái', 130, 1000, fin(t, T.pass8 + 0.6) * pre, GRN, 38);
+      }
+      if (cd > 0.01) {
+        const id = ++LID, L = (i) => fin(t, T.card8 + 0.1 + 0.2 * i, 0.3);
+        O += op(cd, `<rect x="0" y="0" width="1080" height="1920" fill="${OUT}" opacity="0.5"/><rect x="104" y="560" width="780" height="560" rx="20" fill="${OUT}" opacity="0.94" stroke="#3a4658" stroke-width="2"/>` +
+          op(L(0), TX(134, 650, 'Không thấy gương', 64, YEL, 900, 'start', `data-l="${id}"`)) +
+          op(L(1), TX(134, 728, 'tài xế – tài xế', 64, YEL, 900, 'start', `data-l="${id}"`)) +
+          op(L(2), TX(134, 806, 'không thấy bạn.', 64, WH, 900, 'start', `data-l="${id}"`)) +
+          op(L(3), TX(134, 900, '✓ Đừng chờ sát cửa phải', 34, GRN, 900, 'start', `data-l="${id}"`)) +
+          op(L(4), TX(134, 960, '✓ Rẽ phải: chờ phía sau', 34, GRN, 900, 'start', `data-l="${id}"`)) +
+          op(L(5), TX(134, 1020, '✓ Vượt trái, dứt khoát', 34, GRN, 900, 'start', `data-l="${id}"`)) +
+          op(L(5), TX(134, 1084, 'Vùng mù: minh hoạ, số đo ≈', 30, KCOL, 700, 'start', `data-l="${id}"`)));
+        O += op(cd, title('Điểm mù xe tải', 'Tóm lại', ''));
+      }
+      return { O, F: pre > 0.5 ? FOC('rider', riderBox(c, r)) : '' };
+    }
+
+    // =============================== RENDER ===============================
+    const SC = [scene1, scene2, scene3, scene4, scene5, scene6, scene7, scene8];
+    const CUTS = [...S.slice(1, K.NS), T.sec2, T.out4];
+    function dip(t) { let a = 0; for (const c of CUTS) a = Math.max(a, 1 - Math.abs(t - c) / 0.22); return clamp(a); }
+    function render(t) {
+      LID = 0;
+      const sc = K.scene(t), C = K.cams(t), r = SC[sc - 1](t, C);
+      let s = DEFS + r.F;
+      s += `<rect x="0" y="0" width="1080" height="600" fill="url(#tb)"/>`;
+      s += r.O;
+      const d = dip(t); if (d > 0.01) s += `<rect width="1080" height="1920" fill="${OUT}" opacity="${(0.9 * d).toFixed(3)}"/>`;
+      document.getElementById('stage').innerHTML = s;
+      if (window.GLR) window.GLR(t);
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    window.__clock = clock;
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+    <script type="module">
+    // =============================== WEBGL WORLD (Three.js r170, SwiftShader-friendly) ===============================
+    import * as THREE from 'three';
+    import { buildTractor, buildTrailer, buildBike, buildWorld, makeEnv, MAT, MATS } from './models.js';
+    const K = window.DM, T = K.T, S = K.S;
+    const canvas = document.getElementById('gl');
+    const R = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    R.setPixelRatio(1); R.setSize(1080, 1920, false); R.autoClear = false;
+    R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.2; R.outputColorSpace = THREE.SRGBColorSpace;
+    R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
+    const scene = new THREE.Scene();
+    scene.environment = makeEnv(R); scene.environmentIntensity = 0.75;
+    scene.fog = new THREE.Fog('#cdd9e4', 90, 320);
+    // sky dome (vertex colours)
+    {
+      const g = new THREE.SphereGeometry(400, 32, 16), col = [], top = new THREE.Color('#7fa7d4'), hor = new THREE.Color('#dfe7ee'), pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) { const y = Math.max(0, pos.getY(i) / 400), c = hor.clone().lerp(top, Math.pow(y, 0.5)); col.push(c.r, c.g, c.b); }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      const sky = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -10; scene.add(sky); var SKY = sky;
+    }
+    scene.add(new THREE.HemisphereLight('#dfe9f5', '#5f574e', 1.0));
+    const sun = new THREE.DirectionalLight('#fff3e2', 2.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 140 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+    scene.add(sun, sun.target);
+    const SUNDIR = new THREE.Vector3(-0.45, 1, 0.32).normalize();
+
+    // ---------- models
+    const world = buildWorld(K.JN); scene.add(world.group);
+    const tractor = buildTractor(), trailer = buildTrailer(); scene.add(tractor.group, trailer.group);
+    const you = buildBike({ jacket: '#ff7a1a', helmet: '#ff9d2e' }); scene.add(you.group);
+    const you2 = buildBike({ jacket: '#ff7a1a', helmet: '#ff9d2e' }); scene.add(you2.group);
+    const ENV_BASE = world.env.map((m) => m.color.clone());
+
+    // ---------- diagram objects (blind zones, mirror fields, sight line, swept path)
+    const zoneMat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    const shapeXZ = (pts) => { const s = new THREE.Shape(); pts.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z))); return s; };
+    const zones = new THREE.Group(); scene.add(zones);
+    const ZONE = K.ZONES.map((pts, i) => {
+      const g = new THREE.Group(); zones.add(g);
+      const vol = new THREE.Mesh(new THREE.ExtrudeGeometry(shapeXZ(pts), { depth: 1.6, bevelEnabled: false }), zoneMat('#ff3b30', 0.26)); vol.rotation.x = -Math.PI / 2; g.add(vol);
+      const flo = new THREE.Mesh(new THREE.ShapeGeometry(shapeXZ(pts)), zoneMat('#ff3b30', 0.38)); flo.rotation.x = -Math.PI / 2; flo.position.y = 0.03; g.add(flo);
+      const edge = new THREE.LineSegments(new THREE.EdgesGeometry(vol.geometry, 30), new THREE.LineBasicMaterial({ color: '#ff6a5e', transparent: true, opacity: 0.9, fog: false })); edge.rotation.x = -Math.PI / 2; g.add(edge);
+      // number badge
+      const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+      x.fillStyle = '#ff3b30'; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill(); x.lineWidth = 8; x.strokeStyle = '#ffffff'; x.stroke();
+      x.fillStyle = '#ffffff'; x.font = '900 78px Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(i + 1), 64, 70);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, fog: false })); sp.scale.set(2.2, 2.2, 1); sp.renderOrder = 20;
+      const [lx, lz] = K.ZONE_LBL[i]; sp.position.set(lx, 2.6, lz); g.add(sp);
+      return { g, vol, flo, edge, sp };
+    });
+    zones.position.set(K.TR0.x, 0, K.TR0.z);
+    // rear wedge: fade with distance (vertex alpha via a gradient texture would cost more; use 3 stacked parts instead)
+    const mirVI = new THREE.Mesh(new THREE.ShapeGeometry(shapeXZ(K.MIRVI)), zoneMat('#ffd25c', 0.45)); mirVI.rotation.x = -Math.PI / 2; mirVI.position.set(K.TR0.x, 0.06, K.TR0.z); scene.add(mirVI);
+    // sight line from the driver's eye over the right sill, and the hidden region under it (section shot, scene 2)
+    const sect = new THREE.Group(); scene.add(sect);
+    {
+      const e = K.EYE0, sill = [K.TR0.x + 1.245, 1.9, e[2]], k = (e[1]) / (e[1] - 1.9), gx = e[0] + (sill[0] - e[0]) * k;
+      const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1, 8), new THREE.MeshBasicMaterial({ color: '#ffd25c', fog: false, toneMapped: false }));
+      const a = new THREE.Vector3(e[0], e[1], e[2]), b = new THREE.Vector3(gx, 0, e[2]); ray.position.copy(a).add(b).multiplyScalar(0.5); ray.scale.y = a.distanceTo(b);
+      ray.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); sect.add(ray);
+      const eyeDot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffd25c' })); eyeDot.position.copy(a); sect.add(eyeDot);
+      const tri = new THREE.Shape(); tri.moveTo(sill[0], 1.9); tri.lineTo(gx, 0); tri.lineTo(sill[0], 0); tri.lineTo(sill[0], 1.9);
+      const sh = new THREE.Mesh(new THREE.ShapeGeometry(tri), zoneMat('#ff3b30', 0.3)); sh.position.z = e[2] + 0.6; sect.add(sh);
+      const sh2 = new THREE.Mesh(new THREE.ShapeGeometry(tri), zoneMat('#ff3b30', 0.12)); sh2.position.z = e[2] - 0.6; sect.add(sh2);
+    }
+    // right turn: swept crescent between the front inner wheel path and the rear trailer inner wheel path; trailer path ribbon
+    const turnG = new THREE.Group(); scene.add(turnG);
+    const ribbon = (pts, w, mat) => {
+      const pos = [], idx = [];
+      for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)]; let dx = q[0] - o[0], dz = q[2] - o[2]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; pos.push(p[0] - dz * w / 2, 0.05, p[2] + dx * w / 2, p[0] + dz * w / 2, 0.05, p[2] - dx * w / 2); if (i) { const a = 2 * i; idx.push(a - 2, a - 1, a, a - 1, a + 1, a); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return new THREE.Mesh(g, mat);
+    };
+    const NS7 = 240, sMax = 46, fP = [], tP = [];
+    for (let i = 0; i <= NS7; i++) { const s = i / NS7 * sMax; fP.push(K.innerFront(s)); tP.push(K.innerTrail(s, 2)); }
+    const cres = new THREE.Mesh(new THREE.ShapeGeometry(shapeXZ([...fP.map((p) => [p[0], p[2]]), ...tP.slice().reverse().map((p) => [p[0], p[2]])])), zoneMat('#ff3b30', 0.3));
+    cres.rotation.x = -Math.PI / 2; cres.position.y = 0.04; turnG.add(cres);
+    const fRib = ribbon(fP, 0.18, zoneMat('#ffffff', 0.85)), tRib = ribbon(tP, 0.3, zoneMat('#ff3b30', 0.95)); turnG.add(fRib, tRib);
+    const ghost = new THREE.Group(); turnG.add(ghost);
+    { const gm = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 2.0), zoneMat('#ff3b30', 0.45)); gm.rotation.x = -Math.PI / 2; ghost.add(gm);
+      const ge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(0.9, 2.0)), new THREE.LineBasicMaterial({ color: '#ff2a1a' })); ge.rotation.x = -Math.PI / 2; ge.position.y = 0.02; ghost.add(ge);
+      ghost.position.set(K.RIDER_WRONG[0], 0.06, K.RIDER_WRONG[1]); }
+    const okSpot = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 2.1), zoneMat('#5fd38a', 0.45)); okSpot.rotation.x = -Math.PI / 2; okSpot.position.set(K.RIDER_RIGHT[0], 0.06, K.RIDER_RIGHT[1]); turnG.add(okSpot);
+    // scene 5: mirror field on the ground (wide-angle IV, computed from the mirror camera frustum) + zone 2 strip highlight
+    const mirField = new THREE.Mesh(new THREE.BufferGeometry(), zoneMat('#ffd25c', 0.4)); mirField.position.y = 0.07; scene.add(mirField);
+    function setMirField(mc) {
+      const cam = mkCam(mc, false), pts = [];
+      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = new THREE.Vector3(u, v, 0.5).unproject(cam), d = p.sub(cam.position).normalize(); let k = d.y < -0.01 ? -cam.position.y / d.y : 60; k = Math.min(k, 60); pts.push([cam.position.x + d.x * k, cam.position.z + d.z * k]); }
+      mirField.geometry.dispose(); mirField.geometry = new THREE.ShapeGeometry(shapeXZ(pts)); mirField.rotation.x = -Math.PI / 2;
+    }
+
+    // ---------- cameras + mirror render target + screen-space quad for mirror insets
+    const camCache = new THREE.PerspectiveCamera();
+    function mkCam(c, flip) {
+      const cam = camCache; cam.fov = c.fov; cam.aspect = c.vp[2] / c.vp[3]; cam.near = 0.05; cam.far = 700;
+      cam.position.set(...c.pos); cam.up.set(...c.up); cam.lookAt(...c.tgt); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return cam;
+    }
+    const rt = new THREE.WebGLRenderTarget(800, 640, { samples: 4, type: THREE.HalfFloatType });
+    const ortho = new THREE.OrthographicCamera(0, 1080, 1920, 0, -1, 1), oScene = new THREE.Scene();
+    const quadMat = new THREE.MeshBasicMaterial({ map: rt.texture });
+    const quad = new THREE.Mesh(new THREE.BufferGeometry(), quadMat); oScene.add(quad);
+    function setQuad(vp, round) {
+      const [x, y, w, h] = vp; let s;
+      if (round) { s = new THREE.Shape(); s.absarc(x + w / 2, 1920 - y - h / 2, w / 2, 0, Math.PI * 2, false); }
+      else { const r = 24, X0 = x, Y0 = 1920 - y - h; s = new THREE.Shape(); s.moveTo(X0 + r, Y0); s.lineTo(X0 + w - r, Y0); s.quadraticCurveTo(X0 + w, Y0, X0 + w, Y0 + r); s.lineTo(X0 + w, Y0 + h - r); s.quadraticCurveTo(X0 + w, Y0 + h, X0 + w - r, Y0 + h); s.lineTo(X0 + r, Y0 + h); s.quadraticCurveTo(X0, Y0 + h, X0, Y0 + h - r); s.lineTo(X0, Y0 + r); s.quadraticCurveTo(X0, Y0, X0 + r, Y0); }
+      const g = new THREE.ShapeGeometry(s, 24), p = g.attributes.position, uv = g.attributes.uv, Y0 = 1920 - y - h;
+      for (let i = 0; i < p.count; i++) uv.setXY(i, 1 - (p.getX(i) - x) / w, (p.getY(i) - Y0) / h);   // mirror: flipped left–right
+      quad.geometry.dispose(); quad.geometry = g;
+    }
+    function draw(c, vpOverride) {
+      const vp = vpOverride || c.vp, cam = mkCam(c);
+      R.setViewport(vp[0], 1920 - vp[1] - vp[3], vp[2], vp[3]); R.setScissor(vp[0], 1920 - vp[1] - vp[3], vp[2], vp[3]); R.setScissorTest(true);
+      R.clear(true, true, false); R.render(scene, cam);
+    }
+    function drawMirror(c) {
+      const w = c.vp[2], h = c.vp[3]; if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
+      const cam = mkCam(c); R.setRenderTarget(rt); R.setViewport(0, 0, w, h); R.setScissorTest(false); R.clear(true, true, false); R.render(scene, cam); R.setRenderTarget(null);
+      setQuad(c.vp, !!c.round); R.setViewport(0, 0, 1080, 1920); R.setScissorTest(false); R.clearDepth(); R.render(oScene, ortho);
+    }
+
+    // ---------- per-frame state
+    const ghostMats = [MAT.cab, MAT.cabDark, MAT.interior, MAT.seat, MAT.plastic];
+    function setGhost(on) { for (const m of ghostMats) { m.transparent = on; m.opacity = on ? 0.16 : 1; m.depthWrite = !on; } }
+    function setDim(k) { world.env.forEach((m, i) => m.color.copy(ENV_BASE[i]).multiplyScalar(k)); }
+    function poseTruck(tk) {
+      tractor.group.position.set(tk.tr.x, 0, tk.tr.z); tractor.group.rotation.y = tk.tr.a;
+      trailer.group.position.set(tk.tl.x, 0, tk.tl.z); trailer.group.rotation.y = tk.tl.a;
+      for (const w of tractor.spin) w.rotation.x = -tk.roll1 / 0.535;
+      for (const w of trailer.spin) w.rotation.x = -tk.roll2 / 0.535;
+      for (const p of tractor.steer) p.rotation.y = tk.steer;
+      MAT.amberR.emissiveIntensity = tk.blink ? 3.2 : 0; MAT.amberR.color.set(tk.blink ? '#ffd08a' : '#c77a22');
+    }
+    let lastFrame = -1;
+    function GLR(t) {
+      const sc = K.scene(t), C = K.cams(t), tk = K.truck(t);
+      poseTruck(tk);
+      you.update(sc === 7 ? K.riderWrong(t) : K.rider(t), t); you2.update(K.riderRight(t), t); you2.group.visible = false;
+      // shadow light follows the focus
+      const f = C.main ? C.main.tgt : C.panels[0].tgt, fc = sc === 8 ? [K.rider(t).x + 6, 0, 8] : sc === 7 ? [14, 0, 14] : [f[0] * 0.5 + K.TR0.x * 0.5, 0, f[2] * 0.5 + 20 * 0.5];
+      sun.target.position.set(fc[0], 0, fc[2]); sun.position.set(fc[0] + SUNDIR.x * 60, SUNDIR.y * 60, fc[2] + SUNDIR.z * 60); sun.target.updateMatrixWorld();
+      // visibility per scene
+      const zAp = (i) => sc === 3 ? sm(clamp((t - T.z3[i]) / 0.6)) : 0;
+      ZONE.forEach((z, i) => { const a = sc === 3 ? zAp(i) : sc === 4 && i === 0 && t >= T.out4 ? 1 : 0; z.g.visible = a > 0.01; z.g.scale.set(1, 1, 1); z.vol.scale.z = Math.max(0.01, a); z.vol.material.opacity = 0.26 * a; z.flo.material.opacity = 0.38 * a; z.edge.material.opacity = 0.9 * a; z.sp.material.opacity = a; z.sp.scale.setScalar(2.2); z.sp.visible = sc !== 4; });
+      if (sc === 4) { const leave = t > T.leave4[0] + 0.9; ZONE[0].vol.material.color.set(leave ? '#ff3b30' : '#ff3b30'); }
+      mirVI.visible = sc === 4 && t >= T.out4; mirVI.material.opacity = 0.45 * sm(clamp((t - T.mir4) / 0.5));
+      sect.visible = sc === 2 && t >= T.sec2; sect.scale.set(1, 1, 1);
+      turnG.visible = sc === 7; mirField.visible = false;
+      setGhost(sc === 2 && t >= T.sec2);
+      tractor.driver.group.visible = !C.drv;
+      setDim(C.diagram ? 0.55 : 1);
+      SKY.visible = !(sc === 7);
+      R.shadowMap.needsUpdate = true;
+      R.setScissorTest(false); R.setViewport(0, 0, 1080, 1920); R.setClearColor('#0d121c', 1); R.clear(true, true, true);
+      if (sc === 7) {
+        const [A, B] = C.panels, a = sm(clamp((t - S[6] - 0.2) / 0.6));
+        cres.material.opacity = 0.32 * sm(clamp((t - T.hero7 + 0.6) / 0.8)); tRib.material.opacity = 0.95; fRib.material.opacity = 0.85;
+        const draw7 = (s) => { const n = Math.max(2, Math.round(clamp(s / sMax) * NS7)); tRib.geometry.setDrawRange(0, (n - 1) * 6); fRib.geometry.setDrawRange(0, (n - 1) * 6); };
+        draw7(tk.s);
+        ghost.visible = true; okSpot.visible = false; you.group.visible = true; draw(A);
+        ghost.visible = false; okSpot.visible = true; you.group.visible = false; you2.group.visible = true; draw(B);
+        you.group.visible = true; you2.group.visible = false;
+      } else if (sc === 5) {
+        you.group.visible = true; ZONE.forEach((z) => (z.g.visible = false));
+        draw(C.main);
+        // strip: zone 2 (and dim zone 4) + the wide-angle mirror's field on the ground
+        setMirField(C.mirror); mirField.visible = true; setDim(0.55);
+        ZONE[1].g.visible = true; ZONE[1].vol.scale.z = 0.02; ZONE[1].flo.material.opacity = 0.45; ZONE[1].edge.material.opacity = 0.9; ZONE[1].sp.material.opacity = 1; ZONE[1].vol.material.opacity = 0.2;
+        draw(C.strip);
+        ZONE[1].g.visible = false; mirField.visible = false; setDim(1);
+        drawMirror(C.mirror);
+      } else {
+        you.group.visible = sc !== 6;
+        draw(C.main);
+        if (C.mirror && t >= T.mir8[0] && t < T.mir8[1]) drawMirror(C.mirror);
+        you.group.visible = true;
+      }
+      R.setScissorTest(false);
+    }
+    window.GLR = GLR;
+    GLR(window.__clock ? window.__clock.t : 0);
+    </script>
+  </body>
+</html>
