@@ -4,6 +4,21 @@ Tổng hợp từ các bản đã làm và góp ý của anh (02–03/12/2026): 
 Danh mục và tiến độ: `channel/hyperframes-topics.md` (đánh dấu [~] khi bắt đầu, [x] khi giao). Mẫu tốt nhất để bắt đầu: `pieces/dong-co-dien-hyperframes/` (ngoài → trong, ít chữ) và `pieces/phun-xang-hyperframes/` (nối tiếp, trả lời câu hỏi).
 Quy tắc chung của kênh vẫn áp dụng: `channel/DAILY.md` (nghiên cứu có nguồn, kiểm tra không đơ, review độc lập 6b, lưu Drive, bài Facebook).
 
+## 0. Các loại video (anh chọn loại nào thì làm loại đó)
+Không tự đổi loại. Nếu anh không nói loại nào, mặc định là **A**. Khi bắt đầu, chép thư mục mẫu của đúng loại.
+
+| Loại | Khi anh nói | Mẫu để chép | Ghi chú |
+|---|---|---|---|
+| **A. 2D giải thích, không lời** | "làm video …", "không lồng tiếng" | `pieces/dong-co-diesel-hyperframes`, `pieces/sau-xi-lanh-dau-keo-hyperframes`, `pieces/dong-co-v8-hyperframes` | Đi từ ngoài vào trong, một cảnh một ý (mục 1b). Dài khoảng 55–75 giây. |
+| **B. 2D so sánh nhiều loại** | "các loại …", "so sánh …" | `pieces/he-thong-treo-hyperframes`, `pieces/may-say-quan-ao-hyperframes` | Có danh mục trước rồi mới đi từng loại, xem mục 1b. |
+| **C. 2D tình huống, đúng và sai** | "chuyện gì xảy ra khi …", "vì sao bị …" | `pieces/xe-ngap-nuoc-hyperframes`, `pieces/dau-keo-gap-hyperframes` | Diễn ra đúng thứ tự thật. Có cảnh ✕ làm sai kèm hậu quả và cảnh ✓ làm đúng. |
+| **D. Lồng tiếng, kiểu "bạn nhỏ thử làm"** | "kiểu phát minh", "thử làm từ đầu", "cho học sinh lớp 5" | `pieces/mam-keo-dau-keo-hyperframes`, `pieces/thang-may-hyperframes`, `pieces/can-cau-thap-hyperframes` | Kể như một đứa trẻ thử làm, gặp vấn đề rồi sửa. Không dùng chữ "phát minh" hay "chúc mừng". Giữ kín tên tới câu cuối. Anh duyệt kịch bản trước khi tạo giọng. Kèm phụ đề `.srt`. Dài khoảng 2–3 phút. |
+| **E. Lồng tiếng, giải thích** | "có lồng tiếng", "dạng giải thích" | `pieces/phanh-dong-co-hyperframes` | Câu đọc đầy đủ, không nói tắt, đủ chi tiết cho học sinh lớp 5. Anh duyệt kịch bản trước khi tạo giọng. Kèm phụ đề `.srt`. |
+| **F. 3D (Three.js)** | "3D", "vẽ 3D" | `pieces/diem-mu-xe-tai-hyperframes` | Theo `channel/HYPERFRAMES-3D.md`. Người và xe phải vẽ chi tiết. Mỗi lần dựng lại mất khoảng 40 phút. Kết hợp được với C, D hoặc E. |
+| **G. Bài FB có ảnh (không phải video)** | "bài viết", "recap", "ảnh để đăng" | `channel/fb-recap/` | Ảnh 1080×1350 kèm bài viết khoảng 1.000 ký tự. |
+
+**Giọng đọc cho loại D và E:** Tuan Anh – Storyteller (`YeV2u3R2gzLArVTYTis8`), model eleven_v3.
+
 ## 1. Nội dung và kịch bản
 - **Chủ đề hợp HyperFrames:** máy móc, thiết bị điện/điện tử/điện cơ có chi tiết chuyển động liên tục hoặc dòng điện, dòng chảy. Trọng tâm là CHUYỂN ĐỘNG và ÂM THANH tương ứng (danh mục chờ: xem cuối file).
 - **Mỗi chi tiết phải giống thật, mỗi chuyển động phải đúng vật lý** (góp ý "chi tiết thật – chuyển động thật"): dùng kích thước thật của một mẫu cụ thể (vd. Honda Wave 110: 50 × 55,6 mm, l/r 3,5), thời điểm thật (xu páp, đánh lửa, phun), tỉ lệ thật (bước sóng 12,2 cm, tốc độ sóng P/S 6 : 3,5…). Ghi rõ chỗ nào phóng đại hay làm chậm.
