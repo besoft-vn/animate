@@ -68,7 +68,13 @@ const engAmp = (t, sp) => {
   return 0.048 * clamp(1.4 - sp / 9, 0.45, 1) * (1 - 0.45 * seg(t, T.card8, T.card8 + 1.5)) * Math.min(1, (DUR - t) / 0.8);
 };
 for (const [t, kind, c, r] of K.EVENTS) {
-  if (kind === 'fire') { const sp = r / K.R1, a = engAmp(t, sp); if (a > 0) pulse(t, K.bankOf(c), sp, a * VAR[c - 1]); }
+  if (kind === 'fire') {
+    const sp = r / K.R1, b = K.bankOf(c); let a = engAmp(t, sp);
+    // scene 6, slow part: the LEFT bank is the one on screen: each of its firings = a clear pitched click (same instant as the
+    // cylinder lighting and the pulse leaving into the manifold); the dimmed right bank stays soft
+    if (K.scene(t) === 6 && sp < 0.3) { if (b === 0) { pluckX(t, n('A3'), 0.06, 0.16, -0.6); pluckX(t, n('A4'), 0.025, 0.08, -0.6); a *= 1.3; } else a *= 0.3; }
+    if (a > 0) pulse(t, b, sp, a * VAR[c - 1]);
+  }
   if (kind === 'ffire' && t >= T.flat7[0]) { const sp = r / K.R1; pulse(t, c - 1, sp, 0.05 * seg(t, T.flat7[0], T.flat7[0] + 0.15) * clamp(1.3 - sp / 9, 0.5, 1) * Math.min(1, (S[7] - t) / 0.2)); }
 }
 // high revs: hum on the firing rate (scene 8, and the flat-plane scream in scene 7)

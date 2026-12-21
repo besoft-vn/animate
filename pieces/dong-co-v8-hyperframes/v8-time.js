@@ -12,7 +12,7 @@
 //   4 two rods, one pin 25–33 · 5 cross-plane crank (side → end view "+") 33–41 · 6 exhaust per bank, 180-90-180-270 41–52
 //   7 flat-plane comparison 52–61 · 8 back outside, real speed, drive away, end card 61–71.
 (function (G) {
-  const S = [0, 7, 15, 25, 33, 41, 52, 61, 71];
+  const S = [0, 7, 15, 25, 33, 41, 52, 61, 72];
   const DUR = S[8], NS = 8;
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -42,15 +42,15 @@
   const RPM0 = 650, R1 = RPM0 * 6;                              // °/s at idle (real speed)
   const T = {
     hero1: 1.7, hood1: [3.0, 4.6], lab1: 4.4,
-    fold2: [8.6, 10.6], lab2: 7.8, ruler2: 10.8, hero2: 11.2, vee2: [12.9, 13.6],
+    fold2: [8.2, 9.8], lab2: 7.6, ruler2: 10.0, hero2: 10.3, vee2: [12.3, 12.9],
     ramp3: [20.2, 23.4], hero3: 16.6, lab3: [17.4, 18.0],
     lab4: [26.6, 27.4], hero4: 28.2,
     turn5: [35.2, 37.8], hero5: 38.0, lab5: [34.2, 39.0],
-    strip6: 41.5, hero6: 43.2, lab6: 45.2, ramp6: [48.6, 50.4],
+    strip6: 41.1, lab6: 42.0, ramp6: [47.6, 49.6],
     cross7: [52.0, 55.4], flat7: [55.4, 61], ramp7: [57.6, 58.8], rev7: [58.8, 60.2], lab7: 52.6, hero7: 56.0,
-    chain8: [61.8, 62.3, 62.8, 63.3], go8: [63.6, 65.6], shift8: [65.6, 66.2], hero8: 64.6, card8: 66.6,
+    chain8: [61.4, 61.8, 62.2, 62.6], go8: [62.8, 64.8], shift8: [64.8, 65.4], hero8: 63.8, card8: 66.0,
   };
-  const SLOW6 = 8, SLOW7 = 10;
+  const SLOW6 = 30, SLOW7 = 10;
   const logRamp = (t, a, b, f0) => R1 / f0 * Math.pow(f0, sm(seg(t, a, b)));   // ×f0 → ×1, even in log
   const rpm8 = (t) => {
     if (t < T.go8[0]) return RPM0;
@@ -85,8 +85,11 @@
   const rateFl = (t) => RTF[Math.min(NT - 1, Math.max(0, Math.round(t / DT)))];
   const slow = (t) => R1 / rate(t);
   const rpm = (t) => rate(t) / 6;
+  // scene 6 (×30): times at which bank A fires at 270°, 450° and 540° of the first cycle (θ(41 s) ≡ −60°)
+  const tAt = (a) => { let lo = S[5], hi = S[6]; const a0 = crank(S[5]) + 60 + a; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (crank(m) < a0) lo = m; else hi = m; } return lo; };
+  T.f6 = [0, 270, 450, 540, 720].map(tAt); T.hero6 = T.f6[3];
   // speed pill
-  const NICE = [20, 15, 10, 8, 6, 5, 4, 3, 2];
+  const NICE = [30, 20, 15, 10, 8, 6, 5, 4, 3, 2];
   function speedLabel(t) {
     const s = scene(t), f = slow(t);
     if (s === 1 || s === 8) return 'tốc độ thật';
