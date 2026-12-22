@@ -1,6 +1,6 @@
 # Máy gặt đập liên hợp — HyperFrames + Three.js (3D, có lồng tiếng)
 
-Video dọc 1080×1920, **189 giây** (lời đọc 0,8–182,8 s, thẻ kết giữ ≈ 6,2 s sau lời). Loại D+F theo `channel/HYPERFRAMES.md` §0: "bạn nhỏ thử tự chế", có lồng tiếng, dựng 3D. Lời đọc (voice/, voice.json) là bản khoá, không tạo lại. Hình bám theo thời điểm từng chữ trong voice.json (`gd-lines.js` sinh bằng `tools/mklines.py`).
+Video dọc 1080×1920, **177,5 giây** (lời đọc 0,8–172,6 s, thẻ kết 172,9–177,5 s, giữ ≈ 4,9 s sau lời). Bản ≤ 3 phút: đã bỏ câu và cảnh "Lúa nằm thành hàng" (pile) và "Ống xoắn hồi" (return), thẻ kết rút còn ≈ 4,6 s. Loại D+F theo `channel/HYPERFRAMES.md` §0: "bạn nhỏ thử tự chế", có lồng tiếng, dựng 3D. Lời đọc (voice/, voice.json) là bản khoá, không tạo lại. Hình bám theo thời điểm từng chữ trong voice.json (`gd-lines.js` sinh bằng `tools/mklines.py`).
 Máy tham chiếu: máy gặt đập liên hợp bánh xích cao su cỡ 4,8 × 2,25 × 2,8 m (research §1), **bản đóng bao** hay gặp ở VN (vòng 4): phễu ≈ 300 kg [V SK-70P] có 2 cửa hứng bao, một người đứng sàn sau đổi bao; ghế lái hở có mái che. Hình chung chung, không logo. Số liệu theo research.md, số ước lượng có "≈", chi tiết vẽ minh hoạ có ghi "minh hoạ".
 
 ## Các cảnh (thời điểm cắt ngay trước mỗi câu)
@@ -11,32 +11,30 @@ Màu: hạt **vàng** · rơm **xanh vàng** · rác/hạt lép **xám** · truy
 | hook | 0–2,45 | Cỗ máy gì đây? / Lao qua ruộng lúa chín | – | Máy lao thẳng về camera thấp, tốc độ thật, rơm phun phía sau |
 | farm | 2,45–4,2 | Cắt bằng tay / Một công lúa ≈ 1.000 m² | 4 người · 1 ngày | 4 nông dân nón lá cầm liềm cúi cắt; mặt trời chạy từ sáng tới chiều |
 | pour | 4,2–9,2 | Còn cỗ máy này / Hạt lúa sạch chảy vào bao | ≈ 15 phút | Máy vừa gặt vừa đóng bao: hạt chảy vào bao, người đổi cửa, buộc bao rồi đẩy bao đầy xuống ruộng; các bao nằm thành hàng trên rạ |
-| try | 9,2–14,5 | Thử tự làm / Từng bước một nhé | – | Bạn nhỏ cầm liềm giữa ruộng, bóng mờ cỗ máy phía sau |
-| hand | 14,5–20,4 | Cắt bằng liềm / Mỗi lần một bó nhỏ | (thanh tiến độ) | Bạn nhỏ cắt từng bó; thanh "phần đã cắt" so với cả công ruộng |
-| blade | 20,4–29 | Một lưỡi dao dài / Chạy ngang sát gốc lúa | – | Lưỡi dao đơn đẩy cây rạp, cọng rách đỏ → ✕ |
+| try | 9,2–14,4 | Thử tự làm / Từng bước một nhé | – | Bạn nhỏ cầm liềm giữa ruộng, bóng mờ cỗ máy phía sau |
+| hand | 14,4–20,3 | Cắt bằng liềm / Mỗi lần một bó nhỏ | (thanh tiến độ) | Bạn nhỏ cắt từng bó; thanh "phần đã cắt" so với cả công ruộng |
+| blade | 20,3–29 | Một lưỡi dao dài / Chạy ngang sát gốc lúa | – | Lưỡi dao đơn đẩy cây rạp, cọng rách đỏ → ✕ |
 | scissor | 29–38,2 | Dao kiểu cái kéo | – | Lưỡi dao qua lại trên ngón chắn (chậm lại), cọng đứt gọn ✓ |
 | fall | 38,2–42,8 | Lúa ngã lung tung | – | Cọng cắt rơi lung tung, cọng ra ngoài tô đỏ ✕ |
 | reel | 42,8–51,2 | Guồng gạt | ≈ 1,5× (tốc độ xe · minh hoạ) | Nhìn ngang: guồng quay, răng gạt đè cây vào dao rồi lên mâm |
-| pile | 51,2–56,6 | Lúa nằm thành hàng | ≈ 2 m | Nhìn từ trên: cọng nằm dồn trên mâm (guồng nâng lên cho thấy) |
-| auger | 56,6–65,1 | Vít tải, băng cào | – | Vít tải dồn cọng vào giữa, rồi băng xích cào có thanh gạt kéo lên |
-| flail | 65,1–71,1 | Đập bằng tay | – | Bạn nhỏ quật bó lúa vào bồ có thang ✕ chậm |
-| drum | 71,1–77,4 | Trống răng đinh | 560 vòng/phút | Mặt cắt: trống quay chậm rồi lên tốc độ thật khi đọc số, rồi chậm lại |
-| knock | 77,4–82,9 | Hạt rụng, lọt lưới | – | Răng đinh đánh bông, hạt lọt qua lưới cong |
-| axial | 82,9–91 | Đi dọc theo trống | 1,65 m | Rơm xoắn dọc trống rồi ra sau |
-| mix | 91–96,2 | Vẫn còn lẫn lộn | – | Hạt chắc, rơm vụn, hạt lép rơi chung |
-| sieve | 96,2–102,9 | Sàng lắc | – | Sàng lắc: hạt lọt xuống, rơm bò ra sau |
-| fan | 102,9–110,6 | Quạt gió | – | Mũi tên gió xanh: rác/hạt lép bay ra sau, hạt chắc rơi |
-| return | 110,6–115,4 | Ống xoắn hồi | – | Bông sót đi theo ống hồi về trống |
-| lift | 115,4–120,3 | Lên phễu chứa / Ống xoắn đứng đưa hạt lên | ≈ 300 kg (phễu chứa hạt) | Hạt leo ống xoắn đứng, đổ vào phễu đang đầy dần |
-| unload | 120,3–129,8 | Đóng bao / Bao đầy thì gạt sang bao kia | – | Nhãn theo lời: hai cửa → người đổi bao → cần gạt (tấm chia chuyển sang bao kia) → buộc miệng bao → bao đầy trượt ra mép sàn, lật xuống ruộng (tốc độ thật) |
-| sink | 129,8–135,5 | Bánh xe thì lún | – | Máy lắp bánh lún xuống bùn, bóng đỏ ✕ |
-| track | 135,5–144,9 | Xích cao su | 19 kPa (≈ như một người đứng) | Xích chạy, mặt tiếp đất xanh |
-| engine | 144,9–150,4 | Động cơ dầu | ≈ 70 mã lực | Động cơ 4 xi lanh sáng lên, quạt và puly quay |
-| belts | 150,3–161,5 | Dây curoa, puly | – | Từng nhánh curoa sáng cam theo lời: dao, guồng, trống, sàng, quạt, ống xoắn; bơm dầu → xích |
-| safe | 161,5–169,3 | Khi bị nghẹt | – | Dao nghẹt rơm; ✕ thò tay khi máy chạy → ✓ tắt máy, rút chìa (biểu tượng chìa) → ✓ dừng hẳn mới gỡ |
-| real | 169,3–177,1 | Chạy hết tốc độ | 2 người (thay ≈ 34 người cắt tay) | Nhìn chéo trước, tốc độ thật, nuốt lúa phía trước, nhả rơm phía sau |
-| reveal | 177,1–183,1 | "Đây là…" → MÁY GẶT ĐẬP LIÊN HỢP (hiện đúng lúc đọc "máy", 177,98 s) | – | Nhãn cắt / đập / làm sạch theo lời |
-| card | 183,1–189 | Thẻ kết: "Cắt – đập – làm sạch: một lần chạy qua ruộng." | – | ghi chú "Số liệu ≈ · hình minh hoạ" |
+| auger | 51,2–59,6 | Vít tải, băng cào | – | Vít tải dồn cọng vào giữa, rồi băng xích cào có thanh gạt kéo lên |
+| flail | 59,6–65,7 | Đập bằng tay | – | Bạn nhỏ quật bó lúa vào bồ có thang ✕ chậm |
+| drum | 65,7–72 | Trống răng đinh | 560 vòng/phút | Mặt cắt: trống quay chậm rồi lên tốc độ thật khi đọc số, rồi chậm lại |
+| knock | 72–77,4 | Hạt rụng, lọt lưới | – | Răng đinh đánh bông, hạt lọt qua lưới cong |
+| axial | 77,4–85,6 | Đi dọc theo trống | 1,65 m | Rơm xoắn dọc trống rồi ra sau |
+| mix | 85,6–90,8 | Vẫn còn lẫn lộn | – | Hạt chắc, rơm vụn, hạt lép rơi chung |
+| sieve | 90,8–97,5 | Sàng lắc | – | Sàng lắc: hạt lọt xuống, rơm bò ra sau |
+| fan | 97,5–105,2 | Quạt gió | – | Mũi tên gió xanh: rác/hạt lép bay ra sau, hạt chắc rơi |
+| lift | 105,2–110,2 | Lên phễu chứa / Ống xoắn đứng đưa hạt lên | ≈ 300 kg (phễu chứa hạt) | Hạt leo ống xoắn đứng, đổ vào phễu đang đầy dần |
+| unload | 110,2–119,6 | Đóng bao / Bao đầy thì gạt sang bao kia | – | Nhãn theo lời: hai cửa → người đổi bao → cần gạt (tấm chia chuyển sang bao kia) → buộc miệng bao → bao đầy trượt ra mép sàn, lật xuống ruộng (tốc độ thật) |
+| sink | 119,6–125,3 | Bánh xe thì lún | – | Máy lắp bánh lún xuống bùn, bóng đỏ ✕ |
+| track | 125,3–134,7 | Xích cao su | 19 kPa (≈ như một người đứng) | Xích chạy, mặt tiếp đất xanh |
+| engine | 134,7–140,1 | Động cơ dầu | ≈ 70 mã lực | Động cơ 4 xi lanh sáng lên, quạt và puly quay |
+| belts | 140,1–151,3 | Dây curoa, puly | – | Từng nhánh curoa sáng cam theo lời: dao, guồng, trống, sàng, quạt, ống xoắn; bơm dầu → xích |
+| safe | 151,3–159,1 | Khi bị nghẹt | – | Dao nghẹt rơm; ✕ thò tay khi máy chạy → ✓ tắt máy, rút chìa (biểu tượng chìa) → ✓ dừng hẳn mới gỡ |
+| real | 159,1–166,9 | Chạy hết tốc độ | 2 người (thay ≈ 34 người cắt tay) | Nhìn chéo trước, tốc độ thật, nuốt lúa phía trước, nhả rơm phía sau |
+| reveal | 166,9–172,9 | "Đây là…" → MÁY GẶT ĐẬP LIÊN HỢP (hiện đúng lúc đọc "máy", 177,98 s) | – | Nhãn cắt / đập / làm sạch theo lời |
+| card | 172,9–177,5 | Thẻ kết: "Cắt – đập – làm sạch: một lần chạy qua ruộng." | – | ghi chú "Số liệu ≈ · hình minh hoạ" |
 
 ## Dựng 3D (khác với mẫu điểm mù)
 - **Đồng hồ chung `gd-time.js`** (cảnh, mốc chữ `T`, bố trí máy `MC`, tư thế máy `mach(t)`, trạng thái bộ phận `partsState`, trạng thái ruộng `field`, camera `cams`). Tốc độ cơ cấu có hai mức [chậm, thật] (`RATE`), và pha được tích phân trước ở 120 Hz (`phase(k, t)`) nên đổi tốc độ không làm giật.
@@ -57,7 +55,6 @@ Màu: hạt **vàng** · rơm **xanh vàng** · rác/hạt lép **xám** · truy
   | axial | răng đinh |
   | sieve | sàng |
   | fan | quạt |
-  | return | vít tải hồi |
   | lift | phễu |
   | engine | động cơ |
   | belts | dây curoa |
@@ -91,3 +88,15 @@ Màu: hạt **vàng** · rơm **xanh vàng** · rác/hạt lép **xám** · truy
 - Cảnh "Bánh xe thì lún" dùng bánh lốp gắn tạm vào cùng thân máy (minh hoạ).
 - Tốc độ dao ≈ 4,5 Hz, sàng ≈ 5 Hz, quạt ≈ 15 vòng/s là ước lượng. Riêng trống 560 vòng/phút được chiếu đúng tốc độ khi đọc số.
 - Kiểm tra: `npx hyperframes@0.10.9 check` (0 lỗi; các cảnh báo `line_unread` là do lấy mẫu, vì tiêu đề giữ suốt cảnh), `node tools/layoutcheck.mjs 0.05` (PASS), `renders/final.mp4`, `python3 ../../channel/stillcheck.py renders/final.mp4`, ebur128, silencedetect. Phụ đề: `subtitles.vi_VN.srt`.
+
+## Bản rút ≤ 3 phút
+- `voice/script.json` bỏ 2 câu `pile` và `return`. File mp3 vẫn giữ, chỉ không dùng. Chạy lại `voice.mjs` cho voice.json/voice.wav: mọi câu sau `reel` lùi sớm 5,412 s, mọi câu sau `fan` lùi sớm 10,189 s. Thời điểm từng chữ không đổi.
+- `gd-time.js`:
+  - bỏ 2 cảnh và các mốc `m2`, `ret`, `back`;
+  - vít tải hồi (`returns`) giờ hiện từ cảnh `lift`;
+  - DUR = 177,5;
+  - cảnh vít tải giữ máy đúng vị trí cũ (`BUILD.gap` = 5,412);
+  - camera thẻ kết giữ nhịp của thẻ 5,9 s cũ.
+
+  Nhờ vậy nếu render lại toàn bộ, hình sẽ khớp bản đã giao.
+- `renders/final.mp4` được cắt từ bản 189 s: mỗi cảnh lấy lại đúng khung đầu cảnh cũ (lệch ≤ 1 khung, chỉ ở chỗ chuyển cảnh tối), mã hoá lại crf 16 và ghép âm thanh mới. So `snapshot --at` của index.html mới với video đã cắt ở 8 thời điểm: khớp.
