@@ -115,10 +115,15 @@ export function buildPerson(o = {}) {
   const cap = (r, L, m) => { const c = new THREE.Mesh(new THREE.CapsuleGeometry(r, L, 3, 8), m); c.castShadow = true; c.receiveShadow = true; g.add(c); return c; };
   const torso = cap(0.15, 0.3, shirt); torso.scale.set(1.1, 1, 0.72);
   const hips = cap(0.13, 0.12, pants); hips.scale.set(1.3, 1, 0.88);
+  const belt = o.belt && mesh(cyl(0.158, 0.158, 0.05, 20), P('#3a2c20', 0.6), [0, 0, 0], null, g); if (belt) belt.scale.set(1.1, 1, 0.78);   // belt over the shirt–trouser seam
   const neck = cap(0.05, 0.1, skin);
   const headG = new THREE.Group(); g.add(headG);
   mesh(new THREE.SphereGeometry(0.095, 16, 12), skin, [0, 0, 0], null, headG).scale.set(0.92, 1.1, 1.02);
-  mesh(new THREE.SphereGeometry(0.101, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), P('#1b1612', 0.9), [0, 0.014, 0.012], null, headG).scale.set(0.95, 1.05, 1.06);
+  const hairM = P('#1b1612', 0.9);
+  if (o.hairBack) {   // hair: crown cap ending above the brows + back/sides only (skin between brim and eyes)
+  mesh(new THREE.SphereGeometry(0.1, 14, 6, 0, Math.PI * 2, 0, Math.PI * 0.3), hairM, [0, 0.022, 0.008], null, headG).scale.set(0.95, 1.05, 1.06);
+  mesh(new THREE.SphereGeometry(0.1, 12, 8, -0.08 * Math.PI, 1.16 * Math.PI, 0, Math.PI * 0.62), hairM, [0, 0.012, 0.012], null, headG).scale.set(0.95, 1.05, 1.06);
+  } else mesh(new THREE.SphereGeometry(0.101, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), hairM, [0, 0.014, 0.012], null, headG).scale.set(0.95, 1.05, 1.06);
   mesh(new THREE.SphereGeometry(0.018, 6, 4), skin, [0, -0.005, -0.098], null, headG);   // nose
   for (const sx of [-1, 1]) { mesh(new THREE.SphereGeometry(0.022, 6, 5), skin, [sx * 0.088, -0.005, 0.0], null, headG, false).scale.set(0.5, 1, 0.8);   // ears
     mesh(new THREE.SphereGeometry(0.011, 6, 4), P('#1a1410', 0.4), [sx * 0.033, 0.018, -0.088], null, headG, false);                              // eyes
@@ -139,7 +144,8 @@ export function buildPerson(o = {}) {
   const shoes = [0, 1].map(() => mesh(roundedBox(0.09, 0.06, 0.23, 0.025), o.barefoot ? skin : shoe, [0, 0, 0], null, g));
   const setCap = (c, a, b, len) => { between(c, a, b); const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); c.scale.y = Math.max(0.2, L / len); };
   const pose = (Q) => {
-    setCap(hips, [Q.pelvis[0], Q.pelvis[1] - 0.02, Q.pelvis[2]], [Q.pelvis[0], Q.pelvis[1] + 0.05, Q.pelvis[2]], 0.12);
+    { const d = [Q.chest[0] - Q.pelvis[0], Q.chest[1] - Q.pelvis[1], Q.chest[2] - Q.pelvis[2]], l = Math.hypot(...d) || 1, u = d.map((v) => v / l), at = (k) => Q.pelvis.map((v, j) => v + u[j] * k);
+      if (belt) { setCap(hips, at(-0.03), at(0.06), 0.12); between(belt, at(0.045), at(0.095)); belt.scale.y = 1; } else setCap(hips, [Q.pelvis[0], Q.pelvis[1] - 0.02, Q.pelvis[2]], [Q.pelvis[0], Q.pelvis[1] + 0.05, Q.pelvis[2]], 0.12); }
     setCap(torso, Q.pelvis, Q.chest, 0.3);
     const nb = [Q.chest[0] + (Q.head[0] - Q.chest[0]) * 0.35, Q.chest[1] + 0.1, Q.chest[2] + (Q.head[2] - Q.chest[2]) * 0.35];
     setCap(neck, nb, Q.head, 0.1); headG.position.set(...Q.head); headG.rotation.set(Q.headPitch || 0, Q.headYaw || 0, 0, 'YXZ');
@@ -274,7 +280,7 @@ export function buildCombine(MC) {
   const P = (name) => { CUR = name; const p = new THREE.Group(); p.name = name; g.add(p); parts[name] = p; return p; };
   const paint = (c, r = 0.45, m = 0.2) => M({ color: c, roughness: r, metalness: m });
   const knobRed = () => paint('#c8302a', 0.35, 0.2);
-  // ============ SHELL (outer skin): body, tank skin, cab frame, roof, engine hood, chassis, steps ============
+  // ============ SHELL (outer skin): body, hopper skin, cab frame, roof, engine hood, chassis, steps ============
   const shell = P('shell');
   const skin = paint('#d9dcd6', 0.38, 0.15), dark = paint('#3a3f45', 0.6, 0.3), frameM = paint('#2c3035', 0.6, 0.35), roof = paint('#f2f2ee', 0.35, 0.1), grill = paint('#4a4f55', 0.7, 0.3);
   const lens = M({ color: '#f6f8fa', roughness: 0.1, metalness: 0.2, emissive: '#fff6e0', emissiveIntensity: 0.25 }), amber = M({ color: '#ffa030', roughness: 0.3, emissive: '#ff8a00', emissiveIntensity: 0.25 });
@@ -376,9 +382,10 @@ export function buildCombine(MC) {
     for (const x of [BG.x0 + 0.03, BG.x1 - 0.03]) mesh(box(0.05, 0.08, BG.z1 - BG.z0), frameM, [x, BG.floor - 0.07, fz], null, shell);
     rod([BG.x1 - 0.05, BG.floor - 0.1, BG.z1 - 0.05], [0.9, 0.62, 0.7], 0.022, frameM, shell, 8);                                               // brace to the chassis
     const ry = BG.floor, post = (x, z) => rod([x, ry, z], [x, ry + 0.95, z], 0.02, railM, shell, 8);
-    for (const [x, z] of [[BG.x1 - 0.02, 1.5], [BG.x1 - 0.02, BG.z1 - 0.02], [0.72, BG.z1 - 0.02]]) post(x, z);
-    for (const h of [0.95, 0.5]) { rod([BG.x1 - 0.02, ry + h, 1.5], [BG.x1 - 0.02, ry + h, BG.z1 - 0.02], 0.017, railM, shell, 8); rod([BG.x1 - 0.02, ry + h, BG.z1 - 0.02], [0.72, ry + h, BG.z1 - 0.02], 0.017, railM, shell, 8); }
-    mesh(box(0.025, 0.06, BG.z1 - 1.5), railM, [BG.x1 - 0.02, ry + 0.03, (1.5 + BG.z1) / 2], null, shell);                                    // toe board
+    const zr = 1.66;   // outer side open from the front up to zr: the drop edge where full sacks are pushed off
+    for (const [x, z] of [[BG.x1 - 0.02, zr], [BG.x1 - 0.02, BG.z1 - 0.02], [0.72, BG.z1 - 0.02]]) post(x, z);
+    for (const h of [0.95, 0.5]) { rod([BG.x1 - 0.02, ry + h, zr], [BG.x1 - 0.02, ry + h, BG.z1 - 0.02], 0.017, railM, shell, 8); rod([BG.x1 - 0.02, ry + h, BG.z1 - 0.02], [0.72, ry + h, BG.z1 - 0.02], 0.017, railM, shell, 8); }
+    mesh(box(0.025, 0.06, BG.z1 - zr), railM, [BG.x1 - 0.02, ry + 0.03, (zr + BG.z1) / 2], null, shell);                                    // toe board
     // ladder at the rear (ground → platform)
     for (const x of [0.32, 0.62]) rod([x, 0.2, BG.z1 + 0.12], [x, ry + 0.85, BG.z1 + 0.02], 0.016, railM, shell, 8);
     for (const y of [0.3, 0.58]) mesh(box(0.3, 0.025, 0.12), deckM, [0.47, y, BG.z1 + 0.1 - (y - 0.3) * 0.08], null, shell);
@@ -539,7 +546,7 @@ export function buildCombine(MC) {
   const flL = paint('#e6eaee', 0.3, 0.8);
   mesh(cyl(LF.r, LF.r, LF.x1 - LF.x0, 16, true), tubeM, [(LF.x0 + LF.x1) / 2, LF.y0, LF.z], [0, 0, Math.PI / 2], lift, false);
   mesh(cyl(LF.r, LF.r, LF.y1 - LF.y0, 16, true), tubeM, [LF.x1, (LF.y0 + LF.y1) / 2, LF.z], null, lift, false);
-  rod([LF.x1, LF.y1, LF.z], [LF.x1 + 0.22, LF.y1 - 0.05, LF.z], LF.r * 0.9, tubeM, lift, 12);   // spout into the tank
+  rod([LF.x1, LF.y1, LF.z], [LF.x1 + 0.22, LF.y1 - 0.05, LF.z], LF.r * 0.9, tubeM, lift, 12);   // spout into the hopper
   const lh = new THREE.Group(); lh.position.set(0, LF.y0, LF.z); lift.add(lh); A.liftH = lh;
   mesh(flightG(LF.x0, LF.x1, 0.012, LF.r * 0.85, 0.12, 1), flL, [0, 0, 0], null, lh);
   const lv = new THREE.Group(); lv.position.set(LF.x1, 0, LF.z); lift.add(lv); A.liftV = lv;
@@ -597,11 +604,11 @@ export function buildCombine(MC) {
     // diverter lever (cần gạt): pivot on the outlet box, handle towards the worker (−x); swings in z between the outlets
     const lv = new THREE.Group(); lv.position.set(BG.sx, ob.y1 + 0.02, (BG.sz[0] + BG.sz[1]) / 2); unl.add(lv); A.lever = lv;
     mesh(cyl(0.03, 0.03, 0.06, 12), dk, [0, 0, 0], [0, 0, Math.PI / 2], lv);
-    rod([0, 0, 0], [-0.3, 0.12, 0], 0.012, dk, lv, 8); mesh(cyl(0.02, 0.02, 0.1, 10), knobRed(), [-0.33, 0.13, 0], [0, 0, Math.PI / 2 - 0.4], lv);
+    rod([0, 0, 0], [-0.25, 0.1, 0], 0.012, dk, lv, 8); mesh(cyl(0.02, 0.02, 0.1, 10), knobRed(), [-0.28, 0.11, 0], [0, 0, Math.PI / 2 - 0.4], lv);   // rotation.z tilts it over to the far side (+x) when nobody holds it
     // falling sack (tied) — posed by the scene
     { const g = sackGeo(); sackShape(g, 1, 1, BG.mouth - BG.floor, BG.R, BG.Rm); A.fallSack = mesh(g, sackM2, [0, 0, 0], null, unl); A.fallSack.visible = false; A.sackLieGeo = g; }
     // the bagging worker (người đóng bao): posed per frame in his own frame (forward −z), standing on the platform facing the outlets (+x)
-    const wk = buildPerson({ shirt: '#5d7f9a', pants: '#2c3036', hat: 'non', part: 'unload', sleeve: 'long', barefoot: false });
+    const wk = buildPerson({ shirt: '#5d7f9a', pants: '#2c3036', hat: 'non', part: 'unload', sleeve: 'long', barefoot: false, belt: true, hairBack: true });
     wk.group.position.set(BG.wk[0], BG.floor, BG.wk[1]); wk.group.rotation.y = -Math.PI / 2; unl.add(wk.group); A.bagger = wk; }
   // ============ ENGINE (động cơ dầu, 4 xi lanh, đặt ngang dưới cabin) ============
   const eng = P('engine'); const EN = MC.engine;
@@ -644,10 +651,11 @@ export function buildCombine(MC) {
   // hydraulic lines (bơm dầu → mô tơ thuỷ lực ở bánh sao xích)
   const hyd = P('hyd');
   const hM = M({ color: '#d9b030', roughness: 0.4, metalness: 0.3, emissive: '#000000' }); A.hydM = hM;
-  mesh(roundedBox(0.16, 0.14, 0.16, 0.03), paint('#3a4048', 0.4, 0.6), [MC.hyd.pump[0], MC.hyd.pump[1], MC.hyd.pump[2]], null, hyd);
+  mesh(roundedBox(0.22, 0.2, 0.2, 0.03), paint('#3a4048', 0.4, 0.6), [MC.hyd.pump[0], MC.hyd.pump[1], MC.hyd.pump[2]], null, hyd);
+  mesh(cyl(0.05, 0.05, 0.08, 12), paint('#3a4048', 0.4, 0.6), [MC.hyd.pump[0] + 0.15, MC.hyd.pump[1], MC.hyd.pump[2]], [0, 0, Math.PI / 2], hyd);   // pump drive flange
   for (const sx of [-1, 1]) { const mot = [sx * (TK.x - TK.w / 2 - 0.08), TK.wheels[0][1], TK.wheels[0][0]];
     mesh(cyl(0.08, 0.08, 0.12, 16), paint('#3a4048', 0.4, 0.6), mot, [0, 0, Math.PI / 2], hyd);
-    const c = new THREE.CatmullRomCurve3([new THREE.Vector3(...MC.hyd.pump), new THREE.Vector3(MC.hyd.pump[0] + (sx < 0 ? -0.4 : 0.05), 0.62, -0.75), new THREE.Vector3(mot[0], mot[1] + 0.05, mot[2] + 0.12)]);
+    const c = new THREE.CatmullRomCurve3([new THREE.Vector3(...MC.hyd.pump), new THREE.Vector3(sx < 0 ? -1.3 : 0.0, 0.42, -0.8), new THREE.Vector3(mot[0], mot[1] + 0.05, mot[2] + 0.12)]);
     mesh(new THREE.TubeGeometry(c, 24, 0.016, 5), hM, [0, 0, 0], null, hyd); }
   // ============ shell edge lines (for the "bóng mờ" ghost) ============
   const eg = []; g.updateMatrixWorld(true); const opSet = new Set(); op.group.traverse((o) => opSet.add(o));
@@ -708,12 +716,13 @@ export function buildWorld(W) {
   const tl = []; const r2 = prng(3);
   for (let i = 0; i < 70; i++) { const a = -0.9 * Math.PI + i / 70 * 1.8 * Math.PI, R = 150 + r2() * 20; const s = new THREE.SphereGeometry(6 + r2() * 6, 8, 6); s.scale(1, 0.9 + r2() * 0.6, 1); s.translate(Math.sin(a) * R, 2 + r2() * 3, -20 - Math.cos(a) * R); tl.push(s); }
   mesh(merge(tl), M({ color: '#3f5a33', roughness: 1, flatShading: true }), [0, 0, 0], null, g, false);
+  const palms = new THREE.Group(); g.add(palms);
   const trunk = M({ color: '#7d6a55', roughness: 0.9 }), frond = M({ color: '#4f7a36', roughness: 0.8, side: THREE.DoubleSide });
   for (let i = 0; i < 9; i++) { const x = W.dikeX1 + W.canalW + 3 + r2() * 8, z = -60 + i * 11 + r2() * 5, h = 6 + r2() * 3, lean = (r2() - 0.5) * 0.3;
-    const top = [x + lean * h, h, z]; rod([x, 0.3, z], top, 0.13, trunk, g, 7);
-    for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; const f = new THREE.PlaneGeometry(0.5, 2.6); f.translate(0, -1.3, 0); const o = mesh(f, frond, top, null, g, false); o.rotation.set(1.1, a, 0, 'YXZ'); } }
+    const top = [x + lean * h, h, z]; rod([x, 0.3, z], top, 0.13, trunk, palms, 7);
+    for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; const f = new THREE.PlaneGeometry(0.5, 2.6); f.translate(0, -1.3, 0); const o = mesh(f, frond, top, null, palms, false); o.rotation.set(1.1, a, 0, 'YXZ'); } }
   CUR = 'misc';
-  return { group: g };
+  return { group: g, palms };
 }
 
 // image-based lighting for metals / glass

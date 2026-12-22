@@ -62,7 +62,7 @@
     body: { x0: -1.12, x1: 0.18, z0: -0.5, z1: 1.85, y0: 0.72, y1: 2.12 },
     // grain hopper (phễu ≈ 300 kg [V SK-70P]) behind the operator; bagging platform (sàn đóng bao) at the right rear; 2 outlets with sacks
     tank: { x0: 0.34, x1: 1.1, z0: -0.12, z1: 0.62, y0: 1.86, y1: 2.5 },
-    bag: { floor: 0.84, x0: 0.26, x1: 1.24, z0: 0.62, z1: 1.9, sx: 0.98, sz: [0.86, 1.31], spY: 1.66, mouth: 1.6, R: 0.21, Rm: 0.16, box: { x0: 0.86, x1: 1.1, z0: 0.5, z1: 1.46, y0: 1.7, y1: 1.86 }, wk: [0.5, 1.08], land: 1.32 },
+    bag: { floor: 0.84, x0: 0.26, x1: 1.24, z0: 0.62, z1: 1.9, sx: 0.98, sz: [0.86, 1.31], spY: 1.66, mouth: 1.6, R: 0.21, Rm: 0.16, box: { x0: 0.86, x1: 1.1, z0: 0.5, z1: 1.46, y0: 1.7, y1: 1.86 }, wk: [0.42, 1.08], land: 1.32 },
     eng: { x0: 0.28, x1: 1.12, z0: -1.3, z1: -0.25, y0: 0.7, y1: 1.3 },
     cab: { x0: 0.28, x1: 1.12, z0: -1.45, z1: -0.22, y0: 1.33, y1: 2.62, seat: [0.7, 1.62, -0.62] },
     feed: { x: -0.3, w: 0.66, h: 0.38, z0: -1.55, y0: 0.22, z1: -0.42, y1: 1.2 },
@@ -75,7 +75,7 @@
     lift: { x0: -0.89, x1: 0.235, y0: 0.8, y1: 2.48, z: 0.3, r: 0.055 },
     ret: { x0: -1.02, x1: -0.05, y0: 0.8, z0: 1.06, y1: 1.62, z1: -0.33, r: 0.045 },
     engine: { x: 0.68, y: 0.93, z: -0.78, L: 0.62 },
-    hyd: { pump: [0.42, 0.82, -0.45] },
+    hyd: { pump: [-1.32, 0.5, -1.18] },
     belt: { x: -1.24, J: { y: 0.82, z: -0.8 },
       pulleys: [{ id: 'J', z: -0.8, y: 0.82, r: 0.13 }, { id: 'D', z: -0.3, y: 1.62, r: 0.17 }, { id: 'F', z: -0.4, y: 0.9, r: 0.07, dx: 0.04 }, { id: 'S', z: 0.75, y: 1.08, r: 0.09 },
         { id: 'A', z: 0.3, y: 0.8, r: 0.07, dx: 0.04 }, { id: 'R', z: 1.06, y: 0.8, r: 0.07, dx: 0.04 }, { id: 'H', z: -0.62, y: 1.4, r: 0.1, dx: -0.04 },
@@ -144,7 +144,7 @@
   const BAGS = {
     charge: { f0: 0.55, rate: 0.06, ev: [] },
     pour: { f0: 0.78, rate: 0.14, ev: [EV(st('pour') + 1.1)] },
-    unload: { f0: 0.3, rate: 0.7 / Math.max(1, T.fullB + 0.3 - st('unload')), ev: [EV(T.flip, T.tie - 0.35, T.tie + 0.75, T.drop - 0.45, T.drop + 0.4, T.drop + 1.0)] },
+    unload: { f0: 0.3, rate: 0.7 / Math.max(1, T.fullB + 0.3 - st('unload')), ev: [EV(T.flip + 0.3, T.tie - 0.35, T.tie + 0.75, T.drop - 0.45, T.drop + 0.4, T.drop + 1.0)] },
     real: { f0: 0.35, rate: 0.12, ev: [EV(st('real') + 3.4)] },
     reveal: { f0: 0.2, rate: 0.1, ev: [] }, card: { f0: 0.75, rate: 0.1, ev: [] },
   };
@@ -178,7 +178,7 @@
   }
 
   // ---------------- which parts are built / highlighted (build-up story) ----------------
-  // order of the build: cutter → reel → auger+feeder → drum (+concave) → sieve → fan → returns → lift (+tank) → unload → tracks → engine → belts
+  // order of the build: cutter → reel → auger+feeder → drum (+concave) → sieve → fan → returns → lift (+hopper) → unload → tracks → engine → belts
   const ORDER = ['cutter', 'pan', 'reel', 'auger', 'feeder', 'drum', 'concave', 'sieve', 'fan', 'returns', 'lift', 'tank', 'unload', 'tracks', 'engine', 'belts', 'hyd'];
   const BUILT_AT = { cutter: 'scissor', pan: 'scissor', reel: 'reel', auger: 'auger', feeder: 'auger', drum: 'drum', concave: 'drum', sieve: 'sieve', fan: 'fan', returns: 'return', lift: 'lift', tank: 'lift', unload: 'unload', tracks: 'track', engine: 'engine', belts: 'belts', hyd: 'belts' };
   function partsState(t) {
@@ -210,7 +210,7 @@
     if (id === 'unload') Hf('unload', T.two);
     if (id === 'track') Hf('tracks', T.tracks);
     if (id === 'engine') { Hf('engine', T.eng); for (const p of ORDER) if (p !== 'engine' && out[p].vis) out[p].k = 0.42; }
-    if (id === 'belts') { for (const p of ORDER) if (out[p].vis) out[p].k = 0.42; H('engine', 0.35); H('belts', 0); H('hyd', 0); }
+    if (id === 'belts') { for (const p of ORDER) if (out[p].vis) out[p].k = 0.42; H('engine', 0.35); H('belts', 0); Hf('hyd', T.pump); }
     return out;
   }
 
@@ -231,7 +231,7 @@
     const C = CLEAR[id] || 0;
     return { n, xh: 2.94 - 2 * n, lane, patches, hero, blade, clear: C };
   }
-  const CLEAR = { drum: 2.6, knock: 2.6, axial: 2.6, mix: 2.6, sieve: 2.6, fan: 2.6, return: 2.6, lift: 2.6, sink: 2.4, track: 2.4, engine: 2.4, belts: 2.6, charge: 1.6, scissor: 0, fall: 1.6, reel: 4.6, hand: 1.5, try: 1.4, blade: 1.7, flail: 1.5, safe: 2.0, farm: 2.2, pour: 0, unload: 0 };
+  const CLEAR = { drum: 2.6, knock: 2.6, axial: 2.6, mix: 2.6, sieve: 2.6, fan: 2.6, return: 2.6, lift: 2.6, sink: 2.4, track: 2.4, engine: 2.4, belts: 4.4, charge: 1.6, scissor: 0, fall: 1.6, reel: 4.6, hand: 1.5, try: 1.4, blade: 1.7, flail: 1.5, safe: 2.0, farm: 2.2, pour: 0, unload: 0 };
   function isCut(F, x, z) {
     if (x > F.xh && x < WORLD.dikeX0) return true;
     if (F.lane && x > F.lane.x + MC.head.x0 && x < F.lane.x + MC.head.x1 && z > F.lane.cz) return true;
@@ -265,11 +265,13 @@
       case 'fan': return C(L([-3.6 + 0.15 * u, 1.85, 0.1]), L([-0.47, 1.15, 0.1]), 50);
       case 'return': return C(L([-3.8 + 0.15 * u, 2.3, 0.35]), L([-0.75, 1.25, 0.62]), 48);
       case 'lift': return C(L([-0.3 + 0.1 * u, 2.9, 4.5]), L([0.35, 1.75, 0.4]), 46);
-      case 'unload': return C(L([-1.1 + 0.25 * us, 3.35 - 0.1 * us, 5.0 - 0.4 * us]), L([0.9, 1.75, 0.95]), 44);
+      case 'unload': { // tie beat: rise and swing round to see the sack mouth over his shoulder; drop beat: tilt down to the field where the sack lands
+        const tk = sm(seg(t, T.tie - 0.7, T.tie - 0.1)) * (1 - sm(seg(t, T.drop - 0.75, T.drop - 0.2))), dk = sm(seg(t, T.drop - 1.0, T.drop + 0.5));
+        return C(L([-1.1 + 0.25 * us + 0.5 * tk + 2.9 * dk, 3.35 - 0.1 * us + 0.5 * tk + 0.35 * dk, 5.0 - 0.4 * us - 1.2 * tk - 1.3 * dk]), L([0.9 + 0.05 * tk + 0.6 * dk, 1.75 - 0.15 * tk - 0.85 * dk, 0.95 - 0.05 * tk + 0.05 * dk]), 44); }
       case 'sink': return C(L([7.4, 3.8 + 0.1 * u, -6.4 - 0.2 * u]), L([0.25, 0.8 + m.y * 0.5, -0.1]), 46);
       case 'track': return C(L([8.2, 0.95, -0.15 + 0.1 * u]), L([0.625, 0.6, -0.15]), 42);
       case 'engine': return C(L([2.75 - 0.15 * u, 1.75, -2.2]), L([0.62, 0.98, -0.75]), 44);
-      case 'belts': return C(L([-3.5 + 0.15 * u, 2.2, -3.2]), L([-0.9, 0.95, -0.55]), 50);
+      case 'belts': return C(L([-5.6 + 0.2 * u, 2.5, -0.85 + 0.15 * u]), L([-1.24, 0.95, -0.62]), 46);
       case 'safe': return C(L([-3.75 - 0.1 * u, 2.0, -6.3]), L([-0.6, 1.0, -2.75]), 46);
       case 'real': { const k = sm(seg(u, 0.3, 1)), ph = lerp(0.546, 1.75, k), Rr = 12.5; return C(L([Rr * Math.sin(ph), lerp(6.5, 6.0, k), -Rr * Math.cos(ph)]), L([-0.2, 1.0, lerp(-0.6, -1.6, k)]), 44); }
       case 'reveal': return C(L([-6.0 - 0.6 * u, 7.1 + 0.9 * u, -10.0 - 0.7 * u]), L([-0.35, 1.1, -0.4]), 44);

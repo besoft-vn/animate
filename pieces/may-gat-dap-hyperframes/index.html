@@ -222,8 +222,8 @@
         case 'unload': {
           O += title('Đóng bao', 'Bao đầy thì gạt sang bao kia', 'tốc độ thật');
           const Bg = MC.bag, bs = K.bagSt(t);
-          O += label('hai cửa', 150, 640, L([Bg.sx, Bg.spY + 0.02, (Bg.sz[0] + Bg.sz[1]) / 2]), fin(t, T.two - 0.1) * (1 - fin(t, T.flip - 0.85, 0.3)), YEL);
-          O += label('cần gạt', 150, 640, L([Bg.sx - 0.3, Bg.box.y1 + 0.17, (Bg.sz[0] + Bg.sz[1]) / 2 + 0.12 * (2 * bs.flap - 1)]), fin(t, T.flip - 0.5) * (1 - fin(t, T.drop - 0.6, 0.3)), ORG);
+          O += label('hai cửa', 150, 640, L([Bg.sx, Bg.mouth + 0.01, (Bg.sz[0] + Bg.sz[1]) / 2]), fin(t, T.two - 0.1) * (1 - fin(t, T.flip - 0.85, 0.3)), YEL);
+          O += label('cần gạt', 150, 640, L([Bg.sx - 0.24, Bg.box.y1 + 0.12, (Bg.sz[0] + Bg.sz[1]) / 2 + 0.12 * (2 * bs.flap - 1)]), fin(t, T.flip - 0.15) * (1 - fin(t, T.flip + 0.75, 0.3)), ORG);
           O += label('người đổi bao', 150, 1200, L([Bg.wk[0], Bg.floor + 0.45, Bg.wk[1]]), fin(t, T.man - 0.1) * (1 - fin(t, T.flip - 0.5, 0.3)), WH);
           const lp = bs.landed[0] || (bs.fall && bs.fall.u > 0.6 ? bs.fall.p1 : null);
           if (lp) O += label('thả xuống ruộng', 440, 1200, pj(c, [lp[0] + 0.38, 0.3, lp[2]]), fin(t, T.drop + 0.1), GOLD);
@@ -281,7 +281,7 @@
           }
           if (id === 'card') {
             const cd = fin(t, T.cardT, 0.5), id2 = ++LID, Lr = (i) => fin(t, T.cardT + 0.1 * i, 0.35);
-            O += op(cd, `<rect x="104" y="560" width="784" height="520" rx="22" fill="${OUT}" opacity="0.9" stroke="#3a4658" stroke-width="2"/>` +
+            O += op(cd, `<rect x="120" y="560" width="768" height="520" rx="22" fill="${OUT}" opacity="0.9" stroke="#3a4658" stroke-width="2"/>` +
               op(Lr(0), TX(140, 660, 'Cắt – đập – làm sạch:', 56, GOLD, 900, 'start', `data-l="${id2}"`)) +
               op(Lr(1), TX(140, 760, 'một lần chạy', 64, WH, 900, 'start', `data-l="${id2}"`)) +
               op(Lr(1), TX(140, 850, 'qua ruộng.', 64, WH, 900, 'start', `data-l="${id2}"`)) +
@@ -348,7 +348,7 @@
     const CB = buildCombine(MC); scene.add(CB.group); const A = CB.A;
     const kid = buildPerson({ shirt: '#f4f1ea', pants: '#2f5f9e', hat: 'non', scale: 0.74, shorts: true, barefoot: true, sleeve: 'short' }); scene.add(kid.group);
     const kidSickle = buildSickle(); scene.add(kidSickle);
-    const farmers = [0, 1, 2, 3].map((i) => { const p = buildPerson({ shirt: ['#5b4a3a', '#3e4f6e', '#6d3f3a', '#4c5c44'][i], pants: '#262626', hat: 'non', barefoot: true }); scene.add(p.group); const s = buildSickle(); scene.add(s); return { p, s }; });
+    const farmers = [0, 1, 2, 3].map((i) => { const p = buildPerson({ shirt: ['#5b4a3a', '#3e4f6e', '#6d3f3a', '#4c5c44'][i], pants: '#262626', hat: 'non', barefoot: true, hairBack: true }); scene.add(p.group); const s = buildSickle(); scene.add(s); return { p, s }; });
     const worker = buildPerson({ shirt: '#4a6fa5', pants: '#2e3440', hat: 'cap', capCol: '#f0ead8' }); scene.add(worker.group);
     const tub = buildTub(); tub.position.set(K.TUB[0], 0, K.TUB[1]); tub.rotation.y = 0.5; scene.add(tub);
     const bladeTool = buildBladeTool(); scene.add(bladeTool);
@@ -588,23 +588,29 @@
     // bagging worker: pose targets per bag state, low-pass filtered over the last 0,4 s (no snaps between actions)
     const BW = MC.bag, HS = BW.mouth - BW.floor;
     const toW = (P) => [P[2] - BW.wk[1], P[1] - BW.floor, BW.wk[0] - P[0]];      // machine-local → worker frame (forward −z = machine +x)
-    const knobAt = (flap) => { const ph = lerp(0.42, -0.42, flap), zc = (BW.sz[0] + BW.sz[1]) / 2; return [BW.sx - 0.33 * Math.cos(ph), BW.box.y1 + 0.02 + 0.13, zc + 0.33 * Math.sin(ph)]; };
+    // lever: yaw ±0.52 between the outlets; tilt (rotation.z) folds it over to the far side (+x) whenever nobody holds it
+    const LV_ARM = 0.28, LV_UP = -2.37;
+    const knobAt = (flap, tilt = 0) => { const yw = lerp(0.52, -0.52, flap), zc = (BW.sz[0] + BW.sz[1]) / 2, a = Math.atan2(0.11, -LV_ARM) + LV_UP * tilt, r = Math.hypot(0.11, LV_ARM);
+      const lx = r * Math.cos(a), ly = r * Math.sin(a); return [BW.sx + lx * Math.cos(yw), BW.box.y1 + 0.02 + ly, zc - lx * Math.sin(yw)]; };
+    // bent pose: hips flexed ≤ 40° (torso length 0,34 m), the rest of the reach from the knees; feet planted under the pelvis
+    const bend = (q, x, py, pz, a, head = 0.16) => { const TL = 0.34; q.pel = [x, py, pz]; q.chest = [x, py + Math.cos(a) * TL, pz - Math.sin(a) * TL]; q.head = [x, q.chest[1] + head, q.chest[2] - 0.14]; };
     function bagTarget(t) {
-      const bs = K.bagSt(t), w = bs.wk, zs = BW.sz[w.slot], aS = (zs - BW.wk[1]);
-      const q = { pel: [0, 0.95, 0], chest: [0, 1.3, -0.02], head: [0, 1.57, -0.06], hl: [-0.2, 0.86, -0.1], hr: toW(knobAt(bs.flap)), fl: [-0.14, 0.05, 0.02], fr: [0.14, 0.05, -0.04], pitch: 0.25 };
-      if (w.mode === 'tie') { const N = [BW.sx - 0.02, BW.floor + 0.86 * HS, zs], n = toW(N), tw = 0.025 * Math.sin(t * 13);
-        q.pel = [aS * 0.75, 0.9, -0.08]; q.chest = [aS * 0.8, 1.17, -0.3]; q.head = [aS * 0.8, 1.38, -0.44]; q.hl = [n[0] - 0.06, n[1] + tw, n[2] + 0.06]; q.hr = [n[0] + 0.06, n[1] - tw, n[2] + 0.04]; q.pitch = 0.6; }
-      if (w.mode === 'push') { const fu = bs.fall ? bs.fall.u : (w.u > 0.5 ? 1 : 0), sl = Math.min(1, fu / 0.35), sx = lerp(BW.sx, BW.x1 - 0.1, sl), P = toW([sx - 0.26, BW.floor + 0.42, zs]), fwd = Math.min(0.16, 0.06 + 0.12 * sl);
-        q.pel = [aS * 0.7, 0.88, -fwd]; q.chest = [aS * 0.75, 1.14, -fwd - 0.3]; q.head = [aS * 0.75, 1.36, -fwd - 0.44]; q.hl = [P[0] - 0.1, P[1], Math.max(P[2], -fwd - 0.62)]; q.hr = [P[0] + 0.1, P[1] + 0.02, Math.max(P[2], -fwd - 0.62)]; q.pitch = 0.55; }
+      const bs = K.bagSt(t), w = bs.wk, zs = BW.sz[w.slot], aS = (zs - BW.wk[1]), aX = aS * 0.4;
+      const q = { pel: [0, 0.95, 0], chest: [0, 1.3, -0.02], head: [0, 1.57, -0.06], hl: [-0.2, 0.86, -0.1], hr: toW(knobAt(bs.flap, 0)), fl: [-0.14, 0.05, 0.02], fr: [0.14, 0.05, -0.04], pitch: 0.25, tilt: 0 };
+      if (w.mode === 'tie') { const N = toW([BW.sx - 0.07, BW.floor + 0.9 * HS, zs]), tw = 0.025 * Math.sin(t * 13);
+        bend(q, aX, 0.84, 0.06, 0.68); q.hl = [N[0] - 0.06, N[1] + tw, N[2]]; q.hr = [N[0] + 0.06, N[1] - tw, N[2] + 0.02]; q.pitch = 0.55; q.tilt = 1; }
+      if (w.mode === 'push') { const fu = bs.fall ? bs.fall.u : (w.u > 0.5 ? 1 : 0), sl = Math.min(1, fu / 0.35), sx = lerp(BW.sx, BW.x1 - 0.1, sl), P = toW([sx - 0.2, BW.floor + 0.6, zs]);
+        bend(q, aX, 0.8, 0.02 - 0.1 * sl, 0.7); q.hl = [P[0] - 0.1, P[1], P[2]]; q.hr = [P[0] + 0.1, P[1] + 0.02, P[2]]; q.pitch = 0.45; q.tilt = 1; }
       if (w.mode === 'hook') { const Hh = toW([BW.sx - 0.13, BW.mouth + 0.02, zs]);
-        q.pel = [aS * 0.7, 0.95, -0.1]; q.chest = [aS * 0.72, 1.3, -0.16]; q.head = [aS * 0.72, 1.56, -0.2]; q.hl = [Hh[0] - 0.12, Hh[1], Hh[2]]; q.hr = [Hh[0] + 0.12, Hh[1], Hh[2]]; q.pitch = 0.1; }
-      q.fl = [q.pel[0] - 0.14, 0.05, q.pel[2] + 0.04]; q.fr = [q.pel[0] + 0.14, 0.05, q.pel[2] - 0.08];
+        bend(q, aX, 0.93, 0.0, 0.3, 0.2); q.hl = [Hh[0] - 0.12, Hh[1], Hh[2]]; q.hr = [Hh[0] + 0.12, Hh[1], Hh[2]]; q.pitch = 0.1; q.tilt = 1; }
+      q.fl = [q.pel[0] - 0.14, 0.05, q.pel[2] + 0.06]; q.fr = [q.pel[0] + 0.14, 0.05, q.pel[2] - 0.06];
       return q;
     }
+    let LV_TILT = 0;
     function baggerPose(t) {
       const acc = {}, N = 6; let first = true;
       for (let i = 0; i < N; i++) { const q = bagTarget(t - 0.4 * i / (N - 1)); for (const k in q) { if (first) acc[k] = Array.isArray(q[k]) ? q[k].map((v) => v / N) : q[k] / N; else if (Array.isArray(q[k])) q[k].forEach((v, j) => (acc[k][j] += v / N)); else acc[k] += q[k] / N; } first = false; }
-      const q = acc, ch = q.chest;
+      const q = acc, ch = q.chest; LV_TILT = q.tilt;
       A.bagger.pose({ pelvis: q.pel, chest: ch, head: q.head, sh: [[ch[0] - 0.18, ch[1] + 0.08, ch[2] + 0.02], [ch[0] + 0.18, ch[1] + 0.08, ch[2] + 0.02]], hand: [q.hl, q.hr],
         hip: [[q.pel[0] - 0.1, q.pel[1] - 0.03, q.pel[2]], [q.pel[0] + 0.1, q.pel[1] - 0.03, q.pel[2]]], foot: [q.fl, q.fr], elbowPole: [[-1, -1, 0.5], [1, -1, 0.5]], kneePole: [0, 0, -1], headPitch: q.pitch });
     }
@@ -614,13 +620,12 @@
       A.sacks.forEach((S, k) => { S.mesh.visible = !!bs.hook[k]; S.top.visible = false; if (!bs.hook[k]) return;
         sackShape(S.g, bs.fill[k], bs.tie[k], HS, BW.R, BW.Rm);
         const f = bs.fill[k]; if (f > 0.03 && bs.tie[k] < 0.3) { const kk = Math.min(1, f * 1.8); S.top.visible = true; S.top.position.y = BW.floor + 0.8 * f * HS + 0.004; S.top.scale.set(lerp(0.17, 0.18, kk), lerp(0.05, 0.12, kk), 1); } });
-      A.lever.rotation.y = lerp(0.42, -0.42, bs.flap);
+      baggerPose(t); A.lever.rotation.set(0, lerp(0.52, -0.52, bs.flap), LV_UP * LV_TILT);
       const fs = A.fallSack; fs.visible = !!bs.fall;
       if (bs.fall) { const u = bs.fall.u, zs = BW.sz[bs.fall.slot];
         if (u < 0.35) { const sl = sm(u / 0.35); fs.position.set(lerp(BW.sx, BW.x1 - 0.1, sl), BW.floor, zs); fs.quaternion.identity(); }
         else { const w = (u - 0.35) / 0.65, p1 = bs.fall.p1, ex = [m.x + BW.x1 - 0.1, BW.floor, m.z + zs];
           fs.position.set(lerp(ex[0], p1[0], w) - m.x, lerp(BW.floor, SACK_LIE_Y, w * w) - m.y, lerp(ex[2], p1[2], w) - m.z); fs.quaternion.identity().slerp(SACK_LIE_Q, sm(Math.min(1, w * 1.3))); } }
-      baggerPose(t);
     }
 
     // ---------- people poses
@@ -641,9 +646,10 @@
     function peopleUpdate(t, id, m) {
       kid.group.visible = kidSickle.visible = ['try', 'hand', 'flail'].includes(id); bundle.visible = id === 'flail' || id === 'hand';
       for (const f of farmers) f.p.group.visible = f.s.visible = id === 'farm';
+      world.palms.visible = id !== 'reel';   // a far palm lined up with the reel frame in the side view
       worker.group.visible = id === 'safe'; tub.visible = id === 'flail' || id === 'hand' || id === 'try'; bladeTool.visible = id === 'blade';
       clogG.visible = id === 'safe';
-      if (id === 'farm') farmers.forEach((f, i) => { const x = K.FARM[0] - 2.0 + i * 1.35, z = K.FARM[1] + (i % 2) * 0.35 + 0.15; f.p.group.position.set(x, 0, z); f.p.group.rotation.y = -0.55 + (i - 1.5) * 0.08; f.s.parent !== f.p.inner && f.p.inner.add(f.s); cutPose(f.p, f.s, t / 1.7 + i * 0.29, 1.0);
+      if (id === 'farm') farmers.forEach((f, i) => { const o = (i - 1.5) * 0.62, dv = [0.3, -0.35, 0.45, -0.2][i], x = K.FARM[0] - 1.0 + 0.46 * o - 0.89 * dv, z = K.FARM[1] + 0.1 + 0.89 * o + 0.46 * dv; f.p.group.position.set(x, 0, z); f.p.group.rotation.y = -0.55 + (i - 1.5) * 0.08; f.s.parent !== f.p.inner && f.p.inner.add(f.s); cutPose(f.p, f.s, t / 1.7 + i * 0.29, 1.0);
         fb[i].visible = true; fb[i].position.copy(f.p.hands[0].getWorldPosition(new THREE.Vector3())); fb[i].rotation.set(0.2, 0, -0.3); });
       fb.forEach((b) => { if (id !== 'farm') b.visible = false; });
       if (kid.group.visible) {

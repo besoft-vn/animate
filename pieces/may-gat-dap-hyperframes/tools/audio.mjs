@@ -94,7 +94,7 @@ tone(T.push - 0.2, T.push + 0.8, (t) => 70 + 20 * seg(t, T.push - 0.2, T.push + 
 // wheels sinking: low squelch
 tone(T.sinkW - 0.2, T.sinkD + 0.9, (t) => 60 - 15 * seg(t, T.sinkW, T.sinkD + 0.9), (t) => 0.03 * Math.sin(Math.PI * seg(t, T.sinkW - 0.2, T.sinkD + 0.9)), [1, 0.5, 0.3, 0.15]);
 // diverter lever: metal clack when the flap switches to the other sack
-click(T.flip, 1400, 0.08, 1.2); click(T.flip + 0.05, 900, 0.06, 1.4);
+click(T.flip + 0.3, 1400, 0.08, 1.2); click(T.flip + 0.35, 900, 0.06, 1.4);
 // key out, safety
 click(T.key, 2600, 0.1, 0.8); click(T.key + 0.07, 1900, 0.08, 1.0);
 // name + end card
