@@ -79,11 +79,12 @@ function noise(t, dur, f, q, amp, att = 0.01, shape = 2) { const bp = biquad('bp
 const chime = (t) => { bell(t, n('D6'), 0.014, 0.7); bell(t + 0.05, n('A6'), 0.009, 0.6); };
 const bad = (t) => { pluck(X, t, n('E4'), 0.02, 0.3); pluck(X, t + 0.12, n('C4'), 0.02, 0.4); };
 const good = (t) => { pluck(X, t, n('B4'), 0.02, 0.4); pluck(X, t + 0.1, n('D5'), 0.022, 0.6); };
-for (const t of [T.hero1, T.hero2, T.r560, T.along, T.ton, T.sec90, T.light2, T.hp, T.people2, T.m2]) chime(t);
+for (const t of [T.hero1, T.hero2, T.r560, T.along, T.tank, T.light2, T.hp, T.people2, T.m2]) chime(t);
 for (const t of [T.torn, T.out, T.slow, T.mix, T.sinkD, T.clog]) bad(t);
 for (const t of [T.cut, T.reel + 0.6, T.center, T.grate, T.heavy, T.tracks + 0.5, T.off + 0.2]) good(t);
-// grain pours (≤ 1 s, band-limited rustle) at the pour shot and when the pipe starts pouring
-noise(K.st('pour') + 0.05, 0.9, 2600, 0.9, 0.05, 0.05, 1.5); noise(T.swing + 1.5, 0.9, 2600, 0.9, 0.05, 0.05, 1.5);
+// grain running into the sack (≤ 1 s rustle) at the pour shot and when the outlets appear; full sacks land with a soft thud
+noise(K.st('pour') + 0.05, 0.9, 2600, 0.9, 0.05, 0.05, 1.5); noise(T.two, 0.9, 2600, 0.9, 0.05, 0.05, 1.5);
+for (const t of [K.st('pour') + 1.1 + 2.15, T.drop + 0.4, K.st('real') + 3.4 + 2.15]) { thump(t, 62, 0.07, 16); noise(t, 0.18, 900, 0.8, 0.02, 0.004, 2); }
 noise(T.lift + 0.8, 0.6, 3000, 1.0, 0.03, 0.05, 2);
 // sickle swishes (hand, farm) and flail slams
 for (let t = K.st('hand') + 0.3 + 1.7 * 0.5; t < K.en('hand') - 0.2; t += 1.7) glide(t, t + 0.18, 900, 1800, 0.02);
@@ -92,8 +93,8 @@ for (let t = K.st('flail') + 1.25 * 0.82; t < K.en('flail') - 0.1; t += 1.25) { 
 tone(T.push - 0.2, T.push + 0.8, (t) => 70 + 20 * seg(t, T.push - 0.2, T.push + 0.8), (t) => 0.02 * Math.sin(Math.PI * seg(t, T.push - 0.2, T.push + 0.8)), [1, 0.6, 0.3]);
 // wheels sinking: low squelch
 tone(T.sinkW - 0.2, T.sinkD + 0.9, (t) => 60 - 15 * seg(t, T.sinkW, T.sinkD + 0.9), (t) => 0.03 * Math.sin(Math.PI * seg(t, T.sinkW - 0.2, T.sinkD + 0.9)), [1, 0.5, 0.3, 0.15]);
-// pipe swing: hydraulic whine
-tone(T.swing - 0.1, T.swing + 1.6, () => 140, (t) => 0.012 * Math.sin(Math.PI * seg(t, T.swing - 0.1, T.swing + 1.6)), [1, 0.6, 0.35, 0.2]);
+// diverter lever: metal clack when the flap switches to the other sack
+click(T.flip, 1400, 0.08, 1.2); click(T.flip + 0.05, 900, 0.06, 1.4);
 // key out, safety
 click(T.key, 2600, 0.1, 0.8); click(T.key + 0.07, 1900, 0.08, 1.0);
 // name + end card
