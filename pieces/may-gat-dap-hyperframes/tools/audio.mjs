@@ -1,5 +1,5 @@
 // Sound for "Máy gặt đập liên hợp" (narrated, "bạn thử từng cách"). Deterministic (seeded), driven by gd-time.js (same clock
-// as the picture), WITH the locked narration voice/voice.wav on top (padded to DUR = 189 s; the end card holds after the voice).
+// as the picture), WITH the locked narration voice/voice.wav on top (padded to DUR = 177,5 s; the end card holds after the voice).
 //   bed: soft pitched music (G major, 92 BPM), ducked under the voice; bright chord on the name and on the end card.
 //   machine: diesel hum = harmonics of the firing rate (4 xi lanh ≈ 2.700 v/ph → 90 Hz) while the machine runs outside, softer
 //     in the cutaway scenes; it winds down when the engine is switched off (safety scene).
@@ -56,8 +56,8 @@ for (let b = 0; ENDT + 2 + b * BEAT < DUR - 1; b++) pluck(M, ENDT + 2 + b * BEAT
 
 // ================= MACHINE =================
 const OUTSIDE = new Set(['charge', 'pour', 'unload', 'sink', 'track', 'safe', 'real', 'reveal', 'card']);
-const INSIDE = new Set(['drum', 'knock', 'axial', 'mix', 'sieve', 'fan', 'return', 'lift', 'engine', 'belts']);
-const BUILD = new Set(['scissor', 'fall', 'reel', 'pile', 'auger']);
+const INSIDE = new Set(['drum', 'knock', 'axial', 'mix', 'sieve', 'fan', 'lift', 'engine', 'belts']);
+const BUILD = new Set(['scissor', 'fall', 'reel', 'auger']);
 const engA = (t) => { const id = K.sid(t); let a = OUTSIDE.has(id) ? 0.05 : INSIDE.has(id) ? 0.022 : BUILD.has(id) ? 0.012 : 0; if (id === 'engine' || id === 'belts') a = 0.04; if (id === 'card') a *= 1 - 0.7 * seg(t, T.cardT, T.cardT + 2); return a * K.run(t); };
 // smooth the level so cuts do not click
 const EA = new Float32Array(N); { let e = 0; for (let i = 0; i < N; i++) { if (i % 48 === 0) { const tg = engA(i / SR); e += (tg - e) * 0.08; } EA[i] = e; } }
@@ -67,7 +67,7 @@ function crossings(key, mult, t0, t1, fn) { let prev = Math.floor(K.phase(key, t
 const sc = (id) => [K.st(id), K.en(id)];
 for (const id of ['scissor', 'fall', 'reel']) { const [a, b] = sc(id); crossings('knife', 2, a + 0.1, b - 0.1, (t, c) => click(t, c % 2 ? 2400 : 2050, 0.05, 0.7)); }
 for (const id of ['reel']) { const [a, b] = sc(id); crossings('reel', 5 / TAU, a + 0.1, b - 0.1, (t) => pluck(X, t, n('D5'), 0.008, 0.2)); }
-for (const id of ['auger', 'return', 'lift']) { const [a, b] = sc(id); tone(a + 0.1, b - 0.1, () => (id === 'lift' ? 310 : 260), (t) => 0.006 * Math.min(1, (t - a - 0.1) / 0.3) * Math.min(1, (b - 0.1 - t) / 0.3), [1, 0.4, 0.15]); }
+for (const id of ['auger', 'lift']) { const [a, b] = sc(id); tone(a + 0.1, b - 0.1, () => (id === 'lift' ? 310 : 260), (t) => 0.006 * Math.min(1, (t - a - 0.1) / 0.3) * Math.min(1, (b - 0.1 - t) / 0.3), [1, 0.4, 0.15]); }
 for (const id of ['drum', 'knock', 'axial']) { const [a, b] = sc(id); crossings('drum', 4, a + 0.1, b - 0.1, (t, c) => { if (K.rate('drum', t) < 3) click(t, 1500 + 90 * (c % 3), 0.045, 1); }); }
 { const [a, b] = sc('drum'); tone(a, b, (t) => 9.333 * 4 * 3, (t) => 0.02 * clamp((K.rate('drum', t) - 2.5) / 6), [1, 0.5, 0.3]); }   // real speed: ticks merge into a hum
 for (const id of ['sieve', 'fan']) { const [a, b] = sc(id); crossings('sieve', 1, a + 0.1, b - 0.1, (t) => thump(t, 120, 0.035, 18)); }
@@ -79,7 +79,7 @@ function noise(t, dur, f, q, amp, att = 0.01, shape = 2) { const bp = biquad('bp
 const chime = (t) => { bell(t, n('D6'), 0.014, 0.7); bell(t + 0.05, n('A6'), 0.009, 0.6); };
 const bad = (t) => { pluck(X, t, n('E4'), 0.02, 0.3); pluck(X, t + 0.12, n('C4'), 0.02, 0.4); };
 const good = (t) => { pluck(X, t, n('B4'), 0.02, 0.4); pluck(X, t + 0.1, n('D5'), 0.022, 0.6); };
-for (const t of [T.hero1, T.hero2, T.r560, T.along, T.tank, T.light2, T.hp, T.people2, T.m2]) chime(t);
+for (const t of [T.hero1, T.hero2, T.r560, T.along, T.tank, T.light2, T.hp, T.people2]) chime(t);
 for (const t of [T.torn, T.out, T.slow, T.mix, T.sinkD, T.clog]) bad(t);
 for (const t of [T.cut, T.reel + 0.6, T.center, T.grate, T.heavy, T.tracks + 0.5, T.off + 0.2]) good(t);
 // grain running into the sack (≤ 1 s rustle) at the pour shot and when the outlets appear; full sacks land with a soft thud

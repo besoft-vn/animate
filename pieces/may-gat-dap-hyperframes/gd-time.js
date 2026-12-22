@@ -6,7 +6,7 @@
 (function (G) {
   const LN = {}; for (const [id, t0, t1, w] of G.GDL) LN[id] = { t0, t1, w };
   const W = (id, word, k = 0) => { let n = 0; for (const [ww, tt] of LN[id].w) if (ww === word && n++ === k) return tt; throw new Error('word ' + id + '/' + word); };
-  const VOICE_END = LN.reveal.t1, DUR = 189;
+  const VOICE_END = LN.reveal.t1, DUR = 177.5;   // end card ≈ 4,6 s after the voice
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const lerp = (a, b, u) => a + (b - a) * u;
   const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -18,8 +18,8 @@
   const L0 = (id) => LN[id].t0 - 0.16;
   const SCN = [
     ['charge', 0], ['farm', 2.45], ['pour', L0('hook2')], ['try', L0('try')], ['hand', L0('hand')], ['blade', L0('blade')], ['scissor', L0('scissor')], ['fall', L0('fall')], ['reel', L0('reel')],
-    ['pile', L0('pile')], ['auger', L0('auger')], ['flail', L0('flail')], ['drum', L0('drum')], ['knock', L0('knock')], ['axial', L0('axial')], ['mix', L0('mix')], ['sieve', L0('sieve')], ['fan', L0('fan')],
-    ['return', L0('return')], ['lift', L0('lift')], ['unload', L0('unload')], ['sink', L0('sink')], ['track', L0('track')], ['engine', L0('engine')], ['belts', L0('belts')], ['safe', L0('safe')],
+    ['auger', L0('auger')], ['flail', L0('flail')], ['drum', L0('drum')], ['knock', L0('knock')], ['axial', L0('axial')], ['mix', L0('mix')], ['sieve', L0('sieve')], ['fan', L0('fan')],
+    ['lift', L0('lift')], ['unload', L0('unload')], ['sink', L0('sink')], ['track', L0('track')], ['engine', L0('engine')], ['belts', L0('belts')], ['safe', L0('safe')],
     ['real', L0('real')], ['reveal', L0('reveal')], ['card', LN.reveal.t1 + 0.33],
   ];
   const NS = SCN.length, S = SCN.map((s) => s[1]).concat([DUR]), IDS = SCN.map((s) => s[0]);
@@ -35,7 +35,7 @@
     sec: W('scissor', 'lưỡi'), guard: W('scissor', 'ngón'), clamp: W('scissor', 'kẹp'), cut: W('scissor', 'đứt'),
     mess: W('fall', 'ngã'), out: W('fall', 'ngoài'),
     reel: W('reel', 'guồng'), faster: W('reel', 'nhanh'), push2: W('reel', 'đè'),
-    m2: W('pile', 'hai'), aug: W('auger', 'ống'), center: W('auger', 'giữa'), feed: W('auger', 'băng'), belly: W('auger', 'bụng'),
+    aug: W('auger', 'ống'), center: W('auger', 'giữa'), feed: W('auger', 'băng'), belly: W('auger', 'bụng'),
     flail: W('flail', 'đập'), slow: W('flail', 'chậm'),
     drum: W('drum', 'trống'), spikes: W('drum', 'răng'), r560: W('drum', 'năm'), r9: W('drum', 'chín'),
     hit: W('knock', 'đánh'), grains: W('knock', 'hạt'), grate: W('knock', 'lưới'),
@@ -43,7 +43,6 @@
     mix: W('mix', 'lọt'), full: W('mix', 'chắc'), bits: W('mix', 'rơm'), empty: W('mix', 'lép'),
     sieve: W('sieve', 'sàng'), through: W('sieve', 'lọt'), crawl: W('sieve', 'bò'),
     fan: W('fan', 'quạt'), wind: W('fan', 'gió'), light: W('fan', 'nhẹ'), heavy: W('fan', 'nặng'),
-    ret: W('return', 'ống'), back: W('return', 'ngược'),
     lift: W('lift', 'ống'), tank: W('lift', 'phễu'),
     two: W('unload', 'hai'), sackW: W('unload', 'bao'), man: W('unload', 'người'), fullB: W('unload', 'đầy'), flip: W('unload', 'gạt'), tie: W('unload', 'buộc'), drop: W('unload', 'thả'),
     heavyM: W('sink', 'nặng'), sinkW: W('sink', 'bánh'), sinkD: W('sink', 'lún'),
@@ -87,7 +86,7 @@
   const POUR = { x: LANE(3), z0: -9.0, v: 0.55 }, UNLD = { x: LANE(3), z0: 4.0, v: 0.45 };
   const KID = [-8.7, -6.0], TUB = [-8.05, -6.75], FARM = [-21.5, -29.4];
   const BLADE = { x: -16.0, z0: -20.2, v: 0.33 };
-  const BUILD = { x: LANE(7), z0: -8.0, v: 0.25, t0: st('scissor') };
+  const BUILD = { x: LANE(7), z0: -8.0, v: 0.25, t0: st('scissor'), gap: 5.412 };   // gap: the 'pile' line (5,412 s) was cut for the 3-min version; the auger scene keeps the machine where it was
   const IN = { x: LANE(4), z: -6.0 };
   const REAL = { x: LANE(3), z0: 16, v: 1.23 };
 
@@ -99,8 +98,8 @@
     if (id === 'pour') return { x: POUR.x, z: POUR.z0 - POUR.v * (t - st('pour')), y: 0, mode: 'full' };
     if (id === 'unload') return { x: UNLD.x, z: UNLD.z0 - UNLD.v * (t - st('unload')), y: 0, mode: 'full' };
     if (id === 'try') return { x: LANE(5), z: -1.5, y: 0, mode: 'ghost' };
-    if (['scissor', 'fall', 'reel', 'pile', 'auger'].includes(id)) return { x: BUILD.x, z: BUILD.z0 - BUILD.v * (t - BUILD.t0), y: 0, mode: 'ghost' };
-    if (['drum', 'knock', 'axial', 'mix', 'sieve', 'fan', 'return', 'lift'].includes(id)) return { x: IN.x, z: IN.z, y: 0, mode: 'cut' };
+    if (['scissor', 'fall', 'reel', 'auger'].includes(id)) return { x: BUILD.x, z: BUILD.z0 - BUILD.v * (t - BUILD.t0 + (id === 'auger' ? BUILD.gap : 0)), y: 0, mode: 'ghost' };
+    if (['drum', 'knock', 'axial', 'mix', 'sieve', 'fan', 'lift'].includes(id)) return { x: IN.x, z: IN.z, y: 0, mode: 'cut' };
     if (id === 'sink') return { x: IN.x, z: IN.z, y: -0.5 * sm(seg(t, T.sinkW - 0.3, T.sinkD + 0.6)), mode: 'full', wheels: true };
     if (id === 'track') return { x: IN.x, z: IN.z - 0.3 * Math.max(0, t - st('track')), y: 0, mode: 'full' };
     if (['engine', 'belts', 'safe'].includes(id)) return { x: IN.x, z: IN.z - 0.3 * (st('engine') - st('track')), y: 0, mode: id === 'safe' ? 'full' : 'cut' };
@@ -180,7 +179,7 @@
   // ---------------- which parts are built / highlighted (build-up story) ----------------
   // order of the build: cutter → reel → auger+feeder → drum (+concave) → sieve → fan → returns → lift (+hopper) → unload → tracks → engine → belts
   const ORDER = ['cutter', 'pan', 'reel', 'auger', 'feeder', 'drum', 'concave', 'sieve', 'fan', 'returns', 'lift', 'tank', 'unload', 'tracks', 'engine', 'belts', 'hyd'];
-  const BUILT_AT = { cutter: 'scissor', pan: 'scissor', reel: 'reel', auger: 'auger', feeder: 'auger', drum: 'drum', concave: 'drum', sieve: 'sieve', fan: 'fan', returns: 'return', lift: 'lift', tank: 'lift', unload: 'unload', tracks: 'track', engine: 'engine', belts: 'belts', hyd: 'belts' };
+  const BUILT_AT = { cutter: 'scissor', pan: 'scissor', reel: 'reel', auger: 'auger', feeder: 'auger', drum: 'drum', concave: 'drum', sieve: 'sieve', fan: 'fan', returns: 'lift', lift: 'lift', tank: 'lift', unload: 'unload', tracks: 'track', engine: 'engine', belts: 'belts', hyd: 'belts' };
   function partsState(t) {
     const id = sid(t), i = scene(t), out = {};
     const full = ['charge', 'pour', 'unload', 'sink', 'track', 'safe', 'real', 'reveal', 'card'].includes(id);
@@ -198,14 +197,12 @@
     if (id === 'scissor') { H('cutter'); out.pan.vis = false; }
     if (id === 'fall') { H('cutter', 0.2); out.pan.k = 0.6; }
     if (id === 'reel') { Hf('reel', T.reel); out.cutter.k = 0.6; }
-    if (id === 'pile') { out.pan.k = 0.9; out.reel.k = 0.5; out.cutter.k = 0.55; }
     if (id === 'auger') { Hf('auger', T.aug); if (t >= T.feed - 0.3) { Hf('feeder', T.feed); out.auger.hl = 0.25; } else out.feeder.vis = false; }
     if (id === 'drum' || id === 'knock') { H('drum', id === 'drum' ? 1 : 0.5); H('concave', id === 'knock' ? sm(seg(t, T.grate - 0.3, T.grate + 0.4)) : 0.15); }
     if (id === 'axial') { H('drum', 0.6); out.concave.k = 0.6; }
     if (id === 'mix') { out.drum.k = 0.55; out.concave.k = 0.7; }
     if (id === 'sieve') { Hf('sieve', T.sieve); out.concave.k = 0.5; }
     if (id === 'fan') { Hf('fan', T.fan); out.sieve.k = 0.8; }
-    if (id === 'return') { Hf('returns', T.ret); out.sieve.k = 0.6; }
     if (id === 'lift') { Hf('lift', T.lift); Hf('tank', T.tank); }
     if (id === 'unload') Hf('unload', T.two);
     if (id === 'track') Hf('tracks', T.tracks);
@@ -224,8 +221,8 @@
     if (id === 'pour' || id === 'unload') { n = 3; lane = { x: m.x, cz: cutterZ(m), rz: m.z + MC.body.z1 }; }
     if (['try', 'hand', 'flail'].includes(id)) { n = 4; lane = { x: LANE(5), cz: -1.5 + MC.head.zk, rz: -1.5 + MC.body.z1 }; patches = [[KID[0] - 0.6, KID[0] + 0.7, KID[1] - 0.05 + (id === 'hand' ? -0.25 * Math.floor(clamp((t - T.bundle + 0.6) / 1.7, 0, 3)) : id === 'flail' ? -0.75 : 0), KID[1] + 1.3], [TUB[0] - 1.0, TUB[0] + 1.0, TUB[1] - 1.0, TUB[1] + 1.7]]; }
     if (id === 'blade') { n = 4; blade = { x0: BLADE.x - 1.0, x1: BLADE.x + 1.0, z0: -23.6, z1: BLADE.z0 + 0.1 }; }
-    if (['scissor', 'fall', 'reel', 'pile', 'auger'].includes(id)) { n = 7; lane = { x: m.x, cz: cutterZ(m), rz: m.z + MC.body.z1 }; hero = { x0: m.x + MC.head.x0 + 0.02, x1: m.x + MC.head.x1 - 0.02, z0: -19.9, z1: BUILD.z0 + MC.head.zk + 0.02 }; }
-    if (['drum', 'knock', 'axial', 'mix', 'sieve', 'fan', 'return', 'lift', 'sink', 'track', 'engine', 'belts', 'safe'].includes(id)) { n = 4; lane = { x: m.x, cz: cutterZ(m), rz: m.z + MC.body.z1 }; }
+    if (['scissor', 'fall', 'reel', 'auger'].includes(id)) { n = 7; lane = { x: m.x, cz: cutterZ(m), rz: m.z + MC.body.z1 }; hero = { x0: m.x + MC.head.x0 + 0.02, x1: m.x + MC.head.x1 - 0.02, z0: -19.9, z1: BUILD.z0 + MC.head.zk + 0.02 }; }
+    if (['drum', 'knock', 'axial', 'mix', 'sieve', 'fan', 'lift', 'sink', 'track', 'engine', 'belts', 'safe'].includes(id)) { n = 4; lane = { x: m.x, cz: cutterZ(m), rz: m.z + MC.body.z1 }; }
     if (id === 'safe') patches = [[m.x - 1.8, m.x + 1.3, cutterZ(m) - 1.9, cutterZ(m)]];
     if (['real', 'reveal', 'card'].includes(id)) { n = 3; lane = { x: m.x, cz: cutterZ(m), rz: m.z + MC.body.z1 }; }
     const C = CLEAR[id] || 0;
@@ -254,7 +251,6 @@
       case 'scissor': { const cz = cutterZ(m); return C([m.x - 0.3 + 0.03 * u, 0.42, cz + 0.34], [m.x - 0.3, 0.1, cz - 0.1], 44); }
       case 'fall': { const cz = cutterZ(m); return C([m.x - 0.35 - 0.1 * u, 2.25, cz + 1.5], [m.x - 0.4, 0.3, cz - 0.55], 46); }
       case 'reel': { const cz = cutterZ(m); return C([m.x - 5.4 - 0.1 * u, 0.88, cz + 0.32], [m.x - 0.3, 0.8, cz + 0.32], 40); }
-      case 'pile': { const cz = cutterZ(m); return C([m.x - 0.06, 4.7 + 0.2 * u, cz + 0.52], [m.x - 0.06, 0.2, cz + 0.5], 46, [1, 0, 0]); }
       case 'auger': { const cz = cutterZ(m), k = sm(seg(t, T.feed - 0.6, T.feed + 1.4)); return C(V3([m.x - 1.75, 2.0, cz - 1.05], [m.x - 2.0, 2.05, cz + 0.05], k), V3([m.x - 0.25, 0.42, cz + 0.42], [m.x - 0.3, 0.75, cz + 1.25], k), 44); }
       case 'flail': return C([TUB[0] - 2.4 - 0.15 * u, 1.95, TUB[1] - 0.5 - 0.2 * u], [TUB[0] + 0.1, 0.45, TUB[1] + 0.45], 46);
       case 'drum': return C(L([-3.2 + 0.25 * u, 2.45, -1.5]), L([-0.55, 1.42, 0.5]), 44);
@@ -263,7 +259,6 @@
       case 'mix': return C(L([-2.25 + 0.12 * u, 1.45, 0.55]), L([-0.47, 0.95, 0.5]), 42);
       case 'sieve': return C(L([-3.8 + 0.15 * u, 1.95, 0.55]), L([-0.47, 1.0, 0.62]), 48);
       case 'fan': return C(L([-3.6 + 0.15 * u, 1.85, 0.1]), L([-0.47, 1.15, 0.1]), 50);
-      case 'return': return C(L([-3.8 + 0.15 * u, 2.3, 0.35]), L([-0.75, 1.25, 0.62]), 48);
       case 'lift': return C(L([-0.3 + 0.1 * u, 2.9, 4.5]), L([0.35, 1.75, 0.4]), 46);
       case 'unload': { // tie beat: rise and swing round to see the sack mouth over his shoulder; drop beat: tilt down to the field where the sack lands
         const tk = sm(seg(t, T.tie - 0.7, T.tie - 0.1)) * (1 - sm(seg(t, T.drop - 0.75, T.drop - 0.2))), dk = sm(seg(t, T.drop - 1.0, T.drop + 0.5));
@@ -275,7 +270,7 @@
       case 'safe': return C(L([-3.75 - 0.1 * u, 2.0, -6.3]), L([-0.6, 1.0, -2.75]), 46);
       case 'real': { const k = sm(seg(u, 0.3, 1)), ph = lerp(0.546, 1.75, k), Rr = 12.5; return C(L([Rr * Math.sin(ph), lerp(6.5, 6.0, k), -Rr * Math.cos(ph)]), L([-0.2, 1.0, lerp(-0.6, -1.6, k)]), 44); }
       case 'reveal': return C(L([-6.0 - 0.6 * u, 7.1 + 0.9 * u, -10.0 - 0.7 * u]), L([-0.35, 1.1, -0.4]), 44);
-      case 'card': return C(L([6.6 + 0.25 * u, 8.0 + 0.5 * u, -10.7 - 0.4 * u]), L([-0.4, 1.1, -0.4]), 44);
+      case 'card': { const u = clamp((t - st('card')) / 5.883); return C(L([6.6 + 0.25 * u, 8.0 + 0.5 * u, -10.7 - 0.4 * u]), L([-0.4, 1.1, -0.4]), 44); }   // camera keeps the pace of the original 5,9 s card (card trimmed to ≈ 4,6 s)
     }
     return C([0, 2, 5], [0, 1, 0]);
   }
