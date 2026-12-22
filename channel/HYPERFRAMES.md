@@ -50,7 +50,7 @@ Không bao giờ giới thiệu nhiều bộ phận cùng lúc ở đầu video 
 - **Giữ tiêu đề + đúng một dòng phụ** bên dưới (anh muốn giữ, 10/12): tiêu đề ngắn nêu ý của cảnh, dòng phụ ≤ ~36 ký tự giải thích thêm. Bỏ dòng ghi chú và thẻ 3 số.
 - **Một số chính** mỗi cảnh, chữ to (≥ 64 px), đặt cạnh chỗ nó nói tới; số phụ chỉ khi thật cần và ≤ 1.
 - **Một hình chính** mỗi cảnh. Biểu đồ, ô phóng to là cảnh riêng hoặc thay chỗ hình chính, không đặt chồng thêm.
-- **Làm nổi chỗ cần nhìn:** phần đang nói sáng rõ, phần còn lại tối mờ (~35 %); chỉ chi tiết đó chuyển động/đổi màu. Tối đa 2–3 nhãn, nhãn chỉ hiện khi đang nói tới bộ phận đó.
+- **Làm nổi chỗ cần nhìn:** phần đang nói sáng rõ, phần còn lại tối mờ (~35 %); chỉ chi tiết đó chuyển động/đổi màu. Tối đa 2–3 nhãn, nhãn chỉ hiện khi đang nói tới bộ phận đó. **Nhãn tên vật thể: tối đa 1 mỗi cảnh** (góp ý 22/12, video máy gặt "bỏ bớt các chú thích tên các đối tượng"): chỉ gọi tên bộ phận chính cảnh đó giải thích; không gắn nhãn người, hạt, rơm, cửa, cần gạt… mà lời đọc hay hình đã tự nói rõ — dùng ánh sáng làm nổi thay cho chữ.
 - **Hiện lần lượt theo thứ tự đọc:** tiêu đề + dòng phụ → hình → điểm nhấn → số. Mỗi ý ≥ 5 s.
 - **Chữ to hơn:** tiêu đề ≥ 64 px, dòng phụ và nhãn ≥ 30 px.
 - Tự kiểm tra: che tiêu đề đi, nhìn một khung bất kỳ trong 1 giây — phải chỉ ra được ngay chỗ cần nhìn; và đếm số bộ phận mới xuất hiện trong cảnh — chỉ một.
