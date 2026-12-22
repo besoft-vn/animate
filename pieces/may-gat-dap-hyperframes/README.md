@@ -47,6 +47,24 @@ Màu: hạt **vàng** · rơm **xanh vàng** · rác/hạt lép **xám** · truy
 - **Dao cắt**: ngón chắn và lưỡi dao chĩa về phía trước (vòng 1 bị ngược, nằm dưới sàn bàn cắt). Sàn bàn cắt hạ xuống sát dao. Cảnh dao kéo quay cận cảnh từ phía sau thanh dao, và ẩn sàn. Nhánh lúa mảnh hơn (0,6×), nhánh rời có 6 cạnh.
 - **Trạm đóng bao (vòng 4)**: phễu sau ghế lái, đáy phễu xuống hộp chia 2 cửa chạy ra sau trên sàn đóng bao (tôn chống trượt, lan can vàng, thang lên phía sau). Mỗi cửa có vòng kẹp miệng bao và 4 móc. Bao dứa (PP dệt, 2 sọc xanh) là một lưới biến dạng theo `fill` (phình dần từ đáy) và `tie` (túm miệng, buộc). Trạng thái bao lấy từ `bagSt(t)` trong `gd-time.js`: đổi cửa, buộc, đẩy, móc bao mới, theo mốc chữ "gạt", "buộc", "thả". Người đóng bao được đặt tư thế bằng IK, mục tiêu được làm mượt trong 0,4 s nên không giật. Bao đã thả nằm lại trên ruộng (toạ độ thế giới). Các hàng bao trên những làn đã gặt là InstancedMesh; rơm và gốc rạ dưới bao được bỏ để không xuyên qua bao.
 - **Chi tiết vòng 4**: ghế lái hở + mái che 4 trụ, gương, đèn, cần lái, bảng điều khiển; nắp che dây curoa bên trái; thanh rẽ lúa, gân vách bàn cắt; tấm chắn xích, xi lanh căng xích; mặt người có mắt, mày, tai, miệng. Bỏ ghe, người chèo, bồn 1 tấn và ống xả.
+- **Bớt chú thích (theo yêu cầu chủ kênh "bỏ bớt các chú thích tên các đối tượng")**: mỗi cảnh còn tối đa MỘT nhãn tên, chỉ cho bộ phận chính mà cảnh đó giải thích. Các nhãn còn lại:
+  | Cảnh | Nhãn |
+  |---|---|
+  | scissor | lưỡi dao |
+  | fall | ✕ rơi ra ngoài (nhãn trạng thái, không phải tên) |
+  | reel | guồng |
+  | auger | vít tải |
+  | axial | răng đinh |
+  | sieve | sàng |
+  | fan | quạt |
+  | return | vít tải hồi |
+  | lift | phễu |
+  | engine | động cơ |
+  | belts | dây curoa |
+
+  Đã bỏ: bạn nhỏ, lưỡi dao (cảnh một lưỡi dao), ngón chắn, băng xích cào, răng đinh (cảnh trống), lưới cong, lúa vào, rơm ra sau, hạt chắc, rơm vụn, hạt lép, rơm to, rác/hạt lép, ống xoắn đứng, hai cửa, cần gạt, người đổi bao, thả xuống ruộng, mặt tiếp đất, bơm dầu, và cắt/đập/làm sạch ở cảnh lộ tên. Tiêu đề, dòng phụ, số chính và các dấu ✕/✓ vẫn giữ.
+  - Chỗ lời đọc chỉ vào một bộ phận mà không còn nhãn thì bộ phận đó sáng lên: ống xoắn đứng (lift), bơm dầu trên chữ "bơm", và cắt/đập/làm sạch ở cảnh lộ tên.
+  - Không có tiếng nào gắn với nhãn, nên âm thanh giữ nguyên. Lần này render lại toàn bộ.
 - **Sửa sau review vòng 1 bản đóng bao (REVIEW3)**:
   - Cần gạt ngắn hơn (0,28 m). Khi không ai cầm, cần tự gập sang phía ngoài (+x), nên tay nắm đỏ không còn đâm qua lưng người đóng bao. Người đứng lùi về x 0,42, cách tay nắm ≥ 0,15 m.
   - Gạt cửa đúng chữ "gạt": sự kiện đổi bao bắt đầu ở T.flip + 0,3 s, góc gạt ±30°. Nhãn "cần gạt" chỉ hiện lúc tay đang cầm cần. Tiếng cạch cũng dời theo.
