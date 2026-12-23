@@ -527,11 +527,11 @@ export function buildLoco(opt = {}) {
       pm(AC2, roundedBox(0.25, 0.1, len - 0.3, 0.03), cuR, [0, 0.3, 0], null, pg, false);
       if (k === 0) { pm(AC2, box(0.27, 0.045, len - 0.2), mark, [0, 0.415, 0], null, pg, false); pm(AC2, box(0.08, 0.02, 0.5), mark, [0, 0.1, -len / 2 - 0.12], null, pg, false); } }
     for (let k = 0; k < 3; k++) pm(AC2, cyl(0.14, 0.14, 0.04, 20), cuSR, [0, 0, -len / 2 - 0.12 - k * 0.07], [Math.PI / 2, 0, 0], rot);
-    anim.coils = cu;
+    anim.coils = cu; anim.markM = mark;
   }
   // ================= RECTIFIER / ELECTRICAL CABINET (behind cab 1) =================
   {
-    const Rr = P.rect, rc = LOCO.rect, cab = pmat(Rr, { color: '#3d434b', roughness: 0.55, metalness: 0.3 }), seam = pmat(Rr, { color: '#1c1f24', roughness: 0.7 }), hnd = pmat(Rr, { color: '#c7ccd2', roughness: 0.3, metalness: 0.9 }), warn = pmat(Rr, { color: '#f2c230', roughness: 0.5 }), fin = pmat(Rr, { color: '#c7ccd2', roughness: 0.3, metalness: 0.9 }), dio = pmat(Rr, { color: '#2c2f35', roughness: 0.5 });
+    const Rr = P.rect, rc = LOCO.rect, cab = pmat(Rr, { color: '#3d434b', roughness: 0.55, metalness: 0.3 }), seam = pmat(Rr, { color: '#1c1f24', roughness: 0.7 }), hnd = pmat(Rr, { color: '#c7ccd2', roughness: 0.3, metalness: 0.9 }), warn = pmat(Rr, { color: '#f2c230', roughness: 0.5 }), fin = pmat(Rr, { color: '#c7ccd2', roughness: 0.3, metalness: 0.9 }); anim.finM = fin; const dio = pmat(Rr, { color: '#2c2f35', roughness: 0.5 });
     const zc = (rc.z0 + rc.z1) / 2;
     pm(Rr, box(2.2, 1.95, rc.z1 - rc.z0), cab, [0, YB + 0.98, zc]);
     for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) { // diode modules with heat-sink fins on the face toward the alternator

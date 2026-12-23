@@ -152,7 +152,7 @@
     const sc = scene(t), u = seg(t, S[sc - 1], S[sc]), e = sm(u);
     if (inTake(t)) return { main: takeCam(t) };
     switch (sc) {
-      case 1: return { main: local(t, V3([6.9, 1.5, -17.5], [6.3, 1.8, -14.5], e * 0.4 + u * 0.6), [-1.6, 2.1, 8.0], 42) };   // low tracking shot alongside, sliding back along the cab
+      case 1: return { main: local(t, V3([5.0, 0.95, -10.5], [3.9, 1.15, -4.2], e * 0.5 + u * 0.5), V3([-1.2, 2.0, 7.0], [-0.9, 1.9, 9.5], e), 40) };   // low, close tracking shot just ahead of the nose, sliding back along the cab
       case 2: return { main: local(t, V3([8.79, 7.64, -1.17], [8.32, 7.26, -0.5], u), [-0.12, 2.55, 6.14], 40) };
       case 3: return { main: local(t, V3([3.43, 4.58, 12.3], [3.16, 4.26, 11.88], u), [-0.07, 2.28, 6.21], 42) };
       case 4: return { main: local(t, V3([7.42, 4.42, -1.06], [7.28, 4.24, -0.41], u), [-0.05, 2.23, 4.3], 40) };
@@ -162,8 +162,8 @@
       case 8: return { main: local(t, V3([7.81, 12.17, 3.67], [7.39, 11.59, 4.47], u), [-0.18, 3.23, 12.42], 44) };
       case 9: return { main: local(t, V3([10.42, 3.77, 0.84], [9.93, 3.66, 1.85], u), [-0.07, 1.05, 8.51], 44) };
       case 10: return { main: local(t, V3([2.23, 1.03, -2.04], [2.15, 1.0, -1.81], u), [0.79, 0.54, 2.13], 40) };
-      case 11: { const c0 = X0 + look(DIST, S[10]); const cx = c0 + 26 + 14 * (t - S[10]); return { main: { pos: [cx, RY + 1.3 + 0.6 * u, 8.5], tgt: [front(t) - 3, RY + 1.9, 0], up: [0, 1, 0], fov: 44, vp: FULL } }; }
-      default: { const c0 = X0 + look(DIST, S[10]); const cx = c0 + 26 + 14 * (t - S[10]); return { main: { pos: [cx, RY + 1.9 + 3 * e, 8.5 + 3 * e], tgt: [front(t) - 3, RY + 1.9 - 0.3 * e, 0], up: [0, 1, 0], fov: 44, vp: FULL } }; }
+      case 11: { const c0 = X0 + look(DIST, S[10]); const cx = c0 + 22 + 13.5 * (t - S[10]); return { main: { pos: [cx, RY + 0.85 + 0.35 * u, 5.6], tgt: [front(t) - 4, RY + 1.8, 0], up: [0, 1, 0], fov: 44, vp: FULL } }; }   // low and close: the nose closes in on the lens
+      default: { const c0 = X0 + look(DIST, S[10]); const cx = c0 + 22 + 13.5 * (S[11] - S[10]) + (front(t) - front(S[11])) - 0.6 * (t - S[11]); return { main: { pos: [cx, RY + 1.2 + 3.2 * e, 5.6 + 3.5 * e], tgt: [front(t) - 4, RY + 1.8 - 0.2 * e, 0], up: [0, 1, 0], fov: 44, vp: FULL } }; }
     }
   }
   // world → screen through a camera {pos,tgt,up,fov,vp}; returns [x, y, depth] (depth ≤ 0 = behind)
