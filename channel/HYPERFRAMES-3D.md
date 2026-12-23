@@ -20,6 +20,8 @@ Mẫu để chép: `pieces/diem-mu-xe-tai-hyperframes/` (21/12/2026, 73 giây). 
 - **Bánh xe chạm đường, có bóng đổ.** Không có lỗi nhấp nháy bề mặt (z-fighting) hay vật lơ lửng.
 - **Vật bị che vẫn phải cho người xem thấy:** vẽ "bóng xuyên thấu" màu cam mờ (kỹ thuật ghostPass), kèm nhãn "bạn (bị che)".
 - **Đồ vật bên trong cabin không được che vật chính.** Ví dụ lỗi vòng 2 video điểm mù: cụm đồng hồ ngang tầm đầu che mất tài xế.
+- **Linh kiện bên trong khớp bản vẽ kỹ thuật thật** (góp ý 23/12): tìm ảnh, bản vẽ thật trước khi dựng; ghi nguồn và kích thước từng bộ phận trong research.md; chưa xác nhận được thì ghi "minh hoạ".
+- **Góc quay phải ấn tượng, một mạch theo chuyển động** (góp ý 23/12, video đầu máy): với chuỗi truyền động (máy → máy phát → động cơ → bánh răng → bánh xe…), sau cảnh quay chậm thì tăng về tốc độ thật rồi **lia liên tục một cú máy**, không cắt cảnh, không tối màn, đi theo dòng năng lượng từ điểm đầu tới điểm cuối của chuyển động. Mọi bộ phận dọc đường vẫn chạy đồng bộ. Đường máy quay mượt (spline), không xuyên qua vật đặc; tiêu đề đổi theo từng chặng bằng chuyển chữ mờ.
 - **Không logo, không tên hãng.** Kích thước ước lượng ghi "≈" và gắn nhãn "minh hoạ".
 
 ## 3. Dựng khung dự án
