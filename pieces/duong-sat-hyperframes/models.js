@@ -240,13 +240,16 @@ export function buildBike(o = {}) {
   mesh(cyl(0.012, 0.012, 0.36, 6), MAT.chrome, [0, 0.36, 0.42], [0, 0, Math.PI / 2], g);
   // rider
   const P = buildPerson({ jacket: o.jacket || '#ff7a1a', helmet: o.helmet || '#ff9d2e', pants: o.pants || '#2a3550' }); g.add(P.group); P.group.visible = !o.noRider;
+  // side-stand (left, behind the footrest): folded up while riding, swung down when parked
+  const stand = rod([-0.14, 0.3, 0.12], [-0.34, 0.02, 0.2], 0.018, MAT.black, g); stand.visible = false;
   const st = { foot: 0 };
   function update(r, t) {
     // r: {x,z,a,y,v,foot,dist,headYaw}
     root.position.set(r.x, r.y || 0, r.z); root.rotation.y = r.a;
     const roll = -(r.dist || 0) / R; fw.rotation.x = roll; rw.rotation.x = roll;
     const f = r.foot || 0;
-    g.rotation.z = -0.07 * f;                         // leans onto the left foot when stopped
+    g.rotation.z = -0.07 * f + (r.roll || 0);         // leans onto the left foot when stopped / onto the side-stand when parked
+    stand.visible = !!r.stand;
     const lean = 0.06 * f;
     const pel = [0, 0.95, 0.19], chest = [0, 1.25 - 0.02 * f, 0.07];
     const sh = [[-0.19, 1.31, 0.06], [0.19, 1.31, 0.06]], hand = [[-0.3, 1.07, -0.38], [0.3, 1.07, -0.38]];
@@ -523,7 +526,7 @@ function louvreTex() {
   return canvasTex(64, 128, (c, w, h) => { c.fillStyle = '#16365f'; c.fillRect(0, 0, w, h); for (let y = 2; y < h; y += 8) { c.fillStyle = '#0b1d35'; c.fillRect(2, y, w - 4, 4); c.fillStyle = '#3c6297'; c.fillRect(2, y + 4, w - 4, 1); } }, [1, 1]);
 }
 const LOUV = louvreTex();
-const glassCab = M({ color: '#1b2836', roughness: 0.05, metalness: 0.7, envMapIntensity: 1.4 });
+const glassCab = M({ color: '#0d151f', roughness: 0.12, metalness: 0.15, envMapIntensity: 0.45, side: THREE.DoubleSide });
 const headLens = M({ color: '#fff7e0', roughness: 0.1, emissive: '#fff0c8', emissiveIntensity: 2.2 });
 
 export function buildLoco() {
@@ -570,11 +573,18 @@ export function buildLoco() {
     }
     // windscreens on the slope (two panes, centre pillar), wipers
     const ang = Math.atan2(0.36, 0.95);
+    // the raked face runs from (z = zf + 0.02, y 2.6) to (zf + 0.38, 3.55); panes sit 1 cm proud of it, centred at y 3.08
+    const zw = (y) => zf + 0.02 + 0.36 * (y - 2.6) / 0.95 - 0.055;   // the extrude bevel (0.04) pushes the real face 4 cm forward
+    const frame = M({ color: '#16181b', roughness: 0.5 });
     for (const s of [-1, 1]) {
-      const p = mesh(new THREE.PlaneGeometry(1.18, 0.78), glassCab, [s * 0.66, 3.08, zf + 0.165], [-ang, Math.PI, 0], c, false); p.rotation.set(ang, Math.PI, 0);
-      rod([s * 0.66 - 0.3, 2.74, zf + 0.06], [s * 0.66 + 0.2, 3.0, zf + 0.15], 0.012, MAT.black, c);
+      const p = mesh(new THREE.PlaneGeometry(1.18, 0.74), glassCab, [s * 0.68, 3.08, zw(3.08)], null, c, false); p.rotation.set(ang, Math.PI, 0);
+      // black rubber frame around each pane (4 thin bars on the same slope)
+      for (const [dx, dy, w, h] of [[0, 0.39, 1.26, 0.05], [0, -0.39, 1.26, 0.05], [-0.61, 0, 0.05, 0.83], [0.61, 0, 0.05, 0.83]]) {
+        const y = 3.08 + dy * Math.cos(ang), f = mesh(box(w, h, 0.03), frame, [s * 0.68 + dx, y, zw(y) - 0.004], null, c, false); f.rotation.set(ang, 0, 0);
+      }
+      rod([s * 0.68 - 0.35, 2.75, zw(2.75) - 0.03], [s * 0.68 + 0.15, 2.98, zw(2.98) - 0.03], 0.012, MAT.black, c);   // wiper
     }
-    mesh(box(0.1, 0.85, 0.05), white, [0, 3.08, zf + 0.16], [ang, 0, 0], c, false);
+    { const y = 3.08, f = mesh(box(0.12, 0.83, 0.04), white, [0, y, zw(y) - 0.006], null, c, false); f.rotation.set(ang, 0, 0); }   // centre pillar
     // headlights: two in the blue band, one big + two markers above the windscreen
     for (const s of [-1, 1]) { mesh(new THREE.TorusGeometry(0.12, 0.025, 8, 24), MAT.chrome, [s * 0.82, 2.24, zf - 0.005], null, c); mesh(cyl(0.11, 0.11, 0.03, 22), headLens, [s * 0.82, 2.24, zf - 0.01], [Math.PI / 2, 0, 0], c, false); }
     mesh(cyl(0.2, 0.22, 0.12, 24), dark, [0, YT + 0.07, zf + 0.55], [Math.PI / 2 - 0.15, 0, 0], c);

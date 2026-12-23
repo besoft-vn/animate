@@ -62,7 +62,7 @@ Chọn **đường ngang cảnh báo tự động** (không có nhà gác) vì c
 ## 7. Xe chết máy trên ray
 - [V] Operation Lifesaver (tài liệu cho người lái và lực lượng cứu hộ, https://oli.org/sites/default/files/2021-02/OLI_Brochure_First_Responders_WEB_version.pdf; https://oli.org/sites/default/files/2021-01/OLI_Brochure_All_Drivers_WEB_version.pdf): **ra khỏi xe ngay**, chạy **khỏi đường ray, chéo ≈ 45° về phía tàu đang tới**, để mảnh vỡ văng theo hướng tàu chạy không trúng mình; sau đó gọi số khẩn cấp / báo đường sắt. PennDOT nói giống (https://www.pa.gov/agencies/penndot/traveling-in-pa/safety/traffic-safety-driver-topics/railroad-safety).
 - [V] Luật 36/2024 Điều 24 khoản 3: phải báo hiệu ngay để dừng tàu (§1).
-- Cảnh 7: xe máy kẹt giữa hai ray, người bỏ xe, chạy 45° về phía tàu tới (−X) và ra xa đường ray; vùng đỏ là hướng mảnh vỡ (theo chiều tàu chạy, +X). Tàu phanh và dừng trước chỗ kẹt ≈ 44 m (minh hoạ; không cho thấy va chạm ở cảnh này).
+- Cảnh 7: xe máy kẹt giữa hai ray, người bỏ xe, chạy 45° về phía tàu tới (−X) và ra xa đường ray; vùng đỏ là hướng mảnh vỡ (theo chiều tàu chạy, +X). Tàu (60 km/h, từ ≈ 190 m) kéo còi và phanh gấp ở 67,6 s, nhưng theo §5 cần ≈ 230 m mới dừng: lúc cảnh cắt (73 s) tàu còn cách xe ≈ 25 m và vẫn chạy ≈ 48 km/h. Tàu không thể dừng kịp, chiếc xe coi như mất — đó là lý do phải bỏ xe chạy ngay. Không cho thấy va chạm ở cảnh này.
 
 ## 8. Số liệu tai nạn (không đưa lên màn hình)
 - [V] Quý I/2024: 40 vụ tai nạn giao thông đường sắt, 30 người chết (VietnamPlus, https://www.vietnamplus.vn/quy-dau-nam-2024-xay-ra-40-vu-tai-nan-giao-thong-duong-sat-lam-30-nguoi-tu-vong-post939622.vnp).

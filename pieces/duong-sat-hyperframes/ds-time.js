@@ -35,7 +35,7 @@
     brake4: 29.0, hero4: 31.0, bike4: 30.2, stop4: 0,      // stop4 computed below
     go5: 39.0, stuck5: 41.5, horn5: 41.8, brake5: 43.0, hit5: 45.6, x5: 45.85, unx5: 48.4,
     pass6: 51.0, hero6: 50.0, rise6: [56.3, 61.3], go6: 61.5, ok6: 61.6,
-    off7: 63.4, run7: [64.1, 66.6], hero7: 65.2, horn7: 68.8, brake7: 69.8, safe7: 67.0,
+    off7: 63.4, run7: [64.1, 66.6], hero7: 65.2, horn7: 66.8, brake7: 67.6, safe7: 67.0,
     card8: 73.0,
   };
   // braking-distance demo (scene 4): train at V, brake marker at x = BR4; 3 s reaction then DEC to a stop; shown ×4 after the marker
@@ -46,8 +46,8 @@
   // scene 5: train front reaches the stalled bike at hit5 (front at x = −1,6), braking from brake5
   const XHIT5 = -1.6;
   const d5 = (T.hit5 - T.brake5) * V - 0.5 * DEC * (T.hit5 - T.brake5) ** 2, X5B = XHIT5 - d5;
-  // scene 7: train from −215 m, brakes at brake7
-  const X7 = -215;
+  // scene 7: train from −190 m; the driver sees the person on the track, horns and brakes at brake7 — still ≈ 13 m/s at the cut, it cannot stop before the bike
+  const X7 = -190;
 
   // train state {x: front (coupler face) position, v, brake (0..1), dist (wheel roll), visible}
   function train(t) {
@@ -125,7 +125,7 @@
       const go = sm(seg(t, T.go6, S[6] + 0.8)), z = STOP_Z - 5 * go * go;
       return { x: RIDE_X, z, a: 0, y: ROADY, v: t > T.go6 ? 3 : 0, foot: footBefore(t, T.go6 + 0.3), dist: STOP_Z - z, headYaw: 0.5 * (1 - sm(seg(t, T.rise6[0], T.rise6[0] + 1.5))) };
     }
-    if (sc === 7) return { x: 1.7, z: 0.6, a: 0.05, y: ROADY, v: 0, foot: 1, dist: 0, headYaw: 0.6 };
+    if (sc === 7) { const k = sm(seg(t, T.off7 + 0.2, T.off7 + 0.8)); return { x: 1.7, z: 0.6, a: 0.05, y: ROADY, v: 0, foot: 1 - k, dist: 0, headYaw: 0.6, roll: -0.16 * k, stand: k > 0.01 }; }
     if (sc === 8) return { x: RIDE_X, z: -30, a: 0, y: ROADY, v: 0, foot: 0, dist: 0 };
     return { x: RIDE_X, z: STOP_Z, a: 0, y: ROADY, v: 0, foot: 1, dist: 0, headYaw: 0.2 };
   }
@@ -159,16 +159,20 @@
       const eyeP = [r.x + 0.06, ROADY + 1.68, r.z + 0.12], eyeT = [eyeP[0] - Math.sin(phi) * 40, eyeP[1] + 0.4 - 2.6 * (1 - sm(seg(t, T.look1[0], T.look1[1]))), eyeP[2] - Math.cos(phi) * 40];
       return { main: { pos: V3(chaseP, eyeP, b), tgt: V3(chaseT, eyeT, b), up: [0, 1, 0], fov: lerp(60, 54, b) - 9 * seg(t, T.look1[1] - 0.4, S[1]), vp: FULL }, eye: b > 0.55 };
     }
-    if (sc === 2) { const u = seg(t, S[1], S[2]); return { main: { pos: [lerp(14, 11, u), lerp(7.5, 9.5, u), 1.8], tgt: [-150, -18, lerp(1.0, 0.4, u)], up: [0, 1, 0], fov: 60, vp: FULL } }; }
+    if (sc === 2) { const u = seg(t, S[1], S[2]); return { main: { pos: [lerp(12.6, 11.4, u), lerp(3.5, 3.3, u), lerp(13.4, 12.6, u)], tgt: [-4, 2.2, 4], up: [0, 1, 0], fov: 50, vp: FULL } }; }
     if (sc === 3) {
       const u = sm(seg(t, S[2], S[3])), phi = lerp(86, 64, u) * Math.PI / 180, p = [RIDE_X + 0.06, ROADY + 1.55, STOP_Z + 0.12];
       return { main: { pos: p, tgt: [p[0] - Math.sin(phi) * 40, p[1] + 0.2, p[2] - Math.cos(phi) * 40], up: [0, 1, 0], fov: 56, vp: FULL }, eye: true };
     }
     if (sc === 4) { const u = seg(t, S[3], S[4]); return { main: { pos: [lerp(595, 560, u), lerp(31, 28, u), lerp(14, 21, u)], tgt: [lerp(318, 332, u), -6, -4], up: [0, 1, 0], fov: lerp(50, 47, u), vp: FULL } }; }
-    if (sc === 5) { const u = seg(t, S[4], S[5]), k = 0.16 * sm(seg(t, T.hit5, S[5])), p = [lerp(21, 19.5, u), lerp(8.6, 8.1, u), lerp(10.6, 9.8, u)], q = [-1.2, 1.2, 0.92];
-      return { main: { pos: [lerp(p[0], q[0], k), lerp(p[1], q[1], k), lerp(p[2], q[2], k)], tgt: [-14, -1.2, 1.0], up: [0, 1, 0], fov: 58, vp: FULL } }; }
+    if (sc === 5) {
+      const w = sm(seg(t, 41.0, 43.2)), u = seg(t, S[4], 41.0), k = 0.16 * sm(seg(t, T.hit5, S[5])), q = [-1.2, 1.2, 0.92];
+      const A = [lerp(12.4, 11.8, u), lerp(7.0, 6.8, u), lerp(20.4, 19.6, u)], B = [lerp(20.4, 19.6, seg(t, 43.2, S[5])), lerp(8.4, 8.1, seg(t, 43.2, S[5])), lerp(10.2, 9.8, seg(t, 43.2, S[5]))];
+      const p = V3(A, B, w), tg = V3([-3.5, 0, 2.5], [-14, -1.2, 1.0], sm(seg(t, 41.2, 43.4)));
+      return { main: { pos: [lerp(p[0], q[0], k), lerp(p[1], q[1], k), lerp(p[2], q[2], k)], tgt: tg, up: [0, 1, 0], fov: lerp(48, 58, w), vp: FULL } };
+    }
     if (sc === 6) { const u = seg(t, S[5], S[6]); return { main: { pos: [lerp(5, 4.6, u), lerp(6, 5.7, u), lerp(22, 21, u)], tgt: [-1, 0, 0], up: [0, 1, 0], fov: 58, vp: FULL } }; }
-    if (sc === 7) { const u = seg(t, S[6], S[7]); return { main: { pos: [lerp(20.5, 17.6, u), lerp(11.2, 9.9, u), lerp(4.6, 6.0, u)], tgt: [-20, -3.5, lerp(-1.2, 0, u)], up: [0, 1, 0], fov: lerp(56, 49, u), vp: FULL } }; }
+    if (sc === 7) { const u = seg(t, S[6], S[7]); return { main: { pos: [lerp(18.6, 17.2, u), lerp(7.3, 6.8, u), lerp(5.2, 6.0, u)], tgt: [-30, -1, lerp(0.6, 1.0, u)], up: [0, 1, 0], fov: 56, vp: FULL } }; }
     const u = seg(t, S[7], DUR);
     return { main: { pos: [lerp(15, 11, u), lerp(25, 23, u), lerp(12, 14.5, u)], tgt: [-3, 0, lerp(-1, 1.5, u)], up: [0, 1, 0], fov: 56, vp: FULL } };
   }

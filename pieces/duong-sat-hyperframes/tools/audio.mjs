@@ -33,6 +33,8 @@ const near = (t, d, ref = 25) => (sc(t) === 4 ? 3.2 : 1) / (1 + d / ref);
 const locoPos = (t) => { const tr = at(TR, t); return [tr.x, 3.0, 0]; };
 const locoD = (t) => (at(TR, t).hidden ? 1e9 : dist3(at(CAM, t), locoPos(t)));
 const dopp = (t) => { const dd = (locoD(t + 0.02) - locoD(t - 0.02)) / 0.04; return 343 / (343 + clamp(dd, -60, 60)); };
+// pre-impact suck-out: horn, squeal and bell drop ≈ 8 dB over the last 120 ms before contact, so the crash punches
+const pre = (t) => (t < T.hit5 && t > T.hit5 - 0.2 ? 1 - 0.6 * seg(t, T.hit5 - 0.12, T.hit5 - 0.03) : 1);
 const panX = (t, p) => clamp((p[0] - at(CAM, t)[0]) / 60, -0.6, 0.6) * 0;
 
 function pad(t0, t1, freqs, amp, att = 1.0, rel = 1.3, duck = null) { const i0 = Math.round(t0 * SR), i1 = Math.min(N, Math.round((t1 + rel) * SR)); for (let i = i0; i < i1; i++) { const t = i / SR, u = t - t0, e = Math.min(1, u / att) * (t > t1 ? Math.max(0, 1 - (t - t1) / rel) : 1) * (duck ? duck(t) : 1); let v = 0; for (const f of freqs) v += Math.sin(TAU * f * t) + 0.45 * Math.sin(TAU * f * 1.003 * t + 1) + 0.2 * Math.sin(TAU * 2 * f * t); addM(i, v * e * amp / freqs.length); } }
@@ -62,11 +64,11 @@ const BELLP = [[1, 1, 0.22], [2.76, 0.45, 0.12], [5.4, 0.25, 0.06], [8.9, 0.12, 
 for (let t = 0; t < DUR; t += 0.4) {
   if (!K.crossing(t).on) continue;
   const s = sc(t), endFade = s === 7 ? 1 - seg(t, T.card8 - 1.5, T.card8) : 1;
-  strike(t, 1180, BELLP, bellA(t) * endFade, 0.15);
+  strike(t, 1180, BELLP, bellA(t) * endFade * pre(t) * (t > T.horn5 && t < T.hit5 ? 0.6 : 1), 0.15);
 }
 
 // ================= LOCOMOTIVE: diesel hum, louder as it comes (1/d), Doppler =================
-const engA = (t) => { const tr = at(TR, t); if (tr.hidden || tr.frozen) return 0; return 0.16 * near(t, locoD(t), 18) * Math.min(1, t / 0.4); };
+const engA = (t) => { const tr = at(TR, t); if (tr.hidden || tr.frozen) return 0; return 0.16 * near(t, locoD(t), 18) * Math.min(1, t / 0.4) * pre(t) * (sc(t) === 5 ? 0.7 : 1); };
 tone(0, DUR, (t) => 30 * dopp(t), engA, [0.5, 0.9, 0.8, 0.6, 0.55, 1.0, 0.45, 0.3, 0.2, 0.25, 0.12, 0.3]);
 
 // ================= RAIL JOINTS: "tắc" per axle per joint (12,5 m rails), only joints within 70 m of the listener =================
@@ -90,7 +92,7 @@ tone(0, DUR, (t) => 30 * dopp(t), engA, [0.5, 0.9, 0.8, 0.6, 0.55, 1.0, 0.45, 0.
 const HORNS = [[3.6, 5.0], [21.6, 22.8], [23.2, 24.6], [T.horn5, T.horn5 + 1.6], [T.horn5 + 1.8, T.hit5], [S[5] + 0.3, S[5] + 1.0], [T.horn7, T.horn7 + 1.3], [T.horn7 + 1.5, S[7] - 0.2]];
 for (const [a, b] of HORNS) {
   const env = (t) => Math.min(1, (t - a) / 0.06) * Math.min(1, (b - t) / 0.12);
-  const amp = (t) => 0.2 * env(t) * near(t, locoD(t), 22);
+  const amp = (t) => 0.2 * env(t) * near(t, locoD(t), 22) * pre(t) * (sc(t) === 5 ? 0.55 : 1);
   for (const f of [311, 370]) tone(a, b, (t) => f * dopp(t), amp, [1, 0.6, 0.45, 0.3, 0.2, 0.12]);
 }
 
@@ -98,7 +100,7 @@ for (const [a, b] of HORNS) {
 {
   const bA = (t) => { const tr = at(TR, t), s = sc(t); if (!tr.brake || tr.hidden) return 0;
     const ramp = s === 5 ? seg(t, T.brake5, T.brake5 + 0.5) : s === 7 ? seg(t, T.brake7, T.brake7 + 0.8) : seg(t, T.brake4 + 0.75, T.brake4 + 1.2);
-    const k = s === 5 ? 0.13 : s === 7 ? 0.07 : 0.05; return k * ramp * near(t, locoD(t), 30) * (s === 7 ? 1 - seg(t, S[7] - 0.4, S[7]) : 1); };
+    const k = s === 5 ? 0.085 : s === 7 ? 0.07 : 0.05; return k * ramp * near(t, locoD(t), 30) * (s === 7 ? 1 - seg(t, S[7] - 0.4, S[7]) : 1) * pre(t); };
   tone(0, DUR, (t) => 2650 + 140 * Math.sin(TAU * 0.7 * t) + 60 * Math.sin(TAU * 3.1 * t), bA, [1, 0.25, 0.08]);
   tone(0, DUR, (t) => 3420 + 90 * Math.sin(TAU * 0.53 * t + 1), (t) => 0.55 * bA(t), [1, 0.2]);
   tone(0, DUR, (t) => 1890 + 70 * Math.sin(TAU * 1.3 * t + 2), (t) => 0.4 * bA(t), [1, 0.3]);
@@ -134,7 +136,7 @@ for (const t of S.slice(1, K.NS)) glide(t - 0.28, t + 0.22, 440, 880, 0.016);
 
 // ---- mix + write
 const out = new Float32Array(N * 2);
-for (let i = 0; i < N; i++) { const t = i / SR, fade = Math.min(1, t / 0.3) * Math.min(1, (DUR - t) / 0.8), dd = Math.round(0.011 * SR), m = M[i], mr = i > dd ? M[i - dd] : 0; out[2 * i] = (m * 0.9 + mr * 0.1 + XL[i]) * fade; out[2 * i + 1] = (mr * 0.9 + m * 0.1 + XR[i]) * fade; }
+for (let i = 0; i < N; i++) { const t = i / SR, fade = Math.min(1, t / 0.3) * Math.min(1, (DUR - t) / 0.8) * (t >= S[5] && t < S[5] + 0.15 ? 0.15 + 0.85 * (t - S[5]) / 0.15 : 1), dd = Math.round(0.011 * SR), m = M[i], mr = i > dd ? M[i - dd] : 0; out[2 * i] = (m * 0.9 + mr * 0.1 + XL[i]) * fade; out[2 * i + 1] = (mr * 0.9 + m * 0.1 + XR[i]) * fade; }
 let pk = 0; for (const v of out) pk = Math.max(pk, Math.abs(v));
 const g = 0.89 / pk, buf = Buffer.alloc(44 + N * 4);
 buf.write('RIFF', 0); buf.writeUInt32LE(36 + N * 4, 4); buf.write('WAVEfmt ', 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22);
