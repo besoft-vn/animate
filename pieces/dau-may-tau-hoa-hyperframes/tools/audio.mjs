@@ -57,7 +57,7 @@ for (let b = 0; b * BAR < DUR; b++) {
 }
 
 // ================= MECHANICAL (ElevenLabs SFX) =================
-const IDLE = mkLoop('engine_idle.f32', 0.3, 0.3), LOAD = mkLoop('engine_load.f32', 2.0, 0.4), WHINE = mkLoop('motor_whine2.f32', 5.8, 0.45, 0.3),
+const IDLE = mkLoop('engine_idle.f32', 0.3, 0.3), LOAD = mkLoop('engine_load.f32', 2.0, 0.4), WHINE = mkLoop('motor_whine2.f32', 1.0, 3.6, 0.5),
   WHEEL = mkLoop('wheels.f32', 1.0, 1.4), FAN = mkLoop('fan.f32', 0.3, 0.5);
 const OUT = (s) => s === 1 || s === 11 || s === 12;
 // smooth scene-based level: value per scene, 0,35 s crossfade at cuts

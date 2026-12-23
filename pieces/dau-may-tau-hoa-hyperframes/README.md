@@ -38,7 +38,7 @@ Màu: điện **xanh lơ** · nhiệt **cam** · dầu **vàng** · cát **nâu 
   ```bash
   cd sfx && for f in *.mp3; do ffmpeg -hide_banner -loglevel error -y -i $f -af "loudnorm=I=-20:TP=-2:LRA=11" -ar 48000 -ac 1 -f f32le ${f%.mp3}.f32; done
   ```
-- Trộn: `node tools/audio.mjs` → `audio-raw.wav` (mỗi tiếng thành vòng lặp liền, có đường cong âm lượng theo cảnh, tốc độ phát theo tốc độ tàu; nhạc nền pad + bass + pluck 84 BPM; pluck ở số chính; vòng 2 đã bỏ 11 tiếng vút tổng hợp 440→880 Hz ở các lần cắt cảnh), rồi
-  `ffmpeg -y -i audio-raw.wav -af "volume=1.2dB,alimiter=limit=0.82:level=false" audio.wav` (≈ −14,7 LUFS, đỉnh −1,6 dBFS, không có đoạn lặng > 1 s).
+- Trộn: `node tools/audio.mjs` → `audio-raw.wav` (mỗi tiếng thành vòng lặp liền, có đường cong âm lượng theo cảnh, tốc độ phát theo tốc độ tàu; nhạc nền pad + bass + pluck 84 BPM; pluck ở số chính; vòng lặp tiếng rít lấy đoạn đều 1,0–4,4 s; vòng 2 đã bỏ 11 tiếng vút tổng hợp 440→880 Hz ở các lần cắt cảnh), rồi
+  `ffmpeg -y -i audio-raw.wav -af "volume=1.2dB,alimiter=limit=0.82:level=false" audio.wav` (≈ −15,6 LUFS, đỉnh −1,6 dBFS, không có đoạn lặng > 1 s).
 - Điểm cắt vòng lặp (vòng 2): `motor_whine2` 5,8/0,45 s, `wheels` 1,0/1,4 s, `fan` 0,3/0,5 s (bỏ phần đầu/cuối để mối nối không nghe thấy). Cảnh 7 phát nguyên đoạn `motor_whine2` một lần từ lúc mở ga (tiếng tự tăng cao độ). Cảnh 3 (hình chậm lại): tiếng máy không tải phát chậm ≈ 0,72× cho khớp hình.
 - Ngoài trời (cảnh 1, 11, 12): máy có tải + bánh qua mối ray + rít động cơ; trong (2–6, 8–10): máy không tải (to hơn ở cảnh máy), rít động cơ ở cảnh 6, quạt ở cảnh 8; cảnh 7: không tải → tăng ga lúc khởi hành, rít và tiếng mối ray tăng theo tốc độ.
