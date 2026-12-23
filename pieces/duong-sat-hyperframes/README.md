@@ -45,3 +45,14 @@ Màu: nguy hiểm **đỏ** · an toàn **xanh lá** · số **vàng** · "bạn
 - Đoàn tàu rút còn 1 đầu máy + 3 toa. Kích thước toa là ước lượng.
 - Bắc–Nam là đường đơn, nên không có cảnh "tàu thứ hai".
 - Không dùng số thống kê tai nạn (các nguồn không thống nhất phạm vi).
+
+## Âm thanh phanh và va chạm (sửa 23/12)
+Tiếng ray rít khi phanh và tiếng va chạm là hiệu ứng tạo bằng ElevenLabs (eleven_text_to_sound_v3), không còn tổng hợp bằng sóng sin:
+- `sfx/brake.mp3`: tàu diesel phanh khẩn, bánh thép rít trên ray (5 s), nối vòng thành `sfx/brake.f32`.
+- `sfx/crash.mp3`: đầu máy đâm xe máy, kim loại bẹp, nhựa và kính vỡ, mảnh văng trên đá (3 s), điểm chạm ở 0,09 s.
+
+Tạo lại file `.f32` (đã gitignore) trước khi chạy `node tools/audio.mjs`:
+```
+cd sfx && ffmpeg -y -i brake.mp3 -ar 48000 -ac 1 b.wav && ffmpeg -y -i b.wav -i b.wav -i b.wav -filter_complex "[0]atrim=0:4.6[a];[1]atrim=0.8:4.6,asetpts=PTS-STARTPTS[b];[2]atrim=0.8:5.0,asetpts=PTS-STARTPTS[c];[a][b]acrossfade=d=0.5[ab];[ab][c]acrossfade=d=0.5" -ar 48000 -ac 1 -f f32le brake.f32 && ffmpeg -y -i crash.mp3 -ar 48000 -ac 1 -f f32le crash.f32 && rm b.wav
+```
+Sau đó: `ffmpeg -y -i audio-raw.wav -af "volume=13.0dB,alimiter=limit=0.82:level=false" audio.wav` (≈ −14,2 LUFS), rồi ghép tiếng vào video đã dựng (không cần dựng lại hình).
