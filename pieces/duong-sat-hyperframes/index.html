@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="ds-time.js"></script>
+    <script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.min.js" } }</script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #gl, #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="79" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="gl" class="clip" width="1080" height="1920" data-start="0" data-duration="79" data-track-index="0"></canvas>
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="79" data-track-index="1" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="79" data-track-index="2" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Băng qua đường sắt khi tàu tới" — 3D (Three.js world in the module script below), SVG text overlay here.
+    //  Story: rider's eye at a crossing (bell, lamps, arm coming down, the train is a far light) → why the arm closes ≥ 40 s early →
+    //  the train is faster than it looks (17 m every second) → a train can't stop (≈ 280 m) → ✕ slipping round the arm, stuck on
+    //  the rails → ✓ stop at the stop line, go only when the arm is fully up → stalled on the rails: leave the bike, run at 45° toward
+    //  the train, away from the track → end card.
+    //  Colours: danger RED · safe GREEN · numbers YELLOW · "you" ORANGE. Text 30–88 px, only in y 288–1248.
+    // =====================================================================================================
+    const K = window.DS, T = K.T, S = K.S, DUR = K.DUR, X = K.X, RY = K.ROADY;
+    const clamp = K.clamp, lerp = K.lerp, seg = K.seg, sm = K.sm;
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6', RED = '#ff695e', GRN = '#5fd38a', YEL = '#ffd25c', ORG = '#ff9a3c';
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const ln = (a, b, col, w, ex = '') => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${f1(w)}" ${ex}/>`;
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const DEFS = `<defs>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.94"/><stop offset="0.8" stop-color="#0d121c" stop-opacity="0.78"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+      <linearGradient id="wait" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd25c"/><stop offset="1" stop-color="#ff695e"/></linearGradient>
+    </defs>`;
+
+    // =============================== SCREEN TEXT ===============================
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    function title(line, sub, pillTxt, topic = 'AN TOÀN GIAO THÔNG', topicCol = KCOL) {
+      let s = TX(120, 332, topic, 32, topicCol, 800, 'start', 'letter-spacing="3"');
+      if (pillTxt) { const w = [...pillTxt].length * 30 * 0.57 + 36; s += `<rect x="${f1(886 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(886 - w / 2, 333, pillTxt, 30, GREY, 700, 'middle'); }
+      s += TX(120, 424, line, 64, WH, 800, 'start', 'letter-spacing="-1"');
+      if (sub) s += TX(120, 486, sub, 34, GREY, 700);
+      return s;
+    }
+    let LID = 0;
+    function chip(x, y, str, size, anchor = 'start', a = 0.82) {
+      const wd = [...str].length * size * 0.56, bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x;
+      return `<rect x="${f1(bx - 12)}" y="${f1(y - size * 0.92)}" width="${f1(wd + 24)}" height="${f1(size * 1.22)}" rx="12" fill="${OUT}" opacity="${a}"/>`;
+    }
+    // label with a leader ending exactly on the projected 3D point
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', size = 36, dash = false) {
+      if (al <= 0.01) return '';
+      const id = ++LID, wd = [...str].length * size * 0.57, h = size + 8;
+      const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
+      if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
+      const dd = dash ? 'stroke-dasharray="10 8"' : '';
+      const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5, dd);
+      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="8" fill="${dash ? 'none' : col}" stroke="${dash ? col : OUT}" stroke-width="${dash ? 4 : 2}"/>` + chip(x, y, str, size, anchor) + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    function hero(str, x, y, al, col, anchor = 'start', cap = '', size = 88) {
+      if (al <= 0.01) return '';
+      const id = ++LID;
+      let s = chip(x, y - size * 0.12, str, size * 0.95, anchor, 0.7) + TX(x, y, str, size, col, 900, anchor, `data-l="${id}" letter-spacing="-2" ${HALO}`);
+      const cy = y + Math.round(Math.max(52, size * 0.5));
+      if (cap) s += chip(x, cy, cap, 34, anchor) + TX(x, cy, cap, 34, GREY, 700, anchor, `data-l="${id}" ${HALO}`);
+      return op(al, s);
+    }
+    const tag = (str, x, y, al, col, size = 40, anchor = 'start') => { if (al <= 0.01) return ''; const id = ++LID; return op(al, chip(x, y, str, size, anchor) + TX(x, y, str, size, col, 900, anchor, `data-l="${id}" ${HALO}`)); };
+    const FOC = (id, pts) => `<!--F:${id}-->` + pts.map((p) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="0" fill="none"/>`).join('') + '<!--/F-->';
+    const pj = (c, p) => K.project(c, p);
+    const box3 = (c, x, z, a, hx, hz, h) => { const out = []; for (const dx of [-hx, hx]) for (const dz of [-hz, hz]) for (const y of [RY, RY + h]) { const cs = Math.cos(a), sn = Math.sin(a); const s = pj(c, [x + dx * cs + dz * sn, y, z - dx * sn + dz * cs]); if (s[2] > 0.2) out.push(s); } return out; };
+    const riderBox = (c, r) => box3(c, r.x, r.z, r.a, 0.35, 0.95, 1.7);
+    const HEAD = (tr) => [tr.x - 0.5, RY + 2.24, 0];      // the two headlights in the nose band
+
+    // =============================== SCENES ===============================
+    function scene1(t, C) {
+      const c = C.main, r = K.rider(t), tr = K.train(t), hl = pj(c, HEAD(tr));
+      let O = op(fin(t, T.title1), title('Còn kịp không?', 'Chuông kêu, cần chắn đang hạ', 'tốc độ thật'));
+      const vis = hl[2] > 0 && hl[0] > 140 && hl[0] < 940 && hl[1] > 520 ? 1 : 0;
+      O += label('tàu ≈ 750 m', 300, 780, hl[0], hl[1], fin(t, T.train1) * vis, YEL, 'start');
+      return { O, F: t < 4.6 ? FOC('rider', riderBox(c, r)) : '' };
+    }
+    function scene2(t, C) {
+      let O = title('Vì sao chắn đóng sớm?', 'Khoảng dư an toàn, không để băng qua', 'minh hoạ');
+      // timeline on the same clock as scene 1: lamps + bell (7–8 s) → arm moving (8 s, ≤ 12 s) → arm down ≥ 40 s → train
+      const a = fin(t, T.bar2), t0 = T.arm1[0] - 7.5, t1 = -K.train(0).x / K.V, x0 = 140, x1 = 740, Xs = (q) => x0 + (q - t0) / (t1 - t0) * (x1 - x0), y = 700;
+      let b = `<rect x="${x0 - 20}" y="${y - 170}" width="${x1 - x0 + 40}" height="300" rx="18" fill="${OUT}" opacity="0.8"/>`;
+      b += `<rect x="${f1(Xs(t0))}" y="${y - 18}" width="${f1(Xs(T.arm1[0]) - Xs(t0))}" height="36" fill="${RED}" opacity="0.85"/>`;
+      b += `<rect x="${f1(Xs(T.arm1[0]))}" y="${y - 18}" width="${f1(Xs(T.arm1[1]) - Xs(T.arm1[0]))}" height="36" fill="${ORG}"/>`;
+      b += `<rect x="${f1(Xs(T.arm1[1]))}" y="${y - 18}" width="${f1(Xs(t1) - Xs(T.arm1[1]))}" height="36" fill="url(#wait)"/>`;
+      for (const q of [T.arm1[1], t1]) b += ln([Xs(q), y - 30], [Xs(q), y + 30], WH, 4);
+      // bracket over the "arm down → train" segment, with the number on it
+      const bx0 = Xs(T.arm1[1]), bx1 = Xs(t1);
+      b += pline([[bx0, y - 34], [bx0, y - 46], [bx1, y - 46], [bx1, y - 34]], YEL, 4);
+      b += TX(Xs(t0), y + 66, 'đèn, chuông', 30, GREY, 700, 'start');
+      b += TX(bx0 - 4, y + 112, 'chắn hạ xong', 30, ORG, 800, 'start');
+      b += TX(x1, y + 66, 'tàu tới', 30, RED, 800, 'end');
+      const ph = Xs(t);   // now
+      b += `<polygon points="${f1(ph - 13)},${y + 44} ${f1(ph + 13)},${y + 44} ${f1(ph)},${y + 22}" fill="${WH}"/>` + ln([ph, y - 22], [ph, y + 22], WH, 3);
+      O += op(a, b);
+      O += hero('≥ 40 s', (bx0 + bx1) / 2, y - 64, fin(t, T.hero2), YEL, 'middle', '', 88);
+      return { O, F: '' };
+    }
+    function scene3(t, C) {
+      const c = C.main, tr = K.train(t);
+      let O = title('Nhanh hơn bạn tưởng', 'Vật càng to càng trông chậm', 'tốc độ thật');
+      O += hero('17 m mỗi giây', 130, 640, fin(t, T.hero3), YEL, 'start', '60 km/h · minh hoạ', 80);
+      const m100 = pj(c, [-100, RY + 1.3, 2.6]), m50 = pj(c, [-50, RY + 1.3, 2.6]);
+      const in1 = (p) => p[2] > 0 && p[0] > 130 && p[0] < 940 && p[1] > 560 && p[1] < 1450;
+      const gone = (x) => (tr.x > x - 6 ? 0 : 1);
+      O += label('100 m', 230, 930, m100[0], m100[1], fin(t, T.mk3) * (in1(m100) ? 1 : 0) * gone(-100), WH, 'start', 36);
+      O += label('50 m', 560, 1180, m50[0], m50[1], fin(t, T.mk3 + 0.3) * (in1(m50) ? 1 : 0) * gone(-50), WH, 'start', 36);
+      const lc = [pj(c, [tr.x, RY + 3.8, -1.45]), pj(c, [tr.x, RY, 1.45]), pj(c, [tr.x - 8, RY + 3.8, 1.45])].filter((p) => p[2] > 0.3);
+      return { O, F: lc.length === 3 && t < S[3] - 2.5 ? FOC('train', lc) : '' };
+    }
+    function scene4(t, C) {
+      const c = C.main, tr = K.train(t);
+      let O = title('Tàu không dừng kịp', 'Không lách được, phanh vẫn trượt xa', t < T.brake4 ? 'tốc độ thật' : 'tua nhanh ×4');
+      O += hero('≈ 280 m', 130, 660, fin(t, T.hero4), RED, 'start', 'tàu 60 km/h phanh gấp', 96);
+      const bk = pj(c, [K.BR4 + 36, RY, -4.2]);
+      O += label('xe máy ≈ 40 m', 470, 1160, bk[0], bk[1], fin(t, T.bike4), YEL, 'start', 36);
+      const lc = [pj(c, [tr.x, RY + 3.8, 1.45]), pj(c, [tr.x - X.TRAIN * 0.5, RY, 1.45]), pj(c, [tr.x, RY, -1.45])].filter((p) => p[2] > 0.3);
+      return { O, F: lc.length === 3 ? FOC('train', lc) : '' };
+    }
+    function scene5(t, C) {
+      const c = C.main, r = K.rider(t);
+      let O = title('Lách qua cần chắn', 'Xe kẹt giữa ray, tàu không kịp dừng', 'minh hoạ');
+      const x = fin(t, T.x5, 0.3) * (1 - fin(t, T.unx5 + 0.3, 0.3));
+      if (x > 0) {
+        O += op(x * 0.55, `<rect x="0" y="0" width="1080" height="1920" fill="#2a0606"/>`);
+        O += tag('✕ Không kịp', 540, 720, x, RED, 96, 'middle');
+        O += tag('tàu nặng ≈ hàng trăm tấn', 540, 800, x, WH, 38, 'middle');
+      }
+      // flash on the instant of contact
+      const fl = Math.max(0, 1 - Math.abs(t - T.hit5 - 0.06) / 0.16);
+      if (fl > 0) O += `<rect x="0" y="0" width="1080" height="1920" fill="#ffffff" opacity="${(0.92 * fl).toFixed(3)}"/>`;
+      return { O, F: FOC('rider', riderBox(c, r)) };
+    }
+    function scene6(t, C) {
+      const c = C.main, r = K.rider(t);
+      let O = title('Dừng trước vạch', 'Chờ tàu qua hẳn, chắn mở mới đi', 'tốc độ thật');
+      // dimension on the ground: stop line → outer edge of the nearest rail
+      const a = fin(t, T.hero6), pA = pj(c, [3.15, RY + 0.02, X.stopZ]), pB = pj(c, [3.15, RY + 0.02, X.railOut]);
+      O += op(a, ln(pA, pB, OUT, 10, 'stroke-linecap="round"') + ln(pA, pB, YEL, 4) + `<circle cx="${f1(pA[0])}" cy="${f1(pA[1])}" r="7" fill="${YEL}"/><circle cx="${f1(pB[0])}" cy="${f1(pB[1])}" r="7" fill="${YEL}"/>`);
+      const mid = [(pA[0] + pB[0]) / 2, (pA[1] + pB[1]) / 2], hx = 130, hy = 606;
+      O += hero('≈ 9,5 m', hx, hy, a, YEL, 'start', '', 88) + tag('vạch dừng → ray', 500, hy - 8, a, GREY, 34);
+      O += tag('✓ chờ tàu qua hẳn', 130, 1040, fin(t, T.hero6 + 0.6) * (1 - fin(t, T.rise6[0] + 1.0, 0.3)), GRN, 40);
+      O += tag('✓ chắn mở hẳn mới đi', 130, 1040, fin(t, T.rise6[0] + 1.3, 0.3), GRN, 40);
+      return { O, F: FOC('rider', riderBox(c, r)) };
+    }
+    function scene7(t, C) {
+      const c = C.main, rn = K.runner(t);
+      let O = title('Xe chết máy trên ray?', 'Bỏ xe, chạy chéo về phía tàu tới', 'minh hoạ');
+      // run path arrow (green) and the 45° angle between the track direction toward the train (−X) and the run
+      const a = fin(t, T.run7[0] - 0.4), A0 = [K.RUN0[0], RY + 0.03, K.RUN0[1]], A1 = [K.RUN1[0], RY + 0.03, K.RUN1[1]];
+      const p0 = pj(c, A0), p1 = pj(c, A1), pt = pj(c, [K.RUN0[0] - 4.2, RY + 0.03, K.RUN0[1]]);
+      const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, hd = [p1[0] - ux * 30, p1[1] - uy * 30];
+      let ar = ln(p0, hd, OUT, 14, 'stroke-linecap="round"') + ln(p0, hd, GRN, 7, 'stroke-linecap="round" stroke-dasharray="18 12"');
+      ar += `<polygon points="${f1(p1[0])},${f1(p1[1])} ${f1(hd[0] - uy * 22)},${f1(hd[1] + ux * 22)} ${f1(hd[0] + uy * 22)},${f1(hd[1] - ux * 22)}" fill="${GRN}" stroke="${OUT}" stroke-width="3"/>`;
+      ar += ln(p0, pt, OUT, 9, 'stroke-linecap="round"') + ln(p0, pt, WH, 3.5, 'stroke-dasharray="10 8"');
+      const arc = []; for (let k = 0; k <= 12; k++) { const q = k / 12 * Math.PI / 4, w = [K.RUN0[0] - 2.2 * Math.cos(q), RY + 0.03, K.RUN0[1] + 2.2 * Math.sin(q)]; arc.push(pj(c, w)); }
+      ar += pline(arc, OUT, 9) + pline(arc, YEL, 4);
+      O += op(a, ar);
+      const am = arc[6];
+      O += op(fin(t, T.hero7), ln([760, 660], am, OUT, 8, 'stroke-linecap="round"') + ln([760, 660], am, YEL, 3, 'stroke-dasharray="8 7"'));
+      O += hero('45°', 886, 590, fin(t, T.hero7), YEL, 'end', 'chéo về phía tàu, xa ray', 96);
+      const ta = pj(c, [-19, RY + 0.05, 0]);
+      O += label('tàu tới', 200, 900, ta[0], ta[1], fin(t, S[6] + 0.3), RED, 'start', 40);
+      return { O, F: FOC('runner', box3(c, rn.x, rn.z, rn.a, 0.3, 0.3, 1.75)) };
+    }
+    function scene8(t, C) {
+      const cd = fin(t, T.card8 + 0.1, 0.5), id = ++LID, L = (i) => fin(t, T.card8 + 0.15 + 0.12 * i, 0.3);
+      let O = op(cd, `<rect x="0" y="0" width="1080" height="1920" fill="${OUT}" opacity="0.5"/><rect x="104" y="556" width="780" height="640" rx="20" fill="${OUT}" opacity="0.94" stroke="#3a4658" stroke-width="2"/>` +
+        op(L(0), TX(134, 640, 'Chuông kêu, đèn nháy:', 60, YEL, 900, 'start', `data-l="${id}"`)) +
+        op(L(1), TX(134, 716, 'dừng trước vạch,', 60, WH, 900, 'start', `data-l="${id}"`)) +
+        op(L(1), TX(134, 792, 'chờ tàu qua hẳn.', 60, WH, 900, 'start', `data-l="${id}"`)) +
+        op(L(2), TX(134, 880, '✓ Không lách qua cần chắn', 34, GRN, 900, 'start', `data-l="${id}"`)) +
+        op(L(3), TX(134, 936, '✓ Chắn mở hẳn mới đi', 34, GRN, 900, 'start', `data-l="${id}"`)) +
+        op(L(4), TX(134, 992, '✓ Kẹt trên ray: bỏ xe,', 34, GRN, 900, 'start', `data-l="${id}"`)) +
+        op(L(4), TX(176, 1044, 'chạy chéo về phía tàu', 34, GRN, 900, 'start', `data-l="${id}"`)) +
+        op(L(5), TX(134, 1130, 'Tốc độ, quãng phanh: minh hoạ, ≈', 30, KCOL, 700, 'start', `data-l="${id}"`)));
+      O += op(cd, title('Băng qua đường sắt', 'Tóm lại', ''));
+      return { O, F: '' };
+    }
+
+    // =============================== RENDER ===============================
+    const SC = [scene1, scene2, scene3, scene4, scene5, scene6, scene7, scene8];
+    const CUTS = [...S.slice(1, K.NS)];
+    function dip(t) { let a = 0; for (const c of CUTS) a = Math.max(a, 1 - Math.abs(t - c) / 0.22); return clamp(a); }
+    function render(t) {
+      LID = 0;
+      const sc = K.scene(t), C = K.cams(t), r = SC[sc - 1](t, C);
+      let s = DEFS + r.F;
+      s += `<rect x="0" y="0" width="1080" height="600" fill="url(#tb)"/>`;
+      s += r.O;
+      const d = dip(t); if (d > 0.01) s += `<rect width="1080" height="1920" fill="${OUT}" opacity="${(0.9 * d).toFixed(3)}"/>`;
+      document.getElementById('stage').innerHTML = s;
+      if (window.GLR) window.GLR(t);
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    window.__clock = clock;
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+    <script type="module">
+    // =============================== WEBGL WORLD (Three.js r170, SwiftShader-friendly) ===============================
+    import * as THREE from 'three';
+    import { buildBike, buildPerson, buildTrack, buildBarrier, buildSignal, buildCrossingWorld, buildLoco, buildCoach, makeEnv, prng } from './models.js';
+    const K = window.DS, T = K.T, S = K.S, X = K.X, RY = K.ROADY;
+    const clamp = K.clamp, sm = K.sm, seg = K.seg, lerp = K.lerp;
+    const canvas = document.getElementById('gl');
+    const R = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    R.setPixelRatio(1); R.setSize(1080, 1920, false); R.autoClear = false;
+    R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15; R.outputColorSpace = THREE.SRGBColorSpace;
+    R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
+    const scene = new THREE.Scene();
+    scene.environment = makeEnv(R); scene.environmentIntensity = 0.75;
+    scene.fog = new THREE.Fog('#d3dde6', 160, 1100);
+    {
+      const g = new THREE.SphereGeometry(1500, 32, 16), col = [], top = new THREE.Color('#7fa7d4'), hor = new THREE.Color('#e1e8ee'), pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) { const y = Math.max(0, pos.getY(i) / 1500), c = hor.clone().lerp(top, Math.pow(y, 0.5)); col.push(c.r, c.g, c.b); }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      const sky = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -10; scene.add(sky);
+    }
+    scene.add(new THREE.HemisphereLight('#dfe9f5', '#5f574e', 1.0));
+    const sun = new THREE.DirectionalLight('#fff3e2', 2.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, near: 1, far: 220 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+    scene.add(sun, sun.target);
+    const SUNDIR = new THREE.Vector3(0.35, 1, 0.55).normalize();
+
+    // ---------- models
+    const world = buildCrossingWorld(X); scene.add(world.group);
+    const track = buildTrack(1900); scene.add(track.group);
+    const barS = buildBarrier(), barN = buildBarrier();
+    barS.group.position.set(X.postX, 0, X.armZ); scene.add(barS.group);
+    barN.group.position.set(-X.postX, 0, -X.armZ); barN.group.rotation.y = Math.PI; scene.add(barN.group);
+    const sigS = buildSignal(), sigN = buildSignal();
+    sigS.group.position.set(X.sigX, 0, X.sigZ); scene.add(sigS.group);
+    sigN.group.position.set(-X.sigX, 0, -X.sigZ); sigN.group.rotation.y = Math.PI; scene.add(sigN.group);
+    const loco = buildLoco(), coaches = [1, 2, 3].map((k) => buildCoach(k));
+    const cars = [loco, ...coaches], OFF = [0, X.LOCO, X.LOCO + X.COACH, X.LOCO + 2 * X.COACH];
+    for (const c of cars) { c.group.rotation.y = -Math.PI / 2; scene.add(c.group); }
+    const you = buildBike({ jacket: '#ff7a1a', helmet: '#ff9d2e' }); scene.add(you.group);
+    const runP = buildPerson({ jacket: '#ff7a1a', helmet: '#ff9d2e', pants: '#2a3550' }); const runG = new THREE.Group(); runG.add(runP.group); scene.add(runG);
+    const waiters = K.WAIT.map(([x, z, a, jk, hm], i) => { const b = buildBike({ jacket: jk, helmet: hm, body: ['#c7ccd3', '#8b1f22', '#202227', '#d9d2c2', '#33415f'][i % 5] }); scene.add(b.group); b.update({ x, z, a, y: RY, foot: 1, dist: i * 0.7, headYaw: i === 1 ? 0.7 : 0.35 * (i % 2 ? -1 : 1) }); return b; });
+    const ENV_BASE = world.env.map((m) => m.color.clone());
+
+    // ---------- headlight glow (seen from far away), brake sparks
+    const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,252,235,1)'); gr.addColorStop(0.18, 'rgba(255,240,200,0.9)'); gr.addColorStop(0.5, 'rgba(255,220,160,0.25)'); gr.addColorStop(1, 'rgba(255,220,160,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    const glowMat = new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false, fog: false, toneMapped: false });
+    const glows = [-1, 1].map(() => { const g = new THREE.Sprite(glowMat); scene.add(g); return g; });
+    // red halos on the signal lamps, so the flashing reads from any side
+    const redTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,90,60,1)'); gr.addColorStop(0.35, 'rgba(255,60,40,0.55)'); gr.addColorStop(1, 'rgba(255,40,30,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    const halo = (pos) => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: redTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })); h.scale.setScalar(0.75); h.position.set(...pos); scene.add(h); return h; };
+    const halos = [], armHalos = [];
+    for (const sgn of [1, -1]) for (const d of [1.15, 2.45, 3.75]) { const h = halo([0, 0, 0]); h.scale.setScalar(0.5); armHalos.push({ sgn, d, h }); }
+    for (const sg of [sigS, sigN]) { sg.group.updateMatrixWorld(true); for (let k = 0; k < 2; k++) { const w = sg.group.localToWorld(new THREE.Vector3((k ? 1 : -1) * 0.32, RY + 2.85, 0.34)); halos.push({ k, h: halo([w.x, w.y, w.z]) }); } }
+    const NSP = 90, spGeo = new THREE.BufferGeometry(); spGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(NSP * 3), 3));
+    const sparks = new THREE.Points(spGeo, new THREE.PointsMaterial({ color: '#ffb347', size: 0.07, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); scene.add(sparks);
+
+    // ---------- diagram objects
+    const flat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -4 });
+    const strip = (x0, x1, z, w, mat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.rotation.x = -Math.PI / 2; m.userData = { x0, z, w }; m.position.set(0, RY + 0.03, z); scene.add(m); return m; };
+    const setStrip = (m, x0, x1) => { m.position.x = (x0 + x1) / 2; m.scale.set(Math.max(0.01, x1 - x0), m.userData.w, 1); };
+    const redStrip = strip(0, 1, 2.9, 1.6, flat('#ff3b30', 0.75)), bikeStrip = strip(0, 1, -4.2, 4.0, flat('#ffd25c', 0.9));
+    const mkPost = (x, z, col) => { const g = new THREE.Group(); g.position.set(x, 0, z); const pm = new THREE.MeshStandardMaterial({ color: '#f2f2f0', roughness: 0.6 });
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.3, 0.18), pm); p.position.y = RY + 0.5; p.castShadow = true; g.add(p);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.18, 0.19), new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 })); b.position.y = RY + 1.0; g.add(b); scene.add(g); return g; };
+    const mk100 = mkPost(-100, 2.6, '#16181b'), mk50 = mkPost(-50, 2.6, '#16181b'), mkBr = mkPost(K.BR4, -2.4, '#d0201c'), mkStop = mkPost(K.BR4 + K.STOPD, -2.4, '#d0201c');
+    // scene 7: debris fan (red, along the train's direction) and the safe spot (green)
+    const fan = new THREE.Mesh(new THREE.ShapeGeometry((() => { const s = new THREE.Shape(); s.moveTo(0.6, 1.9); s.lineTo(26, 7.5); s.lineTo(26, -6.5); s.lineTo(0.6, -0.9); s.lineTo(0.6, 1.9); return s; })()), flat('#ff3b30', 0.32));
+    fan.rotation.x = Math.PI / 2; fan.position.set(0, RY + 0.035, 0); scene.add(fan);
+    const tArrow = new THREE.Mesh(new THREE.ShapeGeometry((() => { const s = new THREE.Shape(); s.moveTo(-28, -0.35); s.lineTo(-14.5, -0.35); s.lineTo(-14.5, -0.75); s.lineTo(-11.5, 0); s.lineTo(-14.5, 0.75); s.lineTo(-14.5, 0.35); s.lineTo(-28, 0.35); s.lineTo(-28, -0.35); return s; })()), flat('#ff3b30', 0.85));
+    tArrow.rotation.x = -Math.PI / 2; tArrow.position.set(0, RY + 0.06, 0); scene.add(tArrow);
+    const safe = new THREE.Mesh(new THREE.CircleGeometry(1.1, 40), flat('#5fd38a', 0.5)); safe.rotation.x = -Math.PI / 2; safe.position.set(K.RUN1[0], RY + 0.035, K.RUN1[1]); scene.add(safe);
+
+    // ---------- cameras
+    const camC = new THREE.PerspectiveCamera();
+    function mkCam(c) { camC.fov = c.fov; camC.aspect = c.vp[2] / c.vp[3]; camC.near = 0.05; camC.far = 3200; camC.position.set(...c.pos); camC.up.set(...c.up); camC.lookAt(...c.tgt); camC.updateProjectionMatrix(); camC.updateMatrixWorld(); return camC; }
+    const gScene = new THREE.Scene(), gDepth = new THREE.MeshBasicMaterial({ colorWrite: false }),
+      gCol = new THREE.MeshBasicMaterial({ color: '#ff3b30', transparent: true, opacity: 0.5, depthWrite: false, depthFunc: THREE.LessEqualDepth, fog: false, toneMapped: false });
+    function ghostPass(obj, c, col, o) {
+      if (o <= 0.01) return;
+      const par = obj.parent, vis = obj.visible; obj.visible = true; gScene.add(obj); const cam = mkCam(c);
+      gCol.color.set(col); gCol.opacity = o; R.clearDepth(); gScene.overrideMaterial = gDepth; R.render(gScene, cam); gScene.overrideMaterial = gCol; R.render(gScene, cam);
+      par.add(obj); obj.visible = vis;
+    }
+
+    // ---------- runner pose (scene 7): from the seat of the bike to standing beside it, then a run cycle
+    const L3 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
+    function poseRunner(t) {
+      const rn = K.runner(t), st = rn.stand, run = rn.run, ph = rn.phase;
+      // seated pose expressed relative to the runner's spot (bike origin is 0,55 m to the right, 0,15 m behind)
+      const bx = 1.7 - K.RUN0[0], bz = 0.6 - K.RUN0[1];
+      const seat = { pelvis: [bx, 0.95, bz + 0.19], chest: [bx, 1.23, bz + 0.07], head: [bx, 1.5, bz + 0.02], hand: [[bx - 0.3, 1.07, bz - 0.38], [bx + 0.3, 1.07, bz - 0.38]], foot: [[bx - 0.37, 0.08, bz - 0.1], [bx + 0.22, 0.33, bz - 0.02]] };
+      const bob = 0.05 * Math.abs(Math.sin(ph)) * run, lean = 0.16 * run;
+      const pel = [0, 0.97 + bob, 0], ch = [0, 1.3 + bob, -lean], hd = [0, 1.57 + bob, -lean * 1.3 - 0.02];
+      const sw = Math.sin(ph) * run;
+      const footS = [0, 1].map((i) => { const s = i ? -1 : 1, q = Math.sin(ph + i * Math.PI); return [s * 0.1, 0.08 + 0.2 * Math.max(0, Math.cos(ph + i * Math.PI)) * run, -0.38 * q * run]; });
+      const handS = [0, 1].map((i) => { const s = i ? 1 : -1, q = Math.sin(ph + (1 - i) * Math.PI); return [s * 0.24, 1.0 + 0.12 * run + 0.06 * Math.abs(q) * run, -0.3 * q * run + 0.02]; });
+      const w = (t < T.run7[0] ? st : 1);
+      const pose = {
+        pelvis: L3(seat.pelvis, pel, w), chest: L3(seat.chest, ch, w), head: L3(seat.head, hd, w),
+        sh: null, hand: [L3(seat.hand[0], handS[0], w), L3(seat.hand[1], handS[1], w)],
+        hip: null, foot: [L3(seat.foot[0], footS[0], w), L3(seat.foot[1], footS[1], w)],
+        elbowPole: [[-1, -0.6, 1.2], [1, -0.6, 1.2]], kneePole: [0, 0.4, -1], headYaw: t > T.run7[1] ? 0.5 : 0,
+      };
+      pose.sh = [[pose.chest[0] - 0.19, pose.chest[1] + 0.06, pose.chest[2]], [pose.chest[0] + 0.19, pose.chest[1] + 0.06, pose.chest[2]]];
+      pose.hip = [[pose.pelvis[0] - 0.1, pose.pelvis[1] - 0.03, pose.pelvis[2]], [pose.pelvis[0] + 0.1, pose.pelvis[1] - 0.03, pose.pelvis[2]]];
+      runP.pose(pose);
+      runG.position.set(rn.x, RY, rn.z); runG.rotation.y = t < T.run7[0] ? 0 : rn.a;
+    }
+
+    function setTrain(tr) {
+      for (let i = 0; i < cars.length; i++) {
+        const c = cars[i]; c.group.visible = !tr.hidden; c.group.position.set(tr.x - OFF[i], RY, 0);
+        for (const w of c.spin) w.rotation.x = -tr.dist / c.R;
+      }
+    }
+    function GLR(t) {
+      const sc = K.scene(t), C = K.cams(t), tr = K.train(t), cx = K.crossing(t);
+      setTrain(tr);
+      // crossing equipment
+      for (const b of [barS, barN]) { b.setUp(cx.up); b.lampOn.emissiveIntensity = cx.lampA ? 3.2 : 0; b.lampOn.color.set(cx.lampA ? '#ff6a50' : '#5a0d0a'); }
+      for (const s of [sigS, sigN]) { s.red[0].emissiveIntensity = cx.lampA ? 4.0 : 0.0; s.red[1].emissiveIntensity = cx.lampB ? 4.0 : 0.0; s.red[0].color.set(cx.lampA ? '#ff5a40' : '#4a0b08'); s.red[1].color.set(cx.lampB ? '#ff5a40' : '#4a0b08'); }
+      // riders
+      const r = K.rider(t);
+      you.update(r, t); you.group.visible = sc !== 2 && sc !== 4 && sc !== 8;
+      you.person.visible = !C.eye && !(sc === 7 && t >= T.off7);
+      runG.visible = sc === 7 && t >= T.off7; if (runG.visible) poseRunner(t);
+      waiters.forEach((w, i) => { w.group.visible = (sc === 1 && !(C.eye && i === 0)) || (sc === 3 && i > 0) || sc === 5 || (sc === 6 && i !== 1 && i !== 2); });
+      // glow at the big headlight: bigger when far so it reads on a phone
+      const cam = mkCam(C.main);
+      glows.forEach((g, i) => { g.visible = !tr.hidden; g.position.set(tr.x - 0.5, RY + 2.24, (i ? 1 : -1) * 0.82); });
+      { const dist = cam.position.distanceTo(glows[0].position); glowMat.rotation = 0; for (const g of glows) g.scale.setScalar(clamp(0.045 * Math.pow(400 / Math.max(dist, 20), 0.3), 0.022, 0.085)); }
+      for (const hl of halos) hl.h.visible = hl.k ? cx.lampB : cx.lampA;
+      { const a = cx.up * 85 * Math.PI / 180; for (const ah of armHalos) { ah.h.visible = cx.lampA; ah.h.position.set(ah.sgn * (X.postX - ah.d * Math.cos(a)), RY + 1.1 + ah.d * Math.sin(a), ah.sgn * (X.armZ + 0.08)); } }
+      // sparks under the braking wheels
+      sparks.visible = !!tr.brake && !tr.hidden;
+      if (sparks.visible) { const rn = prng(Math.floor(t * 30) + 7), p = spGeo.attributes.position; for (let i = 0; i < NSP; i++) { const ax = K.AXLES[Math.floor(rn() * 12)], s = rn() < 0.5 ? -1 : 1, u = rn(); p.setXYZ(i, tr.x - ax - 0.45 - u * 1.2, RY + 0.02 + u * 0.3 * rn(), s * (0.53 + 0.08 + rn() * 0.25 * u)); } p.needsUpdate = true; }
+      // diagrams
+      const s4 = sc === 4; redStrip.visible = bikeStrip.visible = s4; mkBr.visible = mkStop.visible = s4;
+      if (s4) { setStrip(redStrip, K.BR4, Math.max(K.BR4 + 0.05, tr.x)); setStrip(bikeStrip, K.BR4, K.BR4 + 40 * sm(seg(t, T.bike4 - 0.4, T.bike4 + 0.4))); mkStop.visible = t >= T.stop4 - 0.1; }
+      mk100.visible = mk50.visible = sc === 3;
+      fan.visible = sc === 7 && t > T.run7[0] - 0.4; fan.material.opacity = 0.32 * sm(seg(t, T.run7[0] - 0.4, T.run7[0] + 0.4));
+      tArrow.visible = sc === 7; tArrow.material.opacity = 0.85 * sm(seg(t, S[6] + 0.1, S[6] + 0.6));
+      safe.visible = sc === 7 && t > T.safe7 - 0.4; safe.material.opacity = 0.5 * sm(seg(t, T.safe7 - 0.4, T.safe7 + 0.2));
+      // sun follows the focus
+      const fc = sc === 4 ? [tr.x - 30, 0, 0] : sc === 1 ? [r.x - 2, 0, r.z - 6] : [0, 0, 3];
+      const ext = sc === 4 ? 70 : 30; Object.assign(sun.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext }); sun.shadow.camera.updateProjectionMatrix();
+      sun.target.position.set(fc[0], 0, fc[2]); sun.position.set(fc[0] + SUNDIR.x * 90, SUNDIR.y * 90, fc[2] + SUNDIR.z * 90); sun.target.updateMatrixWorld();
+      R.shadowMap.needsUpdate = true;
+      R.setScissorTest(false); R.setViewport(0, 0, 1080, 1920); R.setClearColor('#0d121c', 1); R.clear(true, true, true);
+      R.render(scene, cam);
+      if (sc === 5 && t >= T.hit5) ghostPass(you.group, C.main, '#ff3b30', 0.7 * sm(seg(t, T.hit5 + 0.1, T.hit5 + 0.4)));
+    }
+    window.GLR = GLR;
+    GLR(window.__clock ? window.__clock.t : 0);
+    </script>
+  </body>
+</html>

@@ -1,3 +1,3 @@
-🌾 Một bạn nhỏ thử chế cỗ máy thu hoạch lúa: liềm, lưỡi dao dài, dao kiểu cái kéo, guồng gạt, vít tải, trống răng đinh 560 vòng/phút, sàng lắc, quạt gió, phễu ≈300 kg có 2 cửa hứng bao (người đứng sàn đổi bao), xích cao su cho ruộng bùn. Một công lúa từ 4 người cả ngày còn ≈15 phút! Cỗ máy cắt – đập – làm sạch này tên là gì? 👇
+🌾 Một công lúa, 4 người cắt tay mất trọn ngày, cỗ máy này chỉ cần ≈15 phút! Dao kiểu cái kéo cắt sát gốc, guồng gạt lúa vào, vít tải đưa lên trống răng đinh 560 vòng/phút đánh rụng hạt. Sàng lắc và quạt gió tách rơm, hạt lép; hạt chắc lên phễu ≈300 kg rồi chảy vào bao, có người đứng đổi bao. Xích cao su để không lún bùn. Đây là máy gì? 👇
 
 #Animation #MayNongNghiep #LuaGao #NongNghiep #KyThuat
