@@ -65,6 +65,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [x] Ô tô lội nước mùa lũ: vì sao chết máy — nước vào cổ hút gió → xi lanh → thuỷ kích (cong tay biên), chập điện, khoá đề lại là hỏng nặng; không lồng tiếng — `pieces/xe-ngap-nuoc-hyperframes/` — làm theo yêu cầu 16/12
 - [x] Điểm mù xe tải / xe container — dựng 3D bằng Three.js: nhìn từ ghế tài xế qua gương, 4 vùng mù (trước mũi, sát cửa phải, sau đuôi, sát bên trái), xe máy đứng đâu là nguy hiểm, khi xe rẽ phải — không lồng tiếng — `pieces/diem-mu-xe-tai-hyperframes`
 - [x] Băng qua đường sắt khi tàu tới — 3D (Three.js): người phớt lờ chuông, đèn, rào chắn; tàu nặng cần gần 1 km mới dừng; ✕ vượt rào / ✓ dừng chờ; xe chết máy trên ray thì bỏ xe chạy chéo về phía tàu tới.
+- [~] Đầu máy tàu hoả diesel–điện — 3D (Three.js), không lồng tiếng: máy diesel không nối thẳng vào bánh, mà quay máy phát điện; điện chạy xuống động cơ điện kéo ở từng trục bánh; vì sao làm vậy.
 - [x] Máy gặt đập liên hợp — 3D (Three.js), lồng tiếng kiểu bạn nhỏ thử làm: đi theo bông lúa từ guồng gạt, dao cắt, băng tải, trống đập, sàng lắc, quạt thổi trấu, vít tải lên bồn; máy dầu kéo mọi cơ cấu — `pieces/may-gat-dap-hyperframes/`
 - [x] Xe đầu kéo bị gập "con dao gấp" (jackknife) — phanh gấp trên dốc ướt, bánh sau đầu kéo bó cứng, rơ moóc đẩy ngược làm đầu kéo xoay gập; cách đúng: về số thấp, phanh động cơ, phanh đều, ABS — không lồng tiếng — `pieces/dau-keo-gap-hyperframes`
 - [x] Bếp hồng ngoại — đèn halogen/dây đốt, mặt kính, điều khiển nhiệt (CN6 KNTT B13) — `pieces/bep-hong-ngoai-hyperframes/`
