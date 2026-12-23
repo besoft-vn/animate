@@ -277,12 +277,12 @@ export const LOCO = {
   alt: { z0: 3.3, z1: 4.6, r: 0.62 },
   rect: { z0: 2.45, z1: 3.25 },
   cool: { z0: 10.4, z1: 14.3, fans: [11.45, 13.25] },
-  tank: { z0: 6.85, z1: 10.15 },
-  gear: { n: 15, N: 70, cd: 0.46, dy: 0.04 },
+  tank: { z0: 7.0, z1: 10.0 },
+  gear: { n: 16, N: 64, cd: 0.48, dy: 0.04 }, motor: { r: 0.36, len: 0.74 },
 };
 LOCO.axles = LOCO.bogies.flatMap((b) => [b - LOCO.AX, b, b + LOCO.AX]);
 // motor centre offset along z for each axle in a bogie: toward the bogie centre for the end axles, the middle one toward the rear axle
-{ const dz = Math.sqrt(LOCO.gear.cd ** 2 - LOCO.gear.dy ** 2); LOCO.motorOff = [dz, dz, -dz, dz, dz, -dz]; }
+{ const dz = Math.sqrt(LOCO.gear.cd ** 2 - LOCO.gear.dy ** 2); LOCO.motorOff = [dz, dz, dz, -dz, -dz, -dz]; }   // all motors of a bogie on the same side of their axle (they would collide otherwise)
 
 // ---- part = group + own materials, so each part can be hidden / ghosted / made to glow on its own
 function makePart(name) { return { name, g: new THREE.Group(), mats: [], meshes: [], state: '' }; }
@@ -349,7 +349,7 @@ export function buildLoco(opt = {}) {
   const S = P.shell, sh = (c, r = 0.35) => pmat(S, { color: c, roughness: r, metalness: 0.15 });
   const blue = sh(LIV.blue), red = sh(LIV.red), white = sh(LIV.white, 0.3), orange = sh(LIV.orange), sdark = sh(LIV.grey, 0.55);
   const louv = pmat(S, { map: LOUV, roughness: 0.6 }), gl = pmat(S, { color: '#0d151f', roughness: 0.12, metalness: 0.15, envMapIntensity: 0.45, side: THREE.DoubleSide });
-  const chrome = pmat(S, { color: '#d8dde3', roughness: 0.18, metalness: 1.0 });
+  const chrome = pmat(S, { color: '#d8dde3', roughness: 0.18, metalness: 1.0 }), silver = sh('#b4bac2', 0.35);
   const F = P.frame, fdark = pmat(F, { color: '#2e3137', roughness: 0.6, metalness: 0.3 }), fred = pmat(F, { color: LIV.red, roughness: 0.4, metalness: 0.15 }), fsteel = pmat(F, { color: '#8d949c', roughness: 0.45, metalness: 0.8 });
   const lens = pmat(F, { color: '#fff7e0', roughness: 0.1, emissive: '#fff0c8', emissiveIntensity: 2.2 });
 
@@ -388,7 +388,7 @@ export function buildLoco(opt = {}) {
       const bands = [[YB, 1.5, red], [1.5, 1.75, blue], [1.75, 1.98, red], [1.98, 2.48, blue], [2.48, 2.6, white]];
       for (const [y0, y1, m] of bands) pm(S, box(2 * HW, y1 - y0, 1.8), m, [0, (y0 + y1) / 2, zf + 0.9], null, c);
       for (const s of [-1, 1]) pm(S, box(0.008, 1.0, 1.7), blue, [s * (HW + 0.004), 2.0, zf + 0.95], null, c, false);
-      pm(S, sideExtrude([[zf + 0.02, 2.6], [zf + 0.38, 3.55], [zf + 0.6, YT + 0.2], [2.35, YT + 0.2], [2.35, 2.6]], 2 * HW, 0.04), white, [0, 0, 0], null, c);
+      pm(S, sideExtrude([[zf + 0.02, 2.6], [zf + 0.38, 3.55], [zf + 0.6, YT + 0.2], [2.35, YT + 0.2], [2.35, 2.6]], 2 * HW, 0.04), silver, [0, 0, 0], null, c);
       for (const s of [-1, 1]) {
         pm(S, box(0.008, 0.9, 1.25), blue, [s * (HW + 0.002), 3.05, 1.65], null, c, false);
         pm(S, new THREE.PlaneGeometry(0.75, 0.6), gl, [s * (HW + 0.012), 3.08, 1.55], [0, s * Math.PI / 2, 0], c, false);
@@ -403,8 +403,9 @@ export function buildLoco(opt = {}) {
       }
       { const y = 3.08, f = pm(S, box(0.12, 0.83, 0.04), white, [0, y, zw(y) - 0.006], null, c, false); f.rotation.set(ang, 0, 0); }
       for (const s of [-1, 1]) { pm(S, new THREE.TorusGeometry(0.12, 0.025, 8, 24), chrome, [s * 0.82, 2.24, zf - 0.005], null, c); pm(F, cyl(0.11, 0.11, 0.03, 22), lens, [s * 0.82, 2.24, zf - 0.01], [Math.PI / 2, 0, 0], c, false); }
-      pm(S, cyl(0.2, 0.22, 0.12, 24), sdark, [0, YT + 0.07, zf + 0.55], [Math.PI / 2 - 0.15, 0, 0], c);
-      pm(F, cyl(0.15, 0.15, 0.02, 24), lens, [0, YT + 0.07, zf + 0.48], [Math.PI / 2 - 0.15, 0, 0], c, false);
+      // large round headlight centred above the windscreen, in the silver-grey roof cap (as on the D19E photos)
+      pm(S, cyl(0.19, 0.19, 0.1, 28), sdark, [0, 3.665, zf + 0.47], [-0.735, 0, 0], c); pm(S, new THREE.TorusGeometry(0.17, 0.022, 8, 28), chrome, [0, 3.685, zf + 0.445], [Math.PI / 2 - 0.735, 0, 0], c);
+      pm(F, cyl(0.15, 0.15, 0.02, 28), lens, [0, 3.69, zf + 0.44], [-0.735, 0, 0], c, false);
       if (front && opt.driver !== false) {
         const d = buildPerson({ jacket: '#2e4a7a', pants: '#23262c', glove: '#d9a07c' }); c.add(d.group); S.g.userData.driver = d.group; S.g.userData.cabInt = c;
         d.pose({ pelvis: [0.62, 2.55, 1.55], chest: [0.62, 2.9, 1.5], head: [0.62, 3.15, 1.38], sh: [[0.42, 3.0, 1.5], [0.82, 3.0, 1.5]], hand: [[0.42, 2.75, 1.0], [0.82, 2.75, 1.0]],
@@ -420,6 +421,7 @@ export function buildLoco(opt = {}) {
   {
     const G = P.engine, eg = pmat(G, { color: '#56625c', roughness: 0.5, metalness: 0.35 }), egd = pmat(G, { color: '#3b443f', roughness: 0.55, metalness: 0.35 }),
       cast = pmat(G, { color: '#6b6f72', roughness: 0.6, metalness: 0.5 }), hot = pmat(G, { color: '#5b4a3e', roughness: 0.5, metalness: 0.6 }), bolt = pmat(G, { color: '#b9bec4', roughness: 0.3, metalness: 0.9 });
+    const shield = pmat(G, { color: '#c9c3b6', roughness: 0.45, metalness: 0.7 }), shieldB = pmat(G, { color: '#8e8a82', roughness: 0.5, metalness: 0.7 });
     const zb0 = 5.0, zb1 = E.cz0 + 5 * E.pitch + 0.26;   // block from flywheel housing to the free end
     // crankcase + banks (cross-section extruded along z)
     const sx = [[-0.45, -0.4], [0.45, -0.4], [0.48, 0.0], [0.475, 0.442], [0.145, 0.632], [0, 0.381], [-0.145, 0.632], [-0.475, 0.442], [-0.48, 0.0]];
@@ -436,24 +438,32 @@ export function buildLoco(opt = {}) {
         const h = at(0.715, 0); pm(G, roundedBox(0.4, 0.19, 0.29, 0.02), cast, [h[0], h[1], z], [0, 0, -bs * E.bank]);
         const c = at(0.86, 0); pm(G, roundedBox(0.3, 0.11, 0.27, 0.03), egd, [c[0], c[1], z], [0, 0, -bs * E.bank]);
         for (const dz of [-0.1, 0.1]) { const q = at(0.92, 0.1); pm(G, cyl(0.012, 0.012, 0.03, 6), bolt, [q[0], q[1], z + dz], [0, 0, -bs * E.bank], null, false); }
-        const r0 = at(0.68, 0.2), r1 = at(0.58, 0.36); rod([r0[0], r0[1], z], [r1[0], r1[1], z], 0.045, hot, G.g);          // exhaust riser
+        const r0 = at(0.74, -0.17), r1 = at(0.7, -0.28); rod([r0[0], r0[1], z], [r1[0], r1[1], z], 0.04, hot, G.g);        // exhaust port → manifold, inboard (centre of the vee)
         const inj = at(0.95, -0.06); pm(G, cyl(0.018, 0.018, 0.12, 8), bolt, [inj[0], inj[1], z + 0.05], [0, 0, -bs * E.bank], null, false);   // injector / fuel line
       }
-      const m0 = at(0.58, 0.36); pm(G, cyl(0.075, 0.075, 5 * E.pitch + 0.3, 14), hot, [m0[0], m0[1], E.cz0 + 2.5 * E.pitch], [Math.PI / 2, 0, 0]);   // exhaust manifold
-      rod([m0[0], m0[1], E.cz0 - 0.15], [bs * 0.32, yc + 1.05, 4.86], 0.07, hot, G.g);                                       // to the turbo
-      // turbocharger (one per bank) on top of the flywheel end ("rear-mounted"): turbine scroll + compressor housing + shaft housing
-      const tz = 4.86, tx = bs * 0.32, ty = yc + 1.12;
-      pm(G, new THREE.TorusGeometry(0.15, 0.08, 10, 20), hot, [tx, ty, tz - 0.12]); pm(G, cyl(0.1, 0.1, 0.2, 14), cast, [tx, ty, tz], [Math.PI / 2, 0, 0]);
-      pm(G, new THREE.TorusGeometry(0.15, 0.075, 10, 20), cast, [tx, ty, tz + 0.14]); pm(G, cyl(0.11, 0.11, 0.08, 18), cast, [tx, ty, tz + 0.2], [Math.PI / 2, 0, 0]);
-      rod([tx, ty + 0.1, tz - 0.12], [tx, YT - 0.05, tz - 0.0], 0.1, hot, G.g);   // exhaust up to the roof stack
-      rod([tx, ty - 0.05, tz + 0.22], [bs * 0.08, yc + 0.85, E.cz0 + 0.2], 0.065, cast, G.g);   // charge air to the aftercooler
+      // dry exhaust manifold in the vee (CAT 3512: manifolds, turbos, aftercooler all in the centre of the vee) + bright heat shield over it
+      const m0 = at(0.7, -0.28), mlen = 5 * E.pitch + 0.36, mz = E.cz0 + 2.5 * E.pitch - 0.03;
+      pm(G, cyl(0.065, 0.065, mlen, 14), hot, [m0[0], m0[1], mz], [Math.PI / 2, 0, 0]);
+      pm(G, new THREE.CylinderGeometry(0.095, 0.095, mlen - 0.04, 16, 1, true, -Math.PI / 2 - bs * 0.2, Math.PI), shield, [m0[0], m0[1], mz], [Math.PI / 2, 0, 0]).material.side = THREE.DoubleSide;
+      for (let j = 0; j < 7; j++) pm(G, new THREE.TorusGeometry(0.096, 0.008, 4, 16, Math.PI), shieldB, [m0[0], m0[1], E.cz0 - E.pitch / 2 + j * E.pitch], [0, 0, -bs * 0.2], null, false);
+      // turbocharger (one per bank) at the flywheel end ("rear-mounted"), low on top of the flywheel housing, fed straight from the manifold
+      const tz = 4.86, tx = bs * 0.27, ty = yc + 0.86;
+      rod([m0[0], m0[1], E.cz0 - 0.2], [tx * 0.8, ty - 0.02, tz - 0.12], 0.065, hot, G.g);
+      pm(G, new THREE.TorusGeometry(0.13, 0.07, 10, 20), hot, [tx, ty, tz - 0.1]); pm(G, cyl(0.09, 0.09, 0.18, 14), cast, [tx, ty, tz], [Math.PI / 2, 0, 0]);
+      pm(G, new THREE.TorusGeometry(0.13, 0.065, 10, 20), cast, [tx, ty, tz + 0.12]); pm(G, cyl(0.1, 0.1, 0.07, 18), cast, [tx, ty, tz + 0.18], [Math.PI / 2, 0, 0]);
+      rod([tx, ty + 0.1, tz - 0.1], [tx, YT - 0.05, tz - 0.02], 0.09, hot, G.g);   // turbine outlet up to the roof stack
+      rod([tx, ty + 0.05, tz + 0.2], [bs * 0.12, yc + 0.92, E.cz0 + 0.05], 0.06, cast, G.g);   // compressor → aftercooler (charge air)
     }
-    pm(G, roundedBox(0.28, 0.24, 5 * E.pitch + 0.2, 0.04), cast, [0, yc + 0.78, E.cz0 + 2.5 * E.pitch]);   // aftercooler + inlet manifold in the vee
+    // aftercooler + inlet plenum on top, in the centre of the vee, above the two manifolds
+    pm(G, roundedBox(0.46, 0.2, 5 * E.pitch + 0.25, 0.04), cast, [0, yc + 0.93, E.cz0 + 2.5 * E.pitch]);
+    for (let j = 0; j < 6; j++) pm(G, box(0.5, 0.025, 0.03), egd, [0, yc + 1.03, E.cz0 + j * E.pitch]);
     // flywheel housing (bell) at the alternator end, free-end gear cover + damper + water pumps
     pm(G, cyl(0.66, 0.6, 0.4, 32), egd, [0, yc, 4.8], [Math.PI / 2, 0, 0]);
     pm(G, roundedBox(1.0, 1.0, 0.18, 0.08), egd, [0, yc + 0.05, zb1 + 0.09]);
     pm(G, cyl(0.3, 0.3, 0.1, 28), cast, [0, yc, zb1 + 0.24], [Math.PI / 2, 0, 0]);
     for (const s of [-1, 1]) { pm(G, cyl(0.13, 0.13, 0.22, 18), eg, [s * 0.36, yc - 0.15, zb1 + 0.25], [Math.PI / 2, 0, 0]); rod([s * 0.36, yc - 0.02, zb1 + 0.3], [s * 0.36, yc + 0.35, zb1 + 0.45], 0.06, eg, G.g); }
+    // common skid (base frame) under engine + alternator, alternator mounting pads on it
+    for (const sx2 of [-1, 1]) { pm(G, box(0.16, 0.22, 4.6), egd, [sx2 * 0.55, YB + 0.11, 5.55]); pm(G, box(0.2, yc - LOCO.alt.r - YB - 0.12, 0.7), egd, [sx2 * 0.42, YB + 0.22 + (yc - LOCO.alt.r - YB - 0.12) / 2, (LOCO.alt.z0 + LOCO.alt.z1) / 2]); }
     // engine mounts on the deck
     for (const z of [5.1, zb1 - 0.1]) for (const s of [-1, 1]) pm(G, box(0.2, yc - 0.42 - YB, 0.24), egd, [s * 0.55, (YB + yc - 0.42) / 2, z]);
     G.g.userData.block = blk;
@@ -493,7 +503,7 @@ export function buildLoco(opt = {}) {
   // ================= MAIN ALTERNATOR (traction alternator, AC, coupled to the flywheel), Ø ≈ 1,24 m minh hoạ =================
   {
     const A = P.alt, ac = LOCO.alt, frameM = pmat(A, { color: '#3d4a5c', roughness: 0.45, metalness: 0.45 }), ribM = pmat(A, { color: '#2d3846', roughness: 0.5, metalness: 0.4 });
-    const AC2 = P.altCut, cu = pmat(AC2, { color: '#c8743a', roughness: 0.35, metalness: 0.9 }), core = pmat(AC2, { color: '#5e6670', roughness: 0.4, metalness: 0.8 });
+    const AC2 = P.altCut, cu = pmat(AC2, { color: '#c8743a', roughness: 0.35, metalness: 0.9 }), cuR = pmat(AC2, { color: '#b86a34', roughness: 0.4, metalness: 0.85 }), cuSR = pmat(AC2, { color: '#d9a066', roughness: 0.25, metalness: 0.95 }), core = pmat(AC2, { color: '#5e6670', roughness: 0.4, metalness: 0.8 }), mark = pmat(AC2, { color: '#f2c230', roughness: 0.4, metalness: 0.2 });
     const len = ac.z1 - ac.z0, zc = (ac.z0 + ac.z1) / 2;
     // stator frame: back half always (θ 90°…270° = the −x side), front half in P.alt (hidden when cut)
     pm(A, new THREE.CylinderGeometry(ac.r, ac.r, len, 40, 1, true, Math.PI, Math.PI), frameM, [0, yc, zc], [Math.PI / 2, 0, 0]).material.side = THREE.DoubleSide;
@@ -501,8 +511,9 @@ export function buildLoco(opt = {}) {
     for (let k = 0; k < 6; k++) { const zr = ac.z0 + 0.1 + k * (len - 0.2) / 5; pm(A, new THREE.TorusGeometry(ac.r + 0.005, 0.025, 6, 40, Math.PI), ribM, [0, yc, zr], [0, 0, Math.PI / 2]); const fr2 = new THREE.Mesh(new THREE.TorusGeometry(ac.r + 0.005, 0.025, 6, 40, Math.PI), ribM); fr2.position.y = zr - zc; fr2.rotation.set(Math.PI / 2, 0, -Math.PI / 2); front.add(fr2); }
     pm(A, new THREE.RingGeometry(0.2, ac.r, 40, 1, Math.PI / 2, Math.PI), frameM, [0, yc, ac.z0], null).material.side = THREE.DoubleSide; A.g.userData.ring = pm(A, new THREE.RingGeometry(0.2, ac.r, 40, 1, -Math.PI / 2, Math.PI), frameM, [0, yc, ac.z0], null); A.g.userData.ring.material.side = THREE.DoubleSide;
     pm(A, cyl(0.3, 0.45, 0.25, 28), ribM, [0, yc, ac.z0 - 0.1], [Math.PI / 2, 0, 0]);              // end bell + bearing
-    pm(A, roundedBox(0.5, 0.3, 0.5, 0.04), ribM, [0, yc + ac.r + 0.12, zc + 0.1]);                  // output terminal box on top
-    for (const s of [-1, 1]) pm(A, box(0.18, yc - ac.r - YB + 0.15, 0.9), ribM, [s * 0.45, YB + (yc - ac.r - YB + 0.15) / 2, zc]);   // feet
+    pm(A, roundedBox(0.34, 0.14, 0.34, 0.03), ribM, [0, yc + ac.r + 0.06, zc + 0.1]);                // output terminals on top
+    // flange: alternator frame bolted straight to the engine flywheel housing (common skid, no separate feet)
+    pm(A, new THREE.TorusGeometry(ac.r + 0.02, 0.035, 8, 40, Math.PI), ribM, [0, yc, ac.z1 + 0.02], [0, 0, Math.PI / 2]); { const fl = new THREE.Mesh(new THREE.TorusGeometry(ac.r + 0.02, 0.035, 8, 40, Math.PI), ribM); fl.position.y = ac.z1 + 0.02 - zc; fl.rotation.set(Math.PI / 2, 0, -Math.PI / 2); front.add(fl); }
     // stator core (laminations) + winding end turns (copper)
     pm(AC2, new THREE.CylinderGeometry(ac.r - 0.04, ac.r - 0.04, len - 0.3, 40, 1, true, Math.PI, Math.PI), core, [0, yc, zc], [Math.PI / 2, 0, 0]).material.side = THREE.DoubleSide;
     for (let k = 12; k <= 36; k++) { const a = k / 48 * Math.PI * 2; pm(AC2, box(0.03, 0.06, len - 0.32), cu, [Math.cos(a) * (ac.r - 0.08), yc + Math.sin(a) * (ac.r - 0.08), zc], [0, 0, a], null, false); }
@@ -513,13 +524,14 @@ export function buildLoco(opt = {}) {
     pm(AC2, cyl(0.24, 0.24, len - 0.34, 24), core, [0, 0, 0], [Math.PI / 2, 0, 0], rot);
     for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, pg = new THREE.Group(); pg.rotation.z = a; rot.add(pg);
       pm(AC2, box(0.2, 0.14, len - 0.36), core, [0, 0.31, 0], null, pg); pm(AC2, box(0.26, 0.04, len - 0.36), core, [0, 0.39, 0], null, pg);
-      pm(AC2, roundedBox(0.25, 0.1, len - 0.3, 0.03), cu, [0, 0.3, 0], null, pg, false); }
-    for (let k = 0; k < 3; k++) pm(AC2, cyl(0.14, 0.14, 0.04, 20), cu, [0, 0, -len / 2 - 0.12 - k * 0.07], [Math.PI / 2, 0, 0], rot);
+      pm(AC2, roundedBox(0.25, 0.1, len - 0.3, 0.03), cuR, [0, 0.3, 0], null, pg, false);
+      if (k === 0) { pm(AC2, box(0.27, 0.045, len - 0.2), mark, [0, 0.415, 0], null, pg, false); pm(AC2, box(0.08, 0.02, 0.5), mark, [0, 0.1, -len / 2 - 0.12], null, pg, false); } }
+    for (let k = 0; k < 3; k++) pm(AC2, cyl(0.14, 0.14, 0.04, 20), cuSR, [0, 0, -len / 2 - 0.12 - k * 0.07], [Math.PI / 2, 0, 0], rot);
     anim.coils = cu;
   }
   // ================= RECTIFIER / ELECTRICAL CABINET (behind cab 1) =================
   {
-    const Rr = P.rect, rc = LOCO.rect, cab = pmat(Rr, { color: '#9aa3ad', roughness: 0.5, metalness: 0.3 }), fin = pmat(Rr, { color: '#c7ccd2', roughness: 0.3, metalness: 0.9 }), dio = pmat(Rr, { color: '#2c2f35', roughness: 0.5 });
+    const Rr = P.rect, rc = LOCO.rect, cab = pmat(Rr, { color: '#3d434b', roughness: 0.55, metalness: 0.3 }), seam = pmat(Rr, { color: '#1c1f24', roughness: 0.7 }), hnd = pmat(Rr, { color: '#c7ccd2', roughness: 0.3, metalness: 0.9 }), warn = pmat(Rr, { color: '#f2c230', roughness: 0.5 }), fin = pmat(Rr, { color: '#c7ccd2', roughness: 0.3, metalness: 0.9 }), dio = pmat(Rr, { color: '#2c2f35', roughness: 0.5 });
     const zc = (rc.z0 + rc.z1) / 2;
     pm(Rr, box(2.2, 1.95, rc.z1 - rc.z0), cab, [0, YB + 0.98, zc]);
     for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) { // diode modules with heat-sink fins on the face toward the alternator
@@ -528,6 +540,12 @@ export function buildLoco(opt = {}) {
       for (let f = 0; f < 6; f++) pm(Rr, box(0.015, 0.18, 0.12), fin, [x - 0.15 + f * 0.06, y, rc.z1 + 0.11], null, null, false);
     }
     pm(Rr, box(0.04, 1.9, 0.02), dio, [0.35, YB + 0.98, rc.z0 - 0.01]);
+    // cabinet doors with seams, handles and a warning plate on both long sides
+    for (const sx of [-1, 1]) { const xf = sx * 1.103, w = (rc.z1 - rc.z0);
+      for (const zz of [rc.z0 + 0.02, zc, rc.z1 - 0.02]) pm(Rr, box(0.006, 1.8, 0.02), seam, [xf, YB + 0.98, zz], null, null, false);
+      pm(Rr, box(0.006, 0.02, w), seam, [xf, YB + 1.9, zc], null, null, false); pm(Rr, box(0.006, 0.02, w), seam, [xf, YB + 0.07, zc], null, null, false);
+      for (const zz of [zc - 0.07, zc + 0.07]) pm(Rr, box(0.03, 0.22, 0.025), hnd, [xf + sx * 0.015, YB + 1.0, zz], null, null, false);
+      pm(Rr, box(0.006, 0.12, 0.12), warn, [xf, YB + 1.45, zc - 0.2], null, null, false); }
     anim.rectGlow = dio;
   }
   // ================= COOLING GROUP: radiator cores on both sides under 2 roof fans =================
@@ -539,6 +557,12 @@ export function buildLoco(opt = {}) {
     for (const s of [-1, 1]) { pm(Cg, box(0.12, 1.15, zl), coreM, [s * 1.22, 2.75, zc]); pm(Cg, box(0.14, 0.08, zl + 0.05), fr, [s * 1.22, 3.36, zc]); pm(Cg, box(0.14, 0.08, zl + 0.05), fr, [s * 1.22, 2.15, zc]);
       pm(Cg, cyl(0.07, 0.07, zl, 12), fr, [s * 1.12, 2.08, zc], [Math.PI / 2, 0, 0]); }
     pm(Cg, box(2.3, 0.06, zl), fr, [0, YT + 0.05, zc]);
+    // roof section of the cooling compartment (fans sit in the roof): blue roof skin around the fan openings, edge strips along the sides
+    { const roofM = pmat(Cg, { color: LIV.blue, roughness: 0.4, metalness: 0.15 }), zA = cc.z0 + 0.2, zB = cc.z1 - 0.2;
+      for (const sx of [-1, 1]) pm(Cg, box(0.62, 0.04, zB - zA), roofM, [sx * 1.0, YT + 0.2, (zA + zB) / 2]);
+      const f0 = cc.fans[0], f1 = cc.fans[1], rr = 0.64;
+      for (const [z0, z1] of [[zA, f0 - rr], [f0 + rr, f1 - rr], [f1 + rr, zB]]) if (z1 - z0 > 0.02) pm(Cg, box(1.4, 0.04, z1 - z0), roofM, [0, YT + 0.2, (z0 + z1) / 2]);
+      for (const sx of [-1, 1]) pm(Cg, box(0.04, 0.06, zB - zA), fr, [sx * 0.7, YT + 0.24, (zA + zB) / 2]); }
     for (const z of cc.fans) {
       pm(Cg, cyl(0.62, 0.62, 0.32, 36, true), fr, [0, YT + 0.2, z]).material.side = THREE.DoubleSide;
       pm(Cg, new THREE.TorusGeometry(0.62, 0.03, 6, 36), fr, [0, YT + 0.36, z], [Math.PI / 2, 0, 0]);
@@ -567,16 +591,30 @@ export function buildLoco(opt = {}) {
     for (const s of [-1, 1]) { pm(Fu, cyl(0.07, 0.07, 0.1, 14), cap, [s * 1.12, 0.95, zc - 0.6], [0, 0, Math.PI / 2]); pm(Fu, box(0.02, 0.36, 0.06), pmat(Fu, { color: '#e8e8e0', roughness: 0.3 }), [s * 1.111, 0.75, zc + 0.4]); }
     anim.tankM = tm;
   }
-  // ================= SAND BOXES (4, one in each corner, inside the body by the cabs) + sand pipes to the rail ahead of the end wheels =================
+  // ================= SAND BOXES (4, on the bogie ends outside the wheels, minh hoạ) + sand pipes, nozzle ≈ 50 mm above the rail aimed at the wheel–rail nip =================
   {
-    const Sd = P.sand, sm2 = pmat(Sd, { color: '#9b7b4a', roughness: 0.6, metalness: 0.2 }), pipe = pmat(Sd, { color: '#3b3f45', roughness: 0.5, metalness: 0.5 });
+    const Sd = P.sand, steel = pmat(Sd, { color: '#4b5563', roughness: 0.5, metalness: 0.45 }), sm2 = pmat(Sd, { color: '#c9a46a', roughness: 0.95 }), pipe = pmat(Sd, { color: '#1c1e22', roughness: 0.5, metalness: 0.6 }), capM = pmat(Sd, { color: '#c9a227', roughness: 0.4, metalness: 0.5 });
+    const film = pmat(Sd, { color: '#e9c98e', emissive: '#5a4320', roughness: 1, transparent: true, opacity: 0 }); film.userData.fixed = true;
     const a0 = LOCO.axles[0], a5 = LOCO.axles[5];
-    for (const [zb, zn] of [[2.12, a0 - R - 0.12], [L - 2.12, a5 + R + 0.12]]) for (const s of [-1, 1]) {
-      pm(Sd, roundedBox(0.45, 0.55, 0.36, 0.04), sm2, [s * 1.12, 1.62, zb]);
-      const pts = [[s * 1.12, 1.33, zb], [s * 1.0, 1.0, zb], [s * 0.6, 0.6, zn + (zn < 5 ? -0.05 : 0.05)], [s * 0.53, 0.13, zn]].map((p) => new THREE.Vector3(...p));
-      pm(Sd, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.025, 6), pipe, [0, 0, 0]);
+    anim.sandNoz = [];
+    for (const [az, dir] of [[a0, -1], [a5, 1]]) for (const s of [-1, 1]) {
+      const zb = az + dir * 0.78, xb = s * 1.1, yb = 0.74, w = 0.3, h = 0.42, d = 0.42;
+      // box with the outboard wall cut away (cutaway so the sand inside shows), hopper bottom, lid + filler cap
+      pm(Sd, box(0.02, h, d), steel, [xb - s * w / 2, yb, zb]); pm(Sd, box(w, h, 0.02), steel, [xb, yb, zb - d / 2]); pm(Sd, box(w, h, 0.02), steel, [xb, yb, zb + d / 2]);
+      pm(Sd, box(w + 0.03, 0.03, d + 0.03), steel, [xb, yb + h / 2, zb]); pm(Sd, cyl(0.05, 0.05, 0.05, 14), capM, [xb, yb + h / 2 + 0.04, zb]);
+      pm(Sd, new THREE.CylinderGeometry(0.2, 0.05, 0.14, 4, 1, true, Math.PI / 4), steel, [xb, yb - h / 2 - 0.07, zb]).material.side = THREE.DoubleSide;
+      pm(Sd, box(w - 0.03, h * 0.62, d - 0.03), sm2, [xb, yb - h * 0.17, zb], null, null, false);
+      pm(Sd, box(0.012, h * 0.95, 0.025), steel, [xb + s * w / 2, yb, zb - d / 2 + 0.01]); pm(Sd, box(0.012, h * 0.95, 0.025), steel, [xb + s * w / 2, yb, zb + d / 2 - 0.01]);
+      // pipe: hopper outlet → down and in → nozzle just ahead of the wheel, ≈ 50 mm above the rail head
+      const zn = az + dir * 0.36, nz = [s * 0.535, 0.055, zn];
+      const pts = [[xb, yb - h / 2 - 0.14, zb], [xb, 0.36, zb - dir * 0.05], [s * 0.7, 0.2, az + dir * 0.48], [s * 0.56, 0.1, az + dir * 0.4], nz].map((p) => new THREE.Vector3(...p));
+      pm(Sd, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, 0.022, 8), pipe, [0, 0, 0]);
+      const nzl = pm(Sd, cyl(0.03, 0.022, 0.07, 12), pipe, [0, 0, 0]); between(nzl, [s * 0.55, 0.085, az + dir * 0.39], nz);
+      // sand film on the rail head ahead of the wheel (shown while sanding)
+      pm(Sd, box(0.06, 0.004, 0.42), film, [s * 0.53, 0.003, az + dir * 0.22], null, null, false);
+      anim.sandNoz.push({ nz, az, dir, s });
     }
-    anim.sandM = sm2;
+    anim.sandM = steel; anim.sandFilm = film;
   }
   // ================= BOGIES: Co'Co', 3 axles 1,65 m apart, wheels Ø 1.000 mm, outside axle boxes + coil springs =================
   {
@@ -584,48 +622,68 @@ export function buildLoco(opt = {}) {
     const wheelM = pmat(B, { color: '#4a4c50', roughness: 0.45, metalness: 0.85 }), treadM = pmat(B, { color: '#c9ccd0', roughness: 0.25, metalness: 1 }), axM = pmat(B, { color: '#2a2c30', roughness: 0.5, metalness: 0.6 }), shoeM = pmat(B, { color: '#3a2a20', roughness: 0.8 });
     const WG = discWheelGeo(R), coil = (() => { const pts = []; for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 2 * 5; pts.push(new THREE.Vector3(Math.cos(a) * 0.075, i / 60 * 0.26 - 0.13, Math.sin(a) * 0.075)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.016, 5); })();
     const T = P.tm, motM = pmat(T, { color: '#30343a', roughness: 0.55, metalness: 0.4 }), motL = pmat(T, { color: '#454a52', roughness: 0.5, metalness: 0.5 }), gearM = pmat(T, { color: '#b9bec4', roughness: 0.3, metalness: 0.95 });
+    const pinM = pmat(T, { color: '#d8dde2', roughness: 0.3, metalness: 0.9 });
     const GC = P.gearcase, gcM = pmat(GC, { color: '#2a2d32', roughness: 0.6, metalness: 0.3 });
-    const g = LOCO.gear, rpB = g.cd * g.N / (g.N + g.n), rpP = g.cd * g.n / (g.N + g.n), GX = 0.36, GW = 0.07;
+    const g = LOCO.gear, MO = LOCO.motor, rpB = g.cd * g.N / (g.N + g.n), rpP = g.cd * g.n / (g.N + g.n), GX = 0.36, GW = 0.07;
+    anim.near = []; anim.motorMats = []; anim.pinM = pinM;
+    const near = (o) => { anim.near.push(o); return o; };
+    // pear-shaped gear case outline (convex hull of the two gear circles + margin) in the (z, y) plane
+    const caseShape = (dz, dy) => {
+      const P2 = []; for (let k = 0; k < 64; k++) { const a = k / 64 * Math.PI * 2; P2.push([Math.cos(a) * (rpB + 0.05), Math.sin(a) * (rpB + 0.05)], [dz + Math.cos(a) * (rpP + 0.06), dy + Math.sin(a) * (rpP + 0.06)]); }
+      P2.sort((p, q) => p[0] - q[0] || p[1] - q[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+      const lo = [], up = []; for (const p of P2) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+      for (const p of P2.slice().reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+      const H = lo.slice(0, -1).concat(up.slice(0, -1)), sh = new THREE.Shape(); H.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y))); sh.closePath();
+      const ge = new THREE.ExtrudeGeometry(sh, { depth: GW + 0.07, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 2 }); ge.rotateY(-Math.PI / 2); return ge;
+    };
     LOCO.axles.forEach((az, i) => {
       const bz = LOCO.bogies[i < 3 ? 0 : 1], dzM = LOCO.motorOff[i], gam = Math.atan2(g.dy, dzM);
       const ws = new THREE.Group(); ws.position.set(0, R, az); B.g.add(ws); anim.wheels.push(ws);
-      for (const s of [-1, 1]) { const w = pm(B, WG, wheelM, [s * 0.53, 0, 0], null, ws); w.scale.x = s; const t = pm(B, cyl(R + 0.001, R + 0.001, 0.06, 40, true), treadM, [s * 0.53 + s * 0.03, 0, 0], [0, 0, Math.PI / 2], ws, false); }
+      for (const s of [-1, 1]) { const w = pm(B, WG, wheelM, [s * 0.53, 0, 0], null, ws); w.scale.x = s; const t = pm(B, cyl(R + 0.001, R + 0.001, 0.06, 40, true), treadM, [s * 0.53 + s * 0.03, 0, 0], [0, 0, Math.PI / 2], ws, false); if (s > 0) { near(w); near(t); } }
       pm(B, cyl(0.085, 0.085, 1.62, 14), axM, [0, 0, 0], [0, 0, Math.PI / 2], ws);
       // bull gear on the axle (spins with the wheelset); tooth 0 points at the motor so the pinion meshes
       pm(T, gearGeo(g.N, rpB, GW, gam), gearM, [GX, 0, 0], null, ws);
       pm(T, cyl(0.12, 0.12, 0.1, 18), gearM, [GX, 0, 0], [0, 0, Math.PI / 2], ws);
-      // traction motor: nose-suspended — axle-suspension bearings on the axle, nose on the bogie transom
+      // traction motor (Ø ≈ 0,72 m, frame ≈ 0,74 m long, minh hoạ): nose-suspended — suspension bearings on the axle, nose on the bogie transom
       const mc = [0, R + g.dy, az + dzM], mg = new THREE.Group(); mg.position.set(...mc); T.g.add(mg);
-      pm(T, cyl(0.3, 0.3, 0.6, 28), motM, [-0.02, 0, 0], [0, 0, Math.PI / 2], mg);
-      for (let k = 0; k < 8; k++) pm(T, box(0.62, 0.03, 0.05), motL, [-0.02, Math.cos(k / 8 * Math.PI * 2) * 0.3, Math.sin(k / 8 * Math.PI * 2) * 0.3], [k / 8 * Math.PI * 2, 0, 0], mg, false);
-      pm(T, cyl(0.2, 0.26, 0.08, 24), motL, [-0.35, 0, 0], [0, 0, Math.PI / 2], mg);                              // commutator end
-      pm(T, roundedBox(0.2, 0.18, 0.2, 0.03), motL, [-0.1, 0.3, 0], null, mg);                                    // terminal box (cables)
-      for (const x of [-0.22, 0.2]) { pm(T, box(0.12, 0.22, Math.abs(dzM)), motM, [x, -g.dy / 2, -dzM / 2], null, mg); pm(T, cyl(0.13, 0.13, 0.12, 18), motL, [x, -g.dy, -dzM], [0, 0, Math.PI / 2], mg); }   // suspension bearings around the axle
-      pm(T, roundedBox(0.3, 0.12, 0.3, 0.03), motM, [-0.02, 0.1, Math.sign(dzM) * 0.42], null, mg);                // nose lug
+      const mm = pmat(T, { color: '#30343a', roughness: 0.55, metalness: 0.4 }); anim.motorMats.push(mm);
+      const xm = GX - 0.06 - MO.len / 2;
+      pm(T, cyl(MO.r, MO.r, MO.len, 32), mm, [xm, 0, 0], [0, 0, Math.PI / 2], mg);
+      for (let k = 0; k < 10; k++) pm(T, box(MO.len + 0.02, 0.035, 0.05), motL, [xm, Math.cos(k / 10 * Math.PI * 2) * MO.r, Math.sin(k / 10 * Math.PI * 2) * MO.r], [k / 10 * Math.PI * 2, 0, 0], mg, false);
+      pm(T, cyl(MO.r - 0.06, MO.r - 0.02, 0.08, 28), motL, [xm - MO.len / 2 - 0.04, 0, 0], [0, 0, Math.PI / 2], mg);           // commutator end bell
+      pm(T, cyl(0.16, 0.16, 0.06, 20), motL, [GX - 0.05, 0, 0], [0, 0, Math.PI / 2], mg);                                       // pinion-end bearing cap
+      pm(T, roundedBox(0.22, 0.16, 0.22, 0.03), motL, [xm - 0.15, MO.r, 0], null, mg);                                        // terminal box (cables)
+      for (const x of [xm - 0.22, xm + 0.22]) { pm(T, box(0.12, 0.2, Math.abs(dzM) - 0.1), motM, [x, -g.dy / 2, -dzM / 2], null, mg); pm(T, cyl(0.13, 0.13, 0.12, 18), motL, [x, -g.dy, -dzM], [0, 0, Math.PI / 2], mg); }   // axle-suspension bearings
+      pm(T, roundedBox(0.3, 0.12, 0.26, 0.03), motM, [xm, 0.12, Math.sign(dzM) * (MO.r + 0.1)], null, mg);                  // nose lug (rests on the transom)
       const pin = new THREE.Group(); pin.position.set(GX, 0, 0); mg.add(pin);
-      pm(T, gearGeo(g.n, rpP, GW + 0.01, gam + Math.PI + Math.PI / g.n), gearM, [0, 0, 0], null, pin);
-      pm(T, cyl(0.05, 0.05, 0.08, 12), gearM, [-0.06, 0, 0], [0, 0, Math.PI / 2], pin);
+      pm(T, gearGeo(g.n, rpP, GW + 0.01, gam + Math.PI + Math.PI / g.n), pinM, [0, 0, 0], null, pin);
+      pm(T, cyl(0.05, 0.05, 0.08, 12), pinM, [-0.06, 0, 0], [0, 0, Math.PI / 2], pin);
       anim.pinions.push(pin);
-      // gear case (closed housing around pinion + bull gear)
-      const gd = g.cd + rpB + rpP + 0.1, gcz = Math.sign(dzM) * (g.cd + rpP - rpB) / 2;
-      pm(GC, roundedBox(GW + 0.06, 2 * rpB + 0.08, gd, 0.1), gcM, [GX, R + 0.01, az + gcz]);
+      // gear case: pear shape wrapping bull gear + pinion
+      pm(GC, caseShape(dzM, g.dy), gcM, [GX + (GW + 0.07) / 2, R, az]);
       // brake shoes on each wheel (tread brakes)
-      for (const s of [-1, 1]) for (const sd of [-1, 1]) pm(B, box(0.08, 0.3, 0.1), shoeM, [s * 0.56, R, az + sd * (R + 0.06)]);
+      for (const s of [-1, 1]) for (const sd of [-1, 1]) { const o = pm(B, box(0.08, 0.3, 0.1), shoeM, [s * 0.56, R, az + sd * (R + 0.06)]); if (s > 0) near(o); }
     });
+    const sfPts = (() => { const AX = LOCO.AX, half = AX + 0.95, top = [], bot = [], N = 120;
+      const hump = (z) => { let h = 0; for (const a of [-AX, 0, AX]) h = Math.max(h, Math.exp(-(((z - a) / 0.32) ** 2))); return h; };
+      for (let k = 0; k <= N; k++) { const z = -half + 2 * half * k / N, e = Math.min(1, (half - Math.abs(z)) / 0.35), h = hump(z);
+        top.push([z, R + 0.42 + 0.14 * h + 0.06 * (1 - e)]); bot.push([z, R + 0.42 - (0.08 + 0.16 * (1 - h)) * e - 0.0 * h + (h > 0.5 ? 0.0 : 0)]); }
+      for (const p of bot) { const h = hump(p[0]); p[1] = Math.max(R + 0.2, p[1]); if (h > 0.6) p[1] = R + 0.33; }
+      return top.concat(bot.reverse()); })();
+    const SFG = sideExtrude(sfPts, 0.14, 0.015);
     for (const bz of LOCO.bogies) {
       for (const s of [-1, 1]) {
-        const xs = s * 0.84, Lb = 2 * LOCO.AX + 1.3;
-        pm(B, roundedBox(0.14, 0.34, Lb, 0.03), frameM, [xs, R + 0.36, bz]);
-        pm(B, box(0.1, 0.1, Lb - 0.5), frameM, [xs, R + 0.12, bz]);
+        const xs = s * 0.84, Lb = 2 * LOCO.AX + 1.9, nb = (o) => (s > 0 ? near(o) : o);
+        nb(pm(B, SFG, frameM, [xs, 0, bz]));
         for (const dz of [-LOCO.AX, 0, LOCO.AX]) {
-          pm(B, roundedBox(0.22, 0.26, 0.32, 0.03), frameM, [s * 0.8, R, bz + dz]); pm(B, cyl(0.07, 0.07, 0.02, 12), yel, [s * 0.92, R, bz + dz], [0, 0, Math.PI / 2]);
-          for (const d2 of [-0.22, 0.22]) pm(B, coil, springM, [s * 0.8, R + 0.27, bz + dz + d2]);
-          pm(B, cyl(0.05, 0.05, 0.35, 10), springM, [s * 0.98, R + 0.2, bz + dz + 0.4], [0.5, 0, 0]);   // damper
+          nb(pm(B, roundedBox(0.22, 0.26, 0.32, 0.03), frameM, [s * 0.8, R, bz + dz])); nb(pm(B, cyl(0.07, 0.07, 0.02, 12), yel, [s * 0.92, R, bz + dz], [0, 0, Math.PI / 2]));
+          for (const d2 of [-0.22, 0.22]) nb(pm(B, coil, springM, [s * 0.8, R + 0.27, bz + dz + d2]));
+          nb(pm(B, cyl(0.05, 0.05, 0.35, 10), springM, [s * 0.98, R + 0.2, bz + dz + 0.4], [0.5, 0, 0]));   // damper
         }
-        pm(B, cyl(0.1, 0.1, 0.35, 12), frameM, [s * 0.98, R + 0.38, bz - 0.85], [Math.PI / 2, 0, 0]);   // brake cylinders
+        nb(pm(B, cyl(0.1, 0.1, 0.35, 12), frameM, [s * 0.98, R + 0.38, bz - 0.85], [Math.PI / 2, 0, 0]));   // brake cylinders
       }
-      for (const dz of [-LOCO.AX - 0.62, LOCO.AX + 0.62]) pm(B, box(1.82, 0.22, 0.18), frameM, [0, R + 0.38, bz + dz]);   // end transoms
-      for (const dz of [-0.82, 0.82]) pm(B, box(1.82, 0.16, 0.14), frameM, [0, R + 0.5, bz + dz]);                  // middle transoms (motor noses)
+      for (const dz of [-LOCO.AX - 0.85, LOCO.AX + 0.85]) pm(B, box(1.82, 0.22, 0.18), frameM, [0, R + 0.42, bz + dz]);   // end transoms
+      { const nz = LOCO.gear.cd + LOCO.motor.r + 0.1 - LOCO.AX; for (const dz of [nz, nz + LOCO.AX]) pm(B, box(1.82, 0.14, 0.14), frameM, [0, R + 0.3, bz + (bz > 8 ? -dz : dz)]); }   // middle transoms (motor noses rest on them)
       pm(B, box(1.7, 0.2, 0.55), frameM, [0, R + 0.62, bz]);                                                          // bolster / pivot
     }
   }
@@ -645,7 +703,7 @@ export function buildLoco(opt = {}) {
     for (const dx of [-0.12, 0, 0.12]) tube(Cb, [[dx, ytb, zt], [dx, ytb + 0.25, zt - 0.3], [dx * 1.5, YB + 2.15, LOCO.rect.z1 - 0.25], [dx * 1.5, YB + 1.95, LOCO.rect.z1 - 0.3]], 0.03, 'ac');
     LOCO.axles.forEach((az, i) => {
       const mz = az + LOCO.motorOff[i], x0 = 0.95 + (i % 3) * 0.06;
-      tube(Cb, [[0.9, YB + 0.2, LOCO.rect.z0 + 0.3], [x0, 1.02, LOCO.rect.z0 + 0.3], [x0, 1.0, mz + 0.3], [0.5, 0.98, mz], [-0.1, R + LOCO.gear.dy + 0.39, mz]], 0.028, 'dc');
+      tube(Cb, [[0.9, YB + 0.2, LOCO.rect.z0 + 0.3], [x0, 1.02, LOCO.rect.z0 + 0.3], [x0, 1.0, mz + 0.3], [0.5, 0.98, mz], [-0.22, R + LOCO.gear.dy + LOCO.motor.r + 0.08, mz]], 0.028, 'dc');
     });
     // fuel feed: tank top → up through the floor → fuel transfer pump at the engine free end
     tube(P.fuel, [[0.55, 1.06, 8.3], [0.62, 1.3, 8.1], [0.62, 1.45, 7.85], [0.45, LOCO.crankY - 0.25, 7.62]], 0.03, 'fuel');

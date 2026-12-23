@@ -14,7 +14,7 @@
   const seg = (t, a, b) => clamp((t - a) / (b - a));
   const sm = (u) => u * u * (3 - 2 * u);
   const scene = (t) => { for (let i = NS - 1; i >= 0; i--) if (t >= S[i]) return i + 1; return 1; };
-  const RY = 0.19, R = 0.5, GEAR = 70 / 15;
+  const RY = 0.19, R = 0.5, GEAR = 64 / 16;
   const INSIDE = (sc) => sc >= 2 && sc <= 10 && sc !== 7;
 
   // ---------------- events
@@ -23,7 +23,7 @@
     ghost2: [8.4, 10.6], hero2: 11.0, lab2: 10.4,
     hero3: 17.0, slow3: 16.0,
     alt4: [24.0, 25.2], glow4: 25.6, lab4: 25.0,
-    flow5: [31.8, 34.5], hero5: 34.0, lab5: 33.0,
+    flow5: [31.8, 36.4], hero5: 34.0, lab5: 33.0,
     hero6: 40.5, lab6: 39.4,
     go7: 47.2, chart7: 46.6, hero7: 49.5,
     fan8: [54.6, 56.0], heat8: 55.8, lab8: 55.2,
@@ -70,13 +70,13 @@
       case 1: return { main: local(t, V3([7.43, 4.22, -18.48], [7.16, 4.02, -16.86], u), [-1.15, 1.84, 8.07], 42) };
       case 2: return { main: local(t, V3([8.79, 7.64, -1.17], [8.32, 7.26, -0.5], u), [-0.12, 2.55, 6.14], 40) };
       case 3: return { main: local(t, V3([3.43, 4.58, 12.3], [3.16, 4.26, 11.88], u), [-0.07, 2.28, 6.21], 42) };
-      case 4: return { main: local(t, V3([5.18, 3.5, 0.6], [4.88, 3.39, 1.07], u), [-0.01, 2.14, 3.97], 42) };
-      case 5: return { main: local(t, V3([6.08, 1.9, -12.22], [5.5, 1.84, -10.66], u), [-0.92, 1.59, 8.14], 46) };
-      case 6: return { main: local(t, V3([3.71, 2.67, -1.83], [3.43, 2.54, -1.48], u), [0.07, 0.61, 2.7], 40) };
+      case 4: return { main: local(t, V3([7.42, 4.42, -1.06], [7.28, 4.24, -0.41], u), [-0.05, 2.23, 4.3], 40) };
+      case 5: return { main: local(t, V3([4.9, 7.58, 28.06], [4.63, 7.28, 27.14], u), [-0.71, 1.35, 8.75], 44) };
+      case 6: return { main: local(t, V3([5.51, 1.98, 1.31], [5.29, 1.75, 1.98], u), [0.19, 0.64, 2.75], 36) };
       case 7: { const fx = X0 + look(DIST, T.go7); return { main: { pos: [fx + lerp(7.5, 8.0, u), RY + 2.0, lerp(5.6, 5.9, u)], tgt: [fx - 9, RY + 1.6, 0], up: [0, 1, 0], fov: 46, vp: FULL } }; }
       case 8: return { main: local(t, V3([7.81, 12.17, 3.67], [7.39, 11.59, 4.47], u), [-0.18, 3.23, 12.42], 44) };
       case 9: return { main: local(t, V3([10.42, 3.77, 0.84], [9.93, 3.66, 1.85], u), [-0.07, 1.05, 8.51], 44) };
-      case 10: return { main: local(t, V3([3.01, 0.92, -0.97], [2.95, 0.9, -0.6], u), [0.48, 0.55, 2.37], 40) };
+      case 10: return { main: local(t, V3([2.23, 1.03, -2.04], [2.15, 1.0, -1.81], u), [0.79, 0.54, 2.13], 40) };
       case 11: { const c0 = X0 + look(DIST, S[10]); const cx = c0 + 26 + 14 * (t - S[10]); return { main: { pos: [cx, RY + 3.6, 11], tgt: [front(t) - 3, RY + 1.6, 0], up: [0, 1, 0], fov: 44, vp: FULL } }; }
       default: { const c0 = X0 + look(DIST, S[10]); const cx = c0 + 26 + 14 * (t - S[10]); return { main: { pos: [cx, RY + 3.6 + 2 * e, 11 + 1.5 * e], tgt: [front(t) - 3, RY + 1.6, 0], up: [0, 1, 0], fov: 44, vp: FULL } }; }
     }
@@ -100,21 +100,21 @@
     const hideAll = (except) => { for (const k of ['alt', 'altCut', 'rect', 'cables', 'cool', 'fuel', 'sand', 'aux']) if (!except.includes(k)) L[k] = { vis: false }; };
     const shellGhost = 0.1;
     if (sc === 2) { const g = sm(seg(t, T.ghost2[0], T.ghost2[1])); L.shell = { a: 1 - (1 - shellGhost) * g }; hideAll(['aux']); L.aux = { a: 1 - 0.8 * g }; L.engine = { a: 1 }; L.frame = { a: 1 }; L.bogie = { a: 1 - 0.55 * g }; L.tm = { a: 1 - 0.55 * g }; L.gearcase = { a: 1 - 0.55 * g }; }
-    if (sc === 3) { L.shell = { vis: false }; hideAll([]); L.engine = { a: 0.14 }; L.engCut = { a: 1 }; L.bogie = { vis: false }; L.tm = { vis: false }; L.gearcase = { vis: false }; L.frame = { a: 0.5 }; }
-    if (sc === 4) { L.shell = { a: shellGhost }; hideAll(['alt', 'altCut']); const op = sm(seg(t, T.alt4[0], T.alt4[1])); L.engine = { a: G }; L.engCut = { vis: false }; L.alt = { a: 1 }; L.altCut = { a: op }; L.bogie = { a: G }; L.tm = { a: G }; L.gearcase = { a: G }; }
-    if (sc === 5) { L.shell = { a: shellGhost }; hideAll(['alt', 'rect', 'cables']); L.engine = { a: G }; L.alt = { a: 0.55 }; L.rect = { a: 1, glow: 0.3 * sm(seg(t, S[4] + 0.3, S[4] + 1)), col: '#6fe3ff' }; L.cables = { a: 1 }; L.bogie = { a: 0.45 }; L.tm = { a: 1, glow: 0.45 * sm(seg(t, T.flow5[1] - 0.5, T.flow5[1] + 0.4)), col: '#6fe3ff' }; L.gearcase = { a: 0.45 }; }
-    if (sc === 6) { L.shell = { a: 0.06 }; hideAll(['cables']); L.engine = { a: G }; L.cables = { a: 0.7 }; L.bogie = { a: 0.28 }; L.tm = { a: 1 }; L.gearcase = { a: 0.12 }; L.frame = { a: 0.35 }; L.aux = { vis: false }; }
-    if (sc === 8) { L.shell = { a: shellGhost }; hideAll(['cool']); L.engine = { a: 0.55, glow: 0.35, col: '#ff7a2a' }; L.cool = { a: 1 }; L.bogie = { a: G }; L.tm = { a: G }; L.gearcase = { a: G }; }
+    if (sc === 3) { L.shell = { vis: false }; hideAll([]); L.engine = { a: 0.32 }; L.engCut = { a: 1 }; L.bogie = { vis: false }; L.tm = { vis: false }; L.gearcase = { vis: false }; L.frame = { a: 0.5 }; }
+    if (sc === 4) { L.shell = { vis: false }; hideAll(['alt', 'altCut']); const op = sm(seg(t, T.alt4[0], T.alt4[1])); L.engine = { a: 0.55 }; L.frame = { a: 0.6 }; L.engCut = { vis: false }; L.alt = { a: 1 }; L.altCut = { a: op }; L.bogie = { a: G }; L.tm = { a: G }; L.gearcase = { a: G }; }
+    if (sc === 5) { L.shell = { vis: false }; hideAll(['alt', 'rect', 'cables']); L.frame = { vis: false }; L.engine = { a: 0.45 }; L.alt = { a: 0.8 }; L.rect = { a: 1 }; L.cables = { a: 1 }; L.bogie = { a: 0.5 }; L.tm = { a: 1 }; L.gearcase = { a: 0.5 }; }
+    if (sc === 6) { L.shell = { vis: false }; hideAll([]); L.engine = { vis: false }; L.bogie = { a: 1 }; L.tm = { a: 1 }; L.gearcase = { a: 0.36 }; L.frame = { vis: false }; }
+    if (sc === 8) { L.shell = { a: 0.06 }; hideAll(['cool']); L.engine = { a: 0.55, glow: 0.35, col: '#ff7a2a' }; L.cool = { a: 1 }; L.bogie = { a: G }; L.tm = { a: G }; L.gearcase = { a: G }; }
     if (sc === 9) { L.shell = { a: shellGhost }; hideAll(['fuel', 'cool']); L.cool = { a: G }; L.engine = { a: 0.6 }; L.fuel = { a: 1 }; L.bogie = { a: 0.45 }; L.tm = { a: 0.45 }; L.gearcase = { a: 0.45 }; }
-    if (sc === 10) { L.shell = { a: 0.14 }; hideAll(['sand', 'fuel']); L.fuel = { a: G }; L.engine = { a: G }; L.sand = { a: 1, glow: 0.3 * sm(seg(t, T.sand10[0] - 0.3, T.sand10[0] + 0.3)), col: '#ffd9a0' }; L.bogie = { a: 1 }; L.tm = { a: 0.6 }; L.gearcase = { a: 0.6 }; }
+    if (sc === 10) { L.shell = { vis: false }; hideAll(['sand']); L.frame = { vis: false }; L.engine = { vis: false }; L.sand = { a: 1 }; L.bogie = { a: 1 }; L.tm = { a: 1 }; L.gearcase = { a: 1 }; }
     return L;
   }
   // flow animation state for the cables / fuel pipe: {on 0..1, speed m/s of the glow pattern}
   function flows(t) {
     const sc = scene(t);
     if (sc === 4) return { ac: 0.85 * sm(seg(t, T.glow4, T.glow4 + 0.6)), dc: 0, fuel: 0 };
-    if (sc === 5) { const k = seg(t, T.flow5[0], T.flow5[1]); return { ac: 1, dc: 1, reach: k, fuel: 0 }; }
-    if (sc === 6) return { ac: 0, dc: 0.7, reach: 1, fuel: 0 };
+    if (sc === 5) { const k = 1.05 * seg(t, T.flow5[0], T.flow5[1]); return { ac: 1, dc: 1, reach: k, fuel: 0 }; }
+    if (sc === 6) return { ac: 0, dc: 0, reach: 1, fuel: 0 };
     if (sc === 9) return { ac: 0, dc: 0, fuel: sm(seg(t, T.fuel9 - 0.3, T.fuel9 + 0.5)) };
     return { ac: 0, dc: 0, fuel: 0 };
   }
