@@ -17,6 +17,8 @@ Không tự đổi loại. Nếu anh không nói loại nào, mặc định là 
 | **F. 3D (Three.js)** | "3D", "vẽ 3D" | `pieces/diem-mu-xe-tai-hyperframes` | Theo `channel/HYPERFRAMES-3D.md`. Người và xe phải vẽ chi tiết. Mỗi lần dựng lại mất khoảng 40 phút. Kết hợp được với C, D hoặc E. |
 | **G. Bài FB có ảnh (không phải video)** | "bài viết", "recap", "ảnh để đăng" | `channel/fb-recap/` | Ảnh 1080×1350 kèm bài viết khoảng 1.000 ký tự. |
 
+**Mọi video không quá 3 phút (≤ 180 s)** (anh yêu cầu 22–23/12). Kịch bản lồng tiếng dài quá thì bỏ bớt câu phụ trước khi tạo giọng.
+
 **Giọng đọc cho loại D và E:** Tuan Anh – Storyteller (`YeV2u3R2gzLArVTYTis8`), model eleven_v3.
 
 ## 1. Nội dung và kịch bản
