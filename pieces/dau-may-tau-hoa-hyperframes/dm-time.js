@@ -23,7 +23,7 @@
     ghost2: [8.4, 10.6], hero2: 11.0, lab2: 10.4,
     hero3: 17.0, slow3: 16.0,
     alt4: [24.0, 25.2], glow4: 25.6, lab4: 25.0,
-    flow5: [31.8, 36.4], hero5: 34.0, lab5: 33.0,
+    flow5: [32.4, 36.6], hero5: 34.0, lab5: 33.0,
     hero6: 40.5, lab6: 39.4,
     go7: 47.2, chart7: 46.6, hero7: 49.5,
     fan8: [54.6, 56.0], heat8: 55.8, lab8: 55.2,
@@ -35,25 +35,35 @@
 
   // ---------------- locomotive speed v(t) (m/s) and its integral dist(t), tabulated at 1 kHz (monotone)
   const VREAL = 60 / 3.6, VSLOW = 1.1;               // scene 1: 60 km/h (minh hoạ); inside scenes: slowed picture
+  // ONE continuous take, scenes 3–6 (S[2] → S[6]): cylinders in slow motion, then the clock ramps to real time while the camera
+  // follows the power path crank → alternator → rectifier → cables → traction motor → pinion/bull gear → wheel on the rail.
+  // Real speeds in the take (minh hoạ): diesel ≈ 650 vòng/phút, train rolling at ≈ 12 km/h.
+  const TAKE = [S[2], S[6]], RAMP = [20.5, 23.5], SLOWMO = 1 / 40, VTAKE = 12 / 3.6, NTAKE = 650 / 60;
+  const inTake = (t) => t >= TAKE[0] && t < TAKE[1];
+  function rho(t) {                                    // playback rate of the world clock inside the take (1 = real time)
+    if (!inTake(t)) return 1;
+    return SLOWMO * Math.pow(1 / SLOWMO, sm(seg(t, RAMP[0], RAMP[1])));
+  }
   function vel(t) {
     const sc = scene(t);
+    if (inTake(t)) return VTAKE * rho(t);
     if (sc === 1) return VREAL;
     if (sc === 7) { const u = t - T.go7; return u <= 0 ? 0 : Math.min(0.45 * u, 0.45 * 6.8) * sm(clamp(u / 0.8)); }   // starting from standstill, ≈ 0,45 m/s² minh hoạ
     if (sc === 11) return 12 + 1.0 * (t - S[10]);
     if (sc === 12) return 19.5 + 0.6 * (t - S[11]);
     return VSLOW;
   }
-  const HZ = 1000, NT = Math.ceil(DUR * HZ) + 2, DIST = new Float64Array(NT), THETA = new Float64Array(NT);
+  const HZ = 1000, NT = Math.ceil(DUR * HZ) + 2, DIST = new Float64Array(NT), THETA = new Float64Array(NT), TAUA = new Float64Array(NT);
   // engine crankshaft speed (rev/s shown): real 30 rev/s (1.800 vòng/phút) only off-screen; inside scenes slowed
   function revs(t) {
     const sc = scene(t);
-    if (sc === 3) return 0.28 + 0.5 * sm(seg(t, S[3] - 1.2, S[3]));
+    if (inTake(t)) return NTAKE * rho(t);
     if (INSIDE(sc)) return 0.9;
     return 30;
   }
-  for (let i = 1; i < NT; i++) { const t = (i - 0.5) / HZ; DIST[i] = DIST[i - 1] + vel(t) / HZ; THETA[i] = THETA[i - 1] + 2 * Math.PI * revs(t) / HZ; }
+  for (let i = 1; i < NT; i++) { const t = (i - 0.5) / HZ; DIST[i] = DIST[i - 1] + vel(t) / HZ; THETA[i] = THETA[i - 1] + 2 * Math.PI * revs(t) / HZ; TAUA[i] = TAUA[i - 1] + rho(t) / HZ; }
   const look = (A, t) => { const f = clamp(t, 0, DUR) * HZ, i = Math.floor(f), w = f - i; return A[Math.min(i, NT - 1)] * (1 - w) + A[Math.min(i + 1, NT - 1)] * w; };
-  const dist = (t) => look(DIST, t), theta = (t) => look(THETA, t);
+  const dist = (t) => look(DIST, t), theta = (t) => look(THETA, t), tau = (t) => look(TAUA, t);
   const X0 = 40;                                      // world X of the loco front at t = 0
   const front = (t) => X0 + dist(t);
   const lw = (fx, p) => [fx - p[2], RY + p[1], p[0]];
@@ -64,10 +74,85 @@
   const FULL = [0, 0, 1080, 1920];
   const V3 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
   const local = (t, pos, tgt, fov) => { const fx = front(t); return { pos: lw(fx, pos), tgt: lw(fx, tgt), up: [0, 1, 0], fov, vp: FULL }; };
+  // the take's camera: keyframes [time, pos, look-target, fov] in the loco frame, joined by a cubic Hermite spline in time
+  // (Catmull-Rom tangents for uneven spacing: velocity is continuous, zero at both ends) — no cuts from S[2] to S[6].
+  const TK = [
+    [15.5, [3.6, 4.7, 12.6], [-0.05, 2.3, 6.3], 42],      // A: behind/above the V12, cylinders in slow motion
+    [19.5, [2.85, 3.7, 10.5], [0, 2.15, 6.2], 42],
+    [22.5, [2.4, 3.0, 8.6], [0, 2.1, 5.6], 44],           //    clock ramps to real time; the dolly drops low along the engine
+    [25.0, [3.1, 3.1, 8.0], [0, 2.15, 4.4], 42],          // B: past the cylinder heads toward the flywheel and alternator
+    [27.5, [4.6, 3.3, 5.2], [0, 2.15, 3.95], 40],         //    alternator side-on, rotor turning in the cut-open frame
+    [30.0, [6.2, 4.6, 0.8], [0, 2.3, 3.6], 42],           //    swing forward: alternator + rectifier cabinet
+    [32.0, [7.5, 7.6, -3.8], [-0.3, 1.9, 4.6], 44],       // C: crane up and back with the cables …
+    [34.5, [5.73, 7.64, -8.35], [-0.85, 1.32, 7.96], 50], //    … current runs down to all 6 motors (reveal)
+    [36.8, [4.9, 6.6, -6.8], [-0.6, 1.2, 7.0], 48],
+    [39.5, [6.0, 1.9, 1.2], [0.25, 0.62, 2.8], 38],       // D: swoop down to the leading motor, pinion and bull gear
+    [42.0, [5.2, 1.45, 1.9], [0.2, 0.62, 2.8], 36],
+    [44.3, [4.2, 0.75, 0.2], [0.4, 0.5, 2.55], 38],       //    lower and forward: the wheel rolling on the rail
+    [46.0, [3.7, 0.4, -0.9], [0.45, 0.48, 2.5], 40],
+  ];
+  function hermite(i, t, k) {
+    const P = (j) => TK[Math.max(0, Math.min(TK.length - 1, j))], a = P(i), b = P(i + 1), h = b[0] - a[0], u = (t - a[0]) / h;
+    const tan = (j) => (j <= 0 || j >= TK.length - 1 ? null : P(j));
+    const m = (j) => { if (j <= 0 || j >= TK.length - 1) return k === 3 ? 0 : [0, 0, 0]; const p = P(j - 1), q = P(j + 1), dt = q[0] - p[0]; return k === 3 ? (q[3] - p[3]) / dt : q[k].map((v, c) => (v - p[k][c]) / dt); };
+    const h00 = 2 * u ** 3 - 3 * u * u + 1, h10 = u ** 3 - 2 * u * u + u, h01 = -2 * u ** 3 + 3 * u * u, h11 = u ** 3 - u * u, ma = m(i), mb = m(i + 1);
+    if (k === 3) return h00 * a[3] + h10 * h * ma + h01 * b[3] + h11 * h * mb;
+    return a[k].map((v, c) => h00 * v + h10 * h * ma[c] + h01 * b[k][c] + h11 * h * mb[c]);
+  }
+  // subject of each stage (loco frame box) — kept inside the Reels-safe area by a soft framing correction (pan/tilt, dolly back)
+  const FOCUS = {
+    A: [-0.4, 0.4, 1.75, 2.75, 5.3, 7.1],              // crankshaft + pistons
+    B: [-0.62, 0.62, 1.43, 2.67, 3.3, 4.6],            // alternator
+    C: [-1.1, 1.1, 0.3, 3.1, 2.45, 13.8],              // rectifier → cables → 6 motors
+    D: [0.3, 0.45, 0.06, 1.0, 2.05, 3.45],             // bull gear + pinion
+  };
+  // C grows with the current: first the rectifier and the cable drop, then the whole run to the 6th motor
+  const focusBox = (k, t) => (k === 'C' ? [-1.1, 1.1, 0.3, 3.1, 2.45, lerp(4.6, 13.8, sm(seg(t, 32.6, 34.6)) - sm(seg(t, 36.4, 38.0)))] : FOCUS[k]);
+  const stageW = (t) => { const w = { A: 1, B: 0, C: 0, D: 0 }; for (const [, a, b, p, q] of TB) { const k = sm(seg(t, a, b)); if (k > 0) { w[q] += w[p] * k; w[p] *= 1 - k; } } return w; };
+  // every stage whose weight is non-zero keeps its subject safe (weight → strength, so the correction is continuous in time)
+  function takeCamFix(t) {
+    let i = 0; while (i < TK.length - 2 && t >= TK[i + 1][0]) i++;
+    const tt = clamp(t, TK[0][0], TK[TK.length - 1][0]);
+    const c = local(t, hermite(i, tt, 1), hermite(i, tt, 2), hermite(i, tt, 3)), w = stageW(t), fx = front(t);
+    const boxes = Object.keys(w).filter((k) => w[k] > 0.001).map((k) => { const B = focusBox(k, t), pts = []; for (const x of [B[0], B[1]]) for (const y of [B[2], B[3]]) for (const z of [B[4], B[5]]) pts.push(lw(fx, [x, y, z])); return { e: sm(clamp(w[k] / 0.3)), pts }; });
+    let tgt = c.tgt.slice(), pos = c.pos.slice();
+    for (let it = 0; it < 24; it++) {
+      const cc = { ...c, pos, tgt }; let up = 0, down = 0, left = 0, right = 0, grow = 1, zs = 0, zn = 0, U = [1e9, -1e9, 1e9, -1e9], ue = 1;
+      for (const bx of boxes) {
+        const P = bx.pts.map((p) => project(cc, p)).filter((q) => q[2] > 0.2); if (!P.length) continue;
+        const y0 = Math.min(...P.map((q) => q[1])), y1 = Math.max(...P.map((q) => q[1])), x0 = Math.min(...P.map((q) => q[0])), x1 = Math.max(...P.map((q) => q[0]));
+        const lo = P.filter((q) => q[1] > 900), xr = lo.length ? Math.max(...lo.map((q) => q[0])) : x0;
+        grow = Math.max(grow, 1 + bx.e * (Math.max((y1 - y0) / 800, (xr - x0) / 740) - 1));
+        up = Math.max(up, bx.e * Math.max(0, y1 - 1420)); down = Math.max(down, bx.e * Math.max(0, 600 - y0));
+        left = Math.max(left, bx.e * Math.max(0, xr - 900)); right = Math.max(right, bx.e * Math.max(0, 150 - x0));
+        for (const q of P) { zs += q[2]; zn++; }
+        U = [Math.min(U[0], y0), Math.max(U[1], y1), Math.min(U[2], x0), Math.max(U[3], xr)]; ue = Math.min(ue, bx.e);
+      }
+      if (!zn) break;
+      if (boxes.length > 1) grow = Math.max(grow, 1 + ue * (Math.max((U[1] - U[0]) / 800, (U[3] - U[2]) / 740) - 1));
+      if (grow > 1.005) { const k = 1 + (grow - 1) * 0.7; pos = tgt.map((v, j) => v + (pos[j] - v) * k); continue; }
+      const dy = up - down, dx = left - right; if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) break;
+      const f = norm(sub(tgt, pos)), r = norm(cross(f, [0, 1, 0])), u = cross(r, f), sc = (zs / zn) / (960 / Math.tan(c.fov * Math.PI / 360));
+      tgt = tgt.map((v, j) => v + r[j] * dx * sc - u[j] * dy * sc);
+    }
+    return { ...c, pos, tgt, raw: c };
+  }
+  // the framing correction, low-pass filtered in time (Gaussian σ 0,35 s) so the camera never twitches
+  const FX_DT = 0.05, FX_N = Math.round((TAKE[1] - TAKE[0]) / FX_DT) + 1; let FXS = null;
+  function fxInit() {
+    const FXD = []; for (let k = 0; k < FX_N; k++) { const c = takeCamFix(TAKE[0] + k * FX_DT); FXD.push([...c.pos.map((v, j) => v - c.raw.pos[j]), ...c.tgt.map((v, j) => v - c.raw.tgt[j])]); }
+    FXS = FXD.map((_, k) => { const o = [0, 0, 0, 0, 0, 0]; let ws = 0; for (let d = -24; d <= 24; d++) { const q = Math.max(0, Math.min(FX_N - 1, k + d)), w = Math.exp(-0.5 * (d * FX_DT / 0.35) ** 2); ws += w; for (let j = 0; j < 6; j++) o[j] += w * FXD[q][j]; } return o.map((v) => v / ws); });
+  }
+  function takeCam(t) {
+    if (!FXS) fxInit();
+    const c = takeCamFix(t).raw, f = clamp((t - TAKE[0]) / FX_DT, 0, FX_N - 1), k = Math.min(FX_N - 2, Math.floor(f)), w = f - k, D = FXS[k].map((v, j) => v * (1 - w) + FXS[k + 1][j] * w);
+    return { ...c, pos: c.pos.map((v, j) => v + D[j]), tgt: c.tgt.map((v, j) => v + D[3 + j]) };
+  }
   function cams(t) {
     const sc = scene(t), u = seg(t, S[sc - 1], S[sc]), e = sm(u);
+    if (inTake(t)) return { main: takeCam(t) };
     switch (sc) {
-      case 1: return { main: local(t, V3([7.43, 4.22, -18.48], [7.16, 4.02, -16.86], u), [-1.15, 1.84, 8.07], 42) };
+      case 1: return { main: local(t, V3([6.9, 1.5, -17.5], [6.3, 1.8, -14.5], e * 0.4 + u * 0.6), [-1.6, 2.1, 8.0], 42) };   // low tracking shot alongside, sliding back along the cab
       case 2: return { main: local(t, V3([8.79, 7.64, -1.17], [8.32, 7.26, -0.5], u), [-0.12, 2.55, 6.14], 40) };
       case 3: return { main: local(t, V3([3.43, 4.58, 12.3], [3.16, 4.26, 11.88], u), [-0.07, 2.28, 6.21], 42) };
       case 4: return { main: local(t, V3([7.42, 4.42, -1.06], [7.28, 4.24, -0.41], u), [-0.05, 2.23, 4.3], 40) };
@@ -77,8 +162,8 @@
       case 8: return { main: local(t, V3([7.81, 12.17, 3.67], [7.39, 11.59, 4.47], u), [-0.18, 3.23, 12.42], 44) };
       case 9: return { main: local(t, V3([10.42, 3.77, 0.84], [9.93, 3.66, 1.85], u), [-0.07, 1.05, 8.51], 44) };
       case 10: return { main: local(t, V3([2.23, 1.03, -2.04], [2.15, 1.0, -1.81], u), [0.79, 0.54, 2.13], 40) };
-      case 11: { const c0 = X0 + look(DIST, S[10]); const cx = c0 + 26 + 14 * (t - S[10]); return { main: { pos: [cx, RY + 3.6, 11], tgt: [front(t) - 3, RY + 1.6, 0], up: [0, 1, 0], fov: 44, vp: FULL } }; }
-      default: { const c0 = X0 + look(DIST, S[10]); const cx = c0 + 26 + 14 * (t - S[10]); return { main: { pos: [cx, RY + 3.6 + 2 * e, 11 + 1.5 * e], tgt: [front(t) - 3, RY + 1.6, 0], up: [0, 1, 0], fov: 44, vp: FULL } }; }
+      case 11: { const c0 = X0 + look(DIST, S[10]); const cx = c0 + 26 + 14 * (t - S[10]); return { main: { pos: [cx, RY + 1.3 + 0.6 * u, 8.5], tgt: [front(t) - 3, RY + 1.9, 0], up: [0, 1, 0], fov: 44, vp: FULL } }; }
+      default: { const c0 = X0 + look(DIST, S[10]); const cx = c0 + 26 + 14 * (t - S[10]); return { main: { pos: [cx, RY + 1.9 + 3 * e, 8.5 + 3 * e], tgt: [front(t) - 3, RY + 1.9 - 0.3 * e, 0], up: [0, 1, 0], fov: 44, vp: FULL } }; }
     }
   }
   // world → screen through a camera {pos,tgt,up,fov,vp}; returns [x, y, depth] (depth ≤ 0 = behind)
@@ -94,8 +179,27 @@
 
   // what is shown in each scene: part → {a: opacity, glow, vis}. Parts are introduced one at a time (one new part per scene).
   //   shell: outside skin · engine/engCut · alt/altCut · rect · cables · tm (traction motors + gears) · gearcase · bogie · cool · fuel · sand · aux
+  // the take: per-stage opacities, crossfaded around the stage changes (never popping while the camera moves)
+  const TL = {     //   frame engine engCut alt  altCut rect cables bogie tm   gearcase
+    A: [0.5, 0.32, 1, 0.55, 1, 0, 0, 0, 0, 0],
+    B: [0.4, 0.3, 1, 1, 1, 0.55, 0.8, 0.25, 0.25, 0.15],
+    C: [0, 0.35, 0.5, 0.8, 1, 1, 1, 0.55, 1, 0.45],
+    D: [0, 0, 0, 0, 0, 0, 0, 1, 1, 0.36],
+  };
+  const TKEYS = ['frame', 'engine', 'engCut', 'alt', 'altCut', 'rect', 'cables', 'bogie', 'tm', 'gearcase'];
+  const TB = [[23.5, 22.5, 24.5, 'A', 'B'], [31, 30.0, 32.0, 'B', 'C'], [38.5, 36.9, 38.6, 'C', 'D']];
+  function takeLooks(t) {
+    let v = TL.A.slice();
+    for (const [, a, b, p, q] of TB) { const w = sm(seg(t, a, b)); if (w > 0) v = TL[p].map((x, i) => lerp(x, TL[q][i], w)); }
+    const L = { shell: { vis: false }, cool: { vis: false }, fuel: { vis: false }, sand: { vis: false }, aux: { vis: false } };
+    TKEYS.forEach((k, i) => (L[k] = v[i] < 0.01 ? { vis: false } : { a: v[i] }));
+    return L;
+  }
+  // near-side wheels / treads / brake shoes / side frame: faded out so the gears face the camera, faded back for the wheel on the rail
+  const nearA = (t) => (inTake(t) ? 1 - sm(seg(t, 36.9, 38.4)) + sm(seg(t, 43.4, 45.2)) : 1);
   function looks(t) {
-    const sc = scene(t), G = 0.32;            // ghost opacity for parts already met but not the subject
+    const sc = scene(t), G = 0.32;
+    if (inTake(t)) return takeLooks(t);            // ghost opacity for parts already met but not the subject
     const L = { shell: { a: 1 }, frame: { a: 1 }, engine: { a: 1 }, engCut: { vis: false }, alt: { a: 1 }, altCut: { vis: false }, rect: { a: 1 }, cables: { a: 1 }, bogie: { a: 1 }, tm: { a: 1 }, gearcase: { a: 1 }, cool: { a: 1 }, fuel: { a: 1 }, sand: { a: 1 }, aux: { a: 1 } };
     const hideAll = (except) => { for (const k of ['alt', 'altCut', 'rect', 'cables', 'cool', 'fuel', 'sand', 'aux']) if (!except.includes(k)) L[k] = { vis: false }; };
     const shellGhost = 0.1;
@@ -112,6 +216,7 @@
   // flow animation state for the cables / fuel pipe: {on 0..1, speed m/s of the glow pattern}
   function flows(t) {
     const sc = scene(t);
+    if (inTake(t)) { const k = 1.05 * seg(t, T.flow5[0], T.flow5[1]); return { ac: 0.9 * sm(seg(t, T.glow4, T.glow4 + 0.8)), dc: t > T.flow5[0] ? 1 : 0, reach: k, fuel: 0 }; }
     if (sc === 4) return { ac: 0.85 * sm(seg(t, T.glow4, T.glow4 + 0.6)), dc: 0, fuel: 0 };
     if (sc === 5) { const k = 1.05 * seg(t, T.flow5[0], T.flow5[1]); return { ac: 1, dc: 1, reach: k, fuel: 0 }; }
     if (sc === 6) return { ac: 0, dc: 0, reach: 1, fuel: 0 };
@@ -123,5 +228,5 @@
   const torqueE = (v) => (v < 0.12 ? 1 : Math.min(1, 0.12 / v) * 0.98 + 0.02);
   const torqueD = (v) => (v < 0.33 ? 0 : 0.55 + 0.25 * Math.sin(Math.PI * (v - 0.33) / 0.67) - 0.1 * (v - 0.33));
 
-  G.DM = { DUR, S, NS, T, RY, R, GEAR, VREAL, VSLOW, X0, scene, clamp, lerp, seg, sm, vel, dist, theta, front, lw, wheelAng, pinAng, revs, cams, project, looks, flows, torqueE, torqueD, INSIDE };
+  G.DM = { focusBox, FOCUS, stageW, TAKE, RAMP, inTake, rho, tau, nearA, VTAKE, NTAKE, DUR, S, NS, T, RY, R, GEAR, VREAL, VSLOW, X0, scene, clamp, lerp, seg, sm, vel, dist, theta, front, lw, wheelAng, pinAng, revs, cams, project, looks, flows, torqueE, torqueD, INSIDE };
 })(typeof window !== 'undefined' ? window : globalThis);

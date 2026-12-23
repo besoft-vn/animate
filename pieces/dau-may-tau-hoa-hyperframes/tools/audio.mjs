@@ -4,7 +4,7 @@
 //   wheels (steel wheels over rail joints), horn (two-tone air horn), fan (radiator cooling fan).
 // Each is made into a seamless loop (crossfaded ends) and played with a gain envelope and, where speed changes, a playback rate.
 //   outside, real speed (S1, S11, S12): engine under load + wheels + motor whine; horn at T.horn1 and T.horn11.
-//   inside, slowed picture (S2–S6, S8–S10): engine idle (louder in the engine scenes S2–S4), whine under the motor scene S6, fan in S8.
+//   inside (S2, S8–S10): engine idle, fan in S8. The continuous take S3–S6: see THE TAKE below.
 //   S7 start from standstill: idle → load as the throttle opens at T.go7; whine and wheel joints rise with speed.
 //   music bed: soft pad + bass + plucks (A major-ish, 84 BPM) the whole way; plucks on hero numbers; end chord. No synthesized swishes.
 // usage: node tools/audio.mjs → audio-raw.wav; then: ffmpeg -y -i audio-raw.wav -af "volume=GAIN,alimiter=limit=0.82:level=false" audio.wav
@@ -64,15 +64,26 @@ const OUT = (s) => s === 1 || s === 11 || s === 12;
 const lvl = (tab) => (t) => { const s = sc(t), v = tab[s] ?? 0, s0 = S[s - 1]; if (s > 1 && t - s0 < 0.35) { const p = tab[s - 1] ?? 0, w = (t - s0) / 0.35; return p + (v - p) * w; } return v; };
 const fadeEnd = (t) => 1 - 0.8 * seg(t, DUR - 3.5, DUR);
 // engine idle: inside scenes (louder in the engine scenes), S7 before the throttle opens
-const gIdle = lvl({ 2: 0.6, 3: 0.6, 4: 0.55, 5: 0.45, 6: 0.36, 8: 0.36, 9: 0.48, 10: 0.42 });
-play(IDLE, 0, DUR, (t) => (sc(t) === 7 ? 0.45 * (1 - seg(t, T.go7, T.go7 + 1.2)) : gIdle(t)), (t) => (sc(t) === 3 ? 0.72 + 0.28 * seg(t, S[3] - 1.2, S[3]) : 1));   // scene 3 picture is slowed: engine sound slowed (lower) to match
+const gIdle = lvl({ 2: 0.6, 8: 0.36, 9: 0.48, 10: 0.42 });
+// THE TAKE (S[2] → S[6], one continuous shot): sound follows the camera along the power path.
+//   slow motion on the cylinders: idle played slowed (0,72×); as the clock ramps to real time the engine opens up (load loop, normal rate);
+//   the engine recedes as the camera leaves it; alternator hum = the traction-motor recording pitched down (a real electric-machine sound,
+//   not a synthesized tone); the whine rises as current reaches the motors; wheel/rail sound rises as the camera comes down to the wheel.
+const TK = K.TAKE, inT = (t) => t >= TK[0] && t < TK[1], ramp = (t) => K.seg(t, K.RAMP[0], K.RAMP[1]);
+const near = (t) => 1 - 0.62 * K.sm(seg(t, 26.5, 33.5)) - 0.1 * K.sm(seg(t, 37, 42));      // how close the camera is to the engine
+const edge = (t) => Math.min(1, (t - TK[0]) / 0.35, (TK[1] - t) / 0.35);
+play(IDLE, 0, DUR, (t) => (sc(t) === 7 ? 0.45 * (1 - seg(t, T.go7, T.go7 + 1.2)) : inT(t) ? 0.62 * (1 - K.sm(ramp(t))) * edge(t) : gIdle(t)),
+  (t) => (inT(t) ? 0.72 + 0.28 * ramp(t) : 1));
+play(LOAD, TK[0], TK[1], (t) => 0.62 * K.sm(seg(t, K.RAMP[0] + 0.6, K.RAMP[1])) * near(t) * edge(t), (t) => 0.8 + 0.2 * ramp(t), 0, 4.0);
+play(WHINE, TK[0], TK[1], (t) => (0.13 * K.sm(seg(t, 24.2, 26.0)) * (1 - K.sm(seg(t, 31, 33)))) * edge(t), () => 0.55, -0.15, 1.3);   // alternator hum
+play(WHINE, TK[0], TK[1], (t) => (0.42 * K.sm(seg(t, T.flow5[0], T.flow5[1])) + 0.1 * K.sm(seg(t, 38.5, 41))) * edge(t), (t) => 0.78 + 0.22 * seg(t, T.flow5[0], 40), 0.1);
+play(WHEEL, TK[0], TK[1], (t) => 0.72 * K.sm(seg(t, 37.5, 44.5)) * edge(t), () => 0.64);
 // engine under load: outside at speed, S7 from the throttle
 const gLoad = lvl({ 1: 0.4, 11: 0.42, 12: 0.34 });
 play(LOAD, 0, DUR, (t) => (sc(t) === 7 ? 0.6 * seg(t, T.go7 - 0.2, T.go7 + 1.0) : gLoad(t)) * fadeEnd(t) * Math.min(1, t / 0.4), () => 1, 0, 2.5);
 // traction motor whine: pitch follows train speed outside / in S7, slow in S6 (motor scene)
 const vN = (t) => clamp(K.vel(t) / 25, 0, 1.2);
-play(WHINE, 0, DUR, (t) => { const s = sc(t); if (s === 6) return 0.2 * lvl({ 6: 1 })(t); if (OUT(s)) return 0.2 * fadeEnd(t); return 0; },
-  (t) => (sc(t) === 6 ? 0.8 : 0.9 + 0.25 * vN(t)));
+play(WHINE, 0, DUR, (t) => (OUT(sc(t)) ? 0.2 * fadeEnd(t) : 0), (t) => 0.9 + 0.25 * vN(t));
 // S7: the whine recording itself rises as the train accelerates from standstill — played once from the throttle
 shot('motor_whine2.f32', T.go7 - 0.1, 0.4, 0.35, 0.25, 0.4);
 // wheels over rail joints: rate ∝ speed (16,7 m/s ↔ the recording's pace, ≈ minh hoạ), level grows with speed

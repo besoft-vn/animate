@@ -62,6 +62,7 @@ Không tìm được bản vẽ bố trí chung (GA) công khai của D19E/CKD7F
 - [E] Cảnh 1: đầu máy chạy 60 km/h (16,7 m/s) — minh hoạ ("tốc độ thật" = không làm chậm hình).
 - [E] Cảnh 7: khởi hành gia tốc ≈ 0,45 m/s² — minh hoạ.
 - [E] Cảnh 11–12: ≈ 43 → 75 km/h, dưới 120 km/h tối đa.
+- [E] Cú máy liền (cảnh 3–6): sau 23,5 s là "tốc độ thật": máy diesel ≈ 650 vòng/phút (gần mức không tải thấp của máy V12 cỡ này; minh hoạ, chưa có số riêng của D19E), tàu lăn ≈ 12 km/h (minh hoạ). Ở 30 hình/giây, trục khuỷu quay ≈ 130° mỗi hình nên trông chậm hơn thật (hiệu ứng bánh xe ngựa); rotor máy phát được vẽ thêm vệt nhoè. Bánh xe 1,06 vòng/s, bánh răng nhỏ 4,24 vòng/s (= 4 × bánh xe).
 - Các cảnh bên trong "chậm lại": trục khuỷu quay ≈ 0,3–0,9 vòng/s để nhìn thấy pít-tông (thật ≈ 30 vòng/s).
 - Màu: xanh lơ = điện, cam = nhiệt/khí nóng, vàng = dầu, nâu nhạt = cát.
 
