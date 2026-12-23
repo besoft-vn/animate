@@ -7,6 +7,7 @@
 //   horn: two-tone air horn chord at the horn events; screech: steel wheels on rails while braking (S4, S5 strong, S7 lighter).
 //   crash (S5, on the white flash): low boom + inharmonic clang + ≤ 0,35 s band-limited noise burst, then a ringing tail; bell keeps going.
 //   cues: plucks for hero numbers, tense interval on "✕", bright plucks on "✓", pitched swish on cuts, end chord.
+// brake squeal + crash are ElevenLabs sound effects (sfx/*.mp3 → *.f32, see README)
 // usage: node tools/audio.mjs → audio-raw.wav; then: ffmpeg -y -i audio-raw.wav -af "volume=GAIN,alimiter=limit=0.89:level=false" audio.wav
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -19,6 +20,7 @@ const n = (s) => { const m = /^([A-G][b#]?)(\d)$/.exec(s); return midi(12 * (+m[
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 const seg = (t, a, b) => clamp((t - a) / (b - a));
 const sc = (t) => K.scene(t);
+const loadF32 = (f) => { const b = fs.readFileSync(new URL('../sfx/' + f, import.meta.url)); return new Float32Array(b.buffer, b.byteOffset, b.length / 4); };
 const addM = (i, v) => { if (i >= 0 && i < N) M[i] += v; };
 const addX = (i, v, pan = 0) => { if (i >= 0 && i < N) { XL[i] += v * Math.min(1, 1 - pan); XR[i] += v * Math.min(1, 1 + pan); } };
 let seed = 987654; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296 * 2 - 1; };
@@ -101,9 +103,12 @@ for (const [a, b] of HORNS) {
   const bA = (t) => { const tr = at(TR, t), s = sc(t); if (!tr.brake || tr.hidden) return 0;
     const ramp = s === 5 ? seg(t, T.brake5, T.brake5 + 0.5) : s === 7 ? seg(t, T.brake7, T.brake7 + 0.8) : seg(t, T.brake4 + 0.75, T.brake4 + 1.2);
     const k = s === 5 ? 0.085 : s === 7 ? 0.07 : 0.05; return k * ramp * near(t, locoD(t), 30) * (s === 7 ? 1 - seg(t, S[7] - 0.4, S[7]) : 1) * pre(t); };
-  tone(0, DUR, (t) => 2650 + 140 * Math.sin(TAU * 0.7 * t) + 60 * Math.sin(TAU * 3.1 * t), bA, [1, 0.25, 0.08]);
-  tone(0, DUR, (t) => 3420 + 90 * Math.sin(TAU * 0.53 * t + 1), (t) => 0.55 * bA(t), [1, 0.2]);
-  tone(0, DUR, (t) => 1890 + 70 * Math.sin(TAU * 1.3 * t + 2), (t) => 0.4 * bA(t), [1, 0.3]);
+  // recorded-style squeal (ElevenLabs SFX, sfx/brake.f32 = looped bed), each brake event plays from its own start
+  const BR = loadF32('brake.f32'), BG = 0.45 / 0.085;
+  for (const tb of [T.brake4 + 0.75, T.brake5, T.brake7]) {
+    const i0 = Math.round(tb * SR);
+    for (let k = 0; k < BR.length; k++) { const i = i0 + k, a = bA(i / SR); if (a > 1e-6) addX(i, BR[k] * a * BG * (tb === T.brake7 ? 0.6 : 1), 0); if (i >= N) break; }
+  }
 }
 
 // ================= CRASH at contact (white flash) + ringing tail =================
@@ -111,15 +116,9 @@ for (const [a, b] of HORNS) {
   const t0 = T.hit5;
   // low boom: falling sine 70 → 32 Hz
   { const i0 = Math.round(t0 * SR), L = Math.round(1.4 * SR); let ph = 0; for (let k = 0; k < L; k++) { const u = k / SR, f = 32 + 38 * Math.exp(-u * 5); ph += TAU * f / SR; addX(i0 + k, Math.sin(ph) * Math.exp(-u * 2.6) * Math.min(1, u / 0.003) * 0.6); } }
-  // hard metallic clang (inharmonic), long ringing tail on the low partials
-  strike(t0, 173, [[1, 1, 0.9], [2.41, 0.8, 0.6], [3.87, 0.6, 0.45], [5.93, 0.45, 0.25], [8.12, 0.35, 0.12], [11.7, 0.3, 0.06]], 0.32, 0);
-  strike(t0 + 0.012, 241, [[1, 0.8, 0.5], [2.93, 0.6, 0.3], [6.1, 0.5, 0.1]], 0.22, 0.2);
-  strike(t0 + 0.09, 410, [[1, 0.7, 0.2], [2.6, 0.5, 0.1], [5.2, 0.4, 0.05]], 0.25, -0.25);
-  // ≤ 0,35 s band-limited impact noise (the one non-pitched element, clear fast-decaying envelope)
-  { const i0 = Math.round(t0 * SR), L = Math.round(0.35 * SR); let lp = 0, lp2 = 0; for (let k = 0; k < L; k++) { const u = k / SR, e = Math.min(1, u / 0.002) * Math.exp(-u / 0.07); lp += 0.5 * (rnd() - lp); lp2 += 0.08 * (lp - lp2); addX(i0 + k, (lp - lp2) * e * 1.1, 0); } }
-  // ringing tail (detuned beating partials fading over ≈ 2,5 s) so nothing falls silent before the bell/music come back up
-  tone(t0 + 0.1, t0 + 3.0, () => 173 * 2.41, (t) => 0.05 * Math.exp(-(t - t0) / 0.9), [1, 0.3]);
-  tone(t0 + 0.1, t0 + 3.0, () => 173 * 2.44, (t) => 0.04 * Math.exp(-(t - t0) / 0.9), [1]);
+  // recorded-style impact (ElevenLabs SFX, sfx/crash.f32): metal crunch, plastic and glass, debris on ballast; onset aligned to contact
+  const CR2 = loadF32('crash.f32'), off = Math.round(0.09 * SR), i0 = Math.round(t0 * SR) - off;
+  for (let k = 0; k < CR2.length; k++) addX(i0 + k, CR2[k] * 0.95, 0);
 }
 
 // ================= MOTORBIKE hum while "you" ride =================
