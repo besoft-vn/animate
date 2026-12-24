@@ -128,45 +128,93 @@ function ik(a, b, l1, l2, pole) {
   return A.clone().add(dn.multiplyScalar(x)).add(pp.multiplyScalar(h)).toArray();
 }
 export function buildPerson(o = {}) {
-  const jacket = paint(o.jacket || '#ff7a1a', 0.75), pants = paint(o.pants || '#28344d', 0.85), skin = paint('#d9a07c', 0.6), shoe = paint('#1d1d1f', 0.6);
-  const glove = paint(o.glove || '#202124', 0.7);
+  const jacket = paint(o.jacket || '#ff7a1a', 0.75), pants = paint(o.pants || '#28344d', 0.85), skin = paint('#c98f6b', 0.6), shoe = paint('#2a2522', 0.55);
+  const glove = paint(o.glove || '#1e1f22', 0.7), cuffM = paint('#26282c', 0.7), sole = paint('#121212', 0.8), hemM = paint('#1d2433', 0.85);
   const g = new THREE.Group();
-  const cap = (r, L, m) => { const c = new THREE.Mesh(new THREE.CapsuleGeometry(r, L, 4, 10), m); c.castShadow = true; c.receiveShadow = true; g.add(c); return c; };
-  const torso = cap(0.15, 0.3, jacket); torso.scale.set(1.12, 1, 0.74);
+  // parts that fade out when the camera goes into the rider's eye (head, neck, torso); arms, gloves and legs stay
+  const jacketF = jacket.clone(), skinF = skin.clone(), fadeMats = [jacketF, skinF], fadeObjs = [];
+  const cap = (r, L, m, fade = false) => { const c = new THREE.Mesh(new THREE.CapsuleGeometry(r, L, 4, 10), m); c.castShadow = true; c.receiveShadow = true; g.add(c); if (fade) fadeObjs.push(c); return c; };
+  const torso = cap(0.15, 0.3, jacketF, true); torso.scale.set(1.12, 1, 0.74);
   const hips = cap(0.13, 0.12, pants); hips.scale.set(1.35, 1, 0.9);
-  const neck = cap(0.05, 0.1, skin);
-  const headG = new THREE.Group(); g.add(headG);
-  mesh(new THREE.SphereGeometry(0.095, 18, 14), skin, [0, 0, 0], null, headG).scale.set(0.92, 1.1, 1.02);
+  const neck = cap(0.048, 0.08, skinF, true);
+  const zipM = paint('#2a2c30', 0.5), collarM = jacketF;
+  const zip = cap(0.009, 0.3, zipM, true);
+  const collar = mesh(new THREE.TorusGeometry(0.07, 0.024, 8, 20), collarM, [0, 0, 0], null, g); fadeObjs.push(collar);
+  const headG = new THREE.Group(); g.add(headG); fadeObjs.push(headG);
+  // face: head, cheeks, nose, chin, eyes (recessed behind the visor)
+  mesh(new THREE.SphereGeometry(0.093, 20, 14), skinF, [0, 0, 0], null, headG).scale.set(0.9, 1.1, 1.0);
+  mesh(new THREE.SphereGeometry(0.05, 12, 10), skinF, [0, -0.062, -0.05], null, headG).scale.set(1.15, 0.85, 1.0);    // chin / jaw
+  const nose = mesh(new THREE.ConeGeometry(0.016, 0.04, 8), skinF, [0, -0.005, -0.1], [-Math.PI / 2 + 0.25, 0, 0], headG);
+  for (const s of [-1, 1]) { mesh(new THREE.SphereGeometry(0.011, 8, 6), MAT.black, [s * 0.033, 0.018, -0.086], null, headG, false); mesh(new THREE.SphereGeometry(0.03, 10, 8), skinF, [s * 0.05, -0.03, -0.068], null, headG).scale.set(1, 0.8, 0.7); }
   if (o.helmet) {
-    const hc = paint(o.helmet, 0.3);
-    const shell = mesh(new THREE.SphereGeometry(0.142, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), hc, [0, 0.015, 0.006], null, headG); shell.scale.set(0.95, 1.0, 1.1);
-    const visor = mesh(new THREE.SphereGeometry(0.152, 20, 10, -Math.PI * 0.32 - Math.PI / 2, Math.PI * 0.64, Math.PI * 0.30, Math.PI * 0.26), M({ color: '#10161d', roughness: 0.06, metalness: 0.6 }), [0, 0.005, -0.004], null, headG);
-    visor.scale.set(0.95, 1.0, 1.1);
-    mesh(box(0.02, 0.03, 0.2), MAT.black, [0, 0.14, 0.02], null, headG);   // vent ridge
-    // strap
+    // ¾ helmet: white shell (top all round, sides + back down to the jaw), black rims, red stripe, smoked visor with a highlight, chin strap
+    const hc = M({ color: o.helmet, roughness: 0.22, metalness: 0.05 }), rimM = paint('#151517', 0.5), strM = paint(o.stripe || '#d2262b', 0.3);
+    const visM = M({ color: '#1d2a36', roughness: 0.04, metalness: 0.4, transparent: true, opacity: 0.62, depthWrite: false });
+    fadeMats.push(hc, rimM, strM, visM);
+    const R = 0.142, tb = 0.36 * Math.PI, tl = 0.8 * Math.PI;
+    const top = mesh(new THREE.SphereGeometry(R, 26, 14, 0, Math.PI * 2, 0, tb), hc, [0, 0.012, 0.006], null, headG); top.scale.set(0.95, 1, 1.1);
+    const sideB = mesh(new THREE.SphereGeometry(R, 22, 10, -Math.PI / 6 - 0.05, Math.PI * 4 / 3 + 0.1, tb - 0.01, tl - tb), hc, [0, 0.012, 0.006], null, headG); sideB.scale.set(0.95, 1, 1.1);
+    sideB.material = hc; sideB.geometry.computeVertexNormals();
+    // rims: brow edge (front arc) and lower edge (sides + back)
+    const arc = (rad, y, span, mid) => { const geo = new THREE.TorusGeometry(rad, 0.011, 6, 28, span); geo.rotateX(-Math.PI / 2); geo.rotateY(mid - span / 2); const m = new THREE.Mesh(geo, rimM); m.position.set(0, y + 0.012, 0.006); m.scale.set(0.95, 1, 1.1); headG.add(m); return m; };
+    arc(R * Math.sin(tb) + 0.002, R * Math.cos(tb), Math.PI * 0.62, Math.PI / 2);
+    arc(R * Math.sin(tl) + 0.002, R * Math.cos(tl), Math.PI * 4 / 3, -Math.PI / 2);
+    // stripe over the top (front-to-back band)
+    for (const ph of [Math.PI * 1.5, Math.PI * 0.5]) { const s = mesh(new THREE.SphereGeometry(R + 0.002, 3, 12, ph - 0.09, 0.18, 0.02, Math.PI * 0.55), strM, [0, 0.012, 0.006], null, headG, false); s.scale.set(0.95, 1, 1.1); }
+    // smoked visor over the eyes, with a light streak
+    const visor = mesh(new THREE.SphereGeometry(R + 0.012, 22, 8, Math.PI * 1.5 - 1.0, 2.0, tb - 0.06, 0.24 * Math.PI), visM, [0, 0.012, 0.006], null, headG, false); visor.scale.set(0.95, 1, 1.1);
+    const hl = mesh(new THREE.SphereGeometry(R + 0.014, 10, 3, Math.PI * 1.5 - 0.55, 0.42, tb + 0.06, 0.03 * Math.PI), M({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.6, transparent: true, opacity: 0.55, depthWrite: false }), [0, 0.012, 0.006], null, headG, false); hl.scale.set(0.95, 1, 1.1); fadeMats.push(hl.material);
+    // vent on top, chin strap (both sides under the jaw)
+    mesh(roundedBox(0.035, 0.018, 0.09, 0.008), rimM, [0, 0.15, -0.02], [0.2, 0, 0], headG);
+    for (const s of [-1, 1]) { const st = mesh(new THREE.CapsuleGeometry(0.006, 0.11, 2, 6), rimM, [0, 0, 0], null, headG, false); between(st, [s * 0.085, -0.075, 0.03], [s * 0.012, -0.118, -0.045]); }
   } else {
-    const hair = mesh(new THREE.SphereGeometry(0.102, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), paint('#1b1612', 0.9), [0, 0.012, 0.01], null, headG); hair.scale.set(0.95, 1.05, 1.06);
+    const hair = mesh(new THREE.SphereGeometry(0.1, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), paint('#1b1612', 0.9), [0, 0.012, 0.01], null, headG); hair.scale.set(0.95, 1.05, 1.06);
   }
-  const uArm = [cap(0.055, 0.2, jacket), cap(0.055, 0.2, jacket)], fArm = [cap(0.047, 0.2, jacket), cap(0.047, 0.2, jacket)];
-  const hands = [0, 1].map(() => mesh(new THREE.SphereGeometry(0.048, 10, 8), glove, [0, 0, 0], null, g));
+  // arms: upper arm + elbow + forearm + dark cuff + glove (mitt round the grip, thumb on top)
+  const uArm = [cap(0.054, 0.2, jacket), cap(0.054, 0.2, jacket)], fArm = [cap(0.046, 0.19, jacket), cap(0.046, 0.19, jacket)];
+  const elb = [0, 1].map(() => mesh(new THREE.SphereGeometry(0.056, 10, 8), jacket, [0, 0, 0], null, g));
+  const cuffs = [cap(0.05, 0.03, cuffM), cap(0.05, 0.03, cuffM)];
+  const hands = [0, 1].map((i) => { const h = new THREE.Group(); g.add(h); mesh(roundedBox(0.085, 0.075, 0.095, 0.03), glove, [0, 0.005, 0.0], null, h); mesh(new THREE.CapsuleGeometry(0.018, 0.04, 2, 6), glove, [(i ? -1 : 1) * 0.03, 0.035, -0.03], [0.9, 0, 0], h); return h; });
+  // legs: thigh, knee, shin, trouser hem, shoe (sole + upper + toe)
   const thigh = [cap(0.075, 0.3, pants), cap(0.075, 0.3, pants)], shin = [cap(0.058, 0.32, pants), cap(0.058, 0.32, pants)];
-  const shoes = [0, 1].map(() => { const s = mesh(roundedBox(0.1, 0.08, 0.25, 0.03), shoe, [0, 0, 0], null, g); return s; });
+  const knee = [0, 1].map(() => mesh(new THREE.SphereGeometry(0.07, 10, 8), pants, [0, 0, 0], null, g));
+  const hems = [cap(0.064, 0.02, hemM), cap(0.064, 0.02, hemM)];
+  const shoes = [0, 1].map(() => { const s = new THREE.Group(); g.add(s); mesh(roundedBox(0.1, 0.025, 0.27, 0.01), sole, [0, -0.032, -0.02], null, s); mesh(roundedBox(0.092, 0.075, 0.2, 0.03), shoe, [0, 0.01, 0.01], null, s); const toe = mesh(new THREE.SphereGeometry(0.048, 10, 8), shoe, [0, -0.005, -0.1], null, s); toe.scale.set(1, 0.7, 1.1); return s; });
   const setCap = (c, a, b, len) => { between(c, a, b); const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); c.scale.y = Math.max(0.2, L / len); };
+  const along = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
   const pose = (P) => {
     // P: {pelvis, chest, head, sh:[l,r], hand:[l,r], hip:[l,r], foot:[l,r], elbowPole, kneePole}
     setCap(hips, [P.pelvis[0], P.pelvis[1] - 0.02, P.pelvis[2]], [P.pelvis[0], P.pelvis[1] + 0.05, P.pelvis[2]], 0.12);
-    setCap(torso, P.pelvis, P.chest, 0.3);
+    setCap(torso, P.pelvis, P.chest, 0.3); torso.scale.x = 1.12; torso.scale.z = 0.74;
+    setCap(zip, [P.pelvis[0], P.pelvis[1] + 0.02, P.pelvis[2] - 0.112], [P.chest[0], P.chest[1] + 0.1, P.chest[2] - 0.108], 0.3);
     const nb = [P.chest[0], P.chest[1] + 0.1, P.chest[2] - 0.01];
-    setCap(neck, nb, P.head, 0.1); headG.position.set(P.head[0], P.head[1], P.head[2]); headG.rotation.set(P.headPitch || 0, P.headYaw || 0, 0);
+    collar.position.set(nb[0], nb[1] + 0.035, nb[2] + 0.005); collar.rotation.set(Math.PI / 2 - 0.2, 0, 0);
+    setCap(neck, nb, P.head, 0.08); headG.position.set(P.head[0], P.head[1], P.head[2]); headG.rotation.set(P.headPitch || 0, P.headYaw || 0, 0);
     for (let i = 0; i < 2; i++) {
-      const e = ik(P.sh[i], P.hand[i], 0.29, 0.29, P.elbowPole[i]);
-      setCap(uArm[i], P.sh[i], e, 0.2); setCap(fArm[i], e, P.hand[i], 0.2); hands[i].position.set(...P.hand[i]);
+      const e = ik(P.sh[i], P.hand[i], 0.3, 0.28, P.elbowPole[i]);
+      setCap(uArm[i], P.sh[i], e, 0.2); elb[i].position.set(...e);
+      const wr = along(e, P.hand[i], 0.86);
+      setCap(fArm[i], e, wr, 0.19); setCap(cuffs[i], along(e, P.hand[i], 0.78), wr, 0.03);
+      hands[i].position.set(...P.hand[i]);
       const k = ik(P.hip[i], P.foot[i], 0.44, 0.45, P.kneePole);
-      setCap(thigh[i], P.hip[i], k, 0.3); setCap(shin[i], k, P.foot[i], 0.32);
-      shoes[i].position.set(P.foot[i][0], P.foot[i][1] - 0.035, P.foot[i][2] - 0.06); shoes[i].rotation.set(P.footPitch ? P.footPitch[i] : 0, 0, 0);
+      setCap(thigh[i], P.hip[i], k, 0.3); knee[i].position.set(...k); setCap(shin[i], k, P.foot[i], 0.32);
+      setCap(hems[i], along(k, P.foot[i], 0.82), along(k, P.foot[i], 0.9), 0.02);
+      shoes[i].position.set(P.foot[i][0], P.foot[i][1] - 0.035, P.foot[i][2] - 0.04); shoes[i].rotation.set(P.footPitch ? P.footPitch[i] : 0, 0, 0);
     }
   };
-  return { group: g, pose, mats: [jacket, pants] };
+  // f = 0 … 1: head, neck and torso fade out (camera in the rider's eye); gloves, arms and legs stay
+  let lastF = -1;
+  for (const m of fadeMats) { m.userData.baseT = m.transparent; m.userData.op0 = m.opacity; }
+  const setFade = (f) => {
+    if (Math.abs(f - lastF) < 1e-4) return; lastF = f;
+    for (const m of fadeMats) {
+      const tr = m.userData.baseT || f > 0.001;
+      if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
+      m.opacity = m.userData.op0 * (1 - f);
+    }
+    for (const ob of fadeObjs) ob.visible = f < 0.999;
+  };
+  return { group: g, pose, setFade, mats: [jacket, pants] };
 }
 
 // ---------------------------------------------------------------- MOTORBIKE (underbone, ≈ 1,9 m) + rider
@@ -243,7 +291,7 @@ export function buildBike(o = {}) {
   for (const s of [-1, 1]) mesh(cyl(0.022, 0.022, 0.08, 8), MAT.black, [s * 0.22, 0.3, -0.02], [0, 0, Math.PI / 2], g);
   mesh(cyl(0.012, 0.012, 0.36, 6), MAT.chrome, [0, 0.36, 0.42], [0, 0, Math.PI / 2], g);
   // rider
-  const P = buildPerson({ jacket: o.jacket || '#ff7a1a', helmet: o.helmet || '#ff9d2e', pants: o.pants || '#2a3550' }); g.add(P.group); P.group.visible = !o.noRider;
+  const P = buildPerson({ jacket: o.jacket || '#ff7a1a', helmet: o.helmet || '#f1f2f4', stripe: o.stripe, pants: o.pants || '#2a3550' }); g.add(P.group); P.group.visible = !o.noRider;
   // side-stand (left, behind the footrest): folded up while riding, swung down when parked
   const stand = rod([-0.14, 0.3, 0.12], [-0.34, 0.02, 0.2], 0.018, MAT.black, g); stand.visible = false;
   const st = { foot: 0 };
@@ -261,11 +309,17 @@ export function buildBike(o = {}) {
     g.rotation.z = -0.07 * f - (r.roll || 0);         // leans onto the left foot when stopped / onto the side-stand when parked
     stand.visible = !!r.stand;
     const lean = 0.06 * f;
-    const pel = [0, 0.95, 0.19], chest = [0, 1.25 - 0.02 * f, 0.07];
-    const sh = [[-0.19, 1.31, 0.06], [0.19, 1.31, 0.06]], hand = [[-0.3, 1.07, -0.38], [0.3, 1.07, -0.38]];
+    // lunge (0…1): rider thrown forward ≈ 15° at an impact, arms braced on the bars
+    const L = r.lunge || 0;
+    const pel = [0, 0.95, 0.19 - 0.02 * L], chest = [0, 1.25 - 0.02 * f - 0.03 * L, 0.07 - 0.1 * L];
+    const sh = [[-0.19, 1.31 - 0.03 * L, 0.06 - 0.1 * L], [0.19, 1.31 - 0.03 * L, 0.06 - 0.1 * L]];
+    // hands follow the grips (steering axis ≈ vertical through (0, ·, −0,43))
+    const th = r.steer || 0, cs = Math.cos(th), sn = Math.sin(th);
+    const hand = [-1, 1].map((sd) => { const x = sd * 0.3, z = 0.05; return [x * cs + z * sn, 1.07, -0.43 + (-x * sn + z * cs)]; });
     const hip = [[-0.1, 0.92, 0.17], [0.1, 0.92, 0.17]];
     const footL = [lerp(-0.22, -0.37, f), lerp(0.33, 0.06 + lean, f), lerp(-0.02, -0.1, f)], footR = [0.22, 0.33, -0.02];
-    P.pose({ pelvis: pel, chest, head: [0, 1.5, 0.02], sh, hand, hip, foot: [footL, footR], elbowPole: [[-1, -1.2, 0.4], [1, -1.2, 0.4]], kneePole: [0, 0.5, -1], headYaw: r.headYaw || 0, headPitch: r.headPitch || 0 });
+    P.pose({ pelvis: pel, chest, head: [0, 1.5 - 0.05 * L, 0.02 - 0.15 * L], sh, hand, hip, foot: [footL, footR], elbowPole: [[-0.6, -1, 0.5], [0.6, -1, 0.5]], kneePole: [0, 0.5, -1], headYaw: r.headYaw || 0, headPitch: (r.headPitch || 0) + 0.15 * L });
+    P.setFade(r.eyeFade || 0);
   }
   return { group: root, body: g, person: P.group, update, mats: [body, ...P.mats], lamps: { ambL, ambR, tail } };
 }
@@ -485,9 +539,14 @@ export function buildCar(o = {}) {
   mesh(box(0.47, 0.11, 0.01), M({ color: '#f2f4f6', roughness: 0.5 }), [0, 0.47, -2.23], null, g, false);
   mesh(box(0.47, 0.11, 0.01), M({ color: '#f2f4f6', roughness: 0.5 }), [0, 0.6, 2.22], null, g, false);
   mesh(cyl(0.03, 0.03, 0.12, 10), MAT.chrome, [0.45, 0.24, 2.18], [Math.PI / 2, 0, 0], g);
+  // details: bonnet crown, front bumper lip, plate recess, wiper arms at the base of the windscreen
+  { const cr = mesh(new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), paintM, [0, 0.815, -1.5], [0.14, 0, 0], g); cr.scale.set(0.78, 0.05, 0.62); }
+  mesh(roundedBox(1.72, 0.05, 0.14, 0.02), black, [0, 0.2, -2.15], null, g);
+  mesh(box(0.53, 0.155, 0.012), dark, [0, 0.47, -2.222], null, g, false);
+  for (const s of [-1, 1]) { rod([s * 0.62, 0.93, -0.9], [s * 0.04, 0.955, -0.86], 0.011, MAT.black, g, 6); rod([s * 0.3, 0.935, -0.9], [s * 0.3, 0.91, -1.0], 0.012, MAT.black, g, 6); }
   mesh(box(1.6, 0.08, 4.0), dark, [0, 0.18, 0], null, g);                                                    // underbody
   const wheels = [];
-  for (const z of [-WB2, WB2]) for (const s of [-1, 1]) { const w = carWheel(s); w.w.position.set(s * 0.74, R, z); g.add(w.w); wheels.push(w); }
+  for (const z of [-WB2, WB2]) for (const s of [-1, 1]) { const w = carWheel(s); w.w.position.set(s * 0.765, R, z); g.add(w.w); wheels.push(w); }
   function update(r, t) {
     root.position.set(r.x, r.y || 0, r.z); root.rotation.order = 'YXZ'; root.rotation.y = r.a; root.rotation.x = r.pitch || 0;
     const ang = -(r.dist || 0) / R, fast = (r.v || 0) / R / 30 * 57.3 > 25;
@@ -629,7 +688,16 @@ export function buildWorldA(K) {
   }
   // scattered trees further out
   for (let i = 0; i < 240; i++) { const x = -500 + rnd() * 700, z = -300 + rnd() * 700; let ok = true; for (let s = S0; s < S1; s += 10) { const p = f(s); if (Math.hypot(x - p.x, z - p.z) < 14) { ok = false; break; } } if (Math.hypot(x - RA.C[0], z - RA.C[1]) < R0 + 2) ok = false; if (ok) T.push([x, -0.15, z, 0.9 + rnd() * 0.7, rnd() < 0.5 ? 1 : 0]); }
-  forest(T, g);
+  // keep the rider in view: drop any tree whose trunk or crown comes within reach of the camera → rider line (whole film, road A)
+  const LINES = [];
+  for (let t = 0; t < K.DUR; t += 0.1) { const st = K.state(t); if (st.road !== 'A') continue; const c = K.cams(t).main.pos; LINES.push([c, [st.bike.x, 1.0, st.bike.z]]); }
+  const dSeg = (p, a, b) => { const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], ap = [p[0] - a[0], p[1] - a[1], p[2] - a[2]]; const u = clamp01((ab[0] * ap[0] + ab[1] * ap[1] + ab[2] * ap[2]) / (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2)); return Math.hypot(ap[0] - ab[0] * u, ap[1] - ab[1] * u, ap[2] - ab[2] * u); };
+  const TK = T.filter(([x, y, z, k, kind]) => {
+    const H = (kind ? 5.5 : 3.4) * k, pts = [[x, y + H * 0.5, z, 0.4], [x, y + H + 0.6 * k, z, 1.9 * k + 0.4], [x, y + H + 1.4 * k, z, 1.5 * k + 0.4]];
+    for (const [a, b] of LINES) { if (Math.hypot(a[0] - x, a[2] - z) > Math.hypot(a[0] - b[0], a[2] - b[2]) + 12) continue; for (const [px, py, pz, r] of pts) if (dSeg([px, py, pz], a, b) < r) return false; }
+    return true;
+  });
+  forest(TK, g);
   // bushes on the shoulders' outer edge
   const bushM = M({ color: '#557d38', roughness: 0.9, flatShading: true }), BN = [];
   for (let s = S0; s < S1; s += 3 + rnd() * 5) { const p = f(s); for (const side of [-1, 1]) { if (rnd() < 0.4) continue; const d = side * (6.0 + rnd() * 2.5), x = p.x - p.fz * d, z = p.z + p.fx * d; if (Math.hypot(x - RA.C[0], z - RA.C[1]) < R0 + 0.3) continue; BN.push([x, z, 0.5 + rnd() * 0.6]); } }
@@ -720,7 +788,7 @@ export function buildWorldB(K) {
   const hm = [paint('#e9d8a6', 0.85), paint('#d8e3cf', 0.85), paint('#f1c6a8', 0.85), paint('#e8e4da', 0.85)], roof = paint('#8a5a44', 0.9);
   for (let i = 0; i < 14; i++) { const u = (i < 7 ? -1 : 1) * (130 + (i % 7) * 18 + rnd() * 6), side = i % 2 ? -1 : 1, w = 5 + rnd() * 3, h = 4 + Math.floor(rnd() * 2) * 3.3; mesh(box(9, h, w), hm[i % 4], [XB + side * 18, h / 2 - 0.15, -u], null, g); mesh(box(9.4, 0.3, w + 0.3), roof, [XB + side * 18, h - 0.05, -u], null, g); }
   // signs: P.125 at the foot of each ramp (right side)
-  const s1 = buildSign(['P125']); s1.position.set(XB + 5.0, -0.15, RB.u0 + 12); g.add(s1);
+  const s1 = buildSign(['P125']); s1.position.set(XB + 5.0, -0.15, RB.u0 - 5); g.add(s1);
   const s2 = buildSign(['P125']); s2.position.set(XB - 5.0, -0.15, -(RB.u0 + 12)); s2.rotation.y = Math.PI; g.add(s2);
   return { group: g };
 }

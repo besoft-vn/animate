@@ -5,7 +5,7 @@
 //   small truck: diesel loop by distance. oncoming car: pass-by at the near misses, horn, tyre skid; crash at the contact (scene 3).
 //   rider's horn: two short beeps (impatient in scene 1; the legal warning before the right overtake in scene 6). Indicator ticks when close.
 //   bed: soft music (D minor pad, bass, plucks), ducked under the crash, never silent; plucks on hero numbers and ✓.
-// usage: node tools/audio.mjs → audio-raw.wav; then: ffmpeg -y -i audio-raw.wav -af "volume=GAIN,alimiter=limit=0.89:level=false" audio.wav
+// usage: node tools/audio.mjs → audio-raw.wav; then: ffmpeg -y -i audio-raw.wav -af "volume=11.6dB,alimiter=limit=0.84:level=false" audio.wav
 import fs from 'node:fs';
 import vm from 'node:vm';
 vm.runInThisContext(fs.readFileSync(new URL('../vx-time.js', import.meta.url), 'utf8'));
@@ -42,7 +42,9 @@ const dist = (t, v) => { const c = at(CAM, t); return Math.hypot(c[0] - v.x, c[1
 const near = (d, ref) => 1 / (1 + d / ref);
 const slow = (t) => clamp(K.rate1(t)) ** 0.5;                               // slow motion: engines sink away
 const frozen = (t) => sc(t) === 3 && t >= T.hit3;
-const contactCut = (t) => (frozen(t) ? Math.max(0, 1 - (t - T.hit3) / 0.04) : 1);
+// approach layers step down ≈ 4 dB in the last second and a −10 dB "suck-out" in the last 150 ms, so the contact is the loudest hit
+const suck = (t) => (1 - 0.684 * seg(t, T.hit3 - 0.15, T.hit3)) * (1 - 0.37 * seg(t, T.hit3 - 1.3, T.hit3 - 0.6));
+const contactCut = (t) => (frozen(t) ? Math.max(0, 1 - (t - T.hit3) / 0.04) : 1) * (sc(t) === 3 ? suck(t) : 1);
 
 // ================= MUSIC (76 BPM, D minor, soft) — ducked around the crash =================
 function pad(t0, t1, freqs, amp, att = 1.0, rel = 1.3, duck = null) { const i0 = Math.round(t0 * SR), i1 = Math.min(N, Math.round((t1 + rel) * SR)); for (let i = i0; i < i1; i++) { const t = i / SR, u = t - t0, e = Math.min(1, u / att) * (t > t1 ? Math.max(0, 1 - (t - t1) / rel) : 1) * (duck ? duck(t) : 1); let v = 0; for (const f of freqs) v += Math.sin(TAU * f * t) + 0.45 * Math.sin(TAU * f * 1.003 * t + 1) + 0.2 * Math.sin(TAU * 2 * f * t); addM(i, v * e * amp / freqs.length); } }
@@ -84,10 +86,18 @@ for (let b = 0; b * BAR < DUR; b++) {
 }
 // ================= ONCOMING CARS =================
 // scene 3: approach (pass-by, cut at the contact), horn, skid (bike and car both braking), crash on the white flash
-shot(SFX.car_pass, T.hit3 - 1.8, (t) => 0.7 * contactCut(t), 0, 0.3, -0.2, T.hit3 + 0.05);
-shot(SFX.car_horn, T.horn3 - 0.34, (t) => 0.75 * contactCut(t), 0, 0.01, -0.15, T.hit3 + 0.05);
-shot(SFX.skid, T.skid3 - 0.9, (t) => 0.85 * contactCut(t), 0, 0.05, 0, T.hit3 + 0.05);
-shot(SFX.crash, T.hit3 - 0.045, () => 1.25, 0.62, 0.01, 0);                 // main impact of the file (0,665 s) lands on the contact
+shot(SFX.car_pass, T.hit3 - 1.8, (t) => 0.55 * contactCut(t), 0, 0.3, -0.2, T.hit3 + 0.05);
+shot(SFX.car_horn, T.horn3 - 0.34, (t) => 0.45 * contactCut(t), 0, 0.01, -0.15, T.hit3 + 0.05);
+shot(SFX.skid, T.skid3 - 0.9, (t) => 0.5 * contactCut(t), 0, 0.05, 0, T.hit3 + 0.05);
+{
+  // crash file: main impact at 0,665 s lands on the contact; its later, louder second hit (1,15–1,35 s) is pulled down 6 dB
+  const t0 = T.hit3 - 0.045, ft = (t) => 0.62 + (t - t0), tail = (t) => { const f = ft(t); return 1 - 0.6 * seg(f, 1.08, 1.15) * (1 - seg(f, 1.35, 1.45)); };
+  shot(SFX.crash, t0, (t) => 1.4 * tail(t), 0.62, 0.005, 0);
+  // low body under the first hit: the same file through a 2-pole low-pass (≈ 120 Hz), first 0,3 s only
+  const lp = new Float32Array(SFX.crash.length), a = Math.exp(-TAU * 120 / SR); let y1 = 0, y2 = 0;
+  for (let i = 0; i < lp.length; i++) { y1 = (1 - a) * SFX.crash[i] + a * y1; y2 = (1 - a) * y1 + a * y2; lp[i] = y2; }
+  shot(lp, t0, (t) => 3.2 * (1 - seg(t, T.hit3 + 0.15, T.hit3 + 0.35)), 0.62, 0.003, 0);
+}
 // scene 4: the car pops over the crest — horn, skid, pass-by close to the rider
 shot(SFX.car_horn, T.horn4 - 0.34, () => 0.75, 0, 0.01, -0.2);
 shot(SFX.skid, T.skid4 - 0.8, () => 0.6, 0, 0.05, -0.1);
@@ -105,7 +115,7 @@ for (const th of [T.honk1, T.mirror6 + 0.45]) { shot(SFX.bike_horn, th, (t) => 0
 function pluckX(t, f, amp, dec = 0.6) { const i0 = Math.round(t * SR), L = Math.round(dec * 3 * SR); for (let k = 0; k < L; k++) { const u = k / SR, e = Math.exp(-u / dec * 2.2) * Math.min(1, u / 0.004); addX(i0 + k, (Math.sin(TAU * f * u) + 0.3 * Math.sin(TAU * 2 * f * u) * Math.exp(-u * 6)) * e * amp); } }
 [T.hero2, T.hold3, T.hero4, T.gap5, T.hero6].forEach((t, i) => { pluckX(t, n(['A5', 'D6', 'F5', 'A5', 'D6'][i]), 0.03, 0.7); pluckX(t + 0.03, n('D5'), 0.016, 0.6); });
 pluckX(T.x3 + 0.4, n('E5'), 0.03, 0.9); pluckX(T.x3 + 0.45, n('Bb4'), 0.022, 0.9); pluckX(T.x4, n('E5'), 0.026, 0.9); pluckX(T.x4 + 0.05, n('Bb4'), 0.02, 0.9);
-for (const k of ['dash6', 'see6', 'blink6', 'back6']) pluckX(T[k], n('F#6'), 0.022, 0.5);
+for (const tk of [T.blink6, T.po6 + 3.0]) pluckX(tk, n('F#6'), 0.022, 0.5);
 for (let k = 0; k < 3; k++) pluckX(T.card7 + 0.5 + k * 0.45, n(['D5', 'F#5', 'A5'][k]), 0.04, 0.9);
 
 // ---- mix + write

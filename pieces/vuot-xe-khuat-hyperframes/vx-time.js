@@ -8,11 +8,11 @@
 //   s > LC     straight 2, heading −X.
 //   lateral offset d: + = right of the centreline (own lane centre d = +1,75), − = oncoming lane (d = −1,75).
 //   centre line: dashed yellow (vạch 1.1) on the straights, solid yellow (vạch 1.2) from s = −150 to s = 150 (curve + 55 m after),
-//   sign P.125 (cấm vượt) + W.201a (chỗ ngoặt vòng trái) at s = −130 (right side); DP.133 (hết cấm vượt) at s = 150.
+//   sign P.125 (cấm vượt) + W.201a (chỗ ngoặt vòng trái) at s = −30 (right side); DP.133 (hết cấm vượt) at s = 150.
 // ROAD B (river bridge with a hump, research §5): straight along −Z at x = XB, coordinate u = −z (u grows forward, crest at u = 0).
 //   profile: grades ±6 %, crest vertical curve Rv = 300 m (L = 36 m), crest height 5,0 m above the plain; deck over the river |u| < 26.
 (function (G) {
-  const S = [0, 7, 18, 27.5, 45, 53, 73, 79];
+  const S = [0, 7, 18, 27.5, 42, 50, 70, 76];
   const NS = 7, DUR = S[NS];
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const lerp = (a, b, u) => a + (b - a) * u;
@@ -25,7 +25,7 @@
   const VEH = { truckL: 5.9, truckW: 1.95, truckH: 2.9, carL: 4.43, carW: 1.73, bikeL: 1.92, eye: 1.52 };
 
   // ---------------- ROAD A geometry ----------------
-  const RA = { R: 60, LC: 60 * Math.PI / 2, C: [-60, 0], HILL_R0: 53.0, solid: [-150, 150], signA: -130, signEnd: 150 };
+  const RA = { R: 60, LC: 60 * Math.PI / 2, C: [-60, 0], HILL_R0: 53.0, solid: [-150, 150], signA: -30, signEnd: 150 };
   function PA(s) {
     if (s < 0) return { x: 0, z: -s, fx: 0, fz: -1 };
     if (s <= RA.LC) { const f = s / RA.R; return { x: -RA.R + RA.R * Math.cos(f), z: -RA.R * Math.sin(f), fx: -Math.sin(f), fz: -Math.cos(f) }; }
@@ -95,7 +95,7 @@
   const dBike1 = (w) => smoothD(w, E1.po, E1.poDur, 1.55, -1.15) + 0.25 * sm(seg(w, 3.0, 4.2)) * (1 - sm(seg(w, 5.0, 6.0)));   // peeks left at 3–6 s
   // car: lane −1,75 at 50 km/h toward −s, brakes 7 m/s² from carBrake and edges right (toward d −2,05)
   let carP1 = null, sCarHit = 0;
-  const dCar1 = (w) => smoothD(w, E1.carBrake, 0.9, -1.75, -2.05);
+  const dCar1 = (w) => smoothD(w, E1.carBrake, 0.9, -1.75, -1.95);
   // solve the contact time so the car's front meets the bike's front, the car first visible ≈ 1,8 s before
   function setup1() {
     E1.hit = 12.2; E1.carBrake = E1.hit - 1.05; E1.bikeBrake = E1.hit - 0.75; mkBike1();
@@ -112,13 +112,13 @@
     const tr = truck1(w), bp = bikeP1(w), cp = carP1(w);
     const db = dBike1(w), ds = (bp.v > 0.1 ? dSlope(w, E1.po, E1.poDur, 1.55, -1.15) / bp.v : 0);
     const pb = WA(bp.p, db), pt = WA(tr.s, tr.d), pc = WA(cp.s, dCar1(w));
-    const braking = w > E1.bikeBrake;
+    const braking = w > E1.bikeBrake, imp = sm(seg(w, E1.hit - 0.22, E1.hit));   // impact pose: steer away, lean, thrown forward
     return {
       w, frozen,
       truck: { x: pt.x, z: pt.z, y: 0, a: pt.a, v: frozen ? 0 : vT1, dist: tr.s, s: tr.s, d: tr.d },
-      bike: { x: pb.x, z: pb.z, y: 0, a: pb.a - Math.atan(ds), v: frozen ? 0 : bp.v, dist: bp.p, s: bp.p, d: db, roll: frozen ? -0.12 : 0.55 * ds * bp.v * 0.25 - (braking ? 0.0 : 0),
-        blinkL: w > E1.blink && w < E1.po + E1.poDur + 0.4, brake: braking, headYaw: 0.25 * sm(seg(w, 3.0, 4.2)) * (1 - sm(seg(w, 5.0, 6.0))) + (w > E1.hit - 1.8 ? -0.15 : 0), pitch: braking && !frozen ? -0.025 : 0 },
-      car: { x: pc.x, z: pc.z, y: 0, a: pc.a + Math.PI, v: frozen ? 0 : cp.v, dist: -cp.s, s: cp.s, d: dCar1(w), brake: w > E1.carBrake, pitch: w > E1.carBrake && !frozen ? -0.03 : 0 },
+      bike: { x: pb.x, z: pb.z, y: 0, a: pb.a - Math.atan(ds), v: frozen ? 0 : bp.v, dist: bp.p, s: bp.p, d: db, roll: 0.55 * ds * bp.v * 0.25 + 0.14 * imp, steer: -0.17 * imp, lunge: imp,
+        blinkL: w > E1.blink && w < E1.po + E1.poDur + 0.4, brake: braking, headYaw: 0.25 * sm(seg(w, 3.0, 4.2)) * (1 - sm(seg(w, 5.0, 6.0))) + (w > E1.hit - 1.8 ? -0.15 * (1 - imp) : 0), pitch: braking ? -0.025 - 0.01 * imp : 0 },
+      car: { x: pc.x, z: pc.z, y: 0, a: pc.a + Math.PI, v: frozen ? 0 : cp.v, dist: -cp.s, s: cp.s, d: dCar1(w), brake: w > E1.carBrake, pitch: w > E1.carBrake ? -0.026 : 0 },
     };
   }
 
@@ -220,8 +220,8 @@
   // oncoming car (scenes 5–6, 55 km/h): passes the rider at ≈ t 59, then the road is clear
   const car3 = (t) => ({ s: 400 - 15.3 * (t - S[4]), v: 15.3 });
   function setup3() {
-    E3.close = 58.2;                                   // closes the gap to ≈ 10 m after the oncoming car has passed, as the line turns dashed
-    E3.blinkOn = 60.4; E3.mirror = 60.8; E3.po = 61.7; E3.back = 0; E3.blinkR = 0;
+    E3.close = S[4] + 13.2;                                   // closes the gap to ≈ 10 m after the oncoming car has passed, as the line turns dashed
+    E3.blinkOn = S[4] + 15.4; E3.mirror = S[4] + 15.8; E3.po = S[4] + 16.7; E3.back = 0; E3.blinkR = 0;
     // closes from 20 m to ≈ 9 m behind: +0,9 m/s² for 1,8 s, −0,9 for 1,8 s; then accelerate 1,5 m/s² from po to 58 km/h
     bikeP3 = prof(S[4], sT30 - GAP3, vT3, [[E3.close, 0.9], [E3.close + 1.8, -0.9], [E3.close + 3.6, 0], [E3.po, 1.5]], vB3max, vT3);
     // return when the bike's rear is ≥ 9 m ahead of the truck's front
@@ -263,36 +263,39 @@
       [2.2, [-3.0, 1.0, 0.0], [2.16, 1.6, -0.15], 50],            // side-on from his left
       [3.8, [0.22, 1.86, 3.97], [-0.24, 1.18, -6.23], 52],        // up behind him: rider + truck tail + the road to the bend
       [5.0, [0.3, 1.8, 1.7], [-0.4, 1.45, -22], 54],              // over the shoulder
-      [6.6, [-0.03, 1.56, -0.02], [-2.2, 1.35, -30], 58],         // rider's eye, peeking past the truck
-      [9.0, [0.9, 6.5, 9.0], [-3, 0, -26], 54],                    // (slow motion) crane up and back …
+      [6.6, [-0.02, 1.7, 0.35], [-1.9, -4.8, -20], 70],         // rider's eye, peeking past the truck
+      [7.8, [-0.39, 2.89, 3.81], [-0.46, 0.61, -7.68], 60],       // (slow motion) out of his eye, up and back …
+      [9.0, [0.38, 4.58, 9.2], [-1.27, -3.13, -30.46], 54],        // … crane up and back …
       [12.6, [28.05, 33.09, 38.78], [-30.18, -3.96, -31.04], 54],  // … to a high three-quarter view of the bend: sight fan, hidden car
       [16.4, [26.67, 28.86, 36.07], [-30.08, -4.07, -31.59], 54],
       [19.8, [2.3, 3.69, 8.19], [-5.23, 0.25, -17.29], 54],        // (real time) swoop down behind the rider as he pulls out
       [21.0, [-0.2, 1.79, 4.18], [-0.64, -0.54, -36.56], 54],      // low chase: the car comes round the bend
       [21.42, [0.11, 1.97, 4.25], [-0.55, 0.91, -4.1], 50],        // contact
-      [24.0, [0.52, 1.98, 4.17], [-0.8, 0.8, -3.91], 46],          // frozen: slow push in over his shoulder, the car nose to nose
-      [27.5, [1.3, 2.9, 3.4], [-0.8, 0.7, -3.0], 44],
+      [22.3, [1.6, 2.2, 4.5], [-0.75, 1.0, -1.8], 51],
+      [23.2, [3.6, 2.6, 3.6], [-0.6, 1.15, -1.3], 52],             // frozen: orbit out to his right and up …
+      [25.2, [6.6, 4.6, 3.3], [-0.8, 1.55, -1.3], 50],            // … three-quarter view from the outside of the bend: front wheel on the car's front corner
+      [27.5, [6.75, 4.5, 3.0], [-0.8, 1.55, -1.35], 49],
     ] },
     { t0: S[3], t1: S[4], K: [
-      [27.5, [1.08, 3.65, 15.41], [-2.05, 1.59, -28.29], 46],      // behind, up the ramp: rider, truck, the crest
+      [27.5, [1.05, 7.51, 19.25], [-2.13, -5.81, -65.48], 46],      // behind, up the ramp: rider, truck, the crest
       [31.0, [4.08, 5.63, 22.76], [-4.06, 2.16, -44.09], 40],      // three-quarter rear, telephoto: the crest hides what comes up the other side
       [34.2, [7.08, 12.15, 34.72], [-4.46, -1.36, -46.76], 40],    // rises: sight line over the crest, he pulls out
       [36.4, [-0.19, 2.58, 6.91], [0.66, -2.41, -59.47], 52],      // drops in behind him: the car pops over the crest
       [38.6, [2.01, 1.86, 3.34], [-5.36, 0.68, -7.44], 54],        // low on his right: the car goes by as he ducks back
-      [45.0, [-0.02, 2.34, 6.71], [-0.18, 0.02, -23.2], 50],
+      [42.0, [-0.02, 2.34, 6.71], [-0.18, 0.02, -23.2], 50],
     ] },
     { t0: S[4], t1: S[7], K: [
-      [45.0, [4.38, 12.01, 25.24], [-4.8, 0.01, -23.27], 48],      // high behind: truck, the kept gap, the rider, solid line
-      [49.5, [3.25, 6.77, 17.14], [-4.15, 0.18, -22.28], 48],
-      [53.0, [0.21, 3.61, 11.12], [-0.73, 0.69, -21.22], 50],      // the line turns dashed, end-of-no-overtaking sign
-      [57.8, [1.6, 3.0, 7.5], [-0.8, 1.2, -45], 50],               // behind: an oncoming car goes past, then the road is clear
-      [60.6, [0.4, 2.1, 1.9], [-2.5, 0.85, -48.22], 52],         // over the shoulder, far down the road; mirror check
-      [63.2, [-0.5, 1.25, 4.01], [1.21, 1.82, -15.1], 50],         // low chase on his left as he passes the truck
-      [65.0, [-2.6, 1.3, 1.6], [3.15, 1.12, -2.0], 52],
-      [66.2, [-4.5, 1.6, -0.8], [5.0, 0.95, 0.45], 52],
-      [67.5, [-7.51, 2.34, -4.02], [9.59, 0.21, 3.95], 50],        // swings out to his left, ahead: rider clear of the truck
-      [73.0, [-1.11, 3.46, -12.39], [0.34, 1.0, 6.81], 50],        // in front: back in his lane, truck behind
-      [79.0, [-1.04, 3.2, -16.67], [0.42, 0.53, 11.62], 50],
+      [42, [4.38, 12.01, 25.24], [-4.8, 0.01, -23.27], 48],      // high behind: truck, the kept gap, the rider, solid line
+      [46.5, [3.25, 6.77, 17.14], [-4.15, 0.18, -22.28], 48],
+      [50, [0.21, 3.61, 11.12], [-0.73, 0.69, -21.22], 50],      // the line turns dashed, end-of-no-overtaking sign
+      [54.8, [1.6, 3.0, 7.5], [-0.8, 1.2, -45], 50],               // behind: an oncoming car goes past, then the road is clear
+      [57.6, [0.4, 2.1, 1.9], [-2.5, 0.85, -48.22], 52],         // over the shoulder, far down the road; mirror check
+      [60.2, [-0.5, 1.25, 4.01], [1.21, 1.82, -15.1], 50],         // low chase on his left as he passes the truck
+      [62, [-3.7, 1.5, 2.6], [2.6, 0.95, -2.2], 52],
+      [63.2, [-5.6, 1.8, -0.2], [4.6, 0.85, 0.3], 52],
+      [64.5, [-7.51, 2.34, -4.02], [9.59, 0.21, 3.95], 50],        // swings out to his left, ahead: rider clear of the truck
+      [70, [-1.11, 3.46, -12.39], [0.34, 1.0, 6.81], 50],        // in front: back in his lane, truck behind
+      [76, [-1.04, 3.2, -16.67], [0.42, 0.53, 11.62], 50],
     ] },
   ];
   function herm(K, t, k) {
@@ -321,8 +324,21 @@
     const tk = TAKES.find((k) => t >= k.t0 && t < k.t1) || TAKES[TAKES.length - 1];
     const F = smoothFrame(t, tk);
     const pos = toWorld(F, herm(tk.K, t, 1)), tgt = toWorld(F, herm(tk.K, t, 2)), fov = herm(tk.K, t, 3);
-    const lp = herm(tk.K, t, 1), eye = Math.hypot(lp[0], lp[1] - 1.55, lp[2]) < 0.95;
-    return { main: { pos, tgt, up: [0, 1, 0], fov, vp: FULL }, eye };
+    const lp = herm(tk.K, t, 1), eyeD = Math.hypot(lp[0], lp[1] - 1.55, lp[2]), eye = eyeD < 0.95;
+    // the rider's head + torso fade out as the camera closes on his eye (1,3 → 0,95 m), gloved hands stay on the grips
+    return { main: { pos, tgt, up: [0, 1, 0], fov, vp: FULL }, eye, eyeFade: sm(seg(1.3 - eyeD, 0, 0.35)) };
+  }
+  // ZOOM INSET (scenes 2 and 4): the hidden car is ≥ 60 m from the rider, so in any shot that also shows the rider it is only
+  // ≈ 50–70 px long. A square inset (screen rect [x, y, w, h], CSS px) shows it close up through a second camera set ahead-left
+  // of the car (on the road side, away from the hillside), and the ghost pass draws it there as a red silhouette.
+  const INSET = { 2: { r: [548, 560, 340, 340], a: () => [T.car2, S[2] - 0.25] }, 4: { r: [636, 996, 290, 290], cap: 'above', a: () => [T.ghost4, T.vis4 - 0.05] } };
+  function inset(t) {
+    const sc = scene(t), I = INSET[sc]; if (!I) return null;
+    const [a0, a1] = I.a(), k = sm(seg(t, a0, a0 + 0.35)) * (1 - sm(seg(t, a1 - 0.3, a1)));
+    if (k < 0.04) return null;
+    const st = state(t), c = st.car, ca = Math.cos(c.a), sa = Math.sin(c.a), L = (lx, ly, lz) => [c.x + lx * ca + lz * sa, (c.y || 0) + ly, c.z - lx * sa + lz * ca];
+    const [x, y, w, h] = I.r, cx = x + w / 2, cy = y + h / 2, rect = [cx - w * k / 2, cy - h * k / 2, w * k, h * k];
+    return { k, rect, full: I.r, cap: I.cap || 'below', cam: { pos: L(-5.2, 3.4, -8.6), tgt: L(0.1, 0.45, 0.4), up: [0, 1, 0], fov: 34, vp: rect } };
   }
   function project(c, p) {
     const f = norm(sub(c.tgt, c.pos)), r = norm(cross(f, c.up)), u = cross(r, f), d = sub(p, c.pos);
@@ -338,16 +354,16 @@
   const tOfW1 = (w) => { let lo = 0, hi = S[3]; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (w1raw(m) < w) lo = m; else hi = m; } return (lo + hi) / 2; };
   const T = {
     title1: 0.3, hook1: 1.4,
-    title2: 8.2, fan2: 9.6, hero2: 12.0, car2: 13.2,
+    title2: 7.2, fan2: 9.6, hero2: 12.0, car2: 13.2,
     title3: 18.3, vis3: VIS1.t, sum3: VIS1.t + 0.15, hit3: tOfW1(E1.hit), x3: tOfW1(E1.hit) + 0.2, hold3: tOfW1(E1.hit) + 1.2,
     horn3: tOfW1(E1.carBrake - 0.3), skid3: tOfW1(E1.carBrake + 0.05), poT1: tOfW1(E1.po), honk1: tOfW1(E1.honk), blink1: tOfW1(E1.blink),
     title4: 27.8, line4: 29.6, hero4: 31.2, ghost4: 30.4, po4: S[3] + E2.po, vis4: VIS2.t, horn4: S[3] + E2.horn, brk4: S[3] + E2.back - 0.15, skid4: S[3] + E2.carBrake, x4: S[3] + E2.back + 1.6,
-    title5: 45.3, gap5: 46.6, line5: 49.0,
-    title6: 53.3, car6: 56.0, see6: 59.6, hero6: 59.9, blink6: E3.blinkOn, mirror6: E3.mirror, po6: E3.po, back6: E3.back, ok6: E3.back + 1.4,
-    card7: 73.0,
+    title5: S[4] + 0.3, gap5: S[4] + 1.6, line5: S[4] + 4.0,
+    title6: S[5] + 0.3, car6: S[5] + 3.0, see6: S[5] + 6.6, hero6: S[5] + 6.9, blink6: E3.blinkOn, mirror6: E3.mirror, po6: E3.po, back6: E3.back, ok6: E3.back + 1.4,
+    card7: S[6],
   };
   for (let t = S[4]; t < S[6]; t += 0.02) if (bikeP3(t).p >= RA.solid[1]) { T.dash6 = t; break; }
 
   G.VX = { DUR, S, NS, T, VEH, RA, RB, E1, E2, E3, VIS1, VIS2, SIGHT2, SIGHTB, SIGHTB_MIN, PASS, KMH, clamp, lerp, seg, sm, scene, PA, WA, WB, yB, state, run1, run2, run3,
-    w1raw, W1, rate1, sightAlongA, visibleA, eyeOf, carVisibleA, seesB, sightB, cams, project, TAKES, smoothFrame, toWorld, herm, GAP3 };
+    w1raw, W1, rate1, sightAlongA, visibleA, eyeOf, carVisibleA, seesB, sightB, cams, project, inset, TAKES, smoothFrame, toWorld, herm, GAP3 };
 })(typeof window !== 'undefined' ? window : globalThis);
