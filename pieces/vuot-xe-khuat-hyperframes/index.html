@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="vx-time.js"></script>
+    <script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.min.js" } }</script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #gl, #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="76" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="gl" class="clip" width="1080" height="1920" data-start="0" data-duration="76" data-track-index="0"></canvas>
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="76" data-track-index="1" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="76" data-track-index="2" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Vượt xe ở chỗ khuất" — 3D (Three.js world in the module script below), SVG text overlay here.
+    //  Story: behind a slow small truck before a bend → why it's blind (high view, sight fan, hidden car) → ✕ overtaking in the
+    //  bend: the car appears ≈ 2 s before contact (freeze at contact) → ✕ overtaking up a humped bridge: near miss → solid line:
+    //  wait, keep the distance → ✓ dashed line, long clear view, signal, mirror, pass quickly, return → end card.
+    //  Colours: danger RED · safe GREEN · numbers YELLOW · "you" ORANGE. Text 30–88 px, only in y 288–1248.
+    // =====================================================================================================
+    const K = window.VX, T = K.T, S = K.S, DUR = K.DUR;
+    const clamp = K.clamp, lerp = K.lerp, seg = K.seg, sm = K.sm;
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+    const win = (t, a, b, d = 0.35) => sm(seg(t, a, a + d)) * (1 - sm(seg(t, b - d, b)));
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6', RED = '#ff695e', GRN = '#5fd38a', YEL = '#ffd25c', ORG = '#ff9a3c';
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const DEFS = `<defs>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.9"/><stop offset="0.75" stop-color="#0d121c" stop-opacity="0.66"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient>
+      <radialGradient id="vig" cx="0.5" cy="0.45" r="0.75"><stop offset="0.55" stop-color="#ff2a1a" stop-opacity="0"/><stop offset="1" stop-color="#ff2a1a" stop-opacity="0.75"/></radialGradient>
+    </defs>`;
+
+    // =============================== SCREEN TEXT ===============================
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    function title(line, sub, pillTxt, topic = 'VƯỢT XE Ở CHỖ KHUẤT', topicCol = KCOL) {
+      let s = TX(120, 332, topic, 32, topicCol, 800, 'start', 'letter-spacing="3"');
+      if (pillTxt) { const w = [...pillTxt].length * 30 * 0.57 + 36, low = w > 240, px = low ? 120 : 886 - w, py = low ? 512 : 300;   // a long pill goes under the subtitle (never over the topic line)
+        s += `<rect x="${f1(px)}" y="${py}" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(px + w / 2, py + 33, pillTxt, 30, GREY, 700, 'middle'); }
+      s += TX(120, 424, line, 64, WH, 800, 'start', 'letter-spacing="-1"');
+      if (sub) s += TX(120, 486, sub, 34, GREY, 700);
+      return s;
+    }
+    const pill = (txt, a = 1) => { if (a <= 0.01) return ''; const w = [...txt].length * 30 * 0.57 + 36; return op(a, `<rect x="${f1(886 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(886 - w / 2, 333, txt, 30, GREY, 700, 'middle')); };
+    let LID = 0;
+    function chip(x, y, str, size, anchor = 'start', a = 0.82) {
+      const wd = [...str].length * size * 0.56, bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x;
+      return `<rect x="${f1(bx - 12)}" y="${f1(y - size * 0.92)}" width="${f1(wd + 24)}" height="${f1(size * 1.22)}" rx="12" fill="${OUT}" opacity="${a}"/>`;
+    }
+    // label with a leader ending exactly on the projected 3D point
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', size = 36, dash = false) {
+      if (al <= 0.01) return '';
+      const id = ++LID, wd = [...str].length * size * 0.57, h = size + 8;
+      const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
+      if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
+      const dd = dash ? 'stroke-dasharray="10 8"' : '';
+      const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5, dd);
+      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="8" fill="${dash ? 'none' : col}" stroke="${dash ? col : OUT}" stroke-width="${dash ? 4 : 2}"/>` + chip(x, y, str, size, anchor) + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    function hero(str, x, y, al, col, anchor = 'start', cap = '', size = 88) {
+      if (al <= 0.01) return '';
+      const id = ++LID;
+      let s = chip(x, y - size * 0.12, str, size * 0.95, anchor, 0.7) + TX(x, y, str, size, col, 900, anchor, `data-l="${id}" letter-spacing="-2" ${HALO}`);
+      const cy = y + Math.round(Math.max(52, size * 0.5));
+      if (cap) s += chip(x, cy, cap, 34, anchor) + TX(x, cy, cap, 34, GREY, 700, anchor, `data-l="${id}" ${HALO}`);
+      return op(al, s);
+    }
+    const tag = (str, x, y, al, col, size = 40, anchor = 'start') => { if (al <= 0.01) return ''; const id = ++LID; return op(al, chip(x, y, str, size, anchor) + TX(x, y, str, size, col, 900, anchor, `data-l="${id}" ${HALO}`)); };
+    const FOC = (id, pts) => `<!--F:${id}-->` + pts.map((p) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="0" fill="none"/>`).join('') + '<!--/F-->';
+    const pj = (c, p) => K.project(c, p);
+    // 8 corners of a vehicle box (centre x,z on ground y, yaw a), projected; only points in front of the camera
+    const box3 = (c, v, hx, hz, h) => { const out = [], y0 = v.y || 0, cs = Math.cos(v.a), sn = Math.sin(v.a); for (const dx of [-hx, hx]) for (const dz of [-hz, hz]) for (const y of [y0, y0 + h]) { const s = pj(c, [v.x + dx * cs + dz * sn, y, v.z - dx * sn + dz * cs]); if (s[2] > 0.3) out.push(s); } return out; };
+    const bikeBox = (c, b) => box3(c, b, 0.35, 0.96, 1.7);
+    const carBox = (c, v) => box3(c, v, 0.87, 2.2, 1.47);
+    const truckBox = (c, v) => box3(c, v, 0.98, 2.95, 2.9);
+    const ctr = (c, v, hs) => hs.map((h) => pj(c, [v.x, (v.y || 0) + h, v.z])).filter((p) => p[2] > 0.3);
+    const onScr = (p, y0 = 540, y1 = 1300) => p[2] > 0.3 && p[0] > 140 && p[0] < 900 && p[1] > y0 && p[1] < y1;
+
+    // zoom inset frame (the GL layer draws the close-up inside it): red frame, dashed leader from the car's spot, caption under it
+    function insetFrame(t, cp, str) {
+      const I = K.inset(t); if (!I) return '';
+      const [x, y, w, h] = I.rect, [fx, fy, fw, fh] = I.full;
+      let s = '';
+      if (cp && cp[2] > 0.3) { const corners = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]; let q = corners[0], dm = 1e9; for (const c of corners) { const d = Math.hypot(c[0] - cp[0], c[1] - cp[1]); if (d < dm) { dm = d; q = c; } }
+        s += `<line x1="${f1(cp[0])}" y1="${f1(cp[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([cp, q], RED, 3.5, 'stroke-dasharray="10 8"') + `<circle cx="${f1(cp[0])}" cy="${f1(cp[1])}" r="9" fill="none" stroke="${RED}" stroke-width="4"/>`; }
+      s += `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="10" fill="none" stroke="${OUT}" stroke-width="10"/><rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="10" fill="none" stroke="${RED}" stroke-width="5"/>`;
+      const ca = sm(seg(I.k, 0.85, 1)), cy = I.cap === 'above' ? fy - 22 : fy + fh + 50;
+      if (I.cap === 'above') s += tag(str, 758, cy, ca, RED, 36, 'end');
+      else if (ca > 0.01) { const id = ++LID, wd = [...str].length * 36 * 0.485; s += op(ca, `<rect x="${f1(758 - wd - 12)}" y="${f1(cy - 36 * 0.92)}" width="${f1(wd + 24)}" height="${f1(36 * 1.22)}" rx="12" fill="${OUT}" opacity="0.82"/>` + TX(758, cy, str, 36, RED, 900, 'end', `data-l="${id}" ${HALO}`)); }
+      return s;
+    }
+
+    // =============================== SCENES ===============================
+    function scene1(t, C, st) {
+      const c = C.main;
+      let O = op(fin(t, T.title1) * (1 - fin(t, S[1] - 0.45)), title('Vượt hay chờ?', 'Xe tải chậm, phía trước là khúc cua', 'minh hoạ'));
+      const tp = pj(c, [st.truck.x, 2.2, st.truck.z]);
+      O += label('xe tải nhỏ', 560, 640, tp[0], tp[1], win(t, 2.8, 5.4) * (onScr(tp) ? 1 : 0), WH, 'start');
+      return { O, F: t < 4.3 ? FOC('rider', ctr(c, st.bike, [0.9, 1.4])) : '' };
+    }
+    function scene2(t, C, st) {
+      const c = C.main;
+      let O = op(fin(t, T.title2) * (1 - fin(t, S[2] - 0.45)), title('Bạn thấy được bao xa?', 'Xe tải và vách đồi che tầm nhìn', 'chậm lại · minh hoạ'));
+      O += hero(`≈ ${Math.round(K.SIGHT2.s / 5) * 5} m`, 130, 1150, win(t, T.hero2, S[2] - 0.2), YEL, 'start', 'tầm nhìn làn ngược chiều', 88);
+      const cp = pj(c, [st.car.x, 1.2, st.car.z]);
+      O += insetFrame(t, cp, 'ô tô bị che khuất');
+      return { O, F: t > 10.6 ? FOC('bend', [pj(c, [st.bike.x, 0, st.bike.z]), cp].filter((p) => p[2] > 0.3)) : '' };
+    }
+    function scene3(t, C, st) {
+      const c = C.main;
+      let O = op(fin(t, T.title3) * (1 - fin(t, T.x3 - 0.1)), title('Vượt ở khúc cua', 'Ô tô hiện ra khi đã quá gần', 'minh hoạ'));
+      const gap = Math.round(K.VIS1.gap / 5) * 5;
+      const cp = pj(c, [st.car.x, 1.6, st.car.z]);
+      // live gap (front to front), rounded up to 5 m, until contact
+      const g = (st.car.s - K.VEH.carL / 2) - (st.bike.s + K.VEH.bikeL / 2), gl = Math.max(5, Math.ceil(g / 5) * 5);
+      O += label(`ô tô: còn ≈ ${gl} m`, 150, 640, cp[0], cp[1], win(t, T.vis3, T.hit3 - 0.04, 0.2) * (onScr(cp) ? 1 : 0), RED, 'start');
+      // white flash at contact, then a red edge
+      const fl = t >= T.hit3 ? Math.exp(-(t - T.hit3) / 0.12) : 0;
+      if (t >= T.hit3) O = `<rect width="1080" height="1920" fill="url(#vig)" opacity="${(0.55 * fin(t, T.hit3, 0.15)).toFixed(3)}"/>` + O;
+      if (fl > 0.01) O += `<rect width="1080" height="1920" fill="#ffffff" opacity="${(0.85 * fl).toFixed(3)}"/>`;
+      if (t > T.x3) O += op(fin(t, T.x3 + 0.4), TX(120, 424, '✕ Không kịp tránh', 64, RED, 900, 'start', `letter-spacing="-1" ${HALO}`)) + pill('minh hoạ', fin(t, T.x3 + 0.4));
+      O += hero('≈ 100 km/h', 130, 680, fin(t, T.hold3), YEL, 'start', '50 + 50 · ≈ 28 m mỗi giây', 88);
+      O += tag(`≈ ${gap} m: chỉ ≈ ${K.VIS1.left.toFixed(0)} giây để tránh`, 130, 900, fin(t, T.hold3 + 1.4), WH, 38);
+      const kp = K.WA(st.bike.s + K.VEH.bikeL / 2, st.bike.d - 0.05);
+      return { O, F: t > T.vis3 ? FOC('contact', [...ctr(c, st.bike, [1.0]), ...(t < T.hit3 ? ctr(c, st.car, [0.8]) : [pj(c, [kp.x, 0.45, kp.z])].filter((p) => p[2] > 0.3))]) : '' };
+    }
+    function scene4(t, C, st) {
+      const c = C.main;
+      let O = op(fin(t, T.title4) * (1 - fin(t, T.x4 - 0.4)), title('Lên dốc cầu', 'Đỉnh dốc che xe ngược chiều', 'minh hoạ'));
+      O += hero(`≈ ${Math.round(K.SIGHTB.s / 5) * 5} m`, 130, 650, win(t, T.hero4, T.vis4), YEL, 'start', 'nhìn qua đỉnh dốc', 88);
+      const cp = pj(c, [st.car.x, st.car.y + 1.2, st.car.z]);
+      O += insetFrame(t, cp, 'ô tô khuất sau dốc');
+      O += op(fin(t, T.x4), TX(120, 424, '✕ Suýt đâm trực diện', 64, RED, 900, 'start', `letter-spacing="-1" ${HALO}`) + TX(120, 486, 'Đỉnh dốc khuất tầm nhìn: cấm vượt', 34, GREY, 700)) + pill('minh hoạ', fin(t, T.x4));
+      return { O, F: t > T.po4 ? FOC('bridge', [...ctr(c, st.bike, [1.0]), ...(t > T.vis4 && t < T.vis4 + 2.8 ? ctr(c, st.car, [0.8]) : [])]) : '' };
+    }
+    function scene5(t, C, st) {
+      const c = C.main;
+      let O = op(fin(t, T.title5) * (1 - fin(t, S[5] - 0.45)), title('Vạch liền: chưa vượt', 'Giữ khoảng cách, chờ hết đoạn khuất', 'cách đúng', 'CÁCH ĐÚNG', GRN));
+      O += hero('≈ 20 m', 130, 650, win(t, T.gap5, S[5] - 0.1), YEL, 'start', 'cách đuôi xe tải', 88);
+      const lp = K.WA(st.bike.s + 14, 0), lq = pj(c, [lp.x, 0.02, lp.z]);
+      O += label('vạch liền vàng', 440, 1180, lq[0], lq[1], win(t, T.line5, S[5] - 0.1) * (onScr(lq, 540, 1450) ? 1 : 0), YEL, 'start');
+      return { O, F: FOC('gap', [...ctr(c, st.bike, [1.0]), ...ctr(c, st.truck, [1.5])]) };
+    }
+    // scene 6: title + one line in the subtitle slot; each step replaces the last (≥ 3,5 s each)
+    const STEPS = () => [['Vạch đứt, đường thẳng, thoáng', T.title6, T.blink6, GREY], ['✓ Xi nhan trái, nhìn gương', T.blink6, T.po6 + 3.0, GRN], ['✓ Vượt nhanh, xi nhan, về làn', T.po6 + 3.0, S[6] - 0.1, GRN]];
+    function scene6(t, C, st) {
+      const c = C.main, out = 1 - fin(t, S[6] - 0.45);
+      let O = op(fin(t, T.title6) * out, title('Thấy xa mới vượt', '', 'cách đúng', 'CÁCH ĐÚNG', GRN));
+      for (const [str, a, b, col] of STEPS()) O += op(win(t, a, b, 0.3) * out, TX(120, 486, str, 36, col, 800, 'start', HALO));
+      O += hero('Cần thấy ≈ 350 m', 130, 820, win(t, T.hero6, T.po6 + 2.5), YEL, 'start', 'đường trống · minh hoạ', 76);
+      return { O, F: t > T.po6 ? FOC('pass', ctr(c, st.bike, [1.0])) : '' };
+    }
+    function scene7(t, C, st) {
+      const a = fin(t, T.card7, 0.6);
+      let O = `<rect width="1080" height="1920" fill="${OUT}" opacity="${(0.8 * a).toFixed(3)}"/>`;
+      let s = TX(120, 332, 'NHỚ NHÉ', 32, KCOL, 800, 'start', 'letter-spacing="3"');
+      s += TX(120, 430, 'Khuất tầm nhìn:', 72, WH, 900, 'start', 'letter-spacing="-1"') + TX(120, 516, 'đừng vượt.', 72, RED, 900, 'start', 'letter-spacing="-1"');
+      const R = ['✓ Khúc cua, đỉnh dốc: không vượt', '✓ Vạch liền: không lấn làn', '✓ Vượt khi thấy xa, đường thoáng'];
+      R.forEach((r, i) => { s += op(fin(t, T.card7 + 0.5 + i * 0.45), TX(120, 640 + i * 76, r, 40, GRN, 800)); });
+      s += op(fin(t, T.card7 + 2.0), TX(120, 1170, 'Tốc độ, khoảng cách: minh hoạ, ≈', 30, KCOL, 700) + TX(120, 1218, 'Luật TTATGTĐB 2024, Điều 14', 30, KCOL, 700));
+      O += op(a, s);
+      return { O, F: '' };
+    }
+
+    // =============================== RENDER ===============================
+    const SC = [scene1, scene2, scene3, scene4, scene5, scene6, scene7];
+    const CUTS = [S[3], S[4]];
+    function dip(t) { let a = 0; for (const c of CUTS) a = Math.max(a, 1 - Math.abs(t - c) / 0.22); return clamp(a); }
+    function render(t) {
+      LID = 0;
+      const sc = K.scene(t), C = K.cams(t), st = K.state(t), r = SC[sc - 1](t, C, st);
+      let s = DEFS + r.F;
+      s += `<rect x="0" y="0" width="1080" height="600" fill="url(#tb)"/>`;
+      s += r.O;
+      const d = dip(t); if (d > 0.01) s += `<rect width="1080" height="1920" fill="${OUT}" opacity="${(0.9 * d).toFixed(3)}"/>`;
+      document.getElementById('stage').innerHTML = s;
+      if (window.GLR) window.GLR(t);
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    window.__clock = clock;
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+    <script type="module">
+    // =============================== WEBGL WORLD (Three.js r170, SwiftShader-friendly) ===============================
+    import * as THREE from 'three';
+    import { buildBike, buildTruck, buildCar, buildWorldA, buildWorldB, makeEnv } from './models.js';
+    const K = window.VX, T = K.T, S = K.S;
+    const clamp = K.clamp, sm = K.sm, seg = K.seg, lerp = K.lerp;
+    const canvas = document.getElementById('gl');
+    const R = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, stencil: true });
+    R.setPixelRatio(1); R.setSize(1080, 1920, false); R.autoClear = false;
+    R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12; R.outputColorSpace = THREE.SRGBColorSpace;
+    R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
+    const scene = new THREE.Scene();
+    scene.environment = makeEnv(R); scene.environmentIntensity = 0.75;
+    scene.fog = new THREE.Fog('#d5dee6', 220, 1250);
+    const sky = (() => {
+      const g = new THREE.SphereGeometry(1400, 32, 16), col = [], top = new THREE.Color('#78a3d3'), hor = new THREE.Color('#e3e9ee'), pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) { const y = Math.max(0, pos.getY(i) / 1400), c = hor.clone().lerp(top, Math.pow(y, 0.5)); col.push(c.r, c.g, c.b); }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); m.renderOrder = -10; scene.add(m); return m;
+    })();
+    scene.add(new THREE.HemisphereLight('#dfe9f5', '#5f574e', 1.0));
+    const sun = new THREE.DirectionalLight('#fff3e2', 2.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 260 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+    scene.add(sun, sun.target);
+    const SUNDIR = new THREE.Vector3(0.45, 1, 0.3).normalize();
+
+    // ---------- worlds + vehicles
+    const WA_ = buildWorldA(K), WB_ = buildWorldB(K); scene.add(WA_.group, WB_.group);
+    const you = buildBike({ jacket: '#ff7a1a', helmet: '#f1f2f4', body: '#2f3a4c' }); scene.add(you.group);
+    const truck = buildTruck(); scene.add(truck.group);
+    const car = buildCar({ color: '#3f5f8e' }); scene.add(car.group);          // the oncoming car of the dangerous overtakes
+    const car3 = buildCar({ color: '#e6e8ea' }); scene.add(car3.group);       // an oncoming car in the right-way scene
+
+    // ---------- diagram objects
+    const flat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    // sight fan (road A): rays from the rider's eye, each as long as the hillside / the truck lets it be (capped at 140 m)
+    const NF = 120, fanGeo = new THREE.BufferGeometry(); fanGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array((NF + 2) * 3), 3));
+    { const idx = []; for (let i = 1; i <= NF; i++) idx.push(0, i, i + 1); fanGeo.setIndex(idx); }
+    const fan = new THREE.Mesh(fanGeo, flat('#ffd25c', 0.38)); fan.renderOrder = 5; fan.frustumCulled = false; scene.add(fan);
+    function setFan(st, fov = 1.25) {
+      const b = st.bike, e = K.eyeOf(b), p = fanGeo.attributes.position, h = Math.atan2(-K.WA(b.s, b.d).fx, -K.WA(b.s, b.d).fz);
+      p.setXYZ(0, e[0], 0.08, e[1]);
+      for (let i = 0; i <= NF; i++) {
+        const ang = h - fov + 2 * fov * i / NF, dx = -Math.sin(ang), dz = -Math.cos(ang);
+        let lo = 0, hi = 140;
+        if (K.visibleA(e, e[0] + dx * hi, e[1] + dz * hi, st.truck)) lo = hi;
+        else for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (K.visibleA(e, e[0] + dx * m, e[1] + dz * m, st.truck)) lo = m; else hi = m; }
+        p.setXYZ(i + 1, e[0] + dx * lo, 0.08, e[1] + dz * lo);
+      }
+      p.needsUpdate = true; fanGeo.computeBoundingSphere();
+    }
+    // strip on road A between s0..s1, lateral d0..d1
+    function stripA(mesh, s0, s1, d0, d1, y = 0.05) {
+      const N = 24, pos = [];
+      for (let i = 0; i <= N; i++) { const s = lerp(s0, s1, i / N), a = K.WA(s, d0), b = K.WA(s, d1); pos.push(a.x, y, a.z, b.x, y, b.z); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      const idx = []; for (let i = 0; i < N; i++) { const q = i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } g.setIndex(idx);
+      if (mesh.geometry) mesh.geometry.dispose(); mesh.geometry = g;
+    }
+    const gapStrip = new THREE.Mesh(new THREE.BufferGeometry(), flat('#ffd25c', 0.55)); gapStrip.renderOrder = 5; gapStrip.frustumCulled = false; scene.add(gapStrip);
+    const passStrip = new THREE.Mesh(new THREE.BufferGeometry(), flat('#5fd38a', 0.5)); passStrip.renderOrder = 5; passStrip.frustumCulled = false; scene.add(passStrip);
+    const sightStrip = new THREE.Mesh(new THREE.BufferGeometry(), flat('#ffd25c', 0.6)); sightStrip.renderOrder = 6; sightStrip.frustumCulled = false; scene.add(sightStrip);
+    // contact mark (red ring on the road)
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.82, 48), flat('#ff3b30', 0.9)); ring.rotation.x = -Math.PI / 2; ring.renderOrder = 6; scene.add(ring);
+    // road B: sight line over the crest (yellow rod) and the hidden zone beyond it (red, in the oncoming lane's vertical plane)
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 1, 8), new THREE.MeshBasicMaterial({ color: '#ffd25c', fog: false, toneMapped: false })); scene.add(rod);
+    const wedge = new THREE.Mesh(new THREE.BufferGeometry(), flat('#ff3b30', 0.38)); wedge.renderOrder = 5; wedge.frustumCulled = false; scene.add(wedge);
+    function setCrest(st, al) {
+      const b = st.bike, ue = b.u, ye = K.yB(ue) + K.VEH.eye; let k = -1e9;
+      let uTan = ue; for (let u = ue + 1; u < ue + 200; u += 0.5) { const q = (K.yB(u) + 0.05 - ye) / (u - ue); if (q > k) { k = q; uTan = u; } }
+      const yl = (u) => ye + k * (u - ue), u1 = ue + 140;
+      const A = new THREE.Vector3(b.x, ye, -ue), B = new THREE.Vector3(K.RB.XB - 1.75, yl(u1), -u1);
+      rod.position.copy(A).add(B).multiplyScalar(0.5); rod.scale.set(1, A.distanceTo(B), 1); rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+      const pos = [], x = K.RB.XB - 1.75; let n = 0;
+      for (let u = uTan; u <= u1; u += 1) { const yr = K.yB(u) + 0.04, yt = Math.max(yr, yl(u)); pos.push(x, yr, -u, x, yt, -u); n++; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const idx = []; for (let i = 0; i < n - 1; i++) { const q = i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } g.setIndex(idx);
+      wedge.geometry.dispose(); wedge.geometry = g; wedge.material.opacity = 0.38 * al; rod.material.opacity = al; rod.material.transparent = al < 1;
+    }
+
+    // ---------- cameras + ghost pass (hidden objects drawn as a red silhouette over what hides them)
+    const camC = new THREE.PerspectiveCamera();
+    function mkCam(c) { camC.fov = c.fov; camC.aspect = c.vp[2] / c.vp[3]; camC.near = 0.05; camC.far = 3200; camC.position.set(...c.pos); camC.up.set(...c.up); camC.lookAt(...c.tgt); camC.updateProjectionMatrix(); camC.updateMatrixWorld(); return camC; }
+    // ghost = the whole sedan as a translucent red silhouette with a light outline, drawn over whatever hides it:
+    // (1) stencil = silhouette, (2) outline = the car scaled up 4 % where the stencil is empty, (3) fill: depth prepass + one flat layer
+    const gScene = new THREE.Scene(), gDepth = new THREE.MeshBasicMaterial({ colorWrite: false }),
+      gCol = new THREE.MeshBasicMaterial({ color: '#ff3b30', transparent: true, opacity: 0.5, depthWrite: false, depthFunc: THREE.LessEqualDepth, fog: false, toneMapped: false }),
+      gSten = new THREE.MeshBasicMaterial({ colorWrite: false, depthTest: false, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }),
+      gLine = new THREE.MeshBasicMaterial({ color: '#ffe3de', transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, fog: false, toneMapped: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.KeepStencilOp });
+    function ghostPass(obj, c, col, o) {
+      if (o <= 0.01) return;
+      const par = obj.parent, vis = obj.visible; obj.visible = true; gScene.add(obj); const cam = mkCam(c);
+      R.clear(false, true, true);
+      gScene.overrideMaterial = gSten; R.render(gScene, cam);
+      const s0 = obj.scale.clone(), y0 = obj.position.y, k = 1.045; obj.scale.multiplyScalar(k); obj.position.y -= 0.72 * (k - 1); obj.updateMatrixWorld(true);
+      gLine.opacity = Math.min(1, o * 1.25); gScene.overrideMaterial = gLine; R.render(gScene, cam);
+      obj.scale.copy(s0); obj.position.y = y0; obj.updateMatrixWorld(true);
+      R.clearDepth(); gCol.color.set(col); gCol.opacity = o; gScene.overrideMaterial = gDepth; R.render(gScene, cam); gScene.overrideMaterial = gCol; R.render(gScene, cam);
+      gScene.overrideMaterial = null; par.add(obj); obj.visible = vis;
+    }
+    const pulse = (t) => 0.62 + 0.13 * Math.sin(t * 2 * Math.PI * 0.9);
+
+    function GLR(t) {
+      const sc = K.scene(t), C = K.cams(t), st = K.state(t), b = st.bike;
+      WA_.group.visible = st.road === 'A'; WB_.group.visible = st.road === 'B';
+      you.update({ ...b, eyeFade: C.eyeFade }, t);
+      truck.update(st.truck, t);
+      car.group.visible = sc <= 4; if (car.group.visible) car.update(st.car, t);
+      car3.group.visible = sc >= 5; if (car3.group.visible) car3.update(st.car, t);
+      // sight fan: scene 2 (after the crane) into scene 3 until the car shows
+      const fa = sc === 2 ? sm(seg(t, T.fan2 - 0.4, T.fan2 + 0.4)) : sc === 3 ? 1 - sm(seg(t, T.vis3 - 0.2, T.vis3 + 0.4)) : 0;
+      fan.visible = fa > 0.01; if (fan.visible) { setFan(st); fan.material.opacity = 0.38 * fa; }
+      // contact ring
+      ring.visible = sc === 3 && t >= T.hit3; if (ring.visible) { const p = K.WA(b.s + K.VEH.bikeL / 2 - 0.02, b.d - 0.08), u = sm(seg(t, T.hit3, T.hit3 + 0.3)); ring.position.set(p.x, 0.07, p.z); ring.scale.setScalar(0.55 + 0.45 * u); ring.material.opacity = 0.9 * u; }
+      // scene 4: sight line + hidden zone
+      const ca = sc === 4 ? sm(seg(t, T.line4 - 0.4, T.line4 + 0.4)) * (1 - sm(seg(t, T.po4 + 0.4, T.po4 + 1.2))) : 0;
+      rod.visible = wedge.visible = ca > 0.01; if (rod.visible) setCrest(st, ca);
+      // scene 5: the kept gap; scene 6: clear road needed
+      gapStrip.visible = sc === 5; if (gapStrip.visible) { stripA(gapStrip, b.s + K.VEH.bikeL / 2, st.truck.s - K.VEH.truckL / 2, 1.0, 2.5); gapStrip.material.opacity = 0.55 * sm(seg(t, T.gap5 - 0.4, T.gap5 + 0.3)); }
+      const pa = sc === 6 ? sm(seg(t, T.see6 - 0.5, T.see6 + 0.5)) * (1 - sm(seg(t, T.po6 + 0.6, T.po6 + 1.6))) : 0;
+      passStrip.visible = pa > 0.01; if (passStrip.visible) { stripA(passStrip, b.s + 1, b.s + K.PASS.need, -3.2, -0.3); passStrip.material.opacity = 0.5 * pa; }
+      sightStrip.visible = false;
+      // sun + shadows follow the rider; wider for the high views
+      const cam = mkCam(C.main); sky.position.copy(cam.position);
+      const hiView = C.main.pos[1] - (b.y || 0) > 20, ext = hiView ? 95 : 34;
+      const fc = hiView ? [lerp(b.x, -40, 0.5), 0, lerp(b.z, -30, 0.5)] : [b.x, b.y || 0, b.z];
+      Object.assign(sun.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext }); sun.shadow.camera.updateProjectionMatrix();
+      sun.target.position.set(fc[0], fc[1], fc[2]); sun.position.set(fc[0] + SUNDIR.x * 120, fc[1] + SUNDIR.y * 120, fc[2] + SUNDIR.z * 120); sun.target.updateMatrixWorld();
+      R.shadowMap.needsUpdate = true;
+      R.setScissorTest(false); R.setViewport(0, 0, 1080, 1920); R.setClearColor('#0d121c', 1); R.clear(true, true, true);
+      R.render(scene, cam);
+      // hidden car: red silhouette (scene 2 behind the hillside's trees, scene 4 behind the crest)
+      if (sc === 2) ghostPass(car.group, C.main, '#ff3b30', pulse(t) * sm(seg(t, T.car2 - 0.3, T.car2 + 0.3)));
+      if (sc === 4 && t < T.vis4 + 0.2) ghostPass(car.group, C.main, '#ff3b30', pulse(t) * sm(seg(t, T.ghost4 - 0.3, T.ghost4 + 0.3)) * (1 - sm(seg(t, T.vis4 - 0.2, T.vis4 + 0.2))));
+      // zoom inset on the hidden car (scenes 2 and 4): own shadow focus, scissored viewport, ghost on top
+      const I = K.inset(t);
+      if (I) {
+        const [x, y, w, h] = I.rect.map(Math.round), vy = 1920 - y - h, c = st.car;
+        Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 }); sun.shadow.camera.updateProjectionMatrix();
+        sun.target.position.set(c.x, c.y || 0, c.z); sun.position.set(c.x + SUNDIR.x * 120, (c.y || 0) + SUNDIR.y * 120, c.z + SUNDIR.z * 120); sun.target.updateMatrixWorld();
+        R.shadowMap.needsUpdate = true;
+        const ic = { ...I.cam, vp: [x, y, w, h] }, icam = mkCam(ic);
+        R.setScissorTest(true); R.setScissor(x, vy, w, h); R.setViewport(x, vy, w, h);
+        R.setClearColor('#cfd8e0', 1); R.clear(true, true, true); sky.position.copy(icam.position);
+        R.render(scene, icam);
+        ghostPass(car.group, ic, '#ff3b30', 0.5);
+        R.setScissorTest(false); R.setViewport(0, 0, 1080, 1920);
+      }
+    }
+    window.GLR = GLR;
+    GLR(window.__clock ? window.__clock.t : 0);
+    </script>
+  </body>
+</html>
