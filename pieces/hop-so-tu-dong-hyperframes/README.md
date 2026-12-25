@@ -13,19 +13,19 @@ Cảnh 10 là **một cú máy liền 16 s** (45–61 s), không cắt, không t
 | # | Thời gian | Tiêu đề / dòng phụ | Số chính / nhãn | Hình |
 |---|---|---|---|---|
 | 1 | 0–4,5 s | Không côn, vẫn 6 số / Chỉ nhấn ga, xe tự sang số. Vì sao? (tốc độ thật) | 6 cấp số (0,8 s) | Xe trắng lao tới gần máy ngay từ khung đầu, lên số ở 2,4 s |
-| 2 | 4,5–8,5 s | Chỉ có ga và phanh / Không bàn đạp côn, cần số P R N D | nhãn "cần số" | Nhìn từ sau ghế lái (xe tay lái thuận): vô-lăng, táp-lô ở trên, phanh bên trái, ga bên phải sáng khi nhấn; máy cẩu sang cần số P→R→N→D |
+| 2 | 4,5–8,5 s | Chỉ có ga và phanh / Không bàn đạp côn, cần số P R N D | nhãn "cần số" | Nhìn từ sau ghế lái (xe tay lái thuận, thêm đèn trong khoang): vô-lăng, táp-lô ở trên, phanh bên trái, ga bên phải sáng khi nhấn; máy cẩu sang cần số P→R→N→D |
 | 3 | 8,5–13 s | Vào trong hộp số / Nằm ngay sau động cơ | ≈ 9 lít · "hộp số tự động" | Vỏ xe mờ dần, lộ máy 4 xi lanh (minh hoạ) và hộp số; máy tiến sát hộp số |
 | 4 | 13–18 s | Biến mô: hai quạt dầu / Xe đứng yên, máy vẫn nổ không tắt (chậm lại) | ≈ 750 vòng/phút · "biến mô" | Bánh bơm cam quay, dòng dầu vàng, tua-bin xanh (có vạch sẫm) đứng yên rồi quay theo |
 | 5 | 18–23 s | Stato nhân mô-men / Dầu quay đầu, đẩy tua-bin mạnh hơn | ≈ 2× · "stato" | Stato đứng yên (khớp một chiều khoá) rồi quay tự do |
 | 6 | 23–28 s | Chạy đều: khoá lại / Ly hợp ép vào vỏ, hết trượt dầu | 1 : 1 · "ly hợp khoá" | Piston khoá tiến tới vỏ, dòng dầu tắt dần |
-| 7 | 28–34 s | Giữ một bánh răng / Giữ mặt trời, cần dẫn quay chậm lại | 1,52 : 1 = (71 + 37) ÷ 71 răng · "bộ hành tinh" | Bộ hành tinh trước, chú thích màu dưới số chính |
+| 7 | 28–34 s | Giữ một bánh răng / Giữ mặt trời, cần dẫn quay chậm lại | 1,52 : 1 = (71 + 37) ÷ 71 răng · "bộ hành tinh" | Bộ hành tinh trước (lệch phải, dưới chú thích màu), nhãn bên trái |
 | 8 | 34–39,5 s | Dầu ép chặt các đĩa / Ly hợp khoá hai trục quay cùng nhau | "ly hợp nhiều đĩa" | Cụm ly hợp A cắt đôi: piston ép chồng đĩa |
-| 9 | 39,5–45 s | Bộ hành tinh kép / Hai mặt trời, chung một vành răng | 85 răng · "bánh răng dài" | Nhìn gần dọc trục, nêm cắt hẹp: vành 85 răng gần tròn, cần dẫn trong mờ để thấy 2 mặt trời, 3 dài + 3 ngắn |
-| 10 | 45–61 s (một cú máy) | Từ động cơ vào → Dầu quay tua-bin → Vào bộ hành tinh (Số 1: ly hợp A nối, phanh D giữ) → Ra trục thứ cấp | "phanh D" · 4,17 : 1 | Như trên |
-| 11 | 61–77,5 s | Mỗi số đóng 2 phần tử / Ly hợp nối, phanh giữ: ra tỉ số khác | Số 1…6, Số lùi + tỉ số; hàng A B C D E | Mặt cắt dọc (dựng đứng), mỗi 2,3 s một số: cụm đóng sáng mạnh (ly hợp xanh lơ, phanh đỏ), cụm khác mờ 30 %, đường dẫn từ chữ tới cụm |
+| 9 | 39,5–45 s | Bộ hành tinh kép / Hai mặt trời, chung một vành răng | 85 răng · "bánh răng dài" | Nhìn gần dọc trục, nêm cắt hẹp: vành 85 răng gần tròn, cần dẫn trong mờ; mặt trời nhỏ (31 răng) màu vàng đồng, mặt trời lớn (38 răng) xanh nhạt; 3 dài + 3 ngắn |
+| 10 | 45–61 s (một cú máy) | Từ động cơ vào → Dầu quay tua-bin → Vào bộ hành tinh (Số 1: ly hợp A nối, phanh D giữ) → Ra trục thứ cấp | "phanh D" · 4,17 : 1 (góc dưới trái, hiện lúc lùi ra trục thứ cấp) | Như trên |
+| 11 | 61–77,5 s | Mỗi số đóng 2 phần tử / Ly hợp nối, phanh giữ: ra tỉ số khác | Số 1…6, Số lùi + tỉ số; hàng A B C D E | Mặt cắt dọc (dựng đứng), mỗi 2,3 s một số: mọi đĩa, moay-ơ, piston của 2 cụm đóng nhuộm màu và sáng 1,3 (ly hợp xanh lơ, phanh đỏ); 3 cụm mở không nhận màu đường lực và mờ còn 30 %; đường dẫn từ chữ tới cụm (cụm E đi dọc mép trái rồi ngang) |
 | 12 | 77,5–82,5 s | Bộ não: hộp van / Máy tính bật van, dầu đi đóng ly hợp | "van điện từ" | 3 van bật lần lượt (tiếng tách), dòng dầu chạy lên |
 | 13 | 82,5–93,2 s | Tự sang 6 số, êm ru / Mỗi lần sang số, kim vòng tua tụt (minh hoạ) | đồng hồ đặc, D1…D6, km/h | Tăng tốc 2,8 m/s², lên số ở 1.800 vòng/phút (84,5 / 85,8 / 87,4 / 89,0 / 90,9 s), số 6 hiện 2,3 s; nhạc hạ ≈ 5 dB |
-| 14 | 93,2–97,6 s | Thẻ kết (4,4 s) + 3 dấu ✓ | "Bố trí 6 cấp phổ biến · minh hoạ" | Máy lượn mềm từ cảnh 13, bám theo xe, xe nằm dưới thẻ (y ≈ 1.250–1.480) |
+| 14 | 93,2–97,6 s | Thẻ kết (4,4 s) + 3 dấu ✓ | "Bố trí 6 cấp phổ biến · minh hoạ" | Máy lượn mềm từ cảnh 13, lùi xa và bám theo xe; cả xe (kể bánh) nằm dưới thẻ, y ≈ 1.180–1.470 |
 
 Bánh răng nghiêng 20° (mặt trời/bánh hành tinh ngược chiều nhau, vành cùng chiều bánh hành tinh); pha răng tính ở mặt giữa nên vẫn ăn khớp.
 

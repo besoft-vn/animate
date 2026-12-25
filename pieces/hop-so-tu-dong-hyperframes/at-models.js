@@ -302,8 +302,8 @@ export function buildGearbox(K) {
   // ---------------- Ravigneaux
   {
     const r = GB.rav;
-    G3(sp('rav', 'S3'), 'rav', 'S3', Z.S3, r.rS3, m, 0.024, r.xS3[1] - r.xS3[0], r.xS3[0], false, {}, null, 0, 1);
-    G3(sp('rav', 'S2'), 'rav', 'S2', Z.S2, r.rS2, m, 0.0165, r.xS2[1] - r.xS2[0], r.xS2[0], false, {}, null, 0, -1);
+    G3(sp('rav', 'S3'), 'rav', 'S3', Z.S3, r.rS3, m, 0.024, r.xS3[1] - r.xS3[0], r.xS3[0], false, { color: '#a9c4ef' }, null, 0, 1);
+    G3(sp('rav', 'S2'), 'rav', 'S2', Z.S2, r.rS2, m, 0.0165, r.xS2[1] - r.xS2[0], r.xS2[0], false, { color: '#f0c27a' }, null, 0, -1);
     const ringG = sp('rav', 'R');
     G3(ringG, 'rav', 'R', Z.R, r.rR, m, 0, r.xS2[1] - r.xS2[0] + 0.002, r.xS2[0] - 0.001, true, {}, 'R', r.rR + 0.008, -1);
     // carrier (CR): two plates + pins

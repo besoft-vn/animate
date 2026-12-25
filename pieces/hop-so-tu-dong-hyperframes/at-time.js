@@ -204,21 +204,21 @@
     switch (sc) {
       case 1: { const cx = carX1(t); return C([lerp(2, 4, u), 1.0, ROADZ + 9.6], [cx + 1.3, 1.45, ROADZ + 0.2], 34); }
       case 2: { const a = sm(seg(t, T.crane2[0], T.crane2[1])), d = seg(t, S[1], S[2]);
-        const p0 = [-0.31, 1.06 - 0.03 * d, 0.06 - 0.04 * d], p1 = [-0.18, 1.22, 0.16 - 0.03 * d], mid = [-0.24, 1.2, 0.12];   // behind the driver's head: wheel + dash on top, brake (left) and gas (right) below
+        const p0 = [-0.31, 1.28 - 0.03 * d, 0.42 - 0.06 * d], p1 = [-0.18, 1.22, 0.16 - 0.03 * d], mid = [-0.24, 1.2, 0.12];   // behind the driver's head: wheel + dash on top, brake (left) and gas (right) below
         const pos = [0, 1, 2].map((i) => (1 - a) ** 2 * p0[i] + 2 * a * (1 - a) * mid[i] + a * a * p1[i]);
-        return C(pos, V3([-0.31, 0.52, -0.72], [0.0, 0.76, -0.30], a), lerp(58, 40, a)); }
+        return C(pos, V3([-0.31, 0.5, -0.72], [0.0, 0.76, -0.30], a), lerp(46, 40, a)); }
       case 3: { const cx = carX1(S[2]), k = sm(seg(t, S[2] + 2.4, S[3])); return C([cx + lerp(-3.2, -1.2, e) + 0.2 * k, lerp(2.6, 1.55, e) - 0.1 * k, ROADZ + lerp(5.0, 2.4, e) - 0.42 * k], [cx + lerp(0.6, 0.55, e) + 0.1 * k, lerp(0.75, 0.42, e), ROADZ], 36); }
       case 4: return orb([0.05, 0, 0], lerp(1.0, 0.92, u), 104, 48, 38, 0.06);
       case 5: return orb([0.06, 0, 0], lerp(0.95, 0.88, u), 62, 50, 38, 0.06);
       case 6: return orb([0.04, 0, 0], lerp(0.95, 0.88, u), 110, 56, 38, 0.06);
-      case 7: return orb([0.215, 0, 0], lerp(0.7, 0.65, u), 72, 54, 38, 0.08);
+      case 7: return orb([0.215, 0.045, 0.055], lerp(0.7, 0.65, u), 72, 54, 38, 0.08);
       case 8: return orb([0.273, 0, 0], lerp(0.5, 0.46, u), 96, 58, 38, 0.03);
       case 9: return orb([0.47, 0, 0], lerp(0.69, 0.665, u), lerp(38, 33, u), 62, 38, 0.065);
       case 11: { const a = lerp(-0.22, 0.22, u), d = lerp(6.15, 5.65, u); return C([0.302, -0.18 + d * Math.sin(a), d * Math.cos(a)], [0.302, -0.18, 0.0], 15, [-1, 0.0, 0]); }
       case 12: return orb([0.36, -0.12, 0.0], lerp(1.4, 1.3, u), 104, 118, 38, 0.06);
       case 13: { const cx = carX13(t); return C([cx + lerp(10.5, 8.5, e), 1.8, ROADZ + lerp(10.6, 12.3, e)], [cx + 0.28, 2.15, ROADZ], 34); }
       default: { const cx = carX13(t); const k = sm(seg(t, S[13], S[13] + 1.6)), mx = (a, b) => a.map((v, i) => lerp(v, b[i], k));   // glide from the scene-13 framing, no jump
-        return C(mx([cx + 8.5, 1.8, ROADZ + 12.3], [cx + 9.5 - 1.5 * u, 2.2 + 0.3 * u, ROADZ + 13.5 + 1.0 * u]), mx([cx + 0.28, 2.15, ROADZ], [cx + 0.2, 2.98 + 0.1 * u, ROADZ]), 34); }
+        return C(mx([cx + 8.5, 1.8, ROADZ + 12.3], [cx + 11.2 - 1.5 * u, 2.2 + 0.3 * u, ROADZ + 16.0 + 1.0 * u]), mx([cx + 0.28, 2.15, ROADZ], [cx + 0.2, 2.8 + 0.1 * u, ROADZ]), 34); }
     }
   }
   function project(c, p) {
