@@ -23,9 +23,9 @@
     hero5: 20.0, lab5: 19.2, free5: 21.6,
     lock6: [24.3, 25.3], hero6: 25.8,
     hero7: 30.6, lab7: 29.2,
-    oil8: 35.0, piston8: [35.5, 36.2], sync8: [36.2, 37.3], lab8: 34.5,
+    oil8: 35.0, piston8: [35.4, 36.6], sync8: [35.95, 37.0], lab8: 34.5,
     hero9: 41.6, lab9: 40.6,
-    ramp10: [47.5, 50.0], stB: 49.4, stC: 52.2, stBrk: 55.0, stD: 57.0,
+    ramp10: [47.5, 49.6, 51.4, 52.8], stB: 49.4, stC: 52.2, stBrk: 55.0, stD: 57.0,
     gear11: 61.2, gstep: 2.3,
     pump12: 78.0, clicks12: [79.0, 79.5, 80.0], flow12: [80.2, 81.4], lab12: 78.4, hero12: 81.6,
     go13: 82.8,
@@ -36,24 +36,29 @@
   const Z = { S1: 37, R1: 71, P1: 17, S2: 31, S3: 38, R: 85, L: 23, SH: 19 };
   const KF = Z.R1 / (Z.R1 + Z.S1);                 // front carrier speed / input speed (sun S1 held): 71/108
   const AW = Z.R / Z.S2, BW = Z.R / Z.S3;          // Willis: S2 − C = AW (R − C); S3 − C = −BW (R − C)
-  const m = 0.0021;
+  // modules: Ravigneaux m = 2,1 mm (minh hoạ scale), front set m1 = 1,7 mm so the set fits inside the A drum (TECHSPEC A2)
+  const m = 0.0021, m1 = 0.0017;
+  // axial layout after the real 6HP (TECHSPEC A0): converter → pump (+ fixed S1 sleeve) → turret: front set inside the A drum, A pack,
+  // E pack → B with brake C radially outside it → centre support → brake D → Ravigneaux → output. Pack lengths from plate counts.
+  const dSh = Math.acos((30.75 ** 2 + 25 ** 2 - 21.25 ** 2) / (2 * 30.75 * 25));        // short-pinion offset from the long pinion ≈ 43,3°
   const GB = {
-    m,
-    ps1: { x: 0.205, w: 0.024, N: 4, rS: Z.S1 * m / 2, rR: Z.R1 * m / 2, rP: Z.P1 * m / 2 },
-    rav: { xL0: 0.430, xL1: 0.486, xS3: [0.430, 0.452], xS2: [0.458, 0.486], N: 3, rS3: Z.S3 * m / 2, rS2: Z.S2 * m / 2, rR: Z.R * m / 2,
-      rcL: 30.75 * m, rcSh: 25 * m, rL: 23.5 * m / 2, rSh: Z.SH * m / 2,
-      dSh: Math.acos(((30.75 * m) ** 2 + (25 * m) ** 2 - (21 * m) ** 2) / (2 * 30.75 * m * 25 * m)) },   // short pinion leads the long one by ≈ 42,7°
-    conv: { x0: 0.0, x1: 0.115, R: 0.15 },
+    m, m1,
+    ps1: { x: 0.180, w: 0.022, N: 4, m: m1, rS: Z.S1 * m1 / 2, rR: Z.R1 * m1 / 2, rP: Z.P1 * m1 / 2, rc: (Z.S1 + Z.P1) * m1 / 2, xref: 0.191 },
+    rav: { x0: 0.426, xS3: [0.426, 0.448], xL: [0.426, 0.484], xSH: [0.456, 0.484], xS2: [0.456, 0.484], xR: [0.454, 0.486], xref: 0.455, N: 3,
+      rS3: Z.S3 * m / 2, rS2: Z.S2 * m / 2, rR: Z.R * m / 2, rL: Z.L * m / 2, xsL: 0.25, rSh: Z.SH * m / 2,
+      rcL: 30.75 * m, rcSh: 25 * m, dLS: 21.25 * m, dSh },
+    conv: { x0: 0.0, x1: 0.11, R: 0.15 },
+    cv: { xc: 0.066, rc: 0.100, ax: 0.036, ar: 0.046, axc: 0.0137, arc: 0.0175 },
     flex: { x: -0.014, R: 0.172 },
-    pump: { x0: 0.125, x1: 0.16 },
-    clA: { x0: 0.250, x1: 0.296, r0: 0.045, r1: 0.072 },
-    clB: { x0: 0.250, x1: 0.296, r0: 0.082, r1: 0.110 },
-    brC: { x0: 0.315, x1: 0.350, r0: 0.100, r1: 0.132 },
-    brD: { x0: 0.370, x1: 0.405, r0: 0.100, r1: 0.132 },
-    clE: { x0: 0.505, x1: 0.550, r0: 0.045, r1: 0.075 },
-    out: { x0: 0.575, x1: 0.70 },
+    pump: { x0: 0.12, x1: 0.16 },
+    clA: { x0: 0.212, x1: 0.250, r0: 0.0645, r1: 0.0855, nf: 5, side: 0 },
+    clE: { x0: 0.259, x1: 0.307, r0: 0.0645, r1: 0.0855, nf: 7, side: 0 },
+    clB: { x0: 0.316, x1: 0.354, r0: 0.060, r1: 0.0795, nf: 5, side: 1 },
+    brC: { x0: 0.316, x1: 0.354, r0: 0.1035, r1: 0.1275, nf: 5, side: 1 },
+    brD: { x0: 0.375, x1: 0.418, r0: 0.1035, r1: 0.1275, nf: 6, side: 0 },
+    cs: { x0: 0.3585, x1: 0.373 },
+    out: { x0: 0.49, x1: 0.73 },
   };
-  GB.ps1.rc = GB.ps1.rS + GB.ps1.rP;
 
   // ---------------- kinematics. Members: E (engine/impeller), T (turbine = input = ring R1), ST (stator), PO (pump outer gear),
   // C1 (front carrier), S2 (small sun), S3 (large sun), CR (Ravigneaux carrier), R (ring = output). S1 is held.
@@ -99,38 +104,41 @@
 
   // ---------------- member speeds (rev/s, picture clock) for any t
   // studio scenes are slowed (pill "chậm lại"); the take ramps to real time: crawling in traffic in 1st gear, ≈ 8 km/h (minh hoạ):
-  //   output ≈ 3,4 vòng/s, turbine = 4,171 × output ≈ 14,1 vòng/s (845 vòng/phút), engine ≈ 1.000 vòng/phút (converter slip ≈ 15 %).
+  //   output ≈ 3,4 vòng/s, turbine = 4,171 × output ≈ 14,1 vòng/s (845 vòng/phút), engine ≈ 1.400 vòng/phút (ν ≈ 0,6: converting, stator held).
   const TAKE = [S[9], S[10]], SLOWMO = 1 / 40;
   const inTake = (t) => t >= TAKE[0] && t < TAKE[1];
-  function rho(t) { if (!inTake(t)) return 1; return SLOWMO * Math.pow(1 / SLOWMO, sm(seg(t, T.ramp10[0], T.ramp10[1]))); }
-  const EREAL = 1000 / 60, TREAL = 845 / 60;
+  function rho(t) { if (!inTake(t)) return 1; const up = sm(seg(t, T.ramp10[0], T.ramp10[1])), dn = sm(seg(t, T.ramp10[2], T.ramp10[3])); return SLOWMO * Math.pow(1 / SLOWMO, up * (1 - dn)); }
+  const EREAL = 1400 / 60, TREAL = 845 / 60;        // creeping in 1st: engine ≈ 1.400, turbine 845 vòng/phút → ν ≈ 0,6, converter still multiplying (stator held)
   function state(t) {
     const sc = scene(t);
     let E = 0, Tn = 0, ST = 0, gear = ['1', '1', 0], lock = 0, oil = 0, hold = 0;
     if (sc === 4) { E = 0.3; Tn = 0.16 * sm(seg(t, T.release4, T.release4 + 1.6)); ST = 0; oil = 1; }
-    else if (sc === 5) { E = 0.3; Tn = lerp(0.16, 0.27, sm(seg(t, S[4] + 1.5, T.free5))); ST = Tn * sm(seg(t, T.free5, T.free5 + 0.8)) * 0.92; oil = 1; }
-    else if (sc === 6) { const k = sm(seg(t, T.lock6[0] + 0.3, T.lock6[1])); E = 0.3; Tn = lerp(0.27, 0.3, k); ST = Tn * 0.95; lock = sm(seg(t, T.lock6[0], T.lock6[1])); oil = 1 - 0.85 * k; }
+    else if (sc === 5) { E = 0.3; Tn = lerp(0.16, 0.282, sm(seg(t, S[4] + 1.2, T.free5 + 0.9))); oil = 1; }
+    else if (sc === 6) { const k = sm(seg(t, T.lock6[0] + 0.3, T.lock6[1])); E = 0.3; Tn = lerp(0.282, 0.3, k); lock = sm(seg(t, T.lock6[0], T.lock6[1])); oil = 1 - 0.9 * k; }
     else if (sc === 7) { Tn = 0.2; E = 0.2; }
     else if (sc === 8) { Tn = 0.2; E = 0.2; }
     else if (sc === 9) { Tn = 0.12; E = 0.12; gear = ['2', '2', 0]; }
-    else if (inTake(t)) { const r = rho(t); E = EREAL * r; Tn = TREAL * r; ST = 0; oil = 1; }
+    else if (inTake(t)) { const r = rho(t); E = EREAL * r; Tn = TREAL * r; oil = 1; }
     else if (sc === 11) { const k = Math.max(0, (t - T.gear11) / T.gstep), i = Math.min(6, Math.floor(k)), f = k - i, L = ['1', '2', '3', '4', '5', '6', 'R'];
       const w = i < 6 ? sm(seg(f, 0.82, 1)) : 0; gear = [L[i], L[Math.min(6, i + 1)], w]; Tn = 0.16; E = 0.16; lock = 0; }
     else if (sc === 12) { E = 0.25; Tn = 0.22; gear = ['3', '3', 0]; }
     else if (sc === 3) { E = 0.25; Tn = 0.2; }
     else { E = 2; Tn = 1.6; }
     if (lock > 0) Tn = lerp(Tn, E, lock);
+    // stator one-way clutch (TECHSPEC B5): held while converting (ν < 0,85), overruns at the coupling point
+    const nu = E > 1e-6 ? Tn / E : 0, free = sm(clamp((nu - 0.85) / 0.08));
+    if (sc >= 4 && sc <= 6 || inTake(t)) ST = Tn * free;
     const g = mixGear(gear[0], gear[1], gear[2]), out = {};
     for (const k of MEM) out[k] = g[k] * Tn;
     // scene 7 (simple set alone): ring driven, sun held → carrier; scene 8 (clutch A alone): drum = C1, hub S2 catches up when applied
     let ap = applyOf(gear[0], gear[1], gear[2]);
-    if (sc === 8) { const k = sm(seg(t, T.sync8[0], T.sync8[1])); out.S2 = KF * Tn * k; ap = { A: sm(seg(t, T.piston8[0], T.piston8[1])), B: 0, C: 0, D: 0, E: 0 }; }
+    if (sc === 8) { const k = sm(seg(t, T.sync8[0], T.sync8[1])); out.S2 = KF * Tn * k; ap = { A: seg(t, T.piston8[0], T.piston8[1]), B: 0, C: 0, D: 0, E: 0 }; }
     if (sc === 4 || sc === 5 || sc === 6) for (const k of MEM) out[k] = 0, out.T = Tn;   // only the converter is shown
     if (sc === 4 || sc === 5 || sc === 6) out.T = Tn;
-    return { E, T: out.T, ST, PO: E * 11 / 13, C1: out.C1, S2: out.S2, S3: out.S3, CR: out.CR, R: out.R, gear, ap, lock, oil, rho: rho(t) };
+    return { E, T: out.T, ST, PO: E * 11 / 13, C1: out.C1, S2: out.S2, S3: out.S3, CR: out.CR, R: out.R, gear, ap, lock, oil, rho: rho(t), nu, held: 1 - free, FL: 1.5 * Math.max(0, E - Tn) * oil };
   }
   // integrated angles (rad) per member at 1 kHz (monotone by construction)
-  const HZ = 1000, NT = Math.ceil(DUR * HZ) + 2, KEYS = ['E', 'T', 'ST', 'PO', 'C1', 'S2', 'S3', 'CR', 'R'], ANG = {};
+  const HZ = 1000, NT = Math.ceil(DUR * HZ) + 2, KEYS = ['E', 'T', 'ST', 'PO', 'C1', 'S2', 'S3', 'CR', 'R', 'FL'], ANG = {};
   for (const k of KEYS) ANG[k] = new Float64Array(NT);
   const TAUA = new Float64Array(NT), DIST1 = new Float64Array(NT), DIST13 = new Float64Array(NT);
   for (let i = 1; i < NT; i++) { const t = (i - 0.5) / HZ, s = state(t); for (const k of KEYS) ANG[k][i] = ANG[k][i - 1] + 2 * Math.PI * s[k] / HZ; TAUA[i] = TAUA[i - 1] + s.rho / HZ; DIST1[i] = DIST1[i - 1] + v1(t) / HZ; DIST13[i] = DIST13[i - 1] + drive(t).v / HZ; }
@@ -176,12 +184,12 @@
     [47.5, [-0.340, 0.350, 0.570], [0.05, 0.012, 0.0], 38, [0.15, 1, 0]],
     [49.6, [-0.180, 0.360, 0.560], [0.07, 0.012, 0.0], 38, [0.2, 1, 0]],      //    real speed reached: impeller (orange) vs turbine (blue)
     [51.6, [-0.037, 0.402, 0.605], [0.12, 0.012, 0.0], 38, [0.25, 1, 0]],     // B: turbine → input shaft → pump
-    [53.0, [0.110, 0.375, 0.550], [0.212, 0.0, 0.0], 38, [0.3, 1, 0]],        // C: hold on the front planetary set
-    [54.8, [0.132, 0.375, 0.537], [0.222, 0.0, 0.0], 38, [0.3, 1, 0]],
-    [55.9, [0.291, 0.388, 0.562], [0.385, 0.0, 0.0], 38, [0.3, 1, 0]],        //    brake D (red)
-    [56.9, [0.312, 0.388, 0.562], [0.40, 0.0, 0.0], 38, [0.3, 1, 0]],
-    [58.0, [0.397, 0.388, 0.562], [0.462, 0.0, 0.0], 38, [0.3, 1, 0]],        // D: hold on the Ravigneaux set (ring green)
-    [59.6, [0.419, 0.388, 0.562], [0.475, 0.0, 0.0], 38, [0.3, 1, 0]],
+    [53.0, [0.089, 0.375, 0.550], [0.191, 0.0, 0.0], 38, [0.3, 1, 0]],        // C: hold on the front planetary set
+    [54.8, [0.110, 0.375, 0.537], [0.200, 0.0, 0.0], 38, [0.3, 1, 0]],
+    [55.9, [0.302, 0.388, 0.562], [0.396, 0.0, 0.0], 38, [0.3, 1, 0]],        //    brake D (red)
+    [56.9, [0.322, 0.388, 0.562], [0.41, 0.0, 0.0], 38, [0.3, 1, 0]],
+    [58.0, [0.385, 0.388, 0.562], [0.450, 0.0, 0.0], 38, [0.3, 1, 0]],        // D: hold on the Ravigneaux set (ring green)
+    [59.6, [0.406, 0.388, 0.562], [0.462, 0.0, 0.0], 38, [0.3, 1, 0]],
     [61.0, [0.660, 0.360, 0.600], [0.58, 0.0, 0.0], 38, [0.25, 1, 0]],        //    pull back to the output shaft
   ];
   function hermite(t, k) {
@@ -211,11 +219,12 @@
       case 4: return orb([0.05, 0, 0], lerp(1.0, 0.92, u), 104, 48, 38, 0.06);
       case 5: return orb([0.06, 0, 0], lerp(0.95, 0.88, u), 62, 50, 38, 0.06);
       case 6: return orb([0.04, 0, 0], lerp(0.95, 0.88, u), 110, 56, 38, 0.06);
-      case 7: return orb([0.215, 0.045, 0.055], lerp(0.7, 0.65, u), 72, 54, 38, 0.08);
-      case 8: return orb([0.273, 0, 0], lerp(0.5, 0.46, u), 96, 58, 38, 0.03);
-      case 9: return orb([0.47, 0, 0], lerp(0.69, 0.665, u), lerp(38, 33, u), 62, 38, 0.065);
-      case 11: { const a = lerp(-0.22, 0.22, u), d = lerp(6.15, 5.65, u); return C([0.302, -0.18 + d * Math.sin(a), d * Math.cos(a)], [0.302, -0.18, 0.0], 15, [-1, 0.0, 0]); }
-      case 12: return orb([0.36, -0.12, 0.0], lerp(1.4, 1.3, u), 104, 118, 38, 0.06);
+      case 7: return orb([0.191, 0.03, 0.04], lerp(0.52, 0.47, u), 118, 54, 38, 0.035);
+      case 8: return orb([0.229, 0.058, -0.036], lerp(0.25, 0.23, u), 80, 58, 38, 0.03);
+      case 9: return orb([0.455, 0, 0], lerp(0.69, 0.665, u), lerp(38, 33, u), 62, 38, 0.065);
+      // scene 11, last 2,7 s (reverse gear): swing round the axis + small pan so the hold is not a still
+      case 11: { const k = sm(seg(t, S[11] - 2.7, S[11])), a = lerp(-0.22, 0.22, u) - 0.16 * k, d = lerp(6.15, 5.65, u), cx = 0.29 - 0.02 * k; return C([cx, -0.18 + d * Math.sin(a), d * Math.cos(a)], [cx, -0.18, 0.0], 15, [-1, 0.0, 0]); }
+      case 12: return orb([0.35, -0.12, 0.0], lerp(1.4, 1.3, u), 104, 118, 38, 0.06);
       case 13: { const cx = carX13(t); return C([cx + lerp(10.5, 8.5, e), 1.8, ROADZ + lerp(10.6, 12.3, e)], [cx + 0.28, 2.15, ROADZ], 34); }
       default: { const cx = carX13(t); const k = sm(seg(t, S[13], S[13] + 1.6)), mx = (a, b) => a.map((v, i) => lerp(v, b[i], k));   // glide from the scene-13 framing, no jump
         return C(mx([cx + 8.5, 1.8, ROADZ + 12.3], [cx + 11.2 - 1.5 * u, 2.2 + 0.3 * u, ROADZ + 16.0 + 1.0 * u]), mx([cx + 0.28, 2.15, ROADZ], [cx + 0.2, 2.8 + 0.1 * u, ROADZ]), 34); }
@@ -251,7 +260,9 @@
     if (sc === 11) return { c: Math.PI / 2, b: Math.PI };            // half section facing the camera (+z)
     if (sc === 12) return { c: Math.PI * 0.75, b: Math.PI * 0.75 };   // front-lower quadrant
     if (sc === 3) return { c: Math.PI / 4, b: Math.PI * 0.5 };
-    if (sc === 9) return { c: -Math.PI * 0.25, b: Math.PI * 0.4 };     // narrow wedge at the back-top: the 85-tooth ring stays ≥ 3/4 round
+    if (sc === 9) return { c: -Math.PI * 0.25, b: Math.PI * 0.4 };
+    if (sc === 7) return { c: Math.PI * 0.3, b: Math.PI * 0.4 };
+    if (sc === 8) return { c: 58 * Math.PI / 180, b: Math.PI };       // half section facing the camera: the plate stack in profile     // narrow wedge at the back-top: the 85-tooth ring stays ≥ 3/4 round
     return { c: Math.PI * 0.3, b: Math.PI * 0.62 };                  // top-front wedge
   }
 

@@ -52,7 +52,7 @@ for (let b = 0; b * BAR < DUR; b++) {
 const IDLE = mkLoop('idle.f32', 0.3, 0.3), REV = mkLoop('rev.f32', 0.4, 0.4), WHINE = mkLoop('whine.f32', 0.4, 0.4, 0.5), HISS = mkLoop('hiss.f32', 0.15, 0.25, 0.3);
 const lvl = (tab, x = 0.35) => (t) => { const s = sc(t), v = tab[s] ?? 0, s0 = S[s - 1]; if (s > 1 && t - s0 < x) { const p = tab[s - 1] ?? 0, w = (t - s0) / x; return p + (v - p) * w; } return v; };
 const fadeEnd = (t) => 1 - 0.85 * seg(t, DUR - 4, DUR);
-const TK = K.TAKE, inT = (t) => t >= TK[0] && t < TK[1], ramp = (t) => K.seg(t, T.ramp10[0], T.ramp10[1]);
+const TK = K.TAKE, inT = (t) => t >= TK[0] && t < TK[1], ramp = (t) => K.seg(t, T.ramp10[0], T.ramp10[1]) * (1 - K.seg(t, T.ramp10[2], T.ramp10[3]));   // 0 slow-motion … 1 real speed (up, hold, back down)
 const edge = (t) => Math.min(1, (t - TK[0]) / 0.35, (TK[1] - t) / 0.35);
 
 // S1: car passes the roadside camera, revs and upshifts at T.shift1 (rpm dips → rate dips)
@@ -82,8 +82,8 @@ T.clicks12.forEach((t, i) => shot('sol.f32', t - 0.04, 0.8, SOLC[i] - 0.04, Math
 // gear whine: slow planetary scenes (soft, low), the take at real speed (rises with the ramp), the gear-by-gear scene
 const gWh = lvl({ 7: 0.14, 9: 0.16, 11: 0.14, 12: 0.06 });
 play(WHINE, 0, DUR, (t) => (inT(t) ? edge(t) * (0.06 + 0.3 * sm(ramp(t))) * (0.7 + 0.3 * seg(t, T.stC - 1, T.stD)) : gWh(t)), (t) => (inT(t) ? 0.55 + 0.45 * ramp(t) : 0.6), -0.1);
-// take at real speed: engine at ≈1.000 rpm, light load
-play(REV, TK[0], TK[1], (t) => 0.4 * sm(seg(t, T.ramp10[0] + 0.5, T.ramp10[1])) * edge(t) * (1 - 0.35 * seg(t, T.stC - 1.5, T.stD)), () => 0.72, 0, 2.0);
+// take at real speed: engine at ≈1.400 rpm, light load (only while the picture runs at real speed)
+play(REV, TK[0], TK[1], (t) => 0.4 * sm(ramp(t)) * edge(t), () => 0.8, 0, 2.0);
 // S13: driving away; the engine recording's rate follows engine rpm (1→6, the rpm drops at each shift); S14: fading as the car leaves
 const rpmRate = (t) => { const d = K.drive(Math.min(t, S[13])); return clamp(0.62 + 0.42 * (d.rpm - 750) / 1350, 0.6, 1.15); };
 play(REV, S[12], DUR, (t) => (t < S[13] ? 0.7 * sm(seg(t, T.go13 - 0.1, T.go13 + 0.6)) : 0.7 * (1 - seg(t, S[13], S[13] + 3.5))) * fadeEnd(t), rpmRate);
