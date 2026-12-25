@@ -1,0 +1,54 @@
+# Hộp số tự động ô tô: nguồn, bảng phần tử đóng, tỉ số
+
+Tags: **[V]** đã đối chiếu với nguồn, **[C]** tính ra từ số đã kiểm (công thức Willis), **[E]** ước lượng / minh hoạ (trên màn hình có "≈" hoặc "minh hoạ").
+
+## Bố trí được mô phỏng
+Hộp số 6 cấp kiểu **Lepelletier**: một bộ hành tinh đơn phía trước + một bộ **Ravigneaux** (hai mặt trời, một vành răng, bánh răng dài + ngắn) phía sau, **3 ly hợp + 2 phanh** (5 phần tử, mỗi số đóng đúng 2). Đây là bố trí của ZF 6HP (6HP19/26/32) và của nhiều hộp 6 cấp phổ biến khác ra đời sau đó. Không ghi hãng, không logo trên màn hình.
+
+Nguồn:
+1. Wikipedia, "Lepelletier gear mechanism" (https://en.wikipedia.org/wiki/Lepelletier_gear_mechanism): sơ đồ, nguyên lý (bộ hành tinh đơn phía trước có mặt trời cố định, cần dẫn của nó giảm tốc vào hai mặt trời của Ravigneaux qua ly hợp A và B; ly hợp E nối thẳng trục vào với cần dẫn Ravigneaux; phanh C giữ mặt trời lớn, phanh D giữ cần dẫn) và bảng phần tử đóng. **[V]**
+2. Wikipedia, "ZF 6HP transmission" (https://en.wikipedia.org/wiki/ZF_6HP_transmission): số răng và tỉ số của 6HP26. **[V]**
+3. Willis, công thức bộ hành tinh: (ω_S − ω_C)/(ω_R − ω_C) = −Z_R/Z_S (đơn) — sách giáo khoa cơ khí; dùng để kiểm lại mọi tỉ số trong `at-time.js` (`solveGear`). **[C]**
+
+### Số răng (6HP26) [V]
+| bộ | mặt trời | vành răng | ghi chú |
+|---|---|---|---|
+| hành tinh đơn (trước) | S1 = 37 (cố định vào vỏ) | R1 = 71 (nối trục vào/tua-bin) | 4 bánh răng hành tinh |
+| Ravigneaux | S2 = 31 (mặt trời nhỏ, ăn bánh răng ngắn); S3 = 38 (mặt trời lớn, ăn bánh răng dài) | R3 = 85 (nối trục ra) | 3 dài + 3 ngắn |
+
+Điều kiện lắp được (số răng chia hết cho số bánh hành tinh): (37+71)/4 = 27, (38+85)/3 = 41, (85−31)/3 = 18 → đều nguyên. **[C]**
+Bánh răng dài 23 răng, bánh răng ngắn 19 răng: chọn để khớp khoảng cách tâm với mô-đun 2,1 mm (dịch chỉnh nhẹ) — **[E]** (chi tiết hình học, không có trong nguồn).
+
+### Động học [C]
+- Bộ trước: mặt trời đứng yên, vành răng = trục vào → cần dẫn C1 = 71/(71+37) = **0,657 × trục vào** (giảm tốc 1,52 : 1 — số chính cảnh 7).
+- Ravigneaux (C = cần dẫn chung, R = vành răng = trục ra):
+  - S2 − C = (85/31)(R − C) (qua bánh răng ngắn + dài, cùng chiều vành)
+  - S3 − C = −(85/38)(R − C)
+- Mỗi số đóng 2 phần tử → 2 điều kiện, cùng 2 phương trình trên → giải được tốc độ của mọi bộ phận (`solveGear` trong at-time.js); mọi bánh răng trong hình quay đúng tỉ lệ này, pha răng tính theo từng cặp ăn khớp nên răng luôn khớp.
+
+### Bảng phần tử đóng và tỉ số
+A: ly hợp C1 → S2 · B: ly hợp C1 → S3 · E: ly hợp trục vào → cần dẫn Ravigneaux · C: phanh giữ S3 · D: phanh giữ cần dẫn Ravigneaux.
+
+| số | A | B | E | C | D | tỉ số (nguồn) [V] | tính lại [C] |
+|---|---|---|---|---|---|---|---|
+| 1 | ● | | | | ● | 4,171 | 4,171 |
+| 2 | ● | | | ● | | 2,340 | 2,340 |
+| 3 | ● | ● | | | | 1,521 | 1,521 |
+| 4 | ● | | ● | | | 1,143 | 1,143 |
+| 5 | | ● | ● | | | 0,867 | 0,867 |
+| 6 | | | ● | ● | | 0,691 | 0,691 |
+| R | | ● | | | ● | −3,403 | −3,403 |
+
+(Dấu thập phân trên màn hình viết kiểu Việt: 4,17 : 1, 2,34 : 1, 1,52 : 1, 1,14 : 1, 0,87 : 1, 0,69 : 1, −3,40 : 1.)
+
+## Biến mô
+- Bánh bơm (gắn vỏ, quay theo máy), tua-bin (nối trục vào), stato trên khớp một chiều (con lăn), ly hợp khoá ép tua-bin vào vỏ khi chạy đều — cấu tạo chuẩn của biến mô ô tô (Wikipedia "Torque converter"). **[V]**
+- Hệ số nhân mô-men lúc tua-bin đứng yên ("stall torque ratio") thường ≈ 1,8–2,5 với xe con → trên màn hình "≈ 2×". **[E]**
+- Số cánh: bơm 26, tua-bin 28, stato 13 (số khác nhau để tránh cộng hưởng) — **[E]** (giá trị hay gặp, không lấy từ một hộp cụ thể).
+- Máy nổ không tải ≈ 750 vòng/phút — **[E]**.
+
+## Con số khác
+- Dầu hộp số ≈ 9 lít (6HP26 đổ đầy cỡ 9–10 lít) — **[E]**, ghi "≈ 9 lít".
+- Cú máy liền: số 1, xe bò chậm ≈ 8 km/h (lốp bán kính 0,33 m, truyền lực cuối 3,15 — minh hoạ): trục ra 3,4 vòng/s, tua-bin = 4,171 × 3,4 ≈ 14,1 vòng/s (845 vòng/phút), máy ≈ 1.000 vòng/phút (biến mô trượt ≈ 15 %). **[C]** trên giả định **[E]**.
+- Cảnh 13: tăng tốc 2,4 m/s², lên số ở 1.800 vòng/phút → các lần sang số ≈ 104,3 / 105,8 / 107,7 / 109,5 / 111,8 s; vòng tua sau khi lên số = vòng tua trước × (tỉ số mới / tỉ số cũ), ví dụ 1→2: 1.800 × 2,340/4,171 ≈ 1.010 vòng/phút. **[C]** trên giả định **[E]** (pill "minh hoạ").
+- Hộp van: 6 van điện từ, dầu đi theo rãnh tới piston ly hợp — số van là minh hoạ **[E]**; nguyên lý (máy tính hộp số điều khiển van điện từ → áp suất dầu đóng/mở ly hợp, phanh) **[V]** (Wikipedia "Automatic transmission", mục Hydraulic system / Electronic control).
