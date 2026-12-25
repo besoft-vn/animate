@@ -165,7 +165,7 @@ function wrap(psi0, psi1, bIn, bOut, v, n = 24) {
   - R–L: (85 − 23)/2 − 0.25 = 30.75 m;
   - S2–SH: 25.0 m;
   - **L–SH: (23 + 19)/2 + 0.25 = 21.25 m.** The code uses 21 m, so the tips touch the roots.
-  - Re-derive the short-pinion offset: dSh = acos((30.75² + 25² − 21.25²)/(2·30.75·25)) = **42.0°** (code: 42.7°).
+  - Re-derive the short-pinion offset: dSh = acos((30.75² + 25² − 21.25²)/(2·30.75·25)) = **43.3° (đính chính: 42.0° sai số học)** (code: 42.7°).
   - Draw the long pinion with pitch radius 23·m/2, tip at rp + 1.25·m, root at rp − 1.0·m (shifted). Do **not** draw it at a "23.5-tooth" pitch radius with 23 teeth: the base pitch is then 2 % off.
 - Axial layout (Ravigneaux local, x0 = 0.404):
   - S3: x0 … x0 + 0.022, front;
@@ -396,7 +396,7 @@ Severity: **MUST** = factually wrong, crude, or visibly broken; **SHOULD** = pol
 **C3 · MUST · Long-pinion geometry fudge.**
 - Location: `GB.rav` (`rL: 23.5*m/2`, triangle side `21*m`) in `at-time.js`.
 - Wrong: 23 teeth drawn on a 23.5-tooth pitch circle, so the base pitch is 2 % off the mating gears. The L–SH centre distance (21 m) is smaller than the drawn radii sum (21.25 m), so tips meet roots.
-- Becomes: rp = 23·m/2 with profile shift x_L = +0.25; L–SH centre 21.25 m; dSh = 42.0° (A3).
+- Becomes: rp = 23·m/2 with profile shift x_L = +0.25; L–SH centre 21.25 m; dSh = 43.3° (đính chính: 42.0° sai số học) (A3).
 
 **C4 · MUST · Carriers are discs plus rectangular blocks.**
 - Location: PS1 carrier `box(w, 0.012, 0.014)` × 4 (≈ line 283); Ravigneaux `box(0.06, 0.012, 0.012)` × 3 (≈ line 322).
