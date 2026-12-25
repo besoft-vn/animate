@@ -220,10 +220,13 @@
       case 5: return orb([0.06, 0, 0], lerp(0.95, 0.88, u), 62, 50, 38, 0.06);
       case 6: return orb([0.04, 0, 0], lerp(0.95, 0.88, u), 110, 56, 38, 0.06);
       case 7: return orb([0.191, 0.03, 0.04], lerp(0.52, 0.47, u), 118, 54, 38, 0.035);
-      case 8: return orb([0.229, 0.058, -0.036], lerp(0.25, 0.23, u), 80, 58, 38, 0.03);
+      case 8: {   // REVIEW4 M1: whole A pack in half-section (upper profile: drum, piston, springs, stack, hub), viewed square to the cut plane
+        const q = 148 * Math.PI / 180, cq = 58 * Math.PI / 180, rT = 0.062, d = lerp(0.41, 0.385, e), sw = lerp(-0.06, 0.06, e);
+        const tg = [0.219, rT * Math.cos(q), rT * Math.sin(q)];
+        return C([tg[0] + d * Math.sin(sw), tg[1] + d * Math.cos(sw) * Math.cos(cq), tg[2] + d * Math.cos(sw) * Math.sin(cq)], tg, 34, [0, Math.cos(q), Math.sin(q)]); }
       case 9: return orb([0.455, 0, 0], lerp(0.69, 0.665, u), lerp(38, 33, u), 62, 38, 0.065);
       // scene 11, last 2,7 s (reverse gear): swing round the axis + small pan so the hold is not a still
-      case 11: { const k = sm(seg(t, S[11] - 2.7, S[11])), a = lerp(-0.22, 0.22, u) - 0.16 * k, d = lerp(6.15, 5.65, u), cx = 0.29 - 0.02 * k; return C([cx, -0.18 + d * Math.sin(a), d * Math.cos(a)], [cx, -0.18, 0.0], 15, [-1, 0.0, 0]); }
+      case 11: { const k = sm(seg(t, S[11] - 2.7, S[11])), a = lerp(-0.22, 0.22, u) - 0.16 * k, d = lerp(6.15, 5.65, u), cx = 0.30 - 0.02 * k; return C([cx, -0.13 + d * Math.sin(a), d * Math.cos(a)], [cx, -0.13, 0.0], 12.5, [-1, 0.0, 0]); }   // fov 12.5: packs larger (REVIEW4 S2)
       case 12: return orb([0.35, -0.12, 0.0], lerp(1.4, 1.3, u), 104, 118, 38, 0.06);
       case 13: { const cx = carX13(t); return C([cx + lerp(10.5, 8.5, e), 1.8, ROADZ + lerp(10.6, 12.3, e)], [cx + 0.28, 2.15, ROADZ], 34); }
       default: { const cx = carX13(t); const k = sm(seg(t, S[13], S[13] + 1.6)), mx = (a, b) => a.map((v, i) => lerp(v, b[i], k));   // glide from the scene-13 framing, no jump
@@ -262,7 +265,8 @@
     if (sc === 3) return { c: Math.PI / 4, b: Math.PI * 0.5 };
     if (sc === 9) return { c: -Math.PI * 0.25, b: Math.PI * 0.4 };
     if (sc === 7) return { c: Math.PI * 0.3, b: Math.PI * 0.4 };
-    if (sc === 8) return { c: 58 * Math.PI / 180, b: Math.PI };       // half section facing the camera: the plate stack in profile     // narrow wedge at the back-top: the 85-tooth ring stays ≥ 3/4 round
+    if (sc === 8) return { c: 58 * Math.PI / 180, b: Math.PI };       // half section square to the camera; the lower half is faded out in the overlay       // half section facing the camera: the plate stack in profile     // narrow wedge at the back-top: the 85-tooth ring stays ≥ 3/4 round
+    if (sc >= 4 && sc <= 6) return { c: Math.PI * 0.3, b: Math.PI * 0.8 };   // converter scenes: wider cut so the vanes read (REVIEW4 S3)
     return { c: Math.PI * 0.3, b: Math.PI * 0.62 };                  // top-front wedge
   }
 

@@ -500,7 +500,7 @@ export function buildGearbox(K) {
     for (let i = 0; i < 10; i++) { const x = xm - 0.15 + i * 0.033; const g = new THREE.CylinderGeometry(0.0052, 0.0052, 0.006, 14); g.rotateX(Math.PI / 2); g.translate(x, y0 - 0.0386, (W - 0.03) / 2 + 0.002); plugs.push(g); clips.push(boxAt(0.012, 0.0022, 0.0016, [x, y0 - 0.0386 + 0.0062, (W - 0.03) / 2 + 0.0035])); }
     add(v, mergeG(plugs), gm('valve', 'steel', null)); add(v, mergeG(clips), gm('valve', 'dark', null));
     // 6 EDS + 1 MV lying along x on the +z edge below the valve plate; colour-coded connectors
-    const cols = ['#3a7bd5', '#d8a32a', '#2f9e5a', '#c0392b', '#8e44ad', '#16a2b8', '#555c63'];
+    const cols = ['#1d1f22', '#2f6fc0', '#d0a020', '#2f6fc0', '#d0a020', '#2f6fc0', '#d0a020'];   // 1 black, 3 blue, 3 yellow connectors (REVIEW4 S5)
     for (let i = 0; i < 7; i++) {
       const x = xm - 0.14 + i * 0.045, g = new THREE.Group(); g.position.set(x, y0 - 0.0705, (W - 0.03) / 2 - 0.012); v.add(g);
       const sm2 = new THREE.MeshStandardMaterial({ color: '#25282d', roughness: 0.5, metalness: 0.2, emissive: '#6fe3ff', emissiveIntensity: 0 }); sm2.userData = { part: 'valve', o0: 1 }; GBM.push(sm2);
