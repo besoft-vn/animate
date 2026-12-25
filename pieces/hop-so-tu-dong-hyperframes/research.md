@@ -44,11 +44,14 @@ A: ly hợp C1 → S2 · B: ly hợp C1 → S3 · E: ly hợp trục vào → c�
 ## Biến mô
 - Bánh bơm (gắn vỏ, quay theo máy), tua-bin (nối trục vào), stato trên khớp một chiều (con lăn), ly hợp khoá ép tua-bin vào vỏ khi chạy đều — cấu tạo chuẩn của biến mô ô tô (Wikipedia "Torque converter"). **[V]**
 - Hệ số nhân mô-men lúc tua-bin đứng yên ("stall torque ratio") thường ≈ 1,8–2,5 với xe con → trên màn hình "≈ 2×". **[E]**
-- Số cánh: bơm 26, tua-bin 28, stato 13 (số khác nhau để tránh cộng hưởng) — **[E]** (giá trị hay gặp, không lấy từ một hộp cụ thể).
+- Số cánh và hình học (vòng 3, theo TECHSPEC.md A1 của kiểm định viên): bơm 31 cánh (góc cánh 0° → −15°), tua-bin 29 (+35° → −55°), stato 16 cánh hình cánh máy bay (100° → 25°) lấp vòng trong của xuyến, khớp một chiều con lăn; xuyến dẹt hình elip (bán trục 36 × 46 mm, lõi × 0,38); giảm chấn 8 lò xo xoắn tiếp tuyến r ≈ 80 mm — **[E]** (giá trị hay gặp, không lấy từ một hộp cụ thể).
+- Quy tắc stato (TECHSPEC B5): ν = n_tua-bin / n_bơm < 0,85 → khớp một chiều giữ stato (đứng yên, nhân mô-men; tô đỏ); từ ν ≈ 0,85 tới 0,93 stato nhả dần và quay tự do (điểm ghép). **[V]** về nguyên lý, ngưỡng **[E]**.
+- Dòng dầu: 24 dải, tốc độ vòng quanh lõi Ω = 2π·1,5·(n_bơm − n_tua-bin) (tỉ lệ với độ trượt), trôi theo góc với cánh đang đi qua — minh hoạ **[E]**.
 - Máy nổ không tải ≈ 750 vòng/phút — **[E]**.
 
 ## Con số khác
 - Dầu hộp số ≈ 9 lít (6HP26 đổ đầy cỡ 9–10 lít) — **[E]**, ghi "≈ 9 lít".
-- Cú máy liền: số 1, xe bò chậm ≈ 8 km/h (lốp bán kính 0,33 m, truyền lực cuối 3,15 — minh hoạ): trục ra 3,4 vòng/s, tua-bin = 4,171 × 3,4 ≈ 14,1 vòng/s (845 vòng/phút), máy ≈ 1.000 vòng/phút (biến mô trượt ≈ 15 %). **[C]** trên giả định **[E]**.
+- Cú máy liền: số 1, xe bò chậm ≈ 8 km/h (lốp bán kính 0,33 m, truyền lực cuối 3,15 — minh hoạ): trục ra 3,4 vòng/s, tua-bin = 4,171 × 3,4 ≈ 14,1 vòng/s (845 vòng/phút), máy ≈ 1.400 vòng/phút (ν ≈ 0,6: biến mô còn nhân mô-men, stato bị giữ). **[C]** trên giả định **[E]**. Hình chạy đúng tốc độ thật này từ 49,6 tới 51,4 s; trước và sau đó chậm đúng 40 lần.
+- Bố trí dọc trục và bán kính (TECHSPEC A0, theo sơ đồ 6HP): bộ hành tinh trước m = 1,7 mm trong tang trống A; Ravigneaux m = 2,1 mm, bánh răng dài 23 răng dịch chỉnh x = +0,25 (S3–L = L–R = 30,75 m, L–SH = 21,25 m → góc lệch bánh ngắn 43,3°). Đĩa A/E: r 64,5–85,5 mm; B: 60–79,5 mm; C/D: 103,5–127,5 mm — **[E]** theo tỉ lệ đường kính vỏ.
 - Cảnh 13: tăng tốc 2,8 m/s², lên số ở 1.800 vòng/phút → các lần sang số ≈ 84,5 / 85,8 / 87,4 / 89,0 / 90,9 s; vòng tua sau khi lên số = vòng tua trước × (tỉ số mới / tỉ số cũ), ví dụ 1→2: 1.800 × 2,340/4,171 ≈ 1.010 vòng/phút. **[C]** trên giả định **[E]** (pill "minh hoạ").
 - Hộp van: 6 van điện từ, dầu đi theo rãnh tới piston ly hợp — số van là minh hoạ **[E]**; nguyên lý (máy tính hộp số điều khiển van điện từ → áp suất dầu đóng/mở ly hợp, phanh) **[V]** (Wikipedia "Automatic transmission", mục Hydraulic system / Electronic control).

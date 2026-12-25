@@ -35,7 +35,7 @@
     const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
     const ln = (a, b, col, w, ex = '') => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${f1(w)}" ${ex}/>`;
     const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
-    const DEFS = `<defs><linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.94"/><stop offset="0.8" stop-color="#0d121c" stop-opacity="0.78"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient></defs>`;
+    const DEFS = `<defs><linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.94"/><stop offset="0.8" stop-color="#0d121c" stop-opacity="0.78"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient><linearGradient id="fb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#01030a" stop-opacity="0"/><stop offset="0.45" stop-color="#01030a" stop-opacity="1"/><stop offset="1" stop-color="#01030a" stop-opacity="1"/></linearGradient></defs>`;
 
     // =============================== SCREEN TEXT ===============================
     const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
@@ -48,7 +48,10 @@
       if (sub) s += TX(120, 510, sub, 34, GREY, 700);
       return s;
     }
-    const takePill = (t) => { const m = K.T.ramp10[1]; return t < m ? op(1 - sm(seg(t, m - 0.3, m)), pillOnly('chậm lại')) : op(sm(seg(t, m, m + 0.3)), pillOnly('tốc độ thật')); };
+    // honest speed pill: the take is 40× slower than the stated real speed except while it runs at real speed (ramp10[1] … ramp10[2])
+    const takePill = (t) => { const r = K.T.ramp10, w = (a, b) => (a === null ? 1 : sm(seg(t, a, a + 0.15))) * (b === null ? 1 : 1 - sm(seg(t, b - 0.15, b)));   // speed never unlabelled (REVIEW4 S4)
+      const P = [[null, r[0], 'chậm 40 lần'], [r[0], r[1], 'đang tăng tốc'], [r[1], r[2], 'tốc độ thật'], [r[2], r[3], 'đang chậm lại'], [r[3], null, 'chậm 40 lần']];
+      let O = ''; for (const [a, b, s2] of P) { const al = w(a, b); if (al > 0.01) O += op(al, pillOnly(s2)); } return O; };
     let LID = 0;
     function chip(x, y, str, size, anchor = 'start', a = 0.82) {
       const wd = [...str].length * size * 0.56, bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x;
@@ -106,52 +109,53 @@
       return { O, F: FOC('gb', fboxW(c, [-0.02, 0.7, -0.2, 0.2, -0.2, 0.2], (q) => gbInCar(cx, q))) };
     }
     function scene4(t, c) {
-      let O = title('Biến mô: hai quạt dầu', 'Xe đứng yên, máy vẫn nổ không tắt', 'chậm lại');
+      let O = title('Biến mô: hai quạt dầu', 'Xe đứng yên, máy vẫn nổ không tắt', 'chậm ≈ 40 lần');
       const p = pj(c, [0.06, 0.12, 0.09]);
       O += label('biến mô', 600, 1228, p[0], p[1], fin(t, T.lab4) * (ok(p) ? 1 : 0), OIL, 'start', 40);
       O += hero('≈ 750', 120, 660, fin(t, T.hero4), YEL, 'start', 'vòng/phút, máy nổ không tải', 84);
       return { O, F: FOC('conv', fcylW(c, -0.02, 0.12, 0.15)) };
     }
     function scene5(t, c) {
-      let O = title('Stato nhân mô-men', 'Dầu quay đầu, đẩy tua-bin mạnh hơn', 'chậm lại');
-      const p = pj(c, [0.06, 0.045, 0.04]);
+      let O = title('Stato nhân mô-men', 'Dầu quay đầu, đẩy tua-bin mạnh hơn', 'chậm ≈ 80 lần');
+      const p = pj(c, [0.066, 0.066 * Math.cos(2.37), 0.066 * Math.sin(2.37)]);   // stator blades at the edge of the cut (θ ≈ 136°), REVIEW4 S3
       O += label('stato', 640, 1230, p[0], p[1], fin(t, T.lab5) * (ok(p) ? 1 : 0), YEL, 'start', 40);
       O += hero('≈ 2×', 120, 660, fin(t, T.hero5), YEL, 'start', 'mô-men khi xe vừa lăn bánh', 96);
       return { O, F: FOC('conv', fcylW(c, -0.02, 0.12, 0.15)) };
     }
     function scene6(t, c) {
-      let O = title('Chạy đều: khoá lại', 'Ly hợp ép vào vỏ, hết trượt dầu', 'chậm lại');
+      let O = title('Chạy đều: khoá lại', 'Ly hợp ép vào vỏ, hết trượt dầu', 'chậm ≈ 100 lần');
       const p = pj(c, [0.012, 0.125, 0.03]);
       O += label('ly hợp khoá', 480, 1228, p[0], p[1], fin(t, T.lock6[0]) * (ok(p) ? 1 : 0), CYAN, 'start', 40);
       O += hero('1 : 1', 120, 660, fin(t, T.hero6), YEL, 'start', 'máy và trục vào quay bằng nhau', 96);
       return { O, F: FOC('conv', fcylW(c, -0.02, 0.12, 0.15)) };
     }
     function scene7(t, c) {
-      let O = title('Giữ một bánh răng', 'Giữ mặt trời, cần dẫn quay chậm lại', 'chậm lại');
-      const p = pj(c, [0.217, 0.0, 0.075]);
+      let O = title('Giữ một bánh răng', 'Giữ mặt trời, cần dẫn quay chậm lại', 'chậm ≈ 120 lần');
+      const p = pj(c, [0.191, 0.0, 0.062]);
       O += label('bộ hành tinh', 120, 1228, p[0], p[1], fin(t, T.lab7) * (ok(p) ? 1 : 0), WH, 'start', 40);
       O += hero('1,52 : 1', 120, 660, fin(t, T.hero7), YEL, 'start', '(71 + 37) ÷ 71 răng', 92);
       O += legend(800, fin(t, T.lab7 + 0.6));
-      return { O, F: FOC('ps1', fcylW(c, 0.19, 0.235, 0.085)) };
+      return { O, F: FOC('ps1', fcylW(c, 0.176, 0.21, 0.07)) };
     }
     function scene8(t, c) {
-      let O = title('Dầu ép chặt các đĩa', 'Ly hợp khoá hai trục quay cùng nhau', 'chậm lại');
-      const p = pj(c, [0.275, 0.05, 0.03]);
-      O += label('ly hợp nhiều đĩa', 380, 1228, p[0], p[1], fin(t, T.lab8) * (ok(p) ? 1 : 0), CYAN, 'start', 40);
-      return { O, F: FOC('clA', fcylW(c, 0.235, 0.3, 0.085)) };
+      let O = title('Dầu ép chặt các đĩa', 'Ly hợp khoá hai trục (khe hở vẽ to)', 'chậm ≈ 120 lần');
+      const p = pj(c, [0.226, 0.078 * Math.cos(2.583), 0.078 * Math.sin(2.583)]);   // upper section profile (θ 148°), stack top
+      O = `<rect x="0" y="1300" width="1080" height="620" fill="url(#fb)"/>` + O;   // lower half of the section faded out (REVIEW4 M1)
+      O += label('ly hợp nhiều đĩa', 120, 640, p[0], p[1], fin(t, T.lab8) * (ok(p) ? 1 : 0), CYAN, 'start', 40);
+      return { O, F: FOC('clA', fboxW(c, [0.205, 0.255, -0.078, -0.036, 0.022, 0.049])) };
     }
     function scene9(t, c) {
-      let O = title('Bộ hành tinh kép', 'Hai mặt trời, chung một vành răng', 'chậm lại');
+      let O = title('Bộ hành tinh kép', 'Hai mặt trời, chung một vành răng', 'chậm ≈ 200 lần');
       const a = K.gearAngles(t), r = K.GB.rav, phi = a.CR + 0.0, p = pj(c, [0.44, r.rcL * Math.cos(phi + 2 * Math.PI / 3), r.rcL * Math.sin(phi + 2 * Math.PI / 3)]);
       O += label('bánh răng dài', 440, 1228, p[0], p[1], fin(t, T.lab9) * (ok(p) ? 1 : 0), YEL, 'start', 40);
       O += hero('85 răng', 120, 610, fin(t, T.hero9), YEL, 'start', 'vành răng · 3 + 3 bánh răng nhỏ', 88);
-      return { O, F: FOC('rav', fcylW(c, 0.425, 0.49, 0.1)) };
+      return { O, F: FOC('rav', fcylW(c, 0.42, 0.49, 0.1)) };
     }
     // the take: one text block per stage, crossfaded
     const STG = [
       { t: S[9], f: (t, c) => title('Từ động cơ vào', 'Bánh đà quay vỏ biến mô', '') },
       { t: T.stB, f: (t, c) => { let O = title('Dầu quay tua-bin', 'Lực đi qua dầu, không nối cứng', ''); return O; } },
-      { t: T.stC, f: (t, c) => { let O = title('Vào bộ hành tinh', 'Số 1: ly hợp A nối, phanh D giữ', ''); const p = pj(c, [0.388, 0.118, 0.035]); O += label('phanh D', 560, 1228, p[0], p[1], fin(t, T.stBrk) * (1 - fin(t, T.stD - 0.4)) * (ok(p) ? 1 : 0), RED); return O; } },
+      { t: T.stC, f: (t, c) => { let O = title('Vào bộ hành tinh', 'Số 1: ly hợp A nối, phanh D giữ', ''); const p = pj(c, [0.40, 0.118, 0.035]); O += label('phanh D', 560, 1228, p[0], p[1], fin(t, T.stBrk) * (1 - fin(t, T.stD - 0.4)) * (ok(p) ? 1 : 0), RED); return O; } },
       { t: T.stD, f: (t, c) => { let O = title('Ra trục thứ cấp', 'Chậm hơn, nhưng khoẻ hơn', ''); O += hero('4,17 : 1', 120, 1150, fin(t, T.stD + 2.4), YEL, 'start', 'số 1, đi chậm ≈ 8 km/h', 92); return O; } },
     ];
     function scene10(t, c) {
@@ -165,13 +169,13 @@
     }
     function scene11(t, c) {
       const st = K.state(t), g = st.gear[st.gear[2] > 0.5 ? 1 : 0], L = { 1: 'Số 1', 2: 'Số 2', 3: 'Số 3', 4: 'Số 4', 5: 'Số 5', 6: 'Số 6', R: 'Số lùi' }[g];
-      let O = title('Mỗi số đóng 2 phần tử', 'Ly hợp nối, phanh giữ: ra tỉ số khác', 'chậm lại');
+      let O = title('Mỗi số đóng 2 phần tử', 'Ly hợp nối, phanh giữ: ra tỉ số khác', 'chậm ≈ 150 lần');
       const r = K.RATIO[g], rs = (g === 'R' ? '−' : '') + Math.abs(r).toFixed(2).replace('.', ',') + ' : 1';
       O += hero(L, 120, 680, 1, YEL, 'start', 'tỉ số ' + rs, 96);
       // element row: A B E (clutches, cyan) C D (brakes); lit = applied
       const ap = st.ap, Y0 = 820; let row = `<rect x="120" y="${Y0}" width="420" height="150" rx="16" fill="${OUT}" opacity="0.82"/>`, lead = '';
       // pack centres in the section plane (z = 0, upper half y > 0 → screen right of the axis)
-      const PKP = { A: [0.273, 0.058], B: [0.273, 0.096], C: [0.333, 0.116], D: [0.388, 0.116], E: [0.528, 0.06] };
+      const PKP = { A: [0.235, 0.075], B: [0.330, 0.07], C: [0.330, 0.116], D: [0.400, 0.116], E: [0.287, 0.075] };
       'ABCDE'.split('').forEach((e, i) => { const x = 165 + i * 82, on = ap[e], col = 'CD'.includes(e) ? RED : CYAN;
         if (on > 0.05) { const q = pj(c, [PKP[e][0], PKP[e][1], 0.0]), a0 = [x, Y0 + 82];
           const path = q[1] > Y0 + 200 ? [a0, [x, q[1]], [q[0], q[1]]] : [a0, [x, Y0 + 165], [q[0], q[1]]];   // low packs (E): straight down the left side, then across
@@ -180,11 +184,11 @@
       row += TX(140, Y0 + 128, 'A B E ly hợp · C D phanh', 30, GREY, 700);
       row = lead + row;
       O += row;
-      return { O, F: FOC('gb', fboxW(c, [0.19, 0.6, -0.14, 0.14, -0.02, 0.02])) };
+      return { O, F: FOC('gb', fboxW(c, [0.17, 0.5, -0.14, 0.14, -0.02, 0.02])) };
     }
     function scene12(t, c) {
-      let O = title('Bộ não: hộp van', 'Máy tính bật van, dầu đi đóng ly hợp', 'chậm lại');
-      const p = pj(c, [0.304, -0.185, 0.15]);
+      let O = title('Bộ não: hộp van', 'Máy tính bật van, dầu đi đóng ly hợp', 'chậm ≈ 100 lần');
+      const p = pj(c, [0.345, -0.2335, 0.08]);
       O += label('van điện từ', 520, 660, p[0], p[1], fin(t, T.lab12) * (ok(p) ? 1 : 0), CYAN, 'start', 40);
       return { O, F: FOC('valve', fboxW(c, [0.16, 0.5, -0.27, -0.14, -0.13, 0.15])) };
     }
@@ -247,7 +251,7 @@
     // =============================== WEBGL WORLD (Three.js r170, SwiftShader-friendly) ===============================
     import * as THREE from 'three';
     import { buildCar, makeEnv, prng } from './car.js';
-    import { buildGearbox, buildEngine, buildCabin, buildRoad, GBM, CLIP, BLUR } from './at-models.js';
+    import { buildGearbox, buildEngine, buildCabin, buildRoad, GBM, CLIP } from './at-models.js';
     const K = window.AT, T = K.T, S = K.S;
     const clamp = K.clamp, sm = K.sm, seg = K.seg, lerp = K.lerp;
     const canvas = document.getElementById('gl');
@@ -296,7 +300,6 @@
     const PKPART = { clA: 'A', clB: 'B', brC: 'C', brD: 'D', clE: 'E' }, PKM = { A: [], B: [], C: [], D: [], E: [] }, TMP = new THREE.Color();
     for (const m of GBM) { const e = PKPART[m.userData.part]; if (e && m.userData.e0) PKM[e].push(m); }
     studio.add(gb);
-    const blurTex = new THREE.CanvasTexture((() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#a8703c'; g.fillRect(0, 0, 64, 64); return c; })()); blurTex.colorSpace = THREE.SRGBColorSpace;
 
     // ---------- camera
     const camC = new THREE.PerspectiveCamera();
@@ -309,7 +312,6 @@
       if (sc === 7) { const k = sm(seg(t, T.lab7 + 0.4, T.lab7 + 1.2)); G.T = [GLOW.ORG, 0.2 * k]; G.S1 = [GLOW.RED, 0.26 * k]; G.C1 = [GLOW.GRN, 0.2 * k]; }
       if (sc === 8) { G.C1 = [GLOW.ORG, 0.16]; G.S2 = [GLOW.GRN, 0.2 * sm(seg(t, T.sync8[0], T.sync8[1]))]; }
       if (sc === 9) { const k = sm(seg(t, S[8] + 0.6, S[8] + 1.6)); G.S2 = [GLOW.ORG, 0.3 * k]; G.S3 = [GLOW.RED, 0.32 * k]; G.R = [GLOW.GRN, 0.3 * k]; }
-      if (sc === 5) { G.ST = [GLOW.OIL, 0.5 * sm(seg(t, T.lab5, T.lab5 + 0.8))]; }
       if (sc === 10 || sc === 11) {
         // power path orange (input, front carrier, driving sun), output green (ring + output shaft), held red (S1 always; S3 when C, carrier when D).
         // Pinions always carry the load → orange (glowed via the 'PIN' key); the carrier frame is red only when brake D holds it.
@@ -379,7 +381,8 @@
         // clutch hubs / drums use the integrated angle (scene 8: hub catching up), gears the mesh-derived angle (same speed)
         for (const k in RT) for (const g of RT[k]) g.rotation.x = ang[k];
         if (sc === 8) for (const g of RT.S2) g.rotation.x = K.ang('S2', t);
-        PP.ps1Ring.rotation.x = a.R1 - a.T;                       // ring teeth phase relative to the input member group
+        PP.ps1Ring.rotation.x = a.R1 - a.T;
+        PP.ps1Front.visible = sc !== 7;                           // scene 7: front carrier plate lifted off so all four meshes read                       // ring teeth phase relative to the input member group
         // pinions
         const p1 = K.GB.ps1, rv = K.GB.rav;
         PP.pin1.forEach((g, k) => { const phi = a.C1 + k * Math.PI / 2; g.position.set(0, p1.rc * Math.cos(phi), p1.rc * Math.sin(phi)); g.rotation.x = a.P1[k]; });
@@ -388,38 +391,61 @@
         // pump outer ring (eccentric, mesh with the inner gear at the bottom, θ = −π/2 … in G: direction (y −1, z 0) → θ = π)
         { const phi = Math.PI, fI = K.phase(a.E, 11, phi), geo = phi - (fI + 0.5) * 2 * Math.PI / 13, integ = K.ang('PO', t), p = 2 * Math.PI / 13; let d = (geo - integ) / p; d -= Math.round(d); PP.pumpOuter.rotation.x = integ + d * p; }
         // lock-up piston travel
-        PP.lockup.position.x = -0.0035 * st.lock;
-        PP.lockMat.emissive.set('#38d8ff'); PP.lockMat.emissiveIntensity = 0.5 * st.lock;
-        // clutch / brake packs: plates spread when released, packed against the x1 end when applied
+        PP.lockPiston.position.x = -0.0016 * st.lock; PP.lined.position.x = -0.0009 * st.lock;
+        PP.lockMat.emissive.set('#38d8ff'); PP.lockMat.emissiveIntensity = 0.6 * st.lock;
+        // stator: red while its one-way clutch holds it (converting), neutral when it freewheels (coupling)
+        { const hk = (sc >= 4 && sc <= 6) || sc === 10 ? st.held : 0; PP.statorMat.color.set('#c7ccd2').lerp(TMP.set('#ff3a2a'), 0.85 * hk); PP.statorMat.emissive.set('#ff3a2a'); PP.statorMat.emissiveIntensity = 0.35 * hk * (sc === 10 ? 0.6 : 1); }
+        // clutch / brake packs (TECHSPEC A5): the piston first takes up its clearance, then the plates close up against the pressure plate
         for (const H of PP.plates) {
           const e = Object.keys(PP.pk).find((k) => PP.pk[k] === H), ap = st.ap[e] ?? 0;
-          const n = H.plates.length, th = H.plates.map((p) => (p.st ? 0.0018 : 0.0024)), Lp = th.reduce((s, v) => s + v, 0), x1 = H.x1, x0 = H.x0 + 0.008, gap = Math.max(0, (x1 - x0 - Lp) / n);
-          let xr = x0 + gap * 0.5, xa = x1 - Lp;
-          for (let i = 0; i < n; i++) { const x = lerp(xr, xa, ap); H.plates[i].o.position.x = x; xr += th[i] + gap; xa += th[i]; }
-          H.piston.position.x = lerp(H.x0 + 0.001, x1 - Lp - 0.0065, ap) - 0.0; H.piston.position.x = Math.min(H.piston.position.x, x1 - Lp - 0.0062);
+          const N = H.items.length, Ttot = H.items.reduce((s2, it) => s2 + it.th, 0), xr = H.side ? H.plo : H.phi, face0 = H.px + H.d * 0.004;
+          const F = Math.max(0, Math.abs(xr - face0) - Ttot), x8 = sc === 8, g = (x8 ? 0.0012 : 0.75 * F / N) * (1 - sm(clamp((ap - 0.3) / 0.7))), pg = (x8 ? 0.0024 : 0.25 * F) * (1 - sm(clamp(ap / 0.35)));   // scene 8: gaps drawn at 1.2 mm (minh hoạ, REVIEW4 M1)
+          let u = 0;
+          for (let i = 0; i < N; i++) { const it = H.items[i], lowOff = it.k === 'f' ? 0.0006 : 0; const xl = H.side ? xr + u : xr - u - it.th; it.o.position.x = xl + lowOff - (it.k === 'f' ? 0 : 0); u += it.th + (i < N - 1 ? g : 0); }
+          H.piston.position.x = (H.side ? xr + u + pg : xr - u - pg) - H.d * 0.004;
+          if (H.spr) H.spr.position.x = H.sprCoil ? 0 : 0;
           const brk = e === 'C' || e === 'D', pc = brk ? '#ff3a2a' : '#38d8ff', strong = sc === 10 || sc === 11;
           // every material of this pack (plates, hub, piston, drum): applied → pack colour (tinted base so it reads on white plates); open → neutral, faded in scene 11
-          const on = strong ? sm(clamp((ap - 0.3) / 0.4, 0, 1)) : ap, dim = sc === 11 ? lerp(0.3, 1, on) : 1, tint = brk ? '#ff8a7a' : '#8fe8ff';
+          const on = strong ? sm(clamp((ap - 0.3) / 0.4, 0, 1)) : sm(clamp((ap - 0.3) / 0.7)), dim = sc === 11 ? lerp(0.3, 1, on) : 1, tint = brk ? '#ff8a7a' : '#8fe8ff';
           for (const mt of PKM[e]) {
             const ud = mt.userData, pl = ud.kind === 'friction' || ud.kind === 'plate';
             if (!ud.c0) ud.c0 = mt.color.clone();
-            if (strong) { const k11 = sc === 11 ? 1 : 0.5; mt.color.copy(ud.c0).lerp(TMP.set(tint), on * (pl ? 0.85 : 0.5) * k11); mt.emissive.set(pc); mt.emissiveIntensity = on * (pl ? 1.3 : 0.6) * k11; }
-            else { mt.color.copy(ud.c0); if (pl) { mt.emissive.set(pc); mt.emissiveIntensity = (ud.kind === 'friction' ? 0.55 : 0.35) * ap; } }
+            if (strong) { const k11 = sc === 11 ? 1 : 0.5, gl = pl || mt === H.pm || ud.kind === 'dark' ? 1 : 0;   // plates, piston, hub only: shared drum shells stay neutral (REVIEW4 S1)
+              mt.color.copy(ud.c0).lerp(TMP.set(tint), gl * on * (pl ? 0.85 : 0.5) * k11); mt.emissive.set(pc); mt.emissiveIntensity = gl * on * (pl ? 1.3 : 0.6) * k11; }
+            else { mt.color.copy(ud.c0); if (pl) { mt.emissive.set(pc); mt.emissiveIntensity = (ud.kind === 'friction' ? 0 : 0.1) * on; } if (mt === H.pm) { mt.emissive.set(pc); mt.emissiveIntensity = 0.7 * sm(clamp(ap / 0.35)); } }
             if (sc === 11) { const tr = dim < 0.985 || ud.t0; if (mt.transparent !== tr) { mt.transparent = tr; mt.needsUpdate = true; } mt.opacity = dim * (ud.o0 ?? 1); mt.depthWrite = dim >= 0.985 && !ud.t0; }
           }
         }
-        // motion blur proxies: per member / pinion, features passing per frame
-        const fast = (key) => {
-          const A = (s, k) => (k.startsWith('P1_') ? s.P1[+k[3]] : k.startsWith('L_') ? s.L[+k[2]] : k.startsWith('SH_') ? s.SH[+k[3]] : k === 'PO' ? K.ang('PO', t) : k === 'R1' ? s.R1 : s[k]);
-          if (key === 'PO') return Math.abs(K.ang('PO', t + 1 / 30) - K.ang('PO', t));
-          return Math.abs(A(a2, key) - A(a, key));
-        };
-        for (const b of BLUR) { const ppf = fast(b.key) / b.pitch, f = ppf > 0.45; if (b.orbit) { for (const d of b.detail) d.visible = !f; } else for (const d of b.detail) d.visible = !f; b.proxy.visible = f; }
-        for (const H of PP.plates) { const fi = Math.abs(K.ang(H.memI || 'E', t + 1 / 30) - K.ang(H.memI || 'E', t)) > 0.3 && H.memI; const want = fi ? blurTex : H.fm.userData.map0 || (H.fm.userData.map0 = H.fm.map); if (H.fm.map !== want) { H.fm.map = want; H.fm.needsUpdate = true; } }
         // oil flow in the converter: dashes scroll with the circulation (slip between impeller and turbine)
-        const slip = Math.max(0, st.E - st.T), fo = st.oil * (sc === 4 || sc === 5 || sc === 6 || sc === 10 ? 1 : 0);
-        PP.convFlow.g.visible = fo > 0.02;
-        for (const m of PP.convFlow.mats) { m.opacity = 0.85 * fo * (L.conv ?? 1); m.map.offset.x = -K.tau(t) * (sc === 10 ? 2.0 : 0.9); }
+        // oil in the converter: 24 ribbons over 360°, each circulating round the core (ψ ↑: out through the impeller, back through the
+        // turbine, stator) and drifting in θ with the blades it passes (impeller E, turbine T, stator 0); circulation speed ∝ slip (TECHSPEC A1)
+        { const fo = st.oil * (sc === 4 || sc === 5 || sc === 6 || sc === 10 ? 1 : 0), CF = PP.convFlow;
+          CF.g.visible = fo > 0.02 && (L.conv ?? 1) > 0.02; CF.mat.opacity = 0.9 * fo * (L.conv ?? 1);
+          if (CF.g.visible) {
+            const slip = Math.max(1e-4, st.E - st.T), Dimp = Math.min(0.22, 0.18 * st.E / (1.5 * slip)), Dtur = Math.min(0.22, 0.18 * st.T / (1.5 * slip));   // drift scaled down so the loop round the core reads first
+            const reg = (psi) => { let q = ((psi % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); q = q > Math.PI * 1.5 ? q - 2 * Math.PI : q; return q < Math.PI / 2 ? Dimp : q < Math.PI * 1.35 ? Dtur : 0; };
+            const psiH = K.ang('FL', t), thH = K.ang('E', t) * 0.42 + K.ang('T', t) * 0.40, pos = CF.geo.attributes.position.array, NP = CF.NP, LEN = 1.4 * Math.PI, dps = LEN / NP;
+            const cvp = PP.cv, cuF = K.cut(t), BW = 0.24, AB = [cuF.c - cuF.b / 2 + 0.03, cuF.c + cuF.b / 2 - 0.03 - BW];   // REVIEW4 M2: two thin bands just inside the cut, lying on the two section faces
+            const PHI = new Float64Array(NP + 1);
+            for (let k = 0; k < CF.NS; k++) {
+              const v = 0.3 + 0.4 * frac(k * 0.382 + 0.1), ps0 = psiH + k * 2.39996, th0 = thH + k * 2 * Math.PI / CF.NS;   // v ∈ [0.3, 0.7]: strictly between core and shell
+              let th = th0;
+              for (let i = 0; i <= NP; i++) { const psi = ps0 - i * dps; if (i > 0) th -= reg(psi + dps / 2) * dps; PHI[i] = ((th - AB[k & 1]) % BW + BW) % BW; }
+              for (let i = 0; i <= NP; i++) {
+                const psi = ps0 - i * dps, ph = PHI[i];
+                const jump = (i > 0 && Math.abs(ph - PHI[i - 1]) > BW / 2) || (i < NP && Math.abs(PHI[i + 1] - ph) > BW / 2);
+                const edge = sm(clamp(Math.min(ph, BW - ph) / 0.05, 0, 1));
+                const aa = cvp.axc + (cvp.ax - cvp.axc) * v, bb = cvp.arc + (cvp.ar - cvp.arc) * v, cps = Math.cos(psi), sps = Math.sin(psi);
+                const x = cvp.xc + aa * cps, r = cvp.rc + bb * sps, w = jump ? 0 : 0.0011 * (1 - 0.6 * i / NP) * edge;
+                const thv = AB[k & 1] + ph;
+                const nx = cps, nr = sps, cs = Math.cos(thv), sn = Math.sin(thv), o = (k * (NP + 1) + i) * 6;
+                pos[o] = x - nx * w; pos[o + 1] = (r - nr * w) * cs; pos[o + 2] = (r - nr * w) * sn;
+                pos[o + 3] = x + nx * w; pos[o + 4] = (r + nr * w) * cs; pos[o + 5] = (r + nr * w) * sn;
+              }
+            }
+            CF.geo.attributes.position.needsUpdate = true;
+          }
+        }
         // stator: one-way clutch held (scene 5 glow), valve body (scene 12)
         if (sc === 12) {
           const fp = sm(seg(t, T.pump12, T.pump12 + 0.8)), ff = sm(seg(t, T.flow12[0], T.flow12[1]));
@@ -436,9 +462,35 @@
       }
       return mkCam(C);
     }
+    // ---------- real motion blur: N sub-frames over a half-frame shutter, averaged in a float target (no proxies, TECHSPEC C18)
+    const RTS = new THREE.WebGLRenderTarget(1080, 1920, { type: THREE.HalfFloatType, samples: 4 }), ACC = new THREE.WebGLRenderTarget(1080, 1920, { type: THREE.HalfFloatType });
+    const qCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), qScene = new THREE.Scene(), qGeo = new THREE.PlaneGeometry(2, 2);
+    const qAcc = new THREE.MeshBasicMaterial({ map: RTS.texture, transparent: true, opacity: 1, toneMapped: false, depthTest: false, depthWrite: false });
+    const qOut = new THREE.MeshBasicMaterial({ map: ACC.texture, toneMapped: true, depthTest: false, depthWrite: false });
+    const qMesh = new THREE.Mesh(qGeo, qAcc); qScene.add(qMesh);
+    // samples from the fastest visible turning: degrees swept per frame by the converter / members / pinions
+    function nSamples(t) {
+      const sc = K.scene(t); if (!K.STUDIO(sc)) return 1;
+      const a = K.gearAngles(t), b = K.gearAngles(t + 1 / 30); let sw = 0;
+      for (const k of ['E', 'T', 'C1', 'CR', 'S2', 'S3', 'R']) sw = Math.max(sw, Math.abs(b[k] - a[k]));
+      for (let k = 0; k < 3; k++) sw = Math.max(sw, Math.abs(b.L[k] - a.L[k] - (b.CR - a.CR)), Math.abs(b.SH[k] - a.SH[k] - (b.CR - a.CR)));
+      for (let k = 0; k < 4; k++) sw = Math.max(sw, Math.abs(b.P1[k] - a.P1[k] - (b.C1 - a.C1)));
+      const deg = sw * 180 / Math.PI;
+      return deg < 24 ? 1 : deg < 60 ? 4 : 8;
+    }
     function GLR(t) {
       R.setScissorTest(false); R.setViewport(0, 0, 1080, 1920);
-      const cam = pose(t); R.setRenderTarget(null); R.setClearColor('#0d121c', 1); R.clear(true, true, true); R.render(scene, cam);
+      const N = nSamples(t);
+      if (N === 1) { const cam = pose(t); R.setRenderTarget(null); R.setClearColor('#0d121c', 1); R.clear(true, true, true); R.render(scene, cam); return; }
+      const SH = 0.5 / 30;
+      for (let j = 0; j < N; j++) {
+        const cam = pose(t - SH / 2 + SH * (j + 0.5) / N);
+        R.setRenderTarget(RTS); R.setClearColor('#0d121c', 1); R.clear(true, true, true); R.render(scene, cam);
+        R.setRenderTarget(ACC); if (j === 0) { R.setClearColor('#000000', 1); R.clear(true, true, true); }
+        qMesh.material = qAcc; qAcc.opacity = 1 / (j + 1); R.render(qScene, qCam);
+      }
+      pose(t);                                            // leave the scene at the frame time (overlay projections read it)
+      R.setRenderTarget(null); R.clear(true, true, true); qMesh.material = qOut; R.render(qScene, qCam);
     }
     window.GLR = GLR;
     GLR(window.__clock ? window.__clock.t : 0);
