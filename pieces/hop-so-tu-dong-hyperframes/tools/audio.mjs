@@ -57,7 +57,7 @@ const edge = (t) => Math.min(1, (t - TK[0]) / 0.35, (TK[1] - t) / 0.35);
 
 // S1: car passes the roadside camera, revs and upshifts at T.shift1 (rpm dips → rate dips)
 shot('pass.f32', 0.2, 0.75, 0.0, 0.0, 0.6);
-play(REV, 0, S[1], (t) => 0.42 * Math.min(1, t / 0.4) * (1 - 0.7 * seg(t, 4.2, 6.0)), (t) => (t < T.shift1 ? 0.92 + 0.05 * t / T.shift1 : 0.82 + 0.06 * seg(t, T.shift1 + 0.3, 6)));
+play(REV, 0, S[1], (t) => 0.42 * Math.min(1, t / 0.4) * (1 - 0.7 * seg(t, S[1] - 1.2, S[1] + 0.3)), (t) => (t < T.shift1 ? 0.92 + 0.05 * t / T.shift1 : 0.82 + 0.06 * seg(t, T.shift1 + 0.3, S[1])));
 // engine idle: cabin, ghosted car, converter scenes (the engine is running, car stands still in D), take before the ramp
 const gIdle = lvl({ 1: 0.0, 2: 0.55, 3: 0.5, 4: 0.42, 5: 0.36, 6: 0.3, 7: 0.16, 8: 0.16, 9: 0.16, 11: 0.12, 12: 0.2, 13: 0.5 });
 play(IDLE, 0, DUR, (t) => (inT(t) ? 0.5 * (1 - sm(ramp(t))) * edge(t) : sc(t) === 13 ? 0.5 * (1 - seg(t, T.go13, T.go13 + 0.6)) : gIdle(t)) * Math.min(1, t / 0.4),
@@ -69,7 +69,7 @@ const DET = [0.33, 1.43, 2.29];
 T.lever2.forEach((t, i) => shot('lever.f32', t - 0.03, 0.9, DET[i % 3] - 0.03, Math.max(0, 3.03 - (DET[i % 3] + 0.4)), 0.12));
 // oil hiss: converter scenes (fluid coupling), clutch scene, take, valve body
 const gHiss = lvl({ 4: 0.32, 5: 0.36, 6: 0.3, 8: 0.12, 12: 0.12 });
-play(HISS, 0, DUR, (t) => { const s = sc(t); let g = gHiss(t); if (s === 6) g *= 1 - 0.8 * seg(t, T.lock6[0], T.lock6[1]); if (inT(t)) g = 0.3 * edge(t) * (1 - 0.6 * seg(t, 68, 71));
+play(HISS, 0, DUR, (t) => { const s = sc(t); let g = gHiss(t); if (s === 6) g *= 1 - 0.8 * seg(t, T.lock6[0], T.lock6[1]); if (inT(t)) g = 0.3 * edge(t) * (1 - 0.6 * seg(t, T.stC, T.stC + 3));
   if (s === 8) g += 0.5 * seg(t, T.oil8 - 0.2, T.oil8 + 0.2) * (1 - seg(t, T.piston8[1], T.piston8[1] + 0.6));
   if (s === 12) g += 0.55 * seg(t, T.flow12[0] - 0.2, T.flow12[0] + 0.2) * (1 - seg(t, T.flow12[1], T.flow12[1] + 0.7)); return g; }, () => 1, 0.1);
 // clutch engagements: lock-up (S6), clutch A (S8), each gear change in S11
@@ -81,12 +81,12 @@ const SOLC = [0.80, 1.62, 0.98];
 T.clicks12.forEach((t, i) => shot('sol.f32', t - 0.04, 0.8, SOLC[i] - 0.04, Math.max(0, 3.03 - (SOLC[i] + 0.22)), 0.06));
 // gear whine: slow planetary scenes (soft, low), the take at real speed (rises with the ramp), the gear-by-gear scene
 const gWh = lvl({ 7: 0.14, 9: 0.16, 11: 0.14, 12: 0.06 });
-play(WHINE, 0, DUR, (t) => (inT(t) ? edge(t) * (0.06 + 0.3 * sm(ramp(t))) * (0.7 + 0.3 * seg(t, 67, 72)) : gWh(t)), (t) => (inT(t) ? 0.55 + 0.45 * ramp(t) : 0.6), -0.1);
+play(WHINE, 0, DUR, (t) => (inT(t) ? edge(t) * (0.06 + 0.3 * sm(ramp(t))) * (0.7 + 0.3 * seg(t, T.stC - 1, T.stD)) : gWh(t)), (t) => (inT(t) ? 0.55 + 0.45 * ramp(t) : 0.6), -0.1);
 // take at real speed: engine at ≈1.000 rpm, light load
-play(REV, TK[0], TK[1], (t) => 0.4 * sm(seg(t, T.ramp10[0] + 0.5, T.ramp10[1])) * edge(t) * (1 - 0.35 * seg(t, 66, 72)), () => 0.72, 0, 2.0);
+play(REV, TK[0], TK[1], (t) => 0.4 * sm(seg(t, T.ramp10[0] + 0.5, T.ramp10[1])) * edge(t) * (1 - 0.35 * seg(t, T.stC - 1.5, T.stD)), () => 0.72, 0, 2.0);
 // S13: driving away; the engine recording's rate follows engine rpm (1→6, the rpm drops at each shift); S14: fading as the car leaves
 const rpmRate = (t) => { const d = K.drive(Math.min(t, S[13])); return clamp(0.62 + 0.42 * (d.rpm - 750) / 1350, 0.6, 1.15); };
-play(REV, S[12], DUR, (t) => (t < S[13] ? 0.55 * sm(seg(t, T.go13 - 0.1, T.go13 + 0.6)) : 0.55 * (1 - seg(t, S[13], S[13] + 3.5))) * fadeEnd(t), rpmRate);
+play(REV, S[12], DUR, (t) => (t < S[13] ? 0.7 * sm(seg(t, T.go13 - 0.1, T.go13 + 0.6)) : 0.7 * (1 - seg(t, S[13], S[13] + 3.5))) * fadeEnd(t), rpmRate);
 play(WHINE, S[12], S[13] + 1, (t) => 0.06 * sm(seg(t, T.go13, T.go13 + 1)) * (1 - seg(t, S[13], S[13] + 1)), (t) => 0.7 + 0.3 * rpmRate(t));
 K.tShift.forEach((t) => shot('clunk.f32', t - 0.62, 0.22, 0.0, 0.0, 0.3));
 
@@ -97,7 +97,8 @@ for (let k = 0; k < 3; k++) pluckM(T.card14 + 0.4 + k * 0.3, n(['D5', 'F#5', 'A5
 
 // ---- mix + write
 const out = new Float32Array(N * 2);
-for (let i = 0; i < N; i++) { const t = i / SR, fade = Math.min(1, t / 0.3) * Math.min(1, (DUR - t) / 0.8), dd = Math.round(0.011 * SR), m = M[i], mr = i > dd ? M[i - dd] : 0; out[2 * i] = (m * 0.9 + mr * 0.1 + XL[i]) * fade; out[2 * i + 1] = (mr * 0.9 + m * 0.1 + XR[i]) * fade; }
+// music ducked ≈ −5 dB (×0.55) under the scene-13 drive (dk)
+for (let i = 0; i < N; i++) { const t = i / SR, fade = Math.min(1, t / 0.3) * Math.min(1, (DUR - t) / 0.8), dd = Math.round(0.011 * SR), dk = 1 - 0.45 * sm(seg(t, S[12], S[12] + 0.8)) * (1 - sm(seg(t, S[13], S[13] + 1))), m = M[i] * dk, mr = (i > dd ? M[i - dd] : 0) * dk; out[2 * i] = (m * 0.9 + mr * 0.1 + XL[i]) * fade; out[2 * i + 1] = (mr * 0.9 + m * 0.1 + XR[i]) * fade; }
 let pk = 0; for (const v of out) pk = Math.max(pk, Math.abs(v));
 const g = 0.89 / pk, buf = Buffer.alloc(44 + N * 4);
 buf.write('RIFF', 0); buf.writeUInt32LE(36 + N * 4, 4); buf.write('WAVEfmt ', 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22);

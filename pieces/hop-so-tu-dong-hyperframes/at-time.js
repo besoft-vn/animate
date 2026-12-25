@@ -5,7 +5,7 @@
 // Story (HYPERFRAMES.md §1b): outside → lever → into the gearbox → torque converter (3 scenes) → planetary → clutch →
 // Ravigneaux → ONE continuous take along the power path → gear by gear → valve body → outside, shifting 1→6 → end card.
 (function (G) {
-  const S = [0, 6, 11.5, 17.5, 25, 31.5, 37.5, 44.5, 51, 57.5, 77.5, 95, 102, 113, 118];
+  const S = [0, 4.5, 8.5, 13, 18, 23, 28, 34, 39.5, 45, 61, 77.5, 82.5, 93.2, 97.6];
   const NS = S.length - 1, DUR = S[NS];
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const lerp = (a, b, u) => a + (b - a) * u;
@@ -16,20 +16,20 @@
 
   // ---------------- events
   const T = {
-    title1: 0.3, hero1: 2.2, shift1: 3.3,
-    gas2: [6.5, 7.6], crane2: [7.9, 9.3], lever2: [9.5, 9.95, 10.3, 10.7], lab2: 9.4,
-    ghost3: [12.2, 14.0], lab3: 14.2, hero3: 15.0,
-    release4: 21.8, hero4: 19.4, lab4: 18.6,
-    hero5: 27.0, lab5: 26.0, free5: 29.6,
-    lock6: [32.8, 33.8], hero6: 34.4,
-    hero7: 40.2, lab7: 38.6,
-    oil8: 45.8, piston8: [46.4, 47.2], sync8: [47.2, 48.4], lab8: 45.2,
-    hero9: 53.6, lab9: 52.2,
-    ramp10: [61.5, 64.5], stB: 63.0, stC: 67.8, stD: 72.4,
-    gear11: 77.5, gstep: 2.5,
-    pump12: 95.6, clicks12: [97.0, 97.55, 98.1], flow12: [98.3, 99.6], lab12: 96.4, hero12: 99.8,
-    go13: 102.3,
-    card14: 113.0,
+    title1: 0.1, hero1: 0.8, shift1: 2.4,
+    gas2: [4.8, 5.7], crane2: [5.8, 7.0], lever2: [7.1, 7.45, 7.75, 8.05], lab2: 7.0,
+    ghost3: [9.0, 10.6], lab3: 10.8, hero3: 11.3,
+    release4: 15.6, hero4: 14.4, lab4: 13.8,
+    hero5: 20.0, lab5: 19.2, free5: 21.6,
+    lock6: [24.3, 25.3], hero6: 25.8,
+    hero7: 30.6, lab7: 29.2,
+    oil8: 35.0, piston8: [35.5, 36.2], sync8: [36.2, 37.3], lab8: 34.5,
+    hero9: 41.6, lab9: 40.6,
+    ramp10: [47.5, 50.0], stB: 49.4, stC: 52.2, stBrk: 55.0, stD: 57.0,
+    gear11: 61.2, gstep: 2.3,
+    pump12: 78.0, clicks12: [79.0, 79.5, 80.0], flow12: [80.2, 81.4], lab12: 78.4, hero12: 81.6,
+    go13: 82.8,
+    card14: 93.2,
   };
 
   // ---------------- gear set (ZF 6HP26 tooth counts, Wikipedia "Lepelletier gear mechanism") and module (minh hoạ)
@@ -82,7 +82,7 @@
   const applyOf = (g1, g2, w) => { const o = {}; for (const e of 'ABCDE') o[e] = (GEARS[g1].includes(e) ? 1 - w : 0) + (GEARS[g2].includes(e) ? w : 0); return o; };
 
   // ---------------- S13 drive away: v(t) (m/s), gear, engine rpm. Final drive ≈ 3,15, tyre radius ≈ 0,33 m (minh hoạ)
-  const FD = 3.15, RT = 0.33, ACC = 2.4, UP = 1800;
+  const FD = 3.15, RT = 0.33, ACC = 2.8, UP = 1800;
   const vShift = [1, 2, 3, 4, 5].map((g) => UP / (60 * RATIO[g] * FD) * 2 * Math.PI * RT);
   const tShift = vShift.map((v) => T.go13 + v / ACC);                // ≈ 104,3 105,8 107,7 109,5 111,8 s
   const SHD = 0.4;                                                   // shift duration (s)
@@ -108,7 +108,7 @@
     const sc = scene(t);
     let E = 0, Tn = 0, ST = 0, gear = ['1', '1', 0], lock = 0, oil = 0, hold = 0;
     if (sc === 4) { E = 0.3; Tn = 0.16 * sm(seg(t, T.release4, T.release4 + 1.6)); ST = 0; oil = 1; }
-    else if (sc === 5) { E = 0.3; Tn = lerp(0.16, 0.27, sm(seg(t, 28.0, T.free5))); ST = Tn * sm(seg(t, T.free5, T.free5 + 0.8)) * 0.92; oil = 1; }
+    else if (sc === 5) { E = 0.3; Tn = lerp(0.16, 0.27, sm(seg(t, S[4] + 1.5, T.free5))); ST = Tn * sm(seg(t, T.free5, T.free5 + 0.8)) * 0.92; oil = 1; }
     else if (sc === 6) { const k = sm(seg(t, T.lock6[0] + 0.3, T.lock6[1])); E = 0.3; Tn = lerp(0.27, 0.3, k); ST = Tn * 0.95; lock = sm(seg(t, T.lock6[0], T.lock6[1])); oil = 1 - 0.85 * k; }
     else if (sc === 7) { Tn = 0.2; E = 0.2; }
     else if (sc === 8) { Tn = 0.2; E = 0.2; }
@@ -168,19 +168,21 @@
   const V3 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
   const C = (pos, tgt, fov = 40, up = [0, 1, 0]) => ({ pos, tgt, up, fov, vp: FULL });
   // the car runs along world +X on the right lane (z = 1,75); car local −z → world +X. Car position (rear-axle independent: body centre)
-  const carX1 = (t) => -38 + dist1(t), carX13 = (t) => 0 + dist13(t);
+  const carX1 = (t) => -17 + dist1(t), carX13 = (t) => 0 + dist13(t);
   const ROADZ = 1.75;
   // the take: keyframes [t, pos, tgt, fov, up] joined by a Hermite spline (Catmull-Rom tangents, zero velocity at the ends)
   const TK = [
-    [57.5, [-0.50, 0.34, 0.56], [0.03, 0.015, 0.0], 38, [0.15, 1, 0]],     // A: front-left of the converter cut, slow motion
-    [60.5, [-0.42, 0.36, 0.58], [0.05, 0.012, 0.0], 38, [0.15, 1, 0]],
-    [63.0, [-0.24, 0.40, 0.62], [0.10, 0.012, 0.0], 38, [0.2, 1, 0]],      //    ramp to real time; slide along the converter
-    [65.5, [-0.08, 0.42, 0.64], [0.16, 0.012, 0.0], 38, [0.25, 1, 0]],     // B: turbine → input shaft → pump
-    [68.0, [0.06, 0.42, 0.62], [0.25, 0.012, 0.0], 38, [0.3, 1, 0]],       // C: front planetary, clutch A
-    [70.5, [0.16, 0.42, 0.62], [0.33, 0.012, 0.0], 38, [0.3, 1, 0]],       //    brakes
-    [73.0, [0.27, 0.41, 0.62], [0.44, 0.012, 0.0], 38, [0.3, 1, 0]],       // D: Ravigneaux, brake D
-    [75.5, [0.42, 0.38, 0.64], [0.56, 0.012, 0.0], 38, [0.25, 1, 0]],      //    output shaft
-    [77.5, [0.55, 0.36, 0.66], [0.64, 0.012, 0.0], 38, [0.2, 1, 0]],
+    [45.0, [-0.440, 0.340, 0.560], [0.04, 0.012, 0.0], 38, [0.15, 1, 0]],     // A: converter + flexplate, slow motion
+    [47.5, [-0.340, 0.350, 0.570], [0.05, 0.012, 0.0], 38, [0.15, 1, 0]],
+    [49.6, [-0.180, 0.360, 0.560], [0.07, 0.012, 0.0], 38, [0.2, 1, 0]],      //    real speed reached: impeller (orange) vs turbine (blue)
+    [51.6, [-0.037, 0.402, 0.605], [0.12, 0.012, 0.0], 38, [0.25, 1, 0]],     // B: turbine → input shaft → pump
+    [53.0, [0.110, 0.375, 0.550], [0.212, 0.0, 0.0], 38, [0.3, 1, 0]],        // C: hold on the front planetary set
+    [54.8, [0.132, 0.375, 0.537], [0.222, 0.0, 0.0], 38, [0.3, 1, 0]],
+    [55.9, [0.291, 0.388, 0.562], [0.385, 0.0, 0.0], 38, [0.3, 1, 0]],        //    brake D (red)
+    [56.9, [0.312, 0.388, 0.562], [0.40, 0.0, 0.0], 38, [0.3, 1, 0]],
+    [58.0, [0.397, 0.388, 0.562], [0.462, 0.0, 0.0], 38, [0.3, 1, 0]],        // D: hold on the Ravigneaux set (ring green)
+    [59.6, [0.419, 0.388, 0.562], [0.475, 0.0, 0.0], 38, [0.3, 1, 0]],
+    [61.0, [0.660, 0.360, 0.600], [0.58, 0.0, 0.0], 38, [0.25, 1, 0]],        //    pull back to the output shaft
   ];
   function hermite(t, k) {
     let i = 0; while (i < TK.length - 2 && t >= TK[i + 1][0]) i++;
@@ -200,22 +202,23 @@
     const sc = scene(t), u = seg(t, S[sc - 1], S[sc]), e = sm(u);
     if (inTake(t)) return takeCam(t);
     switch (sc) {
-      case 1: { const cx = carX1(t); return C([lerp(3, 5, u), 1.0, ROADZ + 8.2], [cx + 1.3, 1.65, ROADZ + 0.2], 34); }
+      case 1: { const cx = carX1(t); return C([lerp(2, 4, u), 1.0, ROADZ + 9.6], [cx + 1.3, 1.45, ROADZ + 0.2], 34); }
       case 2: { const a = sm(seg(t, T.crane2[0], T.crane2[1])), d = seg(t, S[1], S[2]);
-        const p0 = [-0.98 + 0.05 * d, 0.58, -0.16], p1 = [-0.18, 1.22, 0.16 - 0.03 * d], mid = [-0.62, 1.05, 0.02];
+        const p0 = [-0.31, 1.06 - 0.03 * d, 0.06 - 0.04 * d], p1 = [-0.18, 1.22, 0.16 - 0.03 * d], mid = [-0.24, 1.2, 0.12];   // behind the driver's head: wheel + dash on top, brake (left) and gas (right) below
         const pos = [0, 1, 2].map((i) => (1 - a) ** 2 * p0[i] + 2 * a * (1 - a) * mid[i] + a * a * p1[i]);
-        return C(pos, V3([-0.36, 0.2, -0.68], [0.0, 0.76, -0.30], a), lerp(44, 40, a)); }
-      case 3: { const cx = carX1(S[2]); return C([cx + lerp(-3.2, -1.2, e), lerp(2.6, 1.55, e), ROADZ + lerp(5.0, 2.4, e)], [cx + lerp(0.6, 0.55, e), lerp(0.75, 0.42, e), ROADZ], 36); }
+        return C(pos, V3([-0.31, 0.52, -0.72], [0.0, 0.76, -0.30], a), lerp(58, 40, a)); }
+      case 3: { const cx = carX1(S[2]), k = sm(seg(t, S[2] + 2.4, S[3])); return C([cx + lerp(-3.2, -1.2, e) + 0.2 * k, lerp(2.6, 1.55, e) - 0.1 * k, ROADZ + lerp(5.0, 2.4, e) - 0.42 * k], [cx + lerp(0.6, 0.55, e) + 0.1 * k, lerp(0.75, 0.42, e), ROADZ], 36); }
       case 4: return orb([0.05, 0, 0], lerp(1.0, 0.92, u), 104, 48, 38, 0.06);
       case 5: return orb([0.06, 0, 0], lerp(0.95, 0.88, u), 62, 50, 38, 0.06);
       case 6: return orb([0.04, 0, 0], lerp(0.95, 0.88, u), 110, 56, 38, 0.06);
-      case 7: return orb([0.215, 0, 0], lerp(0.62, 0.57, u), 72, 54, 38, 0.035);
+      case 7: return orb([0.215, 0, 0], lerp(0.7, 0.65, u), 72, 54, 38, 0.08);
       case 8: return orb([0.273, 0, 0], lerp(0.5, 0.46, u), 96, 58, 38, 0.03);
-      case 9: return orb([0.458, 0, 0], lerp(0.64, 0.6, u), 72, 56, 38, 0.05);
-      case 11: { const a = lerp(-0.26, 0.26, u), d = lerp(3.75, 3.2, u); return C([0.444, -0.10 + d * Math.sin(a), d * Math.cos(a)], [0.444, -0.10, 0.0], 20, [-1, 0.0, 0]); }
+      case 9: return orb([0.47, 0, 0], lerp(0.69, 0.665, u), lerp(38, 33, u), 62, 38, 0.065);
+      case 11: { const a = lerp(-0.22, 0.22, u), d = lerp(6.15, 5.65, u); return C([0.302, -0.18 + d * Math.sin(a), d * Math.cos(a)], [0.302, -0.18, 0.0], 15, [-1, 0.0, 0]); }
       case 12: return orb([0.36, -0.12, 0.0], lerp(1.4, 1.3, u), 104, 118, 38, 0.06);
-      case 13: { const cx = carX13(t); return C([cx + lerp(10.5, 8.5, e), 1.8, ROADZ + lerp(9.5, 10.5, e)], [cx + 0.7, 2.15, ROADZ], 34); }
-      default: { const cx = carX13(t), c0 = carX13(S[13]); return C([c0 + 8.5 + 12 * (t - S[13]), 1.8 + 0.6 * u, ROADZ + 10.5 + 1.5 * u], [cx + 0.7, 2.15, ROADZ], 34); }
+      case 13: { const cx = carX13(t); return C([cx + lerp(10.5, 8.5, e), 1.8, ROADZ + lerp(10.6, 12.3, e)], [cx + 0.28, 2.15, ROADZ], 34); }
+      default: { const cx = carX13(t); const k = sm(seg(t, S[13], S[13] + 1.6)), mx = (a, b) => a.map((v, i) => lerp(v, b[i], k));   // glide from the scene-13 framing, no jump
+        return C(mx([cx + 8.5, 1.8, ROADZ + 12.3], [cx + 9.5 - 1.5 * u, 2.2 + 0.3 * u, ROADZ + 13.5 + 1.0 * u]), mx([cx + 0.28, 2.15, ROADZ], [cx + 0.2, 2.98 + 0.1 * u, ROADZ]), 34); }
     }
   }
   function project(c, p) {
@@ -248,6 +251,7 @@
     if (sc === 11) return { c: Math.PI / 2, b: Math.PI };            // half section facing the camera (+z)
     if (sc === 12) return { c: Math.PI * 0.75, b: Math.PI * 0.75 };   // front-lower quadrant
     if (sc === 3) return { c: Math.PI / 4, b: Math.PI * 0.5 };
+    if (sc === 9) return { c: -Math.PI * 0.25, b: Math.PI * 0.4 };     // narrow wedge at the back-top: the 85-tooth ring stays ≥ 3/4 round
     return { c: Math.PI * 0.3, b: Math.PI * 0.62 };                  // top-front wedge
   }
 

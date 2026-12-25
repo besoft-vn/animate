@@ -11,11 +11,19 @@ const TP = Math.PI * 2;
 // shape (X, Y, extrude Z) → G (x = Z, y = X, z = Y); lathe (X = r·sinφ, Y = axial, Z = r·cosφ) → G (x = Y, y = Z, z = X)
 const M_EXT = new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1);
 const M_LATHE = new THREE.Matrix4().set(0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1);
-function extrudeG(shape, w, x0 = 0, curve = 6) { const g = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false, curveSegments: curve }); g.applyMatrix4(M_EXT); g.translate(x0, 0, 0); g.computeVertexNormals(); return g; }
+function extrudeG(shape, w, x0 = 0, curve = 6, steps = 1) { const g = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false, curveSegments: curve, steps }); g.applyMatrix4(M_EXT); g.translate(x0, 0, 0); g.computeVertexNormals(); return g; }
 function latheG(prof, n = 64) { const g = new THREE.LatheGeometry(prof.map(([x, r]) => new THREE.Vector2(r, x)), n); g.applyMatrix4(M_LATHE); return g; }
 // tube along x from x0 to x1, radii r0 (in) r1 (out): closed annular cylinder
 const tubeG = (x0, x1, r0, r1, n = 64) => latheG([[x0, r0], [x0, r1], [x1, r1], [x1, r0], [x0, r0]], n);
 const discG = (x, w, r0, r1, n = 64) => tubeG(x, x + w, r0, r1, n);
+// helical teeth: twist a toothed extrusion about the axis, helix angle 20°, about its mid-plane (tooth phase is defined there).
+// hand +1 / −1: external meshes take opposite hands, internal (ring–pinion) meshes the same hand.
+const HELIX = Math.tan(20 * Math.PI / 180);
+function helical(g, x0, w, rp, hand) {
+  if (!hand) return g; const p = g.attributes.position, xm = x0 + w / 2;
+  for (let i = 0; i < p.count; i++) { const a = hand * (p.getX(i) - xm) * HELIX / rp, y = p.getY(i), z = p.getZ(i), c = Math.cos(a), s = Math.sin(a); p.setY(i, y * c - z * s); p.setZ(i, y * s + z * c); }
+  p.needsUpdate = true; g.computeVertexNormals(); return g;
+}
 
 // ---------------------------------------------------------------- tooth outlines (θ = shape angle; tooth 0 centred at θ = 0)
 function gearShape(Zn, rp, m, hole = 0) {
@@ -106,9 +114,9 @@ function gearPair(part, mem, Zn, rp, m, x0, w, hole, clip = false) {
 }
 
 // toothed gear (external, or internal ring when rOut given) with a smooth translucent proxy used when it turns fast (motion blur)
-function G3(parent, part, mem, Zn, rp, m, hole, w, x0, clip = false, extra = {}, key = null, rOut = 0) {
+function G3(parent, part, mem, Zn, rp, m, hole, w, x0, clip = false, extra = {}, key = null, rOut = 0, hand = 0) {
   const g = new THREE.Group(); parent.add(g);
-  const det = add(g, extrudeG(rOut ? ringShape(Zn, rp, m, rOut) : gearShape(Zn, rp, m, hole), w, x0, 2), gm(part, 'gear', mem, clip, extra));
+  const det = add(g, helical(extrudeG(rOut ? ringShape(Zn, rp, m, rOut) : gearShape(Zn, rp, m, hole), w, x0, 2, hand ? 4 : 1), x0, w, rp, hand), gm(part, 'gear', mem, clip, extra));
   const prox = new THREE.Group(); g.add(prox);
   if (rOut) { add(prox, tubeG(x0, x0 + w, rp + 1.25 * m, rOut, 64), gm(part, 'gear', mem, clip, extra)); add(prox, tubeG(x0 + 0.0005, x0 + w - 0.0005, rp - m, rp + 1.25 * m, 64), gm(part, 'gear', mem, clip, { ...extra, transparent: true, opacity: 0.5, depthWrite: false })); }
   else { add(prox, tubeG(x0, x0 + w, hole, rp - 1.25 * m, 48), gm(part, 'gear', mem, clip, extra)); add(prox, tubeG(x0 + 0.0005, x0 + w - 0.0005, rp - 1.25 * m, rp + m, 48), gm(part, 'gear', mem, clip, { ...extra, transparent: true, opacity: 0.5, depthWrite: false })); }
@@ -160,8 +168,13 @@ export function buildGearbox(K) {
     add(gT, latheG(tur, 72), gm('conv', 'steel', 'T', true));
     // core rings (inner guide ring split between impeller and turbine)
     const core = (s0, s1, dx) => { const q = []; for (let i = 0; i <= 12; i++) { const s = s0 + (s1 - s0) * i / 12; q.push([xc + dx + ac * Math.cos(s), rc + ac * Math.sin(s)]); } return q; };
-    add(gE, latheG(core(-Math.PI / 2, Math.PI / 2, 0.002), 64), gm('conv', 'steel', 'E', true));
-    add(gT, latheG(core(Math.PI / 2, 1.5 * Math.PI, -0.002), 64), gm('conv', 'steel', 'T', true));
+    const IMPC = '#f2a35e', TURC = '#5f9be0';
+    add(gE, latheG(core(-Math.PI / 2, Math.PI / 2, 0.002), 64), gm('conv', 'blade', 'E', false, { color: '#d9823e' }));
+    add(gT, latheG(core(Math.PI / 2, 1.5 * Math.PI, -0.002), 64), gm('conv', 'blade', 'T', false, { color: '#3f78c0' }));
+    // core ring tube (torus) on each half, so the guide ring reads as a solid ring
+    { const tg = new THREE.TorusGeometry(rc, 0.0045, 8, 72); tg.rotateY(Math.PI / 2);
+      add(gE, tg, gm('conv', 'blade', 'E', false, { color: '#d9823e' }), [xc + 0.002 + ac, 0, 0]);
+      add(gT, tg, gm('conv', 'blade', 'T', false, { color: '#3f78c0' }), [xc - 0.002 - ac, 0, 0]); }
     // curved blades: surface over (ψ along the half meridian, ρ from core to shell), twisted tangentially by tw(ψ)
     function bladeGeo(psi0, psi1, dx, tw, nu = 10, nv = 4) {
       const pos = [], idx = [];
@@ -176,13 +189,16 @@ export function buildGearbox(K) {
     const impB = new THREE.Group(), turB = new THREE.Group(); gE.add(impB); gT.add(turB);
     const gI = bladeGeo(-Math.PI / 2 + 0.12, Math.PI / 2 - 0.12, 0.002, (u, v) => 0.06 * Math.sin(Math.PI * u) - 0.02 * u);
     const gTb = bladeGeo(Math.PI / 2 + 0.12, 1.5 * Math.PI - 0.12, -0.004, (u, v) => -0.32 * (u - 0.5) * (u - 0.5) * 4 + 0.16 + 0.05 * v);
-    for (let i = 0; i < 26; i++) { const b = add(impB, gI, gm('conv', 'blade', 'E')); b.rotation.x = i / 26 * TP; }
-    for (let i = 0; i < 28; i++) { const b = add(turB, gTb, gm('conv', 'blade', 'T')); b.rotation.x = i / 28 * TP; }
+    for (let i = 0; i < 26; i++) { const b = add(impB, gI, gm('conv', 'blade', 'E', false, { color: IMPC })); b.rotation.x = i / 26 * TP; }
+    for (let i = 0; i < 28; i++) { const b = add(turB, gTb, gm('conv', 'blade', 'T', false, { color: i % 7 === 0 ? '#16243a' : TURC })); b.rotation.x = i / 28 * TP; }
     P.blades.imp = impB; P.blades.tur = turB;
     const pI = new THREE.Group(), pT = new THREE.Group(); gE.add(pI); gT.add(pT);
     const half = (s0, s1, dx) => { const q = []; for (let i = 0; i <= 12; i++) { const s = s0 + (s1 - s0) * i / 12; q.push([xc + dx + (a * 0.6) * Math.cos(s), rc + (a * 0.6) * Math.sin(s)]); } return q; };
-    add(pI, latheG(half(-Math.PI / 2, Math.PI / 2, 0.002), 64), gm('conv', 'blade', 'E', true, { transparent: true, opacity: 0.55, depthWrite: false }));
-    add(pT, latheG(half(Math.PI / 2, 1.5 * Math.PI, -0.004), 64), gm('conv', 'blade', 'T', true, { transparent: true, opacity: 0.55, depthWrite: false }));
+    // streaked translucent discs in the blade colour (a blurred bladed wheel, not an empty torus)
+    const streak = (col) => canvasTex(512, 32, (c, w, h) => { c.fillStyle = col; c.fillRect(0, 0, w, h); for (let i = 0; i < 26; i++) { c.fillStyle = i % 2 ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.22)'; c.fillRect(i / 26 * w, 0, w / 52, h); } }, [1, 1]);
+    const lI = latheG(half(-Math.PI / 2, Math.PI / 2, 0.002), 64), lT = latheG(half(Math.PI / 2, 1.5 * Math.PI, -0.004), 64);
+    add(pI, lI, gm('conv', 'blade', 'E', false, { color: '#ffffff', map: streak(IMPC), transparent: true, opacity: 0.8, depthWrite: false }));
+    add(pT, lT, gm('conv', 'blade', 'T', false, { color: '#ffffff', map: streak(TURC), transparent: true, opacity: 0.8, depthWrite: false }));
     blurReg('E', [impB], pI, TP / 26); blurReg('T', [turB], pT, TP / 28);
     // stator (ST): hub on the one-way clutch + 13 cambered blades + outer band, at the torus inner side
     const gS = spinner(parts.conv); R.ST.push(gS); P.stator = gS;
@@ -244,14 +260,14 @@ export function buildGearbox(K) {
   {
     const p = GB.ps1, x0 = p.x, w = p.w;
     const ringG = sp('ps1', 'T');
-    const rd = G3(ringG, 'ps1', 'T', Z.R1, p.rR, m, 0, w, x0, true, {}, 'R1', p.rR + 0.009);
+    const rd = G3(ringG, 'ps1', 'T', Z.R1, p.rR, m, 0, w, x0, true, {}, 'R1', p.rR + 0.009, -1);
     add(ringG, latheG([[x0 - 0.002, p.rR + 0.009], [x0 - 0.002, p.rR + 0.004], [x0 - 0.012, 0.09], [x0 - 0.016, 0.03], [x0 - 0.016, 0.011], [x0 - 0.012, 0.011], [x0 - 0.008, 0.028], [x0 - 0.006, p.rR + 0.002]], 64), gm('ps1', 'steel', 'T', true));
-    add(parts.ps1, extrudeG(gearShape(Z.S1, p.rS, m, 0.0195), w, x0, 2), gm('ps1', 'gear', 'S1'));     // fixed sun (on the stator support)
+    add(parts.ps1, helical(extrudeG(gearShape(Z.S1, p.rS, m, 0.0195), w, x0, 2, 4), x0, w, p.rS, 1), gm('ps1', 'gear', 'S1'));     // fixed sun (on the stator support)
     const cg = sp('ps1', 'C1');
     add(cg, discG(x0 - 0.004, 0.004, 0.02, p.rc + 0.014), gm('ps1', 'steel', 'C1', true));
     add(cg, discG(x0 + w, 0.004, 0.02, p.rc + 0.014), gm('ps1', 'steel', 'C1', true));
-    for (let k = 0; k < 4; k++) { const an = k / 4 * TP + TP / 8; add(cg, box(w, 0.012, 0.014), gm('ps1', 'steel', 'C1'), [x0 + w / 2, Math.cos(an) * (p.rc), Math.sin(an) * (p.rc)], [an, 0, 0]); }
-    for (let k = 0; k < 4; k++) { const g = new THREE.Group(); parts.ps1.add(g); G3(g, 'ps1', 'C1', Z.P1, p.rP, m, 0.004, w - 0.002, x0 + 0.001, false, {}, 'P1_' + k); add(g, tubeG(x0 - 0.006, x0 + w + 0.006, 0, 0.0035, 12), gm('ps1', 'dark', 'C1')); P.pin1.push(g); }
+    for (let k = 0; k < 4; k++) { const an = k / 4 * TP + TP / 8; add(cg, box(w, 0.012, 0.014), gm('ps1', 'dark', 'C1'), [x0 + w / 2, Math.cos(an) * (p.rc), Math.sin(an) * (p.rc)], [an, 0, 0]); }
+    for (let k = 0; k < 4; k++) { const g = new THREE.Group(); parts.ps1.add(g); G3(g, 'ps1', 'C1', Z.P1, p.rP, m, 0.004, w - 0.002, x0 + 0.001, false, {}, 'P1_' + k, 0, -1); add(g, tubeG(x0 - 0.006, x0 + w + 0.006, 0, 0.0035, 12), gm('ps1', 'dark', 'C1')); P.pin1.push(g); }
     // C1 rear web to clutch A drum (outer) and clutch B hub (inner)
     add(cg, latheG([[x0 + w + 0.004, 0.02], [x0 + w + 0.004, p.rc + 0.014], [x0 + w + 0.016, 0.076], [0.25, 0.078], [0.25, 0.076]], 64), gm('ps1', 'steel', 'C1', true));
     P.ps1Ring = rd;
@@ -267,7 +283,7 @@ export function buildGearbox(K) {
     add(gI, latheG([[x0 - 0.002, r0 - 0.006], [x1 + 0.002, r0 - 0.006], [x1 + 0.002, r0 - 0.002], [x0 - 0.002, r0 - 0.002], [x0 - 0.002, r0 - 0.006]], 64), gm(part, 'dark', memI, true));
     if (opt.hubWeb) add(gI, latheG([[x1 + 0.002, r0 - 0.006], [x1 + 0.006, r0 - 0.006], [x1 + 0.006, opt.hubWeb], [x1 + 0.002, opt.hubWeb]], 48), gm(part, 'dark', memI, true));
     // piston (outer member side, at x0)
-    const pg = new THREE.Group(); gO.add(pg); add(pg, latheG([[0, r0 + 0.002], [0, r1 + 0.004], [0.006, r1 + 0.004], [0.006, r0 + 0.002], [0, r0 + 0.002]], 72), gm(part, 'cast', memO, true, { color: '#9aa7b4' })); H.piston = pg;
+    const pg = new THREE.Group(); gO.add(pg); H.pm = gm(part, 'cast', memO, true, { color: '#9aa7b4' }); add(pg, latheG([[0, r0 + 0.002], [0, r1 + 0.004], [0.006, r1 + 0.004], [0.006, r0 + 0.002], [0, r0 + 0.002]], 72), H.pm); H.piston = pg;
     // plates (each its own mesh; friction plates rotate with memI, steel with memO)
     const fG = extrudeG(plateShape(r0, r1 - 0.004, 36, true), 0.0024, 0, 1), sG = extrudeG(plateShape(r0 + 0.004, r1, 14, false), 0.0018, 0, 1);
     const fm = gm(part, 'friction', memI, true), smt = gm(part, 'plate', memO, true);
@@ -286,20 +302,20 @@ export function buildGearbox(K) {
   // ---------------- Ravigneaux
   {
     const r = GB.rav;
-    G3(sp('rav', 'S3'), 'rav', 'S3', Z.S3, r.rS3, m, 0.024, r.xS3[1] - r.xS3[0], r.xS3[0]);
-    G3(sp('rav', 'S2'), 'rav', 'S2', Z.S2, r.rS2, m, 0.0165, r.xS2[1] - r.xS2[0], r.xS2[0]);
+    G3(sp('rav', 'S3'), 'rav', 'S3', Z.S3, r.rS3, m, 0.024, r.xS3[1] - r.xS3[0], r.xS3[0], false, {}, null, 0, 1);
+    G3(sp('rav', 'S2'), 'rav', 'S2', Z.S2, r.rS2, m, 0.0165, r.xS2[1] - r.xS2[0], r.xS2[0], false, {}, null, 0, -1);
     const ringG = sp('rav', 'R');
-    G3(ringG, 'rav', 'R', Z.R, r.rR, m, 0, r.xS2[1] - r.xS2[0] + 0.002, r.xS2[0] - 0.001, true, {}, 'R', r.rR + 0.008);
+    G3(ringG, 'rav', 'R', Z.R, r.rR, m, 0, r.xS2[1] - r.xS2[0] + 0.002, r.xS2[0] - 0.001, true, {}, 'R', r.rR + 0.008, -1);
     // carrier (CR): two plates + pins
     const cg = sp('rav', 'CR');
     add(cg, discG(0.424, 0.004, 0.02, r.rcL + 0.016), gm('rav', 'steel', 'CR', true));
     add(cg, discG(0.488, 0.004, 0.012, r.rcL + 0.016), gm('rav', 'steel', 'CR', true));
-    for (let k = 0; k < 3; k++) { const an = k / 3 * TP - 0.75; add(cg, box(0.06, 0.012, 0.012), gm('rav', 'steel', 'CR'), [0.458, Math.cos(an) * (r.rcL + 0.004), Math.sin(an) * (r.rcL + 0.004)], [an, 0, 0]); }
+    for (let k = 0; k < 3; k++) { const an = k / 3 * TP - 0.75; add(cg, box(0.06, 0.012, 0.012), gm('rav', 'dark', 'CR'), [0.458, Math.cos(an) * (r.rcL + 0.004), Math.sin(an) * (r.rcL + 0.004)], [an, 0, 0]); }
     // E hub sleeve on the carrier rear
     add(cg, tubeG(0.488, 0.512, 0.032, 0.039, 48), gm('rav', 'dark', 'CR'));
     for (let k = 0; k < 3; k++) {
-      const gL = new THREE.Group(); parts.rav.add(gL); G3(gL, 'rav', 'CR', Z.L, r.rL, m, 0.004, r.xL1 - r.xL0 - 0.002, r.xL0 + 0.001, false, { color: '#d8c9a8' }, 'L_' + k); add(gL, tubeG(0.424, 0.492, 0, 0.0035, 10), gm('rav', 'dark', 'CR')); P.pinL.push(gL);
-      const gS = new THREE.Group(); parts.rav.add(gS); G3(gS, 'rav', 'CR', Z.SH, r.rSh, m, 0.004, r.xS2[1] - r.xS2[0] - 0.002, r.xS2[0] + 0.001, false, { color: '#b8c8d8' }, 'SH_' + k); add(gS, tubeG(0.452, 0.492, 0, 0.0035, 10), gm('rav', 'dark', 'CR')); P.pinSh.push(gS);
+      const gL = new THREE.Group(); parts.rav.add(gL); G3(gL, 'rav', 'CR', Z.L, r.rL, m, 0.004, r.xL1 - r.xL0 - 0.002, r.xL0 + 0.001, false, { color: '#d8c9a8' }, 'L_' + k, 0, -1); add(gL, tubeG(0.424, 0.492, 0, 0.0035, 10), gm('rav', 'dark', 'CR')); P.pinL.push(gL);
+      const gS = new THREE.Group(); parts.rav.add(gS); G3(gS, 'rav', 'CR', Z.SH, r.rSh, m, 0.004, r.xS2[1] - r.xS2[0] - 0.002, r.xS2[0] + 0.001, false, { color: '#b8c8d8' }, 'SH_' + k, 0, 1); add(gS, tubeG(0.452, 0.492, 0, 0.0035, 10), gm('rav', 'dark', 'CR')); P.pinSh.push(gS);
     }
     { const pr = new THREE.Group(); parts.rav.add(pr); add(pr, tubeG(r.xL0 + 0.001, r.xL1 - 0.001, r.rcSh - r.rSh - m, r.rcL + r.rL + m, 48), gm('rav', 'gear', 'CR', false, { transparent: true, opacity: 0.45, depthWrite: false })); BLUR.push({ key: 'CR', detail: [...P.pinL, ...P.pinSh], proxy: pr, pitch: TP / 3, orbit: true }); pr.visible = false; }
     // output drum: ring → around clutch E → output shaft
@@ -415,9 +431,9 @@ export function buildCabin() {
   for (const a of [0, Math.PI * 0.8, -Math.PI * 0.8]) { const s = mesh(box(0.13, 0.025, 0.012), trim, [Math.cos(a) * 0.1, Math.sin(a) * -0.1, 0], [0, 0, -a], sw); }
   mesh(cyl(0.03, 0.035, 0.42, 12), trim, [-0.36, 0.82, -0.78], [0.9, 0, 0], g);                    // steering column
   // pedals: brake (wide pad) and accelerator (tall, organ-type), hinged
-  const brake = new THREE.Group(); brake.position.set(-0.28, 0.45, -0.66); g.add(brake);
+  const brake = new THREE.Group(); brake.position.set(-0.40, 0.45, -0.66); g.add(brake);
   rod([0, 0, 0], [0, -0.3, 0.06], 0.008, chromeM, brake); mesh(roundedBox(0.11, 0.08, 0.02, 0.008), M({ color: '#1a1b1e', roughness: 0.9 }), [0, -0.32, 0.07], [0.3, 0, 0], brake);
-  const gas = new THREE.Group(); gas.position.set(-0.44, 0.04, -0.74); g.add(gas);
+  const gas = new THREE.Group(); gas.position.set(-0.22, 0.04, -0.74); g.add(gas);
   const gasPad = mesh(roundedBox(0.06, 0.2, 0.018, 0.008), M({ color: '#1a1b1e', roughness: 0.9, emissive: '#ffb000', emissiveIntensity: 0 }), [0, 0.1, 0], null, gas);
   gas.rotation.x = -0.55;
   // seats (cushion + back)
@@ -439,7 +455,7 @@ export function buildRoad() {
   for (let x = x0; x < x0 + L; x += 12) mesh(new THREE.PlaneGeometry(3, 0.15), ROADM.white, [x + 1.5, 0.004, 0], [-Math.PI / 2, 0, 0], g, false);
   const rnd = prng(41), trunk = M({ color: '#5b4632', roughness: 0.9 }), leaf = [M({ color: '#3f6b35', roughness: 0.9 }), M({ color: '#4f7d3a', roughness: 0.9 }), M({ color: '#355c2e', roughness: 0.9 })];
   for (let x = x0; x < x0 + L; x += 9 + rnd() * 8) for (const s of [-1, 1]) {
-    if (rnd() < 0.35) continue; const z = s * (9 + rnd() * 14), h = 2.5 + rnd() * 2;
+    if (rnd() < 0.35) continue; const z = s > 0 ? 17 + rnd() * 10 : -(15 + rnd() * 12), h = 2.5 + rnd() * 2;
     mesh(cyl(0.12, 0.16, h, 7), trunk, [x, h / 2, z], null, g);
     mesh(new THREE.IcosahedronGeometry(1.4 + rnd() * 0.8, 1), leaf[Math.floor(rnd() * 3)], [x, h + 0.9, z], null, g);
   }

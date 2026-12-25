@@ -50,5 +50,5 @@ A: ly hợp C1 → S2 · B: ly hợp C1 → S3 · E: ly hợp trục vào → c�
 ## Con số khác
 - Dầu hộp số ≈ 9 lít (6HP26 đổ đầy cỡ 9–10 lít) — **[E]**, ghi "≈ 9 lít".
 - Cú máy liền: số 1, xe bò chậm ≈ 8 km/h (lốp bán kính 0,33 m, truyền lực cuối 3,15 — minh hoạ): trục ra 3,4 vòng/s, tua-bin = 4,171 × 3,4 ≈ 14,1 vòng/s (845 vòng/phút), máy ≈ 1.000 vòng/phút (biến mô trượt ≈ 15 %). **[C]** trên giả định **[E]**.
-- Cảnh 13: tăng tốc 2,4 m/s², lên số ở 1.800 vòng/phút → các lần sang số ≈ 104,3 / 105,8 / 107,7 / 109,5 / 111,8 s; vòng tua sau khi lên số = vòng tua trước × (tỉ số mới / tỉ số cũ), ví dụ 1→2: 1.800 × 2,340/4,171 ≈ 1.010 vòng/phút. **[C]** trên giả định **[E]** (pill "minh hoạ").
+- Cảnh 13: tăng tốc 2,8 m/s², lên số ở 1.800 vòng/phút → các lần sang số ≈ 84,5 / 85,8 / 87,4 / 89,0 / 90,9 s; vòng tua sau khi lên số = vòng tua trước × (tỉ số mới / tỉ số cũ), ví dụ 1→2: 1.800 × 2,340/4,171 ≈ 1.010 vòng/phút. **[C]** trên giả định **[E]** (pill "minh hoạ").
 - Hộp van: 6 van điện từ, dầu đi theo rãnh tới piston ly hợp — số van là minh hoạ **[E]**; nguyên lý (máy tính hộp số điều khiển van điện từ → áp suất dầu đóng/mở ly hợp, phanh) **[V]** (Wikipedia "Automatic transmission", mục Hydraulic system / Electronic control).
