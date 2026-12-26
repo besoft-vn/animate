@@ -72,7 +72,7 @@ shot('clunk1.f32', T.clash10, 0.35, 0, 0, 0.3, -0.2); shot('grind2.f32', T.clash
 play(whine, st('planet') + 1, en('hold'), (t) => 0.13 * win(t, T.mesh11 - 0.4, en('hold') - 0.3, 0.8, 0.4), () => 0.85);
 // grab: drum spinning, hard clamp
 play(whine, st('grab'), T.clamp13 + 0.03, (t) => 0.26 * win(t, st('grab') + 0.3, T.clamp13, 0.4, 0.03), () => 1.25);
-shot('clunk1.f32', T.clamp13, 0.6, 0, 0, 0.3); shot('clunk2.f32', T.jerk13 - 0.2, 0.35, 0, 0, 0.25);
+shot('clunk1.f32', T.clamp13, 0.6, 0, 0, 0.3); shot('clunk2.f32', T.jolt13 - 0.03, 0.45, 0, 0, 0.25);   // on the car's jolt (REVIEW1 M8)
 // plates: oil pushes the piston (hiss), soft engagement
 play(hiss, T.oil14, T.smooth14, (t) => 0.2 * win(t, T.oil14 + 0.2, T.press14 + 0.6, 0.3, 0.5), () => 1);
 shot('clunk2.f32', T.press14 + 0.4, 0.12, 0, 0, 0.3);

@@ -87,6 +87,16 @@
         s += `<circle cx="${x}" cy="${y - 15}" r="28" fill="${on > 0.5 ? col : OUT}" stroke="${col}" stroke-width="3"/>` + TX(x, y - 3, e, 34, on > 0.5 ? OUT : col, 900, 'middle'); });
       return op(a, s);
     }
+    // a letter tag on each pack that is applied (S9): placed just outside the pack's drum, on the side given by screen direction (dx, dy)
+    const PKS = { A: 'clA', B: 'clB', C: 'brC', D: 'brD', E: 'clE' };
+    function packTags(c, ap, a, dx, dy) {
+      let s = ''; const o = pj(c, [0.3, 0, 0]);
+      for (const e of 'ABCDE') { const on = sm(clamp(((ap[e] ?? 0) - 0.3) / 0.4)); if (on < 0.01) continue; const P = K.GB[PKS[e]], xm = (P.x0 + P.x1) / 2, ra = P.r1 + 0.018, brk = e === 'C' || e === 'D';
+        const m = pj(c, [xm, 0, 0]); let best = null, bv = -1e9;
+        for (let k = 0; k < 32; k++) { const th = k * Math.PI / 16, q = pj(c, [xm, ra * Math.cos(th), ra * Math.sin(th)]), v = (q[0] - m[0]) * dx + (q[1] - m[1]) * dy; if (v > bv) { bv = v; best = q; } }
+        s += op(on * a, `<circle cx="${best[0].toFixed(1)}" cy="${(best[1] - 4).toFixed(1)}" r="25" fill="${brk ? RED : CYAN}" stroke="${OUT}" stroke-width="4"/>` + TX(best[0], best[1] + 7, e, 32, OUT, 900, 'middle')); }
+      return s;
+    }
     const GNAME = (g) => (g === 'R' ? 'Số lùi' : 'Số ' + g);
     const ratioTxt = (g) => 'tỉ số ' + (K.RATIO[g] < 0 ? '−' : '') + Math.abs(K.RATIO[g]).toFixed(2).replace('.', ',') + ' : 1';
 
@@ -94,7 +104,7 @@
     const SC = {};
     SC.hook1 = (t, c) => {
       let O = op(fin(t, 0.15), title('6 số, chỉ 2 bàn đạp', 'Người lái không hề sang số', ''));
-      if (!K.cabin(t)) { const d = K.drive(Math.min(t, T.hookOut + 2)); O += hero(String(d.g), 120, 720, fin(t, 0.6), YEL, 'start', 'số đang chạy · tự lên', 120); }
+      if (!K.cabin(t)) { const d = K.drive(Math.min(t, T.hookOut + 2)); O += hero('Số ' + d.g, 120, 1190, fin(t, 0.6), YEL, 'start', 'tự lên số, không cần sang', 104); }
       const F = K.cabin(t) ? '' : FOC('car', fboxW(c, carBox(K.carX(t))));
       return { O, F };
     };
@@ -106,7 +116,7 @@
       let O = title('Nối thẳng một trục', 'Phanh lại thì máy chết', '');
       const p = pj(c, [0.42, 0.013, 0.0]);
       O += label('trục', 640, 760, p[0], p[1], fio(t, T.shaft3 + 0.2, T.run3 + 1.0) * (ok(p) ? 1 : 0), ORG, 'start', 40);
-      if (t > T.stall3) O += hero('tắt máy', 120, 1180, fin(t, T.stall3 + 0.1), RED, 'start', '', 80);
+      if (t > T.stall3 - 0.15) O += hero('tắt máy', 120, 720, fin(t, T.stall3 - 0.15, 0.15), RED, 'start', 'máy bị ghì tới chết', 96);
       return { O, F: FOC('stage', fboxW(c, [-0.35, 1.05, -0.2, 0.2, -0.2, 0.2])) };
     };
     SC.fans = (t, c) => {
@@ -122,15 +132,19 @@
       return { O, F: FOC('conv', fcylW(c, -0.01, 0.13, 0.155)) };
     };
     SC.weak = (t, c) => {
-      let O = title('Dầu dội ngược về', 'Cản cánh cam, xe khởi hành yếu', SLOW);
-      return { O, F: FOC('conv', fcylW(c, -0.01, 0.13, 0.155)) };
+      let O = title('Dầu dội ngược về', 'Cản cánh cam, xe khởi hành yếu', K.launch(t) ? '' : SLOW);
+      if (K.launch(t)) O += hero('yếu', 120, 720, fin(t, T.weak7 - 0.25, 0.25), RED, 'start', 'xe nhích rất chậm', 96);
+      return { O, F: K.launch(t) ? FOC('car', fboxW(c, carBox(K.carX(t)))) : FOC('conv', fcylW(c, -0.01, 0.13, 0.155)) };
     };
     SC.stator = (t, c) => {
-      let O = title('Thêm cánh đứng yên', 'Bẻ dòng dầu quay lại đúng chiều', SLOW);
-      const p = pj(c, [0.066, 0.066 * Math.cos(2.12), 0.066 * Math.sin(2.12)]);
-      O += label('stato', 640, 1180, p[0], p[1], fio(t, T.stat8 + 0.3, T.x2_8 - 0.6) * (ok(p) ? 1 : 0), YEL, 'start', 40);
-      O += hero('≈ 2×', 120, 700, fin(t, T.x2_8), YEL, 'start', 'lực kéo lúc mới lăn bánh', 100);
-      return { O, F: FOC('conv', fcylW(c, -0.01, 0.13, 0.155)) };
+      const LN = K.launch(t); let O = title('Thêm cánh đứng yên', 'Bẻ dòng dầu quay lại đúng chiều', LN ? '' : SLOW);
+      const seat = [0.066, 0.066 * Math.cos(2.12), 0.066 * Math.sin(2.12)], pr = K.present('sta', t);
+      let pt = seat; if (pr && pr.k < 1) { const f = [c.tgt[0] - c.pos[0], c.tgt[1] - c.pos[1], c.tgt[2] - c.pos[2]], rt = [f[1] * c.up[2] - f[2] * c.up[1], f[2] * c.up[0] - f[0] * c.up[2], f[0] * c.up[1] - f[1] * c.up[0]], lr = Math.hypot(...rt), up = [(rt[1] * f[2] - rt[2] * f[1]) / lr, (rt[2] * f[0] - rt[0] * f[2]) / lr, (rt[0] * f[1] - rt[1] * f[0]) / lr], lu = Math.hypot(...up);
+        const fl = [pr.c[0] + 0.068 * up[0] / lu, pr.c[1] + 0.068 * up[1] / lu, pr.c[2] + 0.068 * up[2] / lu]; pt = fl.map((v, i) => v + (seat[i] - v) * pr.k); }
+      const p = pj(c, pt);
+      if (!LN) O += label('stato', 640, 1180, p[0], p[1], fio(t, T.stat8 + 0.3, T.lw2 - 0.1) * (ok(p) ? 1 : 0), YEL, 'start', 40);
+      O += hero('≈ 2×', 120, 720, fin(t, T.strong8 - 0.1, 0.25), YEL, 'start', 'lực kéo lúc mới lăn bánh', 110);
+      return { O, F: LN ? FOC('car', fboxW(c, carBox(K.carX(t)))) : FOC('conv', fcylW(c, -0.01, 0.13, 0.155)) };
     };
     SC.lock = (t, c) => {
       let O = title('Chạy đều: ép liền', 'Hết trượt dầu, đỡ phí xăng', SLOW);
@@ -139,13 +153,21 @@
       return { O, F: FOC('conv', fcylW(c, -0.01, 0.13, 0.155)) };
     };
     // hill / highway pictograms (scene "need"), then the two plain gears
+    // clean side view of the film's red sedan (S3): body, glasshouse, wheels with rims; drawn facing right, wheels at y = 0
+    function carSVG(sp) {
+      const wh = (x) => `<g transform="translate(${x} 0) rotate(${(sp % 360).toFixed(1)})"><circle r="17" fill="#1b1d22"/><circle r="10" fill="#c9ced6"/><path d="M0 -10V10M-10 0H10M-7 -7L7 7M-7 7L7 -7" stroke="#6a717c" stroke-width="2.4"/><circle r="3" fill="#3a3f48"/></g>`;
+      return `<path d="M-66 -2 L-66 -22 Q-64 -30 -52 -32 L-30 -34 L-14 -52 Q-10 -55 -2 -55 L26 -55 Q34 -55 40 -48 L52 -34 L66 -31 Q74 -29 74 -20 L74 -2 Z" fill="#d42a2a" stroke="#7a1010" stroke-width="2"/>`
+        + `<path d="M-26 -35 L-12 -50 L-2 -50 L-2 -35 Z M3 -35 L3 -50 L25 -50 Q31 -50 35 -45 L44 -35 Z" fill="#9fc3dc" stroke="#2b3440" stroke-width="2"/>`
+        + `<rect x="66" y="-26" width="8" height="6" rx="2" fill="#ffe9a8"/><rect x="-66" y="-26" width="6" height="6" rx="2" fill="#ff5a4a"/><path d="M-66 -12 H74" stroke="#7a1010" stroke-width="2"/>`
+        + wh(-40) + wh(46);
+    }
     function pictos(t) {
-      const a1 = fio(t, T.hill10 - 0.2, T.pairs10), a2 = fio(t, T.fast10 - 0.1, T.pairs10);
+      const a1 = fio(t, T.need0 + 0.25, T.pairs10), a2 = fio(t, T.fast10 - 0.1, T.pairs10);
       let s = '';
-      { const u = 0.04 + 0.82 * K.sm(K.seg(t, T.hill10 - 0.1, T.pairs10)), bx = 120 + 440 * u, by = 1240 - 340 * u, cx = bx - 0.612 * 40, cy = by - 0.791 * 40;
-        s += op(a1, `<polygon points="120,1240 560,1240 560,900" fill="#2a3a2e" stroke="#7fb07a" stroke-width="5"/>` + `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(-37.7) scale(1.6)"><rect x="-55" y="-26" width="110" height="34" rx="10" fill="${ORG}"/><rect x="-30" y="-44" width="60" height="22" rx="8" fill="${ORG}"/><circle cx="-32" cy="10" r="14" fill="#222"/><circle cx="32" cy="10" r="14" fill="#222"/></g>` + TX(120, 880, 'chậm · khoẻ', 44, YEL, 800, 'start', HALO)); }
+      { const u = 0.06 + 0.8 * K.sm(K.seg(t, T.need0 + 0.3, T.pairs10)), bx = 120 + 440 * u, by = 1240 - 340 * u, cx = bx - 0.612 * 26, cy = by - 0.791 * 26;
+        s += op(a1, `<polygon points="120,1240 560,1240 560,900" fill="#2a3a2e" stroke="#7fb07a" stroke-width="5"/>` + `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(-37.7) scale(1.5)">${carSVG(-t * 260)}</g>` + TX(120, 880, 'chậm · khoẻ', 44, YEL, 800, 'start', HALO)); }
       { const ph = ((t - T.fast10) * 0.9) % 1, bx = 560 + 420 * (ph < 0 ? ph + 1 : ph);
-        s += op(a2, `<defs><clipPath id="rdclip"><rect x="600" y="1000" width="300" height="250"/></clipPath></defs><rect x="600" y="1160" width="300" height="80" fill="#3a3d44"/><g clip-path="url(#rdclip)">` + [0, 1, 2, 3].map((k) => `<rect x="${(600 + k * 120 - ((t * 700) % 120)).toFixed(1)}" y="1196" width="70" height="9" fill="#eee"/>`).join('') + `<g transform="translate(${bx.toFixed(1)} 1132) scale(1.5)"><rect x="-60" y="-26" width="120" height="34" rx="10" fill="${BLU}"/><rect x="-30" y="-44" width="60" height="22" rx="8" fill="${BLU}"/><circle cx="-36" cy="10" r="14" fill="#222"/><circle cx="36" cy="10" r="14" fill="#222"/>` + [0, 1, 2].map((k) => `<line x1="${-150 - k * 12}" y1="${-30 + k * 18}" x2="${-90 - k * 12}" y2="${-30 + k * 18}" stroke="${WH}" stroke-width="5" stroke-linecap="round"/>`).join('') + `</g></g>` + TX(620, 1035, 'nhanh', 44, YEL, 800, 'start', HALO)); }
+        s += op(a2, `<defs><clipPath id="rdclip"><rect x="600" y="1000" width="300" height="250"/></clipPath></defs><rect x="600" y="1160" width="300" height="80" fill="#3a3d44"/><g clip-path="url(#rdclip)">` + [0, 1, 2, 3].map((k) => `<rect x="${(600 + k * 120 - ((t * 700) % 120)).toFixed(1)}" y="1196" width="70" height="9" fill="#eee"/>`).join('') + `<g transform="translate(${bx.toFixed(1)} 1146) scale(1.4)">` + carSVG(t * 900) + [0, 1, 2].map((k) => `<line x1="${-140 - k * 12}" y1="${-40 + k * 14}" x2="${-80 - k * 12}" y2="${-30 + k * 18}" stroke="${WH}" stroke-width="5" stroke-linecap="round"/>`).join('') + `</g></g>` + TX(620, 1035, 'nhanh', 44, YEL, 800, 'start', HALO)); }
       return s;
     }
     SC.need = (t, c) => {
@@ -160,8 +182,8 @@
     };
     SC.hold = (t, c) => {
       let O = title('Giữ một món đứng yên', 'Tốc độ đổi ngay', SLOW);
-      O += legend(1240, fin(t, T.hold12 + 0.2) * (1 - fin(t, T.ratio12 - 0.5)) );
-      O += hero('≈ 1,5 lần', 120, 700, fin(t, T.ratio12), YEL, 'start', 'chậm hơn, khoẻ hơn · 108 ÷ 71', 96);
+      O += legend(600, fin(t, T.hold12 + 0.2) * (1 - fin(t, T.ratio12 - 0.5)) );
+      O += hero('≈ 1,5 lần', 120, 700, fin(t, T.ratio12), YEL, 'start', 'chậm hơn, khoẻ hơn', 96);
       return { O, F: FOC('ps1', fcylW(c, 0.176, 0.205, 0.068)) };
     };
     function legend(y, a) {
@@ -175,16 +197,27 @@
     };
     SC.plates = (t, c) => {
       let O = `<rect x="0" y="1300" width="1080" height="620" fill="url(#fb)"/>` + title('Nhiều đĩa mỏng xen kẽ', 'Ép từ từ: hai bên bắt vào nhau êm', SLOW);
-      const p = pj(c, [0.226, 0.078 * Math.cos(2.583), 0.078 * Math.sin(2.583)]);
-      O += label('pít tông', 120, 640, ...pj(c, [0.214, 0.083 * Math.cos(2.583), 0.083 * Math.sin(2.583)]).slice(0, 2), fio(t, T.piston14 - 0.1, T.smooth14) * 1, CYAN, 'start', 40);
-      return { O, F: FOC('clA', fboxW(c, [0.205, 0.255, -0.078, -0.036, 0.022, 0.049])) };
+      const Q = K.SQ, xa = window.__ancA ?? 0.214;
+      O += label('pít tông', 120, 640, ...pj(c, [xa, 0.083 * Math.cos(Q), 0.083 * Math.sin(Q)]).slice(0, 2), fio(t, T.piston14 - 0.1, T.smooth14) * 1, CYAN, 'start', 40);
+      return { O, F: FOC('clA', fboxW(c, [0.205, 0.255, 0.036, 0.078, -0.049, -0.022])) };
     };
+    function dial(x, y, aO, aI, cO, cI, a) {   // outer ring (fixed case when aO is null) and inner hub, each with a tick
+      const tk = (r0, r1, an, col, w) => `<line x1="${(x + r0 * Math.sin(an)).toFixed(1)}" y1="${(y - r0 * Math.cos(an)).toFixed(1)}" x2="${(x + r1 * Math.sin(an)).toFixed(1)}" y2="${(y - r1 * Math.cos(an)).toFixed(1)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+      let g = `<circle cx="${x.toFixed(1)}" cy="${y}" r="62" fill="#0d121c" fill-opacity="0.7" stroke="${cO}" stroke-width="10" ${aO == null ? 'stroke-dasharray="8 6"' : ''}/>`;
+      if (aO != null) g += tk(50, 72, aO, WH, 8);
+      g += `<circle cx="${x.toFixed(1)}" cy="${y}" r="34" fill="${cI}"/>` + tk(4, 30, aI, '#1b1d22', 7);
+      return op(a, g);
+    }
     SC.two = (t, c) => {
       let O = `<rect x="0" y="1300" width="1080" height="620" fill="url(#fb)"/>` + title('Ly hợp và phanh', 'Nối hai món · giữ một món vào vỏ', SLOW);
-      const q = 2.583, pa = pj(c, [0.231, 0.09 * Math.cos(q), 0.09 * Math.sin(q)]), pb = pj(c, [0.396, 0.13 * Math.cos(q), 0.13 * Math.sin(q)]);
+      const q = K.SQ, pa = pj(c, [0.231, 0.09 * Math.cos(q), 0.09 * Math.sin(q)]), pb = pj(c, [0.396, 0.13 * Math.cos(q), 0.13 * Math.sin(q)]);
+      // end-view dials under each pack: outer side / inner side turning (×6 for legibility); together for the clutch, inner stops for the brake (M9)
+      { const ac = fin(t, T.clutch15 - 0.1, 0.3), ab = fin(t, T.brakeIn15 + 0.2, 0.3), qa = pj(c, [0.231, 0, 0]), qb = pj(c, [0.396, 0, 0]);
+        if (ac > 0.01) O += dial(qa[0], 1400, 6 * K.ang('C1', t), 6 * K.ang('S2', t), CYAN, ORG, ac);
+        if (ab > 0.01) O += dial(qb[0], 1400, null, 6 * K.ang('CR', t), RED, ORG, ab); }
       O += label('ly hợp', 120, 640, pa[0], pa[1], fio(t, T.clutch15 - 0.1, T.brakeIn15) * (ok(pa) ? 1 : 0), CYAN, 'start', 40);
       O += label('phanh', 620, 640, pb[0], pb[1], fio(t, T.brakeIn15 + 0.3, K.en('two') + 0.1) * (ok(pb) ? 1 : 0), RED, 'start', 40);
-      return { O, F: FOC('packs', fboxW(c, [0.205, 0.42, -0.11, -0.036, 0.022, 0.07])) };
+      return { O, F: FOC('packs', fboxW(c, [0.205, t < T.brakeIn15 + 0.6 ? 0.262 : 0.42, 0.036, 0.11, -0.07, -0.022])) };   // the part being talked about
     };
     SC.double = (t, c) => {
       let O = title('Thêm bộ kép phía sau', 'Hai bánh giữa, chung vành ngoài', SLOW);
@@ -195,13 +228,21 @@
       const st = K.state(t), ap = { A: 0, B: 0, C: 0, D: 0, E: 0 };
       for (const e of 'ABE') ap[e] = t > T.cl17 ? 1 : 0; for (const e of 'CD') ap[e] = t > T.br17 ? 1 : 0;
       O += chips(1236, t > T.two17 ? st.ap : ap, fin(t, T.cl17 - 0.2));
+      O += packTags(c, t > T.two17 ? st.ap : ap, fin(t, T.cl17 - 0.2), 0, -1);
       return { O, F: FOC('gb', fcylW(c, 0.17, 0.49, 0.13)) };
     };
     SC.shift = (t, c) => {
       let O = title('Đổi số = đổi cặp đĩa', 'Ép hai chồng này, nhả chồng kia', SLOW);
-      const [g, g2, w] = K.gearAt(K.SHIFT, t), gg = w > 0.5 ? g2 : g, ap = K.packsShift(t);
-      O += hero(GNAME(gg), 120, 680, fin(t, T.g1A - 0.5), YEL, 'start', ratioTxt(gg), 92);
-      O += chips(900, ap, fin(t, T.g1A - 0.4));
+      const [g, g2, w] = K.gearAt(K.SHIFT, t), gg0 = w > 0.5 ? g2 : g, gg = t < T.g1A ? '1' : gg0, ap = K.packsShift(t);
+      O += hero(GNAME(gg), 120, 680, fin(t, T.so1 - 0.1, 0.25), YEL, 'start', ratioTxt(gg), 92);   // on the word “số” (S10)
+      O += packTags(c, ap, fin(t, T.g1A - 0.4), -1, 0);   // letters on the packs replace the chip row here (S9)
+      { // output-shaft marker (S10): a ring of dots turning with the output shaft — slow in 1st, fast in 6th, backwards in reverse
+        const xo = 0.545, ro = 0.036, ar = K.ang('R', t), cen = pj(c, [xo, 0, 0]); let g = '';
+        const pts = []; for (let k = 0; k <= 48; k++) { const th = k * Math.PI / 24, q = pj(c, [xo, ro * Math.cos(th), ro * Math.sin(th)]); pts.push(q[0].toFixed(1) + ',' + q[1].toFixed(1)); }
+        g += `<polyline points="${pts.join(' ')}" fill="none" stroke="${YEL}" stroke-width="4" opacity="0.7"/>`;
+        for (let k = 0; k < 6; k++) { const th = ar + k * Math.PI / 3, p3 = [xo, ro * Math.cos(th), ro * Math.sin(th)], q = pj(c, p3), dz = Math.hypot(...[0, 1, 2].map((i) => c.pos[i] - p3[i])) - Math.hypot(...[0, 1, 2].map((i) => c.pos[i] - [xo, 0, 0][i]));
+          g += `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${dz < 0 ? 11 : 7}" fill="${YEL}" opacity="${dz < 0 ? 1 : 0.35}"/>`; }
+        O += op(fin(t, T.g1A - 0.4), g); }
       return { O, F: FOC('gb', fcylW(c, 0.0, 0.5, 0.15)) };
     };
     SC.brain = (t, c) => {
@@ -213,7 +254,8 @@
         (ok(v, 300, 1480) ? pline([[x + 46, y], [v[0], v[1]]], CYAN, 4, 'stroke-dasharray="12 10"') : ''));
       O += icon(170, 720, a1, 1) + icon(170, 860, a2, 0);
       const p = pj(c, [0.35 - 0.14 + 3 * 0.045, -0.163 - 0.0705, 0.09 - 0.012]);
-      O += label('van điện', 560, 700, p[0], p[1], fio(t, T.open18 - 0.1, K.en('brain')) * (ok(p, 300) ? 1 : 0), CYAN, 'start', 40);
+      O += label('van điện', 470, 1236, p[0], p[1], fio(t, T.van18 - 0.15, K.en('brain')) * (ok(p, 300) ? 1 : 0), CYAN, 'start', 40);   // below the gears, on “van” (M10)
+      O += packTags(c, K.state(t).ap, 1, 0, -1);
       return { O, F: FOC('valve', fboxW(c, [0.18, 0.52, -0.2, -0.12, -0.105, 0.105])) };
     };
     const RUNT = () => [[K.st('run'), 'Ráp vào vỏ, nhấn ga', 'Mọi món chạy cùng lúc'], [T.eng19 - 0.2, 'Động cơ quay dầu', 'Cánh cam đẩy dầu'], [T.oil19 + 0.4, 'Dầu quay bánh răng', 'Hai chồng đĩa đang ép'], [T.wheel19 - 0.4, 'Rồi quay bánh xe', ''], [T.up19 - 0.1, 'Tự lên số 1 → 6', 'Không cần người sang số']];
@@ -234,16 +276,16 @@
     // =============================== RENDER ===============================
     const CUTS = S.slice(1, K.NS);
     const HARD = new Set([K.IX.oil, K.IX.reveal]);   // continuous moves into these scenes: no dip
-    function dip(t) { let a = 0; for (let i = 1; i < K.NS; i++) { if (HARD.has(i)) continue; a = Math.max(a, 1 - Math.abs(t - S[i]) / 0.2); } a = Math.max(a, 1 - Math.abs(t - T.hookCab) / 0.15, 1 - Math.abs(t - T.hookOut) / 0.15, 1 - Math.abs(t - T.grabCar) / 0.12); return clamp(a); }
+    function dip(t) { let a = 0; for (let i = 1; i < K.NS; i++) { if (HARD.has(i)) continue; a = Math.max(a, 1 - Math.abs(t - S[i]) / 0.2); } a = Math.max(a, 1 - Math.abs(t - T.hookCab) / 0.15, 1 - Math.abs(t - T.hookOut) / 0.15, 1 - Math.abs(t - T.grabCar) / 0.12, 1 - Math.abs(t - T.lw1) / 0.15, 1 - Math.abs(t - T.lw2) / 0.15); return clamp(a); }
     function render(t) {
       LID = 0;
+      if (window.GLR) window.GLR(t);   // 3D first: labels may read anchors the world just posed
       const id = K.sid(t), C = K.cams(t), r = SC[id](t, C);
       let s = DEFS + r.F;
       s += `<rect x="0" y="0" width="1080" height="620" fill="url(#tb)"/>`;
       s += r.O;
       const d = dip(t); if (d > 0.01) s += `<rect width="1080" height="1920" fill="${OUT}" opacity="${(0.9 * d).toFixed(3)}"/>`;
       document.getElementById('stage').innerHTML = s;
-      if (window.GLR) window.GLR(t);
     }
     window.__timelines = window.__timelines || {};
     const tl = gsap.timeline({ paused: true });

@@ -126,7 +126,8 @@ export function buildGrab() {
   const cm = mk({ color: '#c0392b', roughness: 0.4, metalness: 0.3, emissive: '#ff2a1a', emissiveIntensity: 0 });
   add(clamp, roundedBox(0.09, 0.05, 0.08, 0.008), cm, [0, 0.165, 0]);
   add(clamp, box(0.07, 0.012, 0.07), mk({ color: '#3a3330', roughness: 0.85 }), [0, 0.13, 0]);
-  add(clamp, cyl(0.012, 0.012, 0.2, 12), mk({ color: '#7d858d', roughness: 0.4, metalness: 0.8 }), [0, 0.29, 0]);
+  add(clamp, cyl(0.012, 0.012, 0.05, 12), mk({ color: '#7d858d', roughness: 0.4, metalness: 0.8 }), [0, 0.215, 0]);   // short ram + cylinder body, clear of the title (S16)
+  add(clamp, cyl(0.026, 0.026, 0.04, 20), mk({ color: '#4a525b', roughness: 0.5, metalness: 0.6 }), [0, 0.258, 0]);
   return { group: g, rot, clamp, cm };
 }
 
