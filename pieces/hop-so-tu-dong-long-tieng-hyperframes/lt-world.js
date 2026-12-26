@@ -74,6 +74,7 @@ const clash = buildClash(); clash.A.position.set(-0.06, 0, 0); clash.B.position.
 const grab = buildGrab(); studio.add(grab.group);
 const arrImp = arrowArc(0.104, 0.158, 0.35, 1.35, '#ff9a3c'), arrBack = arrowArc(0.066, 0.052, 1.35, 0.35, '#ff4a3a'), arrFix = arrowArc(0.066, 0.052, 0.35, 1.35, '#6ee08a');
 stage.add(arrImp.group, arrBack.group, arrFix.group);
+arrFix.mat.depthTest = false; arrFix.mat.depthWrite = false; arrFix.mat.color.set('#0b7a2a'); arrFix.mat.emissive.set('#12d24c'); arrFix.mat.emissiveIntensity = 1.0; arrFix.mat.toneMapped = false; arrFix.group.traverse((o) => { o.renderOrder = 20; });   // REVIEW3 M1: the right-way arrow is drawn over the solid stator
 
 // ---------- arrivals. Each item: objects, time, how (fly along +x from the open side / fade in place / rise from below), own materials
 const SH = { T: [], S2: [], CR: [], S3: [] }; PT.shaft.children.forEach((c, i) => { SH[['T', 'S2', 'CR', 'S3'][i]] = [c]; });
