@@ -28,7 +28,10 @@ Vertical 1080×1920, 30 fps, 121.8 s, Vietnamese narration (final voice, 17 line
 bash tools/master.sh                 # sfx/*.mp3 → mix → audio.wav (−15 LUFS); missing effects are listed and skipped
 node tools/simcheck.mjs && node tools/layoutcheck.mjs 0.05
 npx hyperframes@0.10.9 check
-npx hyperframes@0.10.9 render --output renders/final.mp4
+# ba đoạn (cắt ở khung 1416 và 2325), mỗi đoạn một HOME riêng vì hyperframes khoá render theo người dùng:
+#   HOME=/tmp/…/homeN hyperframes render --start A --end B --output seg/rN.mp4     A–B: 0–47.2, 47.2–77.5, 77.5–121.8
+ffmpeg -i seg/r1.mp4 -i seg/r2.mp4 -i seg/r3.mp4 -i audio.wav -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" -map "[v]" -map 3:a -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -movflags +faststart renders/final.mp4
+ffmpeg -i renders/final.mp4 -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p -c:a copy -movflags +faststart renders/upload.mp4
 ```
 `node_modules` must be a real copy (gsap, three 0.170.0), not a symlink. `audio.wav` and `voice/voice.wav` are git-ignored.
 
