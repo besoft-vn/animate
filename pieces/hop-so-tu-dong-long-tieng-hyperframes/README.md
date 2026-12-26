@@ -39,7 +39,7 @@ Phim dọc 1080×1920, 30 fps, 165,5 s, lồng tiếng Việt (giọng đã ch�
 ## Số liệu (nguồn: research.md)
 Số răng 6HP26: S1 37 / R1 71 / P1 17, S2 31, S3 38, R 85; tỉ số 4,171 / 2,340 / 1,521 / 1,143 / 0,867 / 0,691 / −3,403; bảng đóng 1 AD, 2 AC, 3 AB, 4 AE, 5 BE, 6 CE, R BD; bộ trước giữ mặt trời: 108/71 = 1,52; biến mô ≈ 2× lúc đứng. Bộ trước vẽ **3** hành tinh theo lời thoại (xe thật có 4, xem research.md).
 
-## Kiểm tra (sau REVIEW2, trên renders/final.mp4 mới)
+## Kiểm tra (sau REVIEW3, trên renders/final.mp4 mới; số liệu giống REVIEW2)
 - `npx hyperframes@0.10.9 lint` → 0 lỗi, 0 cảnh báo. `node tools/layoutcheck.mjs 0.05` → PASS. `npx hyperframes@0.10.9 check` → passed, 0 lỗi (cảnh báo: `line_unread` cho chữ cái gói ly hợp và `canvas_content_at_edge`, như cũ).
 - `python3 channel/stillcheck.py renders/final.mp4` → PASS. ebur128 final và upload: −15,0 LUFS, đỉnh −1,5 dBFS; silencedetect n=−40dB:d=1: không có. 4.965 khung = 165,5 s, giải mã hết không lỗi.
 - Lưới + Willis (`/tmp/claude-0/s/842112162524/scratchpad/lt/mesh.cjs`): sai pha ≤ 2,58e-13 bước răng, Willis ≤ 2,59e-7, tỉ số 6 số + lùi khớp bảng.
@@ -66,6 +66,12 @@ ffmpeg -y -i audio-raw.wav -af "loudnorm=I=-15:TP=-1.5:LRA=11:measured_I=…:mea
 - **S-I** cảnh 6–19,7 s và cuối cảnh oil / đầu cảnh stop: camera gần hơn, bánh xe không còn quay mép ra (góc nhìn |el| ≥ 0,4 rad), layoutcheck vẫn PASS.
 - Quét nhảy mới: `tools/jumpscan.py` (ô 6 × 10, bước một/hai khung so với trung vị ±7 khung, và nháy một khung). Trên bản cũ nó gắn cờ 31,733 s và 48,733 s (đúng hai lỗi M-C).
 
+## REVIEW3 (đã sửa)
+- **M1 (49,2–51,0 s):** mũi tên xanh "dầu quay lại đúng chiều" (arrFix) vẽ đè lên stato (`depthTest=false`, `renderOrder 20`), cùng cỡ và cùng cung với mũi tên đỏ lúc 42,6 s, ngược chiều; màu xanh lá đậm, không tone-map, để nổi trên nền đỏ. Stato giữ nguyên.
+- **S1 (127–137 s):** chữ "ra bánh xe" 32 px, vàng, có viền, căn giữa phía trên mặt đồng hồ trục ra (x 290, y ≈ cy−88); layoutcheck PASS.
+- **S2 (37,8–44,4 s): bỏ qua.** Đã thử một cánh bơm sơn tối, cắt cùng bánh. Bánh quay nhanh nên cánh này chỉ hiện 2–3 khung mỗi vòng ở khe nhìn, trên phim thành một vệt nâu nháy, không thành dấu quay. Đã trả lại như cũ.
+- **N1:** nhãn "trục" bắt đầu hiện từ `T.shaft3 + 0.75` ≈ 14,61 s (trước là +0,2). Chỉ khung 425–446 đổi.
+
 ## Render
 REVIEW2: chỉ render lại phần đổi, mỗi đoạn có `HOME` riêng (khoá render theo người dùng), tối đa 3 tiến trình:
 r6 5→20, r7 26→52, r18 62→72, r9 72→86, r12 86→100, r13 100→114, r14 114→128, r11 128→156, r15 148→151 (giây nguyên, khung = giây×30).
@@ -77,3 +83,9 @@ ffmpeg -i p00.mp4 … -i p13.mp4 -i audio.wav -filter_complex "[0:v]…[13:v]con
 ffmpeg -i renders/final.mp4 -c:v libx264 -crf 19 -pix_fmt yuv420p -c:a copy -movflags +faststart renders/upload.mp4
 ```
 Mỗi đoạn và bản cuối đã kiểm bằng số khung chính xác và giải mã tới hết.
+
+REVIEW3: render thêm r22 13→16, r20 46→51, r21 125→138. Đã so khớp: r22 chỉ khác bản cũ ở khung 425–446 (nhãn "trục").
+Ghép 18 mảnh seg2/pc3/p00..p17 (khung toàn cục):
+r5 0–179 · r6 179–415 · r22 415–460 · r6 460–591 · r1 591–797 · r7 797–1380 · r20 1380–1530 · r2 1530–1864 · r18 1864–2160 · r9 · r12 · r13 · r14 3420–3776 · r21 3776–4117 · r11 4117–4455 · r15 4455–4515 · r11 4515–4665 · r4 4665–4965
+(đoạn rN bắt đầu ở giây A thì khung cục bộ = khung toàn cục − 30·A). Chỗ nối mới nằm ở chỗ khung giống nhau (PSNR so với nguồn ≥ 50 dB) hoặc ở chỗ cắt cứng 125,867 và 137,233 s.
+
