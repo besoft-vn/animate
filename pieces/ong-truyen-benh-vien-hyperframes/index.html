@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="ot-lines.js"></script>
+    <script src="ot-time.js"></script>
+    <script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.min.js" } }</script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #gl, #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="121.8" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="gl" class="clip" width="1080" height="1920" data-start="0" data-duration="121.8" data-track-index="0"></canvas>
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="121.8" data-track-index="1" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="121.8" data-track-index="2" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Ống vận chuyển trong bệnh viện" — 3D world in the module script below, SVG text overlay here. Clock: ot-time.js.
+    //  Colours: high pressure ORANGE · thin air BLUE · lines 1/2/3 blue/violet/green · urgent RED · numbers YELLOW.
+    // =====================================================================================================
+    const K = window.OT, T = K.T, S = K.S, DUR = K.DUR, seg = K.seg, sm = K.sm;
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d)), win = (t, a, b, d = 0.35) => fin(t, a, d) * (1 - sm(seg(t, b - d, b)));
+    const f1 = (v) => v.toFixed(1), esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6', RED = '#ff695e', GRN = '#5fd38a', YEL = '#ffd25c', ORG = '#ffa14a', BLU = '#6cc4ff';
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    const DEFS = `<defs><linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.97"/><stop offset="0.84" stop-color="#0d121c" stop-opacity="0.95"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient></defs>`;
+    const BAND = `<rect x="0" y="0" width="1080" height="610" fill="url(#tb)"/>`;
+    const title = (line, sub, size = 64) => TX(120, 332, 'ỐNG VẬN CHUYỂN BỆNH VIỆN', 30, KCOL, 800, 'start', 'letter-spacing="2"') + TX(120, 424, line, size, WH, 800, 'start', 'letter-spacing="-1"') + TX(120, 486, sub, 34, GREY, 700);
+    const pill = (txt, a) => { if (a <= 0.01) return ''; const w = [...txt].length * 17.1 + 36; return op(a, `<rect x="120" y="512" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(120 + w / 2, 545, txt, 30, GREY, 700, 'middle')); };
+    let LID = 0;
+    function chip(x, y, str, size, a = 0.82) { const wd = [...str].length * size * 0.57; return `<rect x="${f1(x - 12)}" y="${f1(y - size * 0.92)}" width="${f1(wd + 24)}" height="${f1(size * 1.22)}" rx="12" fill="${OUT}" opacity="${a}"/>`; }
+    const pline = (pts, col, w) => `<polyline points="${pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+    // label with a leader ending on the projected 3D point
+    function label(str, x, y, p, al, col = WH, size = 38) {
+      if (al <= 0.01 || p[2] < 0.05) return ''; const id = ++LID, wd = [...str].length * size * 0.57, top = y - size, bot = y + 10, lx = Math.min(Math.max(p[0], x + 12), x + wd - 12), ly = p[1] > bot ? bot : top;
+      return op(al, `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(p[0])}" y2="${f1(p[1])}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], p], col, 3.5) + `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="8" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + chip(x, y, str, size) + TX(x, y, str, size, col, 800, 'start', `data-l="${id}" ${HALO}`));
+    }
+    const hero = (str, x, y, al, cap) => { const id = ++LID; return al <= 0.01 ? '' : op(al, chip(x, y - 10, str, 84, 0.7) + TX(x, y, str, 88, YEL, 900, 'start', `data-l="${id}" letter-spacing="-2" ${HALO}`) + chip(x, y + 54, cap, 34) + TX(x, y + 54, cap, 34, GREY, 700, 'start', `data-l="${id}" ${HALO}`)); };
+    const FOC = (id, pts) => `<!--F:${id}-->` + pts.map((p) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="0" fill="none"/>`).join('') + '<!--/F-->';
+
+    // one title + one subtitle per scene
+    const TT = {
+      hook1: ['Mẫu máu cần gấp', 'Phòng xét nghiệm ở toà nhà bên kia'], hook2: ['Gửi bằng đường ống', 'Đặt vào hộp, bấm số phòng, hộp bay đi'],
+      carrier: ['Chiếc hộp', 'Vỏ cứng, bên trong lót mút mềm'], seal: ['Vòng đệm ôm sát ống', 'Không khí khó lọt qua khe hở'],
+      why: ['Cái gì đẩy hộp chạy?', 'Không dây kéo, không động cơ trong hộp'], push: ['Quạt thổi: hộp bị đẩy', 'Phía sau ép mạnh hơn phía trước'], suck: ['Quạt hút: hộp bị kéo', 'Van đổi hướng luồng khí'],
+      launch: ['Đi theo chiếc hộp', 'Lên ống đứng, rồi dọc trần nhà'], bend: ['Khúc cua cong rộng', 'Hộp dài lướt qua mà không kẹt'], divert: ['Bộ chuyển hướng', 'Hút lên, dừng, rồi đẩy xuống nhánh mới'], brake: ['Đệm khí hãm êm', 'Khí dồn phía trước làm hộp chậm dần'],
+      many: ['Nhiều phòng cùng gửi', 'Cấp cứu, nhà thuốc, phòng mổ'], zones: ['Mỗi tuyến một quạt', 'Khác tuyến thì chạy cùng lúc'], queue: ['Chung tuyến: xếp hàng', 'Hàng gấp được đi trước'], transfer: ['Trạm trung chuyển', 'Đổi sang đường ống của tuyến khác'], track: ['Cảm biến theo dõi hộp', 'Đúng phòng, không đâm vào nhau'],
+      end: ['Ống vận chuyển khí nén', 'Chạy ngày đêm trên trần bệnh viện', 60],
+    };
+    const PILL = [['minh hoạ', 0.8, S[2] - 0.2], ['mặt cắt · minh hoạ', T.ring + 0.6, S[K.IX.launch] - 0.15], ['chậm lại · minh hoạ', T.leave - 1.2, 63.9], ['minh hoạ', 67.6, S[K.IX.many] - 0.2], ['tua nhanh · minh hoạ', S[K.IX.many] + 0.4, 116.6]];
+    const ROOM = { er: 'Cấp cứu', pharm: 'Nhà thuốc', or: 'Phòng mổ', lab: 'Xét nghiệm', lab2: 'Xét nghiệm', icu: 'Hồi sức', ward: 'Khoa nội' }, MAPL = {}; for (const k in K.FP) { const p = K.FP[k]; MAPL[k] = []; for (let s = p.s0; s <= p.sPark; s += 0.35) MAPL[k].push(K.pathAt(p, s).p); }
+    const stage = document.getElementById('stage'), clock = { t: 0 }; window.__clock = clock;
+    function render(t) {
+      LID = 0; const c = K.cam(t), pj = (p) => K.project(c, p); const vw = c.rows ? K.views(t) : null; let O = vw ? `<rect x="0" y="0" width="1080" height="575" fill="${OUT}"/>` + vw.map((v, k) => { const col = k === 0 && vw.length === 2 ? RED : vw.length === 2 ? '#c9f23a' : K.LINES[v.line].col; return `<rect x="0" y="${v.rect[1] - 6}" width="1080" height="6" fill="${OUT}"/><rect x="0" y="${v.rect[1]}" width="14" height="${v.rect[3]}" fill="${col}"/>`; }).join('') : BAND;
+      const i = K.scene(t), id = K.IDS[i], last = id === 'end', b = last ? T.card - 0.1 : S[i + 1];
+      O += op(fin(t, i ? S[i] + 0.05 : -0.5, 0.35) * (1 - sm(seg(t, b - 0.3, b - 0.02))), title(...TT[id]));
+      for (const [s, a, e] of PILL) O += pill(s, win(t, a, e));
+      const H = K.carriers(t).find((q) => q.id === 'hero');
+      if (t < 2.7) O += label('ống máu', 140, 700, pj(K.add(K.vialAt(t), [0, 0.05, 0])), win(t, T.tube1 - 0.1, 2.2));
+      if (id === 'carrier') O += label('mút mềm', 140, 690, pj([K.SX.tab - 0.035, K.SX.tabY + 0.2 + K.lift(t) + 0.0, 0.05]), win(t, T.foam, T.med + 0.2));
+      if (id === 'seal') { const x = K.carX(t); O += label('vòng đệm mềm', 140, 690, pj([x + 0.155, K.SY + 0.0767, 0.0]), win(t, T.hug + 0.5, S[4] - 0.1)); }
+      if (id === 'push') O += label('khí ép mạnh', 140, 700, pj([K.carX(t) + 0.42, K.SY + 0.04, 0]), win(t, T.back, T.straw - 0.1), ORG);
+      if (id === 'suck') { O += label('van đổi hướng', 140, 700, pj([K.SX.valve - 0.02, K.SY + 0.1, 0.08]), win(t, T.valve, 43.3)); O += label('khí loãng', 140, 700, pj([K.carX(t) + 0.42, K.SY + 0.04, 0]), win(t, T.thin - 0.3, S[7] - 0.15), BLU); }
+      O += hero('≈ 6 m/s', 140, 760, win(t, T.v6 - 0.1, T.v6 + 2.3), 'tốc độ thật của hộp');
+      if (id === 'divert') O += label('ống xoay', 140, 700, pj([K.LINES[1].x + 0.42, K.LINES[1].y + 0.13 * Math.cos(K.divAngle(1, t)), K.ZC + 0.13 * Math.sin(K.divAngle(1, t))]), win(t, T.curved + 0.2, 64.0), YEL);
+      if (id === 'brake' && H) O += label('đệm khí', 140, 1060, pj(K.pathAt(H.path, H.s - 0.3).p), win(t, T.squeeze, T.slow + 0.4), ORG);
+      // room names: one per close shot; sender → destination on every row (from the schedule, transfer carrier: its final room)
+      if (t > K.MANY[0] && t < K.S[K.IX.end]) { const tag = (s, y, size, a) => op(a, chip(140, y, s + ' ', size, 0.92) + TX(140, y, s, size, WH, 800));
+        [['er', K.MANY[0], K.MANY[1], T.er - 0.2], ['pharm', K.MANY[1], K.MANY[2], T.ph - 0.1], ['or', K.MANY[2], K.MANY[3], T.or - 0.1], ['or', K.DELIV[0], K.DELIV[1]], ['icu', K.DELIV[1], K.DELIV[2]], ['ward', K.DELIV[2], K.S[K.IX.end]]].forEach(([k, a, b, s]) => { if (t >= a && t < b) O += tag(ROOM[k], 640, 46, fin(t, s || a + 0.02, 0.18)); });
+        if (c.track) O += tag('Xét nghiệm → Khoa nội', 640, 40, fin(t, S[K.IX.track] + 0.05, 0.3));
+        if (vw) vw.forEach((v) => { const r = K.TRIPS.find((q) => q.id === v.id), to = v.id === 'qW' ? K.qT.to : r.to; O += tag(ROOM[r.from] + ' → ' + ROOM[to], v.rect[1] + 42, 32, 1); }); }
+      if (id === 'queue' && vw) O += label('hộp gấp', 140, 700, K.project(vw[0], K.carriers(t).find((q) => q.id === 'qU').p), win(t, S[i] + 0.4, K.qU.t0), '#ff8a80');
+      if (id === 'transfer') O += label('trạm trung chuyển', 140, 700, pj(K.add(K.pathAt(K.FP.link1, 0.3).p, [0.2, 0.17, 0.12])), win(t, T.over - 0.38, K.qT.t0 + 0.3));
+      // monitor: the real network seen from the front, every running carrier is the same dot as in the world
+      if (c.track) { const mx = 130, my = 1010, mw = 640, mh = 440, X = (x) => mx + 26 + (x + 8) / 16 * (mw - 52), Y = (y) => my + mh - 24 - y / 15.6 * (mh - 48), a = win(t, S[K.IX.track] + 0.1, K.DELIV[0] + 1, 0.4); let g = `<rect x="${mx - 14}" y="${my - 14}" width="${mw + 28}" height="${mh + 28}" rx="22" fill="#cfd8df"/><rect x="${mx}" y="${my}" width="${mw}" height="${mh}" rx="12" fill="#0a1624"/>`;
+        for (const [x0, x1] of [[-8, -0.9], [1, 8]]) for (let f = 0; f < 3; f++) g += `<rect x="${f1(X(x0))}" y="${f1(Y((f + 1) * K.H - 0.3))}" width="${f1(X(x1) - X(x0))}" height="${f1(Y(0) - Y(K.H - 0.3))}" rx="5" fill="#13283d"/>`;
+        for (const k in MAPL) { const l = K.LINES[K.FP[k].line]; g += `<polyline points="${MAPL[k].map((p) => f1(X(p[0])) + ',' + f1(Y(p[1]))).join(' ')}" fill="none" stroke="${l.col}" stroke-width="5" stroke-linejoin="round" opacity="0.75"/>`; }
+        const mv = K.carriers(t).filter((q) => q.moving); for (const s of K.SENS) { let hit = 0; for (const q of mv) if (q.line === s.line) hit = Math.max(hit, 1 - K.ss(K.len(K.sub(q.p, s.p)), 0.3, 1.5)); g += `<circle cx="${f1(X(s.p[0]))}" cy="${f1(Y(s.p[1]))}" r="${f1(4.5 + 6 * hit)}" fill="${hit > 0.1 ? '#3dff8f' : '#dfe9f2'}" opacity="${hit > 0.1 ? 1 : 0.55}"/>`; }
+        for (const q of mv) g += `<circle cx="${f1(X(q.p[0]))}" cy="${f1(Y(q.p[1]))}" r="24" fill="${q.col}" opacity="0.28"/><circle cx="${f1(X(q.p[0]))}" cy="${f1(Y(q.p[1]))}" r="12" fill="${q.col}" stroke="#fff" stroke-width="3"/>`;
+        O += op(a, g); }
+      if (H && t > T.leave && t < T.land + 0.6) O += FOC('hero', [pj(H.p)].filter((p) => p[2] > 0.2));
+      if (t > T.card - 0.2) {
+        const a = fin(t, T.card, 0.5); O += op(a, `<rect x="84" y="286" width="816" height="522" rx="28" fill="${OUT}" opacity="0.9"/>` + TX(120, 366, 'Ống vận chuyển khí nén', 58, WH, 800, 'start', 'letter-spacing="-1"'));
+        [['Quạt thổi và hút khí', 'hộp chạy theo chênh lệch áp suất', ORG], ['Ống xoay chọn nhánh', 'đệm khí hãm hộp thật êm', YEL], ['Mỗi tuyến một hộp mỗi lúc', 'nhiều tuyến chạy song song', GRN]].forEach(([p, q, col], k) => { const y = 462 + k * 122; O += op(fin(t, T.card + 0.35 + k * 0.45, 0.4), `<circle cx="146" cy="${y - 14}" r="26" fill="${col}"/>` + TX(146, y - 2, String(k + 1), 34, OUT, 900, 'middle') + TX(192, y, p, 42, WH, 800) + TX(192, y + 46, q, 33, GREY, 700)); });
+      }
+      stage.innerHTML = DEFS + O;
+      if (window.GLR) window.GLR(t);
+    }
+    window.__render = render;
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl; render(0);
+    </script>
+    <script type="module" src="world.js"></script>
+  </body>
+</html>
