@@ -42,6 +42,25 @@ def chunks(line):
         i += n
     return out
 
+MIN = 1.0    # giây: khối ngắn hơn thì chia lại chữ với khối bên cạnh trong cùng câu
+def rebalance(line, out):
+    """Chỉ đụng tới khối ngắn hơn MIN: chia lại hai khối kề nhau tại từng chữ, ưu tiên chỗ có dấu câu."""
+    toks, words = line["text"].split(), line.get("words") or []
+    if len(out) < 2 or len(words) != len(toks): return out
+    st = lambda i: words[i].get("t0", words[i].get("start")); en = lambda i: words[i].get("t1", words[i].get("end"))
+    n = [len(t.split()) for _, _, t in out]; cut = [sum(n[:k]) for k in range(len(n) + 1)]
+    for k in range(len(n)):
+        if en(cut[k + 1] - 1) - st(cut[k]) >= MIN: continue
+        j = k - 1 if k else 0; a, c = cut[j], cut[j + 2]; best = None
+        for m in range(a + 1, c):
+            if len(wrap(" ".join(toks[a:m]))) > 2 or len(wrap(" ".join(toks[m:c]))) > 2: continue
+            d = min(en(m - 1) - st(a), en(c - 1) - st(m))
+            if d < MIN: continue
+            score = min(d, 2.5) + (1.5 if toks[m - 1][-1] in ",.;:?!…" else 0)
+            if best is None or score > best[0]: best = (score, m)
+        if best: cut[j + 1] = best[1]
+    return [(st(cut[k]), en(cut[k + 1] - 1), "\n".join(wrap(" ".join(toks[cut[k]:cut[k + 1]])))) for k in range(len(n))]
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     off = 0.0
@@ -51,7 +70,7 @@ def main():
     out = args[1] if len(args) > 1 else os.path.join(piece, "subtitles.vi_VN.srt")
     blocks = []
     for ln in data["lines"]:
-        blocks += chunks(ln)
+        ch = chunks(ln); blocks += rebalance(ln, ch) if any(b - a < MIN for a, b, _ in ch) else ch
     with open(out, "w", encoding="utf-8") as f:
         for k, (a, b, t) in enumerate(blocks, 1):
             nxt = blocks[k][0] if k < len(blocks) else b + 1

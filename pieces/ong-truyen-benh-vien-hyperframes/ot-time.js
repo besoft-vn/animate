@@ -145,7 +145,7 @@
   const qU = trip({ id: 'qU', from: 'ward', to: 'lab', t0: 92.6, v: 12.5, urgent: true, col: '#ff3b2e', load: 'blood', since: S[IX.queue] - 0.5 });
   const qW = trip({ id: 'qW', from: 'er', to: 'link1', t0: qU.t3 + 0.2, v: 13, col: '#c9f23a', load: 'blood', since: S[IX.queue] - 0.5 });
   const qT = trip({ id: 'qT', from: 'link2', to: 'or', t0: Math.max(T.over + 0.3, qW.t3 + 0.2), v: 8.6, cont: 'qW', col: '#c9f23a', load: 'blood' });
-  const tr = trip({ id: 'tr', from: 'lab', to: 'ward', t0: 103.84, v: 8.6, col: '#ffc629', load: 'blood' });
+  const tr = trip({ id: 'tr', from: 'lab', to: 'ward', t0: 103.84, v: 8.6, col: '#19d3c5', load: 'blood' });
   const k3 = trip({ id: 'k3', from: 'pharm', to: 'icu', t0: 101.95, v: 6.2, col: '#ff5fb0', load: 'med' });
   trip({ id: 'e1', from: 'er', to: 'lab', t0: 113.2, v: 6, since: 111.5, col: '#ffc629', load: 'blood' }); trip({ id: 'e2', from: 'or', to: 'lab2', t0: 113.7, v: 6, col: '#ff8426', load: 'jar' }); trip({ id: 'e3', from: 'pharm', to: 'icu', t0: 114.3, v: 6, col: '#ff5fb0', load: 'med' });
   qW.stay = qT.t0; qT.since = qT.t0;
@@ -191,13 +191,13 @@
   const sMove = (() => { const P = [[T.hug + 0.35, 0], [T.hug + 0.9, 0.22], [T.leak + 1.2, 0.22], [st('why') + 0.2, 0.3], [T.fan - 0.5, 0.3], [T.blow - 0.5, 0]]; return prof(P); })();
   const X1 = 7.7;                                        // carrier place when the blower scene starts
   const X0 = X1 - sMove.L;
-  const sPush = prof([[T.go - 0.9, 0], [T.go + 0.3, 0.3], [L1('push') + 0.1, 0.3], [T.valve - 0.2, 0]]), sSuck = prof([[T.thin - 0.6, 0], [T.pull - 0.2, 0.34], [L1('suck') + 0.4, 0.34], [48, 0.3]]);
+  const PUSH0 = 35.4, sPush = prof([[PUSH0, 0], [PUSH0 + 0.35, 0.4], [37.6, 0.4], [38.5, 0]]), sSuck = prof([[T.thin - 0.25, 0], [T.thin + 0.25, 0.4], [L1('suck') + 0.4, 0.4], [48, 0.3]]);
   const carX = (t) => X0 + sMove(t) - sPush(t) + sSuck(t);
   SX.mouth = +(X0 - 0.55).toFixed(3); SX.tab = +(X0 - 1.25).toFixed(3); SX.tabY = 0.1;   // table with the open carrier, tube mouth
   // pressures left / right of the carrier: 1 = room air. "why": blower not shown yet, higher behind (left)
   function press(t) {
     const why = ss(t, st('why') + 0.1, st('why') + 1.0) * (1 - ss(t, T.fan - 0.4, T.fan + 0.2)), pu = ss(t, T.blow, T.back + 0.2) * (1 - ss(t, T.valve - 0.3, T.valve + 0.2)), su = ss(t, T.sucks, T.thin + 0.5);
-    return { L: 1 + 0.75 * why, R: 1 + 0.75 * pu - 0.72 * su, pu, su, why };
+    return { L: 1 + 0.5 * why, R: 1 + 0.75 * pu - 0.72 * su, pu, su, why };
   }
   const fPush = prof([[T.blow - 0.6, 0], [T.blow + 0.2, 1], [T.valve + 0.1, 1], [T.turnv + 0.3, 0]]), fSuck = prof([[T.turnv + 0.3, 0], [T.sucks, 1], [60, 1]]);   // seconds of air flow (blower → tube, tube → blower)
   const studioValve = (t) => 1 - ss(t, T.turnv - 0.1, T.turnv + 0.8);   // 1 pressure → 0 suction
@@ -220,12 +220,12 @@
       F(S[2], [SX.tab + 0.75, 0.85, 1.35], [SX.tab, 0.33, 0], 30), F(T.foam, [SX.tab + 0.5, 1.0, 1.3], [SX.tab, 0.42, 0], 31), F(T.paper, [SX.tab + 0.4, 0.95, 1.3], [SX.tab, 0.42, 0], 31),
       F(T.ring + 0.05, [SX.mouth - 0.25, 0.85, 3.7], [SX.mouth - 0.22, 0.42, 0], 34), { t: T.hug + 0.5, sx: 1, off: [0.38, 0.12, 0.7], look: [0.1, -0.02, 0], fov: 30 }, { t: T.leak + 0.4, sx: 1, off: [0.62, 0.12, 0.95], look: [0.18, -0.03, 0], fov: 30 },
       { t: T.norope, sx: 1, off: [-0.25, 0.25, 2.5], look: [0.05, -0.1, 0], fov: 34 }, { t: T.air, sx: 1, off: [0.15, 0.2, 3.0], look: [0.1, -0.12, 0], fov: 34 },
-      F(T.blow - 0.2, [8.0, 0.75, 4.9], [8.3, 0.02, 0], 35), F(T.back + 0.6, [7.75, 0.62, 4.5], [8.15, 0.05, 0], 35), F(T.go, [7.6, 0.55, 4.4], [8.0, 0.05, 0], 35), F(STRAW[0] + 0.5, [7.45, 0.5, 4.3], [7.85, 0.05, 0], 35)] },
-    { t0: STRAW[0], t1: STRAW[1], studio: 1, straw: 1, keys: [F(STRAW[0], [SPX - 0.3, SPY_ + 0.06, 0.9], [SPX - 0.0, SPY_ + 0.028, 0], 27), F(STRAW[1], [SPX - 0.38, SPY_ + 0.05, 0.84], [SPX - 0.02, SPY_ + 0.024, 0], 27)] },
-    { t0: STRAW[1], t1: S[IX.launch], studio: 1, keys: [F(STRAW[1], [8.4, 0.62, 2.7], [8.6, 0.25, 0], 33), F(T.valve + 0.1, [8.6, 0.62, 2.3], [8.7, 0.3, 0], 33), F(T.turnv + 1.2, [8.55, 0.62, 2.35], [8.68, 0.28, 0], 33), F(T.thin - 0.2, [7.0, 0.62, 4.6], [7.25, 0.12, 0], 35), F(S[IX.launch], [6.95, 0.55, 4.3], [7.3, 0.14, 0], 35)] },
+      F(T.blow - 0.2, [8.0, 0.75, 4.9], [8.3, 0.02, 0], 35), F(T.back, [7.8, 0.66, 5.0], [8.1, 0.04, 0], 35), F(PUSH0 - 0.35, [7.56, 0.6, 5.2], [7.74, 0.05, 0], 35), F(STRAW[0] + 0.5, [7.56, 0.6, 5.2], [7.74, 0.05, 0], 35)] },
+    { t0: STRAW[0], t1: STRAW[1], studio: 1, straw: 1, keys: [F(STRAW[0], [SPX - 0.085, SPY_ - 0.035, 0.74], [SPX - 0.058, SPY_ - 0.055, 0], 27), F(STRAW[1], [SPX - 0.1, SPY_ - 0.038, 0.72], [SPX - 0.064, SPY_ - 0.054, 0], 27)] },
+    { t0: STRAW[1], t1: S[IX.launch], studio: 1, keys: [F(STRAW[1], [8.4, 0.62, 2.7], [8.6, 0.25, 0], 33), F(T.valve + 0.1, [8.6, 0.62, 2.3], [8.7, 0.3, 0], 33), F(T.turnv + 1.2, [8.55, 0.62, 2.35], [8.68, 0.28, 0], 33), F(T.thin - 0.3, [7.2, 0.62, 5.2], [7.37, 0.1, 0], 35), F(S[IX.launch], [7.2, 0.62, 5.2], [7.37, 0.1, 0], 35)] },
     { t0: S[IX.launch], t1: MANY[0], keys: [
       F(S[IX.launch], [-5.5, 8.9, 0.9], [-6.8, 8.55, -2.5], 34), C(T.leave, [0.75, 0.25, 2.1], [0.1, 0.12, 0], 34), C(T.up + 0.5, [0.55, -0.75, 2.0], [0.05, 0.12, 0], 38), C(T.ceil + 0.2, [-0.7, -0.75, 2.5], [0.35, 0.05, 0], 40), C(T.v6 + 0.6, [-0.95, -0.35, 2.7], [0.4, 0.0, 0], 42),
-      C(T.wide - 0.6, [0.2, -0.3, 3.7], [0.15, 0.2, 0], 38), C(T.wide + 0.4, [0.5, -0.15, 3.7], [0.0, 0.22, 0], 38), C(T.slip, [0.5, 0.0, 3.3], [-0.2, 0.15, 0], 42), F(60.1, [-5.9, 13.12, 0.6], [-4.55, 12.7, -2.8], 34), F(T.swing - 0.3, [-5.5, 13.1, 0.05], [-4.42, 12.72, -2.82], 34), F(63.7, [-5.2, 13.05, 0.05], [-4.36, 12.72, -2.82], 34),
+      C(T.wide - 0.6, [0.2, -0.3, 3.7], [0.15, 0.2, 0], 38), C(T.wide + 0.4, [0.5, -0.15, 3.7], [0.0, 0.22, 0], 38), C(T.slip, [0.5, 0.0, 3.3], [-0.2, 0.15, 0], 42), F(60.1, [-5.95, 13.15, 1.85], [-5.08, 12.66, -2.82], 43), F(T.swing - 0.3, [-5.85, 13.12, 1.7], [-5.06, 12.68, -2.82], 43), F(63.7, [-5.8, 13.1, 1.7], [-5.04, 12.68, -2.82], 43),
       C(64.6, [0.25, 0.25, 3.7], [0.12, 0, 0], 38), C(65.4, [0.2, 0.3, 4.1], [0.12, -0.15, 0], 34), C(66.2, [0.4, 0.3, 4.1], [0.1, -0.25, 0], 33), C(67.3, [0.6, 0.0, 3.5], [0.15, -0.18, 0], 34), C(T.squeeze, [0.62, 0.1, 2.0], [0.04, -0.2, 0], 34), C(T.slow, [0.62, 0.05, 2.0], [0.06, -0.14, 0], 34), C(T.land + 0.4, [-0.3, 0.3, 2.2], [0.14, 0.02, 0], 36),
       F(75.0, [3.6, 1.72, 0.75], [4.5, 1.27, -2.3], 38), F(77.3, [4.3, 5.3, 23.5], [4.5, 4.9, 0], 32), F(78, [4.3, 5.3, 24], [4.5, 4.9, 0], 32)] },
     // 76–111 s: close work at the stations, then three pictures side by side (rows), two rows for the shared line, one ride past the sensors
@@ -236,7 +236,7 @@
       AT_(MANY[3], r.from, [-0.25, 1.5, 3.0], [0.3, 1.45, 0.1], 22), AT_(GO - 0.05, r.from, [-0.2, 1.5, 2.9], [0.28, 1.45, 0.1], 22), RD(GO + 0.75, id, [-0.2, 0.15, 4.2], [0, 0.05, 0], 20), RD(r.t1 - 0.5, id, [0.1, 0.3, 4.2], [0, 0.05, 0], 20), F(T.fans - 0.5, [bl[0] + 0.2 * L.e, bl[1] + 1.05, ZC + 1.9], [bl[0] + 0.2 * L.e, bl[1] + 0.35, ZC], 29), F(T.fans - 0.12, [bl[0] + 0.12, bl[1] + 0.16, ZC + 1.62], bl, bf), F(r.t2 - 0.15, [bl[0] - 0.06, bl[1] + 0.14, ZC + 1.5], bl, bf), F(r.t2 + 0.22, [bl[0] + 0.2 * L.e, bl[1] + 1.05, ZC + 1.9], [bl[0] + 0.3 * L.e, bl[1] + 0.5, ZC], 28), RD(r.t2 + 0.75, id, [0.1, 0.2, 4.2], [0, 0.03, 0], 20), RD(r.t3 - 1.4, id, [0.1, 0.2, 4.0], [0, 0.03, 0], 20), AT_(r.t3 - 0.1, r.to, [-0.25, 1.5, 3.0], [0.3, 1.38, 0.1], 22), AT_(S[IX.queue] + 0.5, r.to, [-0.2, 1.5, 2.9], [0.3, 1.38, 0.1], 22)] }; }) },
     { t0: S[IX.queue], t1: QEND, rows: [{ id: 'qU', line: 1, keys: [AT_(S[IX.queue], 'ward', [-0.35, 1.5, 2.6], [0.3, 1.5, 0.1], 34), AT_(qU.t0 - 0.05, 'ward', [-0.3, 1.5, 2.45], [0.28, 1.5, 0.1], 34), RD(qU.t0 + 0.7, 'qU', [-0.2, 0.2, 4.0], [0, 0.05, 0], 34), RD(qU.t3 - 1.3, 'qU', [0.1, 0.2, 3.8], [0, 0.05, 0], 34), AT_(qU.t3 - 0.05, 'lab', [-0.3, 1.5, 2.6], [0.3, 1.37, 0.1], 34), AT_(QEND + 0.5, 'lab', [-0.3, 1.5, 2.5], [0.3, 1.37, 0.1], 34)] },
       { id: 'qW', line: 1, keys: [AT_(S[IX.queue], 'er', [-0.35, 1.5, 2.6], [0.3, 1.5, 0.1], 34), AT_(T.wait, 'er', [-0.25, 1.48, 2.1], [0.26, 1.54, 0.08], 34), AT_(QEND + 0.3, 'er', [-0.25, 1.5, 2.2], [0.22, 1.6, 0.08], 34)] }] },
-    { t0: QEND, t1: S[IX.track], keys: [RD(QEND, 'qW', [0.2, 0.0, 4.6], [0.2, 0.25, 0], 38), RD(qW.t1 - 0.35, 'qW', [0.6, 0.4, 4.6], [0.3, 0.0, 0], 38), F(qW.t2 + 0.5, [-0.75, 12.95, 1.6], [-0.35, 12.52, -2.9], 40), F(qW.t3, [0.35, 12.9, 0.6], [0.08, 12.52, -2.9], 38), F(qT.t0 + 0.15, [0.4, 12.9, 0.6], [0.15, 12.52, -2.9], 38), RD(qT.t0 + 1.1, 'qT', [-0.3, 0.3, 4.4], [0.1, 0.0, 0], 38), RD(S[IX.track] + 0.4, 'qT', [-0.3, 0.3, 4.4], [0.1, 0.0, 0], 38)] },
+    { t0: QEND, t1: S[IX.track], keys: [RD(QEND, 'qW', [0.2, 0.0, 4.6], [0.2, 0.25, 0], 38), RD(qW.t1 - 0.35, 'qW', [0.6, 0.4, 4.6], [0.3, 0.0, 0], 38), RD(qW.t2 + 0.05, 'qW', [0.2, 0.4, 5.0], [0.55, 0.0, 0], 38), RD(qW.t2 + 0.5, 'qW', [0.5, 0.4, 5.0], [0.52, 0.0, 0], 38), RD(qW.t2 + 0.95, 'qW', [0.1, 0.4, 4.5], [0.25, 0.0, 0], 38), F(qW.t3, [0.35, 12.9, 0.6], [0.08, 12.52, -2.9], 38), F(qT.t0 - 0.02, [0.36, 12.9, 0.6], [0.1, 12.52, -2.9], 38), RD(qT.t0 + 0.55, 'qT', [-0.3, 0.3, 4.4], [0.1, 0.0, 0], 38), RD(S[IX.track] + 0.4, 'qT', [-0.3, 0.3, 4.4], [0.1, 0.0, 0], 38)] },
     { t0: S[IX.track], t1: DELIV[0], track: 1, keys: [AT_(S[IX.track], 'lab', [0.25, 1.3, 4.6], [0.0, 1.05, 0.0], 38), RD(tr.t0 + 0.8, 'tr', [0.2, -0.2, 4.7], [0, -0.42, 0], 38), RD(106.4, 'tr', [0.5, 0.25, 4.7], [-0.1, -0.42, 0], 38), RD(DELIV[0], 'tr', [0.7, 0.25, 4.7], [-0.1, -0.42, 0], 38)] },
     { t0: DELIV[0], t1: DELIV[1], keys: [AT_(DELIV[0], 'or', [-0.3, 1.5, 2.85], [0.4, 1.27, 0.2], 36), AT_(DELIV[1], 'or', [-0.22, 1.48, 2.6], [0.4, 1.28, 0.2], 36)] },
     { t0: DELIV[1], t1: DELIV[2], keys: [AT_(DELIV[1], 'icu', [-0.3, 1.5, 2.85], [0.4, 1.27, 0.2], 36), AT_(DELIV[2], 'icu', [-0.22, 1.48, 2.6], [0.4, 1.28, 0.2], 36)] },
@@ -272,7 +272,7 @@
   const top = add(CARTP, [0, 0.2, 0]), hole = add(top, [0, 0.055, 0]);
   const vialAt = (t) => pth(t, [[0, [-6.6, 8.6, -2.05]], [2.6, [-6.62, 8.61, -2.03]], [8.2, [-6.6, 8.6, -2.05]], [T.vial2 - 0.05, add(hole, [0, 0.26, 0])], [T.vial2 + 0.4, hole]]);
   const boxAt = (t) => pth(t, [[9.96, top], [10.18, add(top, [0.02, 0.16, -0.05])], [10.4, [ST.ward.x + 0.02, 7.2 + BAY + 0.03, ST.ward.z + 0.3]], [10.62, [ST.ward.x, 7.2 + BAY, ST.ward.z]]]);
-  const TH2 = { lid: [T.vial2 + 0.42, T.vial2 + 0.68], grab: 9.93, in: 10.62, door: [10.66, 10.86], press: [T.press2, T.press2 + 0.42] };
+  const TH2 = { lid: [T.vial2 + 0.42, T.vial2 + 0.68], grab: 9.93, in: 10.62, door: [10.66, 10.86], press: [T.press2, T.press2 + 0.42], key2: T.press2 + 0.262 };
   // studio: the foam insert lifts out of the open shell and goes back in
   const lift = (t) => 0.2 * ss(t, T.foam - 0.5, T.foam + 0.15) * (1 - ss(t, T.paper + 0.05, T.paper + 0.6));
   // ================= sensors (ring readers on the tubes) =================

@@ -107,12 +107,12 @@ export function buildStation(o = {}) {   // origin: floor, tube axis x = z = 0; 
   B.add(rbox(0.25, 0.16, 0.012, 0.005), MAT.dark, [0.29, y0 + 0.93, 0.082]); B.add(box(0.225, 0.135, 0.004), MAT.scr, [0.29, y0 + 0.93, 0.089]);
   for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) B.add(rbox(0.024, 0.024, 0.01, 0.004), MAT.mid, [0.256 + c * 0.034, y0 + 0.815 - r * 0.034, 0.084]);
   B.build(g);
-  const keyM = M({ color: '#2fbf71', emissive: '#2fbf71', emissiveIntensity: 0.4, roughness: 0.4 }); mesh(rbox(0.09, 0.026, 0.012, 0.005), keyM, [0.29, y0 + 0.7, 0.084], null, g, false);
+  const keyM = M({ color: '#2fbf71', emissive: '#2fbf71', emissiveIntensity: 0.4, roughness: 0.4 }); mesh(rbox(0.09, 0.026, 0.012, 0.005), keyM, [0.29, y0 + 0.7, 0.084], null, g, false); const numM = M({ color: '#7f8b97', emissive: '#ffd25c', emissiveIntensity: 0, roughness: 0.4 }); mesh(rbox(0.0244, 0.0244, 0.0108, 0.004), numM, [0.29, y0 + 0.781, 0.084], null, g, false);
   const led = M({ color: '#dfe6ea', emissive: '#33d17a', emissiveIntensity: 1.2, roughness: 0.4 }); mesh(new THREE.TorusGeometry(0.098, 0.009, 8, 40), led, [0, y0 + 0.672, 0], [Math.PI / 2, 0, 0], g, false);
   const sig = M({ color: '#ffffff', emissive: '#2ee67a', emissiveIntensity: 0.5, roughness: 0.3 }); mesh(cyl(0.032, 0.036, 0.012, 28), MAT.dark, [0.29, y0 + 1.036, -0.02], null, g, false); const sl = mesh(sph(0.03, 24, 14), sig, [0.29, y0 + 1.045, -0.02], null, g, false); sl.scale.y = 1.25;
   const cm = clearMat('#d8ecf7', 0.1, 0.7); mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.6, 24, 1, true, Math.PI / 2, Math.PI), cm, [0, y0 + 0.3, 0], null, g, false);
   const door = new THREE.Group(); g.add(door); door.position.y = y0 + 0.3; mesh(new THREE.CylinderGeometry(0.083, 0.083, 0.59, 24, 1, true, -Math.PI / 2, Math.PI), cm, [0, 0, 0], null, door, false); for (const y of [-0.29, 0.29]) mesh(new THREE.TorusGeometry(0.083, 0.004, 6, 24, Math.PI), MAT.steel, [0, y, 0], [Math.PI / 2, 0, 0], door, false); mesh(rbox(0.02, 0.12, 0.016, 0.005), MAT.dark, [0.06, 0, 0.065], null, door, false);
-  return { group: g, setDoor: (u) => { door.rotation.y = u * 2.9; }, led, sig, keyM, padY: y0 };
+  return { group: g, setDoor: (u) => { door.rotation.y = u * 2.9; }, led, sig, keyM, numM, padY: y0 };
 }
 
 // =================================== BLOWER + VALVE ===================================
@@ -172,7 +172,7 @@ export function buildDiverter(K) {      // local: trunk axis = x, trunk end at 0
 }
 
 // =================================== STAFF ===================================
-const headPt = (x, y, z, k = 1) => { const jaw = y < -0.1 ? 1 - 0.32 * Math.pow(Math.min(1, (-0.1 - y) / 0.9), 1.4) : 1, back = z < 0 ? 1.08 : 1, chin = y < -0.45 && z > 0 ? 1.05 : 1, cheek = 1 + 0.035 * Math.exp(-Math.pow((y + 0.22) / 0.25, 2)) * Math.max(0, z); return [x * 0.0735 * jaw * cheek * k, y * 0.113 * k, z * 0.09 * back * jaw * 0.98 * chin * k]; };
+const headPt = (x, y, z, k = 1) => { const jaw = y < -0.1 ? 1 - 0.32 * Math.pow(Math.min(1, (-0.1 - y) / 0.9), 1.4) : 1, back = z < 0 ? 1.08 : 1, cu = Math.min(1, Math.max(0, (-0.25 - y) / 0.4)), chin = 1 + 0.05 * cu * cu * (3 - 2 * cu) * Math.min(1, Math.max(0, z * 4)), cheek = 1 + 0.035 * Math.exp(-Math.pow((y + 0.22) / 0.25, 2)) * Math.max(0, z); return [x * 0.0735 * jaw * cheek * k, y * 0.113 * k, z * 0.09 * back * jaw * 0.98 * chin * k]; };
 function headGeo(k = 1, keep = null) {
   const g = new THREE.SphereGeometry(1, 72, 60), p = g.attributes.position, dir = [];
   for (let i = 0; i < p.count; i++) { const d = [p.getX(i), p.getY(i), p.getZ(i)]; dir.push(d); p.setXYZ(i, ...headPt(...d, k)); }
@@ -198,13 +198,13 @@ export function buildStaff(o = {}) {
   mesh(cyl(0.045, 0.052, 0.12, 18), skin, [0, Y(1.455), -0.006], [0.12, 0, 0], up);
   const vee = (w, h, m, z, y) => { const s = new THREE.Shape(); s.moveTo(-w, 0); s.lineTo(0, -h); s.lineTo(w, 0); s.closePath(); return mesh(new THREE.ShapeGeometry(s), m, [0, Y(y), z], [-0.34, 0, 0], up, false); };
   if (o.coat) { vee(0.062, 0.16, under, 0.1, 1.405); vee(0.04, 0.075, skin, 0.102, 1.405); for (const s of [-1, 1]) mesh(rbox(0.05, 0.19, 0.008, 0.003), coat, [s * 0.052, Y(1.32), 0.1], [-0.22, s * 0.25, s * -0.3], up); mesh(box(0.003, 0.62, 0.004), pl('#b9c2ca', 0.8), [0.004, Y(0.92), 0.114], [0.02, 0, 0], up, false); for (const y of [1.16, 1.02, 0.88]) mesh(cyl(0.006, 0.006, 0.004, 10), MAT.grey, [0.014, Y(y), 0.106 + (1.16 - y) * 0.05], [Math.PI / 2, 0, 0], up, false); for (const s of [-1, 1]) mesh(rbox(0.09, 0.1, 0.006, 0.002), coat, [s * 0.09, Y(0.85), 0.108], [0, s * 0.45, 0], up); }
-  else { vee(0.05, 0.085, skin, 0.1, 1.405); for (const s of [-1, 1]) mesh(rbox(0.014, 0.105, 0.006, 0.002), pl('#ffffff', 0.8), [s * 0.027, Y(1.362), 0.114], [-0.32, 0, s * -0.53], up, false); mesh(rbox(0.075, 0.08, 0.006, 0.002), top, [0.07, Y(1.21), 0.093], [0.05, 0.4, 0], up); }
+  else if (!o.noEyes) { vee(0.05, 0.085, skin, 0.1, 1.405); for (const s of [-1, 1]) mesh(rbox(0.014, 0.105, 0.006, 0.002), pl('#ffffff', 0.8), [s * 0.027, Y(1.362), 0.114], [-0.32, 0, s * -0.53], up, false); mesh(rbox(0.075, 0.08, 0.006, 0.002), top, [0.07, Y(1.21), 0.093], [0.05, 0.4, 0], up); }
   mesh(rbox(0.05, 0.068, 0.005, 0.002), MAT.white, [-0.07, Y(1.2), 0.1], [0.04, -0.35, 0], up, false); mesh(box(0.034, 0.02, 0.002), MAT.blue, [-0.07, Y(1.215), 0.1035], [0.04, -0.35, 0], up, false);
   if (o.steth) { const sm = pl('#20262c', 0.4), t = mesh(new THREE.TorusGeometry(0.078, 0.006, 8, 30), sm, [0, Y(1.405), -0.004], [Math.PI / 2 + 0.35, 0, 0], up); t.scale.set(1, 0.9, 1); for (const [p, q] of [[[0.072, 1.415, 0.035], [0.07, 1.392, 0.088]], [[0.07, 1.392, 0.088], [0.066, 1.33, 0.113]], [[0.066, 1.33, 0.113], [0.052, 1.2, 0.108]], [[-0.072, 1.415, 0.035], [-0.07, 1.392, 0.088]], [[-0.07, 1.392, 0.088], [-0.066, 1.33, 0.113]], [[-0.066, 1.33, 0.113], [-0.035, 1.24, 0.112]]]) { rod([p[0], Y(p[1]), p[2]], [q[0], Y(q[1]), q[2]], 0.0055, sm, up); mesh(sph(0.0055, 8, 6), sm, [q[0], Y(q[1]), q[2]], null, up); } mesh(cyl(0.018, 0.018, 0.01, 18), MAT.chrome, [0.052, Y(1.185), 0.108], [Math.PI / 2, 0, 0], up); }
   // head
   const hd = new THREE.Group(); hd.position.set(0, Y(1.505), 0.0); up.add(hd); const f = new THREE.Group(); f.position.set(0, 0.075, 0.012); hd.add(f); mesh(headGeo(), skin, [0, 0, 0], null, f);
   mesh(sph(1, 18, 14), skin, [0, -0.012, 0.0855], [-0.22, 0, 0], f).scale.set(0.0105, 0.021, 0.0115); mesh(sph(1, 14, 10), skin, [0, -0.026, 0.0905], null, f).scale.set(0.0095, 0.0078, 0.0085);
-  for (const s of [-1, 1]) { mesh(sph(1, 10, 8), skin, [s * 0.0085, -0.0285, 0.086], null, f).scale.set(0.0065, 0.0055, 0.0075); mesh(sph(1, 12, 10), skin, [s * 0.0735, -0.008, -0.006], [0, s * 0.35, 0], f).scale.set(0.009, 0.026, 0.017);
+  for (const s of [-1, 1]) { mesh(sph(1, 10, 8), skin, [s * 0.0085, -0.0285, 0.086], null, f).scale.set(0.0065, 0.0055, 0.0075); mesh(sph(1, 12, 10), skin, [s * 0.0735, -0.008, -0.006], [0, s * 0.35, 0], f).scale.set(0.009, 0.026, 0.017); if (o.noEyes) continue;
     mesh(sph(1, 16, 12), pl('#fbfbf8', 0.25), [s * 0.0305, 0.012, 0.0742], [0, s * 0.3, 0], f, false).scale.set(0.0155, 0.0094, 0.0085);
     const e = new THREE.Group(); e.position.set(s * 0.0296, 0.0118, 0.0797); e.userData = { x: s * 0.0296, y: 0.0118 }; f.add(e); eyes.push(e); mesh(sph(1, 14, 12), pl(o.eye || '#4a2d1a', 0.2), [0, 0, 0], null, e, false).scale.set(0.0074, 0.0078, 0.0042); mesh(sph(1, 10, 8), dark, [0, 0, 0.0024], null, e, false).scale.set(0.0037, 0.0039, 0.0024); mesh(sph(1, 8, 6), pl('#ffffff', 0.1), [0.0024, 0.0028, 0.0042], null, e, false).scale.set(0.0014, 0.0014, 0.001);
     const lid = mesh(sph(1, 16, 10), skin, [s * 0.0305, 0.0128, 0.0752], [0, s * 0.3, 0], f, false); lid.scale.set(0.0162, 0.0002, 0.0092); lids.push(lid); const up_ = mesh(new THREE.TorusGeometry(0.0156, 0.0014, 6, 20, Math.PI), dark, [s * 0.0305, 0.0118, 0.0793], [0.1, s * 0.3, 0], f, false); up_.scale.set(1, 0.68, 1);
@@ -216,10 +216,11 @@ export function buildStaff(o = {}) {
   if (o.capC) { const cm = pl(o.capC, 0.9); cm.side = THREE.DoubleSide; mesh(hairGeo(1.03, lim), hairM, [0, 0, -0.001], null, f); mesh(hairGeo(1.12, (z) => 0.24 + 0.34 * z, 1.035, 0.03), cm, [0, 0.002, -0.003], null, f, false); const bt = mesh(sph(0.056, 18, 12), cm, [0, 0.045, -0.046], null, f); bt.scale.set(1.15, 0.8, 1); }
   else { mesh(hairGeo(1.095, lim, 1.008, 0.015), hairM, [0, 0.001, -0.001], null, f); if (o.bun) { mesh(sph(0.034, 22, 16), hairM, [0, 0.05, -0.108], null, f); mesh(new THREE.TorusGeometry(0.022, 0.0065, 8, 24), pl('#2c9c94', 0.7), [0, 0.046, -0.094], [0.4, 0, 0], f); } }
   // limbs
-  const tap = (r0, r1, m) => { const q = new THREE.Group(); mesh(cyl(r1, r0, 1, 16), m, [0, 0.5, 0], null, q); g.add(q); return q; };
+  if (o.coat) for (const s of [-1, 1]) { const y = mesh(sph(1, 40, 28), coat, [s * 0.128, Y(1.348), -0.004], [0, 0, s * -0.2], up); y.scale.set(0.092, 0.058, 0.0545); }   // shoulder yoke: carries the sleeve into the coat
+  const tap = (r0, r1, m) => { const q = new THREE.Group(); mesh(cyl(r1, r0, 1, o.coat ? 40 : 16), m, [0, 0.5, 0], null, q); g.add(q); return q; };
   const setT = (q, a, b) => { q.position.copy(a); const d = b.clone().sub(a), L = d.length(); q.quaternion.setFromUnitVectors(UP, d.normalize()); q.scale.set(1, L, 1); };
   const fore = o.coat ? mainM : skin;
-  const arms = [-1, 1].map((s) => ({ s, sh: mesh(sph(0.056, 16, 12), mainM, [0, 0, 0], null, g), u: tap(0.054, 0.044, fore), el: mesh(sph(0.043, 14, 10), fore, [0, 0, 0], null, g), f: tap(0.042, o.coat ? 0.04 : 0.028, fore), sl: o.coat ? null : tap(0.0565, 0.058, mainM), h: buildHand(glove, s) }));
+  const arms = [-1, 1].map((s) => ({ s, sh: mesh(o.coat ? sph(0.0535, 40, 28) : sph(0.056, 16, 12), mainM, [0, 0, 0], null, g), u: tap(0.054, 0.044, fore), el: mesh(sph(0.043, 14, 10), fore, [0, 0, 0], null, g), f: tap(0.042, o.coat ? 0.04 : 0.028, fore), sl: o.coat ? null : tap(0.0565, 0.058, mainM), h: buildHand(glove, s) }));
   for (const a of arms) g.add(a.h.group);
   const legs = [-1, 1].map((s) => { const L = { s, t: tap(0.077, 0.06, pants), k: mesh(sph(0.062, 14, 10), pants, [0, 0, 0], null, g), c: tap(0.062, 0.05, pants), an: mesh(cyl(0.034, 0.034, 0.08, 12), skin, [0, 0, 0], null, g), sh: new THREE.Group() }; const S = L.sh; mesh(rbox(0.088, 0.022, 0.25, 0.01), MAT.white, [0, 0.011, 0.045], null, S); mesh(sph(1, 16, 12), shoe, [0, 0.036, 0.09], null, S).scale.set(0.043, 0.036, 0.078); mesh(sph(1, 16, 12), shoe, [0, 0.046, -0.01], null, S).scale.set(0.041, 0.046, 0.072); g.add(S); return L; });
   mesh(sph(1, 20, 14), pants, [0, 0.86, 0], null, g).scale.set(0.155, 0.11, 0.1);

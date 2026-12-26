@@ -15,7 +15,7 @@ Vertical 1080×1920, 30 fps, 121.8 s, Vietnamese narration (final voice, 17 line
 | 90.9–98.8 | Chung tuyến: xếp hàng | two rows: urgent red carrier runs; the other waits behind a red light and leaves on green after the urgent one has landed |
 | 98.8–103.8 | Trạm trung chuyển | the same waiting carrier (lime) goes line 1 → waiting place on the bridge → line 2 |
 | 103.8–108.0 | Cảm biến theo dõi hộp | ride past the sensors, which turn green one by one; monitor map with the same dots |
-| 108.0–111.1 | … | deliveries: theatre (lime), intensive care (pink), ward (yellow) |
+| 108.0–111.1 | … | deliveries: theatre (lime), intensive care (pink), ward (turquoise, from the laboratory; route tag during the ride) |
 | 111.1–121.8 | Ống vận chuyển khí nén | whole hospital; end card from 117 s, 3 points |
 
 ## Files
@@ -28,12 +28,15 @@ Vertical 1080×1920, 30 fps, 121.8 s, Vietnamese narration (final voice, 17 line
 bash tools/master.sh                 # sfx/*.mp3 → mix → audio.wav (−15 LUFS); missing effects are listed and skipped
 node tools/simcheck.mjs && node tools/layoutcheck.mjs 0.05
 npx hyperframes@0.10.9 check
-# ba đoạn (cắt ở khung 1416 và 2325), mỗi đoạn một HOME riêng vì hyperframes khoá render theo người dùng:
-#   HOME=/tmp/…/homeN hyperframes render --start A --end B --output seg/rN.mp4     A–B: 0–47.2, 47.2–77.5, 77.5–121.8
-ffmpeg -i seg/r1.mp4 -i seg/r2.mp4 -i seg/r3.mp4 -i audio.wav -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" -map "[v]" -map 3:a -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -movflags +faststart renders/final.mp4
+# bốn đoạn (nối ở khung 1416, 2325 và 3334), mỗi đoạn một HOME riêng vì hyperframes khoá render theo người dùng:
+#   HOME=/tmp/…/homeN hyperframes render --start A --end B --output seg/rN.mp4     A–B: 0–47.2, 47.2–77.5, 77.5–111.1333, 111.1333–121.8. Lệnh render phải chạy tách hẳn khỏi shell gọi nó (parent thoát thì render tự huỷ)
+for k in 1 2 3 4; do echo "file 'r$k.mp4'"; done > seg/list.txt      # concat demuxer: one segment in memory at a time
+ffmpeg -f concat -i seg/list.txt -i audio.wav -map 0:v -map 1:a -vf "setpts=N/30/TB" -fps_mode passthrough -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart renders/final.mp4
 ffmpeg -i renders/final.mp4 -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p -c:a copy -movflags +faststart renders/upload.mp4
 ```
 `node_modules` must be a real copy (gsap, three 0.170.0), not a symlink. `audio.wav` and `voice/voice.wav` are git-ignored.
+
+Speech first: `tools/audio.mjs` measures every word (300–4,000 Hz) and lowers effects and music around it (aim 14 dB under the voice, at most −20 dB); `STEMS=dir` also writes the voice and rest stems for measuring.
 
 ## Sound effects (`sfx/`, all delivered). One-shot sounds: the loudest onset inside the file lands on the event; `tools/audio.mjs` levels each file and prints event against measured peak
 | file | events (s) | onset in file (s) | content |
@@ -47,7 +50,7 @@ ffmpeg -i renders/final.mp4 -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p
 | `sfx/slide.mp3` | 20.61, 10.42 | 0 | felt-ringed cylinder pushed into a plastic pipe |
 | `sfx/blower.mp3` | 31.3–37.3, 37.2–39.7, 39.6–47.1, 58.2–64.6, 85.1–87.6 | loop | side channel blower, deep hum with airy whine |
 | `sfx/valve.mp3` | 42.38, 63.48, 86.70 | 0.18 | motorised air valve turning over, metal clunk |
-| `sfx/rattle.mp3` | 49.9–59.8, 64.0–67.4, 67.4–73.0, 82.2–84.9, 86.8–89.8, 82.3–84.9, 86.9–89.5, 82.3–85.6, 86.9–89.5, 92.7–94.2, 95.0–97.3, 98.1–100.1, 100.9–102.2, 103.0–104.2, 105.0–107.6, 103.9–107.0, 107.7–109.7, 102.0–105.4, 106.2–108.8, 113.3–116.9, 117.6–121.3, 113.8–117.2, 118.0–121.3, 114.4–117.8, 118.6–121.3 | loop | carrier travelling inside a plastic pipe, hollow rumble |
+| `sfx/rattle.mp3` | 49.9–59.8, 64.0–67.4, 67.4–73.0, 82.2–84.9, 86.8–89.8, 82.3–84.9, 86.9–89.5, 82.3–85.0, 86.9–89.0, 92.7–94.2, 95.0–97.3, 98.1–100.1, 100.9–102.2, 103.0–104.2, 105.0–107.6, 103.9–107.0, 107.7–109.7, 102.0–105.4, 106.2–108.8, 113.3–116.9, 117.6–121.3, 113.8–117.2, 118.0–121.3, 114.4–117.8, 118.6–121.3 | loop | carrier travelling inside a plastic pipe, hollow rumble |
 | `sfx/divert.mp3` | 63.60, 85.55 | 1.43 | geared motor for one second, then a metal clunk |
 | `sfx/blow.mp3` | 38.14 | 0.41 | person blowing through a drinking straw |
 | `sfx/cushion.mp3` | 69.62 | 1.5 | air squeezed out softly, long gentle hiss |
