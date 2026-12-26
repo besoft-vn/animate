@@ -55,3 +55,13 @@ A: ly hợp C1 → S2 · B: ly hợp C1 → S3 · E: ly hợp trục vào → c�
 - Bố trí dọc trục và bán kính (TECHSPEC A0, theo sơ đồ 6HP): bộ hành tinh trước m = 1,7 mm trong tang trống A; Ravigneaux m = 2,1 mm, bánh răng dài 23 răng dịch chỉnh x = +0,25 (S3–L = L–R = 30,75 m, L–SH = 21,25 m → góc lệch bánh ngắn 43,3°). Đĩa A/E: r 64,5–85,5 mm; B: 60–79,5 mm; C/D: 103,5–127,5 mm — **[E]** theo tỉ lệ đường kính vỏ.
 - Cảnh 13: tăng tốc 2,8 m/s², lên số ở 1.800 vòng/phút → các lần sang số ≈ 84,5 / 85,8 / 87,4 / 89,0 / 90,9 s; vòng tua sau khi lên số = vòng tua trước × (tỉ số mới / tỉ số cũ), ví dụ 1→2: 1.800 × 2,340/4,171 ≈ 1.010 vòng/phút. **[C]** trên giả định **[E]** (pill "minh hoạ").
 - Hộp van: 6 van điện từ, dầu đi theo rãnh tới piston ly hợp — số van là minh hoạ **[E]**; nguyên lý (máy tính hộp số điều khiển van điện từ → áp suất dầu đóng/mở ly hợp, phanh) **[V]** (Wikipedia "Automatic transmission", mục Hydraulic system / Electronic control).
+
+## Phim lồng tiếng "thử lắp từng món" (bổ sung)
+- **Ba bánh hành tinh ở bộ trước (sai lệch có chủ ý, ghi rõ):** hộp 6HP thật có **4** bánh hành tinh ở bộ trước (bảng trên, TECHSPEC A2). Lời thoại (đã chốt, không đổi) nói "ba bánh nhỏ", nên hình vẽ 3 bánh để khớp lời. Điều kiện lắp vẫn thoả: (37 + 71)/3 = 36 → nguyên **[C]**. Động học không đổi: số bánh hành tinh không ảnh hưởng tỉ số (C1 = 71/108 × trục vào, 1,52 : 1). Đây là chỗ lời thoại khác xe thật; nên sửa lời ("mấy bánh nhỏ") nếu thu lại.
+- "Gần gấp đôi" lực kéo (cảnh stato): hệ số nhân mô-men lúc xe đứng ≈ 1,8–2,5 → đúng **[V]** về cỡ, **[E]** về con số; màn hình ghi "≈ 2×".
+- "Khoẻ hơn khoảng một lần rưỡi": 108/71 = 1,521 **[C]** (giữ mặt trời, quay vành, lấy ra ở cần dẫn).
+- Số 1 = A + D, số 2 = nhả D ép C, lùi = B + D: khớp bảng trên **[V]**. Trong cảnh "đổi số", tỉ số đọc từ tốc độ vẽ ra (trục vào / vành ra) khớp bảng tới 3 chữ số; mỗi số đúng 2 chồng đĩa sáng (kiểm bằng script, xem README).
+- Bố cục sân khấu "lắp từng món" là minh hoạ: khúc máy thu nhỏ 0,65 lần, bánh xe bán kính 0,2 m đặt ngay sau trục ra (thật ra còn vi sai, láp); các trục trơn ở cảnh đầu và cảnh biến mô là trục minh hoạ, không có trong hộp số thật **[E]**.
+- Cặp bánh răng trơn (cảnh "va gãy răng"): mô-đun 4 mm, 24 và 36 răng, thân khai thật — minh hoạ việc gài bánh răng đang quay không có đồng tốc **[E]**.
+- Quạt bàn, kẹp cứng, dấu đếm trên vành và cần dẫn: đạo cụ minh hoạ.
+- Tốc độ trong phim là tốc độ chậm lại để nhìn rõ răng (góc trên ghi "chậm lại"); tỉ lệ giữa các bộ phận luôn đúng Willis.

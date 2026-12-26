@@ -497,54 +497,58 @@ export function buildCar(o = {}) {
   const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
   const paintM = M({ color: o.color || '#e9ecef', roughness: 0.22, metalness: 0.35 }), black = MAT.black, dark = paint('#141518', 0.5);
   const L2 = 2.215, WB2 = 1.275, R = 0.30, HW = 0.865;
-  // body side profile with wheel arches (z, y), extruded across the width
+  // body: closed side profile with the wheel arches cut in, extruded across the width with a big bevel (watertight), then bent:
+  // narrower towards both ends in plan, tucked in above the shoulder (tumblehome). Same bend for glass, pillars and roof so they sit flush.
+  const bend = (g, top = 0.7, k = 0.08, kz = 0.12) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i), e = Math.max(0, Math.abs(z) - 1.6) / 0.62, t = Math.max(0, y - top) / 0.75; p.setX(i, p.getX(i) * (1 - kz * e * e) * (1 - k * Math.min(1, t) * Math.min(1, t) * 4)); } g.computeVertexNormals(); return g; };
+  const ext = (P, W, b, seg = 3) => { const sh = new THREE.Shape(); P.forEach(([z, y], i) => (i ? sh.lineTo(-z, y) : sh.moveTo(-z, y))); const gg = new THREE.ExtrudeGeometry(sh, { depth: W - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: seg, curveSegments: 8 }); gg.translate(0, 0, -(W - 2 * b) / 2); gg.rotateY(Math.PI / 2); return gg; };
   const pts = [];
-  const arch = (zc, rev) => { const r = 0.36, n = 12; for (let i = 0; i <= n; i++) { const th = -0.12 + (Math.PI + 0.24) * (rev ? 1 - i / n : i / n); pts.push([zc + r * Math.cos(th), 0.3 + r * Math.sin(th)]); } };
-  pts.push([-2.15, 0.2], [-2.215, 0.38], [-2.2, 0.6], [-2.1, 0.72], [-1.6, 0.8], [-0.95, 0.9], [0.4, 0.95], [1.55, 0.97], [2.08, 0.95], [2.2, 0.85], [2.215, 0.55], [2.14, 0.24]);
-  arch(WB2, false); arch(-WB2, false);
-  // arch() runs θ from −0,12 to π+0,12, i.e. from the rear side of each arch to its front side: rear arch first, then the front arch
-  const body = mesh(sideExtrude(pts, 2 * HW, 0.06), paintM, [0, 0, 0], null, g);
-  // greenhouse: dark tinted glass block, roof panel and pillars in body colour
+  const arch = (zc) => { const r = 0.37, n = 16; for (let i = 0; i <= n; i++) { const th = -0.1 + (Math.PI + 0.2) * (i / n); pts.push([zc + r * Math.cos(th), 0.3 + r * Math.sin(th)]); } };
+  pts.push([-2.12, 0.2], [-2.2, 0.3], [-2.225, 0.45], [-2.21, 0.6], [-2.12, 0.72], [-1.85, 0.78], [-1.4, 0.83], [-0.95, 0.89], [0.4, 0.93], [1.55, 0.95], [2.0, 0.93], [2.17, 0.86], [2.215, 0.7], [2.21, 0.45], [2.16, 0.24]);
+  arch(WB2); arch(-WB2);
+  const body = mesh(bend(ext(pts, 2 * HW, 0.1, 4)), paintM, [0, 0, 0], null, g);
   const glassM = M({ color: '#151c24', roughness: 0.06, metalness: 0.55, envMapIntensity: 1.2 });
-  mesh(sideExtrude([[-0.92, 0.9], [-0.3, 1.42], [0.78, 1.44], [1.52, 0.96]], 1.42, 0.05), glassM, [0, 0, 0], null, g);
-  mesh(sideExtrude([[-0.38, 1.4], [-0.28, 1.465], [0.76, 1.475], [0.86, 1.41]], 1.36, 0.04), paintM, [0, 0, 0], null, g);
+  const gpro = [[-0.95, 0.86], [-0.32, 1.4], [0.76, 1.42], [1.55, 0.92]];
+  mesh(bend(ext(gpro, 1.5, 0.05), 0.86, 0.06, 0.1), glassM, [0, 0, 0], null, g);
+  // roof skin and C-pillars in body colour, on the glass surface
+  mesh(bend(ext([[-0.36, 1.39], [-0.3, 1.435], [0.74, 1.455], [0.82, 1.4]], 1.48, 0.03), 0.86, 0.06, 0.1), paintM, [0, 0, 0], null, g);
+  for (const sd of [-1, 1]) {
+    mesh(bend(ext([[0.74, 1.425], [1.0, 1.425], [1.56, 0.9], [1.22, 0.9]], 0.06, 0.01, 1).translate(sd * 0.735, 0, 0), 0.86, 0.06, 0.1), paintM, [0, 0, 0], null, g);              // C-pillars
+    mesh(bend(ext([[-0.97, 0.88], [-0.88, 0.88], [-0.29, 1.4], [-0.36, 1.41]], 0.06, 0.01, 1).translate(sd * 0.735, 0, 0), 0.86, 0.06, 0.1), paintM, [0, 0, 0], null, g);   // A-pillars
+  }
   for (const s of [-1, 1]) {
-    rod([s * 0.7, 0.92, -0.9], [s * 0.64, 1.42, -0.3], 0.035, paintM, g);
-    const cp = new THREE.Mesh(sideExtrude([[0.8, 1.44], [1.0, 1.44], [1.62, 0.97], [1.3, 0.96]], 0.05, 0.01), paintM); cp.position.x = s * 0.69; cp.rotation.z = s * -0.08; g.add(cp);   // C-pillar
-    mesh(box(0.04, 0.46, 0.08), dark, [s * 0.72, 1.18, 0.33], [0, 0, s * -0.12], g);                                                 // B-pillar (black)
-    mesh(box(0.012, 0.025, 2.3), MAT.chrome, [s * (HW - 0.06), 0.93, 0.3], null, g, false);                                          // belt moulding
+    mesh(box(0.03, 0.44, 0.07), dark, [s * 0.705, 1.14, 0.33], [0, 0, s * -0.17], g);                                                 // B-pillar (black)
     for (const z of [-0.95, 0.33, 1.42]) mesh(box(0.008, 0.48, 0.01), dark, [s * (HW + 0.002), 0.6, z], null, g, false);             // door seams
     for (const z of [-0.2, 0.95]) mesh(roundedBox(0.03, 0.03, 0.14, 0.01), MAT.chrome, [s * (HW + 0.01), 0.82, z], null, g, false);    // handles
     // side mirror: black base + body-colour housing + glass
-    mesh(box(0.06, 0.08, 0.12), dark, [s * 0.83, 0.96, -0.82], null, g);
-    mesh(roundedBox(0.2, 0.12, 0.1, 0.04), paintM, [s * 0.96, 1.0, -0.8], null, g);
-    mesh(box(0.17, 0.09, 0.005), MAT.mirror, [s * 0.97, 1.0, -0.745], null, g, false);
+    mesh(box(0.14, 0.06, 0.12), dark, [s * 0.76, 0.95, -0.82], null, g);
+    mesh(roundedBox(0.18, 0.12, 0.1, 0.04), paintM, [s * 0.9, 1.0, -0.8], null, g);
+    mesh(box(0.15, 0.09, 0.005), MAT.mirror, [s * 0.9, 1.0, -0.745], null, g, false);
   }
   // front: headlights (swept clusters), grille (black, chrome bar), lower intake, fog lamps, plate (white, blank)
   const headM = M({ color: '#f4f7fa', roughness: 0.08, metalness: 0.3, emissive: '#fff4d6', emissiveIntensity: 0.6 });
   const ambL = M({ color: '#c9782a', roughness: 0.3, emissive: '#ff8a00', emissiveIntensity: 0 }), ambR = M({ color: '#c9782a', roughness: 0.3, emissive: '#ff8a00', emissiveIntensity: 0 });
   const tail = M({ color: '#a3161a', roughness: 0.25, emissive: '#ff1a10', emissiveIntensity: 0.3 });
   for (const s of [-1, 1]) {
-    const hl = mesh(roundedBox(0.44, 0.11, 0.2, 0.04), dark, [s * 0.57, 0.72, -2.08], [0.15, s * 0.25, 0], g);
-    mesh(roundedBox(0.34, 0.07, 0.04, 0.02), headM, [s * 0.55, 0.72, -2.19], [0.15, s * 0.25, 0], g, false);
-    mesh(box(0.08, 0.04, 0.03), s < 0 ? ambL : ambR, [s * 0.76, 0.72, -2.12], [0, s * 0.45, 0], g, false);
-    mesh(cyl(0.035, 0.035, 0.02, 12), MAT.lens, [s * 0.62, 0.36, -2.2], [Math.PI / 2, 0, 0], g, false);
+    const hl = mesh(roundedBox(0.36, 0.1, 0.12, 0.03), dark, [s * 0.5, 0.63, -2.15], [0.3, s * 0.15, 0], g);
+    mesh(roundedBox(0.3, 0.065, 0.04, 0.02), headM, [s * 0.5, 0.635, -2.2], [0.3, s * 0.15, 0], g, false);
+    mesh(box(0.06, 0.04, 0.03), s < 0 ? ambL : ambR, [s * 0.68, 0.63, -2.12], [0, s * 0.45, 0], g, false);
+    mesh(cyl(0.03, 0.03, 0.02, 12), MAT.lens, [s * 0.6, 0.28, -2.21], [Math.PI / 2, 0, 0], g, false);
     // tail light clusters
-    mesh(roundedBox(0.42, 0.12, 0.06, 0.03), tail, [s * 0.6, 0.86, 2.18], [0, s * -0.2, 0], g, false);
-    mesh(box(0.1, 0.05, 0.02), s < 0 ? ambL : ambR, [s * 0.5, 0.83, 2.21], null, g, false);
+    mesh(roundedBox(0.4, 0.11, 0.08, 0.03), tail, [s * 0.52, 0.78, 2.17], [0, s * -0.12, 0], g, false);
+    mesh(box(0.1, 0.04, 0.02), s < 0 ? ambL : ambR, [s * 0.45, 0.72, 2.205], null, g, false);
   }
-  mesh(roundedBox(0.72, 0.13, 0.05, 0.03), black, [0, 0.63, -2.2], null, g);
-  mesh(box(0.7, 0.02, 0.02), MAT.chrome, [0, 0.67, -2.23], null, g, false);
-  mesh(roundedBox(1.0, 0.14, 0.05, 0.04), black, [0, 0.36, -2.2], null, g);
-  mesh(box(0.47, 0.11, 0.01), M({ color: '#f2f4f6', roughness: 0.5 }), [0, 0.47, -2.23], null, g, false);
-  mesh(box(0.47, 0.11, 0.01), M({ color: '#f2f4f6', roughness: 0.5 }), [0, 0.6, 2.22], null, g, false);
-  mesh(cyl(0.03, 0.03, 0.12, 10), MAT.chrome, [0.45, 0.24, 2.18], [Math.PI / 2, 0, 0], g);
+  mesh(roundedBox(0.56, 0.1, 0.05, 0.03), black, [0, 0.55, -2.215], null, g);
+  mesh(box(0.54, 0.02, 0.02), MAT.chrome, [0, 0.575, -2.24], null, g, false);
+  mesh(roundedBox(1.3, 0.12, 0.08, 0.04), black, [0, 0.27, -2.19], null, g);
+  mesh(box(0.4, 0.09, 0.01), M({ color: '#f2f4f6', roughness: 0.5 }), [0, 0.42, -2.235], null, g, false);
+  mesh(box(0.4, 0.09, 0.01), M({ color: '#f2f4f6', roughness: 0.5 }), [0, 0.55, 2.22], null, g, false);
+  mesh(roundedBox(1.3, 0.12, 0.08, 0.04), black, [0, 0.3, 2.17], null, g);                                   // rear bumper
+  mesh(cyl(0.03, 0.03, 0.12, 10), MAT.chrome, [0.45, 0.2, 2.16], [Math.PI / 2, 0, 0], g);
   // details: bonnet crown, front bumper lip, plate recess, wiper arms at the base of the windscreen
-  { const cr = mesh(new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), paintM, [0, 0.815, -1.5], [0.14, 0, 0], g); cr.scale.set(0.78, 0.05, 0.62); }
-  mesh(roundedBox(1.72, 0.05, 0.14, 0.02), black, [0, 0.2, -2.15], null, g);
-  mesh(box(0.53, 0.155, 0.012), dark, [0, 0.47, -2.222], null, g, false);
+  mesh(roundedBox(1.4, 0.05, 0.12, 0.02), black, [0, 0.2, -2.12], null, g);
+  mesh(box(0.45, 0.13, 0.012), dark, [0, 0.42, -2.228], null, g, false);
   for (const s of [-1, 1]) { rod([s * 0.62, 0.93, -0.9], [s * 0.04, 0.955, -0.86], 0.011, MAT.black, g, 6); rod([s * 0.3, 0.935, -0.9], [s * 0.3, 0.91, -1.0], 0.012, MAT.black, g, 6); }
-  mesh(box(1.6, 0.08, 4.0), dark, [0, 0.18, 0], null, g);                                                    // underbody
+  mesh(box(1.5, 0.1, 3.9), dark, [0, 0.2, 0], null, g);                                                    // underbody
   const wheels = [];
   for (const z of [-WB2, WB2]) for (const s of [-1, 1]) { const w = carWheel(s); w.w.position.set(s * 0.765, R, z); g.add(w.w); wheels.push(w); }
   function update(r, t) {

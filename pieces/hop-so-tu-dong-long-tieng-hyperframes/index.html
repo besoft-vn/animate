@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="lt-lines.js"></script>
+    <script src="at-time.js"></script>
+    <script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.min.js" } }</script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #gl, #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="165.5" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="gl" class="clip" width="1080" height="1920" data-start="0" data-duration="165.5" data-track-index="0"></canvas>
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="165.5" data-track-index="1" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="165.5" data-track-index="2" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  Narrated "thử lắp từng món" film: 3D world in the module script below, SVG text overlay here.
+    //  Every scene and every part arrival is timed from the narration's words (at-time.js, lt-lines.js).
+    //  Colours: impeller / input ORANGE · turbine BLUE · held RED · output GREEN · applied clutch/brake CYAN · numbers YELLOW.
+    // =====================================================================================================
+    const K = window.AT, T = K.T, S = K.S, DUR = K.DUR;
+    const clamp = K.clamp, lerp = K.lerp, seg = K.seg, sm = K.sm;
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+    const fio = (t, a, b, d = 0.35) => sm(seg(t, a, a + d)) * (1 - sm(seg(t, b - d, b)));
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6', CYAN = '#6fe3ff', OIL = '#ffd23a', ORG = '#ff9a3c', RED = '#ff5a4a', GRN = '#6ee08a', YEL = '#ffd25c', BLU = '#6aa8ff';
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const DEFS = `<defs><linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.94"/><stop offset="0.8" stop-color="#0d121c" stop-opacity="0.78"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient><linearGradient id="fb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#01030a" stop-opacity="0"/><stop offset="0.45" stop-color="#01030a" stop-opacity="1"/><stop offset="1" stop-color="#01030a" stop-opacity="1"/></linearGradient></defs>`;
+
+    // =============================== SCREEN TEXT ===============================
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    function pillOnly(txt) { const w = [...txt].length * 30 * 0.57 + 36; return `<rect x="${f1(886 - w)}" y="300" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(886 - w / 2, 333, txt, 30, GREY, 700, 'middle'); }
+    // kicker = neutral topic line until the name is said (the name must not appear before the reveal line)
+    function title(line, sub, pillTxt, kick = 'THỬ LẮP TỪNG MÓN') {
+      let s = TX(120, 332, kick, 32, KCOL, 800, 'start', 'letter-spacing="3"');
+      if (pillTxt) s += pillOnly(pillTxt);
+      s += TX(120, 450, line, 64, WH, 800, 'start', 'letter-spacing="-1"');
+      if (sub) s += TX(120, 510, sub, 34, GREY, 700);
+      return s;
+    }
+    let LID = 0;
+    function chip(x, y, str, size, anchor = 'start', a = 0.82) {
+      const wd = [...str].length * size * 0.56, bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x;
+      return `<rect x="${f1(bx - 12)}" y="${f1(y - size * 0.92)}" width="${f1(wd + 24)}" height="${f1(size * 1.22)}" rx="12" fill="${OUT}" opacity="${a}"/>`;
+    }
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', size = 38) {
+      if (al <= 0.01) return '';
+      const id = ++LID, wd = [...str].length * size * 0.57, h = size + 8;
+      const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
+      if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
+      const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5);
+      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="8" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + chip(x, y, str, size, anchor) + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    function hero(str, x, y, al, col, anchor = 'start', cap = '', size = 88) {
+      if (al <= 0.01) return '';
+      const id = ++LID;
+      let s = chip(x, y - size * 0.12, str, size * 0.95, anchor, 0.7) + TX(x, y, str, size, col, 900, anchor, `data-l="${id}" letter-spacing="-2" ${HALO}`);
+      const cy = y + Math.round(Math.max(52, size * 0.5));
+      if (cap) s += chip(x, cy, cap, 34, anchor) + TX(x, cy, cap, 34, GREY, 700, anchor, `data-l="${id}" ${HALO}`);
+      return op(al, s);
+    }
+    const FOC = (id, pts) => `<!--F:${id}-->` + pts.map((p) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="0" fill="none"/>`).join('') + '<!--/F-->';
+    const pj = (c, p) => K.project(c, p);
+    const ok = (p, y0 = 560, y1 = 1480) => p[2] > 0.05 && p[0] > 60 && p[0] < 1020 && p[1] > y0 && p[1] < y1;
+    const fboxW = (c, b) => { const o = []; for (const x of [b[0], b[1]]) for (const y of [b[2], b[3]]) for (const z of [b[4], b[5]]) { const s = pj(c, [x, y, z]); if (s[2] > 0.05) o.push(s); } return o; };
+    const fcylW = (c, x0, x1, r) => { const o = []; for (const x of [x0, x1]) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, s = pj(c, [x, r * Math.cos(a), r * Math.sin(a)]); if (s[2] > 0.05) o.push(s); } return o; };
+    const carBox = (cx) => [cx - 2.0, cx + 2.0, 0.55, 1.45, K.ROADZ - 0.87, K.ROADZ + 0.87];
+    const SLOW = 'chậm lại', ILL = 'minh hoạ';
+    // gear chips A B C D E (clutches cyan, brakes red), lit when applied
+    function chips(y, ap, a) {
+      let s = `<rect x="120" y="${y - 52}" width="430" height="74" rx="16" fill="${OUT}" opacity="0.82"/>`;
+      [...'ABCDE'].forEach((e, i) => { const on = ap[e] ?? 0, brk = e === 'C' || e === 'D', col = brk ? RED : CYAN, x = 160 + i * 82;
+        s += `<circle cx="${x}" cy="${y - 15}" r="28" fill="${on > 0.5 ? col : OUT}" stroke="${col}" stroke-width="3"/>` + TX(x, y - 3, e, 34, on > 0.5 ? OUT : col, 900, 'middle'); });
+      return op(a, s);
+    }
+    const GNAME = (g) => (g === 'R' ? 'Số lùi' : 'Số ' + g);
+    const ratioTxt = (g) => 'tỉ số ' + (K.RATIO[g] < 0 ? '−' : '') + Math.abs(K.RATIO[g]).toFixed(2).replace('.', ',') + ' : 1';
+
+    // =============================== SCENES (one per narration line) ===============================
+    const SC = {};
+    SC.hook1 = (t, c) => {
+      let O = op(fin(t, 0.15), title('6 số, chỉ 2 bàn đạp', 'Người lái không hề sang số', ''));
+      if (!K.cabin(t)) { const d = K.drive(Math.min(t, T.hookOut + 2)); O += hero(String(d.g), 120, 720, fin(t, 0.6), YEL, 'start', 'số đang chạy · tự lên', 120); }
+      const F = K.cabin(t) ? '' : FOC('car', fboxW(c, carBox(K.carX(t))));
+      return { O, F };
+    };
+    SC.hook2 = (t, c) => {
+      let O = title('Ai đang sang số?', 'Thử tự lắp từng món một', '');
+      return { O, F: FOC('stage', fboxW(c, [-0.35, 1.05, -0.2, 0.2, -0.2, 0.2])) };
+    };
+    SC.direct = (t, c) => {
+      let O = title('Nối thẳng một trục', 'Phanh lại thì máy chết', '');
+      const p = pj(c, [0.42, 0.013, 0.0]);
+      O += label('trục', 640, 760, p[0], p[1], fio(t, T.shaft3 + 0.2, T.run3 + 1.0) * (ok(p) ? 1 : 0), ORG, 'start', 40);
+      if (t > T.stall3) O += hero('tắt máy', 120, 1180, fin(t, T.stall3 + 0.1), RED, 'start', '', 80);
+      return { O, F: FOC('stage', fboxW(c, [-0.35, 1.05, -0.2, 0.2, -0.2, 0.2])) };
+    };
+    SC.fans = (t, c) => {
+      let O = title('Hai quạt đối mặt', 'Gió truyền lực, không chạm nhau', '');
+      return { O, F: FOC('fans', fboxW(c, [-0.42, 0.42, 0, 0.55, -0.18, 0.18])) };
+    };
+    SC.oil = (t, c) => {
+      let O = title('Thay gió bằng dầu', 'Cánh cam đẩy dầu, dầu đẩy cánh xanh', SLOW);
+      return { O, F: FOC('conv', fcylW(c, -0.01, 0.13, 0.155)) };
+    };
+    SC.stop = (t, c) => {
+      let O = title('Phanh: xe đứng yên', 'Cánh xanh dừng, máy vẫn nổ', SLOW);
+      return { O, F: FOC('conv', fcylW(c, -0.01, 0.13, 0.155)) };
+    };
+    SC.weak = (t, c) => {
+      let O = title('Dầu dội ngược về', 'Cản cánh cam, xe khởi hành yếu', SLOW);
+      return { O, F: FOC('conv', fcylW(c, -0.01, 0.13, 0.155)) };
+    };
+    SC.stator = (t, c) => {
+      let O = title('Thêm cánh đứng yên', 'Bẻ dòng dầu quay lại đúng chiều', SLOW);
+      const p = pj(c, [0.066, 0.066 * Math.cos(2.12), 0.066 * Math.sin(2.12)]);
+      O += label('stato', 640, 1180, p[0], p[1], fio(t, T.stat8 + 0.3, T.x2_8 - 0.6) * (ok(p) ? 1 : 0), YEL, 'start', 40);
+      O += hero('≈ 2×', 120, 700, fin(t, T.x2_8), YEL, 'start', 'lực kéo lúc mới lăn bánh', 100);
+      return { O, F: FOC('conv', fcylW(c, -0.01, 0.13, 0.155)) };
+    };
+    SC.lock = (t, c) => {
+      let O = title('Chạy đều: ép liền', 'Hết trượt dầu, đỡ phí xăng', SLOW);
+      const p = pj(c, [0.012, 0.11 * Math.cos(2.12), 0.11 * Math.sin(2.12)]);
+      O += label('đĩa ép', 480, 1180, p[0], p[1], fio(t, T.disc9, T.one9 + 0.6) * (ok(p) ? 1 : 0), CYAN, 'start', 40);
+      return { O, F: FOC('conv', fcylW(c, -0.01, 0.13, 0.155)) };
+    };
+    // hill / highway pictograms (scene "need"), then the two plain gears
+    function pictos(t) {
+      const a1 = fio(t, T.hill10 - 0.2, T.pairs10), a2 = fio(t, T.fast10 - 0.1, T.pairs10);
+      let s = '';
+      s += op(a1, `<polygon points="150,1150 470,1150 470,880" fill="#2a3a2e" stroke="#7fb07a" stroke-width="4"/>` + `<g transform="translate(330 975) rotate(-40)"><rect x="-55" y="-26" width="110" height="34" rx="10" fill="${ORG}"/><circle cx="-32" cy="10" r="14" fill="#222"/><circle cx="32" cy="10" r="14" fill="#222"/></g>` + TX(150, 1215, 'chậm · khoẻ', 40, YEL, 800, 'start', HALO));
+      s += op(a2, `<rect x="560" y="1100" width="330" height="50" fill="#3a3d44"/>` + [0, 1, 2].map((k) => `<rect x="${590 + k * 110 - ((t * 400) % 110)}" y="1121" width="60" height="8" fill="#eee"/>`).join('') + `<g transform="translate(720 1075)"><rect x="-60" y="-26" width="120" height="34" rx="10" fill="${BLU}"/><circle cx="-36" cy="10" r="14" fill="#222"/><circle cx="36" cy="10" r="14" fill="#222"/></g>` + [0, 1, 2].map((k) => `<line x1="${600 - k * 8}" y1="${1040 + k * 18}" x2="${640 - k * 8}" y2="${1040 + k * 18}" stroke="${WH}" stroke-width="5" stroke-linecap="round"/>`).join('') + TX(600, 1215, 'nhanh', 40, YEL, 800, 'start', HALO));
+      return s;
+    }
+    SC.need = (t, c) => {
+      let O = title('Leo dốc ≠ chạy nhanh', 'Đổi bánh răng đang quay: gãy răng', '');
+      O += pictos(t);
+      if (t > T.clash10) O += hero('rắc!', 120, 1180, fin(t, T.clash10, 0.15), RED, 'start', '', 96);
+      return { O, F: t > T.pairs10 ? FOC('gears', fboxW(c, [-0.13, 0.13, -0.05, 0.12, -0.08, 0.08])) : '' };
+    };
+    SC.planet = (t, c) => {
+      let O = title('Một kiểu xếp khác', 'Luôn ăn khớp, không phải tháo ra', SLOW);
+      return { O, F: FOC('ps1', fcylW(c, 0.176, 0.205, 0.068)) };
+    };
+    SC.hold = (t, c) => {
+      let O = title('Giữ một món đứng yên', 'Tốc độ đổi ngay', SLOW);
+      O += legend(1240, fin(t, T.hold12 + 0.2) * (1 - fin(t, T.ratio12 - 0.5)) );
+      O += hero('≈ 1,5 lần', 120, 700, fin(t, T.ratio12), YEL, 'start', 'chậm hơn, khoẻ hơn · 108 ÷ 71', 96);
+      return { O, F: FOC('ps1', fcylW(c, 0.176, 0.205, 0.068)) };
+    };
+    function legend(y, a) {
+      return op(a, `<rect x="120" y="${y - 40}" width="600" height="58" rx="14" fill="${OUT}" opacity="0.8"/>` +
+        `<circle cx="150" cy="${y - 11}" r="12" fill="${RED}"/>` + TX(172, y, 'giữ', 32, WH, 800) + `<circle cx="270" cy="${y - 11}" r="12" fill="${ORG}"/>` + TX(292, y, 'vào', 32, WH, 800) + `<circle cx="400" cy="${y - 11}" r="12" fill="${GRN}"/>` + TX(422, y, 'ra chậm hơn', 32, WH, 800));
+    }
+    SC.grab = (t, c) => {
+      let O = title('Kẹp cứng thì giật', 'Đang quay vù vù mà kẹp ngay', '');
+      const F = t >= T.grabCar ? FOC('car', fboxW(c, carBox(K.carX(t)))) : FOC('drum', fboxW(c, [-0.07, 0.07, -0.12, 0.2, -0.12, 0.12]));
+      return { O, F };
+    };
+    SC.plates = (t, c) => {
+      let O = `<rect x="0" y="1300" width="1080" height="620" fill="url(#fb)"/>` + title('Nhiều đĩa mỏng xen kẽ', 'Ép từ từ: hai bên bắt vào nhau êm', SLOW);
+      const p = pj(c, [0.226, 0.078 * Math.cos(2.583), 0.078 * Math.sin(2.583)]);
+      O += label('pít tông', 120, 640, ...pj(c, [0.214, 0.083 * Math.cos(2.583), 0.083 * Math.sin(2.583)]).slice(0, 2), fio(t, T.piston14 - 0.1, T.smooth14) * 1, CYAN, 'start', 40);
+      return { O, F: FOC('clA', fboxW(c, [0.205, 0.255, -0.078, -0.036, 0.022, 0.049])) };
+    };
+    SC.two = (t, c) => {
+      let O = `<rect x="0" y="1300" width="1080" height="620" fill="url(#fb)"/>` + title('Ly hợp và phanh', 'Nối hai món · giữ một món vào vỏ', SLOW);
+      const q = 2.583, pa = pj(c, [0.231, 0.09 * Math.cos(q), 0.09 * Math.sin(q)]), pb = pj(c, [0.396, 0.13 * Math.cos(q), 0.13 * Math.sin(q)]);
+      O += label('ly hợp', 120, 640, pa[0], pa[1], fio(t, T.clutch15 - 0.1, T.brakeIn15) * (ok(pa) ? 1 : 0), CYAN, 'start', 40);
+      O += label('phanh', 620, 640, pb[0], pb[1], fio(t, T.brakeIn15 + 0.3, K.en('two') + 0.1) * (ok(pb) ? 1 : 0), RED, 'start', 40);
+      return { O, F: FOC('packs', fboxW(c, [0.205, 0.42, -0.11, -0.036, 0.022, 0.07])) };
+    };
+    SC.double = (t, c) => {
+      let O = title('Thêm bộ kép phía sau', 'Hai bánh giữa, chung vành ngoài', SLOW);
+      return { O, F: FOC('rav', fcylW(c, 0.42, 0.49, 0.1)) };
+    };
+    SC.five = (t, c) => {
+      let O = title('3 ly hợp + 2 phanh', 'Mỗi số chỉ ép đúng hai chồng', SLOW);
+      const st = K.state(t), ap = { A: 0, B: 0, C: 0, D: 0, E: 0 };
+      for (const e of 'ABE') ap[e] = t > T.cl17 ? 1 : 0; for (const e of 'CD') ap[e] = t > T.br17 ? 1 : 0;
+      O += chips(1236, t > T.two17 ? st.ap : ap, fin(t, T.cl17 - 0.2));
+      return { O, F: FOC('gb', fcylW(c, 0.17, 0.49, 0.13)) };
+    };
+    SC.shift = (t, c) => {
+      let O = title('Đổi số = đổi cặp đĩa', 'Ép hai chồng này, nhả chồng kia', SLOW);
+      const [g, g2, w] = K.gearAt(K.SHIFT, t), gg = w > 0.5 ? g2 : g, ap = K.packsShift(t);
+      O += hero(GNAME(gg), 120, 680, fin(t, T.g1A - 0.5), YEL, 'start', ratioTxt(gg), 92);
+      O += chips(900, ap, fin(t, T.g1A - 0.4));
+      return { O, F: FOC('gb', fcylW(c, 0.0, 0.5, 0.15)) };
+    };
+    SC.brain = (t, c) => {
+      let O = title('Bộ não: khối rãnh dầu', 'Máy tính mở đúng van cho dầu chạy', SLOW);
+      const v = pj(c, [0.30, -0.235, 0.09]);
+      // two signal icons (speed, pedal) with arrows into the valve body
+      const a1 = fin(t, T.speed18 - 0.1), a2 = fin(t, T.pedal18 - 0.2);
+      const icon = (x, y, a, kind) => op(a, `<circle cx="${x}" cy="${y}" r="44" fill="${OUT}" stroke="${CYAN}" stroke-width="4"/>` + (kind ? `<path d="M ${x - 24} ${y + 12} A 26 26 0 1 1 ${x + 24} ${y + 12}" fill="none" stroke="${WH}" stroke-width="5"/><line x1="${x}" y1="${y + 6}" x2="${x + 16}" y2="${y - 14}" stroke="${YEL}" stroke-width="5" stroke-linecap="round"/>` : `<rect x="${x - 12}" y="${y - 26}" width="24" height="50" rx="8" fill="${WH}" transform="rotate(-20 ${x} ${y})"/>`) +
+        (ok(v, 300, 1480) ? pline([[x + 46, y], [v[0], v[1]]], CYAN, 4, 'stroke-dasharray="12 10"') : ''));
+      O += icon(170, 720, a1, 1) + icon(170, 860, a2, 0);
+      const p = pj(c, [0.35 - 0.14 + 3 * 0.045, -0.163 - 0.0705, 0.09 - 0.012]);
+      O += label('van điện', 560, 700, p[0], p[1], fio(t, T.open18 - 0.1, K.en('brain')) * (ok(p, 300) ? 1 : 0), CYAN, 'start', 40);
+      return { O, F: FOC('valve', fboxW(c, [0.18, 0.52, -0.2, -0.12, -0.105, 0.105])) };
+    };
+    const RUNT = () => [[K.st('run'), 'Ráp vào vỏ, nhấn ga', 'Mọi món chạy cùng lúc'], [T.eng19 - 0.2, 'Động cơ quay dầu', 'Cánh cam đẩy dầu'], [T.oil19 + 0.4, 'Dầu quay bánh răng', 'Hai chồng đĩa đang ép'], [T.wheel19 - 0.4, 'Rồi quay bánh xe', ''], [T.up19 - 0.1, 'Tự lên số 1 → 6', 'Không cần người sang số']];
+    SC.run = (t, c) => {
+      const L = RUNT(); let O = '';
+      for (let i = 0; i < L.length; i++) { const a = L[i][0], b = i + 1 < L.length ? L[i + 1][0] : 1e9; const al = (i === 0 ? 1 : sm(seg(t, a, a + 0.3))) * (1 - sm(seg(t, b - 0.3, b))); if (al > 0.01) O += op(al, title(L[i][1], L[i][2], SLOW)); }
+      if (t > T.up19 - 0.1) { const [g, g2, w] = K.gearAt(K.RUNG, t); O += hero(GNAME(w > 0.5 ? g2 : g), 120, 700, fin(t, T.up19 - 0.1), YEL, 'start', '', 110); }
+      return { O, F: '' };
+    };
+    SC.reveal = (t, c) => {
+      const a = sm(seg(t, T.name20, T.name20 + 0.4));
+      let O = op(1 - sm(seg(t, T.name20 - 0.35, T.name20)), title('Đây chính là…', '', ''));
+      O += op(a, TX(120, 332, 'VẠN VẬT VẬN HÀNH NHƯ THẾ NÀO', 30, KCOL, 800, 'start', 'letter-spacing="2"') + TX(120, 470, 'Hộp số tự động', 92, WH, 900, 'start', 'letter-spacing="-2"') +
+        TX(120, 545, 'Âm thầm sang số thay bạn', 40, WH, 700, 'start', HALO) + TX(120, 600, 'trong mỗi chuyến xe', 40, WH, 700, 'start', HALO));
+      return { O, F: FOC('car', fboxW(c, carBox(K.carX(t)))) };
+    };
+
+    // =============================== RENDER ===============================
+    const CUTS = S.slice(1, K.NS);
+    const HARD = new Set([K.IX.oil, K.IX.reveal]);   // continuous moves into these scenes: no dip
+    function dip(t) { let a = 0; for (let i = 1; i < K.NS; i++) { if (HARD.has(i)) continue; a = Math.max(a, 1 - Math.abs(t - S[i]) / 0.2); } a = Math.max(a, 1 - Math.abs(t - T.hookCab) / 0.15, 1 - Math.abs(t - T.hookOut) / 0.15, 1 - Math.abs(t - T.grabCar) / 0.12); return clamp(a); }
+    function render(t) {
+      LID = 0;
+      const id = K.sid(t), C = K.cams(t), r = SC[id](t, C);
+      let s = DEFS + r.F;
+      s += `<rect x="0" y="0" width="1080" height="620" fill="url(#tb)"/>`;
+      s += r.O;
+      const d = dip(t); if (d > 0.01) s += `<rect width="1080" height="1920" fill="${OUT}" opacity="${(0.9 * d).toFixed(3)}"/>`;
+      document.getElementById('stage').innerHTML = s;
+      if (window.GLR) window.GLR(t);
+    }
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    window.__clock = clock;
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+    <script type="module" src="lt-world.js"></script>
+  </body>
+</html>

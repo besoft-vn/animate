@@ -17,6 +17,7 @@ const stage = { set innerHTML(v) { out = v; } };
 const ctx = { console, Math, window: {}, document: { getElementById: () => stage }, gsap: { timeline: () => ({ to() { return this; }, seek() {} }) } };
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(new URL('lt-lines.js', dir), 'utf8'), ctx);
 vm.runInContext(fs.readFileSync(new URL('at-time.js', dir), 'utf8'), ctx);
 vm.runInContext(code + '\n;globalThis.__render = render;', ctx);
 const DUR = ctx.AT.DUR, step = +(process.argv[2] || 0.1);
