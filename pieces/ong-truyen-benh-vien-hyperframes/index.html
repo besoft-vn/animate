@@ -58,22 +58,31 @@
       end: ['Ống vận chuyển khí nén', 'Chạy ngày đêm trên trần bệnh viện', 60],
     };
     const PILL = [['minh hoạ', 0.8, S[2] - 0.2], ['mặt cắt · minh hoạ', T.ring + 0.6, S[K.IX.launch] - 0.15], ['chậm lại · minh hoạ', T.leave - 1.2, 63.9], ['minh hoạ', 67.6, S[K.IX.many] - 0.2], ['tua nhanh · minh hoạ', S[K.IX.many] + 0.4, 116.6]];
+    const MAPL = {}; for (const k in K.FP) { const p = K.FP[k]; MAPL[k] = []; for (let s = p.s0; s <= p.sPark; s += 0.35) MAPL[k].push(K.pathAt(p, s).p); }
     const stage = document.getElementById('stage'), clock = { t: 0 }; window.__clock = clock;
     function render(t) {
-      LID = 0; const c = K.cam(t), pj = (p) => K.project(c, p); let O = BAND;
+      LID = 0; const c = K.cam(t), pj = (p) => K.project(c, p); const vw = c.rows ? K.views(t) : null; let O = vw ? `<rect x="0" y="0" width="1080" height="575" fill="${OUT}"/>` + vw.map((v, k) => { const col = k === 0 && vw.length === 2 ? RED : vw.length === 2 ? '#c9f23a' : K.LINES[v.line].col; return `<rect x="0" y="${v.rect[1] - 6}" width="1080" height="6" fill="${OUT}"/><rect x="0" y="${v.rect[1]}" width="14" height="${v.rect[3]}" fill="${col}"/>`; }).join('') : BAND;
       const i = K.scene(t), id = K.IDS[i], last = id === 'end', b = last ? T.card - 0.1 : S[i + 1];
       O += op(fin(t, i ? S[i] + 0.05 : -0.5, 0.35) * (1 - sm(seg(t, b - 0.3, b - 0.02))), title(...TT[id]));
       for (const [s, a, e] of PILL) O += pill(s, win(t, a, e));
       const H = K.carriers(t).find((q) => q.id === 'hero');
-      if (t < 2.7) O += label('ống máu', 140, 700, pj([K.vialAt(t)[0], K.vialAt(t)[1], K.vialAt(t)[2]]), win(t, T.tube1 - 0.1, 2.5));
+      if (t < 2.7) O += label('ống máu', 140, 700, pj(K.add(K.vialAt(t), [0, 0.05, 0])), win(t, T.tube1 - 0.1, 2.5));
       if (id === 'carrier') O += label('mút mềm', 140, 690, pj([K.SX.tab - 0.035, K.SX.tabY + 0.2 + K.lift(t) + 0.0, 0.05]), win(t, T.foam, T.med + 0.2));
       if (id === 'seal') { const x = K.carX(t); O += label('vòng đệm mềm', 140, 690, pj([x + 0.155, K.SY + 0.0767, 0.0]), win(t, T.hug + 0.5, S[4] - 0.1)); }
       if (id === 'push') O += label('khí ép mạnh', 140, 700, pj([K.carX(t) + 0.42, K.SY + 0.04, 0]), win(t, T.back, T.straw - 0.1), ORG);
       if (id === 'suck') { O += label('van đổi hướng', 140, 700, pj([K.SX.valve - 0.02, K.SY + 0.1, 0.08]), win(t, T.valve, T.sucks + 0.3)); O += label('khí loãng', 140, 700, pj([K.carX(t) + 0.42, K.SY + 0.04, 0]), win(t, T.thin - 0.3, S[7] - 0.15), BLU); }
       O += hero('≈ 6 m/s', 140, 760, win(t, T.v6 - 0.1, T.v6 + 2.3), 'tốc độ thật của hộp');
-      if (id === 'divert') O += label('đoạn ống xoay', 140, 700, pj([K.LINES[1].x + 0.42, K.LINES[1].y + 0.13 * Math.cos(K.divAngle(1, t)), K.ZC + 0.13 * Math.sin(K.divAngle(1, t))]), win(t, T.curved + 0.2, 64.0), YEL);
+      if (id === 'divert') O += label('ống xoay', 140, 700, pj([K.LINES[1].x + 0.42, K.LINES[1].y + 0.13 * Math.cos(K.divAngle(1, t)), K.ZC + 0.13 * Math.sin(K.divAngle(1, t))]), win(t, T.curved + 0.2, 64.0), YEL);
       if (id === 'brake' && H) O += label('đệm khí', 140, 1060, pj(K.pathAt(H.path, H.s - 0.3).p), win(t, T.squeeze, T.slow + 0.4), ORG);
-      if (id === 'transfer') O += label('trạm trung chuyển', 140, 700, pj([K.XW, 12.85, K.ZC + 0.05]), win(t, T.hub - 0.2, S[K.IX.track] - 0.1));
+      if (id === 'queue' && vw) O += label('hộp gấp', 140, 700, K.project(vw[0], K.carriers(t).find((q) => q.id === 'qU').p), win(t, S[i] + 0.4, K.qU.t0), '#ff8a80');
+      if (id === 'transfer') O += label('trạm trung chuyển', 140, 700, pj(K.add(K.pathAt(K.FP.link1, 0.3).p, [0.2, 0.17, 0.12])), win(t, T.over - 0.5, S[K.IX.track] - 0.1));
+      // monitor: the real network seen from the front, every running carrier is the same dot as in the world
+      if (c.track) { const mx = 130, my = 1010, mw = 640, mh = 440, X = (x) => mx + 26 + (x + 8) / 16 * (mw - 52), Y = (y) => my + mh - 24 - y / 15.6 * (mh - 48), a = win(t, S[K.IX.track] + 0.1, K.DELIV[0] + 1, 0.4); let g = `<rect x="${mx - 14}" y="${my - 14}" width="${mw + 28}" height="${mh + 28}" rx="22" fill="#cfd8df"/><rect x="${mx}" y="${my}" width="${mw}" height="${mh}" rx="12" fill="#0a1624"/>`;
+        for (const [x0, x1] of [[-8, -0.9], [1, 8]]) for (let f = 0; f < 3; f++) g += `<rect x="${f1(X(x0))}" y="${f1(Y((f + 1) * K.H - 0.3))}" width="${f1(X(x1) - X(x0))}" height="${f1(Y(0) - Y(K.H - 0.3))}" rx="5" fill="#13283d"/>`;
+        for (const k in MAPL) { const l = K.LINES[K.FP[k].line]; g += `<polyline points="${MAPL[k].map((p) => f1(X(p[0])) + ',' + f1(Y(p[1]))).join(' ')}" fill="none" stroke="${l.col}" stroke-width="5" stroke-linejoin="round" opacity="0.75"/>`; }
+        const mv = K.carriers(t).filter((q) => q.moving); for (const s of K.SENS) { let hit = 0; for (const q of mv) if (q.line === s.line) hit = Math.max(hit, 1 - K.ss(K.len(K.sub(q.p, s.p)), 0.3, 1.5)); g += `<circle cx="${f1(X(s.p[0]))}" cy="${f1(Y(s.p[1]))}" r="${f1(4.5 + 6 * hit)}" fill="${hit > 0.1 ? '#3dff8f' : '#dfe9f2'}" opacity="${hit > 0.1 ? 1 : 0.55}"/>`; }
+        for (const q of mv) g += `<circle cx="${f1(X(q.p[0]))}" cy="${f1(Y(q.p[1]))}" r="24" fill="${q.col}" opacity="0.28"/><circle cx="${f1(X(q.p[0]))}" cy="${f1(Y(q.p[1]))}" r="12" fill="${q.col}" stroke="#fff" stroke-width="3"/>`;
+        O += op(a, g); }
       if (H && t > T.leave && t < T.land + 0.6) O += FOC('hero', [pj(H.p)].filter((p) => p[2] > 0.2));
       if (t > T.card - 0.2) {
         const a = fin(t, T.card, 0.5); O += op(a, `<rect x="84" y="286" width="816" height="522" rx="28" fill="${OUT}" opacity="0.9"/>` + TX(120, 366, 'Ống vận chuyển khí nén', 58, WH, 800, 'start', 'letter-spacing="-1"'));
