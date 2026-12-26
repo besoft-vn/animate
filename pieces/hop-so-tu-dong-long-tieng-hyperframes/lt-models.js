@@ -62,22 +62,22 @@ export function buildFan(dir = 1, bodyCol = '#e8ecef') {
   const head = new THREE.Group(); head.position.set(0, H, 0); head.scale.x = dir; g.add(head);
   const mot = add(head, new THREE.CapsuleGeometry(0.05, 0.08, 8, 20), body, [-0.07, 0, 0]); mot.rotation.z = Math.PI / 2;
   add(head, cyl(0.02, 0.02, 0.03, 12), dark, [-0.02, 0, 0]).rotation.z = Math.PI / 2;
-  // rear guard (dished) + front guard: concentric rings and radial spokes
+  // rear + front guard: both bulge OUTWARD and close on the rim ring (x = 0.028): concentric rings and radial spokes
   const rings = [], spokes = [];
-  for (const [x0, dish] of [[-0.005, -0.03], [0.06, 0.02]]) {
-    for (const r of [0.045, 0.08, 0.115, 0.15]) { const t = new THREE.TorusGeometry(r, 0.0016, 5, 64); t.rotateY(Math.PI / 2); t.translate(x0 + dish * (r / R) ** 2, 0, 0); rings.push(t); }
-    for (let k = 0; k < 24; k++) { const a = k / 24 * TP, pts = []; for (let i = 0; i <= 6; i++) { const r = 0.03 + (R - 0.03) * i / 6; pts.push(new THREE.Vector3(x0 + dish * (r / R) ** 2, r * Math.cos(a), r * Math.sin(a))); } spokes.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 6, 0.0012, 4)); }
+  for (const [xe, dish] of [[0.024, -0.034], [0.032, 0.034]]) { const gx = (r) => xe + dish * (1 - (r / R) ** 4);
+    for (const r of [0.045, 0.08, 0.115, 0.15]) { const t = new THREE.TorusGeometry(r, 0.0016, 5, 64); t.rotateY(Math.PI / 2); t.translate(gx(r), 0, 0); rings.push(t); }
+    for (let k = 0; k < 24; k++) { const a = k / 24 * TP, pts = []; for (let i = 0; i <= 6; i++) { const r = 0.03 + (R - 0.03) * i / 6; pts.push(new THREE.Vector3(gx(r), r * Math.cos(a), r * Math.sin(a))); } spokes.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 6, 0.0012, 4)); }
   }
   { const t = new THREE.TorusGeometry(R + 0.004, 0.004, 8, 72); t.rotateY(Math.PI / 2); t.translate(0.028, 0, 0); rings.push(t); }
   add(head, mergeG(rings.map((x) => x.toNonIndexed ? x : x)), wire); add(head, mergeG(spokes), wire);
-  add(head, cyl(0.026, 0.026, 0.006, 24), mk({ color: '#2f6fc0', roughness: 0.3, metalness: 0.4 }), [0.064, 0, 0]).rotation.z = Math.PI / 2;
+  add(head, cyl(0.026, 0.026, 0.006, 24), mk({ color: '#2f6fc0', roughness: 0.3, metalness: 0.4 }), [0.067, 0, 0]).rotation.z = Math.PI / 2;
   // rotor: hub + 3 swept, twisted blades
   const rotor = new THREE.Group(); rotor.position.set(0.028, 0, 0); head.add(rotor);
   add(rotor, cyl(0.022, 0.026, 0.03, 20), body).rotation.z = Math.PI / 2;
   const bladeM = mk({ color: '#9fc6e8', roughness: 0.25, metalness: 0.0, transparent: true, opacity: 0.88, side: THREE.DoubleSide });
   for (let k = 0; k < 3; k++) {
     const P = [], I = [], nu = 10, nv = 6;
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, r = 0.025 + 0.12 * u, w = 0.03 + 0.05 * Math.sin(Math.PI * Math.min(1, u * 1.15)), sweep = 0.35 * u, th = k * TP / 3 + sweep + (v - 0.5) * w / r, pitch = 0.5 - 0.25 * u; P.push((v - 0.5) * w * Math.sin(pitch) * 1.4, r * Math.cos(th), r * Math.sin(th)); }
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, r = 0.025 + 0.12 * u, w = 0.03 + 0.05 * Math.sin(Math.PI * Math.min(1, u * 1.15)), sweep = 0.35 * u, th = k * TP / 3 + sweep + (v - 0.5) * w / r, pitch = -(0.5 - 0.25 * u);   /* leading edge towards the motor: turning +x blows towards +x */ P.push((v - 0.5) * w * Math.sin(pitch) * 1.4, r * Math.cos(th), r * Math.sin(th)); }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i; I.push(a, a + 1, a + nu + 1, a + 1, a + nu + 2, a + nu + 1); }
     const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); bg.setIndex(I); bg.computeVertexNormals(); add(rotor, bg, bladeM);
   }

@@ -89,3 +89,8 @@ Ghép 18 mảnh seg2/pc3/p00..p17 (khung toàn cục):
 r5 0–179 · r6 179–415 · r22 415–460 · r6 460–591 · r1 591–797 · r7 797–1380 · r20 1380–1530 · r2 1530–1864 · r18 1864–2160 · r9 · r12 · r13 · r14 3420–3776 · r21 3776–4117 · r11 4117–4455 · r15 4455–4515 · r11 4515–4665 · r4 4665–4965
 (đoạn rN bắt đầu ở giây A thì khung cục bộ = khung toàn cục − 30·A). Chỗ nối mới nằm ở chỗ khung giống nhau (PSNR so với nguồn ≥ 50 dB) hoặc ở chỗ cắt cứng 125,867 và 137,233 s.
 
+
+## Sửa theo góp ý của anh (xe và quạt)
+- **Quạt (19,7–26,6 s):** hai nửa lồng phồng ra ngoài và khép vào vòng giữa (trước đây cong ngược vào trong); cánh nghiêng đúng chiều để quay là thổi gió về phía trước.
+- **Hình leo dốc / chạy nhanh (62,5–67,9 s):** bánh xe leo dốc lăn đúng chiều, theo đúng quãng đường; xe "nhanh" chỉ tiến sang phải, không chạy vòng lại, nan bánh không còn nhấp nháy ngược; chữ "chậm · khoẻ" dời lên y 790.
+- Render: seg3/f 19→27, seg3/n 62→69. Ghép (seg3/splice.sh): thay khung 591–797 bằng f, 1864–2040 bằng n; phần còn lại dùng các mảnh seg2/pc3. Số khung, tiếng và thời lượng không đổi.
