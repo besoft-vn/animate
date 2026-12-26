@@ -251,8 +251,8 @@
   const RK = [
     [S[IX.run], [0.30, 0.62, 1.45], [0.32, -0.02, 0.0], 34],
     [T.case19 + 0.5, [0.24, 0.55, 1.25], [0.30, -0.02, 0.0], 34],
-    [T.eng19, [-0.22, 0.30, 0.62], [0.0, 0.0, 0.0], 36],   // toward the converter: engine less dominant, oil in frame (S17)
-    [T.oil19 + 0.15, [-0.12, 0.30, 0.58], [0.07, 0.0, 0.0], 36],
+    [T.eng19, [-0.13, 0.355, 0.76], [0.06, 0.0, 0.0], 35.6],   // REVIEW2 S-H: the 149,3 s framing; the camera no longer swings in closer to the engine
+    [T.oil19 + 0.15, [-0.06, 0.33, 0.68], [0.10, 0.0, 0.0], 36],
     [T.gears19 + 0.2, [0.10, 0.30, 0.56], [0.24, 0.0, 0.0], 36],
     [T.gears19 + 0.75, [0.30, 0.30, 0.56], [0.44, 0.0, 0.0], 36],
     [T.wheel19, [0.52, 0.42, 0.98], [0.86, 0.0, 0.0], 36],
@@ -278,11 +278,11 @@
         if (cabin(t)) { const k = seg(t, T.hookCab, T.hookOut); return C([-0.31, 0.78 - 0.03 * k, 0.12 - 0.05 * k], [-0.31, 0.28, -0.72], 46); }
         const cx = carX(t); if (t < T.hookCab) return C([cx + 12.5 - 1.5 * u, 2.3, ROADZ + 7.5], [cx + 0.3, 0.45, ROADZ], 34);
         return C([cx - 10, 1.8, ROADZ + 9.5 + 0.8 * seg(t, T.hookOut, S[1])], [cx + 0.2, 0.45, ROADZ], 30); }
-      case 'hook2': { const v = 0.5 * u + 0.5 * e; return stg(0.33, lerp(7.3, 6.0, v), lerp(-0.75, 0.55, v), 0.35, 0, 0.1); }   // wide sweep + dolly: stillcheck
-      case 'direct': { const v = u; return stg(0.33, lerp(7.4, 5.6, v), lerp(0.85, -1.2, v), 0.35, 0, 0.1); }
+      case 'hook2': { const v = 0.5 * u + 0.5 * e; return stg(0.33, lerp(6.0, 5.5, v), lerp(-1.15, -0.5, v), 0.35, 0, lerp(0.2, 0.05, v)); }   // REVIEW2 S-I: closer, lower in frame, wheel never edge-on   // wide sweep + dolly: stillcheck
+      case 'direct': { const v = u; return stg(0.33, lerp(5.8, 4.8, v), lerp(0.4, 1.25, v), 0.35, 0, 0.13); }
       case 'fans': return C([lerp(0.75, -0.2, e), 0.8, lerp(3.45, 3.15, e)], [0, 0.18, 0], 36);
-      case 'oil': return mixC(orb([0.06, 0, 0], lerp(1.05, 0.95, e), lerp(48, 64, e), 50, 38, 0.07), stg(0.33, 6.4, 0.1, 0.35, 0, 0.1), sm(seg(t, T.wheel5 - 0.5, S[i + 1] - 0.05)));
-      case 'stop': { const wide = stg(0.33, lerp(6.6, 6.3, seg(t, S[i], T.brake6 + 0.4)), 0.1, 0.35, 0, 0.1), k2 = seg(t, T.brake6 + 0.45, S[i + 1]), close = orb([0.06, 0, 0], lerp(0.98, 0.92, k2), lerp(56, 70, k2), lerp(46, 56, k2), 38, 0.07); return mixC(wide, close, sm(seg(t, T.brake6 + 0.1, T.brake6 + 0.45))); }   // brake seen, then push in by “cánh xanh” (M5)
+      case 'oil': return mixC(orb([0.06, 0, 0], lerp(1.05, 0.95, e), lerp(48, 64, e), 50, 38, 0.07), stg(0.33, 5.2, 0.6, 0.35, 0, 0.2), sm(seg(t, T.wheel5 - 0.5, S[i + 1] - 0.05)));
+      case 'stop': { const wide = stg(0.33, lerp(5.3, 5.0, seg(t, S[i], T.brake6 + 0.4)), lerp(0.6, 0.66, seg(t, S[i], T.brake6 + 0.4)), 0.35, 0, 0.2), k2 = seg(t, T.brake6 + 0.45, S[i + 1]), close = orb([0.06, 0, 0], lerp(0.98, 0.92, k2), lerp(56, 70, k2), lerp(46, 56, k2), 38, 0.07); return mixC(wide, close, sm(seg(t, T.brake6 + 0.1, T.brake6 + 0.45))); }   // brake seen, then push in by “cánh xanh” (M5)
       case 'weak': if (launchK(t)) { const fx = LX0 + 0.9 * launch(t).d; return C([fx + 13.0, 2.2, ROADZ + 16.5], [fx + 1.1, 1.05, ROADZ], 30); } return convClose(e);
       case 'stator': if (launchK(t)) { const fx = LX0 + 0.9 * launch(t).d; return C([fx + 13.0, 2.2, ROADZ + 16.5], [fx + 1.1, 1.05, ROADZ], 30); } return orb([0.06, 0, 0], lerp(1.0, 0.95, e), 62, 50, 38, 0.07);
       case 'lock': return orb([0.03, 0, 0], lerp(0.92, 0.86, e), 80, 50, 38, 0.035);

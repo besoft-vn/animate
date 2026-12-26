@@ -351,7 +351,8 @@ export function buildGearbox(K) {
     P.ps1Rear = add(cg, discG(x0 + w + 0.001, 0.003, 0.024, 0.06, 96), gm('ps1', 'steel', 'C1', true));
     carrier(cg, 'ps1', 'C1', x0 - 0.001, x0 + w + 0.001, 0.06, ri, ro, [0, 1, 2].map((k) => ({ th: k * TP / 3 })), (q) => ({ th: q.th, rc: p.rc, rho }));
     // pins with visible ends (in the carrier frame, at the pinion centres) — the carrier frame turns, so pins go in cg at fixed angles
-    add(cg, mergeG([0, 1, 2].map((k) => cylX(0.42 * pr, w + 0.010, x0 + w / 2, p.rc * Math.cos(k * TP / 3), p.rc * Math.sin(k * TP / 3), 14))), gm('ps1', 'steel', 'C1', true));   // pins read as solid steel (S4)
+    add(cg, mergeG([0, 1, 2].map((k) => cylX(0.42 * pr, w + 0.010, x0 + w / 2, p.rc * Math.cos(k * TP / 3), p.rc * Math.sin(k * TP / 3), 14))), gm('ps1', 'steel', 'C1', false, { color: '#b9c0c7' }));   // pins: never clipped (REVIEW2 M-B)
+    add(cg, mergeG([tubeG(x0 - 0.004, x0 - 0.001, 0.0565, 0.06, 96), tubeG(x0 + w + 0.001, x0 + w + 0.004, 0.0565, 0.06, 96)]), gm('ps1', 'steel', 'C1', false));   // thin carrier rims, unclipped, across the gap
     P.ps1Carrier = cg; P.ps1RingG = ringG;
     for (let k = 0; k < 3; k++) {
       const g = new THREE.Group(); parts.ps1.add(g);
@@ -394,7 +395,9 @@ export function buildGearbox(K) {
       sl.absarc(0, 0, rb, -dw / 2, dw / 2, false); sl.absarc(0, 0, ra, dw / 2, -dw / 2, true); sl.closePath();
       const xa = Math.min(plo, px) - 0.001, xb = Math.max(phi, px + Lp) + 0.001;
       H.drum = add(gO, mergeG([ringOf(extrudeG(sl, xb - xa - 0.008, xa + 0.004, 4), NSL), tubeG(xa, xa + 0.004, ra, rb, 72), tubeG(xb - 0.004, xb, ra, rb, 72)]), gm(part, opt.drumKind || 'steel', memO, true));
-      if (!memO) H.case = add(gO, tubeG(xa, xb, rb - 0.0004, rb + 0.007, 96), gm(part, 'cast', null, true, { color: '#8e99a6' }));   // brakes: the slats are the internal splines of a solid case section (REVIEW1 M9)
+      if (!memO) { // REVIEW2 S-G: the spline section is joined to the case wall by 8 cast webs (radial ribs) and a thin outer band at the housing bore
+        const rw0 = rb + 0.0066, rw1 = 0.1495, web = new THREE.Shape(), hw = 0.05; web.absarc(0, 0, rw1, -hw / 2 * rb / rw1 * 2.2, hw / 2 * rb / rw1 * 2.2, false); web.absarc(0, 0, rw0, hw / 2 * 1.1, -hw / 2 * 1.1, true); web.closePath();
+        H.case = add(gO, mergeG([tubeG(xa, xb, rb - 0.0004, rb + 0.007, 96), ringOf(extrudeG(web, xb - xa - 0.002, xa + 0.001, 2), 8, TP / 16), tubeG(xa + 0.001, xb - 0.001, rw1 - 0.004, rw1, 96)]), gm(part, 'cast', null, true, { color: '#8e99a6' })); }   // brakes: the slats are the internal splines of a solid case section (REVIEW1 M9)
     }
     // hub: external spline under the frictions
     { const hl = phi - plo + 0.002; H.hub = add(gI, extrudeG(splineShape(r0 - 0.0062, r0 - 0.0035, r0 - 0.0012, 48), hl, plo - 0.001, 2), gm(part, 'dark', memI, true, { color: '#7a828a' })); }
@@ -448,7 +451,8 @@ export function buildGearbox(K) {
     const pins = []; for (let k = 0; k < 3; k++) pins.push({ th: k * TP / 3 + r.dSh, rc: r.rcSh, rho: rhoS }, { th: (k + 1) * TP / 3, rc: r.rcL, rho: rhoL });
     const legs = []; for (let k = 0; k < 3; k++) legs.push(extrudeG(legShape(0.045, 0.074, pins[2 * k], pins[2 * k + 1]), xb - xa, xa, 4));
     add(cg, mergeG(legs), gm('rav', 'steel', 'CR', true, { color: '#9ea6ae' }));
-    add(cg, mergeG([0, 1, 2].flatMap((k) => [cylX(0.42 * r.rL * 0.8, xb - xa + 0.0035, (xa + xb) / 2 + 0.00125, r.rcL * Math.cos(k * TP / 3), r.rcL * Math.sin(k * TP / 3), 14), cylX(0.42 * r.rSh, xb + 0.003 - r.xSH[0] + 0.002, (xb + 0.003 + r.xSH[0] - 0.002) / 2, r.rcSh * Math.cos(k * TP / 3 + r.dSh), r.rcSh * Math.sin(k * TP / 3 + r.dSh), 14)])), (() => { const m = gm('rav', 'steel', 'CR', true); m.userData.pin = true; return m; })());   // pins: solid steel, stay opaque (S8)
+    add(cg, mergeG([0, 1, 2].flatMap((k) => [cylX(0.42 * r.rL * 0.8, xb - xa + 0.0035, (xa + xb) / 2 + 0.00125, r.rcL * Math.cos(k * TP / 3), r.rcL * Math.sin(k * TP / 3), 14), cylX(0.42 * r.rSh, xb + 0.003 - r.xSH[0] + 0.002, (xb + 0.003 + r.xSH[0] - 0.002) / 2, r.rcSh * Math.cos(k * TP / 3 + r.dSh), r.rcSh * Math.sin(k * TP / 3 + r.dSh), 14)])), (() => { const m = gm('rav', 'steel', 'CR', false, { color: '#b9c0c7' }); m.userData.pin = true; return m; })());   // pins: solid steel, never clipped, so a planet crossing the cut keeps its pin (REVIEW2 M-B)
+    add(cg, mergeG([tubeG(xa - 0.0035, xa - 0.001, 0.0785, 0.082, 96), tubeG(xb + 0.0005, xb + 0.003, 0.0785, 0.082, 96)]), gm('rav', 'steel', 'CR', false, { color: '#9ea6ae' }));   // thin carrier rims, unclipped, across the gap
     for (let k = 0; k < 3; k++) {
       const gL = new THREE.Group(); parts.rav.add(gL);
       G3(gL, 'rav', 'CR', Z.L, r.rL, m, 0.6 * r.rL * 0.8, r.xL[1] - r.xL[0] - 0.002, r.xL[0] + 0.001, false, { color: '#d8c9a8' }, 0, -1, xr, r.xsL);

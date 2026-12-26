@@ -550,11 +550,13 @@ export function buildCar(o = {}) {
   for (const s of [-1, 1]) { rod([s * 0.62, 0.93, -0.9], [s * 0.04, 0.955, -0.86], 0.011, MAT.black, g, 6); rod([s * 0.3, 0.935, -0.9], [s * 0.3, 0.91, -1.0], 0.012, MAT.black, g, 6); }
   mesh(box(1.5, 0.1, 3.9), dark, [0, 0.2, 0], null, g);                                                    // underbody
   const wheels = [];
-  for (const z of [-WB2, WB2]) for (const s of [-1, 1]) { const w = carWheel(s); w.w.position.set(s * 0.765, R, z); g.add(w.w); wheels.push(w); }
+  for (const z of [-WB2, WB2]) for (const s of [-1, 1]) { const w = carWheel(s); w.w.position.set(s * 0.765, R, z); w.p0 = w.w.position.clone(); g.add(w.w); wheels.push(w); }
+  const XA = new THREE.Vector3(1, 0, 0);
   function update(r, t) {
     root.position.set(r.x, r.y || 0, r.z); root.rotation.order = 'YXZ'; root.rotation.y = r.a; root.rotation.x = r.pitch || 0;
-    const ang = -(r.dist || 0) / R, fast = (r.v || 0) / R / 30 * 57.3 > 25;
-    for (const w of wheels) { w.w.rotation.x = ang; w.spokes.visible = !fast; w.blur.visible = fast; }
+    const ang = -(r.dist || 0) / R, fast = (r.v || 0) / R / 30 * 57.3 > 25, bp = r.bodyPitch || 0;
+    g.rotation.x = bp;   // body-only pitch (suspension): the wheels are counter-placed so they stay on the road
+    for (const w of wheels) { w.w.position.copy(w.p0).applyAxisAngle(XA, -bp); w.w.rotation.x = ang - bp; w.spokes.visible = !fast; w.blur.visible = fast; }
     const on = (k) => (k && blinkOn(t) ? 2.6 : 0);
     ambL.emissiveIntensity = on(r.blinkL); ambR.emissiveIntensity = on(r.blinkR);
     tail.emissiveIntensity = r.brake ? 3.2 : 0.3;

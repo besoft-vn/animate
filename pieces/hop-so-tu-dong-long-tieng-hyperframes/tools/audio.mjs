@@ -33,6 +33,13 @@ function shot(f, t0, gain, s0 = 0, e0 = 0, fadeOut = 0.15, pan = 0, fadeIn = 0.0
   const B = loadF32(f), a = Math.round(s0 * SR), b = B.length - Math.round(e0 * SR), i0 = Math.round(t0 * SR), F = Math.round(fadeOut * SR), FI = Math.max(1, Math.round(fadeIn * SR));
   for (let k = a; k < b; k++) addX(i0 + k - a, B[k] * gain * Math.min(1, (b - k) / F, (k - a + 1) / FI), pan);
 }
+// hit(): like shot(), but the file's loudest onset (first 10 ms window reaching 70 % of the file's peak level) lands on the event time
+// (REVIEW2 S-A: the bangs sit 0,4-0,7 s into the clunk files). The file starts 30 ms before that onset.
+const ONS = {}, HITS = [];
+function onsetOf(f) { if (ONS[f] !== undefined) return ONS[f]; const B = loadF32(f), W = Math.round(0.01 * SR), E = []; let mx = 0;
+  for (let i = 0; i + W <= B.length; i += W) { let e = 0; for (let k = 0; k < W; k++) e += B[i + k] * B[i + k]; e = Math.sqrt(e / W); E.push(e); mx = Math.max(mx, e); }
+  const j = E.findIndex((e) => e >= 0.7 * mx); let pk = j; for (let q = j; q < Math.min(E.length, j + 5); q++) if (E[q] > E[pk]) pk = q; return (ONS[f] = pk * 0.01 + 0.005); }
+function hit(f, tEv, gain, fadeOut = 0.25, pan = 0, label = '') { const on = onsetOf(f), s0 = Math.max(0, on - 0.03); shot(f, tEv - (on - s0), gain, s0, 0, fadeOut, pan); HITS.push([label || f, tEv, on]); }
 function pad(t0, t1, freqs, amp, att = 1.0, rel = 1.3) { const i0 = Math.round(t0 * SR), i1 = Math.min(N, Math.round((t1 + rel) * SR)); for (let i = i0; i < i1; i++) { const t = i / SR, u = t - t0, e = Math.min(1, u / att) * (t > t1 ? Math.max(0, 1 - (t - t1) / rel) : 1); let v = 0; for (const f of freqs) v += Math.sin(TAU * f * t) + 0.45 * Math.sin(TAU * f * 1.003 * t + 1) + 0.2 * Math.sin(TAU * 2 * f * t); addM(i, v * e * amp / freqs.length); } }
 function pluckM(t, f, amp, dec = 0.6) { const i0 = Math.round(t * SR), L = Math.round(dec * 3 * SR); for (let k = 0; k < L; k++) { const u = k / SR, e = Math.exp(-u / dec * 2.2) * Math.min(1, u / 0.004); addM(i0 + k, (Math.sin(TAU * f * u) + 0.3 * Math.sin(TAU * 2 * f * u) * Math.exp(-u * 6)) * e * amp); } }
 function bass(t, f, amp, d = 1.2) { const i0 = Math.round(t * SR), L = Math.round(d * SR); for (let k = 0; k < L; k++) { const u = k / SR, e = Math.exp(-u * 2.4) * Math.min(1, u / 0.02); addM(i0 + k, Math.sin(TAU * f * u) * e * amp); } }
@@ -53,49 +60,53 @@ const win = (t, a, b, fi = 0.3, fo = 0.4) => sm(seg(t, a - fi, a)) * (1 - sm(seg
 const st = (k) => K.st(k), en = (k) => K.en(k);
 // hook: the car pulls away and climbs through the gears (engine note follows the rpm of the launch model); quieter in the footwell
 play(rev, 0, en('hook1') + 0.3, (t) => 0.55 * win(t, 0.2, en('hook1')) * (K.cabin(t) ? 0.55 : 1), (t) => 0.7 + 0.5 * (K.drive(t).rpm - 900) / 1800);
-for (const ts of K.tShift) if (ts < en('hook1')) shot('clunk2.f32', ts + 0.1, 0.12, 0, 0, 0.2);
+for (const ts of K.tShift) if (ts < en('hook1')) hit('clunk2.f32', ts + 0.1, 0.12, 0.2, 0, 'hook shift');
 // direct: engine runs (idle → load), brake clamps, the engine labours and dies
 play(idle, T.shaft3, T.stall3 + 0.25, (t) => 0.5 * win(t, T.shaft3 + 0.3, T.stall3 - 0.75, 0.4, 0.4), (t) => (t < T.brake3 ? 1 : 1 - 0.45 * seg(t, T.brake3, T.stall3)));
-shot('clunk1.f32', T.brake3 + 0.05, 0.35, 0, 0, 0.25);
+hit('clunk1.f32', T.brake3 + 0.05, 0.35, 0.25, 0, 'brake (direct)');
 shot('stall2.f32', T.stall3 - 0.95, 0.85, 1.6, 0, 0.3, 0, 0.35);
 // fans: switch click, motor and airflow from the word "bật"
 { const F = loadF32('fan2.f32'); play(F, T.on4 - 0.1, en('fans') + 0.2, (t) => 0.4 * win(t, T.on4, en('fans') - 0.2, 0.1, 0.4) * (t < T.on4 - 0.1 + F.length / SR ? 1 : 0)); }
 // converter scenes: engine idling the whole time, oil hiss under it; brake clunk; lock-up clunk
 play(idle, T.eng5 - 0.3, en('lock') + 0.2, (t) => 0.32 * win(t, T.eng5, en('lock'), 0.4, 0.3), (t) => 1 + 0.12 * seg(t, T.launch8, T.x2_8) * (t < st('lock') ? 1 : 0));
 play(hiss, T.oil5, en('lock'), (t) => 0.14 * win(t, T.splash5 - 0.3, en('lock') - 0.3, 0.6, 0.3) * (1 - 0.6 * seg(t, T.press9, T.one9)), () => 1, 0.2);
-shot('clunk1.f32', T.brake6 + 0.05, 0.28, 0, 0, 0.25);
-shot('clunk2.f32', T.press9 + 0.25, 0.25, 0, 0, 0.25);
+hit('clunk1.f32', T.brake6 + 0.05, 0.28, 0.25, 0, 'brake (stop)');
+hit('clunk2.f32', T.press9 + 0.25, 0.25, 0.25, 0, 'lock-up');
 // need: gears spinning, then the clash (grinding teeth over a clunk)
 play(whine, T.pairs10, T.clash10 + 0.05, (t) => 0.25 * win(t, T.pairs10 + 0.3, T.clash10, 0.4, 0.05), () => 1.1);
-shot('clunk1.f32', T.clash10, 0.35, 0, 0, 0.3, -0.2); shot('grind2.f32', T.clash10 - 0.05, 0.8, 0.3, 0, 0.3);
+hit('clunk1.f32', T.clash10, 0.35, 0.3, -0.2, 'gear clash'); hit('grind2.f32', T.clash10, 0.8, 0.3, 0, 'grind');
 // planet / hold: a light gear whine
 play(whine, st('planet') + 1, en('hold'), (t) => 0.13 * win(t, T.mesh11 - 0.4, en('hold') - 0.3, 0.8, 0.4), () => 0.85);
 // grab: drum spinning, hard clamp
 play(whine, st('grab'), T.clamp13 + 0.03, (t) => 0.26 * win(t, st('grab') + 0.3, T.clamp13, 0.4, 0.03), () => 1.25);
-shot('clunk1.f32', T.clamp13, 0.6, 0, 0, 0.3); shot('clunk2.f32', T.jolt13 - 0.03, 0.45, 0, 0, 0.25);   // on the car's jolt (REVIEW1 M8)
+hit('clunk1.f32', T.clamp13, 0.6, 0.3, 0, 'clamp'); hit('clunk2.f32', T.jolt13, 0.45, 0.25, 0, 'jolt');   // on the car's jolt (REVIEW1 M8)
 // plates: oil pushes the piston (hiss), soft engagement
 play(hiss, T.oil14, T.smooth14, (t) => 0.2 * win(t, T.oil14 + 0.2, T.press14 + 0.6, 0.3, 0.5), () => 1);
-shot('clunk2.f32', T.press14 + 0.4, 0.12, 0, 0, 0.3);
+hit('clunk2.f32', T.press14 + 0.4, 0.12, 0.3, 0, 'plates close');
 // two: the brake holds
-shot('clunk2.f32', T.hold15 - 0.2, 0.18, 0, 0, 0.3);
+hit('clunk2.f32', T.hold15 - 0.2, 0.18, 0.3, 0, 'brake D');
 // double / five: gears again; solenoid clicks as packs take their places
 play(whine, st('double') + 0.5, en('five'), (t) => 0.12 * win(t, T.ring16, en('five') - 0.2, 0.8, 0.4), () => 0.9);
 shot('sol1.f32', T.cl17 - 0.05, 0.25, 0, 1.6, 0.2); shot('sol1.f32', T.br17 - 0.05, 0.25, 0, 1.6, 0.2);
 // shift: whine underneath, a clutch clunk on each change
 play(whine, st('shift'), en('shift'), (t) => 0.16 * win(t, st('shift') + 0.4, en('shift') - 0.2, 0.5, 0.4), (t) => { const g = K.gearAt(K.SHIFT, t); const r = { 1: 0.8, 2: 0.9, 3: 1.0, 4: 1.08, 5: 1.15, 6: 1.22, R: 0.85 }; return lerpR(r[g[0]], r[g[1]], g[2]); });
 function lerpR(a, b, w) { return a + (b - a) * w; }
-for (const k of ['g1A', 'g1D', 'g2C', 'g3', 'g4', 'g5', 'g6', 'rB', 'rD']) shot('clunk2.f32', T[k] + 0.1, 0.16, 0, 0, 0.25, 0.1);
+for (const k of ['g1A', 'g1D', 'g2C', 'g3', 'g4', 'g5', 'g6', 'rB', 'rD']) hit('clunk2.f32', T[k] + 0.1, 0.16, 0.25, 0.1, 'shift ' + k);
 // brain: valve clicks, oil runs
 shot('sol2.f32', T.open18 - 0.05, 0.3, 0, 1.2, 0.2);
 play(hiss, T.oil18, en('brain'), (t) => 0.18 * win(t, T.flow18 - 0.2, en('brain') - 0.3, 0.4, 0.3), () => 1.05);
-shot('clunk2.f32', T.pack18 + 0.1, 0.18, 0, 0, 0.25);
+hit('clunk2.f32', T.dung18 + 0.15, 0.18, 0.25, 0, 'E applies');
 // run: engine pulls through 1→6 (the note dips at each upshift), whine and oil underneath
 const rr = (t) => { const g = K.gearAt(K.RUNG, t), base = 0.75 + 0.45 * seg(t, T.gas19, T.up19); return base * (1 - 0.18 * Math.sin(Math.PI * g[2])); };
 play(rev, st('run'), en('run') + 0.3, (t) => 0.45 * win(t, T.gas19, en('run'), 0.4, 0.4), rr);
 play(whine, st('run'), en('run'), (t) => 0.1 * win(t, T.gas19 + 0.5, en('run') - 0.2, 0.6, 0.4), () => 1);
-for (let k = 1; k < K.RUNG.length; k++) shot('clunk2.f32', K.RUNG[k][0] + 0.08, 0.1, 0, 0, 0.2);
+for (let k = 1; k < K.RUNG.length; k++) hit('clunk2.f32', K.RUNG[k][0] + 0.08, 0.1, 0.2, 0, 'run shift ' + (k + 1));
 // reveal: the car passes
 shot('pass1.f32', st('reveal') + 0.2, 0.42, 0, 0, 1.2);
+{ // table: event time vs the measured loudest 10 ms of the effects bus in [event − 0,15, event + 0,15] (neighbouring hits closer than that are not separated)
+  const W = Math.round(0.01 * SR); console.log('event'.padEnd(18), 'event s', ' peak s', '  Δ ms', ' onset in file s');
+  for (const [lab, te, on] of HITS) { let best = -1, bt = te; for (let i = Math.round((te - 0.15) * SR); i < Math.round((te + 0.15) * SR); i += W) { let e = 0; for (let k = 0; k < W; k++) e += (XL[i + k] || 0) ** 2; if (e > best) { best = e; bt = (i + W / 2) / SR; } }
+    console.log(lab.padEnd(18), te.toFixed(3).padStart(7), bt.toFixed(3).padStart(7), String(Math.round((bt - te) * 1000)).padStart(6), on.toFixed(3).padStart(8)); } }
 // ================= VOICE + ducking =================
 const vb = fs.readFileSync('/tmp/claude-0/s/842112162524/scratchpad/voice.f32'); const V = new Float32Array(vb.buffer.slice(vb.byteOffset, vb.byteOffset + vb.length));
 const env = new Float32Array(N); { let e = 0; const att = Math.exp(-1 / (0.02 * SR)), rel = Math.exp(-1 / (0.35 * SR)); for (let i = 0; i < N; i++) { const x = Math.abs(i < V.length ? V[i] : 0); e = x > e ? att * e + (1 - att) * x : rel * e + (1 - rel) * x; env[i] = e; } }

@@ -64,9 +64,9 @@ const GBX = buildGearbox(K); const gb = GBX.root, PT = GBX.parts, RT = GBX.R, PP
   const ymc = ym.clone(); ymc.clippingPlanes = CLIP; /* clipped with the ring: never floats in the cut (S4) */ const a = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.009, 0.01), ymc); a.position.set(0.2105, 0.0625, 0); PP.ps1Ring.add(a); PP.markR = a;
   const p1 = K.GB.ps1, b = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.004, 20), gmM); b.rotation.z = Math.PI / 2; b.position.set(p1.x + p1.w + 0.0075, p1.rc, 0); PP.ps1Carrier.add(b); PP.markC = b; }
 // stop / weak: one bold mark on each wheel inside the cut window (turbine white = still when braked, impeller yellow = keeps passing)
-const MARKS = (() => { const mk = (col, x, mem) => { const g = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.03, 0.02), new THREE.MeshBasicMaterial({ color: col, toneMapped: false }));
-    const th = -0.1 * Math.PI - K.ang(mem, T.still6 + 0.2); g.position.set(x, 0.125 * Math.cos(th), 0.125 * Math.sin(th)); g.rotation.x = th; return g; };   // on the upper cut face of the section
-  const a = mk('#ffffff', 0.046, 'T'), b = mk('#ffe14a', 0.086, 'E'); PP.turbine.add(a); PP.impeller.add(b); return [a, b]; })();
+const MARKS = (() => { const mk = (col, x, mem, R = 0.125) => { const g = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.03, 0.02), new THREE.MeshBasicMaterial({ color: col, toneMapped: false, clippingPlanes: CLIP, clipIntersection: true })   /* cut with its wheel (REVIEW2 M-A) */);
+    const th = -0.1 * Math.PI - 0.09 - K.ang(mem, T.still6 + 0.2); g.position.set(x, R * Math.cos(th), R * Math.sin(th)); g.rotation.x = th; return g; };   // on the upper cut face of the section
+  const a = mk('#ffffff', 0.046, 'T'), b = mk('#ffe14a', 0.1, 'E', 0.1); /* on the orange shell, not on the cover face */ PP.turbine.add(a); PP.impeller.add(b); return [a, b]; })();
 // props
 const fan1 = buildFan(1, '#e8ecef'), fan2 = buildFan(1, '#dfe6d8'); fan1.group.position.set(-0.32, 0, 0); fan2.group.position.set(0.32, 0, 0); fan2.group.rotation.y = Math.PI;
 const streaks = buildStreaks(); const fansG = new THREE.Group(); fansG.add(fan1.group, fan2.group, streaks.group); studio.add(fansG);
@@ -84,7 +84,7 @@ item([rods.full], T.shaft3 - 0.1, 'drop', 0.12, K.en('direct'));
 item([PP.cover], T.orange5 - 0.45, 'fly', 0.32);
 const IT_IMP = item([PP.impeller], T.orange5 - 0.45, 'fade');
 const IT_TUR = item([PP.turbine], T.blue5 - 0.3, 'fade');
-item([rods.tur], T.blue5 - 0.25, 'fade', 0, S[IX.planet]);
+item([rods.tur], T.wheel5 - 0.02, 'fade', 0, S[IX.planet]);   // turbine shaft only after the wheel has seated (REVIEW2 S-E)
 const IT_STA = item([PP.stator], T.stat8 - 0.2, 'fade');
 IT_IMP.noFlash = IT_TUR.noFlash = IT_STA.noFlash = true;   // their colour must read while presented
 item([PP.statorFix, PP.statorTube], T.stat8 + 0.5, 'fade');
@@ -107,6 +107,7 @@ item([PP.ravRing, PT.out], T.ring16 - 0.3, 'fly', 0.13);
 item([PT.clB, PT.clE, ...SH.S3], T.cl17 - 0.2, 'fade');
 item([PT.brC], T.br17 - 0.2, 'fade');
 item([PT.valve], T.valve18 - 0.3, 'rise', 0.2);
+PT.housing.traverse((o) => { if (o.isMesh) o.renderOrder = 5; });   /* REVIEW2: fixed draw order for the translucent case (precaution; no visible change) */
 item(pumpRest, T.valve18 - 0.3, 'fade');   // the pump fades in place round the shaft; only the valve body and sump rise (M11)
 // own materials per item (cloned; clip planes, section caps and tags kept) so each can fade and flash alone
 const ITEMM = [];
@@ -188,7 +189,7 @@ function pose(t) {
     let lurch = 0; if (id === 'grab') { const u = t - T.jolt13; pitch = u > 0 ? PSG * 0.12 * Math.exp(-u * 3.4) * Math.sin(u * 10.5) : 0; lurch = u > 0 ? -0.1 * Math.exp(-u * 4) * Math.sin(u * 10.5) : 0; }   // jolt on “giật”: nose-dive, forward lurch, two decaying bounces (M8)
     if (id === 'hook1') pitch = -0.012 * sm(seg(t, 0.2, 1.4)) * (1 - sm(seg(t, 4, 6)));
     const LN = K.launch(t); if (LN) pitch = -0.011 * LN.a * sm(seg(t, (id === 'weak' ? T.lw1 : T.lw2) + 0.2, (id === 'weak' ? T.lw1 : T.lw2) + 0.6));   // squat under the pull
-    car.update({ x: cx + lurch, y: 0, z: K.ROADZ, a: -Math.PI / 2, dist: K.carDist(t), v: LN ? LN.v : v, pitch }, t);
+    car.update({ x: cx + lurch, y: 0, z: K.ROADZ, a: -Math.PI / 2, dist: K.carDist(t), v: LN ? LN.v : v, pitch: id === 'grab' ? 0 : pitch, bodyPitch: id === 'grab' ? pitch : 0 }, t);   // REVIEW2 S-D: the jolt pitches the body only
     for (const m of road.userData.trees) m.visible = !((id === 'reveal' || id === 'grab' || id === 'hook1' || id === 'weak' || id === 'stator') && m.position.z < 0 && Math.abs(m.position.x - cx) < 60) && !((id === 'weak' || id === 'stator') && m.position.z > K.ROADZ && m.position.z < K.ROADZ + 18 && Math.abs(m.position.x - cx) < 25);   // no trees behind the title; none between the camera and the launching car
     sun.target.position.set(cx, 0, K.ROADZ); sun.position.set(cx + SUNDIR.x * 40, SUNDIR.y * 40, K.ROADZ + SUNDIR.z * 40); sun.target.updateMatrixWorld();
     R.shadowMap.needsUpdate = true;
@@ -256,9 +257,9 @@ function pose(t) {
   if (id === 'plates') for (const g of RT.S2) g.rotation.x = K.ang('S2', t);
   PP.ps1Ring.rotation.x = a.R1 - a.T;
   PP.ps1Rear.visible = !(id === 'planet' || id === 'hold'); PP.ps1Front.visible = true;   // far plate kept as the carrier outline (S4)
-  PP.markR.visible = PP.markC.visible = id === 'hold';
+  PP.markR.visible = false; PP.markC.visible = id === 'hold';   // ring mark removed (REVIEW2 S-F)
   { const bk = id === 'two' ? sm(seg(t, T.brakeIn15, T.brakeIn15 + 0.5)) : 0; const cm = PP.pk.D.case.material; cm.emissive.set('#ff3a2a'); cm.emissiveIntensity = 0.32 * bk; }   // the case section lit while braking (M9)
-  MARKS[0].visible = MARKS[1].visible = id === 'stop' || id === 'weak';
+  MARKS[0].visible = id === 'stop' || id === 'weak'; MARKS[1].visible = false;   // REVIEW2 M-A: the impeller mark could only sit loose on the cover's cut face; the turning orange vanes show the motion
   const p1 = K.GB.ps1, rv = K.GB.rav;
   PP.pin1.forEach((g, k) => { const phi = a.C1 + k * 2 * Math.PI / 3; g.position.set(0, p1.rc * Math.cos(phi), p1.rc * Math.sin(phi)); g.rotation.x = a.P1[k]; });
   PP.pinL.forEach((g, k) => { const phi = a.CR + k * 2 * Math.PI / 3; g.position.set(0, rv.rcL * Math.cos(phi), rv.rcL * Math.sin(phi)); g.rotation.x = a.L[k]; });
@@ -303,10 +304,14 @@ function pose(t) {
   });
   // ---- present-then-seat for impeller, turbine, stator (REVIEW1 M6): pose from K.present, own clip planes off while floating
   for (const [nm, it, g, an] of [['imp', IT_IMP, PP.impeller, a.E], ['tur', IT_TUR, PP.turbine, a.T], ['sta', IT_STA, PP.stator, a.ST]]) {
-    const pr = K.present(nm, t), floating = !!pr && pr.k < 0.999;
-    for (const m of it.mats) { const want = floating || !(m.userData.src && m.userData.src.clippingPlanes) ? null : CLIP; if (m.clippingPlanes !== want) { m.clippingPlanes = want; m.needsUpdate = true; }
-      if (m.userData.side0 === undefined) m.userData.side0 = m.side; const sd = floating ? THREE.FrontSide : m.userData.side0; if (m.side !== sd) { m.side = sd; m.needsUpdate = true; } }   // no hatched section caps while whole
-    if (nm === 'sta') for (const m of it.mats) { if (!m.color) continue; if (!m.userData.cS) m.userData.cS = m.color.clone(); const k = pr ? 1 - pr.k : 0, hot = k * (1 - sm(seg(t, T.stat8 + 1.6, T.stat8 + 2.2))) + (pr && pr.k >= 1 ? 1 - sm(seg(t, T.stat8 + 1.6, T.stat8 + 2.2)) : 0);
+    const pr = K.present(nm, t), floating = !!pr && (pr.k < 0.999 || (nm === 'sta' && t < T.lw2));   // the stator stays whole while the voice explains it; it is cut only after the cut to the car
+    // after seating, the cut opens over 0,4 s with planes of the part's own (wedge angle 0 → full), never in one frame (REVIEW2 M-C)
+    const sw = pr && !floating ? sm(seg(t, pr.t1 + 0.55, pr.t1 + 0.95)) : 1, own = sw < 0.999;
+    if (own) { const cu = K.cut(t), bh = cu.b * sw / 2, a1 = cu.c - bh, b1 = cu.c + bh; it.CL = it.CL || [new THREE.Plane(), new THREE.Plane()];
+      it.CL[0].set(TV.set(0, Math.sin(a1), -Math.cos(a1)), 0).applyMatrix4(gb.matrixWorld); it.CL[1].set(TV.set(0, -Math.sin(b1), Math.cos(b1)), 0).applyMatrix4(gb.matrixWorld); }
+    for (const m of it.mats) { const want = floating || !(m.userData.src && m.userData.src.clippingPlanes) ? null : own ? it.CL : CLIP; if (m.clippingPlanes !== want) { m.clippingPlanes = want; m.needsUpdate = true; }
+      if (m.userData.side0 === undefined) m.userData.side0 = m.side; const sd = floating || id === 'oil' ? THREE.FrontSide : m.userData.side0; /* no section caps in the oil scene; they come on under the dip into 'stop' (REVIEW2 M-C) */ if (m.side !== sd) { m.side = sd; m.needsUpdate = true; } }   // no hatched section caps while whole
+    if (nm === 'sta') for (const m of it.mats) { if (!m.color) continue; if (!m.userData.cS) m.userData.cS = m.color.clone(); const hot = pr ? 1 - sm(seg(t, T.lw2 - 0.3, T.lw2)) : 0;   // red from arrival until the cut to the car, no grey frame at the seat (REVIEW2 M-C)
       m.color.copy(m.userData.cS).lerp(TMP.set('#ff5a3a'), 0.9 * clamp(hot)); if (hot > 0.01 && m.emissive) { m.emissive.set('#ff3a2a'); m.emissiveIntensity = Math.max(m.emissiveIntensity, 0.5 * clamp(hot)); } }   // the stator ring in a strong colour while it is shown and seated (M6)
     if (!pr) { g.position.set(0, 0, 0); g.quaternion.setFromAxisAngle(XAX, an); continue; }
     QP.setFromUnitVectors(TV.set(pr.a, 0, 0), TV2.set(...pr.n)); QP.slerp(QI, pr.k); QS.setFromAxisAngle(XAX, an); g.quaternion.copy(QP).multiply(QS);
