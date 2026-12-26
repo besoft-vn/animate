@@ -40,7 +40,8 @@ Phim dọc 1080×1920, 30 fps, 165,5 s, lồng tiếng Việt (giọng đã ch�
 Số răng 6HP26: S1 37 / R1 71 / P1 17, S2 31, S3 38, R 85; tỉ số 4,171 / 2,340 / 1,521 / 1,143 / 0,867 / 0,691 / −3,403; bảng đóng 1 AD, 2 AC, 3 AB, 4 AE, 5 BE, 6 CE, R BD; bộ trước giữ mặt trời: 108/71 = 1,52; biến mô ≈ 2× lúc đứng. Bộ trước vẽ **3** hành tinh theo lời thoại (xe thật có 4, xem research.md).
 
 ## Kiểm tra
-- `node tools/layoutcheck.mjs 0.05` → PASS.
+- `node tools/layoutcheck.mjs 0.05` → PASS. `npx hyperframes@0.10.9 lint` → 0 lỗi, 0 cảnh báo. `npx hyperframes@0.10.9 check` → passed, 0 lỗi, 25 cảnh báo: 24 `line_unread` (mọi dòng đều báo 0,21 s = khoảng lấy mẫu, do SVG viết lại mỗi khung; tiêu đề thật ra đứng cả cảnh) và 1 `canvas_content_at_edge` (canvas 3D tràn viền, cố ý).
+- `python3 channel/stillcheck.py renders/final.mp4` → PASS. ebur128 (final và upload): −15,0 LUFS, đỉnh thật −2,6 dBFS; silencedetect n=−40dB:d=1: không có. 4.965 khung = 165,5 s.
 - Lưới ăn khớp + Willis: `/tmp/claude-0/s/842112162524/scratchpad/lt/mesh.cjs` (sai pha ≤ 2,3e-13 bước răng trên 1.080 thời điểm, Willis ≤ 2,6e-7; trục vào/trục ra trong cảnh đổi số khớp bảng tới 3 chữ số, mỗi số đúng 2 chồng sáng).
 
 ## Tiếng
@@ -59,12 +60,15 @@ npx hyperframes@0.10.9 render --start 0 --end 46 --output seg/lta.mp4          #
 npx hyperframes@0.10.9 render --start 46 --end 96.3 --output seg/ltb.mp4       # 1.509 khung
 npx hyperframes@0.10.9 render --start 96.3 --end 125.9 --output seg/ltc.mp4    # 888 khung
 npx hyperframes@0.10.9 render --start 125.9 --end 165.5 --output seg/ltd.mp4   # 1.188 khung
-# sửa sau duyệt (xe làm lại kín, bàn đạp, kẹp, cây sau tiêu đề): render lại 2 khoảng có xe đã render bằng mã cũ, ghép tại khung
-npx hyperframes@0.10.9 render --start 0 --end 6 --output seg/fixh.mp4          # 180 khung (cảnh mở đầu + khoang lái)
-npx hyperframes@0.10.9 render --start 91.4 --end 96.3 --output seg/fixg.mp4    # 147 khung (cảnh kẹp, khung đầu = đầu cảnh grab)
-# (đoạn c, d bắt đầu render sau khi sửa nên đã có xe mới, cảnh "two" mới, cây ẩn ở thẻ cuối)
-ffmpeg -i seg/fixh.mp4 -i seg/lta.mp4 -i seg/ltb.mp4 -i seg/fixg.mp4 -i seg/ltc.mp4 -i seg/ltd.mp4 -i audio.wav -filter_complex \
- "[1:v]trim=start_frame=180,setpts=PTS-STARTPTS[a];[2:v]trim=end_frame=1362,setpts=PTS-STARTPTS[b];[0:v][a][b][3:v][4:v][5:v]concat=n=6:v=1:a=0,fps=30[v]" \
- -map "[v]" -map 6:a -c:v libx264 -crf 14 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart renders/final.mp4
+# sửa sau duyệt: xe làm lại kín, bàn đạp có bản lề sàn, kẹp dưới phụ đề, cảnh "two" rõ ly hợp, ẩn cây sau tiêu đề;
+# rồi stillcheck báo đơ ở các cảnh sân khấu rộng → camera quét quanh mạnh hơn (hook2, direct, fans, oil, stop) và hình "leo dốc / chạy nhanh" to, chuyển động
+# đoạn c, d bắt đầu render sau các sửa nên đã đúng; chỉ render lại các khoảng có mã cũ, ghép tại khung (mọi mối ghép PSNR ≈ hai khung liền kề thường)
+npx hyperframes@0.10.9 render --start 0 --end 6 --output seg/fixh.mp4          # khung 0–179
+npx hyperframes@0.10.9 render --start 6 --end 41.2 --output seg/fixs.mp4       # khung 180–1235
+npx hyperframes@0.10.9 render --start 62.1 --end 71.9 --output seg/fixn.mp4    # khung 1863–2156
+npx hyperframes@0.10.9 render --start 91.4 --end 96.3 --output seg/fixg.mp4    # khung 2742–2888 (đầu cảnh grab)
+ffmpeg -i seg/fixh.mp4 -i seg/fixs.mp4 -i seg/lta.mp4 -i seg/ltb.mp4 -i seg/fixn.mp4 -i seg/fixg.mp4 -i seg/ltc.mp4 -i seg/ltd.mp4 -i audio.wav -filter_complex \
+ "[2:v]trim=start_frame=1236,setpts=PTS-STARTPTS[a];[3:v]split[b0][b1];[b0]trim=end_frame=483,setpts=PTS-STARTPTS[b];[b1]trim=start_frame=777:end_frame=1362,setpts=PTS-STARTPTS[c];[0:v][1:v][a][b][4:v][c][5:v][6:v][7:v]concat=n=9:v=1:a=0,fps=30[v]" \
+ -map "[v]" -map 8:a -c:v libx264 -crf 14 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart renders/final.mp4
 ffmpeg -i renders/final.mp4 -c:v libx264 -crf 19 -pix_fmt yuv420p -c:a copy -movflags +faststart renders/upload.mp4
 ```

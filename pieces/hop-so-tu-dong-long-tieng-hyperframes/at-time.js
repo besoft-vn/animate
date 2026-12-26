@@ -260,15 +260,15 @@
         if (cabin(t)) { const k = seg(t, T.hookCab, T.hookOut); return C([-0.33, 0.95 - 0.04 * k, 0.15 - 0.05 * k], [-0.3, 0.12, -0.72], 48); }
         const cx = carX(t); if (t < T.hookCab) return C([cx + 12.5 - 1.5 * u, 2.3, ROADZ + 7.5], [cx + 0.3, 0.45, ROADZ], 34);
         return C([cx - 10, 1.8, ROADZ + 9.5 + 0.8 * seg(t, T.hookOut, S[1])], [cx + 0.2, 0.45, ROADZ], 30); }
-      case 'hook2': return ovr(0.40, lerp(5.1, 4.8, e));
-      case 'direct': return ovr(0.40, lerp(4.8, 4.55, e));
-      case 'fans': return C([lerp(0.3, 0.18, e), 0.8, lerp(3.4, 3.2, e)], [0, 0.18, 0], 36);
-      case 'oil': return mixC(convClose(e * 0.4), ovr(0.4, 4.75), sm(seg(t, T.wheel5 - 0.5, S[i + 1] - 0.05)));
-      case 'stop': return ovr(0.4, lerp(4.75, 4.55, e));
+      case 'hook2': { const v = 0.5 * u + 0.5 * e; return ovr(0.40, lerp(5.4, 4.2, v), lerp(-0.1, 0.42, v)); }
+      case 'direct': { const v = 0.6 * u + 0.4 * e; return ovr(0.40, lerp(5.2, 4.45, v), lerp(0.75, -0.05, v)); }
+      case 'fans': return C([lerp(0.75, -0.2, e), 0.8, lerp(3.45, 3.15, e)], [0, 0.18, 0], 36);
+      case 'oil': return mixC(orb([0.06, 0, 0], lerp(1.05, 0.95, e), lerp(48, 64, e), 50, 38, 0.07), ovr(0.4, 4.75), sm(seg(t, T.wheel5 - 0.5, S[i + 1] - 0.05)));
+      case 'stop': { const v = 0.6 * u + 0.4 * e; return ovr(0.4, lerp(4.9, 4.0, v), lerp(-0.05, 0.5, v)); }
       case 'weak': return convClose(e);
       case 'stator': return orb([0.06, 0, 0], lerp(1.0, 0.95, e), 62, 50, 38, 0.07);
       case 'lock': return orb([0.03, 0, 0], lerp(0.92, 0.86, e), 80, 50, 38, 0.035);
-      case 'need': return C([lerp(0.05, 0.0, e), 0.55, lerp(1.25, 1.15, e)], [0, 0.11, 0], 32);
+      case 'need': return C([lerp(0.22, -0.16, e), 0.55, lerp(1.3, 1.12, e)], [0, 0.11, 0], 32);
       case 'planet': return orb([0.191, 0, 0], lerp(0.5, 0.45, e), 50, 40, 34, 0.03);
       case 'hold': return orb([0.191, 0, 0], lerp(0.45, 0.42, e), 50, 40, 34, 0.03);
       case 'grab': { if (t >= T.grabCar) { const cx = carX(t); return C([cx + 9.5, 1.5, ROADZ + 10.5], [cx + 0.3, 0.5, ROADZ], 30); } return C([0.0, 0.56, lerp(1.85, 1.75, seg(t, S[i], T.grabCar))], [0, 0.135, 0], 32); }
