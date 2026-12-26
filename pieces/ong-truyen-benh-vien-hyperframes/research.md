@@ -33,7 +33,7 @@ Cập nhật 26/12/2026. Tên hãng chỉ ghi ở đây để dẫn nguồn, **k
 
 **Chú ý #21:** trích đoạn (kho NCI BRD tóm tắt bài Makhlouf và cs., Ann Clin Biochem 2024;61:210) hiện trong ba lượt tìm kiếm, nhưng trang gốc nay chuyển hướng nên chưa mở được; tóm tắt PubMed (PMID 37921518) xác nhận bài có thật, 70 bệnh nhân, "reduces turnaround times", nhưng không in con số. Lên hình nên ghi "≈ 1 phút" và "≈ 8 phút", kèm "một nghiên cứu ở bệnh viện".
 
-| 23 | Cỡ hộp trong bệnh viện | "Our PTS carriers are 160 mm in diameter and 440 mm in length", hệ 6 m/s | V- (trích đoạn) | S18, S19 |
+| 23 | Cỡ hộp trong bệnh viện | "Our PTS carriers are 160 mm in diameter and 440 mm in length", hệ 6 m/s | V- **chỉ thấy trong trích đoạn kết quả tìm kiếm, chưa mở được trang; không đưa số này lên hình** | S18, S19 |
 
 ## B. Chỗ cần sửa so với đề bài / kịch bản
 

@@ -1,130 +1,52 @@
-// Sound for "Vượt xe ở chỗ khuất" (no narration). Every effect sits on an event of vx-time.js (same clock as the picture).
-// All effects are ElevenLabs sound effects (sfx/*.mp3 → sfx/*.f32 mono 48 kHz, see README); only the soft music bed is synthesized.
-// The listener is the camera of each moment (cams(t).main.pos): engines fall off with distance (1 / (1 + d / ref)).
-//   rider's motorbike: steady cruise loop (pitch follows speed a little), a rev-up at every pull-out; quiet in the slow-motion high view.
-//   small truck: diesel loop by distance. oncoming car: pass-by at the near misses, horn, tyre skid; crash at the contact (scene 3).
-//   rider's horn: two short beeps (impatient in scene 1; the legal warning before the right overtake in scene 6). Indicator ticks when close.
-//   bed: soft music (D minor pad, bass, plucks), ducked under the crash, never silent; plucks on hero numbers and ✓.
-// usage: node tools/audio.mjs → audio-raw.wav; then: ffmpeg -y -i audio-raw.wav -af "volume=11.6dB,alimiter=limit=0.84:level=false" audio.wav
-import fs from 'node:fs';
-import vm from 'node:vm';
-vm.runInThisContext(fs.readFileSync(new URL('../vx-time.js', import.meta.url), 'utf8'));
-const K = globalThis.VX, T = K.T, S = K.S, DUR = K.DUR;
-const SR = 48000, N = Math.ceil(DUR * SR), M = new Float32Array(N), XL = new Float32Array(N), XR = new Float32Array(N), TAU = Math.PI * 2;
-const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
-const NOTE = { C: 0, 'C#': 1, D: 2, Eb: 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, Bb: 10, B: 11 };
-const n = (s) => { const m = /^([A-G][b#]?)(\d)$/.exec(s); return midi(12 * (+m[2] + 1) + NOTE[m[1]]); };
-const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
-const seg = (t, a, b) => clamp((t - a) / (b - a));
-const sc = (t) => K.scene(t);
-const addM = (i, v) => { if (i >= 0 && i < N) M[i] += v; };
+// Sound of the narrated hospital tube film: voice (voice/voice.wav, final) on top, a soft music bed ducked under it, real recorded
+// effects (sfx/<name>.mp3 → sfx/<name>.f32: 48 kHz mono, loudnorm −20 LUFS) on the narration's word times (ot-time.js T, TRIPS).
+// A missing effect file is reported and skipped, so the mix always runs.
+// usage: node tools/audio.mjs [--list]   → audio-raw.wav (stereo 48 kHz), then the two-pass loudnorm of README.md → audio.wav
+import fs from 'node:fs'; import vm from 'node:vm';
+const at = (p) => new URL('../' + p, import.meta.url); for (const f of ['ot-lines.js', 'ot-time.js']) vm.runInThisContext(fs.readFileSync(at(f), 'utf8'), { filename: f });
+const K = globalThis.OT, T = K.T, { st, en, DUR, sm, seg, clamp } = K, SR = 48000, N = Math.ceil(DUR * SR), TAU = Math.PI * 2;
+const trip = (id) => K.TRIPS.find((r) => r.id === id);
+
+// ================= EFFECT SLOTS =================
+// file: what must be recorded, seconds · uses: [start, end, gain, options]; loop = the file is looped with a cross-fade; rate = playback speed
+const inTube = [['z1', 0.16], ['z2', 0.12], ['z3', 0.12], ['qU', 0.2], ['x1', 0.16], ['x2', 0.16], ['qW', 0.1], ['k2', 0.09], ['k3', 0.09], ['e1', 0.12], ['e2', 0.1], ['e3', 0.1]];
+export const SLOTS = {
+  ambience: { len: 20, loop: 1, what: 'busy hospital ward room tone: distant soft voices without words, faint monitor beeps, trolley wheels far away; no music', uses: [[0, S(2), 0.16], [st('launch'), T.up + 0.6, 0.1], [T.squeeze, S(11) + 0.4, 0.13], [st('many'), DUR, 0.07]] },
+  latch: { len: 1.5, what: 'plastic screw or swivel lid of a hard plastic container closing with a firm click', uses: [[K.TH2.lid[0], 0, 0.5], [T.paper + 0.55, 0, 0.45]] },
+  door: { len: 1.5, what: 'small plastic sliding door of a machine closing, soft clack', uses: [[K.TH2.door[0], 0, 0.4], [T.land + 0.7, 0, 0.35]] },
+  keypad: { len: 1, what: 'two short button presses on a medical device keypad with quiet beeps', uses: [[K.TH2.press[0], 0, 0.4]] },
+  launch: { len: 2, what: 'pneumatic tube carrier sucked away: sudden air whoosh with a dull thump at the start, rising then fading', uses: [[trip('hook').t0 - 0.05, 0, 0.75], [T.leave - 0.08, 0, 0.6], [K.tPush + 0.25, 0, 0.7], ...['z1', 'z2', 'z3', 'qU', 'x1', 'x2', 'qW', 'e1', 'e2', 'e3'].map((id) => [trip(id).t0 - 0.05, 0, id === 'qU' ? 0.35 : 0.2])] },
+  slide: { len: 1.5, what: 'felt-ringed plastic cylinder pushed into a plastic pipe, soft rubbing', uses: [[K.sIn[0] + 0.45, 0, 0.6]] },
+  blower: { len: 8, loop: 1, what: 'industrial side channel vacuum blower running steadily, deep hum with airy whine, close', uses: [[T.fan - 0.2, st('launch') - 0.1, 0.24, { rate: (t) => 0.8 + 0.2 * sm(seg(t, T.fan - 0.2, T.fan + 0.8)) }], [58.2, 64.6, 0.1], [T.fans - 0.2, T.par + 0.6, 0.14]] },
+  valve: { len: 1.5, what: 'motorised air damper valve turning over: short electric motor and a solid metal clunk, air flow changing', uses: [[T.turnv - 0.1, 0, 0.6], [62.95, 0, 0.35]] },
+  rattle: { len: 6, loop: 1, what: 'plastic carrier travelling fast inside a plastic pneumatic pipe, hollow rumble with light rattling, passing', uses: [[T.leave + 0.3, 59.7, 0.22, { rate: (t) => 0.7 + 0.12 * K.hA.v(t) }], [K.tPush + 0.2, 67.4, 0.4, { rate: (t) => 0.75 + 0.06 * K.hB.v(t) }], [67.4, T.land, 0.1, { rate: () => 0.6 }], ...inTube.flatMap(([id, g]) => { const r = trip(id); return [[r.t0 + 0.1, r.t1 - 0.1, g], [r.t2 + 0.1, r.t3 - 0.6, g]]; })] },
+  divert: { len: 2, what: 'small geared electric motor turning a mechanism for one second, then a metal clunk as it locks', uses: [[T.swing - 0.1, 0, 0.6]] },
+  blow: { len: 2, what: 'person blowing through a drinking straw, airy breath', uses: [[T.pellet - 0.5, 0, 0.4]] },
+  cushion: { len: 3.5, what: 'air being squeezed out softly: long gentle pneumatic hiss that fades away', uses: [[T.squeeze - 0.2, 0, 0.4]] },
+  land: { len: 1.5, what: 'plastic container set down softly on a rubber pad, dull soft thud with a tiny air puff', uses: [[T.land + 0.45, 0, 0.6], ...['qU', 'x2', 'qW'].map((id) => [trip(id).t3 - 0.05, 0, 0.22])] },
+  sensor: { len: 0.6, what: 'very quiet short soft electronic blip of a sensor', uses: [[T.sens, 0, 0.2], [T.report, 0, 0.16], [T.right, 0, 0.2]] },
+};
+function S(i) { return K.S[i]; }
+if (process.argv.includes('--list')) { for (const [k, s] of Object.entries(SLOTS)) console.log(`| \`sfx/${k}.mp3\` | ${s.len} s${s.loop ? ' (loop)' : ''} | ${s.uses.map((u) => u[0].toFixed(1) + (s.loop ? '–' + u[1].toFixed(1) : '')).join(', ')} | ${s.what} |`); process.exit(0); }
+
+const XL = new Float32Array(N), XR = new Float32Array(N), M = new Float32Array(N), VO = new Float32Array(N), missing = [];
+const load = (k) => { const p = at(`sfx/${k}.f32`); if (!fs.existsSync(p)) { missing.push(k); return null; } const b = fs.readFileSync(p); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 const addX = (i, v, pan = 0) => { if (i >= 0 && i < N) { XL[i] += v * Math.min(1, 1 - pan); XR[i] += v * Math.min(1, 1 + pan); } };
-// load + normalise each effect: its loudest 50 ms block → RMS 0,12
-function loadF32(f) {
-  const b = fs.readFileSync(new URL('../sfx/' + f + '.f32', import.meta.url)), a = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
-  const blk = 2400, rr = []; for (let i = 0; i + blk <= a.length; i += blk) { let s = 0; for (let k = 0; k < blk; k++) s += a[i + k] ** 2; rr.push(Math.sqrt(s / blk)); }
-  rr.sort((x, y) => y - x); const ref = rr[0] || 1e-3; const g = 0.12 / ref; for (let i = 0; i < a.length; i++) a[i] *= g; return a;
-}
-const SFX = Object.fromEntries(['bike_cruise', 'bike_rev', 'truck', 'car_pass', 'car_horn', 'skid', 'crash', 'bike_horn', 'blinker'].map((k) => [k, loadF32(k)]));
-// looped read with a 0,3 s crossfade at the seam; rate = playback speed (linear interpolation)
-function looper(buf, X = 0.3 * SR) { const L = buf.length - X; return (p) => { p = ((p % L) + L) % L; const i = Math.floor(p), f = p - i, s = (j) => (j < X ? buf[j] * (j / X) + buf[j + L] * (1 - j / X) : buf[j]); return s(i) * (1 - f) + s(Math.min(i + 1, buf.length - 1)) * f; }; }
-// one-shot: buf from offset `from` (s), placed so that sample `from` lands at time t0, gain function g(t), optional fade-in
-function shot(buf, t0, g, from = 0, fadeIn = 0.01, pan = 0, until = 1e9) {
-  const i0 = Math.round(t0 * SR), k0 = Math.round(from * SR), fi = Math.max(1, fadeIn * SR);
-  for (let k = k0; k < buf.length; k++) { const i = i0 + k - k0, t = i / SR; if (i >= N || t > until) break; if (i < 0) continue; addX(i, buf[k] * g(t) * Math.min(1, (k - k0) / fi), pan); }
-}
+const RAMP = (t, a, b, f = 0.35) => sm(seg(t, a, a + f)) * (1 - sm(seg(t, b - f, b)));
+for (const [k, s] of Object.entries(SLOTS)) { const B = load(k); if (!B) continue;
+  if (s.loop) { const X = Math.round(0.3 * SR), L = B.length - X, C = B.slice(0, L); for (let i = 0; i < X; i++) { const w = i / X; C[i] = B[i] * Math.sqrt(w) + B[L + i] * Math.sqrt(1 - w); }
+    s.uses.forEach(([a, b, g, o = {}], n) => { let p = (n * 1.37 * SR) % L; const i1 = Math.min(N, Math.round(b * SR)); for (let i = Math.max(0, Math.round(a * SR)); i < i1; i++) { const t = i / SR, j = Math.floor(p), w = p - j; addX(i, (C[j % L] * (1 - w) + C[(j + 1) % L] * w) * g * RAMP(t, a, b), 0); p += o.rate ? o.rate(t) : 1; if (p >= L) p -= L; } }); }
+  else for (const [a, , g] of s.uses) { const i0 = Math.round(a * SR), F = Math.round(0.15 * SR), L = Math.min(B.length, Math.round(s.len * 1.3 * SR)); for (let i = 0; i < L; i++) addX(i0 + i, B[i] * g * Math.min(1, (L - i) / F, (i + 1) / 200)); } }
 
-// ---- listener geometry + vehicle state cached at 100 Hz
-const CR = 100, NC = Math.ceil(DUR * CR) + 2, CAM = [], ST = [];
-for (let k = 0; k < NC; k++) { const t = Math.min(DUR - 1e-3, k / CR); CAM.push(K.cams(t).main.pos); ST.push(K.state(t)); }
-const at = (arr, t) => arr[clamp(Math.round(t * CR), 0, NC - 1)];
-const dist = (t, v) => { const c = at(CAM, t); return Math.hypot(c[0] - v.x, c[1] - (v.y || 0) - 1, c[2] - v.z); };
-const near = (d, ref) => 1 / (1 + d / ref);
-const slow = (t) => clamp(K.rate1(t)) ** 0.5;                               // slow motion: engines sink away
-const frozen = (t) => sc(t) === 3 && t >= T.hit3;
-// approach layers step down ≈ 4 dB in the last second and a −10 dB "suck-out" in the last 150 ms, so the contact is the loudest hit
-const suck = (t) => (1 - 0.684 * seg(t, T.hit3 - 0.15, T.hit3)) * (1 - 0.37 * seg(t, T.hit3 - 1.3, T.hit3 - 0.6));
-const contactCut = (t) => (frozen(t) ? Math.max(0, 1 - (t - T.hit3) / 0.04) : 1) * (sc(t) === 3 ? suck(t) : 1);
+// ================= MUSIC bed: soft chords, 84 BPM, ducked under the voice =================
+const midi = (m) => 440 * Math.pow(2, (m - 69) / 12), BEAT = 60 / 84, BAR = 4 * BEAT, PROG = [[50, 57, 62, 66], [47, 54, 62, 66], [43, 50, 59, 62], [45, 52, 61, 64]];
+const tone = (t0, d, f, amp, att, dec, h2 = 0.25) => { const i0 = Math.round(t0 * SR), L = Math.round(d * SR); for (let k = 0; k < L && i0 + k < N; k++) { const u = k / SR, e = Math.min(1, u / att) * Math.min(1, (d - u) / 0.6) * (dec ? Math.exp(-u / dec) : 1); M[i0 + k] += (Math.sin(TAU * f * u) + h2 * Math.sin(TAU * 2 * f * u + 0.4) + 0.3 * Math.sin(TAU * f * 1.003 * u + 1)) * e * amp; } };
+for (let b = 0; b * BAR < DUR; b++) { const c = b * BAR > DUR - BAR * 1.2 ? PROG[0] : PROG[b % 4], t0 = b * BAR; for (const m of c) tone(t0, Math.min(BAR + 1.2, DUR - t0), midi(m), 0.016, 0.9, 0); tone(t0, Math.min(2.2, DUR - t0), midi(c[0] - 12), 0.045, 0.02, 0.9); for (let k = 0; k < 8; k++) { const t = t0 + k * BEAT / 2; if (t > DUR - 1.6) break; tone(t, 1.2, midi(c[[1, 2, 3, 2, 1, 3, 2, 3][k]] + 12), 0.011, 0.005, 0.28, 0.15); } }
 
-// ================= MUSIC (76 BPM, D minor, soft) — ducked around the crash =================
-function pad(t0, t1, freqs, amp, att = 1.0, rel = 1.3, duck = null) { const i0 = Math.round(t0 * SR), i1 = Math.min(N, Math.round((t1 + rel) * SR)); for (let i = i0; i < i1; i++) { const t = i / SR, u = t - t0, e = Math.min(1, u / att) * (t > t1 ? Math.max(0, 1 - (t - t1) / rel) : 1) * (duck ? duck(t) : 1); let v = 0; for (const f of freqs) v += Math.sin(TAU * f * t) + 0.45 * Math.sin(TAU * f * 1.003 * t + 1) + 0.2 * Math.sin(TAU * 2 * f * t); addM(i, v * e * amp / freqs.length); } }
-function pluckM(t, f, amp, dec = 0.6) { const i0 = Math.round(t * SR), L = Math.round(dec * 3 * SR); for (let k = 0; k < L; k++) { const u = k / SR, e = Math.exp(-u / dec * 2.2) * Math.min(1, u / 0.004); addM(i0 + k, (Math.sin(TAU * f * u) + 0.3 * Math.sin(TAU * 2 * f * u) * Math.exp(-u * 6)) * e * amp); } }
-function bass(t, f, amp, d = 1.2) { const i0 = Math.round(t * SR), L = Math.round(d * SR); for (let k = 0; k < L; k++) { const u = k / SR, e = Math.exp(-u * 2.4) * Math.min(1, u / 0.02); addM(i0 + k, Math.sin(TAU * f * u) * e * amp); } }
-const duck = (t) => 1 - 0.8 * seg(t, T.hit3 - 0.05, T.hit3) * (1 - seg(t, T.hit3 + 1.8, T.hit3 + 3.6)) - 0.35 * seg(t, T.vis4, T.vis4 + 0.2) * (1 - seg(t, T.x4, T.x4 + 1.5));
-const BEAT = 60 / 76, BAR = BEAT * 4;
-const PROG = [['D3', 'F3', 'A3'], ['Bb2', 'D3', 'F3'], ['G2', 'Bb2', 'D3'], ['A2', 'C#3', 'E3']], ROOT = ['D2', 'Bb1', 'G1', 'A1'];
-const PROG2 = [['D3', 'F#3', 'A3'], ['G2', 'B2', 'D3'], ['B2', 'D3', 'F#3'], ['A2', 'C#3', 'E3']], ROOT2 = ['D2', 'G1', 'B1', 'A1'];
-for (let b = 0; b * BAR < DUR; b++) {
-  const t0 = b * BAR, major = t0 >= S[4] - 0.5, last = (b + 1) * BAR >= DUR - 1.5;
-  const ch = last ? ['D3', 'F#3', 'A3', 'D4'] : (major ? PROG2 : PROG)[b % 4], rt = (major ? ROOT2 : ROOT)[b % 4];
-  const lvl = sc(t0) === 2 ? 1.5 : 1;                                       // the slow-motion high view leans on the music
-  pad(t0, Math.min(DUR - 0.7, t0 + BAR), ch.map(n), 0.05 * lvl, 1.0, 1.3, duck);
-  if (!(t0 > T.hit3 - BAR && t0 < T.hit3 + 1.6)) bass(t0, n(rt), 0.045, 1.5);
-  for (let k = 0; k < 4; k++) { const t = t0 + k * BEAT; if (t > DUR - 1.2) break; if (Math.abs(t - T.hit3 - 0.8) < 1.0) continue; pluckM(t, n([ch[0], ch[2], ch[1], ch[2]][k]) * 2, 0.016 * duck(t) * lvl, 0.45); }
-}
-
-// ================= RIDER'S MOTORBIKE: cruise loop by distance + speed; rev-up at each pull-out =================
-{
-  const L = looper(SFX.bike_cruise); let p = 0;
-  for (let i = 0; i < N; i++) {
-    const t = i / SR, s = at(ST, t), v = s.bike.v || 0, r = sc(t) <= 3 ? K.rate1(t) : 1;
-    const rate = (0.82 + 0.3 * clamp(v / 16)) * Math.max(0.35, r);     // pitch follows speed; slow motion lowers it
-    p += rate;
-    const g = 0.55 * near(dist(t, s.bike), 4) * slow(t) * contactCut(t) * (0.6 + 0.4 * clamp(v / 14)) * (sc(t) === 7 ? 1 - seg(t, S[6] + 2, S[7] - 0.5) * 0.6 : 1);
-    if (g > 1e-4) addX(i, L(p) * g, -0.1);
-  }
-  for (const [tp, k] of [[T.poT1, 1], [T.po4, 0.9], [T.po6, 1]]) shot(SFX.bike_rev, tp - 0.55, (t) => 0.6 * k * near(dist(t, at(ST, t).bike), 4) * contactCut(t), 0, 0.15);
-}
-// ================= SMALL TRUCK: diesel loop by distance =================
-{
-  const L = looper(SFX.truck); let p = 0;
-  for (let i = 0; i < N; i++) {
-    const t = i / SR, s = at(ST, t), r = sc(t) <= 3 ? K.rate1(t) : 1; p += Math.max(0.4, r);
-    const g = 0.75 * near(dist(t, s.truck), 6) * slow(t) * contactCut(t) * (sc(t) === 7 ? 0.5 : 1);
-    if (g > 1e-4) addX(i, L(p) * g, 0.12);
-  }
-}
-// ================= ONCOMING CARS =================
-// scene 3: approach (pass-by, cut at the contact), horn, skid (bike and car both braking), crash on the white flash
-shot(SFX.car_pass, T.hit3 - 1.8, (t) => 0.55 * contactCut(t), 0, 0.3, -0.2, T.hit3 + 0.05);
-shot(SFX.car_horn, T.horn3 - 0.34, (t) => 0.45 * contactCut(t), 0, 0.01, -0.15, T.hit3 + 0.05);
-shot(SFX.skid, T.skid3 - 0.9, (t) => 0.5 * contactCut(t), 0, 0.05, 0, T.hit3 + 0.05);
-{
-  // crash file: main impact at 0,665 s lands on the contact; its later, louder second hit (1,15–1,35 s) is pulled down 6 dB
-  const t0 = T.hit3 - 0.045, ft = (t) => 0.62 + (t - t0), tail = (t) => { const f = ft(t); return 1 - 0.6 * seg(f, 1.08, 1.15) * (1 - seg(f, 1.35, 1.45)); };
-  shot(SFX.crash, t0, (t) => 1.4 * tail(t), 0.62, 0.005, 0);
-  // low body under the first hit: the same file through a 2-pole low-pass (≈ 120 Hz), first 0,3 s only
-  const lp = new Float32Array(SFX.crash.length), a = Math.exp(-TAU * 120 / SR); let y1 = 0, y2 = 0;
-  for (let i = 0; i < lp.length; i++) { y1 = (1 - a) * SFX.crash[i] + a * y1; y2 = (1 - a) * y1 + a * y2; lp[i] = y2; }
-  shot(lp, t0, (t) => 3.2 * (1 - seg(t, T.hit3 + 0.15, T.hit3 + 0.35)), 0.62, 0.003, 0);
-}
-// scene 4: the car pops over the crest — horn, skid, pass-by close to the rider
-shot(SFX.car_horn, T.horn4 - 0.34, () => 0.75, 0, 0.01, -0.2);
-shot(SFX.skid, T.skid4 - 0.8, () => 0.6, 0, 0.05, -0.1);
-{ let tp = T.vis4; for (let t = T.vis4; t < S[4]; t += 0.01) { const s = K.run2(t); if (s.car.u < s.bike.u) { tp = t; break; } } shot(SFX.car_pass, tp - 1.8, () => 0.8, 0, 0.2, -0.3); }
-// scenes 5–6: an oncoming car passes the waiting rider
-{ let tp = S[4]; for (let t = S[4]; t < S[6]; t += 0.01) { const s = K.run3(t); if (s.car.s < s.bike.s) { tp = t; break; } } shot(SFX.car_pass, tp - 1.8, () => 0.55, 0, 0.2, -0.3); }
-// ================= RIDER'S HORN + INDICATOR =================
-for (const th of [T.honk1, T.mirror6 + 0.45]) { shot(SFX.bike_horn, th, (t) => 0.7 * near(dist(t, at(ST, t).bike), 6)); shot(SFX.bike_horn, th + 0.24, (t) => 0.7 * near(dist(t, at(ST, t).bike), 6)); }
-{
-  const L = looper(SFX.blinker, 0.05 * SR); let p = 0;
-  for (let i = 0; i < N; i++) { const t = i / SR, s = at(ST, t); p += 1; const on = s.bike.blinkL || s.bike.blinkR; if (!on) { p = 0; continue; } const g = 0.35 * near(dist(t, s.bike), 2.5) * slow(t) * contactCut(t); if (g > 1e-4) addX(i, L(p) * g, -0.05); }
-}
-
-// ================= cues (musical) =================
-function pluckX(t, f, amp, dec = 0.6) { const i0 = Math.round(t * SR), L = Math.round(dec * 3 * SR); for (let k = 0; k < L; k++) { const u = k / SR, e = Math.exp(-u / dec * 2.2) * Math.min(1, u / 0.004); addX(i0 + k, (Math.sin(TAU * f * u) + 0.3 * Math.sin(TAU * 2 * f * u) * Math.exp(-u * 6)) * e * amp); } }
-[T.hero2, T.hold3, T.hero4, T.gap5, T.hero6].forEach((t, i) => { pluckX(t, n(['A5', 'D6', 'F5', 'A5', 'D6'][i]), 0.03, 0.7); pluckX(t + 0.03, n('D5'), 0.016, 0.6); });
-pluckX(T.x3 + 0.4, n('E5'), 0.03, 0.9); pluckX(T.x3 + 0.45, n('Bb4'), 0.022, 0.9); pluckX(T.x4, n('E5'), 0.026, 0.9); pluckX(T.x4 + 0.05, n('Bb4'), 0.02, 0.9);
-for (const tk of [T.blink6, T.po6 + 3.0]) pluckX(tk, n('F#6'), 0.022, 0.5);
-for (let k = 0; k < 3; k++) pluckX(T.card7 + 0.5 + k * 0.45, n(['D5', 'F#5', 'A5'][k]), 0.04, 0.9);
-
-// ---- mix + write
-const out = new Float32Array(N * 2);
-for (let i = 0; i < N; i++) { const t = i / SR, fade = Math.min(1, t / 0.3) * Math.min(1, (DUR - t) / 0.8), dd = Math.round(0.011 * SR), m = M[i], mr = i > dd ? M[i - dd] : 0; out[2 * i] = (m * 0.9 + mr * 0.1 + XL[i]) * fade; out[2 * i + 1] = (mr * 0.9 + m * 0.1 + XR[i]) * fade; }
-let pk = 0; for (const v of out) pk = Math.max(pk, Math.abs(v));
-const g = 0.89 / pk, buf = Buffer.alloc(44 + N * 4);
-buf.write('RIFF', 0); buf.writeUInt32LE(36 + N * 4, 4); buf.write('WAVEfmt ', 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22);
-buf.writeUInt32LE(SR, 24); buf.writeUInt32LE(SR * 4, 28); buf.writeUInt16LE(4, 32); buf.writeUInt16LE(16, 34); buf.write('data', 36); buf.writeUInt32LE(N * 4, 40);
-for (let i = 0; i < N * 2; i++) buf.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(out[i] * g * 32767))), 44 + i * 2);
-fs.writeFileSync(new URL('../audio-raw.wav', import.meta.url), buf);
-console.log('audio-raw.wav', DUR, 's, peak', pk.toFixed(3));
+// ================= VOICE + ducking =================
+{ const b = fs.readFileSync(at('voice/voice.wav')); let o = 12; while (b.toString('ascii', o, o + 4) !== 'data') o += 8 + b.readUInt32LE(o + 4); const n = b.readUInt32LE(o + 4) / 2; for (let i = 0; i < n && i < N; i++) VO[i] = b.readInt16LE(o + 8 + 2 * i) / 32768; }
+let env = 0; const duck = new Float32Array(N), aA = Math.exp(-1 / (0.03 * SR)), aR = Math.exp(-1 / (0.45 * SR)); let rms = 0, cnt = 0; for (let i = 0; i < N; i++) { const x = Math.abs(VO[i]); env = x > env ? aA * env + (1 - aA) * x : aR * env + (1 - aR) * x; duck[i] = clamp(env / 0.05); if (x > 0.01) { rms += x * x; cnt++; } }
+const gV = 0.11 / Math.sqrt(rms / Math.max(1, cnt)), out = Buffer.alloc(44 + N * 4); let pk = 0;
+out.write('RIFF', 0); out.writeUInt32LE(36 + N * 4, 4); out.write('WAVEfmt ', 8); out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(2, 22); out.writeUInt32LE(SR, 24); out.writeUInt32LE(SR * 4, 28); out.writeUInt16LE(4, 32); out.writeUInt16LE(16, 34); out.write('data', 36); out.writeUInt32LE(N * 4, 40);
+for (let i = 0; i < N; i++) { const f = Math.min(1, i / (0.25 * SR), (N - i) / (0.8 * SR)), d = duck[i], m = M[i] * (1 - 0.6 * d), x = 1 - 0.45 * d; for (const [c, X] of [[0, XL], [1, XR]]) { const v = Math.tanh((VO[i] * gV + m + X[i] * x * 0.55) * f); pk = Math.max(pk, Math.abs(v)); out.writeInt16LE(Math.round(clamp(v, -1, 1) * 32000), 44 + i * 4 + c * 2); } }
+fs.writeFileSync(at('audio-raw.wav'), out); console.log(`audio-raw.wav ${DUR} s, peak ${pk.toFixed(2)}`); if (missing.length) console.log('MISSING sfx (skipped): ' + missing.join(', '));
