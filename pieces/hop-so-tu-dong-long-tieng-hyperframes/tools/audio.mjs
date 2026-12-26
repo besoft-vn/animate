@@ -1,8 +1,7 @@
 // Sound for the narrated "thử lắp từng món" film. Voice (voice/voice.wav, final) on top; a soft music bed ducked under it; real
 // mechanical sounds (ElevenLabs eleven_text_to_sound_v3 effects reused from the first film, sfx/*.mp3 → sfx/*.f32, 48 kHz mono,
 // loudnorm −20 LUFS) on the narration's word times (at-time.js T). Effects sit ≈ 10 dB under the voice.
-// Missing real recordings (reported): engine stall, gear clash / grinding, electric fan. Stand-ins: idle fading with a clunk
-// (stall), two layered clunks (clash), a faint oil hiss under the airflow streaks (fan). No synthesized noise effects.
+// Engine stall (stall2), gear clash / grinding (grind2) and electric fan (fan2) are their own ElevenLabs effects.
 // usage: node tools/audio.mjs → audio-raw.wav (stereo 48 kHz) + stems/; loudness: see README (two-pass loudnorm to −15 LUFS).
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -56,19 +55,19 @@ const st = (k) => K.st(k), en = (k) => K.en(k);
 play(rev, 0, en('hook1') + 0.3, (t) => 0.55 * win(t, 0.2, en('hook1')) * (K.cabin(t) ? 0.55 : 1), (t) => 0.7 + 0.5 * (K.drive(t).rpm - 900) / 1800);
 for (const ts of K.tShift) if (ts < en('hook1')) shot('clunk2.f32', ts + 0.1, 0.12, 0, 0, 0.2);
 // direct: engine runs (idle → load), brake clamps, the engine labours and dies
-play(idle, T.shaft3, T.stall3 + 0.25, (t) => 0.5 * win(t, T.shaft3 + 0.3, T.stall3, 0.4, 0.25), (t) => (t < T.brake3 ? 1 : 1 - 0.45 * seg(t, T.brake3, T.stall3)));
+play(idle, T.shaft3, T.stall3 + 0.25, (t) => 0.5 * win(t, T.shaft3 + 0.3, T.stall3 - 0.75, 0.4, 0.4), (t) => (t < T.brake3 ? 1 : 1 - 0.45 * seg(t, T.brake3, T.stall3)));
 shot('clunk1.f32', T.brake3 + 0.05, 0.35, 0, 0, 0.25);
-shot('clunk2.f32', T.stall3 - 0.05, 0.4, 0, 0, 0.3);
-// fans: a faint airflow (oil hiss stand-in) while the streaks run
-play(hiss, T.on4, en('fans'), (t) => 0.12 * win(t, T.wind4, en('fans') - 0.2, 0.6, 0.4), () => 0.8);
+shot('stall2.f32', T.stall3 - 0.95, 0.85, 1.6, 0, 0.3, 0, 0.35);
+// fans: switch click, motor and airflow from the word "bật"
+{ const F = loadF32('fan2.f32'); play(F, T.on4 - 0.1, en('fans') + 0.2, (t) => 0.4 * win(t, T.on4, en('fans') - 0.2, 0.1, 0.4) * (t < T.on4 - 0.1 + F.length / SR ? 1 : 0)); }
 // converter scenes: engine idling the whole time, oil hiss under it; brake clunk; lock-up clunk
 play(idle, T.eng5 - 0.3, en('lock') + 0.2, (t) => 0.32 * win(t, T.eng5, en('lock'), 0.4, 0.3), (t) => 1 + 0.12 * seg(t, T.launch8, T.x2_8) * (t < st('lock') ? 1 : 0));
 play(hiss, T.oil5, en('lock'), (t) => 0.14 * win(t, T.splash5 - 0.3, en('lock') - 0.3, 0.6, 0.3) * (1 - 0.6 * seg(t, T.press9, T.one9)), () => 1, 0.2);
 shot('clunk1.f32', T.brake6 + 0.05, 0.28, 0, 0, 0.25);
 shot('clunk2.f32', T.press9 + 0.25, 0.25, 0, 0, 0.25);
-// need: gears spinning, then the clash (two clunks layered)
+// need: gears spinning, then the clash (grinding teeth over a clunk)
 play(whine, T.pairs10, T.clash10 + 0.05, (t) => 0.25 * win(t, T.pairs10 + 0.3, T.clash10, 0.4, 0.05), () => 1.1);
-shot('clunk1.f32', T.clash10, 0.55, 0, 0, 0.3, -0.2); shot('clunk2.f32', T.clash10 + 0.04, 0.5, 0, 0, 0.3, 0.2);
+shot('clunk1.f32', T.clash10, 0.35, 0, 0, 0.3, -0.2); shot('grind2.f32', T.clash10 - 0.05, 0.8, 0.3, 0, 0.3);
 // planet / hold: a light gear whine
 play(whine, st('planet') + 1, en('hold'), (t) => 0.13 * win(t, T.mesh11 - 0.4, en('hold') - 0.3, 0.8, 0.4), () => 0.85);
 // grab: drum spinning, hard clamp
