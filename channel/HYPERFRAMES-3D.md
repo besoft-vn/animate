@@ -22,6 +22,7 @@ Mẫu để chép: `pieces/diem-mu-xe-tai-hyperframes/` (21/12/2026, 73 giây). 
 - **Đồ vật bên trong cabin không được che vật chính.** Ví dụ lỗi vòng 2 video điểm mù: cụm đồng hồ ngang tầm đầu che mất tài xế.
 - **Linh kiện bên trong khớp bản vẽ kỹ thuật thật** (góp ý 23/12): tìm ảnh, bản vẽ thật trước khi dựng; ghi nguồn và kích thước từng bộ phận trong research.md; chưa xác nhận được thì ghi "minh hoạ".
 - **Góc quay phải ấn tượng, một mạch theo chuyển động** (góp ý 23/12, video đầu máy): với chuỗi truyền động (máy → máy phát → động cơ → bánh răng → bánh xe…), sau cảnh quay chậm thì tăng về tốc độ thật rồi **lia liên tục một cú máy**, không cắt cảnh, không tối màn, đi theo dòng năng lượng từ điểm đầu tới điểm cuối của chuyển động. Mọi bộ phận dọc đường vẫn chạy đồng bộ. Đường máy quay mượt (spline), không xuyên qua vật đặc; tiêu đề đổi theo từng chặng bằng chuyển chữ mờ.
+- **Vật mờ dần không được "chớp" trong một khung hình:** không bật/tắt `depthWrite` hay `castShadow` theo ngưỡng độ mờ; vật liệu hai mặt khi trong suốt đặt `forceSinglePass`; hạt, vệt khí nằm sau vật đang hiện dần phải mờ theo vật đó. Quét từng khung hình ở mọi đoạn mờ dần trước khi dựng cả phim.
 - **Không logo, không tên hãng.** Kích thước ước lượng ghi "≈" và gắn nhãn "minh hoạ".
 
 ## 3. Dựng khung dự án
