@@ -12,10 +12,10 @@ Mô hình chung cỡ CFM56-7B / V2500 (hai trục, quạt 1,55 m, tỉ số vòn
 | 4 | 22,5–29,5 | 2. Nén | ≈ 30 lần · "máy nén" | Máy nén lắp vào; hạt khí dày lên, đổi màu |
 | 5 | 29,5–36 | 3. Đốt | ≈ 1.400 °C · "buồng đốt" | Buồng đốt vành khăn lắp vào, vòi phun, lửa 31,8 s |
 | 6 | 36–42 | 4. Phụt | "cửa xả" | Cửa xả lắp vào, khí nóng lao ra |
-| 7 | 42–48,5 | Khí nóng quay turbine | "turbine" | Trục ngoài sáng cam: turbine cao áp → máy nén |
-| 8 | 48,5–55 | Tự nuôi chính nó | "turbine sau" | Phần cao áp mờ đi, trục trong sáng xanh: turbine thấp áp → quạt |
+| 7 | 42–48,5 | Khí nóng quay tua-bin | "tua-bin" | Trục ngoài sáng cam: tua-bin cao áp → máy nén |
+| 8 | 48,5–55 | Tự nuôi chính nó | "tua-bin sau" | Phần cao áp mờ đi, trục trong sáng xanh: tua-bin thấp áp → quạt |
 | 9 | 55–61,5 | Đa phần đi vòng ngoài / Cứ 6 phần khí, 5 phần không vào lõi | ≈ 80 % lực đẩy | Vỏ lõi khép lại, luồng xanh đi vòng ngoài |
-| 10 | 61,5–80 | **Một cú máy liền**: Bay theo luồng khí → Qua máy nén (68,1) → Qua buồng đốt (72,0) → Qua turbine (73,7) → Phụt ra sau (76,3) | chậm lại → tốc độ thật (78,5) | Trước quạt → lách giữa hai cánh quạt → trên các tầng nén → qua lửa → trên turbine → cửa xả → ra ngoài, quay nhìn lại |
+| 10 | 61,5–80 | **Một cú máy liền**: Bay theo luồng khí → Qua máy nén (68,1) → Qua buồng đốt (71,5) → Qua tua-bin (74,3) → Phụt ra sau (76,5) | chậm lại → tốc độ thật (78,5) | Trước quạt → lách giữa hai cánh quạt → trên các tầng nén → qua lửa → trên tua-bin → cửa xả → ra ngoài, quay nhìn lại |
 | 11 | 80–85 | Hút, nén, đốt, phụt / Trở lại tốc độ thật | – | Vẫn cú máy đó, thấy cả máy bay |
 | 12 | 85–90,5 | Thẻ kết 5,5 s, 3 ý | – | Vẫn cú máy đó |
 
@@ -24,7 +24,7 @@ Mô hình chung cỡ CFM56-7B / V2500 (hai trục, quạt 1,55 m, tỉ số vòn
 - `pl-time.js`: đồng hồ chung (`S`, `T`, tốc độ trục, quãng đường, tư thế máy bay, camera, `TK` = khung khoá cú máy liền, `looks(t)` = bộ phận hiện/mờ/sáng).
 - `engine.js`, `aircraft.js`: mô hình (cánh dạng instanced). `gl.js`: thế giới WebGL (khí, lửa, bóng, ánh sáng). `index.html`: chữ SVG.
 - Chiều quay: cả hai trục thuận chiều kim đồng hồ nhìn từ sau (`rotation.x = -θ`). Khung động cơ: x hướng ra sau, y lên, z sang trái máy bay.
-- Chống ảo giác quay ngược: cánh rắn chỉ vẽ khi mỗi khung đi chưa tới nửa bước cánh; nhanh hơn thì chuyển thành đĩa nhoè có vệt mờ trôi đúng chiều. Trong cú máy, tốc độ tăng 0,045 → 81 vòng/s ở 75,2–78,8 s, sau khi máy quay đã qua turbine.
+- Chống ảo giác quay ngược: cánh rắn chỉ vẽ khi mỗi khung đi chưa tới nửa bước cánh (mờ dần từ 0,41 tới 0,50 bước/khung); nhanh hơn thì chuyển thành đĩa nhoè có vệt mờ trôi đúng chiều. Trong cú máy, tốc độ tăng 0,045 → 81 vòng/s ở 75,7–79,0 s, sau khi máy quay đã qua tua-bin.
 - Trong cú máy liền, các hàng cánh đứng và vỏ được cắt một rãnh ±0,6 rad ở phía trên để máy quay có lối đi (minh hoạ).
 
 ## Lệnh
@@ -36,3 +36,4 @@ node tools/audio.mjs               # cần đủ file trong sfx/ → audio.wav (
 npx hyperframes@0.10.9 render --output renders/final.mp4   # ≈ 1–1,5 s/khung, 2715 khung
 ```
 `audio.wav` không nằm trong git: phải chạy `tools/audio.mjs` trước khi render.
+- Trong cú máy, vỏ lõi từ x = 0,62 m trở ra sau là ống kín (nhóm `.B` trong `engine.js`), nên chỉ thấy trời đất qua miệng ống xả; khi ra ngoài, `poseJets` trong `gl.js` vẽ cùng một luồng phụt cho cả hai động cơ (tốc độ vệt là minh hoạ).

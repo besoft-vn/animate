@@ -22,16 +22,20 @@ function load(name) {
   const srt = [...E].sort((a, b) => a - b), top = srt[Math.floor(nW * 0.95)] || 1e-9, th = top * 0.12;
   let a = E.findIndex((v) => v > th), b = nW - 1; while (b > a && E[b] < th) b--;
   const sm50 = E.map((_, i) => { let s = 0, n = 0; for (let k = -25; k <= 25; k++) if (E[i + k] !== undefined) { s += E[i + k]; n++; } return s / n; }); let pk = a; for (let i = a; i <= b; i++) if (sm50[i] > sm50[pk]) pk = i;
+  const mx = Math.max(...E), hit = E.findIndex((v) => v > Math.max(top * 0.3, 0)), snap = E.findIndex((v) => v > mx * 0.35); let last = nW - 1; while (last > 0 && E[last] < mx * 0.5) last--; while (last > 0 && E[last - 1] > mx * 0.2) last--;   // attack (−10 dB re the active level), first strong click, start of the last strong click
   const act = E.slice(a, b + 1), rms = Math.sqrt(act.reduce((s, v) => s + v * v, 0) / act.length), g = 0.1 / rms;     // active part to −20 dBFS RMS
-  for (let i = 0; i < B.length; i++) B[i] *= g; report.push(`${name}: onset ${(a / 100).toFixed(2)} s, end ${(b / 100).toFixed(2)} s, peak ${(pk / 100).toFixed(2)} s, level ${(20 * Math.log10(rms)).toFixed(1)} dBFS`);
-  return { name, B, on: a / 100, end: (b + 1) / 100, pk: pk / 100 };
+  for (let i = 0; i < B.length; i++) B[i] *= g; report.push(`${name}: onset ${(hit / 100).toFixed(2)} s, end ${(b / 100).toFixed(2)} s, peak ${(pk / 100).toFixed(2)} s, level ${(20 * Math.log10(rms)).toFixed(1)} dBFS`);
+  return { name, B, on: a / 100, end: (b + 1) / 100, pk: pk / 100, hit: hit / 100, snap: snap / 100, last: last / 100 };
 }
 const F = {}; for (const n of ['takeoff_roar', 'runway_roll', 'clip_snap', 'balloon_release', 'metal_dock', 'fan_buzz', 'compressor_whine', 'igniter_light', 'combustor_rumble', 'exhaust_jet', 'spool_up', 'flyby']) F[n] = load(n);
+// slow levelling of a loop file (0.8 s RMS to −20 dBFS, at most +14 dB) so that a surge in the recording does not repeat with every turn of the loop
+function level(f) { const W = Math.round(0.05 * SR), nW = Math.floor(f.B.length / W), E = Array.from({ length: nW }, (_, i) => { let e = 0; for (let k = 0; k < W; k++) e += f.B[i * W + k] ** 2; return e / W; }), G = E.map((_, i) => { let s = 0, n = 0; for (let k = -8; k <= 8; k++) if (E[i + k] !== undefined) { s += E[i + k]; n++; } return Math.min(5, 0.1 / Math.sqrt(s / n + 1e-12)); }); for (let i = 0; i < f.B.length; i++) { const q = Math.min(nW - 1.001, Math.max(0, i / W - 0.5)), j = Math.floor(q); f.B[i] *= G[j] + (G[j + 1] - G[j]) * (q - j); } }
 // seamless loop from the steady part
-function loop(f, xf = 0.5) { if (!f) return null; const L0 = f.end - f.on, a = Math.round((f.on + Math.min(0.5, L0 * 0.08)) * SR), b = Math.round((f.end - Math.min(0.5, L0 * 0.08)) * SR), x = Math.round(Math.min(xf, L0 / 4) * SR), L = b - a - x, o = new Float32Array(L); for (let k = 0; k < L; k++) o[k] = f.B[a + k]; for (let k = 0; k < x; k++) { const w = k / x; o[k] = f.B[a + k] * Math.sqrt(w) + f.B[b - x + k] * Math.sqrt(1 - w); } return o; }
+function loop(f, xf = 0.5) { if (!f) return null; level(f); const L0 = f.end - f.on, a = Math.round((f.on + Math.min(0.5, L0 * 0.08)) * SR), b = Math.round((f.end - Math.min(0.5, L0 * 0.08)) * SR), x = Math.round(Math.min(xf, L0 / 4) * SR), L = b - a - x, o = new Float32Array(L); for (let k = 0; k < L; k++) o[k] = f.B[a + k]; for (let k = 0; k < x; k++) { const w = k / x; o[k] = f.B[a + k] * Math.sqrt(w) + f.B[b - x + k] * Math.sqrt(1 - w); } return o; }
 function play(L, t0, t1, g, r = () => 1) { if (!L) return; const i0 = Math.max(0, Math.round(t0 * SR)), i1 = Math.min(N, Math.round(t1 * SR)); let p = 0; for (let i = i0; i < i1; i++) { const t = i / SR, a = g(t), q = p % L.length, j = Math.floor(q), w = q - j; if (a > 1e-5) X[i] += (L[j] * (1 - w) + L[(j + 1) % L.length] * w) * a; p += r(t); } }
 // one-shot: file time `ref` (measured onset by default) lands exactly on event time t0
-function shot(f, t0, gain, { ref = f && f.on, max = 99, out = 0.15, env = () => 1 } = {}) { if (!f) return; const a = Math.round(Math.max(0, Math.min(ref, f.on) - 0.01) * SR), b = Math.min(f.B.length, Math.round(Math.min(f.end + 0.05, ref + max) * SR)), i0 = Math.round((t0 - ref) * SR), O = Math.round(out * SR); for (let k = a; k < b; k++) { const i = i0 + k; if (i >= 0 && i < N) X[i] += f.B[k] * gain * Math.min(1, (b - k) / O, (k - a) / 240) * env(i / SR); } }
+const SHOTS = [];
+function shot(f, t0, gain, { ref = f && f.hit, find = 'hit', max = 99, out = 0.15, env = () => 1 } = {}) { if (!f) return; const a = Math.round(Math.max(0, Math.min(ref, f.on) - 0.01) * SR), b = Math.min(f.B.length, Math.round(Math.min(f.end + 0.05, ref + max) * SR)), i0 = Math.round((t0 - ref) * SR), O = Math.round(out * SR); const Y = new Float32Array(b - a); for (let k = a; k < b; k++) { const i = i0 + k; if (i >= 0 && i < N) X[i] += (Y[k - a] = f.B[k] * gain * Math.min(1, (b - k) / O, (k - a) / 240) * env(i / SR)); } SHOTS.push({ name: f.name, t0, find, s0: i0 + a, Y }); }
 // ================= music bed =================
 const NOTE = { C: 0, 'C#': 1, D: 2, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, B: 11 }, n = (s) => { const m = /^([A-G]#?)(\d)$/.exec(s); return 440 * 2 ** ((12 * (+m[2] + 1) + NOTE[m[1]] - 69) / 12); }, addM = (i, v) => { if (i >= 0 && i < N) M[i] += v; };
 function pad(t0, t1, fr, amp, att, rel) { for (let i = Math.round(t0 * SR); i < Math.min(N, Math.round((t1 + rel) * SR)); i++) { const t = i / SR, e = Math.min(1, (t - t0) / att) * (t > t1 ? Math.max(0, 1 - (t - t1) / rel) : 1); let v = 0; for (const f of fr) v += Math.sin(TAU * f * t) + 0.45 * Math.sin(TAU * f * 1.003 * t + 1) + 0.2 * Math.sin(TAU * 2 * f * t); addM(i, v * e * amp / fr.length); } }
@@ -50,15 +54,15 @@ const real = (t) => sm(seg(t, K.RAMP[0], K.RAMP[1]));                      // 0 
 play(ROAR, 0, 9.2, (t) => 0.75 * win(-1, S[1], 0.1, 0.4)(t));
 play(ROAR, 77, DUR, (t) => 0.42 * sm(seg(t, 77.5, 79.5)) * (1 - 0.45 * seg(t, 82, 85)) * endFade(t), () => 0.9);
 play(ROLL, 0, T.lift + 0.4, (t) => 0.55 * (1 - 0.35 * seg(t, T.rot[0], T.lift)) * (1 - seg(t, T.lift, T.lift + 0.25)), (t) => 0.9 + 0.1 * (K.speed(Math.min(t, 8.9)) / K.speed(0)));
-shot(F.clip_snap, T.release, 0.6, { max: 0.8 }); shot(F.balloon_release, T.release + 0.03, 0.75, { max: S[2] - T.release - 0.1, out: 0.5 });
-for (const k of [T.open3, T.in4, T.in5, T.in6, T.in7, T.in8, T.close9]) shot(F.metal_dock, k[1] - 0.12, 0.38, { ref: F.metal_dock && F.metal_dock.pk, max: 1.0 });
+shot(F.clip_snap, T.release, 0.8, { ref: F.clip_snap && F.clip_snap.snap, find: 'snap', max: 0.8 }); shot(F.balloon_release, T.release + 0.03, 0.75, { max: S[2] - T.release - 0.1, out: 0.5, env: (t) => sm(seg(t, T.release - 0.06, T.release + 0.02)) });
+for (const k of [T.open3, T.in4, T.in5, T.in6, T.in7, T.in8, T.close9]) shot(F.metal_dock, k[1] - 0.12, 0.38, { ref: F.metal_dock && F.metal_dock.pk, find: 'pk', max: 1.0 });
 play(FAN, S[2], S[9] + 7, sum([0.55, win(16.6, S[3])], [0.32, win(S[7], S[8])], [0.55, win(S[8], S[9])], [0.45, win(S[9], 68)]), (t) => (K.inTake(t) ? 0.7 : K.scene(t) === 3 ? 0.8 : 0.9));
 play(WHINE, S[3], 73, sum([0.30, win(22.8, S[4])], [0.22, win(S[6], S[7])], [0.12, win(S[7], S[8])], [0.28, win(68, 72.4, 1.2, 1)]), (t) => (K.inTake(t) ? 0.6 : 0.7));
-shot(F.igniter_light, T.ign5 - 0.25, 0.7, { max: 1.8 });
+shot(F.igniter_light, T.ign5, 0.7, { ref: F.igniter_light && F.igniter_light.last, find: 'last', max: 1.8 });      // the last strong click lights the flame
 play(COMB, T.ign5, 76, sum([0.6, win(T.ign5 + 0.5, S[5], 0.6)], [0.3, win(S[5], S[6])], [0.42, win(S[6], S[7])], [0.7, win(71.8, 74.6, 1.8, 1.4)]), () => 0.9);
 play(JET, S[5], 80, sum([0.6, win(T.flow6, S[6], 0.8)], [0.22, win(S[8], S[9])], [0.7, win(76.4, 78.8, 1.4, 1.6)]), (t) => (K.inTake(t) ? 0.75 + 0.25 * real(t) : 0.85));
-shot(F.spool_up, K.RAMP[1], 0.6, { ref: F.spool_up && Math.max(F.spool_up.on + 1, F.spool_up.end - 0.8), out: 1.0, env: (t) => sm(seg(t, 73.0, 75.5)) });
-shot(F.flyby, 80.4, 0.6, { ref: F.flyby && F.flyby.pk, out: 1.0 });
+shot(F.spool_up, K.RAMP[1], 0.6, { ref: F.spool_up && Math.max(F.spool_up.on + 1, F.spool_up.end - 0.8), find: '', out: 1.0, env: (t) => 0.12 + 0.88 * sm(seg(t, 73.0, K.RAMP[1])) });
+shot(F.flyby, 80.4, 0.6, { ref: F.flyby && F.flyby.pk, find: 'pk', out: 1.0 });
 // ================= mix, write, loudness =================
 const out = new Float32Array(N * 2), dd = Math.round(0.011 * SR); for (let i = 0; i < N; i++) { const t = i / SR, f = Math.min(1, t / 0.12) * Math.min(1, (DUR - t) / 0.8), m = M[i], mr = i > dd ? M[i - dd] : 0; out[2 * i] = (m * 0.9 + mr * 0.1 + X[i]) * f; out[2 * i + 1] = (mr * 0.9 + m * 0.1 + X[i]) * f; }
 const raw = OUT.replace(/\.wav$/, '-raw.wav'); let pk = 0; for (const v of out) pk = Math.max(pk, Math.abs(v)); const g = 0.7 / pk, buf = Buffer.alloc(44 + N * 4);
@@ -68,3 +72,11 @@ const ff = (a) => String(spawnSync('ffmpeg', ['-hide_banner', '-y', ...a]).stder
 let dB = -15 - lufs(raw), L = 0; for (let k = 0; k < 4; k++) { ff(['-i', raw, '-af', `volume=${dB.toFixed(2)}dB,alimiter=limit=0.82:level=false`, '-ar', '48000', '-c:a', 'pcm_s16le', OUT]); L = lufs(OUT); if (Math.abs(L + 15) < 0.15) break; dB += -15 - L; }
 const sil = (ff(['-i', OUT, '-af', 'silencedetect=n=-40dB:d=1', '-f', 'null', '-']).match(/silence_start: [\d.]+/g) || []);
 console.log(report.join('\n')); console.log(`${OUT}: ${DUR} s, gain ${dB.toFixed(1)} dB, ${L.toFixed(1)} LUFS, ${sil.length ? 'FAIL silence > 1 s at ' + sil.join(', ') : 'no silence > 1 s'}`);
+// ================= check: where does each one-shot land in the finished file, and is it heard above the rest? =================
+{ const d = fs.readFileSync(OUT), o = d.indexOf('data') + 8, W = 480, mono = (i) => (i >= 0 && i < N ? (d.readInt16LE(o + i * 4) + d.readInt16LE(o + i * 4 + 2)) / 65536 : 0); let bad = 0;
+  for (const q of SHOTS) { if (!q.find) { console.log(`${q.name}: continuous rise, reaches its top at ${q.t0.toFixed(2)} s`); continue; }
+    // cross-correlate the finished mix with the effect alone (±0.15 s) → the offset at which it really sits
+    const c0 = Math.max(0, Math.round((q.t0 - 0.15) * SR) - q.s0), c1 = Math.min(q.Y.length, Math.round((q.t0 + (q.find === 'pk' ? 0.3 : 0.2)) * SR) - q.s0); let best = -1, bl = 0; for (let l = -7200; l <= 7200; l += 12) { let c = 0; for (let k = c0; k < c1; k += 3) c += q.Y[k] * mono(q.s0 + k + l); if (c > best) { best = c; bl = l; } }
+    let e1 = 0, e2 = 0; for (let k = c0; k < c1; k++) { const i = q.s0 + k, m = X[i] + (M[i] || 0) * 0.5 - q.Y[k]; e1 += q.Y[k] ** 2; e2 += m * m; } const off = bl / SR, ok = Math.abs(off) <= 0.034; if (!ok) bad++;
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${q.name} (${q.find}) on ${q.t0.toFixed(2)} s: offset ${(off * 1000).toFixed(0)} ms, ${(10 * Math.log10(e1 / (e2 + 1e-12))).toFixed(1)} dB over the rest`); }
+  console.log(bad ? `one-shots: ${bad} FAIL` : 'one-shots: ALL PASS'); }

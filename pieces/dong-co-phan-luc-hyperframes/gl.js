@@ -26,8 +26,8 @@ const fill = new THREE.PointLight('#fff2e0', 0, 6, 1.4), fire = new THREE.PointL
 const engine = buildEngine(), plane = buildAircraft(engine), world = buildWorld(), bal = buildBalloon();
 scene.add(plane.g, world.w, bal.g, bal.peg);
 // table top under the balloon: planks give a fixed reference, so its motion is seen
-const table = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: canvasTex(1024, 512, (g, w, h) => { const r = prng(6); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const v = 0.9 + 0.16 * r(); g.fillStyle = `rgb(${196 * v | 0},${160 * v | 0},${118 * v | 0})`; const x = (i + (j % 2) * 0.5) * 256; for (const X of [x, x - 1024]) { g.fillRect(X, j * 128, 255, 126); g.strokeStyle = 'rgba(110,78,48,.25)'; for (let k = 0; k < 9; k++) { g.beginPath(); const y = j * 128 + 8 + k * 13; g.moveTo(X, y); g.bezierCurveTo(X + 80, y + r() * 8 - 4, X + 170, y + r() * 8 - 4, X + 255, y); g.stroke(); } } } g.fillStyle = 'rgba(70,48,30,.6)'; for (let j = 0; j <= 4; j++) g.fillRect(0, j * 128 - 2, w, 3); }, [6, 1.6]), roughness: 0.55 }));
-table.position.set(0, -0.62, 0.1); table.receiveShadow = true; scene.add(table);
+const table = new THREE.Mesh(new THREE.PlaneGeometry(18, 7.2).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: canvasTex(1024, 512, (g, w, h) => { const r = prng(6); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const v = 0.9 + 0.16 * r(); g.fillStyle = `rgb(${196 * v | 0},${160 * v | 0},${118 * v | 0})`; const x = (i + (j % 2) * 0.5) * 256; for (const X of [x, x - 1024]) { g.fillRect(X, j * 128, 255, 126); g.strokeStyle = 'rgba(110,78,48,.25)'; for (let k = 0; k < 9; k++) { g.beginPath(); const y = j * 128 + 8 + k * 13; g.moveTo(X, y); g.bezierCurveTo(X + 80, y + r() * 8 - 4, X + 170, y + r() * 8 - 4, X + 255, y); g.stroke(); } } } g.fillStyle = 'rgba(70,48,30,.6)'; for (let j = 0; j <= 4; j++) g.fillRect(0, j * 128 - 2, w, 3); }, [12, 4.8]), roughness: 0.55 }));
+table.position.set(0, -0.62, 0.1); table.receiveShadow = true; { const tp = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 1.1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#f4f1e6', roughness: 0.8 })); tp.position.set(0.12, 0.002, 0.25); tp.receiveShadow = true; table.add(tp); }   /* tape = start line */ scene.add(table);
 const E = engine.root;
 // fan of the right engine: copies of the left engine's fan group that follow it exactly (same spool speed, same direction)
 const RF = []; { const rf = plane.right.children[0]; for (const q of engine.parts.fan.groups) { const c = q.clone(true), a = [], b = []; q.traverse((o) => a.push(o)); c.traverse((o) => b.push(o)); rf.add(c); a.forEach((o, i) => RF.push([o, b[i]])); } }
@@ -55,6 +55,7 @@ const TC = [[0, [0.42, 0.74, 1.0]], [110, [0.62, 0.86, 1.0]], [350, [1.0, 0.93, 
 const tcol = (c) => { let i = 0; while (i < TC.length - 2 && c > TC[i + 1][0]) i++; const u = clamp((c - TC[i][0]) / (TC[i + 1][0] - TC[i][0])); return TC[i][1].map((v, k) => lerp(v, TC[i + 1][1][k], u)); };
 const frac = (x) => x - Math.floor(x);
 const swBy = (x) => 0.5 * clamp((x - 0.17) / 0.49), swCo = (x) => 0.42 * clamp((x - 0.17) / 0.4) + 0.3 * clamp((x - 0.95) / 0.5);
+let jetK = 0;
 function poseAir(t) {
   const q = K.air(t), tau = K.tau(t), take = K.inTake(t), st = K.STUDIO(K.scene(t)), fr = K.flow(t); flow.visible = q.core > 0 || q.by > 0; if (!flow.visible) return;
   const real = take ? sm(seg(t, 76, 78.6)) : 0, [xa, xb] = K.dom(t), dA = [G.TRC.tau(xa), G.TRB.tau(xa)], dL = [G.TRC.tau(xb) - dA[0], G.TRB.tau(xb) - dA[1]];
@@ -65,25 +66,49 @@ function poseAir(t) {
     const rad = p.core ? G.rCore : G.rBy, sw = p.core ? swCo : swBy, a1 = p.a - sw(x), a0 = p.a - sw(x0), r1 = rad(x, p.f), r0 = rad(x0, p.f);
     aA.setXYZ(i, x0, r0 * Math.cos(a0), r0 * Math.sin(a0)); aB.setXYZ(i, x, r1 * Math.cos(a1), r1 * Math.sin(a1));
     let al = (p.core ? q.core : q.by) * clamp((lim - x) / 0.12) * clamp((x + 2.6) / 0.5) * clamp((8.6 - x) / 3.5);
-    if (st) al *= clamp((x + 1.9) / 0.5); if (take && x > 3.1) al *= lerp(1, 0.45, real); if (take && x < -0.95) al *= 1 - real;
+    if (st) al *= clamp((x + 1.9) / 0.5); if (take && x > (p.core ? 3.0 : 2.2)) al *= 1 - jetK; if (take && x < -0.95) al *= 1 - real;
     al *= clamp((tt - dA[ci]) / 0.15) * clamp((dA[ci] + dL[ci] - tt) / 0.3); if (p.core && i / NC > share) al = 0; const c = p.core ? tcol(G.tempC(x)) : TC[0][1]; aC.setXYZW(i, c[0], c[1], c[2], al * 0.92); aW.setX(i, (x > 0.9 && x < 1.5 && p.core ? 0.0034 : 0.0052) * p.s * (st && x > 3.1 ? 1.4 : 1));
   }
   for (const a of [aA, aB, aC, aW]) a.needsUpdate = true;
 }
 // ---------------- flames: 20 jets behind the fuel nozzles (additive sprites moving rearward)
-const NF = 20 * 16, fr0 = prng(8), FL = Array.from({ length: NF }, (_, i) => ({ k: i % 20, u: fr0(), dr: fr0() - 0.5, da: fr0() - 0.5, s: 0.7 + 0.6 * fr0() }));
+const NF = 20 * 34, fr0 = prng(8), FL = Array.from({ length: NF }, (_, i) => ({ k: i % 20, u: fr0(), dr: fr0() - 0.5, da: fr0() - 0.5, s: 0.7 + 0.6 * fr0() }));
 const soft = canvasTex(64, 64, (g) => { const k = g.createRadialGradient(32, 32, 0, 32, 32, 32); k.addColorStop(0, 'rgba(255,255,255,1)'); k.addColorStop(0.35, 'rgba(255,255,255,.55)'); k.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); });
 const flG = new THREE.InstancedBufferGeometry(); flG.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); flG.setIndex([0, 1, 2, 0, 2, 3]);
 const fP = new THREE.InstancedBufferAttribute(new Float32Array(NF * 4), 4), fC = new THREE.InstancedBufferAttribute(new Float32Array(NF * 4), 4); flG.setAttribute('ps', fP); flG.setAttribute('col', fC); flG.instanceCount = NF;
-const flM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { map: { value: soft } }, vertexShader: 'attribute vec4 ps, col; varying vec4 vC; varying vec2 vU; void main() { vec4 c = modelViewMatrix * vec4(ps.xyz, 1.0); vC = col; vC.a *= smoothstep(0.05, 0.3, -c.z); vU = position.xy * 0.5 + 0.5; c.xy += position.xy * ps.w; gl_Position = projectionMatrix * c; }', fragmentShader: 'uniform sampler2D map; varying vec4 vC; varying vec2 vU; void main() { gl_FragColor = vec4(vC.rgb, vC.a * texture2D(map, vU).a); }' });
+const flM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { map: { value: soft } }, vertexShader: 'attribute vec4 ps, col; varying vec4 vC; varying vec2 vU; void main() { vec4 c = modelViewMatrix * vec4(ps.xyz, 1.0); vC = col; vC.a *= smoothstep(0.012, 0.11, -c.z); vU = position.xy * 0.5 + 0.5; c.xy += position.xy * ps.w; gl_Position = projectionMatrix * c; }', fragmentShader: 'uniform sampler2D map; varying vec4 vC; varying vec2 vU; void main() { gl_FragColor = vec4(vC.rgb, vC.a * texture2D(map, vU).a); }' });
 const flames = new THREE.Mesh(flG, flM); flames.frustumCulled = false; flames.renderOrder = 6; E.add(flames);
-const FT = []; for (let i = 0; i < 1; i++) FT.push(0);
+// flame tongues for the flight: long additive ribbons around the camera, moving rearward to the first vanes
+const NT = 520, tr0 = prng(44), TP = Array.from({ length: NT }, () => ({ u: tr0(), a: tr0() * TAU, f: tr0(), s: 0.6 + 0.8 * tr0(), c: tr0() }));
+const tG = new THREE.InstancedBufferGeometry(); tG.setAttribute('position', flowG.attributes.position); tG.setIndex([0, 1, 2, 0, 2, 3]); const tA = [3, 3, 4, 1].map((n) => new THREE.InstancedBufferAttribute(new Float32Array(NT * n), n)); ['pa', 'pb', 'col', 'wid'].forEach((k, i) => tG.setAttribute(k, tA[i])); tG.instanceCount = NT;
+const tM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending, vertexShader: flowM.vertexShader.replace('smoothstep(0.08, 0.35, -mid.z)', 'smoothstep(0.012, 0.075, -mid.z)'), fragmentShader: flowM.fragmentShader.replace('smoothstep(0.35, 1.0, r)', 'smoothstep(0.0, 1.0, r)') });
+const tongues = new THREE.Mesh(tG, tM); tongues.frustumCulled = false; tongues.renderOrder = 7; E.add(tongues);
+function poseTongues(t) {
+  const k = K.inTake(t) ? sm(seg(t, 70.6, 71.8)) * (1 - sm(seg(t, 74.3, 74.8))) : 0; tongues.visible = k > 0.01; if (k <= 0.01) return;
+  TP.forEach((p, i) => { const u = frac(p.u + t * 0.75 * (0.8 + 0.3 * p.s)), x = 1.545 + 0.25 * u, l = (0.03 + 0.05 * p.s) * (0.5 + 0.5 * u), x0 = x - l, R = (q) => G.rIn(q) + 0.012 + (G.rOut(q) - G.rIn(q) + 0.03) * p.f, w = 0.05 * Math.sin(9 * t * p.s + 40 * p.u), a = p.a + w * u, r1 = R(x) + 0.006 * Math.sin(14 * t * p.s + i), r0 = R(x0);
+    tA[0].setXYZ(i, x0, r0 * Math.cos(p.a), r0 * Math.sin(p.a)); tA[1].setXYZ(i, x, r1 * Math.cos(a), r1 * Math.sin(a)); tA[2].setXYZW(i, 1, 0.36 + 0.24 * p.c, 0.05 + 0.16 * p.c * p.c, k * 0.52 * Math.sin(Math.PI * Math.min(1, u * 0.95 + 0.01)) ** 0.55); tA[3].setX(i, 0.0055 + 0.006 * p.s); });
+  for (const a of tA) a.needsUpdate = true;
+}
 function poseFire(t) {
-  const q = K.air(t); flames.visible = q.f > 0.01 && (!K.inTake(t) || (t > 66 && t < 76.8)); fire.intensity = 0; if (!flames.visible) return;
-  const w = 1.15 * t, sc = K.scene(t), st = K.STUDIO(sc), fA = K.inTake(t) ? 0.26 : sc === 5 ? 0.34 : 0.26, inCut = (k) => { const a = (k + 0.5) * TAU / 20; return a > CUT_A[0] && a < CUT_A[1] + 0.05; };
-  FL.forEach((p, i) => { const u = frac(p.u + w * (0.8 + 0.3 * p.s)), x = 1.566 + 0.178 * u, rm = (G.rIn(x) + G.rOut(x)) / 2 - 0.004, h = (G.rOut(x) - G.rIn(x)), a = (p.k + 0.5) * TAU / 20 + p.da * (0.05 + 0.20 * u), r = rm + p.dr * h * (0.18 + 0.42 * u), g = Math.sin(Math.PI * Math.min(1, u * 1.04)) ** 0.6;
-    fP.setXYZW(i, x, r * Math.cos(a), r * Math.sin(a), (0.011 + 0.026 * Math.sqrt(u)) * p.s); const b = clamp(1 - u * 5); fC.setXYZW(i, lerp(1, 0.45, b), lerp(0.62 - 0.34 * u, 0.6, b), lerp(0.18 - 0.12 * u, 1, b), fA * g * (st && inCut(p.k) ? 0 : 1) * q.f); });
+  const q = K.air(t); flames.visible = q.f > 0.01 && (!K.inTake(t) || (t > 66 && t < 76.0)); fire.intensity = 0; if (!flames.visible) return;
+  const w = 1.15 * t, sc = K.scene(t), st = K.STUDIO(sc), tk = K.inTake(t), camX = tk ? K.takeCam(t).loc[0] : 0, near = tk ? sm(seg(camX, 1.3, 1.5)) : 0, fA = tk ? 0.17 + 0.13 * near : sc === 5 ? 0.34 : 0.26, inCut = (k) => { const a = (k + 0.5) * TAU / 20; return a > CUT_A[0] && a < CUT_A[1] + 0.05; };
+  FL.forEach((p, i) => { if (!tk && i >= 320) { fC.setW(i, 0); fP.setW(i, 0); return; } const u = frac(p.u + w * (0.8 + 0.3 * p.s)), x = 1.566 + (tk ? 0.205 : 0.178) * u, rm = (G.rIn(x) + G.rOut(x)) / 2 - 0.004, h = (G.rOut(x) - G.rIn(x)), a = (p.k + 0.5) * TAU / 20 + p.da * (0.05 + 0.20 * u), r = rm + p.dr * h * (0.18 + 0.42 * u), g = Math.sin(Math.PI * Math.min(1, u * 1.04)) ** 0.6;
+    fP.setXYZW(i, x, r * Math.cos(a), r * Math.sin(a), (0.011 + 0.026 * Math.sqrt(u)) * p.s * (1 - 0.35 * near)); const b = clamp(1 - u * 5), hot = tk ? near * (p.s > 1 ? 1 : 0) : 0; fC.setXYZW(i, lerp(1, 0.45, b), lerp(0.62 - 0.34 * u, 0.6, b) + 0.08 * hot, lerp(0.18 - 0.12 * u, 1, b) + 0.18 * hot, fA * g * (st && inCut(p.k) ? 0 : 1) * q.f); });
   fP.needsUpdate = fC.needsUpdate = true;
+}
+// ---------------- outside: the same soft jet behind both engines (streaks + faint cone), fading and narrowing rearward; speeds for display only
+const JL = 17, NS2 = 420, sr = prng(31), SP = Array.from({ length: NS2 }, (_, i) => ({ u: sr(), a: sr() * TAU, f: Math.sqrt(sr()), core: i % 4 === 0, s: 0.6 + 0.8 * sr() }));
+const taper = (d) => 1 - 0.55 * (d / JL), xJ = (c) => (c ? 3.0 : 2.3);
+const coneM = (col, a) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, uniforms: { c: { value: new THREE.Vector3(...col) }, k: { value: 0 }, a: { value: a } }, vertexShader: 'varying vec3 n, p; varying float u; void main() { u = uv.y; n = normalize(normalMatrix * normal); vec4 q = modelViewMatrix * vec4(position, 1.0); p = q.xyz; gl_Position = projectionMatrix * q; }', fragmentShader: 'uniform vec3 c; uniform float k, a; varying vec3 n, p; varying float u; void main() { float f = abs(dot(normalize(n), normalize(-p))); float al = a * k * pow(f, 1.6) * pow(1.0 - u, 1.5) * smoothstep(0.0, 0.05, u); if (al < 0.003) discard; gl_FragColor = vec4(c, al); }' });
+const coneG = (x0, r) => { const N = 24, M2 = 40, pos = [], nor = [], uv = [], idx = []; for (let i = 0; i <= N; i++) for (let j = 0; j <= M2; j++) { const d = JL * i / N, a = j / M2 * TAU, q = r * taper(d); pos.push(x0 + d, q * Math.cos(a), q * Math.sin(a)); nor.push(0, Math.cos(a), Math.sin(a)); uv.push(0, i / N); if (i < N && j < M2) { const k = i * (M2 + 1) + j; idx.push(k, k + 1, k + M2 + 1, k + 1, k + M2 + 2, k + M2 + 1); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g; };
+const sG = new THREE.InstancedBufferGeometry(); sG.setAttribute('position', flowG.attributes.position); sG.setIndex([0, 1, 2, 0, 2, 3]); const sA = [3, 3, 4, 1].map((n) => new THREE.InstancedBufferAttribute(new Float32Array(NS2 * n), n)); ['pa', 'pb', 'col', 'wid'].forEach((k, i) => sG.setAttribute(k, sA[i])); sG.instanceCount = NS2;
+const jetB = coneM([0.72, 0.90, 1.0], 0.36), jetC = coneM([1.0, 0.88, 0.68], 0.42), cgB = coneG(2.27, 0.74), cgC = coneG(3.12, 0.36), jets = [E, plane.right].map((par) => { const g = new THREE.Group(); for (const [ge, m, o] of [[cgB, jetB, 3], [cgC, jetC, 4], [sG, flowM, 5]]) { const q = new THREE.Mesh(ge, m); q.frustumCulled = false; q.renderOrder = o; g.add(q); } par.add(g); return g; });
+function poseJets(t) {
+  const k = K.inTake(t) ? sm(seg(t, 77.3, 78.3)) : 0; for (const g of jets) g.visible = k > 0.01; jetB.uniforms.k.value = jetC.uniforms.k.value = k; if (k <= 0.01) return k;
+  const far = lerp(1, 2.6, sm(seg(t, 80, 84)));                                     // a little wider when seen from afar, so that they stay visible
+  SP.forEach((p, i) => { const L = JL - 1, d = frac(p.u + t * 13 / L) * L, d0 = Math.max(0, d - 1.5), x0 = xJ(p.core), r = (p.core ? 0.05 + 0.29 * p.f : 0.42 + 0.30 * p.f), c = p.core ? [1, 0.84, 0.55] : [0.60, 0.85, 1.0];
+    sA[0].setXYZ(i, x0 + d0, r * taper(d0) * Math.cos(p.a), r * taper(d0) * Math.sin(p.a)); sA[1].setXYZ(i, x0 + d, r * taper(d) * Math.cos(p.a), r * taper(d) * Math.sin(p.a)); sA[2].setXYZW(i, ...c, k * lerp(0.55, 0.85, sm(seg(t, 80, 84))) * (1 - d / L) ** 1.4 * clamp(d / 0.8)); sA[3].setX(i, 0.0065 * p.s * far); });
+  for (const a of sA) a.needsUpdate = true; return k;
 }
 // ---------------- balloon air jet
 const NJ = 420, jr = prng(23), JP = Array.from({ length: NJ }, () => ({ u: jr(), a: jr() * TAU, r: Math.sqrt(jr()), s: 0.6 + 0.8 * jr() }));
@@ -116,10 +141,10 @@ function GLR(t) {
   engine.setSpin(K.th1(t), K.th2(t), K.rps(t), K.streak(t));
   { const l = L.L.lid; lid.visible = l && l.vis !== false && st; if (lid.visible) { const k = L.off.lidR || 0, m = (CUT_A[0] + CUT_A[1]) / 2; lid.position.set(0, Math.cos(m) * k, Math.sin(m) * k); for (const q of lidM) { q.transparent = l.a < 0.99; q.opacity = l.a; q.depthWrite = l.a > 0.5; } } }
   if (out) { plane.right.children[0].rotation.x = engine.rot.LP.rotation.x; for (const [a, b] of RF) { b.visible = a.visible; b.rotation.copy(a.rotation); b.position.copy(a.position); } }
-  poseAir(t); poseFire(t); poseBalloon(t);
+  jetK = poseJets(t); poseAir(t); poseFire(t); poseTongues(t); poseBalloon(t);
   // look of the place
   table.visible = b2; sky.visible = out; stu.visible = st; room.visible = b2; for (const q of [sky, stu, room]) q.position.set(...C.pos);
-  const inside = take ? sm(seg(t, 65.2, 66.6)) * (1 - sm(seg(t, 76.8, 77.8))) : 0;
+  const inside = take ? sm(seg(t, 65.2, 66.6)) * (1 - sm(seg(t, 76.9, 77.7))) : 0;
   scene.environment = st ? envStu : envSky; scene.environmentIntensity = st ? 1.0 : lerp(b2 ? 0.8 : 0.9, 0.5, inside); hemi.intensity = st ? 1.0 : lerp(0.75, 0.35, inside); R.toneMappingExposure = st ? 1.12 : 1.0;
   scene.fog = out ? (s === 1 ? new THREE.Fog('#c9d8e3', 250, 2600) : new THREE.Fog('#c3d5e4', 3000, 16000)) : null;
   // sun
@@ -129,7 +154,7 @@ function GLR(t) {
   // camera
   cam.fov = C.fov; cam.aspect = 1080 / 1920; cam.near = C.near; cam.far = 24000;
   cam.position.set(...C.pos); cam.up.set(...C.up); cam.lookAt(...C.tgt); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-  fill.position.set(...C.pos); fill.intensity = inside * 0.5; fill.distance = 3;
+  fill.position.set(...C.pos); fill.intensity = inside * (0.5 - 0.38 * (take ? sm(seg(t, 70.8, 72)) * (1 - sm(seg(t, 74, 74.8))) : 0)); fill.distance = 3;
   if (flames.visible) { const m = st ? 0.9 : 0; const p = K.e2w(P, [1.66, 0.31 * Math.cos(m), 0.31 * Math.sin(m)]); fire.position.set(...p); fire.intensity = K.air(t).f * (st ? 0.22 : 0.10) * (1 + 0.08 * Math.sin(t * 23) + 0.06 * Math.sin(t * 37)); }
   R.render(scene, cam);
 }

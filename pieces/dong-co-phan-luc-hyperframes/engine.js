@@ -111,7 +111,15 @@ export function buildEngine() {
   const wallT = (x) => G.rOut(x) + 0.010;
   { // splitter + core cowl (the inner wall of the bypass duct)
     const nose = [[0.243, 0.4885]], pr = [...nose, ...line(G.cowl, 0.262, 3.1, 48), ...line((x) => Math.max(G.rOut(x) + 0.004, G.cowl(x) - 0.012), 0.262, 3.1, 48).reverse()];
-    shell('cowl', pr, 'white'); }
+    shell('cowl', pr, 'white');
+    // flight version (.B): the core cowl is a closed tunnel from x = 0.62 on (dark ribbed inside, white outside); only its front end is open
+    const gB = group('cowl', root, '.B'); while (gB.children.length) gB.remove(gB.children[0]);
+    const inn = (x) => Math.max(G.rOut(x) + 0.004, G.cowl(x) - 0.012), X0 = 0.62, mD = mk('cowl', 'statD');
+    add(gB, sweep(pr.filter((q) => q[0] <= X0 + 0.03), CUT_B[1], CUT_B[0] + TAU, 96, true), mk('cowl', 'white'));
+    add(gB, sweep(line(G.cowl, X0, 3.1, 48), 0, TAU, 96), mk('cowl', 'white')); add(gB, sweep(line(inn, X0, 3.1, 48).reverse(), 0, TAU, 96), mD, false); add(gB, sweep([[X0, inn(X0)], [X0 - 0.004, G.cowl(X0) - 0.006], [X0, G.cowl(X0)]], 0, TAU, 96), mk('cowl', 'lip'), false);
+    for (let x = 0.72; x < 2.4; x += 0.12) add(gB, sweep([[x - 0.006, inn(x) - 0.0005], [x - 0.006, inn(x) - 0.007], [x + 0.006, inn(x) - 0.007], [x + 0.006, inn(x) - 0.0005]], 0, TAU, 96), mk('cowl', 'stat'), false);
+    for (let k = 0; k < 24; k++) { const a = k * TAU / 24; add(gB, sweep(line((x) => inn(x) - 0.004, X0 + 0.02, 2.44, 24), a - 0.008, a + 0.008, 720), mk('cowl', 'stat'), false); }
+    add(gB, sweep([[2.445, G.rOut(2.445) - 0.001], [2.445, inn(2.445) + 0.004]], 0, TAU, 96), mD, false); }
   shell('ogv', [[0.63, 0.5305], [0.79, 0.539], [0.79, 0.520], [0.63, 0.512]], 'statD');
   shell('boost', wall(G.rOut, (x) => G.rOut(x) + 0.008, 0.262, 0.612, 16), 'stat');
   shell('frame', wall(G.rOut, (x) => G.rOut(x) + 0.012, 0.614, 0.906, 14), 'statD');
@@ -145,12 +153,13 @@ export function buildEngine() {
   { const lo = (x) => G.rOut(x), li = (x) => G.rIn(x), X0 = 1.555, X1 = 1.762;
     shell('ccase', wall((x) => 0.262 + 0.148 * Math.sin(Math.PI / 2 * G.clamp((x - 1.47) / 0.17)), (x) => 0.272 + 0.148 * Math.sin(Math.PI / 2 * G.clamp((x - 1.47) / 0.17)), 1.472, 1.80, 26), 'stat');
     shell('ccase', wall((x) => 0.206 - 0.022 * Math.sin(Math.PI * G.clamp((x - 1.47) / 0.3)), (x) => 0.214 - 0.022 * Math.sin(Math.PI * G.clamp((x - 1.47) / 0.3)), 1.472, 1.78, 16), 'stat', true);
-    const holes = canvasTex(256, 1024, (g, w, h) => { g.fillStyle = '#c0a088'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b130e'; for (const [u, n, r] of [[0.28, 40, 8], [0.62, 40, 10]]) for (let k = 0; k < n; k++) { g.beginPath(); g.arc(u * w, (k + 0.5) / n * h, r, 0, 7); g.fill(); } for (const u of [0.1, 0.18, 0.4, 0.5, 0.74, 0.84, 0.93]) for (let k = 0; k < 160; k++) { g.beginPath(); g.arc(u * w, (k + 0.5) / 160 * h, 1.7, 0, 7); g.fill(); } });
+    const holes = canvasTex(1024, 4096, (g, W, H) => { const w = 256, h = 1024; g.scale(4, 4); g.fillStyle = '#c0a088'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b130e'; for (const [u, n, r] of [[0.28, 40, 8], [0.62, 40, 10]]) for (let k = 0; k < n; k++) { g.beginPath(); g.arc(u * w, (k + 0.5) / n * h, r, 0, 7); g.fill(); } for (const u of [0.1, 0.18, 0.4, 0.5, 0.74, 0.84, 0.93]) for (let k = 0; k < 160; k++) { g.beginPath(); g.arc(u * w, (k + 0.5) / 160 * h, 1.7, 0, 7); g.fill(); } });
     const o = { color: '#ffffff', map: holes, roughness: 0.6, metalness: 0.4 };
     for (const [f, d] of [[lo, 0.004], [li, -0.004]]) { const p = line((x) => f(x) + (d > 0 ? 0 : 0), X0, X1, 16), pr = d > 0 ? wall(f, (x) => f(x) + 0.004, X0, X1, 16) : wall((x) => f(x) - 0.004, f, X0, X1, 16), m = mat('comb', 'liner', o), c = mk('comb', 'cut');
       const fix = (g) => { const uv = g.attributes.uv, q = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setX(i, (q.getX(i) - X0) / (X1 - X0)); return g; };
       add(group('comb', root, '.full'), fix(sweep(pr, 0, TAU, 96, true)), m);
-      for (const [tag, S] of [['.A', CUT_A], ['.B', CUT_B]]) { const g = group('comb', root, tag); add(g, fix(sweep(pr, S[1], S[0] + TAU, 96, true)), m); add(g, capGeo(pr, S[1], -1), c, false); add(g, capGeo(pr, S[0], 1), c, false); } }
+      if (d < 0) add(group('comb', root, '.B'), fix(sweep(pr, 0, TAU, 96, true)), m);      // inner liner: whole ring in the flight (the camera is above it)
+      for (const [tag, S] of d < 0 ? [['.A', CUT_A]] : [['.A', CUT_A], ['.B', CUT_B]]) { const g = group('comb', root, tag); add(g, fix(sweep(pr, S[1], S[0] + TAU, 96, true)), m); add(g, capGeo(pr, S[1], -1), c, false); add(g, capGeo(pr, S[0], 1), c, false); } }
     // dome (front wall)
     const rb = G.rIn(X0) - 0.003, rt = G.rOut(X0) + 0.003, dome = [[X0 - 0.012, rb + 0.012], [X0 - 0.02, (rb + rt) / 2], [X0 - 0.012, rt - 0.012], [X0, rt], [X0 + 0.004, rt - 0.004], [X0 - 0.006, (rb + rt) / 2], [X0 + 0.004, rb + 0.004], [X0, rb]];
     shell('comb', dome, 'hot');
@@ -173,7 +182,7 @@ export function buildEngine() {
   shell('lpt', wall((x) => G.rIn(x) - 0.01, G.rIn, 1.862, 1.994, 6), 'statD');
   shell('trf', wall(G.rOut, (x) => G.rOut(x) + 0.010, 2.302, 2.44, 8), 'statD');
   shell('trf', wall((x) => G.rIn(x) - 0.012, G.rIn, 2.274, 2.44, 8), 'statD');
-  shell('noz', wall(G.rOut, (x) => G.rOut(x) + 0.004, 2.442, 3.1, 20), 'hot');
+  shell('noz', wall(G.rOut, (x) => G.rOut(x) + 0.004, 2.442, 3.1, 20), 'hot', true);
   add(group('noz'), sweep([...line(G.rIn, 2.442, 3.5, 26)], 0, TAU, 72), mk('noz', 'hot'));
 
   // ---- switches
@@ -191,7 +200,7 @@ export function buildEngine() {
   // rows at a given shown speed: pitches passed per frame p → solid blades fade into the blurred disc
   function setSpin(th1, th2, rps1, streak) {
     rot.LP.rotation.x = -th1; rot.HP.rotation.x = -th2;                            // clockwise seen from behind
-    for (const id in rows) { const q = rows[id]; if (!q.im) continue; const rps = q.R.sp === 'LP' ? rps1 : rps1 * G.RATIO, p = rps * q.R.n / 30, k = G.clamp((p - 0.36) / 0.32), s = k * k * (3 - 2 * k), al = q.m.opacity;
+    for (const id in rows) { const q = rows[id]; if (!q.im) continue; const rps = q.R.sp === 'LP' ? rps1 : rps1 * G.RATIO, p = rps * q.R.n / 30, k = G.clamp((p - 0.41) / 0.09), s = k * k * (3 - 2 * k), al = q.m.opacity;
       q.im.visible = s < 0.99; const tr = al < 0.985 || s > 0.005; if (q.m.transparent !== tr) { q.m.transparent = tr; q.m.needsUpdate = true; } q.m.opacity = al * (1 - s); if (s > 0.6) q.m.depthWrite = false;
       q.md.opacity = (id === 'fan' ? 0.50 : 0.66) * al * s; q.md.transparent = true; q.md.depthWrite = false; for (const d of q.discs) { d.visible = s > 0.01; d.rotation.x = (q.R.sp === 'LP' ? th1 : th2) - streak * (q.R.sp === 'LP' ? 1 : 1.5); } }
     const b = rps1 > 6; rows.spin.a.visible = !b; rows.spin.b.visible = b;
