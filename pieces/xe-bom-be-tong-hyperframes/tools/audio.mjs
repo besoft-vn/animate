@@ -1,7 +1,7 @@
 // Sound for "Xe bơm bê tông" (no narration). Every effect sits on the clock of xb-time.js (same clock as the picture).
-// Effects: sfx/*.mp3 (list and prompts: sfx/REQUEST.md). This script converts them (48 kHz mono, loudnorm −20 LUFS), measures the onset of each
-// one-shot, cuts seamless loops from the middle, mixes them with a light music bed and writes audio.wav at −15 LUFS (true peak ≤ −1.5 dB).
-//   clunk: its measured onset (first sample above 25 % of the peak envelope) lands on the frame where the S-tube arrives on the other cylinder;
+// Effects: sfx/*.mp3 (list and prompts: sfx/REQUEST.md). This script converts them (48 kHz mono; loops levelled to −20 dBFS RMS with a slow leveller, one-shots by peak), measures the onset of each
+// one-shot, cuts seamless loops from the middle, mixes them with a light music bed and writes audio.wav at −15 LUFS (true peak ≤ −1 dB).
+//   clunk: its measured onset (first sample above 50 % of the peak envelope) lands on the frame where the S-tube arrives on the other cylinder;
 //   concrete in the pipe: level follows the push strokes; slow motion: the same recordings played slower.
 // usage: node tools/audio.mjs            (SFX=/other/folder to read the effects from elsewhere)
 import fs from 'node:fs';
@@ -21,13 +21,16 @@ const seg = (t, a, b) => clamp((t - a) / (b - a));
 const sc = (t) => K.scene(t);
 const missing = [];
 const loadF32 = (name) => { const f = path.join(SFX, name + '.mp3'); if (!fs.existsSync(f)) { missing.push(name + '.mp3'); return null; }
-  const b = execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-i', f, '-af', 'loudnorm=I=-20:TP=-2:LRA=11', '-ar', '48000', '-ac', '1', '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~3))); };
+  const b = execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-i', f, '-af', 'highpass=f=35', '-ar', '48000', '-ac', '1', '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~3))); };
 const addM = (i, v) => { if (i >= 0 && i < N) M[i] += v; };
 const addX = (i, v, pan = 0) => { if (i >= 0 && i < N) { XL[i] += v * Math.min(1, 1 - pan); XR[i] += v * Math.min(1, 1 + pan); } };
 
 // seamless loop from a recording: skip s0 / e0 seconds at the ends, crossfade the tail into the head
 function mkLoop(name, s0 = 0.8, e0 = 0.8, xf = 0.5) {
-  const B = loadF32(name); if (!B) return null; const a = Math.round(s0 * SR), b = B.length - Math.round(e0 * SR), X = Math.round(xf * SR), L = b - a - X, out = new Float32Array(L);
+  const B0 = loadF32(name); if (!B0) return null; const a = Math.round(s0 * SR), b = B0.length - Math.round(e0 * SR), B = new Float32Array(b);
+  { const C = new Float64Array(b + 1); for (let i = 0; i < b; i++) C[i + 1] = C[i] + (i < a ? 0 : B0[i] * B0[i]); const H = 0.35 * SR, all = Math.sqrt(C[b] / (b - a));      // the effects come 10–20 dB apart and some swell: slow leveller, then a fixed RMS, soft-limited
+    let e = 0; for (let i = a; i < b; i++) { const p = Math.max(a, Math.floor(i - H)), q = Math.min(b, Math.floor(i + H)), rms = Math.sqrt((C[q] - C[p]) / (q - p)) + 1e-9; B[i] = B0[i] / all * Math.pow(all / Math.max(rms, all * 0.12), 0.7); e += B[i] * B[i]; } const g = 0.1 / Math.sqrt(e / (b - a)); for (let i = a; i < b; i++) B[i] = Math.tanh(B[i] * g / 0.45) * 0.45; }
+  const X = Math.round(xf * SR), L = b - a - X, out = new Float32Array(L);
   for (let k = 0; k < L; k++) out[k] = B[a + k]; for (let k = 0; k < X; k++) { const w = k / X; out[k] = B[a + k] * Math.sqrt(w) + B[b - X + k] * Math.sqrt(1 - w); } return out;
 }
 // play a loop from t0 to t1 with gain g(t) and playback rate r(t)
@@ -36,7 +39,7 @@ function play(L, t0, t1, g, r = () => 1, pan = 0, off = 0) { if (!L) return;
   for (let i = i0; i < i1; i++) { const t = i / SR; if ((i - i0) % 48 === 0) { a = g(t); rr = r(t); } const q = p % L.length, j = Math.floor(q), w = q - j; if (a > 1e-5) addX(i, (L[j] * (1 - w) + L[(j + 1) % L.length] * w) * a, pan); p += rr; }
 }
 // one-shot with measured onset: onset lands on t
-function mkShot(name) { const B = loadF32(name); if (!B) return null; let pk = 0; const W = 96, env = []; for (let i = 0; i + W < B.length; i += W) { let m = 0; for (let k = 0; k < W; k++) m = Math.max(m, Math.abs(B[i + k])); env.push(m); pk = Math.max(pk, m); } const on = env.findIndex((v) => v > 0.25 * pk) * W; for (let i = 0; i < B.length; i++) B[i] *= 0.7 / pk; console.log(`onset ${name}: ${(on / SR * 1000).toFixed(0)} ms`); return { B, on }; }
+function mkShot(name) { const B = loadF32(name); if (!B) return null; let pk = 0; const W = 96, env = []; for (let i = 0; i + W < B.length; i += W) { let m = 0; for (let k = 0; k < W; k++) m = Math.max(m, Math.abs(B[i + k])); env.push(m); pk = Math.max(pk, m); } const on = env.findIndex((v) => v > 0.5 * pk) * W; for (let i = 0; i < B.length; i++) B[i] *= 0.7 / pk; console.log(`onset ${name}: ${(on / SR * 1000).toFixed(0)} ms`); return { B, on }; }
 function hit(o, t, gain, rate = 1, pan = 0) { if (!o) return; const i0 = Math.round(t * SR - o.on / rate), n0 = Math.floor(o.B.length / rate) - 2, F = 0.12 * SR; for (let k = 0; k < n0; k++) { const q = k * rate, j = Math.floor(q), w = q - j; addX(i0 + k, (o.B[j] * (1 - w) + o.B[j + 1] * w) * gain * Math.min(1, (n0 - k) / F), pan); } }
 
 function pad(t0, t1, freqs, amp, att = 1.0, rel = 1.3) { const i0 = Math.round(t0 * SR), i1 = Math.min(N, Math.round((t1 + rel) * SR)); for (let i = i0; i < i1; i++) { const t = i / SR, u = t - t0, e = Math.min(1, u / att) * (t > t1 ? Math.max(0, 1 - (t - t1) / rel) : 1); let v = 0; for (const f of freqs) v += Math.sin(TAU * f * t) + 0.45 * Math.sin(TAU * f * 1.003 * t + 1) + 0.2 * Math.sin(TAU * 2 * f * t); addM(i, v * e * amp / freqs.length); } }
@@ -60,7 +63,7 @@ const rate = (t) => 0.72 + 0.28 * real(t);
 const push = (t) => { const p = K.pump(t); return p.pushing ? Math.min(1, p.f / 0.06, (K.FP - p.f) / 0.06) : 0; };
 const push2 = (t) => (K.pump(t).even ? push(t) : 0);                                                                // single-cylinder rig: only one side pushes
 const cs = (t) => (sc(t) === 7 ? K.cams(t).main.s : 0);
-const DIESEL = mkLoop('diesel_load'), PUMP = mkLoop('hyd_pump'), STROKE = mkLoop('cyl_stroke', 0.5, 0.5, 0.4), SUCK = mkLoop('concrete_suck', 0.5, 0.5, 0.4), PIPE = mkLoop('concrete_pipe'), POUR = mkLoop('concrete_pour'), CHUTE = mkLoop('chute_flow'), DRUM = mkLoop('mixer_drum'), BOOM = mkLoop('boom_hyd', 0.6, 0.6);
+const DIESEL = mkLoop('diesel_load'), PUMP = mkLoop('hyd_pump'), STROKE = mkLoop('cyl_stroke', 0.5, 0.5, 0.4), SUCK = mkLoop('concrete_suck', 0.4, 0.5, 0.4), PIPE = mkLoop('concrete_pipe'), POUR = mkLoop('concrete_pour', 0.6, 0.8), CHUTE = mkLoop('chute_flow', 0.8, 1.0), DRUM = mkLoop('mixer_drum', 0.5, 1.3), BOOM = mkLoop('boom_hyd', 0.6, 0.6);
 const CLUNK = mkShot('stube_clunk'), GATE = mkShot('gate_slide'), FEET = mkShot('feet_down');
 const gD = lvl({ 1: 0.4, 2: 0.12, 3: 0.12, 4: 0.12, 5: 0.2, 6: 0.6, 7: 0.3, 8: 0.42, 9: 0.34 });
 play(DIESEL, 0, DUR, (t) => gD(t) * fadeEnd(t) * (sc(t) === 7 ? 1 - 0.75 * sm(seg(cs(t), 11, 30)) : 1), rate);
@@ -93,6 +96,6 @@ buf.writeUInt32LE(SR, 24); buf.writeUInt32LE(SR * 4, 28); buf.writeUInt16LE(4, 3
 for (let i = 0; i < N * 2; i++) buf.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(out[i] * g * 32767))), 44 + i * 2);
 const RAW = path.join(process.env.OUT || ROOT_DIR, 'audio-raw.wav'), OUTF = path.join(process.env.OUT || ROOT_DIR, 'audio.wav'); fs.writeFileSync(RAW, buf);
 const lufs = (f) => { const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', f, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' }).stderr; const q = r.slice(r.lastIndexOf('Summary')); return [+/I:\s+(-?[\d.]+)/.exec(q)[1], +/Peak:\s+(-?[\d.]+)/.exec(q)[1]]; };
-let gain = TARGET - lufs(RAW)[0], res; for (let k = 0; k < 4; k++) { execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', RAW, '-af', `volume=${gain.toFixed(2)}dB,alimiter=limit=0.82:level=false`, OUTF]); res = lufs(OUTF); if (Math.abs(res[0] - TARGET) < 0.15) break; gain += TARGET - res[0]; }
+let gain = TARGET - lufs(RAW)[0], res; for (let k = 0; k < 4; k++) { execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', RAW, '-af', `volume=${gain.toFixed(2)}dB,aresample=192000,alimiter=limit=0.76:attack=2:release=60:level=false,aresample=48000`, OUTF]); res = lufs(OUTF); if (Math.abs(res[0] - TARGET) < 0.15) break; gain += TARGET - res[0]; }
 const sil = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', OUTF, '-af', 'silencedetect=n=-45dB:d=1', '-f', 'null', '-'], { encoding: 'utf8' }).stderr.match(/silence_start: [\d.]+/g) || [];
 console.log(`audio.wav ${DUR} s, ${res[0]} LUFS, true peak ${res[1]} dB, ${nc} clunks, silence > 1 s: ${sil.length ? sil.join(', ') : 'none'}`); if (missing.length) console.log('MISSING effects (skipped):', missing.join(', '));

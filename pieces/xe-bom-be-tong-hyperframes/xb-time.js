@@ -20,7 +20,7 @@
     drop4: [23.3, 24.7], lab4: 25.2,
     lab5: 42.4, lab6: 47.2,
     ramp: [56.2, 59.2],
-    rig8: [78.7, 80.1], foot8: [80.1, 80.9], boom8: [81.0, 86.0], hero8: 79.7,
+    rig8: [78.7, 80.1], foot8: [80.1, 80.9], boom8: [81.45, 86.1], hero8: 78.85,
     card9: 86.5,
   };
 
@@ -173,7 +173,7 @@
   const takeS = (t) => { const v = VS0 + 0.0045 + qs(t) - qs(TK.t0); const s = v < VTOT ? pathV(Math.max(VS0, v)).s : PL + (v - VTOT) / (Math.PI * RP * RP); return smin(s, SEND, 2.4); };
   const KO = [   // [path position s, camera offset from the target (world axes), fov]
     [0, 1.0, 1.9, 1.35, 41], [0.9, 1.3, 1.55, 1.5, 42], [3.0, 1.75, 0.95, 1.25, 44], [MARK.deck, 1.9, 0.75, 0.9, 46], [MARK.tur + 0.3, 2.3, 0.55, 1.5, 48], [MARK.A + 0.9, 2.2, -0.75, 1.4, 50],
-    [MARK.B, 2.3, -1.0, 0.3, 50], [MARK.B + 4.2, 2.15, -0.8, -0.7, 50], [MARK.C, 2.25, -0.4, 0.0, 50], [MARK.C + 4, 2.1, 0.4, 0.5, 50], [MARK.D, 2.3, 1.5, -1.2, 50], [MARK.D + 4, 1.4, 1.75, -2.8, 50], [MARK.tip - 0.5, 1.0, 1.75, -3.5, 50], [PL, 1.45, 1.2, -4.15, 46]];
+    [MARK.A + 4.6, 1.75, -1.5, 1.9, 52], [MARK.B, 2.35, -0.6, 0.35, 50], [MARK.B + 3.9, 1.5, 1.9, -1.35, 54], [MARK.C, 2.35, 0.7, -0.1, 52], [MARK.C + 3.8, 1.9, -1.1, 1.5, 52], [MARK.D, 2.3, 1.5, -1.2, 50], [MARK.D + 4, 1.4, 1.75, -2.8, 50], [MARK.tip - 0.5, 1.0, 1.75, -3.5, 50], [PL, 1.45, 1.2, -4.15, 46]];
   function takeCam(t) {
     const w = sm(seg(t, TK.w[0], TK.w[1])), a = herm(T1, Math.min(t, 58.6)), s = takeS(Math.max(t, TK.t0)), o = herm(KO, s);
     const ta = pw([a[0], a[1], a[2]]), tb = psm(s), tgt = V3(ta, tb, w), off = V3([a[3], a[4], a[5]], [o[0], o[1], o[2]], w);
@@ -185,15 +185,15 @@
     if (sc === 7) return { main: takeCam(t) };
     switch (sc) {
       case 1: {   // pull back at an even rate on a log scale: never dives nearer first
-        const w = sm(seg(t, 1.3, 6.3)), a = [2.3, 1.05, 2.1], b = [57.5, -1.4, 55], d = Math.exp(lerp(Math.log(len(a)), Math.log(len(b)), w)) * (1 + 0.035 * t / 8.5), n = norm(V3(norm(a), norm(b), sm(seg(t, 1.3, 4.6)))), tg = V3([0, 1.72, 4.95], [-4.5, 17.0, -1], Math.pow(clamp((d - len(a)) / (len(b) - len(a))), 0.9)), o = [n[0] * d, 0, n[2] * d]; o[1] = lerp(Math.max(1.0, n[1] * d), -1.4, w);
+        const w = sm(seg(t, 1.3, 6.3)), a = [2.3, 1.05, 2.1], b = [57.5, -1.4, 55], d = Math.exp(lerp(Math.log(len(a)), Math.log(len(b)), w) - 0.12 * w + 0.055 * Math.max(0, t - 4.6) * sm(seg(t, 4.6, 6.0))), n = norm(V3(norm(a), norm(b), sm(seg(t, 1.3, 4.6)))), tg = V3([0, 1.72, 4.95], [-4.5, 17.0, -1], Math.pow(clamp((d - len(a)) / (len(b) - len(a))), 0.9)), o = [n[0] * d, 0, n[2] * d]; o[1] = lerp(Math.max(1.0, n[1] * d), -1.4, w);
         return { main: cam([tg[0] + o[0], Math.max(tg[1] + o[1], 2.6), tg[2] + o[2]], tg, lerp(43, 46, w)) }; }
       case 2: return { main: camP([0.35 - 0.1 * u, 2.9, 2.35 - 0.08 * u], [-0.36, 0, -0.12], 43) };
       case 3: return { main: camP([0.42, 2.95 - 0.1 * u, 2.3 - 0.06 * u], [0, 0, -0.06], 44) };
       case 4: return { main: camP([0.42, 2.85 - 0.16 * u, 2.24 - 0.1 * u], [0, 0, 0.065], 44) };
       case 5: { const a = V3([0.42, 2.69, 2.14], [1.15, 3.9, 0.1], sm(seg(t, S[4], S[4] + 2.6))); return { main: camP([a[0] + 0.1 * u, a[1], a[2] - 0.15 * u], V3([0, 0, 0.065], [0, -0.05, -2.75], sm(seg(t, S[4], S[4] + 2.6))), 44) }; }
       case 6: return { main: cam(V3([6.9, 6.9, -11.6], [6.5, 6.6, -11.0], e), V3([0, 1.15, -2.0], [0, 1.1, -1.8], e), 40) };
-      case 8: return { main: cam(V3([13.5, 3.6, 13.5], [50, 14, 52], sm(seg(t, 80.2, 86.2))), V3([0.4, 0.55, -0.8], [-4.4, 16.8, -1], sm(seg(t, 80.2, 86.0))), 46) };
-      default: return { main: cam(V3([50, 14, 52], [53, 15.5, 54], u), V3([-4.4, 16.8, -1], [-4.5, 17.2, -1], u), 46) };
+      case 8: return { main: (() => { const w = sm(seg(t, 80.85, 84.9)), d = Math.exp(w * Math.log(53.5 / 14)) - 1, q = d / (53.5 / 14 - 1), k = Math.exp(-(((t - 84.3) / 1.0) ** 2)); return cam(V3([13.5, 3.6, 13.5], [50 + 5 * k, 14, 52 + 5 * k], q), V3([0.4, 0.55, -0.8], [-4.4, 16.8 + 1.6 * k, -1], Math.pow(q, 0.64)), 46); })() };
+      default: return { main: cam(V3([50, 14, 52], [70, 23, 60], u), V3([-4.4, 16.8, -1], [-3.8, 18.5, -1], u), 46) };
     }
   }
   function project(c, p) {

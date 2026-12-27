@@ -3,19 +3,19 @@
 Video dọc 1080×1920, 30 fps, **92,5 giây**, không lời đọc: chữ tiếng Việt, nhạc nền nhẹ và tiếng máy (hiệu ứng ElevenLabs). Thế giới 3D vẽ bằng Three.js r170 trong HyperFrames, chữ là lớp phủ phía trên.
 Nguồn, con số, phần minh hoạ: `research.md`. Luật trình bày: `channel/HYPERFRAMES.md`, `channel/HYPERFRAMES-3D.md`.
 
-**Trạng thái: chờ duyệt hình tĩnh và chờ hiệu ứng âm thanh; chưa render bản đầy đủ.** `audio.wav` hiện chỉ có nhạc nền.
+`audio.wav`: nhạc nền nhẹ + 12 hiệu ứng trong `sfx/`.
 
 ## Các cảnh
 | # | Thời gian | Tiêu đề / dòng phụ | Hình |
 |---|---|---|---|
 | 1 | 0–8,5 s | Bê tông tự leo cao? / Đặc sệt, đầy đá, vẫn lên sàn tầng 10 | Sát phễu, bê tông rơi từ máng; máy lùi ra tới toàn cảnh; ≈ 27 m |
 | 2 | 8,5–15,5 s | Thử với một xi lanh / Hút rồi đẩy: dòng chảy bị ngắt quãng | Bộ thí nghiệm hai cửa trượt, đồ thị dòng chảy (minh hoạ) |
-| 3 | 15,5–23 s | Thêm xi lanh thứ hai → Nối vào ống cách nào? | Hai piston ngược pha, chưa có van nên bê tông rơi lại phễu |
+| 3 | 15,5–23 s | Thêm xi lanh thứ hai → Nối vào ống cách nào? | Hai pít tông ngược pha, chưa có van nên bê tông rơi lại phễu; đá đánh dấu có đuôi: cam đi ra, xanh đi vào |
 | 4 | 23–39,5 s | Ống chữ S lắc qua lại | Ống chữ S cắt mở, máy quay cố định; cam = đẩy, xanh = hút |
-| 5 | 39,5–45,5 s | Dầu ép đẩy piston | Xi lanh dầu, hộp nước, cần chung |
+| 5 | 39,5–45,5 s | Dầu ép đẩy pít tông | Xi lanh dầu, hộp nước, cần chung |
 | 6 | 45,5–50,5 s | Sức từ động cơ xe | Động cơ → trục → bơm thuỷ lực → ống dầu |
 | 7 | 50,5–78,5 s | Theo dòng bê tông + số đo độ cao | **Một cú máy liền**: phễu → xi lanh → ống chữ S → ống → 4 đoạn cần → vòi → sàn; 56,2–59,2 s tăng từ chậm lên tốc độ thật |
-| 8 | 78,5–86,5 s | Vì sao xe không lật? / Bốn chân xoè rộng trước, cần mới vươn | Chân dang (≈ 8,5 m), bàn chân chạm đệm ở 80,9 s, cần mở từ 81,0 s (tua nhanh) |
+| 8 | 78,5–86,5 s | Vì sao xe không lật? / Bốn chân xoè rộng trước, cần mới vươn | Chân dang (≈ 8,5 m), số đo tăng theo chân thật; bàn chân chạm đệm ở 80,9 s, cần mở từ 81,45 s (tua nhanh) |
 | 9 | 86,5–92,5 s | Thẻ kết 6 s | 3 ý chính |
 
 ## Tệp
@@ -29,6 +29,8 @@ node tools/simcheck.mjs          # cơ học, khe hở, chiều quay, đường 
 node tools/layoutcheck.mjs 0.1   # vùng an toàn, cỡ chữ, chồng chữ
 node tools/audio.mjs             # sau khi có sfx/*.mp3 → audio.wav, −15 LUFS
 npx hyperframes@0.10.9 check
-npx hyperframes@0.10.9 render --output renders/xe-bom-be-tong.mp4
+# render theo cảnh, tối đa 2 tiến trình, mỗi tiến trình một HOME riêng (≈ 3–5 giây mỗi khung trên 4 CPU)
+npx hyperframes@0.10.9 render --workers 1 --quality high --start 0 --end 8.5 --output seg/s1.mp4   # … tới s9, cắt tại 8.5 15.5 23 39.5 45.5 50.5 78.5 86.5
+# nối seg/s1…s9 đúng khung (2775 khung), ghép audio.wav → renders/final.mp4, renders/upload.mp4 (crf 19), renders/phone-720.mp4
 ```
 Lưu ý khi sửa: đừng tắt/bật `scene.fog` (chỉ đổi màu), vì mọi shader sẽ biên dịch lại và SwiftShader treo vài phút.

@@ -185,6 +185,7 @@ export function buildPerson(o = {}) {
   // legs: thigh, knee, shin, trouser hem, shoe (sole + upper + toe)
   const thigh = [cap(0.075, 0.3, pants), cap(0.075, 0.3, pants)], shin = [cap(0.058, 0.32, pants), cap(0.058, 0.32, pants)];
   const knee = [0, 1].map(() => mesh(new THREE.SphereGeometry(0.07, 10, 8), pants, [0, 0, 0], null, g));
+  const bootM = paint('#23282d', 0.35), boots = o.boots ? [cap(0.074, 0.2, bootM), cap(0.074, 0.2, bootM)] : null;   // rubber boots for fresh concrete
   const hems = [cap(0.064, 0.02, hemM), cap(0.064, 0.02, hemM)];
   const shoes = [0, 1].map(() => { const s = new THREE.Group(); g.add(s); mesh(roundedBox(0.1, 0.025, 0.27, 0.01), sole, [0, -0.032, -0.02], null, s); mesh(roundedBox(0.092, 0.075, 0.2, 0.03), shoe, [0, 0.01, 0.01], null, s); const toe = mesh(new THREE.SphereGeometry(0.048, 10, 8), shoe, [0, -0.005, -0.1], null, s); toe.scale.set(1, 0.7, 1.1); return s; });
   const setCap = (c, a, b, len) => { between(c, a, b); const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); c.scale.y = Math.max(0.2, L / len); };
@@ -205,6 +206,7 @@ export function buildPerson(o = {}) {
       hands[i].position.set(...P.hand[i]);
       const k = ik(P.hip[i], P.foot[i], 0.44, 0.45, P.kneePole);
       setCap(thigh[i], P.hip[i], k, 0.3); knee[i].position.set(...k); setCap(shin[i], k, P.foot[i], 0.32);
+      if (boots) setCap(boots[i], along(k, P.foot[i], 0.5), along(k, P.foot[i], 0.94), 0.2);
       setCap(hems[i], along(k, P.foot[i], 0.82), along(k, P.foot[i], 0.9), 0.02);
       shoes[i].position.set(P.foot[i][0], P.foot[i][1] - 0.035, P.foot[i][2] - 0.04); shoes[i].rotation.set(P.footPitch ? P.footPitch[i] : 0, 0, 0);
     }
