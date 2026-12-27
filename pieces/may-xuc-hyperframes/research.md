@@ -50,6 +50,7 @@ Mô hình trong phim không theo một nhãn hiệu, không logo; kích thước
 - Bơm có **9 pít tông**: con số phổ biến trong tài liệu giảng dạy, nhưng chưa tìm được trang chính thức của hãng xác nhận cho đúng loại bơm này.
 - Số răng vành quay 96, bánh nhỏ 15: chỉ từ tin bán phụ tùng. Răng ăn mặt trong: cách bố trí thông thường, chưa có bản vẽ của đúng máy.
 - Bánh sao 21 răng, răng hành tinh 12/15/42, chỉ vẽ 1 cấp (thật thường 2 cấp).
+- Chiều quay: động cơ quay cùng chiều kim đồng hồ khi nhìn từ đầu quạt (từ đầu bánh đà thì ngược chiều); bơm lắp ở bánh đà nên quay cùng động cơ. Quạt trong phim là loại hút: gió vào qua két nước, thổi qua động cơ (minh hoạ).
 - Góc đĩa nghiêng trong phim 6° → 16°; khe dầu trong xi lanh bơm vẽ rộng hơn thật; bơm trong máy vẽ to 1,5 lần.
 - Kích thước van, số con trượt nhìn thấy; đường ống vẽ gọn: không vẽ ống hút, ống tới mô tơ quay, ống từ van xuống khớp xoay.
 - Chu kỳ xúc ≈ 14,8 s (khoảng thường gặp 10–20 s); khối đất, độ tơi, tốc độ chạy.

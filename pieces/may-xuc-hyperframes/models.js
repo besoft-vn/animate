@@ -127,7 +127,7 @@ export function buildPerson(P, o = {}) {
 
 // =====================================================================================================================
 //  AXIAL PISTON PUMP (swashplate). Shaft along +x; 9 pistons; cylinder block shown as clear glass so the pistons and the oil in every bore are visible.
-//  Piston ball i sits on the swash plane x = xs + y·tan α (α tilts about z): x_i = K.pistonX(θ, i, α). Rotation is negative about +x, so the
+//  Piston ball i sits on the swash plane x = xs − y·tan α (α tilts about z): x_i = K.pistonX(angle, i, α). Rotation is positive about +x (same as the engine), so the
 //  near half (z > 0) pushes its pistons towards the valve plate (delivery) and the far half (z < 0) draws oil in.
 // =====================================================================================================================
 export function buildPump(opt = {}) {
@@ -150,18 +150,18 @@ export function buildPump(opt = {}) {
   for (const x of [xb0 + 0.001, xb1 - 0.002]) pt.add(rotN, new THREE.TorusGeometry(0.0722, 0.0016, 8, 60).rotateY(PI / 2), 'steel', [x, 0, 0]);
   blk.renderOrder = 4; rotN.add(blk); pt.add(rotN, cylX(0.024, 0.035, 20), 'steel', [xb0 - 0.018, 0, 0]);
   // retainer plate turns with the block but lies on the swash plane → own node; swash: disc + cradle + tilt arm
-  pt.add(sw, cylX(0.082, 0.018, 44), 'paint', [-0.0215, 0, 0]); pt.add(sw, cylX(0.076, 0.003, 44), 'chrome', [-0.0110, 0, 0]); pt.add(sw, plate([[-0.03, -0.045], [-0.03, 0.045], [-0.062, 0.025], [-0.07, 0], [-0.062, -0.025]], -0.055, 0.055, 0.003), 'paint2'); pt.add(sw, rbox(0.016, 0.06, 0.02, 0.004), 'paint2', [-0.024, 0.1, 0]);
+  pt.add(sw, cylX(0.082, 0.018, 44), 'paint', [-0.0215, 0, 0]); pt.add(sw, cylX(0.076, 0.003, 44), 'chrome', [-0.0110, 0, 0]); pt.add(sw, plate([[-0.03, -0.045], [-0.03, 0.045], [-0.062, 0.025], [-0.07, 0], [-0.062, -0.025]], -0.055, 0.055, 0.003), 'paint2'); pt.add(sw, rbox(0.016, 0.06, 0.02, 0.004), 'paint2', [-0.024, opt.bare ? -0.1 : 0.1, opt.bare ? 0 : 0.0125]);
   const oilM = (c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
   for (let i = 0; i < 9; i++) { const a = i * TAU / 9, n = pt.node(rotN); n.position.set(0, R * Math.cos(a), R * Math.sin(a)); const slip = pt.node(rotN);
     pt.add(n, cylX(rb - 0.0006, 0.096, 18), 'chrome', [0.062, 0, 0]); pt.add(n, cylX(0.0075, 0.02, 14), 'steel', [0.008, 0, 0]); pt.add(n, new THREE.SphereGeometry(0.0095, 14, 10), 'steel', [0, 0, 0]); pt.add(slip, cylX(0.0145, 0.006, 18), 'brass', [-0.0062, 0, 0]);
     const oil = new THREE.Mesh(cylX(rb - 0.0009, 1, 16), oilM(OIL.lo)); rotN.add(oil); pistons.push({ n, slip, oil, a, i }); }
   pt.done(); pt.add(null, box(1e-4, 1e-4, 1e-4), 'cast'); pt.done();
-  function update(th, al, oa = 1) {           // th: shaft angle (rad, magnitude); the shaft turns −th about +x
-    rotN.rotation.x = -th; sw.position.x = xs; sw.rotation.z = -al;
+  function update(th, al, oa = 1) {           // th: shaft angle (rad, magnitude); the shaft turns K.pumpAng(th) about +x
+    const an = K.pumpAng(th); rotN.rotation.x = an; sw.position.x = xs; sw.rotation.z = al;
     const y = [], M = new THREE.Matrix4();
     for (const p of pistons) {
-      const w = p.a - th, X = xs + K.pistonX(-th, p.i, al), dz = Math.sin(w);     // world angle of piston i about +x: y = R cos w, z = R sin w; moving to +x when z > 0
-      p.n.position.x = X; p.x = X; p.slip.position.set(X, R * Math.cos(p.a), R * Math.sin(p.a)); p.slip.quaternion.setFromEuler(new THREE.Euler(th, 0, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -al));
+      const w = p.a + an, X = xs + K.pistonX(an, p.i, al), dz = Math.sin(w);     // world angle of piston i about +x: y = R cos w, z = R sin w; moving to +x when z > 0
+      p.n.position.x = X; p.x = X; p.slip.position.set(X, R * Math.cos(p.a), R * Math.sin(p.a)); p.slip.quaternion.setFromEuler(new THREE.Euler(-an, 0, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), al));
       const x0 = X + 0.110, len = Math.max(0.0005, xb1 - x0); p.oil.scale.x = len; p.oil.position.set(x0 + len / 2, R * Math.cos(p.a), R * Math.sin(p.a)); const c = clamp01((dz + 0.12) / 0.24); p.oil.material.color.set(OIL.lo).lerp(new THREE.Color(OIL.hi), c); p.oil.material.transparent = oa < 0.99; p.oil.material.opacity = oa; p.oil.visible = oa > 0.01; p.del = dz;
     }
     blk.material.opacity = 0.3 * oa;
@@ -265,7 +265,7 @@ export function buildExcavator() {
   } cb.done();
   // ---------------- ENGINE: 4-cylinder diesel across the rear (crankshaft along z, flywheel to the right), radiator and fan on the left
   const en = part('engine', upper), EX = -1.72, EY = 1.42; { const G2 = en.g; G2.position.set(EX, EY, 0);
-    A.crank = en.node(); A.pist = []; const zc = (i) => -0.40 + i * 0.165, th0 = [0, PI, PI, 0], r = 0.062, l = 0.2; A.eng = { zc, th0, r, l };
+    A.crank = en.node(); A.pist = []; const zc = (i) => -0.40 + i * 0.165, { th0, R: r, L: l } = K.eng; A.eng = { zc, th0, r, l };
     en.add(null, rbox(0.42, 0.18, 0.78, 0.03), 'dark', [0, -0.135, -0.15]); // sump
     en.add(null, box(0.03, 0.40, 0.72), 'eng', [0.17, 0.12, -0.15]); en.add(null, rbox(0.30, 0.10, 0.74, 0.02), 'eng', [0, 0.40, -0.15]); en.add(null, rbox(0.2, 0.08, 0.68, 0.03), 'dark', [0, 0.485, -0.15]);
     en.add(null, box(0.3, 0.42, 0.02), 'eng', [0, 0.12, -0.515]); en.add(null, box(0.3, 0.42, 0.02), 'eng', [0, 0.12, 0.215]);
@@ -274,11 +274,11 @@ export function buildExcavator() {
     en.add(null, cylZ(0.2, 0.05, 40), 'cast', [0, 0, 0.29]); en.add(A.crank, cylZ(0.165, 0.045, 40), 'iron', [0, 0, 0.245]); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; en.add(A.crank, cylZ(0.01, 0.01, 6), 'steel', [0.12 * Math.cos(a), 0.12 * Math.sin(a), 0.27]); }
     for (let i = 0; i < 5; i++) en.add(A.crank, cylZ(0.034, 0.045, 18), 'steel', [0, 0, -0.482 + i * 0.165]); for (let i = 0; i < 4; i++) { const a = PI / 2 + th0[i], c = [r * Math.cos(a), r * Math.sin(a)]; en.add(A.crank, cylZ(0.027, 0.05, 16), 'chrome', [c[0], c[1], zc(i)]); mir((s) => en.add(A.crank, plate([[-0.036, 0.1], [0.036, 0.1], [0.05, 0], [0.085, -0.055], [0.05, -0.095], [-0.05, -0.095], [-0.085, -0.055], [-0.05, 0]], -0.011, 0.011), 'cast', [0, 0, zc(i) + s * 0.038], [0, 0, a - PI / 2])); }
     for (let i = 0; i < 4; i++) { const pg = en.node(), rd = en.node(); en.add(pg, cyl(0.052, 0.052, 0.085, 28), 'alu', [0, 0.02, 0]); for (const y of [0.035, 0.05]) en.add(pg, cyl(0.0528, 0.0528, 0.005, 28, true), 'dark', [0, y, 0]); en.add(rd, plate([[-0.018, -0.1], [0.018, -0.1], [0.013, 0.1], [-0.013, 0.1]], -0.01, 0.01), 'steel'); en.add(rd, cylZ(0.024, 0.03, 16), 'steel', [0, 0.1, 0]); en.add(rd, cylZ(0.04, 0.03, 20), 'steel', [0, -0.1, 0]); const gm = new THREE.Mesh(cyl(0.05, 0.05, 1, 24), new THREE.MeshBasicMaterial({ color: '#ff8a2a', transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); G2.add(gm); A.pist.push({ pg, rd, fire: gm }); en.add(null, cyl(0.0555, 0.0555, 0.2, 28, true, -PI * 0.1, PI * 1.2), 'glassC', [0, 0.255, zc(i)]); }
-    A.fan = en.node(); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; en.add(A.fan, box(0.1, 0.24, 0.012), 'black', [0, 0, 0]).applyMatrix4(new THREE.Matrix4().makeRotationZ(a).multiply(new THREE.Matrix4().makeTranslation(0, 0.18, 0)).multiply(new THREE.Matrix4().makeRotationY(0.5))); } en.add(A.fan, cylZ(0.06, 0.06, 20), 'dark'); A.fan.position.set(0, 0.2, -0.62);
-    en.add(null, rbox(0.72, 0.78, 0.09, 0.02), 'dark', [0, 0.2, -0.76]); en.add(null, box(0.62, 0.68, 0.012), 'alu', [0, 0.2, -0.712]);
+    A.fan = en.node(); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; en.add(A.fan, box(0.1, 0.24, 0.012), 'black', [0, 0, 0]).applyMatrix4(new THREE.Matrix4().makeRotationZ(a).multiply(new THREE.Matrix4().makeTranslation(0, 0.18, 0)).multiply(new THREE.Matrix4().makeRotationY(K.eng.fanPitch))); } en.add(A.fan, cylZ(0.06, 0.06, 20), 'dark'); A.fan.position.set(0, 0.2, K.eng.fanZ);   // suction fan: air comes in through the radiator (left) and flows over the engine
+    en.add(null, rbox(0.72, 0.78, 0.09, 0.02), 'dark', [0, 0.2, K.eng.radZ]); en.add(null, box(0.62, 0.68, 0.012), 'alu', [0, 0.2, -0.712]);
   } en.done();
   // main pump: two rotating groups in tandem on the flywheel end (scale ×1,55 minh hoạ); small gear pump = pilot pump at the end
-  A.pumps = []; const pg = part('pumpM', upper); { pg.g.position.set(EX, EY, 0.34); const s = 1.5, mk = (z0) => { const p = buildPump({ bare: true }); const w = new THREE.Group(); w.scale.setScalar(s); w.rotation.y = -PI / 2; w.position.z = z0; w.add(p.g); pg.g.add(w); A.pumps.push(p); }; mk(0.33); pg.add(null, cylZ(0.055, 0.1, 24), 'cast', [0, 0, 0.575]); pg.add(null, rbox(0.07, 0.11, 0.09, 0.02), 'alu', [0, 0.0, 0.62]); } pg.done();
+  A.pumps = []; const pg = part('pumpM', upper); { pg.g.position.set(EX, EY, 0.34); const s = 1.5, mk = (z0) => { const p = buildPump({ bare: true }); const w = new THREE.Group(); w.scale.setScalar(s); w.rotation.y = -PI / 2; w.position.z = z0; p.g.rotation.x = K.pump.mountRoll; w.add(p.g); pg.g.add(w); A.pumps.push(p); }; mk(0.33); pg.add(null, cylZ(0.055, 0.1, 24), 'cast', [0, 0, 0.575]); pg.add(null, rbox(0.07, 0.11, 0.09, 0.02), 'alu', [0, 0.0, 0.62]); } pg.done();
   // ---------------- MAIN CONTROL VALVE (behind the boom foot): stack of spool sections, pilot caps at both ends
   const mv = part('mcv', upper), MX0 = -0.86, MY0 = 1.42; { const N = 6; for (let i = 0; i < N; i++) { const z = -0.30 + i * 0.115; mv.add(null, rbox(0.30, 0.30, 0.108, 0.012), 'cast', [MX0, MY0, z]); mir((s) => { mv.add(null, cylX(0.034, 0.07, 18), 'alu', [MX0 + s * 0.185, MY0 + 0.02, z]); mv.add(null, cylX(0.012, 0.03, 10), 'steel', [MX0 + s * 0.23, MY0 + 0.02, z]); }); } for (const x of [-0.11, 0.11]) for (const y of [-0.12, 0.12]) mv.add(null, cylZ(0.011, 0.76, 8), 'steel', [MX0 + x, MY0 + y, -0.0125]); for (const i of [1, 4, 5]) mir((s) => mv.add(null, cyl(0.026, 0.026, 0.06, 6), 'steel', [MX0 + 0.03, MY0 + 0.17, -0.30 + i * 0.115 + s * 0.025])); mv.add(null, cylZ(0.042, 0.07, 6), 'steel', [MX0, MY0, 0.36]); mv.add(null, box(0.34, 0.05, 0.76), 'dark', [MX0, MY0 - 0.18, 0]); } mv.done(); A.mcv = [MX0, MY0];
   // lit spool section (bucket) + moving spool end
@@ -365,7 +365,7 @@ export function buildExcavator() {
     const w = -s0 / T.Rp; for (const n of A.sprockets) n.rotation.z = w; for (const n of A.covers) n.rotation.z = w; for (const n of A.idlers) n.rotation.z = -s0 / T.Rp;
     A.fdRing.rotation.z = w; A.fdSun.rotation.z = -w * F.zr / F.zs; for (const p of A.fdPl) p.rotation.z = w * F.zr / F.zp; A.pinion.rotation.y = K.pinAng(X.psi) - X.psi;
   }
-  function engine(th, fire = 1) { const E = A.eng; A.crank.rotation.z = -th; A.fan.rotation.z = -th * 1.1; const f0 = [0, 3 * PI, PI, 2 * PI]; for (let i = 0; i < 4; i++) { const a = PI / 2 + E.th0[i] - th, cx = E.r * Math.cos(a), cy2 = E.r * Math.sin(a), y = cy2 + Math.sqrt(E.l * E.l - cx * cx), z = E.zc(i), p = A.pist[i]; p.pg.position.set(0, y, z); p.rd.position.set(cx / 2, (cy2 + y) / 2, z); p.rd.rotation.z = Math.atan2(cx, y - cy2); const ps = (((th - f0[i]) % (4 * PI)) + 4 * PI) % (4 * PI), gl = fire * (ps < 2.4 ? Math.exp(-ps / 0.7) * Math.min(1, ps / 0.08) : 0); p.fire.visible = gl > 0.02; p.fire.material.opacity = 0.9 * gl; const y0 = y + 0.063, h = Math.max(0.004, 0.345 - y0); p.fire.scale.y = h; p.fire.position.set(0, y0 + h / 2, z); } }
+  function engine(th, fire = 1) { const E = A.eng; const an = K.engAng(th); A.crank.rotation.z = an; A.fan.rotation.z = K.fanAng(th); const f0 = K.eng.fire; for (let i = 0; i < 4; i++) { const a = PI / 2 + E.th0[i] + an, cx = E.r * Math.cos(a), cy2 = E.r * Math.sin(a), y = cy2 + Math.sqrt(E.l * E.l - cx * cx), z = E.zc(i), p = A.pist[i]; p.pg.position.set(0, y, z); p.rd.position.set(cx / 2, (cy2 + y) / 2, z); p.rd.rotation.z = Math.atan2(cx, y - cy2); const ps = (((th - f0[i]) % (4 * PI)) + 4 * PI) % (4 * PI), gl = fire * (ps < 2.4 ? Math.exp(-ps / 0.7) * Math.min(1, ps / 0.08) : 0); p.fire.visible = gl > 0.02; p.fire.material.opacity = 0.9 * gl; const y0 = y + 0.063, h = Math.max(0.004, 0.345 - y0); p.fire.scale.y = h; p.fire.position.set(0, y0 + h / 2, z); } }
   return { root, upper, P, A, update, engine };
 }
 

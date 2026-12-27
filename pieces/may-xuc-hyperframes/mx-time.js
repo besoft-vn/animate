@@ -222,8 +222,13 @@
   const gap0 = (() => { const k0 = Math.ceil(trk.cd / trk.pitch), w = (k0 * trk.pitch - trk.cd) / trk.Rp; return -PI / 2 - w; })();   // a sprocket gap holds the first bushing on the wheel at travel 0
   const fdA0 = PI / 2, fdPhase = (() => { const r = 0, pi = [0, 1, 2].map((i) => { const b = fdA0 + i * TAU / 3; return b - TAU / fd.zp * (((b - r) * fd.zr / TAU - 0.5) % 1); }); const b = fdA0, f = (((b + PI - pi[0]) * fd.zp / TAU) % 1 + 1) % 1; return { r, p: pi, s: b - TAU / fd.zs * (0.5 - f) }; })();
   const pinPhase = (() => { const b = -swing.a; return b - TAU / swing.zp * (((b * swing.zr / TAU - 0.5) % 1 + 1) % 1); })();   // ring tooth 0 at angle 0 (seen from above, + towards −z)
-  const pump = { n: 9, R: 0.052, x0: 0.0 };              // piston circle radius (studio scale factor in models.js)
-  const pistonX = (th, i, al) => pump.R * Math.tan(al) * Math.cos(th + i * TAU / pump.n);
+  // DIRECTIONS (signed). Engine axis +z = from the fan (front, −z) to the flywheel (+z). Seen from the FRONT a truck / excavator diesel turns clockwise
+  // = positive about +z. The pump is on the flywheel: its own +x axis lies on the engine's +z axis, so it turns positive about its +x.
+  const eng = { dir: 1, fanZ: -0.62, radZ: -0.76, flyZ: 0.245, fanK: 1.1, fanPitch: -0.5, air: 1, R: 0.062, L: 0.2, th0: [0, PI, PI, 0], fire: [0, 3 * PI, PI, 2 * PI] };      // air +1: suction fan, air comes in through the radiator and goes towards the engine
+  const pump = { n: 9, R: 0.052, x0: 0.0, dir: eng.dir, delZ: 1, mountRoll: PI };              // piston circle radius (studio scale factor in models.js); delZ: delivery kidney in the pump's half z > 0; mountRoll: the installed pump is rolled 180° about its shaft, delivery towards the valve
+  // axial position of ball i on the swash plane x = −y·tan α; a = signed shaft angle about +x (dir · θ)
+  const pistonX = (a, i, al) => -pump.R * Math.tan(al) * Math.cos(a + i * TAU / pump.n);
+  const engAng = (th) => eng.dir * th, pumpAng = (th) => pump.dir * th, fanAng = (th) => eng.dir * eng.fanK * th;
 
   // ================================================================= CAMERAS: spline keys [t, pos, tgt, fov]; world frame, except where 'm' (follows base x)
   const CK = {
@@ -256,5 +261,5 @@
 
   G.MX = { S, NS, DUR, T, PI, TAU, D2R, clamp, lerp, seg, sm, sm5, scene, rot, add, dist2, g, fk, ikQ, tipQ, cc, ang, DIG, PASS, TRUCK, digPt, cyc, psiC, SWG, TCYC, KEYS, C1, C8, C6, tau6, rho, RAMP, SLOW,
     polyArea, clipHP, CAVA, surfN, capF, soilPoly, hArc, ground, cutArea, fillAt, fkC, cyl2, alpha3, joy, spool, valveOpen, cyl4: (t) => tab(CYL4, t), pumpQ: (t) => tab(PQ, t), pump3: (t) => tab(PUMP3, t), eng6: (t) => tab(ENG, t), pumpRate3, RPM,
-    pose, pose5, rates, flow6, base, psi7, bxC, BK8, travel, sprk, VT, trk, chain, swing, pinAng, fd, fdA0, fdPhase, gap0, pinPhase, pump, pistonX, cam, CK, project, up2w };
+    pose, pose5, rates, flow6, base, psi7, bxC, BK8, travel, sprk, VT, trk, chain, swing, pinAng, fd, fdA0, fdPhase, gap0, pinPhase, pump, pistonX, eng, engAng, pumpAng, fanAng, cam, CK, project, up2w };
 })(typeof window !== 'undefined' ? window : globalThis);
