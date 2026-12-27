@@ -105,7 +105,8 @@ export class Cyl {
     this.oc = new THREE.Mesh(cyl(R * 0.985, R * 0.985, 1, 24), om(OIL.hi)); this.or = new THREE.Mesh(cyl(R * 0.985, R * 0.985, 1, 24, true), om(OIL.lo)); g.add(this.oc, this.or); this.Lr = Lr;
   }
   // look: a = overall opacity, cut = barrel openness 0…1, st: +1 extending, −1 retracting, 0 idle; glow
-  set(p0, p1, { a = 1, cut = 0, st = 0, glow = 0 } = {}) {
+  set(p0, p1, { a = 1, cut = 0, st = 0, glow = 0, hl = 0 } = {}) {
+    for (const m of [this.tubeM, this.part.mats.paint]) { if (!m) continue; m.userData.c0 ||= m.color.clone(); m.color.copy(m.userData.c0).lerp(new THREE.Color('#ff4a08'), hl); }      // hl: strong orange while the voice names this cylinder
     const A = V(...p0), B = V(...p1), d = B.clone().sub(A), L = d.length(); this.L = L; this.g.position.copy(A); this.g.quaternion.setFromUnitVectors(_up, d.normalize()); this.rod.position.y = L; this.pistonY = L - this.Lr;
     this.part.look({ a, glow, col: '#ff8a2a' }); const ta = a * (1 - 0.86 * cut); this.tube.visible = ta > 0.01; const tr = ta < 0.985; if (this.tubeM.transparent !== tr) { this.tubeM.transparent = tr; this.tubeM.needsUpdate = true; } this.tubeM.opacity = ta; this.tubeM.depthWrite = ta > 0.6; this.tube.castShadow = a > 0.6;
     this.tubeM.emissive.set('#ff8a2a'); this.tubeM.emissiveIntensity = 0.5 * glow; this.pist.visible = cut > 0.05;
@@ -137,10 +138,11 @@ export function buildPump(opt = {}) {
   const st = pt.node(), rotN = pt.node(), sw = pt.node(), pistons = [];
   const caseM = pt.mat('cast');
   if (!opt.bare) {            // back half of the housing, end covers
-    pt.add(st, cyl(0.108, 0.108, 0.215, 48, true, PI * 0.5, PI).rotateZ(-PI / 2), 'cast', [0.0, 0, 0]);
-    pt.add(st, cyl(0.114, 0.114, 0.215, 48, true, PI * 0.5, PI).rotateZ(-PI / 2), 'cast', [0.0, 0, 0]);
-    for (const y of [-1, 1]) pt.add(st, box(0.215, 0.006, 0.003), 'cut', [0.0, y * 0.111, 0]);
-    pt.mat('cast').side = THREE.DoubleSide;
+    const sh = (pt.shell = new Part('pshell')); g.add(sh.g);
+    sh.add(null, cyl(0.108, 0.108, 0.215, 48, true, PI * 0.5, PI).rotateZ(-PI / 2), 'cast', [0.0, 0, 0]);
+    sh.add(null, cyl(0.114, 0.114, 0.215, 48, true, PI * 0.5, PI).rotateZ(-PI / 2), 'cast', [0.0, 0, 0]);
+    for (const y of [-1, 1]) sh.add(null, box(0.215, 0.006, 0.003), 'cut', [0.0, y * 0.111, 0]);
+    sh.mat('cast').side = THREE.DoubleSide; sh.done();
   }
   pt.add(st, cylX(0.088, 0.006, 40), 'brass', [xb1 + 0.0035, 0, 0]);                                       // valve plate
   pt.add(st, cylX(0.092, 0.05, 40), 'cast', [xb1 + 0.032, 0, 0]);                                           // end cover with the ports
@@ -432,7 +434,7 @@ export function buildCylStudio() {
   P.add(rod, cyl(R - 0.0006, R - 0.0006, 0.07, 48), 'alu', [0, 0.035, 0]); for (const y of [0.012, 0.035, 0.058]) P.add(rod, cyl(R + 0.0003, R + 0.0003, 0.007, 48, true), 'black', [0, y, 0]); P.add(rod, cyl(0.0425, 0.0425, H + 0.03, 40), 'chrome', [0, 0.07 + (H + 0.03) / 2, 0]); P.add(rod, cylZ(0.055, 0.09, 30), 'cast', [0, 0.07 + H + 0.07, 0]); P.add(rod, cylZ(0.028, 0.13, 24), 'steel', [0, 0.07 + H + 0.07, 0]);
   P.done();
   const om = (c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false, transparent: true, opacity: 0.86, depthWrite: false }); const lo = new THREE.Mesh(cyl(R - 0.001, R - 0.001, 1, 40, false, PI / 2, PI), om(OIL.hi)), up = new THREE.Mesh(cyl(R - 0.001, R - 0.001, 1, 40, false, PI / 2, PI), om(OIL.lo)); lo.renderOrder = 1; up.renderOrder = 1; lo.material.side = up.material.side = THREE.DoubleSide; P.g.add(lo, up);
-  const L1 = new Line(P.g, 0.0125, 'glassC', { period: 0.09, seg: 40, n: 12 }), L2 = new Line(P.g, 0.0125, 'glassC', { period: 0.09, seg: 40, n: 12 }); L1.set([[0.36, py[0] - 0.12, 0.06], [0.27, py[0] - 0.05, 0.03], [0.16, py[0], 0], [R + 0.004, py[0], 0]]); L2.set([[0.36, py[1] + 0.10, 0.06], [0.27, py[1] + 0.05, 0.03], [0.16, py[1], 0], [R + 0.004, py[1], 0]]);
+  const L1 = new Line(P.g, 0.0125, 'glassC', { period: 0.09, seg: 40, n: 12 }), L2 = new Line(P.g, 0.0125, 'glassC', { period: 0.09, seg: 40, n: 12 }); L1.set([[0.316, 0.153, 0.0], [0.25, 0.128, 0.0], [0.17, py[0] + 0.002, 0], [R + 0.004, py[0], 0]]); L2.set([[0.36, py[1] + 0.10, 0.06], [0.27, py[1] + 0.05, 0.03], [0.16, py[1], 0], [R + 0.004, py[1], 0]]);
   // slow oil drops inside the two chambers show the direction
   const N = 46, dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.003, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff2dc', toneMapped: false, transparent: true, opacity: 0.7 }), N * 2); dots.frustumCulled = false; P.g.add(dots); const D = []; { const r = prng(4); for (let i = 0; i < N * 2; i++) D.push([(r() * 2 - 1) * 0.052, r(), 0.004 + 0.0 * r()]); }
   const m4 = new THREE.Matrix4(); const yP = (u) => y0 + 0.012 + st * u + 0.05;       // piston bottom at stroke u
@@ -443,7 +445,14 @@ export function buildCylStudio() {
     for (let i = 0; i < N * 2; i++) { const [x, r0] = D[i], low = i < N, a = low ? y0 + 0.008 : yt + 0.008, b = low ? y - 0.008 : y0 + H - 0.008; m4.makeTranslation(low ? x : Math.sign(x) * (0.0468 + 0.009 * Math.abs(x) / 0.052), a + (b - a) * r0, 0.003); if (b - a < 0.01) m4.makeScale(0, 0, 0); dots.setMatrixAt(i, m4); } dots.instanceMatrix.needsUpdate = true;
     return { y, yt };
   }
-  return { part: P, g: P.g, update, y0, H, st, yP, L1, L2, py };
+  // the load of scene 2: a steel platform on the rod eye (two small copies of the excavator are put on it) and a foot under the base eye
+  const LP = new Part('load'), foot = new Part('foot'); rod.add(LP.g); P.g.add(foot.g); LP.g.position.y = 0.07 + H + 0.07; for (const s of [-1, 1]) LP.add(null, box(0.10, 0.13, 0.02), 'iron', [0, 0.03, s * 0.068]); LP.add(null, box(0.86, 0.022, 0.30), 'iron', [0, 0.105, 0]); LP.add(null, box(0.80, 0.04, 0.03), 'dark', [0, 0.076, 0.10]); LP.add(null, box(0.80, 0.04, 0.03), 'dark', [0, 0.076, -0.10]); LP.done(); LP.top = 0.116;
+  for (const s of [-1, 1]) foot.add(null, box(0.12, 0.14, 0.02), 'iron', [0, -0.05, s * 0.07]); foot.add(null, box(0.34, 0.03, 0.26), 'iron', [0, -0.13, 0]); foot.done();
+  // oil tank at the end of the base-end pipe; it stands upright when the cylinder is tilted by -0.80 rad (world place (0.33…0.61, -0.25…-0.02))
+  const tank = new Part('tank2'), tw = 0.30, th = 0.24; P.g.add(tank.g); tank.g.position.set(0.697 * 0.48 + 0.717 * 0.13, 0.717 * 0.48 - 0.697 * 0.13, 0); tank.g.rotation.z = 0.80;
+  tank.add(null, box(tw, 0.012, 0.2), 'iron', [0, -th / 2, 0]); tank.add(null, box(tw, 0.012, 0.2), 'iron', [0, th / 2, 0]); tank.add(null, box(tw, th, 0.008), 'dark', [0, 0, -0.1]); for (const s of [-1, 1]) tank.add(null, box(0.010, th, 0.2), 'iron', [s * tw / 2, 0, 0]); tank.add(null, cyl(0.035, 0.035, 0.03, 24), 'dark', [0.06, th / 2 + 0.02, 0]); tank.add(null, cylX(0.024, 0.03, 20), 'dark', [-tw / 2 - 0.012, 0.01, 0]); tank.done();
+  const toil = new THREE.Mesh(box(tw - 0.012, 1, 0.19), new THREE.MeshBasicMaterial({ color: OIL.lo, toneMapped: false, transparent: true })); tank.g.add(toil); tank.level = (h, a) => { toil.scale.y = h; toil.position.y = -th / 2 + 0.006 + h / 2; toil.material.opacity = a; toil.visible = a > 0.01; };
+  return { part: P, g: P.g, update, y0, H, st, yP, L1, L2, py, load: LP, foot, tank, rod };
 }
 // =====================================================================================================================
 //  STUDIO: one spool of the main control valve with its joystick and the cylinder it feeds (scene 4). Section plane z = 0, front half removed.
@@ -488,19 +497,24 @@ export function buildValveStudio() {
   const wIn = [[0, -HB], [0, 0.045], [0.135, 0.045], [0.15, 0.10], [0.15, HB]], wOut = [[-0.15, HB], [-0.15, 0.10], [-0.165, 0.045], [-0.29, 0.045], [-0.29, -HB]];      // spool to the right: P → B, A → T1; mirrored for the other side
   const cdot = (() => { const r = prng(9); return Array.from({ length: ND * 2 }, () => [r(), (r() * 2 - 1) * 0.055]); })();
   // j joystick −1…1, s spool −1…1, q cylinder position (m), Q absolute oil travel
-  function update(j, s, q, Q, vo) {
+  // the pump line gets its own index list, so the coloured oil can advance along it (front 0…1)
+  { const g0 = lP.geo, g1 = new THREE.BufferGeometry(); for (const k in g0.attributes) g1.setAttribute(k, g0.attributes[k]); g1.setIndex(Array.from(g0.index.array)); lP.glow.geometry = g1; }
+  // fr: how far the pump oil has come (0…1 pipe, 1…1.35 drilled duct, …1.6 ring groove and the space round the spool); pu 0…1 pressure pulse against the closed spool
+  function update(j, s, q, Q, vo, fr = 9, pu = 0) {
     const x = s * VALVE.sh; sp.position.x = x; js.rotation.z = -j * 0.2; const a0 = X.A - L + x, a1 = X.A + L + x, b0 = X.B - L + x, b1 = X.B + L + x;
     O.ch[0].set(-0.405 + x, a0, -bh, bh); O.ch[1].set(a1, b0, -bh, bh); O.ch[2].set(b1, 0.405 + x, -bh, bh); col(O.ch[0], OIL.lo); col(O.ch[1], OIL.hi); col(O.ch[2], OIL.lo);
-    const op = Math.abs(vo) > 0.001, mixC = (c) => new THREE.Color(OIL.off).lerp(new THREE.Color(c), Math.min(1, Math.abs(vo) * 4)), cB = op ? mixC(vo > 0 ? OIL.hi : OIL.lo) : new THREE.Color(OIL.off), cA = op ? mixC(vo > 0 ? OIL.lo : OIL.hi) : new THREE.Color(OIL.off); for (const k of ['T1', 'T2']) O[k].forEach((m) => col(m, OIL.lo)); O.P.forEach((m) => col(m, OIL.hi)); O.A.forEach((m) => col(m, cA)); O.B.forEach((m) => col(m, cB));
+    const op = Math.abs(vo) > 0.001, mixC = (c) => new THREE.Color(OIL.off).lerp(new THREE.Color(c), Math.min(1, Math.abs(vo) * 4)), cB = op ? mixC(vo > 0 ? OIL.hi : OIL.lo) : new THREE.Color(OIL.off), cA = op ? mixC(vo > 0 ? OIL.lo : OIL.hi) : new THREE.Color(OIL.off); for (const k of ['T1', 'T2']) O[k].forEach((m) => col(m, OIL.lo)); O.P.forEach((m) => col(m, OIL.hi)); { const u = Math.max(0, Math.min(1, (fr - 1) / 0.35)), w2 = Math.max(0, Math.min(1, (fr - 1.35) / 0.25)), hot = new THREE.Color(OIL.hi).lerp(new THREE.Color('#ffd9a0'), 0.75 * pu); O.P[1].set(X.P - 0.025, X.P + 0.025, -HB, -HB + (HB - gh) * u); O.P.forEach((m) => col(m, hot)); O.P[0].material.color.set('#3a332c').lerp(hot, w2); O.ch[1].material.color.set('#3a332c').lerp(hot, w2); lP.glow.geometry.setDrawRange(0, Math.round(lP.seg * Math.min(1, fr)) * lP.n * 6); } O.A.forEach((m) => col(m, cA)); O.B.forEach((m) => col(m, cB));
     const xp = 0.17 - q; rn.position.x = xp; const set = (m, a, b) => { m.scale.x = Math.max(1e-3, b - a); m.position.set((a + b) / 2, cy, 0); }; set(oC, xp + 0.035, x1); set(oR, x0, xp - 0.035); col(oC, cB); col(oR, cA);
-    lA.flow(1, cA, -q * 3); lB.flow(1, cB, q * 3); lP.flow(1, OIL.hi, Q * 3); lT1.flow(1, OIL.lo, vo > 0 ? Q * 3 : 0); lT2.flow(1, OIL.lo, vo < 0 ? Q * 3 : 0);
+    lA.flow(1, cA, -q * 3); lB.flow(1, cB, q * 3); lP.flow(1, pu > 0 ? new THREE.Color(OIL.hi).lerp(new THREE.Color('#ffd9a0'), 0.75 * pu) : OIL.hi, Q * 3 + Math.min(1, fr) * lP.len); lT1.flow(1, OIL.lo, vo > 0 ? Q * 3 : 0); lT2.flow(1, OIL.lo, vo < 0 ? Q * 3 : 0);
     const pL = Math.max(0, j), pR = Math.max(0, -j); col(O.pl, pL > 0.04 ? OIL.pi : '#4d5a4a'); col(O.pr, pR > 0.04 ? OIL.pi : '#4d5a4a'); O.pl.set(-HW - CP + 0.025, -0.485 + x, -bh - 0.008, bh + 0.008); O.pr.set(0.485 + x, HW + CP - 0.025, -bh - 0.008, bh + 0.008); pl.flow(0.35 + 0.65 * pL, pL > 0.04 ? OIL.pi : '#5a6a56', x * 2); pr.flow(0.35 + 0.65 * pR, pR > 0.04 ? OIL.pi : '#5a6a56', -x * 2);
     const mv = Math.min(1, Math.abs(vo) * 8), sg0 = vo < 0 ? -1 : 1; let di = 0; for (const w0 of [wIn, wOut]) for (let i = 0; i < ND; i++) { const c = mv > 0.02 ? way(w0, ((Q * 3) % DS) + i * DS) : null; if (c) { dm.makeScale(mv, mv, mv); dm.setPosition(sg0 * c[0], yc + c[1], zD); } else dm.makeScale(0, 0, 0); dots.setMatrixAt(di++, dm); }
     for (let i = 0; i < ND * 2; i++) { const cap = i < ND, a = (cap ? xp + 0.035 : x0) + 0.008, b = (cap ? x1 : xp - 0.035) - 0.008, [r0, y] = cdot[i]; dm.makeTranslation(a + (b - a) * r0, cy + (cap ? y : Math.sign(y) * (0.046 + Math.abs(y) * 0.32)), 0.003); dots.setMatrixAt(di++, dm); } dots.instanceMatrix.needsUpdate = true;
     spr.forEach((m, i) => { const sg = i ? 1 : -1, xa = sg * 0.498 + x, xb = sg * (HW + CP - 0.027), pts = []; for (let k = 0; k <= 90; k++) { const u = k / 90, a = u * TAU * 6; pts.push(V(xa + (xb - xa) * u, yc + 0.046 * Math.cos(a), -0.012 + 0.046 * Math.sin(a))); } m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 150, 0.0048, 6, false); });
     return { x };
   }
-  return { part: P, g, update, yc, X, jy, cy };
+  // own materials for the spool, so it can glow alone
+  const sm0 = []; sp.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); sm0.push(o.material); } }); const spGlow = (a) => { for (const m of sm0) { m.emissive.set('#ffb020'); m.emissiveIntensity = 0.75 * a; } };
+  return { spGlow,  part: P, g, update, yc, X, jy, cy };
 }
 
 // =====================================================================================================================
@@ -568,7 +582,7 @@ export function buildWorld() {
     const on = load > 0 && tau > 3.2 && tau < 12.5; clods.visible = on; if (!on) return; hx.v = load === 3 ? -K.BK8 : 0; const L = spillPlan(R), vol = loadVol(load, tau, R); for (let i = 0; i < NC; i++) { const q = L[i], a = tau - q.tb; let s = 0; if (a > 0 && a < 2.6) { const x = q.p[0] + q.v[0] * a, z = q.p[2] + q.v[2] * a, yy = q.p[1] + q.v[1] * a - 4.905 * a * a, gy = q.dump ? heapH(x, z, vol) : (x > H.x0 && x < H.x1 && Math.abs(z) < H.hb ? K.ground(x, tau, R) : z > H.z1 && x > H.x0 ? H.floor : 0); if (yy > gy + 0.01) { s = q.s; o.position.set(x, yy, z); } else if (!q.dump && a < 2.6) { s = q.s * (1 - K.sm(K.seg(a, 1.8, 2.6))); const y0 = gy + q.s * 0.4; o.position.set(x - q.v[0] * 0.0, y0, z); } } if (!q.dump && s > 0 && !(q.p[1] + q.v[1] * a - 4.905 * a * a > 0)) { const D = q.v[1] * q.v[1] + 19.62 * (q.p[1] - o.position.y), th = (q.v[1] + Math.sqrt(Math.max(0, D))) / 9.81, b = Math.min(a, th); o.position.x = q.p[0] + q.v[0] * b; o.position.z = q.p[2] + q.v[2] * b; } o.scale.setScalar(s); o.rotation.set(q.r + a * 3, q.r * 2 + a * 2, 0); o.updateMatrix(); clods.setMatrixAt(i, o.matrix); } clods.instanceMatrix.needsUpdate = true;
   }
   // ---- soil in the truck body: a heap that grows by what has already landed (fall ≈ 0,55 s); loads before this one: 1 (S1), 3 (S8)
-  const loadVol = (load, tau, R) => { const F = K.fillAt(7.5, R), got = load ? Math.max(0, F - K.fillAt(tau - 0.55, R)) * (tau > 7.5 ? 1 : 0) : 0; return ({ 0: 0.25, 1: 0.35, 2: 0.6, 3: 0.85 })[load] + 0.2 * got; };
+  const loadVol = (load, tau, R) => { const F = K.fillAt(7.5, R), got = load ? Math.max(0, F - K.fillAt(tau - 0.55, R)) * (tau > 7.5 ? 1 : 0) : 0; return ({ 0: 0.25, 1: 0.35, 2: 0.35 + 0.2 * K.fillAt(7.5, K.PASS[1]), 3: 0.85 })[load] + 0.2 * got; };
   const TG = new THREE.PlaneGeometry(2 * K.TRUCK.hl - 0.04, 2 * K.TRUCK.hw - 0.04, 40, 20).rotateX(-PI / 2), tsoil = new THREE.Mesh(TG, soilM); tsoil.position.set(K.TRUCK.x, 0, K.TRUCK.z); tsoil.castShadow = tsoil.receiveShadow = true; g.add(tsoil); let lv = -1;
   let lx = null;
   function truckSoil(load, tau, R) { hx.v = load === 3 ? -K.BK8 : 0; const v = loadVol(load, tau, R); if (Math.abs(v - lv) < 1e-5 && lx === hx.v) return; lv = v; lx = hx.v; const p = TG.attributes.position, u = TG.attributes.uv; for (let i = 0; i < p.count; i++) { p.setY(i, heapH(p.getX(i) + K.TRUCK.x, p.getZ(i) + K.TRUCK.z, v)); u.setXY(i, p.getX(i) / 0.9, p.getZ(i) / 0.9); } p.needsUpdate = u.needsUpdate = true; nrm(TG); }

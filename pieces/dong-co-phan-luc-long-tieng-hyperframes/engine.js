@@ -69,7 +69,7 @@ export function buildEngine() {
     const all = Array.from({ length: n }, (_, k) => k * dφ), xm = (G.sample(R.x0, 0.5) + G.sample(R.x1, 0.5)) / 2;
     if (R.kind === 'S') { const m = mk(R.part, name); make(group(R.part, root, '.full'), all, m);
       const outside = (S, a) => { const pad = 0.6 * dφ, q = (a - S[0] + 4 * TAU) % TAU; return q > S[1] - S[0] + pad && q < TAU - pad; };
-      for (const [tag, S] of [['.A', CUT_A], ['.B', CUT_B]]) make(group(R.part, root, tag), all.filter((a) => outside(S, a)), m);
+      for (const [tag, S] of [['.A', CUT_A], ['.B', CUT_B]]) make(group(R.part, root, tag), R.part === 'hpc' && tag === '.B' ? all : all.filter((a) => outside(S, a)), m);   // flight: the compressor's standing vanes are kept inside the opened casing, so standing and turning rows are seen alternating
       rows[R.id] = { R, m }; return; }
     // rotor: own material (fades into a blurred disc when it turns fast)
     const m = mat(R.part, 'row' + R.id, { ...M[name] }), md = mat(R.part, 'disc' + R.id, { ...M[name], color: new THREE.Color(M[name].color).multiplyScalar(0.62), transparent: true, opacity: 0.5, depthWrite: false, metalness: 0.55, roughness: 0.45, map: discTex }), g = group(R.part, rot[R.sp]);
@@ -211,6 +211,25 @@ export function buildEngine() {
       q.md.opacity = (id === 'fan' ? 0.50 : 0.66) * al * s; q.md.transparent = true; q.md.depthWrite = false; for (const d of q.discs) { d.visible = s > 0.01; d.rotation.x = (q.R.sp === 'LP' ? th1 : th2) - streak * (q.R.sp === 'LP' ? 1 : 1.5); } }
     const b = rps1 > 6; rows.spin.a.visible = !b; rows.spin.b.visible = b;
   }
+  // hollow HP turbine blades for the look inside (flight, 'cánh được làm rỗng'): tips cut open, thin wall, two ribs, blue cooling passage
+  { const R = G.ROWS.find((r) => r.id === 'tr1'), b = G.blade(R), M = b.M, nc = R.nc, nr = R.nr, WALL = 0.0011, V = (i, j) => { const k = 3 * (i * M + (j + M) % M); return new THREE.Vector3(b.pos[k], b.pos[k + 1], b.pos[k + 2]); };
+    const inn = (i, j) => { const p = V(i, j), q = V(i, M - j), m = p.clone().add(q).multiplyScalar(0.5), d = p.sub(m), h = d.length(); return m.add(d.multiplyScalar(h > WALL * 1.15 ? 1 - WALL / h : 0.05)); };      // j and M − j face each other across the blade
+    const j0 = 3, j1 = 10, loop = [...Array.from({ length: j1 - j0 + 1 }, (_, k) => j0 + k), ...Array.from({ length: j1 - j0 + 1 }, (_, k) => M - j1 + k)];
+    const outer = new THREE.BufferGeometry(); outer.setAttribute('position', new THREE.Float32BufferAttribute(b.pos.slice(0, 3 * (nr + 1) * M), 3)); outer.setIndex(b.idx.filter((_, q) => q < nr * M * 6)); outer.computeVertexNormals();
+    const pos = [], tri = (...v) => v.forEach((q) => pos.push(q.x, q.y, q.z)), IN = (i, j) => { const u = Math.max(j0, Math.min(j1, j > nc ? M - j : j)); return inn(i, j > nc ? M - u : u); };
+    for (let j = 0; j < M; j++) { const a = V(nr, j), c = V(nr, j + 1), d = IN(nr, j), e = IN(nr, (j + 1) % M); tri(a, d, c, c, d, e); }                                              // rim between skin and cavity
+    for (const jr of [5, 8]) { const a = inn(nr, jr), c = inn(nr, M - jr), d = inn(nr, jr + 0), dx = V(nr, jr + 1).add(V(nr, M - jr - 1)).multiplyScalar(0.5).sub(V(nr, jr).add(V(nr, M - jr)).multiplyScalar(0.5)).normalize().multiplyScalar(0.0010); tri(a, c, d.clone().add(dx), d.clone().add(dx), c, c.clone().add(dx)); }
+    const rim = new THREE.BufferGeometry(); rim.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rim.computeVertexNormals();
+    const cp = [], cc = [], put = (q, i) => { cp.push(q.x, q.y, q.z); const k = 0.35 + 0.65 * i / nr; cc.push(0.10 * k, 0.45 * k, 1.0 * k); };
+    for (let i = 0; i < nr; i++) for (let k = 0; k < loop.length; k++) { const a = loop[k], c = loop[(k + 1) % loop.length]; for (const [ii, j] of [[i, a], [i + 1, a], [i, c], [i, c], [i + 1, a], [i + 1, c]]) put(inn(ii, j), ii); }
+    for (const jr of [5, 8]) for (let i = 0; i < nr; i++) for (const [ii, j] of [[i, jr], [i + 1, jr], [i, M - jr], [i, M - jr], [i + 1, jr], [i + 1, M - jr]]) put(inn(ii, j), ii);
+    const cav = new THREE.BufferGeometry(); cav.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cav.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
+    const g = new THREE.Group(); parts.hptR.groups[0].add(g); g.visible = false; const all = Array.from({ length: R.n }, (_, k) => k * TAU / R.n), m4 = new THREE.Matrix4();
+    for (const [geo, m] of [[outer, rows.tr1.m], [rim, new THREE.MeshStandardMaterial({ color: '#f0c8a0', roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide, emissive: '#ffb070', emissiveIntensity: 0.25 })], [cav, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false })]]) { const im = new THREE.InstancedMesh(geo, m, R.n); all.forEach((a, i) => im.setMatrixAt(i, m4.makeRotationX(a))); im.frustumCulled = false; g.add(im); }
+    // centres of the three passages at the tip and near the root, blade frame: start and end of the cooling-air streaks
+    rows.hollow = { g, n: R.n, ch: [4, 6.5, 9].map((j) => [0, nr].map((i) => { const c = (q) => V(i, q).add(V(i, M - q)).multiplyScalar(0.5), f = Math.floor(j), w = j - f; const p = c(f).lerp(c(Math.ceil(j)), w); return [p.x, Math.hypot(p.y, p.z), Math.atan2(p.z, p.y)]; })) };
+  }
+  function setHollow(on) { rows.hollow.g.visible = on; if (on) rows.tr1.im.visible = false; }
   setCut('.full');
-  return { root, parts, rot, rows, setLook, setCut, setSpin };
+  return { setHollow, root, parts, rot, rows, setLook, setCut, setSpin };
 }

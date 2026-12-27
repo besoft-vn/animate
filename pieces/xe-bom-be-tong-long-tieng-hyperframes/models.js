@@ -65,8 +65,8 @@ export function buildPump() {
     const st = stones(NP, { clippingPlanes: [clip] }); plug.add(st); PAT.forEach((o, j) => put(st, j, [Math.cos(o.a) * PU.r * 0.89, Math.sin(o.a) * PU.r * 0.89, PU.L - o.q / PU.A], o.r));
     const cap = mesh(new THREE.CircleGeometry(PU.r * 0.965, 30), cm, [0, 0, 0], null, plug); cap.visible = false;
     // concrete piston (rubber cup with steel plate), rod, drive piston
-    const pis = new THREE.Group(); g.add(pis); const D = (r, w, z, m) => mesh(cyl(r, r, w, 30), m, [0, 0, z], [Math.PI / 2, 0, 0], pis);
-    D(PU.r * 0.985, 0.075, -0.0375, rubber); D(PU.r * 0.9, 0.03, -0.09, steel); D(PU.r * 0.985, 0.03, -0.118, rubber); D(PU.rod, PU.zrod - 0.13, -(PU.zrod + 0.13) / 2, chrome); D(PU.rd * 0.985, 0.09, -PU.zrod - 0.045, steel); D(PU.rd * 0.995, 0.02, -PU.zrod - 0.045, rubber);
+    const pis = new THREE.Group(); g.add(pis); const rodM = chrome.clone(), headM = steel.clone(), headR = rubber.clone(); const D = (r, w, z, m) => mesh(cyl(r, r, w, 30), m, [0, 0, z], [Math.PI / 2, 0, 0], pis);
+    D(PU.r * 0.985, 0.075, -0.0375, headR); D(PU.r * 0.9, 0.03, -0.09, headM); D(PU.r * 0.985, 0.03, -0.118, headR); D(PU.rod, PU.zrod - 0.13, -(PU.zrod + 0.13) / 2, rodM); D(PU.rd * 0.985, 0.09, -PU.zrod - 0.045, steel); D(PU.rd * 0.995, 0.02, -PU.zrod - 0.045, rubber);
     pis.position.set(x, 0, 0); plug.position.set(x, 0, 0);
     // drive cylinder: barrel cut open; oil on both sides of the drive piston
     const dg = G('drv' + i), dO = M({ color: '#7b858f', roughness: 0.5, metalness: 0.4 });
@@ -76,7 +76,10 @@ export function buildPump() {
     const oilP = oil('#ff8a2a'), oilR = oil('#4aa8ff');
     // oil ports: piston side (front end) and rod side
     for (const z of [PU.zd1 + 0.05, PU.zb1 - 0.1]) mesh(cyl(0.028, 0.028, 0.1, 12), steel, [x + s * (PU.rd + 0.05), 0, z], [0, 0, Math.PI / 2], dg);
-    A.cyl.push({ g, dg, x, s, pis, plug, roleM, oM, oilP, oilR, st, cm });
+    // water that follows the back of the concrete piston (from the water box), and the slump of concrete in front of the opening (two cylinders, no valve yet)
+    const wM = M({ color: '#4aa3c8', roughness: 0.12, transparent: true, opacity: 0.4, emissive: '#1d6f95', emissiveIntensity: 0.3, depthWrite: false }), wat = mesh((() => { const q = new THREE.CylinderGeometry(PU.r * 0.95, PU.r * 0.95, 1, 26, 1, false, Math.PI * 0.42, Math.PI * 1.16); q.rotateX(Math.PI / 2); return q; })(), wM, [x, 0, 0], null, g, false);
+    const slM = pasteMat(1, 1), slump = mesh((() => { const q = new THREE.SphereGeometry(1, 30, 20), p = q.attributes.position; for (let j = 0; j < p.count; j++) { const v = [p.getX(j), p.getY(j), p.getZ(j)], b = 1 + 0.07 * Math.sin(v[0] * 6 + 1) * Math.cos(v[2] * 7) + 0.05 * Math.sin(v[1] * 11 + v[0] * 4); p.setXYZ(j, v[0] * b, v[1] * b, v[2] * b); } q.computeVertexNormals(); return q; })(), slM, [x, 0, 0], null, g, false); slump.visible = false;
+    A.cyl.push({ rodM, headM, headR, dO, wM, wat, slump, slM, g, dg, x, s, pis, plug, roleM, oM, oilP, oilR, st, cm });
   }
   // rod-side link pipe between the two drive cylinders (the oil that leaves one rod side pulls the other piston back)
   { const g = G('link'), z = PU.zb1 - 0.1, y = -0.16, x = PU.cx + PU.rd + 0.1, m = M({ color: '#4aa8ff', roughness: 0.4, metalness: 0.2 }); A.linkM = m; const pts = [[-x, 0, z], [-x, y, z], [x, y, z], [x, 0, z]]; for (let i = 0; i < 3; i++) rod(pts[i], pts[i + 1], 0.02, m, g); for (const q of pts) mesh(new THREE.SphereGeometry(0.021, 10, 8), m, q, null, g);
@@ -131,7 +134,8 @@ export function buildPump() {
   // front-wall shaft seal + two opposed plunger cylinders on the lever
   { const g = G('plg'), m = M({ color: '#d9a441', roughness: 0.42, metalness: 0.4 }); A.plgM = m; mesh(cyl(0.075, 0.075, 0.03, 22), dark, [0, PU.piv, -0.075], [Math.PI / 2, 0, 0], g); A.plg = [-1, 1].map((s) => { const b = new THREE.Group(); b.position.set(s * 0.6, PU.piv + 0.185, -0.15); g.add(b); mesh(cyl(0.05, 0.05, 0.3, 20), m, [0, 0.15, 0], null, b); mesh(cyl(0.056, 0.056, 0.04, 20), dark, [0, 0.31, 0], null, b); const r = mesh(cyl(0.03, 0.03, 0.34, 16), chrome, [0, 0.3, 0], null, b); mesh(box(0.05, 0.1, 0.06), dark, [s * 0.62, PU.piv + 0.13, -0.15], null, g); return { b, r, s }; }); }
   // outlet bearing housing on the rear wall
-  { const g = G('collar'), z0 = PU.SL - 0.03; shell(straight(z0, 1.0, 0, PU.piv), () => PU.rS1 + PU.wall + 0.004, () => 0.15, 0, TAU, 36, steel, steel, g); mesh(new THREE.TorusGeometry(0.135, 0.02, 8, 36), dark, [0, PU.piv, 1.0], null, g); }
+  { const g = G('collar'), z0 = PU.SL - 0.03; shell(straight(z0, 1.0, 0, PU.piv), () => PU.rS1 + PU.wall + 0.004, () => 0.15, 0, TAU, 36, steel, steel, g); mesh(new THREE.TorusGeometry(0.135, 0.02, 8, 36), dark, [0, PU.piv, 1.0], null, g);
+    A.fixM = M({ color: '#e0a21c', emissive: '#ffb21c', emissiveIntensity: 0, transparent: true, opacity: 0, roughness: 0.4 }); mesh(new THREE.TorusGeometry(0.165, 0.016, 10, 44), A.fixM, [0, PU.piv, 1.03], null, g, false); }
   // ---- concrete in the hopper: bed (scene cut) and full level; loose lumps + stones that stream toward the sucking opening
   const field = (y0, amp, x0, z0, z1, seed) => { const nx = 46, nz = 26, g = new THREE.PlaneGeometry(1, 1, nx, nz), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { const u = uv.getX(i), v = uv.getY(i), x = lerp(-x0, x0, u), z = lerp(z0, z1, v); const h = amp * (Math.sin(x * 13 + seed) * Math.cos(z * 15 + seed * 2) * 0.5 + Math.sin(x * 31 + z * 27) * 0.25 + (hash(i, seed) - 0.5) * 0.7); p.setXYZ(i, x, y0 + h, z); uv.setXY(i, x * 2.4, z * 2.4); } g.computeVertexNormals(); const ix = g.index; g.computeVertexNormals(); return g; };
   { const g = G('bed'), cm = pasteMat(1, 1); mesh(field(-0.115, 0.026, 0.70, 0.004, 0.8, 3), dbl(cm), [0, 0, 0], null, g); const s = stones(230); let n = 0; for (let i = 0; n < 230; i++) { const x = (hash(i, 31) - 0.5) * 1.3, z = 0.03 + hash(i, 32) * 0.72; put(s, n++, [x, -0.118 + 0.016 * hash(i, 33), z], 0.009 + 0.011 * hash(i, 34), i); } g.add(s); A.bed = g; }
@@ -163,7 +167,7 @@ export function buildLine() {
   const clM = M({ color: '#e2b13c', roughness: 0.4, metalness: 0.5 }), cg = new THREE.Group(); g.add(cg); let last = -9; const clamps = [];
   for (let i = 1; i < pipeFr.length - 1; i++) { const a = pipeFr[i - 1], b = pipeFr[i]; const edge = a.elb !== b.elb; if ((edge || b.s - last > 3) && b.s > 0.35 && b.s < K.MARK.A - 0.25) { if (b.s - last < 0.1) continue; clamps.push(b); last = b.s; } }
   const tg = new THREE.TorusGeometry(1, 0.2, 8, 22); for (const f of clamps) { const m = mesh(tg, clM, f.p, null, cg); m.scale.setScalar(f.r + 0.018); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), v3(f.d)); }
-  A.clamps = cg;
+  A.clamps = cg; A.clM = clM; A.hoseFr = hoseFr;
   // steel pipe on the truck (the boom sections carry their own steel pipes)
   const steelM = M({ color: '#c3c9cf', roughness: 0.38, metalness: 0.55 }); A.steelM = steelM; A.steel = mesh(sweep(pipeFr.filter((f) => f.s < K.MARK.A - 0.25), (f) => f.r + 0.008, 0, TAU, 18), steelM, [0, 0, 0], null, g);
   // rubber end hose

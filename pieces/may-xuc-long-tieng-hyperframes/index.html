@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1080, height=1920" />
     <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="mx-lines.js"></script>
     <script src="mx-time.js"></script>
     <script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.min.js" } }</script>
     <style>
@@ -15,10 +16,10 @@
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="95.5" data-width="1080" data-height="1920" data-fps="30">
-      <canvas id="gl" class="clip" width="1080" height="1920" data-start="0" data-duration="95.5" data-track-index="0"></canvas>
-      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="95.5" data-track-index="1" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
-      <audio id="mix" src="audio.wav" data-start="0" data-duration="95.5" data-track-index="2" data-volume="1"></audio>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="129.2" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="gl" class="clip" width="1080" height="1920" data-start="0" data-duration="129.2" data-track-index="0"></canvas>
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="129.2" data-track-index="1" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="129.2" data-track-index="2" data-volume="1"></audio>
     </div>
     <script>
     // =====================================================================================================
@@ -81,46 +82,45 @@
     const xf = (t, at, a, b) => { const o = 1 - sm(seg(t, at - 0.15, at)), i = sm(seg(t, at, at + 0.2)); return op(o, a) + op(i, b); };   // text change, never both at once
     // =============================== SCENES ===============================
     const attach = (X) => [X.B, X.H, X.Q, X.T].map((p) => UP(X, [p[0], p[1], 0]));
+    // titles over time: [[from, title, subtitle, pill], …]; a change of text is never a cross-fade of two texts
+    function titles(t, L) {
+      let i = 0; while (i < L.length - 1 && t >= L[i + 1][0]) i++; const h = (k) => title(L[k][1], L[k][2], L[k][3] || '');
+      return i && t < L[i][0] + 0.3 ? xf(t, L[i][0] + 0.1, h(i - 1), h(i)) : i < L.length - 1 && t > L[i + 1][0] - 0.1 ? xf(t, L[i + 1][0] + 0.1, h(i), h(i + 1)) : h(i);
+    }
     function scene1(t, C, X) {
-      let O = op(fin(t, T.title1), title('Một động cơ, bốn việc', 'Nâng, xúc, quay, chạy: bằng cách nào?', 'tốc độ thật'));
-      return { O, F: F3('machine', C, [...attach(X), [0, 3, 0], [-2.8, 1.2, 0]].slice(0, 5)) };
+      return { O: op(fin(t, T.title1), titles(t, [[0, 'Chỉ một động cơ', 'Nâng, gập, xoay: bằng cách nào?'], [T.xray1[0], 'Chỉ một động cơ', 'Câu trả lời: dòng dầu bên trong']])), F: t > 3 && t < 7.6 ? F3('engine', C, [UP(X, [-1.9, 1.6, 0])]) : F3('machine', C, [...attach(X), [0, 3, 0], [-2.8, 1.2, 0]].slice(0, 5)) };
     }
     function scene2(t, C) {
-      const m = (T.ext2[1] + T.ret2[0]) / 2;
-      let O = xf(t, m, title('Dầu đẩy xi lanh', 'Dầu vào bên này, pít tông đi ra', 'mặt cắt'), title('Dầu đẩy xi lanh', 'Dầu vào bên kia, pít tông lùi về', 'mặt cắt'));
-      O += hero('≈ 40 tấn', 120, 690, fin(t, T.hero2) * (1 - sm(seg(t, T.hero2x - 0.3, T.hero2x))), YEL, 'start', 'lực đẩy, bằng 2 chiếc máy này', 80);
-      return { O, F: F3('cyl', C, [[-0.08, -0.1], [0.09, -0.1], [0.06, K.cyl2(t) * 0.36 + 0.9]].map(([x, y]) => [x * Math.cos(-0.8) - y * Math.sin(-0.8), x * Math.sin(-0.8) + y * Math.cos(-0.8), 0])) };
+      const c = 'mặt cắt', a = K.tilt2(t), rt = (x, y) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), 0];
+      let O = titles(t, [[0, 'Dầu đẩy xi lanh', 'Dầu vào đầu này, thanh thép đi ra', c], [T.sub2[0], 'Dầu ép rất mạnh', 'Một xi lanh nâng cần, đang duỗi ra', c], [T.sub2[1], 'Dầu kéo xi lanh về', 'Dầu vào đầu kia, thanh thép rụt lại', c]]);
+      O += hero('≈ 40 tấn', 120, 1010, fin(t, T.hero2) * (1 - sm(seg(t, T.hero2x - 0.3, T.hero2x))), YEL, 'start', 'nặng bằng 2 máy xúc', 80);
+      const tk = pj(C, [0.44, -0.005, 0.1]); O += label('thùng dầu', 480, 1168, tk[0], tk[1], fin(t, T.tank2[1] - 0.15, 0.3), LO, 'start', 38);
+      return { O, F: F3('cyl', C, [rt(-0.08, -0.1), rt(0.09, -0.1), rt(0.06, K.cyl2(t) * 0.36 + 0.78)]) };
     }
     function scene3(t, C) {
-      const m = T.tilt3[0] - 0.2;
-      let O = xf(t, m, title('Bơm: đĩa nghiêng', '9 pít tông ra vào theo đĩa nghiêng', 'chậm lại'), title('Bơm: đĩa nghiêng', 'Nghiêng nhiều hơn, dầu nhiều hơn', 'chậm lại'));
-      O += hero('≈ 440 lít/phút', 120, 690, fin(t, T.hero3b), YEL, 'start', 'lưu lượng tối đa của cặp bơm', 76);
-      return { O, F: F3('pump', C, [[-0.14, -0.11, 0], [0.13, -0.11, 0], [0.19, -0.1, 0]]) };
+      const c = 'chậm lại';
+      return { O: titles(t, [[0, 'Máy bơm dầu', 'Vòng pít tông tựa vào đĩa nghiêng', c], [T.sub3[0], 'Máy bơm dầu', 'Thò ra hút dầu, thụt vào đẩy dầu đi', c], [T.sub3[1], 'Máy bơm dầu', 'Đĩa càng nghiêng, dầu ra càng nhiều', c]]), F: F3('pump', C, [[-0.14, -0.11, 0], [0.13, -0.11, 0], [0.19, -0.1, 0]]) };
     }
     function scene4(t, C) {
-      const m = (T.j4[2] + T.j4[3]) / 2;
-      let O = xf(t, m, title('Van chia dầu', 'Gạt nhẹ tay, con trượt dịch sang', 'mặt cắt'), title('Van chia dầu', 'Gạt ngược lại, dầu đổi bên', 'mặt cắt'));
-      const p = pj(C, [K.spool(t) * 0.075 + 0.15, -0.13, 0.02]);
-      return { O, F: F3('valve', C, [[-0.65, -0.33, 0], [0.65, -0.33, 0], [0.62, 0.3, 0], [0, -0.85, 0]]) };
+      const c = 'mặt cắt';
+      return { O: titles(t, [[0, 'Van chia dầu', 'Dầu tới van, thanh trượt chặn lại', c], [T.j4[0] - 0.35, 'Van chia dầu', 'Gạt nhẹ tay, thanh trượt dịch sang', c], [K.LT[8][1] - 0.2, 'Van chia dầu', 'Gạt ngược lại, dầu đổi đường', c]]), F: t < T.j4[0] ? F3('port', C, [[-0.3, -0.33, 0], [0.3, -0.33, 0], [0.32, 0.3, 0]]) : F3('valve', C, [[-0.65, -0.33, 0], [0.65, -0.33, 0], [0.62, 0.3, 0], [0, -0.85, 0]]) };
     }
     function scene5(t, C, X) {
-      const [a, b, c] = T.s5, h = (l, s) => title(l, s, ''), A5 = h('Hai xi lanh nâng cần', 'Đẩy cả cánh tay lên cao'), B5 = h('Xi lanh kéo tay gầu', 'Duỗi ra, tay gầu kéo về phía máy'), C5 = h('Xi lanh gập gầu', 'Đẩy qua thanh nối, gầu gập lại');
-      return { O: t < (b + c) / 2 ? xf(t, b + 0.1, A5, B5) : xf(t, c + 0.1, B5, C5), F: F3('arm', C, t < b ? [[X.C[0], X.C[1], 0], [X.D[0], X.D[1], 0]] : t < c ? [[X.F[0], X.F[1], 0], [X.H[0], X.H[1], 0]] : [[X.E[0], X.E[1], 0], [X.P[0], X.P[1], 0], [X.T[0], X.T[1], 0]]) };
+      const [, b, c] = T.s5;
+      return { O: titles(t, [[0, 'Lắp xi lanh vào máy', 'Mỗi xi lanh lo một việc'], [T.b5, 'Hai xi lanh nâng cần', 'Đẩy cả cánh tay lên cao'], [b, 'Xi lanh kéo tay gầu', 'Duỗi ra, tay gầu về phía máy'], [c, 'Xi lanh gập gầu', 'Đẩy qua thanh nối, gầu gập lại']]), F: F3('arm', C, t < b ? [[X.C[0], X.C[1], 0], [X.D[0], X.D[1], 0]] : t < c ? [[X.F[0], X.F[1], 0], [X.H[0], X.H[1], 0]] : [[X.E[0], X.E[1], 0], [X.P[0], X.P[1], 0], [X.T[0], X.T[1], 0]]) };
     }
-    const ST6 = [[54, 'Động cơ quay bơm', 'Việc chính của máy diesel'], [57.9, 'Van mở đường dầu', 'Dầu áp suất cao đi vào ống'], [61.4, 'Dầu chạy dọc cần', 'Ống thép và ống mềm theo từng khớp'], [66.2, 'Răng gầu cắn đất', 'Lực của dầu dồn vào mũi răng']];
     function scene6(t, C, X) {
-      let i = 0; while (i < 3 && t >= ST6[i + 1][0]) i++; const h = (k) => title(ST6[k][1], ST6[k][2], '');
-      let O = i && t < ST6[i][0] + 0.3 ? xf(t, ST6[i][0] + 0.1, h(i - 1), h(i)) : i < 3 && t > ST6[i + 1][0] - 0.1 ? xf(t, ST6[i + 1][0] + 0.1, h(i), h(i + 1)) : h(i);
-      const m = 64.9; O += t < m ? op(1 - sm(seg(t, m - 0.3, m)), pillOnly('chậm lại')) : op(sm(seg(t, m, m + 0.3)), pillOnly('tốc độ thật'));
-      return { O, F: t > 66.5 ? F3('teeth', C, [UP(X, [X.T[0], X.T[1], 0]), UP(X, [X.Q[0], X.Q[1], 0])]) : '' };
+      const [a, b, c, d] = T.ti6, s = 'chậm lại', m = T.real6;
+      let O = titles(t, [[0, 'Đi theo dòng dầu', 'Từ động cơ tới răng gầu'], [a, 'Động cơ quay bơm', 'Bơm ép dầu đi'], [b, 'Van mở đường dầu', 'Đúng đường người lái muốn'], [c, 'Dầu chạy dọc cần', 'Qua ống mềm ở từng khớp'], [d, 'Răng gầu cắn đất', 'Sức mạnh dồn vào răng thép']]);
+      O += t < m ? op(1 - sm(seg(t, m - 0.3, m)), pillOnly(s)) : op(sm(seg(t, m, m + 0.3)), pillOnly('tốc độ thật'));
+      return { O, F: t > 92.8 ? F3('teeth', C, [UP(X, [X.T[0], X.T[1], 0]), UP(X, [X.Q[0], X.Q[1], 0])]) : '' };
     }
     function scene7(t, C, X) {
-      const [a, b, c] = [71, 74.5, 78.9], h = (l, s) => title(l, s, 'chậm lại'), A7 = h('Thân quay tròn 360°', 'Bánh răng nhỏ lăn theo vành răng'), B7 = h('Dầu vẫn xuống xích', 'Qua khớp xoay ở giữa, ống không xoắn'), C7 = h('Mô tơ dầu quay xích', 'Qua bộ bánh răng, quay chậm mà khoẻ');
-      return { O: t < (b + c) / 2 ? xf(t, b, A7, B7) : xf(t, c, B7, C7), F: '' };
+      const s = 'chậm lại';
+      return { O: titles(t, [[0, 'Xoay thân máy', 'Bánh răng nhỏ lăn theo vành răng', s], [T.ti7[0], 'Khớp xoay ở giữa', 'Dầu đi qua, ống không bị xoắn', s], [T.ti7[1], 'Mô tơ dầu quay xích', 'Qua bộ bánh răng, quay chậm mà khoẻ', s]]), F: '' };
     }
     function scene8(t, C, X) {
-      let O = title('Nhiều việc cùng lúc', 'Mỗi van một đường dầu riêng', 'tốc độ thật');
-      return { O, F: F3('machine', C, attach(X)) };
+      return { O: titles(t, [[0, 'Dầu mang sức mạnh', 'Động cơ chỉ việc quay máy bơm'], [T.shut8, 'Cùng một lúc', 'Nâng, gập và xoay', 'tốc độ thật']]), F: t < T.oil8 ? F3('engine', C, [UP(X, [-1.9, 1.6, 0])]) : F3('machine', C, t < 121 ? [UP(X, [X.F[0], X.F[1], 0])] : attach(X)) };
     }
     function scene9(t, C) {
       const cd = fin(t, T.card + 0.1, 0.5), id = ++LID, L = (i) => fin(t, T.card + 0.15 + 0.12 * i, 0.3), Y = (y, s, fs, col, w) => TX(134, y, s, fs, col, w, 'start', `data-l="${id}"`);
@@ -169,7 +169,20 @@
     const world = buildWorld(); scene.add(world.group); const truck = buildDumpTruck(); world.group.add(truck.g);
     const ex = buildExcavator(); scene.add(ex.root); const A = ex.A, PT = ex.P; A.bucket.add(world.soil, world.bclods);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#2a3342', roughness: 0.9 })); floor.receiveShadow = true; scene.add(floor);
+    
+    // scene 5: the soil heap on the studio floor (cut profile from mx-time.js)
+    const HP = K.HEAP5, HNX = 110, HNZ = 64, hpG = new THREE.PlaneGeometry(2 * HP.r, 2 * HP.r, HNX, HNZ).rotateX(-Math.PI / 2), heap = new THREE.Mesh(hpG, world.soil.material); heap.position.set(HP.x, 0, 0); heap.castShadow = heap.receiveShadow = true; scene.add(heap);
+    const hN = (x, z) => 0.05 * Math.sin(x * 3.1 + 1.7 * Math.sin(z * 2.3)) + 0.04 * Math.sin(z * 5.3 + 2.1 * Math.sin(x * 4.1)) + 0.022 * Math.sin(x * 13.1 + z * 9.7) + 0.018 * Math.sin(z * 17.3 - x * 11.9);
+    { const u = hpG.attributes.uv, p = hpG.attributes.position; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / 0.9, p.getZ(i) / 0.9); }
+    let hpT = -1; function heapUp(t) { if (Math.abs(t - hpT) < 1e-4) return; hpT = t; const p = hpG.attributes.position; for (let i = 0; i < p.count; i++) { const lx = p.getX(i), x = lx + HP.x, z = p.getZ(i), h0 = K.heap5(x, z), cut = K.cut5(t, x), w = 0.52 + 0.35 * Math.max(0, h0 - cut), e = sm(seg(Math.abs(z), 0.50, w + 0.02)); let h = h0 > 0.001 ? h0 + hN(x, z) * Math.min(1, h0 * 3) : -0.02; const hc = Math.min(h, cut - 0.02 + 0.3 * Math.max(0, hN(x * 1.7, z))); h = lerp(hc, h, e); p.setY(i, h); } p.needsUpdate = true; hpG.computeVertexNormals(); }
     const pumpS = buildPump(); scene.add(pumpS.g); const cylS = buildCylStudio(); cylS.g.rotation.z = -0.80; scene.add(cylS.g); const valS = buildValveStudio(); scene.add(valS.g);
+    
+    // scene 2: two small copies of the same machine stand on the platform as the load (2 × 20 t = 40 t)
+    const MINI = 0.052, mini = new THREE.Group(); { const m0 = buildExcavator(), Y = K.fk(2.55, 3.45, 2.75); m0.update(Object.assign(Y, { psi: 0, bx: 0 }), { b: {}, a: {}, k: {} }, 0); for (const n of ['engine', 'pumpM', 'swivel', 'swivelO', 'final', 'ringO', 'swingM']) m0.P[n].look({ a: 0 }); for (const k in m0.A.hose) for (const n in m0.A.hose[k]) m0.A.hose[k][n].fade(m0.A.hose[k][n].pts ? 1 : 0); for (const l of [...m0.A.pumpL, ...m0.A.svL, ...m0.A.swL, ...m0.A.trkL]) l.fade(0); m0.A.mcvLit.visible = false; m0.A.grooves.forEach((q) => { q.visible = false; }); for (const p of m0.A.pumps) p.g && (p.g.visible = false);
+      const b = m0.root.clone(); for (const [i, q] of [m0.root, b].entries()) { const h = new THREE.Group(); h.add(q); h.scale.setScalar(MINI); h.position.set(i ? 0.205 : -0.215, cylS.load.top, 0); q.position.x = -1.2; mini.add(h); } cylS.load.g.add(mini); }
+    // own materials for the pistons of the studio pump, so the ring and one marked piston can glow
+    const PM = pumpS.pistons.map((p) => { const L = []; p.n.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.userData.c0 = o.material.color.clone(); o.material.userData.m0 = o.material.metalness; L.push(o.material); } }); return L; }), pC = new THREE.Color(), pGlow = (i, a, col, y = 0) => { for (const m of PM[i]) { m.emissive.set(col); m.emissiveIntensity = a; m.color.copy(m.userData.c0).lerp(pC.set('#ffae00'), y); m.metalness = m.userData.m0 * (1 - 0.8 * y); } };
+    const bell = (t, a, b, u = 0.3, d = 0.4) => sm(seg(t, a - 0.12, a - 0.12 + u)) * (1 - sm(seg(t, b, b + d)));      // glow while the voice names the part
     const camC = new THREE.PerspectiveCamera();
     function mkCam(c) { if (camC.view) camC.view.enabled = false; camC.fov = c.fov; camC.aspect = c.vp[2] / c.vp[3]; camC.near = 0.05; camC.far = 900; camC.position.set(...c.pos); camC.up.set(...c.up); camC.lookAt(...c.tgt); camC.updateProjectionMatrix(); camC.updateMatrixWorld(); return camC; }
     const L0 = { b: 2.3, a: 2.6, k: 2.05 }, KF = 5;    // hose dots move KF × rod travel (one direction with the oil)
@@ -177,34 +190,42 @@
     // opacity of every part; default 1
     function looks(t, sc) {
       const L = { final: 0, hub: 1, groove: 0, svO: 0, inner: 0, hoseA: 1, stickA: 1, bktA: 1, cut: { b: 0, a: 0, k: 0 }, skin: 1, tank: 1, cwt: 1, body: 1, trk: 0, arm: 1, ring: 1, frame: 1 };
-      if (sc === 5) { const [a, b, c] = T.s5; L.stickA = sm(seg(t, b - 0.5, b + 0.2)); L.bktA = sm(seg(t, c - 0.5, c + 0.2)); L.cut = { b: 1, a: 1, k: 1 }; }
-      if (sc === 6) { const o = sm(seg(t, 54.3, 55.3)) * (1 - sm(seg(t, 61.0, 62.2))); L.skin = L.cwt = 1 - o; L.tank = 1 - o; L.inner = o; const c = sm(seg(t, 61.5, 62.5)); L.cut = { b: c, a: c, k: c }; }
-      if (sc === 7) { const o = sm(seg(t, 71.9, 72.6)), c = sm(seg(t, 78.4, 79.2)); L.skin = L.cwt = L.tank = L.body = L.arm = L.frame = 1 - o; L.svO = L.groove = o; L.trk = o; L.final = c; L.hub = 1 - c; }
+      L.at = { b: 1, a: 1, k: 1 };                                             // cylinder fitted 0…1 (scene 5)
+      if (sc === 1) { const o = bell(t, T.eng1[0] + 0.1, T.eng1[1], 0.8, 0.8), c = sm(seg(t, ...T.xray1)); L.skin = L.cwt = L.tank = 1 - o; L.inner = o; L.cut = { b: c, a: c, k: c }; }
+      if (sc === 5) { L.cut = { b: 1, a: 1, k: 1 }; for (const k in L.at) L.at[k] = sm(seg(t, ...T.in5[k])); }
+      if (sc === 6) { const o = sm(seg(t, T.open6[0], T.open6[1])) * (1 - sm(seg(t, T.open6[2], T.open6[3]))); L.skin = L.cwt = 1 - o; L.tank = 1 - o; L.inner = o; const c = sm(seg(t, 84.5, 85.5)); L.cut = { b: c, a: c, k: c }; }
+      if (sc === 7) { const o = sm(seg(t, T.open7[0], T.open7[1])) * (1 - sm(seg(t, T.open7[2], T.open7[3]))), c = sm(seg(t, T.fin7[0] - 0.3, T.fin7[0] + 0.4)) * (1 - sm(seg(t, T.open7[2] - 0.4, T.open7[2]))); L.skin = L.cwt = L.tank = L.body = L.arm = L.frame = 1 - o; L.svO = L.groove = o; L.trk = o * sm(seg(t, T.down7 - 0.1, T.down7 + 0.5)); L.final = c; L.hub = 1 - c; }
+      if (sc >= 8) { const o = sm(seg(t, S[7] + 0.05, S[7] + 0.6)) * (1 - sm(seg(t, T.shut8 - 0.4, T.shut8 + 0.4))), c = sm(seg(t, T.oil8 - 0.6, T.oil8)); L.skin = L.cwt = L.tank = 1 - o; L.inner = o; L.cut = { b: c, a: c, k: c }; }
       return L;
     }
     function pose(t) {
       const sc = K.scene(t), X = K.pose(t), rt = K.rates(t), L = looks(t, sc), out = sc === 1 || sc >= 6, mach = out || sc === 5, th = K.eng6(t);
-      world.group.visible = sky.visible = out; floor.visible = sc === 5; scene.fog = out ? fogD : fogS; ex.root.visible = mach; pumpS.g.visible = sc === 3; cylS.g.visible = sc === 2; valS.g.visible = sc === 4;
-      if (sc === 2) { const h = 0.01, v = (K.cyl2(t + h) - K.cyl2(t - h)) / (2 * h); cylS.update(K.cyl2(t), t < (T.ext2[1] + T.ret2[0]) / 2 ? 1 : lerp(1, -1, sm(seg(t, T.ret2[0] - 0.35, T.ret2[0])))); }
-      if (sc === 3) { pumpS.update(K.pump3(t), K.alpha3(t)); pumpS.lines[0].flow(1, OIL.hi, K.pumpQ(t)); pumpS.lines[1].flow(1, OIL.lo, K.pumpQ(t)); }
-      if (sc === 4) valS.update(K.joy(t), K.spool(t), 0.1 + K.cyl4(t), Math.abs(K.cyl4(t)), K.valveOpen(K.spool(t)));
+      world.group.visible = sky.visible = out; floor.visible = heap.visible = sc === 5; if (sc === 5) heapUp(t); scene.fog = out ? fogD : fogS; ex.root.visible = mach; pumpS.g.visible = sc === 3; cylS.g.visible = sc === 2; valS.g.visible = sc === 4;
+      if (sc === 2) { const h = 0.01, v = (K.cyl2(t + h) - K.cyl2(t - h)) / (2 * h); cylS.update(K.cyl2(t), t < T.ext2b[1] ? 1 : lerp(1, -1, sm(seg(t, T.ret2[0] - 0.45, T.ret2[0]))));
+        const l = K.load2(t), k = sm(seg(t, ...T.tank2)), kl = sm(seg(t, T.tank2[1] - 0.3, T.tank2[1])); cylS.g.rotation.z = K.tilt2(t); cylS.load.look({ a: l }); cylS.foot.look({ a: l }); cylS.load.g.visible = l > 0.01; cylS.load.g.position.y = 0.70 + 0.16 * (1 - sm(seg(t, T.load2[0], T.load2[1] + 0.05))); mini.visible = l > 0.5; mini.scale.setScalar(1); cylS.tank.look({ a: sm(seg(t, T.tank2[0], T.tank2[0] + 0.8)), glow: 0 }); cylS.tank.level(0.10 + 0.05 * (1 - K.cyl2(t)) + 0.0 * k, (0.45 + 0.55 * kl) * sm(seg(t, T.tank2[0], T.tank2[0] + 0.8))); }
+      if (sc === 3) { pumpS.update(K.pump3(t), K.alpha3(t)); pumpS.lines[0].flow(1, OIL.hi, K.pumpQ(t)); pumpS.lines[1].flow(1, OIL.lo, K.pumpQ(t)); pumpS.part.shell.look({ a: 1 - 0.86 * sm(seg(t, 39.9, 41.2)) * (1 - sm(seg(t, 46.2, 47.0))) }); const rg = bell(t, T.ring3, T.disc3 - 0.7), one = bell(t, T.one3, T.one3 + 4.2); for (let i = 0; i < 9; i++) pGlow(i, i ? 0.5 * rg : Math.max(0.5 * rg, 0.25 * one), '#ff8a1a', i ? 0.55 * rg : Math.max(0.55 * rg, one)); const dg = Math.max(bell(t, T.disc3, T.disc3 + 1.6), bell(t, T.sub3[1], T.tilt3[1])); for (const k of ['paint', 'paint2']) { const m = pumpS.part.mats[k]; m.emissive.set('#ff8a2a'); m.emissiveIntensity = 0.6 * dg; } }
+      if (sc === 4) valS.spGlow(bell(t, T.bar4, T.sp4[1] + 0.5) + bell(t, K.W('valve2', 'thanh'), T.sp4[3] + 0.4)), valS.update(K.joy(t), K.spool(t), 0.1 + K.cyl4(t), Math.abs(K.cyl4(t)), K.valveOpen(K.spool(t)), 1.6 * seg(t, ...T.press4), t > T.press4[1] && t < T.sp4[0] ? (0.5 - 0.5 * Math.cos((t - T.press4[1]) * 2 * Math.PI * 1.6)) * (1 - 0.6 * sm(seg(t, T.j4[0], T.sp4[0]))) : 0);
       if (mach) {
         const rr = sc === 6 ? K.rho(t) : 1, st = { b: 0, a: 0, k: 0 }; for (const k in st) st[k] = clamp(rt[k] / rr / 0.04, -1, 1);
         const gl = (k) => (sc === 5 || sc === 6 || sc === 8 ? Math.abs(st[k]) * (sc === 6 ? 0.35 : sc === 8 ? 0.55 : 0.8) : 0), al = { b: 1, a: L.stickA, k: L.bktA };
-        const O = {}; for (const k of ['b', 'a', 'k']) O[k] = { a: al[k] * L.arm, cut: L.cut[k], st: st[k], glow: gl(k) };
+        const nm = (k) => (sc === 5 ? bell(t, T.nm5[k][0], T.nm5[k][1]) : sc === 6 && k === 'k' ? bell(t, T.cyl6, T.cyl6 + 1.2) : 0);
+        const O = {}; for (const k of ['b', 'a', 'k']) O[k] = { a: al[k] * L.arm * sm(clamp(L.at[k] * 1.6)), cut: L.cut[k] * (1 - 0.9 * nm(k)), st: st[k], glow: Math.max(gl(k), 0.35 * nm(k)), hl: nm(k) };
         ex.update(X, O, K.travel(t));
+        if (sc === 5) for (const [n, k, d] of [['bL', 'b', [0.9, -0.55, -1.3]], ['bR', 'b', [0.9, -0.55, 1.3]], ['a', 'a', [-0.2, 1.7, 0]], ['k', 'k', [0.5, 1.5, 0]]]) { const u = 1 - L.at[k]; A.cyl[n].g.position.x += d[0] * u; A.cyl[n].g.position.y += d[1] * u; A.cyl[n].g.position.z += d[2] * u; }
         const lk = (n, a, glow = 0) => PT[n].look({ a, glow });
         for (const n in PT) lk(n, 1);
-        lk('skin', L.skin); lk('tank', L.tank); lk('fuel', L.tank); lk('cwt', L.cwt); lk('cab', L.body); A.op.g.visible = L.body > 0.5; lk('frame', L.frame); lk('frameR', L.frame * (1 - L.inner)); lk('engine', L.inner); lk('pumpM', L.inner); lk('mcv', L.body); lk('boom', L.arm); lk('stick', L.arm * L.stickA); lk('link', L.arm * L.bktA); lk('bucket', L.arm * L.bktA);
-        lk('final', L.final); lk('hubcover', L.hub); lk('swivel', sc === 7 ? 1 : 0); lk('swivelO', L.svO); lk('swingM', sc >= 6 ? 1 : 0.0); lk('ringO', sc === 7 ? 1 - 0.0 * L.svO : 1);
+        lk('skin', L.skin); lk('tank', L.tank); lk('fuel', L.tank); lk('cwt', L.cwt); lk('cab', L.body); A.op.g.visible = L.body > 0.5; lk('frame', L.frame); lk('frameR', L.frame * (1 - L.inner)); const w = (id, x, n) => K.W(id, x, n), ge = sc === 1 ? bell(t, w('hook1', 'đúng') - 0.05, T.eng1[1] - 0.4) : sc === 6 ? bell(t, T.eng6 - 0.4, T.eng6 + 0.5) : sc >= 8 ? bell(t, T.eng8, T.eng8 + 0.7) : 0, gp = sc === 6 ? bell(t, T.pump6, T.pump6 + 1.3) : sc >= 8 ? bell(t, w('end', 'bơm') - 0.3, T.oil8 + 0.2) : 0, gv = sc === 6 ? bell(t, T.valve6, T.valve6 + 2.2) : 0;
+        lk('engine', L.inner, 0.8 * ge); lk('pumpM', L.inner, 0.8 * gp); lk('mcv', sc === 7 ? 1 : L.body, 0.7 * gv); lk('boom', L.arm); lk('stick', L.arm * L.stickA); lk('link', L.arm * L.bktA, sc === 5 ? bell(t, T.link5, T.link5 + 1.0) : 0); lk('bucket', L.arm * L.bktA);
+        lk('final', L.final, 0.0); lk('hubcover', L.hub); lk('swivel', sc === 7 ? 1 : 0); lk('swivelO', L.svO, sc === 7 ? 0.8 * bell(t, T.sv7, T.down7 + 0.4) : 0); lk('swingM', sc >= 6 ? 1 : 0.0, sc === 7 ? 0.8 * bell(t, T.mot7, T.mot7 + 1.4) : 0); lk('ringO', sc === 7 ? 1 - 0.0 * L.svO : 1);
+        { const m = PT.swingM.mats.brass, g = sc === 7 ? bell(t, T.pin7, T.ring7 - 0.1) : 0; if (sc === 7 && t > T.mot7 + 1.4) { m.emissive.set('#ff7a10'); m.emissiveIntensity = 0.9 * g; } lk('ring', 1, sc === 7 ? 0.8 * bell(t, T.ring7, T.ring7 + 1.1) : 0); }
         A.grooves.forEach((m) => { m.visible = L.groove > 0.01; m.material.opacity = L.groove; });
-        const eng = sc === 6 && L.inner > 0.01; if (eng) { ex.engine(th); for (const p of A.pumps) p.update(th, 14 * K.D2R, L.inner); }
+        const eng = L.inner > 0.01; if (eng) { ex.engine(th); for (const p of A.pumps) { p.part.look({ a: L.inner, glow: 0.8 * gp }); p.update(th, 14 * K.D2R, L.inner); } }
         // hoses: the oil dots follow the rod travel; colour by role
-        for (const k in A.hose) { const c = HK[k], cap = k[1] === 'c', s = cap ? st[c] : -st[c], Lc = c === 'b' ? X.Lb : c === 'a' ? X.La : X.Lk, d = (cap ? 1 : -1) * (KF * (Lc - L0[c]) + (sc === 6 ? K.flow6(c, t) : 0)), a = L.arm * (c === 'b' ? 1 : c === 'a' ? L.stickA : L.bktA), on = (sc === 5 || sc === 6 || sc === 8) ? Math.abs(s) : 0; let cum = 0; for (const n of ['up', 'bm', 'jt', 'st']) { const l = A.hose[k][n]; if (!l.pts) { l.fade(0); continue; } l.fade(a); l.flow(on, s > 0 ? OIL.hi : OIL.lo, d - cum, a); cum += l.len; } }
-        A.coup.forEach((c) => { c.visible = L.arm * (c.userData.k[0] === 'a' ? L.stickA : L.bktA) > 0.5; });
-        A.pumpL.forEach((l, i) => { l.fade(i ? 0 : L.inner); if (!i) l.flow(sc === 6 ? 1 : 0, i ? OIL.lo : OIL.hi, th * 0.12, L.inner); });
-        A.mcvLit.visible = sc === 6 && L.inner > 0.01; A.mcvLit.material.opacity = 0.55 * L.inner * sm(seg(t, 57.6, 58.6));
-        A.svL.forEach((l, i) => { l.fade(0); }); A.swL.forEach((l) => l.fade(0));
+        for (const k in A.hose) { const c = HK[k], cap = k[1] === 'c', s = cap ? st[c] : -st[c], Lc = c === 'b' ? X.Lb : c === 'a' ? X.La : X.Lk, d = (cap ? 1 : -1) * (KF * (Lc - L0[c]) + (sc === 6 ? K.flow6(c, t) : 0)), a = L.arm * sm(seg(L.at[c], 0.85, 1)), on = sc === 5 || sc === 6 ? Math.abs(s) : sc === 1 || sc >= 8 ? Math.abs(s) * L.cut[c] : 0; let cum = 0; for (const n of ['up', 'bm', 'jt', 'st']) { const l = A.hose[k][n]; if (!l.pts) { l.fade(0); continue; } l.fade(a); l.flow(on, s > 0 ? OIL.hi : OIL.lo, d - cum, a); cum += l.len; } }
+        A.coup.forEach((c) => { c.visible = L.arm * L.at[c.userData.k[0]] > 0.95; });
+        A.pumpL.forEach((l, i) => { l.fade(i ? 0 : L.inner); if (!i) l.flow(1, i ? OIL.lo : OIL.hi, th * 0.12, L.inner); });
+        A.mcvLit.visible = sc === 6 && L.inner > 0.01; A.mcvLit.material.opacity = 0.55 * L.inner * sm(seg(t, T.valve6 - 0.2, T.valve6 + 0.6));
+        { const q = sc === 7 ? L.svO : 0, d7 = K.travel(t) * 1.2, ds = 0.09 * -X.psi; A.svL.forEach((l, i) => { l.fade(q); l.flow(L.trk, i % 2 ? OIL.lo : OIL.hi, (i % 2 ? -1 : 1) * d7, q); }); A.swL.forEach((l, i) => { l.fade(q); l.flow(sc === 7 && t < T.turn7 ? q : 0, i ? OIL.lo : OIL.hi, (i ? -1 : 1) * ds * 8, q); }); }
         A.trkL.forEach((l, i) => { l.fade(1); l.flow(L.trk, i % 2 ? OIL.lo : OIL.hi, (i % 2 ? -1 : 1) * K.travel(t) * 1.2, L.trk); });
         world.bucketSoil(X.f, X.phi); 
       }
@@ -230,7 +251,7 @@
       depthTest: false, depthWrite: false }));
     const qsA = new THREE.Scene(), qsO = new THREE.Scene(); qsA.add(qAdd); qsO.add(qOut);
     const JIT = [[0.125, -0.375], [-0.375, -0.125], [0.375, 0.125], [-0.125, 0.375], [0, 0]];
-    function nSub(t) { const sc = K.scene(t); return window.__fast ? 1 : sc === 1 && t > 0.7 && t < 2.8 || sc === 6 && t > 63.2 && t < 66.4 ? 10 : sc === 1 || sc >= 8 || (sc === 6 && t > 63.5) ? 4 : 1; }
+    function nSub(t) { const sc = K.scene(t); return window.__fast ? 1 : sc === 1 && t > 0.6 && t < 2.6 ? 10 : (sc === 6 && t > 84.5 && t < 92.4) || (sc === 8 && t < 121.6) ? 8 : sc === 7 && t > 112.8 ? (t < 115.4 ? 8 : 4) : sc === 1 || sc >= 8 || (sc === 6 && t > 84.5) ? 4 : 1; }
     function GLR(t) {
       const n = nSub(t);
       R.setScissorTest(false); R.setViewport(0, 0, 1080, 1920);

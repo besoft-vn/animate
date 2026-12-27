@@ -1,40 +1,51 @@
-# Động cơ phản lực máy bay — HyperFrames + Three.js
+# Động cơ phản lực máy bay (bản lồng tiếng) — HyperFrames + Three.js
 
-Video dọc 1080×1920, 30 fps, **90,5 giây**, không lời: chữ tiếng Việt, nhạc nền nhẹ, hiệu ứng kiểu thu thật (ElevenLabs, xem `sfx/REQUEST.md`).
-Mô hình chung cỡ CFM56-7B / V2500 (hai trục, quạt 1,55 m, tỉ số vòng ngoài ≈ 5,1), không logo, không màu hãng. Nguồn và con số: `research.md`.
+Video dọc 1080×1920, 30 fps, **111,2 giây**, giọng đọc tiếng Việt 15 câu (`voice.json`, `voice/`, lời đã duyệt, không đổi).
+Làm lại từ bản không lời `dong-co-phan-luc-hyperframes`. Mô hình chung cỡ CFM56-7B / V2500 (hai trục, quạt 1,55 m, tỉ số vòng ngoài ≈ 5,1), không logo, không màu hãng. Nguồn và con số: `research.md`.
 
-## Các cảnh
-| # | Giây | Tiêu đề / dòng phụ | Số, nhãn | Hình |
-|---|---|---|---|---|
-| 1 | 0–9 | Cái gì đẩy máy bay? / Bánh xe chỉ lăn, không hề kéo | ≈ 70 tấn (tốc độ thật) | Sát động cơ trái khi chạy đà 223 km/h; ngóc mũi từ 3,4 s, rời đất 6,0 s |
-| 2 | 9–16 | Đẩy khí ra sau / Khí phụt một phía, bóng bay phía kia | hai mũi tên | Kẹp bật ra 11,2 s, bóng bay sang trái, khí phụt sang phải |
-| 3 | 16–22,5 | 1. Hút | 24 cánh, quạt rộng 1,55 m · nhãn "quạt" | Nắp vỏ động cơ mở ra, quạt hút khí |
-| 4 | 22,5–29,5 | 2. Nén | ≈ 30 lần · "máy nén" | Máy nén lắp vào; hạt khí dày lên, đổi màu |
-| 5 | 29,5–36 | 3. Đốt | ≈ 1.400 °C · "buồng đốt" | Buồng đốt vành khăn lắp vào, vòi phun, lửa 31,8 s |
-| 6 | 36–42 | 4. Phụt | "cửa xả" | Cửa xả lắp vào, khí nóng lao ra |
-| 7 | 42–48,5 | Khí nóng quay tua-bin | "tua-bin" | Trục ngoài sáng cam: tua-bin cao áp → máy nén |
-| 8 | 48,5–55 | Khí nóng quay quạt | "tua-bin sau" | Phần cao áp mờ đi, trục trong sáng xanh: tua-bin thấp áp → quạt |
-| 9 | 55–61,5 | Đa phần đi vòng ngoài / Cứ 6 phần khí, 5 phần không vào lõi | ≈ 80 % lực đẩy từ vòng ngoài, lúc cất cánh | Vỏ lõi khép lại, luồng xanh đi vòng ngoài |
-| 10 | 61,5–80 | **Một cú máy liền**: Bay theo luồng khí → Qua máy nén (68,1) → Qua buồng đốt (71,5) → Qua tua-bin (74,3) → Phụt ra sau (76,5) | chậm lại → tốc độ thật (78,5) | Trước quạt → lách giữa hai cánh quạt → trên các tầng nén → qua lửa → trên tua-bin → cửa xả → ra ngoài, quay nhìn lại |
-| 11 | 80–85 | Hút, nén, đốt, phụt / Trở lại tốc độ thật | – | Vẫn cú máy đó, thấy cả máy bay |
-| 12 | 85–90,5 | Thẻ kết 5,5 s, 3 ý | – | Vẫn cú máy đó |
+**Trạng thái: giai đoạn A** (căn hình theo lời + ảnh tĩnh). Chưa render, chưa trộn tiếng: `tools/audio.mjs` vẫn theo mốc của bản không lời, `audio.wav` hiện chỉ là giọng đọc để xem thử.
+
+## Câu nói → hình
+Mọi mốc lấy từ thời điểm từng chữ (`tools/mklines.py` → `pl-lines.js` → `PL.w(câu, chữ, lần)`); chỉ cú máy liền (`TK`, các mốc sáng, lửa đi theo nó) và lúc ngóc mũi, rời đất (`RUN`) là giây gõ tay, đặt theo lời.
+
+| Câu | Giây | Hình, đúng ở chữ nào |
+|---|---|---|
+| hook1 | 0–6,7 | Bắt đầu lăn 5 → 58 km/h. "bảy mươi tấn" → ≈ 70 tấn. "Bánh xe" → máy quay hạ xuống bánh; "chỉ lăn theo" → nhãn "bánh xe lăn tự do", vạch sơn trên lốp cho thấy bánh lăn, luồng phụt đẩy trong cùng khung |
+| hook2 | 6,7–10,2 | 248 km/h, "lao tới" ngóc mũi, "bay lên trời" rời đất |
+| balloon | 10,2–16,7 | "phụt" thả bóng + mũi tên xanh; "bị đẩy" mũi tên vàng ngược lại |
+| balloon (2) | 16,7–20,7 | "Động cơ phản lực" → động cơ kín, đúng hai mũi tên ấy; "mạnh hơn rất nhiều" → mũi tên và luồng khí lớn lên |
+| suck | 20,7–27,7 | "hút" mở vỏ; "quạt lớn" sáng; "rộng hơn một mét rưỡi" thước đo + hơn 1,5 m; "hai mươi bốn cánh" → 24 cánh; "hút không khí" khí dày thêm |
+| press | 27,7–35,8 | Các hàng cánh lắp vào; "quay" rô-to sáng; "ép" khí vào; "khoảng trống hẹp dần" hai đường vách khép lại; "ba mươi lần" → ≈ 30 lần |
+| burn | 35,8–43 | "Nhiên liệu" vòng ống sáng; "phun" sương; "cháy" bén lửa; "một nghìn bốn trăm" → ≈ 1.400 °C |
+| jet | 43–47,6 | "phụt" cửa xả vào chỗ; "nở ra" khí ra; "lao vụt" khí nhanh gấp đôi |
+| turb1 | 47,6–58,5 | "hàng cánh nén khí" máy nén sáng; "luồng khí nóng" khí đậm lên; "cánh tua-bin" tua-bin sáng; "tua-bin kéo" vệt sáng chạy trên trục; "máy nén" máy nén sáng |
+| turb2 | 58,5–66,1 | "mấy hàng tua-bin" 4 hàng sau sáng xanh; "quạt" quạt sáng, phần cao áp mờ; "trục dài" vệt sáng chạy từ tua-bin sau tới quạt |
+| bypass1 | 66,1–73,5 | "không hề bị đốt" vỏ lõi khép lại; "sáu phần" đúng 6 khối khí; "được hút vào" đi qua quạt; "năm phần" 5 khối đi vòng, 1 khối vào lõi đổi màu; 5 / 6 |
+| bypass2 | 73,5–78,7 | Cất cánh nhìn từ sau: vòng xanh dày, lõi cam nhỏ; "tám mươi" → ≈ 80 %, "lực đẩy, lúc cất cánh" |
+| fly1 | 78,7–87,3 | Cú máy liền: "hai cánh quạt" lách giữa hai cánh; "máy nén"; "cánh quay" hàng quay sáng cam; "đứng yên" hàng đứng sáng xanh |
+| fly2 | 87,3–95,5 | "lửa cháy rực" trong buồng đốt; "tua-bin", "rỗng" cánh cắt đỉnh thấy khoang rỗng; "khí mát" vệt xanh chạy từ gốc lên đỉnh cánh |
+| fly3 | 95,5–100,2 | "phụt" ra khỏi cửa xả; "đẩy cả chiếc máy bay" quay lại thấy động cơ và máy bay; tăng dần tới tốc độ thật |
+| end | 100,2–111,2 | "Hút", "nén", "đốt", "phụt" từng phần sáng đúng chữ, rồi cả bốn; "đưa cả chiếc máy bay" máy bay lấy độ cao; thẻ kết từ 106,7 (4,5 s) |
+
+Minh hoạ, không theo tỉ lệ hoặc bản vẽ: đỉnh cánh tua-bin cắt hở để thấy khoang (cánh thật có nắp với lỗ nhỏ), ba khoang và hai gân; sáu khối khí; vạch sơn trên lốp; cánh đứng của máy nén để lại khi vỏ bị cắt trong cú máy.
 
 ## Dựng
 - `pl-geo.js`: hình học động cơ (đường khí, 38 hàng cánh). Góc cánh **tính từ tam giác vận tốc** của từng hàng nên chiều vặn, độ cong luôn khớp chiều quay và chiều khí.
-- `pl-time.js`: đồng hồ chung (`S`, `T`, tốc độ trục, quãng đường, tư thế máy bay, camera, `TK` = khung khoá cú máy liền, `looks(t)` = bộ phận hiện/mờ/sáng).
+- `pl-time.js`: đồng hồ chung (`SEG` = danh sách cảnh quay và loại hình, `S`, `T`, `RUN` = ba lần chạy đà, tốc độ trục, quãng đường, tư thế máy bay, camera, `TK` = khung khoá cú máy liền, `looks(t)` = bộ phận hiện/mờ/sáng).
 - `engine.js`, `aircraft.js`: mô hình (cánh dạng instanced). `gl.js`: thế giới WebGL (khí, lửa, bóng, ánh sáng). `index.html`: chữ SVG.
 - Chiều quay: cả hai trục thuận chiều kim đồng hồ nhìn từ sau (`rotation.x = -θ`). Khung động cơ: x hướng ra sau, y lên, z sang trái máy bay.
-- Chống ảo giác quay ngược: cánh rắn chỉ vẽ khi mỗi khung đi chưa tới nửa bước cánh (mờ dần từ 0,41 tới 0,50 bước/khung); nhanh hơn thì chuyển thành đĩa nhoè có vệt mờ trôi đúng chiều. Trong cú máy, tốc độ tăng 0,045 → 81 vòng/s ở 75,7–79,0 s, sau khi máy quay đã qua tua-bin.
+- Chống ảo giác quay ngược: cánh rắn chỉ vẽ khi mỗi khung đi chưa tới nửa bước cánh (mờ dần từ 0,41 tới 0,50 bước/khung); nhanh hơn thì chuyển thành đĩa nhoè có vệt mờ trôi đúng chiều. Trong cú máy, tốc độ tăng 0,045 → 81 vòng/s ở 95,9–98,9 s, sau khi máy quay đã qua tua-bin.
 - Trong cú máy liền, các hàng cánh đứng và vỏ được cắt một rãnh ±0,6 rad ở phía trên để máy quay có lối đi (minh hoạ).
 
 ## Lệnh
 ```
+python3 tools/mklines.py           # voice.json → pl-lines.js
 node tools/simcheck.mjs            # chứng minh vật lý và khoảng hở
 node tools/layoutcheck.mjs 0.05    # chữ, nhãn, vùng an toàn
 npx hyperframes@0.10.9 check
-node tools/audio.mjs               # cần đủ file trong sfx/ → audio.wav (−15 LUFS)
-# render theo cảnh, tối đa 3 tiến trình, mỗi tiến trình một HOME và TMPDIR riêng; cắt tại 9 29.5 42 61.5 (cú máy liền là một đoạn)
-npx hyperframes@0.10.9 render --workers 1 --quality high --start 61.5 --end 90.5 --output seg/s5.mp4   # … s1–s5 = 270 + 615 + 375 + 585 + 870 = 2715 khung
+node tools/audio.mjs               # giai đoạn B: phải căn lại mốc và hạ nhạc, hiệu ứng dưới giọng đọc trước khi dùng
+# render theo cảnh, tối đa 3 tiến trình, mỗi tiến trình một HOME và TMPDIR riêng; cắt đúng ở mốc `PL.S` (cú máy liền 78,667–100,2 là một đoạn); tổng 3336 khung
+npx hyperframes@0.10.9 render --workers 1 --quality high --start … --end … --output seg/sN.mp4
 ```
 `audio.wav` không nằm trong git: phải chạy `tools/audio.mjs` trước khi render.
 - Trong cú máy, vỏ lõi từ x = 0,62 m trở ra sau là ống kín (nhóm `.B` trong `engine.js`), nên chỉ thấy trời đất qua miệng ống xả; khi ra ngoài, `poseJets` trong `gl.js` vẽ cùng một luồng phụt cho cả hai động cơ (tốc độ vệt là minh hoạ).

@@ -1,4 +1,4 @@
-// Sound for "Xe bơm bê tông" (no narration). Every effect sits on the clock of xb-time.js (same clock as the picture).
+// Sound for the narrated "Xe bơm bê tông": the voice (voice/voice.wav, final) first; music and effects step back under every word. Every effect sits on the clock of xb-time.js (same clock as the picture).
 // Effects: sfx/*.mp3 (list and prompts: sfx/REQUEST.md). This script converts them (48 kHz mono; loops levelled to −20 dBFS RMS with a slow leveller, one-shots by peak), measures the onset of each
 // one-shot, cuts seamless loops from the middle, mixes them with a light music bed and writes audio.wav at −15 LUFS (true peak ≤ −1 dB).
 //   clunk: its measured onset (first sample above 50 % of the peak envelope) lands on the frame where the S-tube arrives on the other cylinder;
@@ -10,7 +10,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const ROOT_DIR = fileURLToPath(new URL('..', import.meta.url)), SFX = process.env.SFX || path.join(ROOT_DIR, 'sfx'), TARGET = -15;
-vm.runInThisContext(fs.readFileSync(path.join(ROOT_DIR, 'xb-time.js'), 'utf8'));
+for (const f of ['xb-lines.js', 'xb-time.js']) vm.runInThisContext(fs.readFileSync(path.join(ROOT_DIR, f), 'utf8'));
 const K = globalThis.XB, T = K.T, S = K.S, DUR = K.DUR;
 const SR = 48000, N = Math.ceil(DUR * SR), M = new Float32Array(N), XL = new Float32Array(N), XR = new Float32Array(N), TAU = Math.PI * 2;
 const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -57,38 +57,49 @@ for (let b = 0; b * BAR < DUR; b++) {
 
 // ================= MECHANICAL (recorded-type effects) =================
 const sm = K.sm, fadeEnd = (t) => 1 - 0.6 * seg(t, DUR - 3, DUR);
-const lvl = (tab) => (t) => { const s = sc(t), v = tab[s] ?? 0, s0 = S[s - 1]; if (s > 1 && t - s0 < 0.35) { const p = tab[s - 1] ?? 0, w = (t - s0) / 0.35; return p + (v - p) * w; } return v; };
-const real = (t) => (sc(t) === 7 ? sm(seg(t, T.ramp[0], T.ramp[1])) : sc(t) === 1 || sc(t) >= 8 ? 1 : 0);           // 0 slow motion … 1 real speed
+const sh = (t) => K.shot(t), lvl = (tab) => (t) => { const s = sh(t), v = tab[s] ?? 0, s0 = S[s - 1]; if (s > 1 && t - s0 < 0.35) { const p = tab[s - 1] ?? 0, w = (t - s0) / 0.35; return p + (v - p) * w; } return v; };
+const real = (t) => (sc(t) === 7 ? (t < 87.7 ? 0.2 : Math.min(1.25, K.M7(t) * 0.8)) : sc(t) === 1 || sc(t) >= 8 ? 1 : 0);           // 0 slow motion … 1 real speed
 const rate = (t) => 0.72 + 0.28 * real(t);
 const push = (t) => { const p = K.pump(t); return p.pushing ? Math.min(1, p.f / 0.06, (K.FP - p.f) / 0.06) : 0; };
 const push2 = (t) => (K.pump(t).even ? push(t) : 0);                                                                // single-cylinder rig: only one side pushes
 const cs = (t) => (sc(t) === 7 ? K.cams(t).main.s : 0);
 const DIESEL = mkLoop('diesel_load'), PUMP = mkLoop('hyd_pump'), STROKE = mkLoop('cyl_stroke', 0.5, 0.5, 0.4), SUCK = mkLoop('concrete_suck', 0.4, 0.5, 0.4), PIPE = mkLoop('concrete_pipe'), POUR = mkLoop('concrete_pour', 0.6, 0.8), CHUTE = mkLoop('chute_flow', 0.8, 1.0), DRUM = mkLoop('mixer_drum', 0.5, 1.3), BOOM = mkLoop('boom_hyd', 0.6, 0.6);
 const CLUNK = mkShot('stube_clunk'), GATE = mkShot('gate_slide'), FEET = mkShot('feet_down');
-const gD = lvl({ 1: 0.4, 2: 0.12, 3: 0.12, 4: 0.12, 5: 0.2, 6: 0.6, 7: 0.3, 8: 0.42, 9: 0.34 });
+const gD = lvl({ 1: 0.4, 2: 0.12, 3: 0.12, 4: 0.12, 5: 0.2, 6: 0.6, 7: 0.3, 8: 0.34, 9: 0.42, 10: 0.14, 11: 0.34 });
 play(DIESEL, 0, DUR, (t) => gD(t) * fadeEnd(t) * (sc(t) === 7 ? 1 - 0.75 * sm(seg(cs(t), 11, 30)) : 1), rate);
-const gP = lvl({ 1: 0.06, 2: 0.1, 3: 0.12, 4: 0.12, 5: 0.34, 6: 0.3, 7: 0.16, 9: 0.05 }); play(PUMP, 0, DUR, (t) => gP(t) * fadeEnd(t) * (sc(t) === 7 ? 1 - 0.9 * sm(seg(cs(t), 1, 12)) : 1), (t) => 0.85 + 0.15 * real(t));
+const gP = lvl({ 1: 0.06, 2: 0.1, 3: 0.12, 4: 0.12, 5: 0.34, 6: 0.3, 7: 0.16, 8: 0.05, 10: 0.12, 11: 0.05 }); play(PUMP, 0, DUR, (t) => gP(t) * fadeEnd(t) * (sc(t) === 7 ? 1 - 0.9 * sm(seg(cs(t), 1, 12)) : 1), (t) => 0.85 + 0.15 * real(t));
 play(STROKE, S[1], S[6], (t) => { const s = sc(t); return (s === 2 ? 0.32 * push2(t) + 0.12 * push(t) : s === 5 || s === 6 ? 0.42 * push(t) : 0.24 * push(t)); }, () => 0.85);
-play(SUCK, S[2], 59, (t) => push(t) * (sc(t) < 5 ? 0.42 : sc(t) === 7 ? 0.42 * (1 - seg(t, 57, 59)) : 0), () => 0.85);
-play(PIPE, S[1], S[7], (t) => { const s = sc(t); if (s === 2) return 0.34 * push2(t); if (s === 3) return 0.12 * push(t); if (s === 4) return t > T.drop4[1] ? 0.26 * push(t) : 0; if (s === 7) return sm(seg(t, 56, 58)) * (0.16 + 0.5 * push(t)) * (1 - 0.7 * sm(seg(cs(t), K.PL - 5, K.PL - 1))); return 0; }, (t) => 0.75 + 0.25 * real(t));
-play(POUR, 72, S[7] + 0.2, (t) => sm(seg(t, 73.2, 76)) * (0.45 + 0.35 * push(Math.min(t, S[7] - 0.01))) * (1 - seg(t, S[7] - 0.1, S[7] + 0.2)));
-play(CHUTE, 0, S[1] + 0.2, (t) => 0.6 * (1 - 0.85 * sm(seg(t, 1.0, 4.7))) * (1 - seg(t, S[1] - 0.1, S[1] + 0.2))); play(CHUTE, S[8], DUR, (t) => 0.1 * seg(t, S[8], S[8] + 0.4) * fadeEnd(t));
-play(DRUM, 0.8, S[1] + 0.2, (t) => 0.3 * sm(seg(t, 1.2, 2.6)) * (1 - 0.5 * sm(seg(t, 3.7, 6.2))) * (1 - seg(t, S[1] - 0.1, S[1] + 0.2))); play(DRUM, S[8], DUR, (t) => 0.14 * seg(t, S[8], S[8] + 0.4) * fadeEnd(t));
-play(BOOM, S[7], S[8] + 0.2, (t) => (0.5 * sm(seg(t, T.rig8[0], T.rig8[0] + 0.3)) * (1 - 0.6 * (seg(t, T.rig8[1] - 0.2, T.rig8[1] + 0.2) - seg(t, T.boom8[0], T.boom8[0] + 0.4)))) * (1 - sm(seg(t, T.boom8[1] - 0.2, S[8] + 0.2))), (t) => 0.95 + 0.08 * Math.sin(t * 0.9));
+for (const [a, b] of [[S[1], S[6] + 6], [S[9], S[10]]]) play(SUCK, a, b, (t) => push(t) * (sc(t) === 2 ? (K.pump(t).even ? 0 : 0.42) : sc(t) < 5 ? 0.33 : sc(t) === 7 ? 0.42 * (1 - seg(t, 87.7, 89.2)) : 0), () => 0.85);
+play(STROKE, S[9], S[10], (t) => 0.24 * push(t), () => 0.85); play(PIPE, S[9], S[10], (t) => 0.26 * push(t), () => 0.8);
+play(PIPE, S[1], S[7], (t) => { const s = sc(t); if (s === 2) return 0.34 * push2(t); if (s === 3) return 0.12 * push(t); if (s === 4) return t > T.drop4[1] ? 0.26 * push(t) : 0; if (s === 7) return sm(seg(t, 87.6, 88.8)) * (0.16 + 0.5 * push(t)) * (1 - 0.7 * sm(seg(cs(t), K.PL - 5, K.PL - 1))); return 0; }, (t) => 0.75 + 0.25 * real(t));
+play(POUR, T.out7 - 1.5, S[7] + 0.2, (t) => sm(seg(t, T.out7 - 1.2, T.out7)) * (0.45 + 0.35 * push(Math.min(t, S[7] - 0.01))) * (1 - seg(t, S[7] - 0.1, S[7] + 0.2)));
+play(CHUTE, 0, S[1] + 0.2, (t) => 0.6 * (1 - 0.85 * sm(seg(t, T.pull1[0], T.pull1[1] - 0.7))) * (1 - seg(t, S[1] - 0.1, S[1] + 0.2))); for (const [a, b] of [[S[7], S[8]], [S[10], DUR]]) { play(CHUTE, a, b, (t) => 0.1 * seg(t, a, a + 0.4) * fadeEnd(t)); play(DRUM, a, b, (t) => 0.14 * seg(t, a, a + 0.4) * fadeEnd(t)); }
+play(DRUM, 0.8, S[1] + 0.2, (t) => 0.3 * sm(seg(t, T.pull1[0], T.pull1[0] + 1.2)) * (1 - 0.5 * sm(seg(t, T.pull1[1] - 1, T.pull1[1] + 1))) * (1 - seg(t, S[1] - 0.1, S[1] + 0.2)));
+play(BOOM, S[8], S[9] + 0.2, (t) => (0.5 * sm(seg(t, T.rig8[0], T.rig8[0] + 0.3)) * (1 - 0.6 * (seg(t, T.rig8[1] - 0.2, T.rig8[1] + 0.2) - seg(t, T.boom8[0], T.boom8[0] + 0.4)))) * (1 - sm(seg(t, S[9] - 0.15, S[9] + 0.2))), (t) => 0.95 + 0.08 * Math.sin(t * 0.9));
 hit(FEET, T.foot8[1], 0.75); hit(FEET, T.foot8[1] - 0.16, 0.35, 0.92, 0.3);
 // S-tube arrivals: a stroke number is completed exactly when the swing ends
-let nc = 0; for (let i = 1; i < DUR * 1000; i++) { const a = (i - 1) / 1000, b = i / 1000, s = sc(b); if (sc(a) !== s && s !== 5) continue; if (Math.floor(K.strokes(b) + 1e-6) === Math.floor(K.strokes(a) + 1e-6)) continue;
-  if (s === 2) { hit(GATE, b, 0.5, 0.9); continue; } if (s === 3 || s === 8) continue;
+let nc = 0; for (let i = 1; i < DUR * 1000; i++) { const a = (i - 1) / 1000, b = i / 1000, s = sc(b); if (sh(a) !== sh(b) && s !== 5) continue; if (Math.floor(K.strokes(b) + 1e-6) === Math.floor(K.strokes(a) + 1e-6)) continue;
+  if (s === 2) { hit(GATE, b, 0.5, 0.9); continue; } if (s === 3 || s === 8 || s === 9 || s === 1) continue;
   const g = s === 4 ? 0.8 : s === 5 ? 0.5 : s === 6 ? 0.25 : s === 7 ? 0.7 * (1 - 0.72 * sm(seg(cs(b), 2, 26))) : 0.14; hit(CLUNK, b, g, s === 4 || s === 5 ? 0.82 : rate(b)); nc++; }
-if (T.drop4) hit(CLUNK, T.drop4[1], 0.4, 0.95);
+hit(CLUNK, T.drop4[1], 0.4, 0.95); hit(CLUNK, T.demo4[1], 0.5, 0.82); hit(CLUNK, T.demo4[2], 0.5, 0.82); hit(GATE, T.add3[1], 0.4, 0.8);
 
 // ================= cues =================
-[T.hero1, 58.6, T.hero8].forEach((t, i) => { pluckM(t, n(['A5', 'C#6', 'E6'][i]), 0.03, 0.7); pluckM(t + 0.03, n('A4'), 0.015, 0.6); });
+[T.hero1, T.arm7, T.len7].forEach((t, i) => { pluckM(t, n(['A5', 'C#6', 'E6'][i]), 0.03, 0.7); pluckM(t + 0.03, n('A4'), 0.015, 0.6); });
 for (let k = 0; k < 3; k++) pluckM(T.card9 + 0.4 + k * 0.3, n(['A5', 'C#6', 'E6'][k]), 0.045, 0.9);
+
+// ================= VOICE + ducking (method of the narrated hospital film) =================
+const VO = new Float32Array(N); { const b = fs.readFileSync(path.join(ROOT_DIR, 'voice/voice.wav')); let o = 12; while (b.toString('ascii', o, o + 4) !== 'data') o += 8 + b.readUInt32LE(o + 4); const m = b.readUInt32LE(o + 4) / 2; for (let i = 0; i < m && i < N; i++) VO[i] = b.readInt16LE(o + 8 + 2 * i) / 32768; }
+const duck = new Float32Array(N); let gV; { let env = 0, rms = 0, cnt = 0; const aA = Math.exp(-1 / (0.03 * SR)), aR = Math.exp(-1 / (0.45 * SR)); for (let i = 0; i < N; i++) { const x = Math.abs(VO[i]); env = x > env ? aA * env + (1 - aA) * x : aR * env + (1 - aR) * x; duck[i] = clamp(env / 0.05); if (x > 0.01) { rms += x * x; cnt++; } } gV = 0.11 / Math.sqrt(rms / Math.max(1, cnt)); }
+// clear speech: every word aims CLEAR dB above everything else in 300–4000 Hz; where an effect is louder it steps back (≤ 30 dB), with soft ramps
+const CLEAR = 14.5, FX = 0.8, soft = new Float32Array(N).fill(1); { const band = (f) => { const o = new Float32Array(N), h = Math.exp(-TAU * 300 / SR), l = Math.exp(-TAU * 4000 / SR); let x0 = 0, y1 = 0, y2 = 0, z = 0, w0 = 0; for (let i = 0; i < N; i++) { const x = f(i); y1 = h * (y1 + x - x0); x0 = x; y2 = h * (y2 + y1 - w0); w0 = y1; z = (1 - l) * y2 + l * z; o[i] = z; } return o; };
+  const b3 = (f) => { const x = band(f), y = band((i) => x[i]); return band((i) => y[i]); }, V = b3((i) => VO[i] * gV), E = b3((i) => (XL[i] + XR[i]) / 2 * (1 - 0.55 * duck[i]) * FX + M[i] * (1 - 0.6 * duck[i])), words = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'voice.json'), 'utf8')).lines.flatMap((l) => l.words.map((w) => [w.t0, w.t1])), rp = Math.round(0.08 * SR);
+  for (let pass = 0; pass < 4; pass++) for (const [a, b] of words) { const i0 = Math.round(a * SR), i1 = Math.min(N, Math.round(b * SR)); let v = 0, e = 0; for (let i = i0; i < i1; i++) { v += V[i] ** 2; e += (E[i] * soft[i]) ** 2; }   // measured again after each pass
+    const g = clamp(Math.pow(10, (10 * Math.log10(v / (e + 1e-12)) - CLEAR) / 20), 0.1, 1); if (g > 0.98) continue; for (let i = Math.max(0, i0 - rp); i < Math.min(N, i1 + rp); i++) { const u = i < i0 ? sm((i - i0 + rp) / rp) : i > i1 ? 1 - sm((i - i1) / rp) : 1; soft[i] = Math.max(0.03, Math.min(soft[i], soft[i] * (1 - (1 - g) * u))); } } }
+if (process.env.STEMS) { const w = (nm, f) => { const a = new Float32Array(N); for (let i = 0; i < N; i++) a[i] = f(i); fs.writeFileSync(process.env.STEMS + nm, Buffer.from(a.buffer)); }; w('/voice.f32', (i) => VO[i] * gV); w('/rest.f32', (i) => M[i] * (1 - 0.6 * duck[i]) * soft[i] + (XL[i] + XR[i]) / 2 * (1 - 0.55 * duck[i]) * soft[i] * FX); }   // voice against everything else
 
 // ---- mix + write
 const out = new Float32Array(N * 2);
-for (let i = 0; i < N; i++) { const t = i / SR, fade = Math.min(1, t / 0.3) * Math.min(1, (DUR - t) / 0.8), dd = Math.round(0.011 * SR), m = M[i], mr = i > dd ? M[i - dd] : 0; out[2 * i] = (m * 0.9 + mr * 0.1 + XL[i]) * fade; out[2 * i + 1] = (mr * 0.9 + m * 0.1 + XR[i]) * fade; }
+for (let i = 0; i < N; i++) { const t = i / SR, fade = Math.min(1, t / 0.3) * Math.min(1, (DUR - t) / 0.8), dd = Math.round(0.011 * SR), dM = (1 - 0.6 * duck[i]) * soft[i], dX = (1 - 0.55 * duck[i]) * soft[i] * FX, v = VO[i] * gV, m = M[i] * dM, mr = i > dd ? M[i - dd] * dM : 0; out[2 * i] = (v + m * 0.9 + mr * 0.1 + XL[i] * dX) * fade; out[2 * i + 1] = (v + mr * 0.9 + m * 0.1 + XR[i] * dX) * fade; }
 let pk = 0; for (const v of out) pk = Math.max(pk, Math.abs(v));
 const g = 0.89 / pk, buf = Buffer.alloc(44 + N * 4);
 buf.write('RIFF', 0); buf.writeUInt32LE(36 + N * 4, 4); buf.write('WAVEfmt ', 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22);

@@ -17,7 +17,7 @@ const stage = { set innerHTML(v) { out = v; } };
 const ctx = { console, Math, window: {}, document: { getElementById: () => stage }, gsap: { timeline: () => ({ to() { return this; }, seek() {} }) } };
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
-for (const f of ['pl-geo.js', 'pl-time.js']) vm.runInContext(fs.readFileSync(new URL(f, dir), 'utf8'), ctx);
+for (const f of ['pl-geo.js', 'pl-lines.js', 'pl-time.js']) vm.runInContext(fs.readFileSync(new URL(f, dir), 'utf8'), ctx);
 vm.runInContext(code + '\n;globalThis.__render = render;', ctx);
 const DUR = ctx.PL.DUR, step = +(process.argv[2] || 0.1);
 const dec = (s) => s.replace(/&lt;/g, '<').replace(/&amp;/g, '&');

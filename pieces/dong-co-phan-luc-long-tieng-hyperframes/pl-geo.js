@@ -86,7 +86,7 @@
     // tip cap with its own vertices (flat shading, clean edge)
     const top = pos.length / 3; for (let j = 0; j < M; j++) { const k = 3 * (nr * M + j); pos.push(pos[k], pos[k + 1], pos[k + 2]); }
     for (let j = 1; j < nc; j++) { const a = top + j, b = top + j + 1, c = top + (M - j) % M, d = top + (M - j - 1); if (j < nc - 1) idx.push(a, c, b, b, c, d); else idx.push(a, c, b); }
-    idx.push(top, top + 1, top + M - 1);
+    idx.push(top, top + M - 1, top + 1);                                 // same winding as the rest of the cap: the leading-edge corner is closed and lit alike
     return { pos, idx, cam, M };
   }
   const xSpan = (R) => { const b = blade(R); let a = 1e9, c = -1e9; for (let i = 0; i < b.pos.length; i += 3) { a = Math.min(a, b.pos[i]); c = Math.max(c, b.pos[i]); } return [a, c]; };

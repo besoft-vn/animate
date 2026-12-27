@@ -17,7 +17,7 @@ const stage = { set innerHTML(v) { out = v; } };
 const ctx = { console, Math, window: {}, document: { getElementById: () => stage }, gsap: { timeline: () => ({ to() { return this; }, seek() {} }) } };
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(new URL('mx-time.js', dir), 'utf8'), ctx);
+for (const f of ['mx-lines.js', 'mx-time.js']) vm.runInContext(fs.readFileSync(new URL(f, dir), 'utf8'), ctx);
 vm.runInContext(code + '\n;globalThis.__render = render;', ctx);
 const DUR = ctx.MX.DUR, step = +(process.argv[2] || 0.1);
 const dec = (s) => s.replace(/&lt;/g, '<').replace(/&amp;/g, '&');
@@ -78,7 +78,7 @@ const add = (t, k) => { if (!issues.has(k)) issues.set(k, []); issues.get(k).pus
 for (let i = 0; i * step <= DUR - 0.01; i++) {
   const t = +(i * step).toFixed(3); ctx.__render(t);
   const T = texts(out), L = leaders(out);
-  for (const f of focusBottoms(out)) { if (f.y > 1500) add(t, `focus part below y 1500: ${f.id} (to y ${f.y.toFixed(0)})`); if (f.xr > 960) add(t, `focus part right of x 960 in the lower half: ${f.id} (to x ${f.xr.toFixed(0)})`); }
+  for (const f of focusBottoms(out)) { if (f.y > 1500) add(t, `focus part below y 1500: ${f.id}`); if (f.xr > 960) add(t, `focus part right of x 960 in the lower half: ${f.id} scene ${ctx.MX.scene(t)}`); }
   for (const tx of T) {
     if (tx.fs < 30) add(t, `font<30: "${tx.s}"`);
     const bad = tx.x0 < 118 || tx.x1 > 890 || tx.y0 < 286 || tx.y1 > 1250 || (tx.y1 > 840 && tx.x1 > 762);
@@ -89,9 +89,9 @@ for (let i = 0; i * step <= DUR - 0.01; i++) {
     else if (sd(L[a], L[b]) < 24) add(t, `leaders closer than 24 px: ${T.find((q) => q.id === L[a].id)?.s} / ${T.find((q) => q.id === L[b].id)?.s}`);
   for (let a = 0; a < T.length; a++) for (let b = a + 1; b < T.length; b++) { const p = T[a], q = T[b]; if (p.id && p.id === q.id) continue; if (p.x0 < q.x1 - 2 && q.x0 < p.x1 - 2 && p.y0 < q.y1 - 2 && q.y0 < p.y1 - 2) add(t, `text overlap: "${p.s}" / "${q.s}"`); }
 }
-// 7. the whole arm (boom, stick, bucket outlines) stays below y 560 while the title of scenes 1, 5 and 8 is up (opening close-up, before 2.4 s: only the bucket)
+// 7. the whole arm (boom, stick, bucket outlines) stays below y 560 while the title of scenes 1, 5 and 8 is up (opening close-up and the push-in to the engine, before 7.6 s: only the bucket, to 3 s)
 { const K = ctx.MX, stk = [[-0.93, 0.25], [-0.86, 0.36], [-0.6, 0.585], [-0.5, 0.6], [0.33, 0.65]], bom = [[2.27, 1.35], [3.24, 1.28], [5.87, 0]], bk = [[1.49, 0], ...K.g.shell];
-  for (let t = 0; t < K.S[8]; t += 1 / 15) { const s = K.scene(t); if (!(s === 1 && t > K.T.title1) && s !== 5 && s !== 8) continue; const X = K.pose(t), c = K.cam(t); let top = 1e9; const f = (o, a, P, w) => { for (const q of P) { const p = K.add(o, K.rot(q, a)); for (const z of [-w, w]) top = Math.min(top, K.project(c, K.up2w(X, [p[0], p[1], z]))[1]); } }; const near = s === 1 && t < 2.4; if (!near) f(X.A, X.thb, bom, 0.2); if (!near && (s !== 5 || t > K.T.s5[1] - 0.4)) f(X.B, X.ths, stk, 0.15); if (s !== 5 || t > K.T.s5[2] - 0.4) f(X.Q, X.phi, bk, 0.5); if (top < 560) add(+t.toFixed(2), `arm above y 560 in scene ${s} (to y ${top.toFixed(0)})`); } }
+  for (let t = 0; t < K.S[8]; t += 1 / 15) { const s = K.scene(t); if (!(s === 1 && t > K.T.title1) && s !== 5 && s !== 8) continue; const X = K.pose(t), c = K.cam(t); let top = 1e9; const f = (o, a, P, w) => { for (const q of P) { const p = K.add(o, K.rot(q, a)); for (const z of [-w, w]) top = Math.min(top, K.project(c, K.up2w(X, [p[0], p[1], z]))[1]); } }; const near = (s === 1 && t < 7.6) || (s === 8 && t < K.T.oil8); if (!near) f(X.A, X.thb, bom, 0.2); if (!near) f(X.B, X.ths, stk, 0.15); if (!(near && t > 3)) f(X.Q, X.phi, bk, 0.5); if (top < 560) add(+t.toFixed(2), `arm above y 560 in scene ${s} (${top < 480 ? 'behind the text' : 'up to 80 px'})`); } }
 let n = 0;
 for (const [k, ts] of issues) { n += ts.length; console.log(`${k}  @ ${ts[0]}–${ts[ts.length - 1]} s (${ts.length} frames)`); }
 console.log(`layoutcheck: ${issues.size ? 'FAIL' : 'PASS'} (${issues.size} kinds, ${n} frame hits, step ${step} s)`);
