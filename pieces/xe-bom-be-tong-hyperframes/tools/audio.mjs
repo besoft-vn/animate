@@ -72,8 +72,8 @@ play(STROKE, S[1], S[6], (t) => { const s = sc(t); return (s === 2 ? 0.32 * push
 play(SUCK, S[2], 59, (t) => push(t) * (sc(t) < 5 ? 0.42 : sc(t) === 7 ? 0.42 * (1 - seg(t, 57, 59)) : 0), () => 0.85);
 play(PIPE, S[1], S[7], (t) => { const s = sc(t); if (s === 2) return 0.34 * push2(t); if (s === 3) return 0.12 * push(t); if (s === 4) return t > T.drop4[1] ? 0.26 * push(t) : 0; if (s === 7) return sm(seg(t, 56, 58)) * (0.16 + 0.5 * push(t)) * (1 - 0.7 * sm(seg(cs(t), K.PL - 5, K.PL - 1))); return 0; }, (t) => 0.75 + 0.25 * real(t));
 play(POUR, 72, S[7] + 0.2, (t) => sm(seg(t, 73.2, 76)) * (0.45 + 0.35 * push(Math.min(t, S[7] - 0.01))) * (1 - seg(t, S[7] - 0.1, S[7] + 0.2)));
-play(CHUTE, 0, S[1] + 0.2, (t) => 0.6 * (1 - 0.85 * sm(seg(t, 1.8, 5.5))) * (1 - seg(t, S[1] - 0.1, S[1] + 0.2))); play(CHUTE, S[8], DUR, (t) => 0.1 * seg(t, S[8], S[8] + 0.4) * fadeEnd(t));
-play(DRUM, 1.5, S[1] + 0.2, (t) => 0.3 * sm(seg(t, 2, 3.4)) * (1 - 0.5 * sm(seg(t, 4.5, 7))) * (1 - seg(t, S[1] - 0.1, S[1] + 0.2))); play(DRUM, S[8], DUR, (t) => 0.14 * seg(t, S[8], S[8] + 0.4) * fadeEnd(t));
+play(CHUTE, 0, S[1] + 0.2, (t) => 0.6 * (1 - 0.85 * sm(seg(t, 1.0, 4.7))) * (1 - seg(t, S[1] - 0.1, S[1] + 0.2))); play(CHUTE, S[8], DUR, (t) => 0.1 * seg(t, S[8], S[8] + 0.4) * fadeEnd(t));
+play(DRUM, 0.8, S[1] + 0.2, (t) => 0.3 * sm(seg(t, 1.2, 2.6)) * (1 - 0.5 * sm(seg(t, 3.7, 6.2))) * (1 - seg(t, S[1] - 0.1, S[1] + 0.2))); play(DRUM, S[8], DUR, (t) => 0.14 * seg(t, S[8], S[8] + 0.4) * fadeEnd(t));
 play(BOOM, S[7], S[8] + 0.2, (t) => (0.5 * sm(seg(t, T.rig8[0], T.rig8[0] + 0.3)) * (1 - 0.6 * (seg(t, T.rig8[1] - 0.2, T.rig8[1] + 0.2) - seg(t, T.boom8[0], T.boom8[0] + 0.4)))) * (1 - sm(seg(t, T.boom8[1] - 0.2, S[8] + 0.2))), (t) => 0.95 + 0.08 * Math.sin(t * 0.9));
 hit(FEET, T.foot8[1], 0.75); hit(FEET, T.foot8[1] - 0.16, 0.35, 0.92, 0.3);
 // S-tube arrivals: a stroke number is completed exactly when the swing ends

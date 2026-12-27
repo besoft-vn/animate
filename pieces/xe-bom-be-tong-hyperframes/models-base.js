@@ -178,8 +178,18 @@ export function buildPerson(o = {}) {
     const hair = mesh(new THREE.SphereGeometry(0.1, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), paint('#1b1612', 0.9), [0, 0.012, 0.01], null, headG); hair.scale.set(0.95, 1.05, 1.06);
   }
   // arms: upper arm + elbow + forearm + dark cuff + glove (mitt round the grip, thumb on top)
-  const uArm = [cap(0.054, 0.2, jacket), cap(0.054, 0.2, jacket)], fArm = [cap(0.046, 0.19, jacket), cap(0.046, 0.19, jacket)];
-  const elb = [0, 1].map(() => mesh(new THREE.SphereGeometry(0.056, 10, 8), jacket, [0, 0, 0], null, g));
+  const slv = o.vest ? paint(o.sleeve, 0.8) : jacket;
+  // workers: one smooth lofted trunk (flat vest over the trousers' waist) instead of stacked capsules. Sections [height along the spine from the pelvis, half width, half depth, z shift]
+  let trunk = null; if (o.vest) { trunk = new THREE.Group(); g.add(trunk); torso.visible = hips.visible = yoke.visible = seat.visible = false; for (const b of bands) b.visible = false;
+    const sec = [[-0.075, 0.194, 0.158, -0.006], [0.04, 0.180, 0.130, 0], [0.16, 0.170, 0.117, 0], [0.26, 0.172, 0.120, 0], [0.35, 0.180, 0.118, 0], [0.41, 0.180, 0.108, 0.004], [0.455, 0.160, 0.092, 0.008], [0.485, 0.118, 0.074, 0.01], [0.51, 0.066, 0.056, 0.01]];
+    const at = (S, y) => { let i = 0; while (i < S.length - 2 && y > S[i + 1][0]) i++; const a = S[i], b = S[i + 1], u = Math.min(1, Math.max(0, (y - a[0]) / (b[0] - a[0]))), w = u * u * (3 - 2 * u); return [1, 2, 3].map((k) => a[k] + (b[k] - a[k]) * w); };
+    const loft = (S, y0, y1, ny, a0, a1, na, off, m) => { const G = new THREE.PlaneGeometry(1, 1, na, ny), p = G.attributes.position, uv = G.attributes.uv; for (let i = 0; i < p.count; i++) { const an = a0 + (a1 - a0) * uv.getX(i), y = y0 + (y1 - y0) * uv.getY(i), [w, d, z] = at(S, y), c = Math.cos(an), s = Math.sin(an), e = 0.8; p.setXYZ(i, Math.sign(c) * Math.pow(Math.abs(c), e) * (w + off), y, -Math.sign(s) * Math.pow(Math.abs(s), e) * (d + off) + z); } G.computeVertexNormals(); const N = G.attributes.normal; if (a1 - a0 > 6.2) for (let r = 0; r <= ny; r++) { const a = r * (na + 1), b = a + na, n = new THREE.Vector3(N.getX(a) + N.getX(b), N.getY(a) + N.getY(b), N.getZ(a) + N.getZ(b)).normalize(); N.setXYZ(a, n.x, n.y, n.z); N.setXYZ(b, n.x, n.y, n.z); } const q = new THREE.Mesh(G, m); q.castShadow = q.receiveShadow = true; trunk.add(q); return q; };
+    const P2 = Math.PI * 2, vm = jacketF.clone(), pm = pants.clone(); vm.side = pm.side = THREE.DoubleSide; // cloth lies over the thighs: vest depth is pulled 3 cm toward the camera, so a leg just under the hem cannot bite through it
+    const over = (m) => { m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vec4 qOver = projectionMatrix * vec4(mvPosition.xy, mvPosition.z + 0.03, 1.0); gl_Position.z = qOver.z / qOver.w * gl_Position.w;'); }; m.customProgramCacheKey = () => 'over'; return m; }; over(vm); loft(sec, -0.075, 0.51, 30, 0, P2, 48, 0, vm);
+    loft([[-0.17, 0.05, 0.04, 0], [-0.14, 0.12, 0.085, 0], [-0.09, 0.160, 0.106, 0], [-0.03, 0.163, 0.112, 0], [0.05, 0.15, 0.105, 0]], -0.17, 0.05, 14, 0, P2, 40, 0, pm);
+    const bm = bandM.clone(); bm.side = THREE.DoubleSide; over(bm); const zm = over(zipM.clone()); for (const y of [0.035, 0.185]) loft(sec, y, y + 0.045, 3, 0, P2, 48, 0.0035, bm); for (const a of [Math.PI * 0.27, Math.PI * 0.73, Math.PI * 1.27, Math.PI * 1.73]) loft(sec, 0.245, 0.47, 12, a - 0.13, a + 0.13, 4, 0.0035, bm); loft(sec, -0.073, 0.47, 22, Math.PI / 2 - 0.022, Math.PI / 2 + 0.022, 2, 0.003, zm); }
+  const uArm = [cap(0.054, 0.2, slv), cap(0.054, 0.2, slv)], fArm = [cap(0.046, 0.19, slv), cap(0.046, 0.19, slv)], delt = o.vest ? [0, 1].map(() => mesh(new THREE.SphereGeometry(0.065, 22, 16), jacketF, [0, 0, 0], null, g)) : null;
+  const elb = [0, 1].map(() => mesh(new THREE.SphereGeometry(0.056, 10, 8), slv, [0, 0, 0], null, g));
   const cuffs = [cap(0.05, 0.03, cuffM), cap(0.05, 0.03, cuffM)];
   const hands = [0, 1].map((i) => { const h = new THREE.Group(); g.add(h); mesh(roundedBox(0.085, 0.075, 0.095, 0.03), glove, [0, 0.005, 0.0], null, h); mesh(new THREE.CapsuleGeometry(0.018, 0.04, 2, 6), glove, [(i ? -1 : 1) * 0.03, 0.035, -0.03], [0.9, 0, 0], h); return h; });
   // legs: thigh, knee, shin, trouser hem, shoe (sole + upper + toe)
@@ -197,10 +207,11 @@ export function buildPerson(o = {}) {
     setCap(zip, [P.pelvis[0], P.pelvis[1] + 0.02, P.pelvis[2] - 0.112], [P.chest[0], P.chest[1] + 0.1, P.chest[2] - 0.108], 0.3);
     const nb = [P.chest[0], P.chest[1] + 0.1, P.chest[2] - 0.01];
     collar.position.set(nb[0], nb[1] + 0.035, nb[2] + 0.005); collar.rotation.set(Math.PI / 2 - 0.2, 0, 0);
+    if (trunk) { trunk.position.set(...P.pelvis); trunk.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(P.chest[0] - P.pelvis[0], P.chest[1] - P.pelvis[1], P.chest[2] - P.pelvis[2]).normalize()); delt.forEach((q, i) => q.position.set(P.sh[i][0] * 0.985, P.sh[i][1], P.sh[i][2])); }
     setCap(neck, nb, P.head, 0.08); headG.position.set(P.head[0], P.head[1], P.head[2]); headG.rotation.set(P.headPitch || 0, P.headYaw || 0, 0);
     for (let i = 0; i < 2; i++) {
       const e = ik(P.sh[i], P.hand[i], 0.3, 0.28, P.elbowPole[i]);
-      setCap(uArm[i], P.sh[i], e, 0.2); elb[i].position.set(...e);
+      setCap(uArm[i], P.sh[i], e, 0.2); elb[i].position.set(...e); if (delt) { const L = Math.hypot(e[0] - P.sh[i][0], e[1] - P.sh[i][1], e[2] - P.sh[i][2]); delt[i].position.set(...[0, 1, 2].map((k) => P.sh[i][k] - (e[k] - P.sh[i][k]) / L * 0.022)); }
       const wr = along(e, P.hand[i], 0.86);
       setCap(fArm[i], e, wr, 0.19); setCap(cuffs[i], along(e, P.hand[i], 0.78), wr, 0.03);
       hands[i].position.set(...P.hand[i]);

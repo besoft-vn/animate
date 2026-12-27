@@ -60,7 +60,12 @@ const cut = (a, b) => K.scene(a) !== K.scene(b);
   rep(ac < 14, 'take: camera path smooth', `max speed ${vm.toFixed(1)} m/s, max acceleration ${ac.toFixed(1)} m/s² at ${wa.toFixed(1)} s`); rep(back === 0, 'take: the look point only moves forward along the pipe'); }
 
 // ---- 8: turning parts at 30 fps: angle per frame far below half the pattern pitch (no wagon-wheel effect), sign constant
-{ const F = [['mixer drum (2 bands, 180°)', K.drum, 180, -1], ['agitator (paddles, 90°)', K.agit, 90, 1], ['engine shaft (1 mark, 360°)', K.engine, 360, 1], ['fan (6 blades, 60°)', (t) => 0.8 * K.engine(t), 60, 1]];
+// engine side: signed direction and blade pitch (forward = −z; seen from the front, clockwise means the top of a wheel moves to −x)
+{ const w = (K.engine(47.1) - K.engine(47)) / 0.1, top = [-w, 0, 0], src = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), mod = fs.readFileSync(new URL('../models.js', import.meta.url), 'utf8');
+  const drawn = /truck\.shaft\.rotation\.z = K\.engine\(t\); truck\.fan\.rotation\.z = K\.engine\(t\) \* K\.ENG\.fan;/.test(src) && /b\.rotation\.set\(0, K\.ENG\.pitch, 0\)/.test(mod);
+  rep(drawn && top[0] < 0 && K.ENG.fan > 0, 'engine shaft, PTO shaft and fan turn clockwise seen from the front', `shaft ${(w / 2 / Math.PI).toFixed(2)} rev/s, fan ${(w * K.ENG.fan / 2 / Math.PI).toFixed(2)} rev/s on screen`);
+  const n = [Math.sin(K.ENG.pitch), 0, Math.cos(K.ENG.pitch)], push = (top[0] * n[0]) * n[2]; rep(push > 0, 'fan blade pitch pushes air rearward over the engine', `axial push ${push.toFixed(2)} (> 0 = rearward)`); }
+{ const F = [['mixer drum (2 bands, 180°)', K.drum, 180, -1], ['agitator (paddles, 90°)', K.agit, 90, 1], ['engine shaft (1 mark, 360°)', K.engine, 360, 1], ['fan (6 blades, 60°)', (t) => K.ENG.fan * K.engine(t), 60, 1]];
   for (const [n, f, p, sg] of F) { let mx = 0, ok = true; for (let i = 0; i + 1 < K.DUR * 30; i++) { const a = i / 30, b = a + 1 / 30; if (cut(a, b)) continue; const d = (f(b) - f(a)) * 180 / Math.PI; mx = Math.max(mx, Math.abs(d)); if (d * sg < -1e-9) ok = false; } rep(ok && mx < p / 4, `${n}: one direction, no aliasing`, `max ${mx.toFixed(2)}°/frame`); }
   // painted bands (same hand as the inner blades, models.js buildMixer): angle a on the drum = 2π(z/pitch + c); turning by phi, the band seen at a fixed
   // place is at z = pitch·((a − phi)/2π − c). Discharge = clockwise seen from the rear (phi falling) and the bands must walk to the rear (+z, the mouth).

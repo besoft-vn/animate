@@ -15,7 +15,7 @@
 
   // ---------------- events
   const T = {
-    title1: 0.3, hero1: 4.4,
+    title1: 0.3, hero1: 3.5,
     turn3: 19.4,
     drop4: [23.3, 24.7], lab4: 25.2,
     lab5: 42.4, lab6: 47.2,
@@ -146,7 +146,9 @@
   // mixer drum: discharge = clockwise seen from the rear (US patent, research §8); angle about the mixer's rearward axis, ≈ 8 vòng/phút
   const drum = (t) => -2 * Math.PI * 8 / 60 * tauW(t); const tauW = (t) => (scene(t) === 7 ? tau(t) : t);
   const agit = (t) => 2 * Math.PI * 0.35 * tau(t);       // agitator ≈ 21 vòng/phút (minh hoạ)
-  const engine = (t) => 2 * Math.PI * 0.9 * tau(t);       // shown slowed
+  // truck engines turn clockwise seen from the front. Forward is −z, so seen from the front clockwise = +rotation about z (top of the shaft goes to −x).
+  const ENG = { dir: 1, fan: 0.8, pitch: -0.5 };         // pitch: blade angle about its radius; must push air rearward (+z) for this direction
+  const engine = (t) => ENG.dir * 2 * Math.PI * 0.9 * tau(t);       // shown slowed
 
   // ================= CAMERAS =================
   const FULL = [0, 0, 1080, 1920], cam = (pos, tgt, fov) => ({ pos, tgt, up: [0, 1, 0], fov, vp: FULL });
@@ -185,7 +187,7 @@
     if (sc === 7) return { main: takeCam(t) };
     switch (sc) {
       case 1: {   // pull back at an even rate on a log scale: never dives nearer first
-        const w = sm(seg(t, 1.3, 6.3)), a = [2.3, 1.05, 2.1], b = [57.5, -1.4, 55], d = Math.exp(lerp(Math.log(len(a)), Math.log(len(b)), w) - 0.12 * w + 0.055 * Math.max(0, t - 4.6) * sm(seg(t, 4.6, 6.0))), n = norm(V3(norm(a), norm(b), sm(seg(t, 1.3, 4.6)))), tg = V3([0, 1.72, 4.95], [-4.5, 17.0, -1], Math.pow(clamp((d - len(a)) / (len(b) - len(a))), 0.9)), o = [n[0] * d, 0, n[2] * d]; o[1] = lerp(Math.max(1.0, n[1] * d), -1.4, w);
+        const w = sm(seg(t, 0.6, 5.6)), a = [2.3, 1.05, 2.1], b = [57.5, -1.4, 55], d = Math.exp(lerp(Math.log(len(a)), Math.log(len(b)), w) - 0.12 * w + 0.055 * Math.max(0, t - 4.0) * sm(seg(t, 4.0, 5.4))), n = norm(V3(norm(a), norm(b), sm(seg(t, 0.6, 3.9)))), tg = V3([0, 1.72, 4.95], [-4.5, 17.0, -1], Math.pow(clamp((d - len(a)) / (len(b) - len(a))), 0.9)), o = [n[0] * d, 0, n[2] * d]; o[1] = lerp(Math.max(1.0, n[1] * d), -1.4, w);
         return { main: cam([tg[0] + o[0], Math.max(tg[1] + o[1], 2.6), tg[2] + o[2]], tg, lerp(43, 46, w)) }; }
       case 2: return { main: camP([0.35 - 0.1 * u, 2.9, 2.35 - 0.08 * u], [-0.36, 0, -0.12], 43) };
       case 3: return { main: camP([0.42, 2.95 - 0.1 * u, 2.3 - 0.06 * u], [0, 0, -0.06], 44) };
@@ -201,5 +203,5 @@
     return [c.vp[0] + c.vp[2] / 2 + xc / zc * k, c.vp[1] + c.vp[3] / 2 - yc / zc * k, zc];
   }
   const INSIDE = (sc) => sc >= 2 && sc <= 5;       // dark studio, only the pump unit
-  G.XB = { S, NS, DUR, T, clamp, lerp, seg, sm, scene, DEG, add, sub, dot, cross, len, norm, V3, PU, pw, pdir, sLocal, sPump, sRad, SV, NSZ, VS0, FP, REAL, SLOW7, rates, strokes, tau, trav, pump, zFace, BM, WORK, FOLD, boom, boomQ, SLAB, HOSE, V, PATH, PL, hoseS0, VTOT, RP, pathS, pathV, zOfV, MARK, takeS, TK, SITE, RIG, rig, drum, agit, engine, cams, project, takeCam, INSIDE, TIP, HEND, FULL };
+  G.XB = { S, NS, DUR, T, clamp, lerp, seg, sm, scene, DEG, add, sub, dot, cross, len, norm, V3, PU, pw, pdir, sLocal, sPump, sRad, SV, NSZ, VS0, FP, REAL, SLOW7, rates, strokes, tau, trav, pump, zFace, BM, WORK, FOLD, boom, boomQ, SLAB, HOSE, V, PATH, PL, hoseS0, VTOT, RP, pathS, pathV, zOfV, MARK, takeS, TK, SITE, RIG, rig, drum, agit, engine, ENG, cams, project, takeCam, INSIDE, TIP, HEND, FULL };
 })(typeof window !== 'undefined' ? window : globalThis);
