@@ -51,13 +51,15 @@ play(SWINGM, 0, S[1], (t) => 0.32 * clamp(PV(t) / 0.5) * edge(t, 0, S[1])); play
 const v2 = (t) => Math.abs(K.cyl2(t + 0.02) - K.cyl2(t - 0.02)) / 0.04, v4 = (t) => Math.abs(K.valveOpen(K.spool(t)));
 play(IDLE, S[1], S[5], (t) => 0.12 * edge(t, S[1], S[5]));                                            // the engine stays faintly there: something always runs
 play(FLOW, S[1], S[2], (t) => 0.55 * clamp(v2(t) / 0.25) * edge(t, S[1], S[2])); play(FLOW, S[3], S[4], (t) => 0.5 * v4(t) * edge(t, S[3], S[4]), 1, 0, 1.5);
-play(PUMP, S[2], S[3], (t) => 0.55 * edge(t, S[2], S[3]));
+play(PUMP, S[2], S[3], (t) => 0.55 * edge(t, S[2], S[3])); play(IDLE, S[2], S[3], (t) => 0.13 * edge(t, S[2], S[3]), 0.85, 0, 2); play(FLOW, S[2], S[3], (t) => (0.10 + 0.16 * sm(seg(t, T.tilt3[0], T.tilt3[1]))) * edge(t, S[2], S[3]), 0.9);   // low engine and oil bed: fills the gaps of the slow pump
 play(WHINE, S[4], S[5], (t) => 0.42 * WK(t) * edge(t, S[4], S[5]), 1, 0, 1); 
 for (const t of [K.T.j4[0] + 0.05, K.T.j4[2] + 0.05, K.T.j4[4] + 0.05]) hit('joystick_click', t, 0.4, 0.6); for (const t of [31.95, 35.75]) hit('valve_clunk', t, 0.5, 0.9);
 // S6 the continuous shot: slowed engine first (idle loop at 0,7× speed), then up to load as the clock ramps
 const near = (t) => 1 - 0.6 * sm(seg(t, 60, 65)), rm = (t) => sm(seg(t, K.RAMP[0], K.RAMP[1]));
 play(IDLE, S[5], S[6], (t) => 0.55 * near(t) * (1 - rm(t)) * edge(t, S[5], S[6]), 0.7); play(DIES, S[5], S[6], (t) => 0.5 * rm(t) * edge(t, S[5], S[6]));
 play(FLOW, S[5], S[6], (t) => 0.42 * sm(seg(t, 57, 59)) * (1 - sm(seg(t, 64.8, 66))) * edge(t, S[5], S[6]), 0.85); play(WHINE, S[5], S[6], (t) => 0.36 * WK(t) * rm(t) * edge(t, S[5], S[6]));
+// S8: tracks while the machine rolls
+play(TRK, S[7], DUR, (t) => 0.45 * clamp(Math.abs(K.base(Math.min(DUR - 0.01, t + 0.02)) - K.base(Math.max(S[7], t - 0.02))) / 0.04 / 0.2) * edge(t, S[7], DUR + 1) * end(t), 1, 0, 1);
 // S7
 play(SWINGM, S[6], 78.8, (t) => 0.36 * edge(t, S[6], 78.8, 0.6), 0.85); play(TRK, S[6], S[7], (t) => (0.18 + 0.42 * sm(seg(t, 77.5, 79))) * edge(t, S[6], S[7])); play(IDLE, S[6], S[7], (t) => 0.2 * edge(t, S[6], S[7]));
 // bucket events, computed from the cycle
@@ -65,7 +67,7 @@ const cyc = (t0, tauAt, R, a, b) => { const t = (tau) => t0 + tau - tauAt, F0 = 
   const ev = [['bucket_dig', t(0.25), 0.8, 3.4], ['metal_creak', t(4.75), 0.4, 1.8], ['soil_dump', t(d1 + 0.5), 0.95, 2.6], ['bucket_clank', t(11.0), 0.28, 0.8]]; for (const [f, x, g, l] of ev) if (x > a && x < b) hit(f, x, g * (x > T.card ? 0.4 : 1), l); return { d0: t(d0), d1: t(d1) }; };
 if (load('bucket_dig')) hit('bucket_dig', 0.35, 0.75, 2.4);                                            // S1 opens in the middle of the pass
 cyc(0, K.C1, K.PASS[1], 0.5, S[1]); cyc(S[7], K.C8, K.PASS[8], S[7] + 0.4, DUR); { const tEnd = S[6] - 1e-3; cyc(tEnd, K.tau6(tEnd), K.PASS[6], 64, S[6]); } if (load('bucket_dig')) hit('bucket_dig', S[7] + 0.3, 0.6, 1.9);
-hit('metal_creak', 41.6, 0.3, 1.5); hit('bucket_clank', 49.55, 0.3, 0.8);
+hit('metal_creak', 41.5, 0.3, 1.5); hit('bucket_clank', 49.55, 0.3, 0.8);
 
 // ---- mix + write
 const out = new Float32Array(N * 2);

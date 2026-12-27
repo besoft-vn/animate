@@ -89,6 +89,9 @@ for (let i = 0; i * step <= DUR - 0.01; i++) {
     else if (sd(L[a], L[b]) < 24) add(t, `leaders closer than 24 px: ${T.find((q) => q.id === L[a].id)?.s} / ${T.find((q) => q.id === L[b].id)?.s}`);
   for (let a = 0; a < T.length; a++) for (let b = a + 1; b < T.length; b++) { const p = T[a], q = T[b]; if (p.id && p.id === q.id) continue; if (p.x0 < q.x1 - 2 && q.x0 < p.x1 - 2 && p.y0 < q.y1 - 2 && q.y0 < p.y1 - 2) add(t, `text overlap: "${p.s}" / "${q.s}"`); }
 }
+// 7. the whole arm (boom, stick, bucket outlines) stays below y 560 while the title of scenes 1, 5 and 8 is up
+{ const K = ctx.MX, stk = [[-0.93, 0.25], [-0.86, 0.36], [-0.6, 0.585], [-0.5, 0.6], [0.33, 0.65]], bom = [[2.27, 1.35], [3.24, 1.28], [5.87, 0]], bk = [[1.49, 0], ...K.g.shell];
+  for (let t = 0; t < K.S[8]; t += 1 / 15) { const s = K.scene(t); if (!(s === 1 && t > K.T.title1) && s !== 5 && s !== 8) continue; const X = K.pose(t), c = K.cam(t); let top = 1e9; const f = (o, a, P, w) => { for (const q of P) { const p = K.add(o, K.rot(q, a)); for (const z of [-w, w]) top = Math.min(top, K.project(c, K.up2w(X, [p[0], p[1], z]))[1]); } }; f(X.A, X.thb, bom, 0.2); if (s !== 5 || t > K.T.s5[1] - 0.4) f(X.B, X.ths, stk, 0.15); if (s !== 5 || t > K.T.s5[2] - 0.4) f(X.Q, X.phi, bk, 0.5); if (top < 560) add(+t.toFixed(2), `arm above y 560 in scene ${s} (to y ${top.toFixed(0)})`); } }
 let n = 0;
 for (const [k, ts] of issues) { n += ts.length; console.log(`${k}  @ ${ts[0]}–${ts[ts.length - 1]} s (${ts.length} frames)`); }
 console.log(`layoutcheck: ${issues.size ? 'FAIL' : 'PASS'} (${issues.size} kinds, ${n} frame hits, step ${step} s)`);

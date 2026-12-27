@@ -75,7 +75,10 @@
   // keyframes after the dig: [tau, Q radius, Q height, phi°]; psi separately
   const KEYS = (R) => {
     const a = digPt(DIG.T, R), b = digPt(0, R);
-    return [[DIG.T, a.Q[0], a.Q[1], a.phi / D2R], [5.7, 6.1, 1.75, -190], [7.0, 6.15, 3.55, -192], [8.2, 6.6, 4.2, -186], [9.2, 6.75, 4.32, -138], [10.3, 6.8, 4.3, -80], [11.2, 6.7, 4.25, -66], [12.6, 6.95, 3.0, -62], [14.0, b.Q[0], b.Q[1] + 0.35, b.phi / D2R + 4], [14.8, b.Q[0], b.Q[1], b.phi / D2R]];
+    // scene 8: the arm already reaches out and the bucket curls while the boom lifts, the body swings and the tracks roll
+    const tail = [[10.3, 6.8, 4.3, -80], [11.2, 6.7, 4.42, -66], [12.6, 6.95, 3.25, -62], [14.0, b.Q[0], b.Q[1] + 0.35, b.phi / D2R + 4], [14.8, b.Q[0], b.Q[1], b.phi / D2R]];
+    if (R === PASS[8]) return [[DIG.T, a.Q[0], a.Q[1], a.phi / D2R], [5.7, 6.05, 1.8, -190], [6.6, 6.35, 3.12, -191], [7.6, 6.75, 4.2, -192], [8.3, 6.9, 4.32, -176], [9.2, 6.85, 4.36, -134], ...tail];
+    return [[DIG.T, a.Q[0], a.Q[1], a.phi / D2R], [5.7, 6.1, 1.75, -190], [7.0, 6.15, 3.55, -192], [8.2, 6.6, 4.2, -186], [9.2, 6.75, 4.32, -138], [10.3, 6.8, 4.3, -80], [11.2, 6.7, 4.42, -66], [12.6, 6.95, 3.25, -62], [14.0, b.Q[0], b.Q[1] + 0.35, b.phi / D2R + 4], [14.8, b.Q[0], b.Q[1], b.phi / D2R]];
   };
   const TCYC = 14.8;
   function herm(K, t, i) {                              // Catmull-Rom (uneven), zero slope at the ends
@@ -125,7 +128,7 @@
 
   // ================================================================= WHAT EACH SCENE SHOWS
   const T = {
-    title1: 0.3, title2: 9.8,
+    title1: 2.1, title2: 9.8,
     ext2: [10.3, 14.4], ret2: [15.2, 18.6], hero2: 12.6,
     tilt3: [25.0, 27.2], hero3: 20.6, hero3b: 27.0,
     j4: [31.3, 32.0, 34.9, 36.0, 38.9, 39.6], hero4: 32.6,
@@ -153,7 +156,7 @@
     ENG[i] = ENG[i - 1] + TAU * RPM / 60 * (t >= S[5] && t < S[6] ? rho(t) : 0) / HZ;
     PUMP3[i] = PUMP3[i - 1] + TAU * pumpRate3 / HZ;
     PQ[i] = PQ[i - 1] + 0.22 * Math.tan(alpha3(t)) / Math.tan(16 * D2R) / HZ;      // delivered oil ∝ speed × tan(swash angle)
-    CYL4[i] = CYL4[i - 1] + 0.055 * valveOpen(spool(t)) / HZ;
+    CYL4[i] = CYL4[i - 1] + 0.042 * valveOpen(spool(t)) / HZ;
   }
   const tab = (A, t) => { const f = clamp(t, 0, DUR) * HZ, i = Math.min(NT - 2, Math.floor(f)), w = f - i; return A[i] * (1 - w) + A[i + 1] * w; };
   const wclock6 = (t) => tab(TAUT, t);
@@ -163,18 +166,20 @@
   let F6 = null; const flow6 = (k, t) => { if (!F6) { F6 = { b: [0], a: [0], k: [0] }; const key = { b: 'Lb', a: 'La', k: 'Lk' }, dt = 0.02; let p = pose(S[5]); for (let i = 1; i <= (S[6] - S[5]) / dt; i++) { const t1 = S[5] + i * dt - 1e-6, q = pose(t1), rr = rho(t1); for (const c in key) { const v = (q[key[c]] - p[key[c]]) / dt / rr; F6[c].push(F6[c][i - 1] + clamp(v / 0.04, -1, 1) * 0.3 * (1 - rr) * dt); } p = q; } } const f = clamp((t - S[5]) / 0.02, 0, F6[k].length - 1.001), i = Math.floor(f); return lerp(F6[k][i], F6[k][i + 1], f - i); };
   // studio cylinder (scene 2): stroke position 0…1
   const cyl2 = (t) => sm5(seg(t, T.ext2[0], T.ext2[1])) - sm5(seg(t, T.ret2[0], T.ret2[1]));
-  // scene 5: one cylinder at a time (lengths)
+  // scene 5: one cylinder at a time (lengths), only the extending stroke, so the caption, the oil colours and the motion always agree
   const P5 = { Lb: 2.30, La: 2.42, Lk: 1.95 };
   const go = (t, a, b, x, y) => (y - x) * sm5(seg(t, a, b));
   function pose5(t) {
     const [a, b, c, d] = T.s5;
-    return { Lb: P5.Lb + go(t, a + 0.7, a + 3.3, 2.30, 3.06) + go(t, a + 3.4, b, 3.06, 2.93), La: P5.La + go(t, b + 0.6, b + 2.9, 2.42, 3.24) + go(t, b + 3.0, c, 3.24, 2.95), Lk: P5.Lk + go(t, c + 0.5, c + 2.5, 1.95, 2.72) + go(t, c + 2.6, d - 0.1, 2.72, 2.25) };
+    return { Lb: P5.Lb + go(t, a + 0.6, a + 4.0, 2.30, 2.93), La: P5.La + go(t, b + 0.5, b + 3.9, 2.42, 2.95), Lk: P5.Lk + go(t, c + 0.5, c + 3.7, 1.95, 2.72) };
   }
   // scene 7: carry pose; the upper body turns while the tracks drive straight ahead
   const P7 = { Lb: 2.95, La: 3.2, Lk: 2.6 }, VT = 0.25;         // travel speed shown (m/s), slowed: ring-gear teeth move < 0,2 pitch per frame (no wagon-wheel effect)
   const psi7 = (t) => -TAU * arcEase(seg(t, S[6] - 1.6, S[6] + 11.5));   // 360° to the right over the scene (pinion on the ring)
   const X7 = -26;
-  const base = (t) => (scene(t) === 7 ? X7 + VT * (t - S[6]) : 0);
+  // scene 8: while the full bucket is lifted and swung, the machine also backs away from the edge (BK8 m), and rolls forward again on the way back
+  const BK8 = 0.75, bxC = (tau, R) => (R === PASS[8] ? -BK8 * (arcEase(seg(tau, 4.75, 7.9)) - arcEase(seg(tau, 10.7, 13.5))) : 0);
+  const base = (t) => (scene(t) === 7 ? X7 + VT * (t - S[6]) : scene(t) >= 8 ? bxC(C8 + t - S[7], PASS[8]) : 0);
   function pose(t) {
     const sc = scene(t); let c, tau = 0, R = PASS[8], f = 0, load = 0;
     if (sc === 1) { tau = C1 + t; R = PASS[1]; c = cyc(tau, R); f = fillAt(tau, R); load = 1; }
@@ -204,7 +209,7 @@
     if (s < 2 * a + b) return [trk.xs + (s - a - b), trk.yc + trk.Rp, 0];
     const w = (s - 2 * a - b) / trk.Rp; return [trk.xi + trk.Rp * Math.sin(w), trk.yc + trk.Rp * Math.cos(w), -w];
   }
-  const travel = (t) => (scene(t) === 7 ? VT * (t - S[6]) : 0);
+  const travel = (t) => (scene(t) === 7 ? VT * (t - S[6]) : scene(t) >= 8 ? base(t) : 0);
   // sprocket turns so that its rim runs with the chain: clockwise seen from the right (+z): rotation.z = −travel / Rp
   const sprk = (t) => -travel(t) / trk.Rp;
   // link k's bushing sits at s = travel + k·pitch; the sprocket phase puts a tooth gap (every 2nd) on it where the chain meets the sprocket (s = cd)
@@ -222,14 +227,14 @@
 
   // ================================================================= CAMERAS: spline keys [t, pos, tgt, fov]; world frame, except where 'm' (follows base x)
   const CK = {
-    1: [[0, [16.4, 4.6, 10.0], [3.0, 1.9, -0.5], 45], [4.8, [16.2, 5.6, 9.8], [3.08, 3.0, -1.0], 46], [9.5, [15.6, 6.9, 9.5], [2.3, 3.5, -1.6], 46]],
-    2: [[9.5, [0.95, 0.72, 3.4], [0.355, 0.325, 0], 28], [19.5, [0.40, 0.58, 3.4], [0.355, 0.325, 0], 28]],
-    3: [[19.5, [0.50, 0.98, 1.60], [0.035, 0.045, 0], 26], [30, [-0.12, 0.98, 1.66], [0.035, 0.045, 0], 26]],
-    4: [[30, [0.35, 0.22, 5.9], [0, -0.06, 0], 26], [40.5, [-0.25, 0.1, 5.75], [0, -0.06, 0], 26]],
-    5: [[40.5, [8.4, 5.0, 11.4], [2.4, 3.7, 0], 43], [45, [10.2, 5.6, 12.0], [4.0, 4.3, 0], 43], [47.5, [11.6, 5.2, 11.0], [4.6, 4.1, 0], 43], [49.8, [12.4, 4.6, 10.6], [5.3, 3.62, 0], 46], [54, [11.8, 3.8, 10.4], [5.3, 3.58, 0], 46]],
-    6: [[54, [-6.2, 4.2, 5.8], [-1.3, 1.9, 0.1], 42], [56.6, [-3.9, 3.0, 2.5], [-1.65, 1.68, 0.30], 38], [58.8, [-1.7, 3.3, 3.2], [-1.15, 1.62, 0.25], 40], [60.6, [0.5, 4.1, 3.6], [-0.30, 2.15, 0.1], 42], [62.3, [2.8, 5.6, 4.2], [1.3, 3.5, 0], 44], [63.7, [5.2, 6.4, 4.7], [3.3, 4.6, 0], 45], [65, [8.4, 5.6, 5.4], [5.8, 4.0, 0], 45], [66.3, [10.2, 3.4, 5.8], [7.0, 1.55, 0], 45], [68, [9.5, 1.9, 5.8], [6.4, 0.55, 0], 45], [71, [8.4, 2.1, 6.8], [5.5, 1.2, 0], 45]],
+    1: [[0, [9.3, 1.15, 3.9], [6.75, 0.42, 0], 45], [0.8, [9.35, 1.25, 4.15], [6.65, 0.48, 0], 45], [2.7, [16.0, 5.0, 10.2], [3.3, 2.75, -0.6], 46], [4.8, [16.4, 5.9, 10.2], [3.05, 3.5, -1.0], 46.5], [9.5, [15.8, 7.0, 9.9], [2.35, 3.75, -1.6], 46.5]],
+    2: [[9.5, [0.80, 0.70, 3.4], [0.392, 0.513, 0], 38.5], [19.5, [0.30, 0.58, 3.4], [0.392, 0.513, 0], 38.5]],
+    3: [[19.5, [0.46, 0.80, 1.70], [0.030, 0.060, 0], 22.6], [30, [-0.12, 0.80, 1.76], [0.030, 0.060, 0], 22.6]],
+    4: [[30, [0.35, 0.22, 5.9], [0.058, -0.10, 0], 26], [40.5, [-0.20, 0.1, 5.85], [0.058, -0.10, 0], 26]],
+    5: [[40.5, [9.6, 5.2, 11.6], [3.45, 3.0, 0], 47], [43, [10.4, 5.6, 12.0], [4.1, 3.7, 0], 47], [45.3, [12.4, 5.8, 12.6], [5.0, 4.15, 0], 47], [47.5, [12.6, 5.3, 11.9], [4.95, 4.05, 0], 47], [49.8, [12.4, 4.7, 11.0], [5.2, 3.72, 0], 47.5], [54, [11.8, 4.0, 11.0], [5.1, 3.74, 0], 47.5]],
+    6: [[54, [-6.2, 4.2, 5.8], [-1.3, 1.9, 0.1], 42], [56.6, [-3.9, 3.0, 2.5], [-1.65, 1.68, 0.30], 38], [58.8, [-1.7, 3.3, 3.2], [-1.15, 1.62, 0.25], 40], [60.5, [0.2, 3.9, 3.3], [-0.45, 2.15, 0.1], 42], [61.6, [1.1, 4.5, 2.5], [0.40, 2.95, 0.08], 42], [62.6, [2.3, 5.25, 2.25], [1.55, 3.85, 0.1], 42], [63.6, [3.9, 5.5, 2.4], [3.3, 4.13, 0.15], 42], [64.5, [5.7, 5.3, 2.9], [4.95, 3.95, 0.2], 43], [65.3, [7.9, 4.6, 4.1], [6.4, 3.3, 0.1], 44], [66.3, [10.2, 3.4, 5.8], [7.0, 1.55, 0], 45], [68, [9.5, 1.9, 5.8], [6.4, 0.55, 0], 45], [71, [8.4, 2.1, 6.8], [5.5, 1.2, 0], 45]],
     7: [[71, [-8.4, 5.2, 9.6], [0.0, 2.5, 0], 44, 'm'], [73.6, [-2.9, 3.7, 4.4], [0, 1.42, 0], 37, 'm'], [76.4, [-3.3, 3.0, 2.7], [-0.4, 1.2, 0.1], 36, 'm'], [79, [-3.7, 1.35, 3.8], [-1.35, 0.75, 0.95], 34, 'm'], [82.5, [-3.0, 0.95, 4.2], [-1.35, 0.58, 1.1], 34, 'm']],
-    8: [[82.5, [13.8, 3.2, 8.4], [4.2, 1.6, -0.5], 45], [86.5, [15.8, 5.0, 9.8], [2.98, 3.05, -1.2], 46], [90, [16.0, 6.3, 10.0], [2.4, 3.4, -1.5], 46], [95.5, [16.0, 7.9, 10.8], [2.2, 2.9, -1.6], 46]],
+    8: [[82.5, [14.8, 3.6, 9.6], [3.7, 1.95, -0.5], 46], [86.3, [16.2, 5.2, 10.4], [2.7, 3.60, -1.2], 46.5], [90, [16.2, 6.4, 10.4], [2.1, 3.70, -1.5], 46.5], [95.5, [16.2, 7.9, 11.0], [2.0, 3.1, -1.6], 46.5]],
   }; CK[9] = CK[8];
   function camKey(K, t, i, c) {
     let k = 0; while (k < K.length - 2 && t >= K[k + 1][0]) k++; const val = (j) => (c === undefined ? K[j][i] : K[j][i][c]), n = K.length;
@@ -251,5 +256,5 @@
 
   G.MX = { S, NS, DUR, T, PI, TAU, D2R, clamp, lerp, seg, sm, sm5, scene, rot, add, dist2, g, fk, ikQ, tipQ, cc, ang, DIG, PASS, TRUCK, digPt, cyc, psiC, SWG, TCYC, KEYS, C1, C8, C6, tau6, rho, RAMP, SLOW,
     polyArea, clipHP, CAVA, surfN, capF, soilPoly, hArc, ground, cutArea, fillAt, fkC, cyl2, alpha3, joy, spool, valveOpen, cyl4: (t) => tab(CYL4, t), pumpQ: (t) => tab(PQ, t), pump3: (t) => tab(PUMP3, t), eng6: (t) => tab(ENG, t), pumpRate3, RPM,
-    pose, pose5, rates, flow6, base, psi7, travel, sprk, VT, trk, chain, swing, pinAng, fd, fdA0, fdPhase, gap0, pinPhase, pump, pistonX, cam, CK, project, up2w };
+    pose, pose5, rates, flow6, base, psi7, bxC, BK8, travel, sprk, VT, trk, chain, swing, pinAng, fd, fdA0, fdPhase, gap0, pinPhase, pump, pistonX, cam, CK, project, up2w };
 })(typeof window !== 'undefined' ? window : globalThis);

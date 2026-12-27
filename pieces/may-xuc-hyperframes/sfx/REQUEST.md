@@ -15,7 +15,7 @@ Lưu thành `sfx/<tên>.mp3` (tên đúng như cột đầu). Không giọng nó
 | `valve_clunk.mp3` | 1 | Single dull metallic clunk of a hydraulic spool valve shifting inside a steel block, short, dry | Con trượt mở cửa: 31,95 s; 35,75 s |
 | `bucket_dig.mp3` | 4 | Steel excavator bucket teeth biting into packed clay soil with small stones and dragging through it, heavy crunch then continuous scraping, close exterior recording | Răng gầu cắn đất: cảnh 1 (0,35 s), cảnh 6 (≈ 66,1 s), cảnh 8 (≈ 82,8 s) |
 | `soil_dump.mp3` | 3 | A full excavator bucket of moist soil and clods falling into an empty steel dump truck bed, heavy thud then clods rattling on steel, exterior | Đất rơi vào thùng xe: cảnh 1 và cảnh 8 |
-| `metal_creak.mp3` | 2 | Short heavy metal creak and groan of a loaded excavator arm joint lifting, greasy steel pins, close | Lúc nhấc gầu đầy: cảnh 1, 8; cần nhấc ở 41,6 s |
+| `metal_creak.mp3` | 2 | Short heavy metal creak and groan of a loaded excavator arm joint lifting, greasy steel pins, close | Lúc nhấc gầu đầy: cảnh 1, 8; cần nhấc ở 41,5 s |
 | `bucket_clank.mp3` | 1 | Single loose clank of an empty steel excavator bucket against its linkage pins, exterior, short | Gầu không quay về; gầu lắp vào ở 49,55 s |
-| `tracks.mp3` | 8 | Slow steel crawler tracks of an excavator rolling over dry ground, steady clanking and squeaking of track links at constant slow pace, close-up | Loop, cảnh 7 (71–82,5 s), rõ nhất từ 78,6 s |
+| `tracks.mp3` | 8 | Slow steel crawler tracks of an excavator rolling over dry ground, steady clanking and squeaking of track links at constant slow pace, close-up | Loop, cảnh 7 (71–82,5 s), rõ nhất từ 78,6 s; cảnh 8 khi máy lùi (84,3–87,4 s) |
 | `swing_motor.mp3` | 6 | Excavator upper structure swinging, steady hydraulic motor hum with soft gear meshing sound, constant speed, no start or stop | Loop, khi thân quay: cảnh 1, 7, 8 |
