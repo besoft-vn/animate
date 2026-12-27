@@ -108,10 +108,15 @@ export function buildEngine() {
     add(fg, sweep(line(lim(G.rIn, 0), 0.0, 0.252, 10), 0, TAU, 72), mk('fan', 'lpD'));       // platforms between the blades
     add(fg, sweep([[0.03, 0.25], [0.03, 0.13], [0.15, 0.13], [0.15, 0.25]], 0, TAU, 48, true), mk('fan', 'lpD')); }
   // ================= static shells
+  const door = { g: null };
   const wallT = (x) => G.rOut(x) + 0.010;
   { // splitter + core cowl (the inner wall of the bypass duct)
     const nose = [[0.243, 0.4885]], pr = [...nose, ...line(G.cowl, 0.262, 3.1, 48), ...line((x) => Math.max(G.rOut(x) + 0.004, G.cowl(x) - 0.012), 0.262, 3.1, 48).reverse()];
     shell('cowl', pr, 'white');
+    // scene 9 (.D): front ring and far half fixed; the near half (x from 0.80) is a door hinged along the top, like the cowl doors of a real engine
+    { const gD = group('cowl', root, '.D'), XD = 0.80, inD = (x) => Math.max(G.rOut(x) + 0.004, G.cowl(x) - 0.012), sec = (a, b, n) => [...line(G.cowl, a, b, n), ...line(inD, a, b, n).reverse()], m = mk('cowl', 'white');
+      add(gD, sweep([...nose, ...sec(0.262, XD, 12)], 0, TAU, 96), m); add(gD, sweep(sec(XD, 3.1, 40), Math.PI, TAU, 64, true), m);
+      const dg = new THREE.Group(); dg.position.y = 0.61; gD.add(dg); const d = add(dg, sweep(sec(XD + 0.002, 3.1, 40), 0.004, Math.PI, 64, true), m); d.position.y = -0.61; door.g = dg; }
     // flight version (.B): the core cowl is a closed tunnel from x = 0.62 on (dark ribbed inside, white outside); only its front end is open
     const gB = group('cowl', root, '.B'); while (gB.children.length) gB.remove(gB.children[0]);
     const inn = (x) => Math.max(G.rOut(x) + 0.004, G.cowl(x) - 0.012), X0 = 0.62, mD = mk('cowl', 'statD');
@@ -186,14 +191,15 @@ export function buildEngine() {
   add(group('noz'), sweep([...line(G.rIn, 2.442, 3.5, 26)], 0, TAU, 72), mk('noz', 'hot'));
 
   // ---- switches
-  const TAGS = ['.full', '.A', '.B'];
+  const TAGS = ['.full', '.A', '.B', '.D'];
   function setCut(tag) { for (const id in parts) for (const g of parts[id].groups) if (TAGS.includes(g.userData.tag)) g.userData.on = g.userData.tag === tag; }
   const emis = new THREE.Color();
   function setLook(id, L) {
     const p = parts[id]; if (!p) return; const a = L.vis === false ? 0 : (L.a ?? 1), on = a > 0.012;
     for (const g of p.groups) g.visible = on && g.userData.on !== false;
     if (!on) return;
-    for (const m of p.mats) { const o = m.userData.o0 * a, tr = m.userData.o0 < 1 || a < 0.985; m.opacity = o; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.depthWrite = m.userData.o0 >= 1 && a > 0.6;
+    if (id === 'cowl' && door.g) door.g.rotation.x = -(L.door || 0);
+    for (const m of p.mats) { const o = m.userData.o0 * a, tr = m.userData.o0 < 1 || a < 0.985; m.opacity = o; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.depthWrite = m.userData.o0 >= 1 && (a > 0.6 || L.dw === true);
       if (L.glow) { m.emissive.copy(emis.set(L.col || '#ffffff')); m.emissiveIntensity = L.glow; } else { m.emissive.copy(m.userData.e0); m.emissiveIntensity = m.userData.i0; }
       m.color.copy(m.userData.base).multiplyScalar(L.dim ?? 1); if (L.tint) m.color.lerp(tintC.set(L.tint), L.k); }
   }

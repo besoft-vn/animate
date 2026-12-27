@@ -68,6 +68,11 @@ console.log(`INFO  work balance (design triangles, per kg of core air, no losses
   const tail = (t) => K.a2w(f(t), [31.5, 1.9, 0])[1]; let mt = 9; for (let t = 0; t < 9; t += 1 / FPS) mt = Math.min(mt, tail(t)); ok(mt > 0.15, 'tail does not strike the runway', `lowest ${mt.toFixed(2)} m`);
   ok(K.dist(5) > K.dist(1) && f(5).piv[0] < f(1).piv[0], 'aircraft moves nose first (toward −x)'); }
 
+// 6b. ---- scene 9: the cowl door (near half, hinge line y = 0.61, z = 0, x 0.80–3.1) swings clear of the core and of the nacelle
+{ let cl = 9, nl = 9; for (let b = 0; b <= 2.0001; b += 0.02) for (let x = 0.80; x <= 3.1; x += 0.05) for (let a = 0.004; a <= Math.PI; a += 0.04) for (const [r, inner] of [[Math.max(G.rOut(x) + 0.004, G.cowl(x) - 0.012), 1], [G.cowl(x), 0]]) {
+    const y0 = r * Math.cos(a) - 0.61, z0 = r * Math.sin(a), y = y0 * Math.cos(b) + z0 * Math.sin(b) + 0.61, z = -y0 * Math.sin(b) + z0 * Math.cos(b), R = Math.hypot(y, z), ph = Math.atan2(z, y), core = Math.max(x > 1.45 && x < 1.62 ? 0.459 : 0, x < 2.442 ? G.rOut(x) + 0.014 : G.rOut(x) + 0.004);
+    if (inner && x < 2.44) cl = Math.min(cl, R - core); if (x < 2.25 && (ph < -0.12 || ph > 2.55)) nl = Math.min(nl, G.nacIn(x) - R); }
+  ok(cl > 0.01 && nl > 0.05, 'cowl door clears core casing, fuel ring and nacelle while it swings shut', `core ${(cl * 1000).toFixed(0)} mm, nacelle ${(nl * 1000).toFixed(0)} mm`); }
 // 7. ---- the continuous take: no clipping, no jump
 { const FAN = G.ROWS[0], Bl = G.blade(FAN), t0 = K.TAKE[0]; let dmin = 9, dt = 0, inside = 0, vmax = 0, amax = 0, jump = 0; const seg = (n) => n;
   // camera ↔ fan blades: distance to every surface point of the blades that are near, in the rotating frame

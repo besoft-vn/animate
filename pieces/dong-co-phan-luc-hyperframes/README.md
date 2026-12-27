@@ -33,7 +33,11 @@ node tools/simcheck.mjs            # chứng minh vật lý và khoảng hở
 node tools/layoutcheck.mjs 0.05    # chữ, nhãn, vùng an toàn
 npx hyperframes@0.10.9 check
 node tools/audio.mjs               # cần đủ file trong sfx/ → audio.wav (−15 LUFS)
-npx hyperframes@0.10.9 render --output renders/final.mp4   # ≈ 1–1,5 s/khung, 2715 khung
+# render theo cảnh, tối đa 3 tiến trình, mỗi tiến trình một HOME và TMPDIR riêng; cắt tại 9 29.5 42 61.5 (cú máy liền là một đoạn)
+npx hyperframes@0.10.9 render --workers 1 --quality high --start 61.5 --end 90.5 --output seg/s5.mp4   # … s1–s5 = 270 + 615 + 375 + 585 + 870 = 2715 khung
 ```
 `audio.wav` không nằm trong git: phải chạy `tools/audio.mjs` trước khi render.
 - Trong cú máy, vỏ lõi từ x = 0,62 m trở ra sau là ống kín (nhóm `.B` trong `engine.js`), nên chỉ thấy trời đất qua miệng ống xả; khi ra ngoài, `poseJets` trong `gl.js` vẽ cùng một luồng phụt cho cả hai động cơ (tốc độ vệt là minh hoạ).
+- **Render nhanh trong container này:** hyperframes mở trình duyệt với môi trường rút gọn nên mất biến `CHROMIUM_WEBGL_RENDERER`, mỗi khung của cú máy tốn 10–30 s. Đặt `PRODUCER_HEADLESS_SHELL_PATH` tới một script nhỏ có `export CHROMIUM_WEBGL_RENDERER=swiftshader-llvm-fast` rồi `exec` chrome-headless-shell của Playwright: còn ≈ 1–2 s/khung, hình như cũ (đã so từng khung).
+- **Nối:** tách `-c copy -bsf:v h264_mp4toannexb` từng đoạn, `cat` thành một luồng, ghép `audio.wav` (aac 192k) → `renders/final.mp4`; `upload.mp4` = crf 19, giữ nguyên tiếng; `phone-720.mp4` = 720 × 1280.
+- Cảnh 9: nửa vỏ lõi phía người xem là cánh cửa bản lề trên (nhóm `.D`), khép xuống thay vì hiện dần.

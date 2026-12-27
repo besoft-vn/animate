@@ -113,7 +113,7 @@
     [80.9, 22.0, -0.6, 14.0, -139.0, 5.0, 46, 0.1],
     [83.4, 58.0, 5.5, 27.0, -148.6, -1.0, 45, 0.3],
     [85.6, 62.0, 7.5, 30.0, -148.4, 4.6, 45, 0.3],
-    [90.5, 66.0, 10.0, 34.0, -147.2, 3.2, 45, 0.3],
+    [90.5, 72.0, 13.5, 40.0, -145.6, 2.0, 45, 0.3],
   ];
   function takeCam(t) {
     const [x, y, z, yaw, pit, fov, near] = spline(TK, t), P = plane(t), a = yaw * D2R, b = pit * D2R;
@@ -143,7 +143,7 @@
     const s = scene(t), u = seg(t, S[s - 1], S[s]);
     if (inTake(t)) return { main: takeCam(t) };
     if (s === 1) { const c = spline(C1, t), X = -dist(t), h = alt(t) * 0.86; return { main: { pos: [X + c[0], c[1], c[2]], tgt: [X + c[3], c[4] + h, c[5]], up: [0, 1, 0], fov: c[6], near: 0.2, vp: FULL } }; }
-    if (s === 2) { const b = balloon(t); return { main: { pos: [(b.x - 0.12) * 0.3 + 0.05, 0.30, 3.55], tgt: [(b.x - 0.12) * 0.3 + 0.05, 0.05, 0], up: [0, 1, 0], fov: 38, near: 0.05, vp: FULL } }; }
+    if (s === 2) { const b = balloon(t); return { main: { pos: [(b.x - 0.12) * 0.3 + 0.05, 0.30, lerp(4.05, 3.45, seg(t, S[1], S[2]))], tgt: [(b.x - 0.12) * 0.3 + 0.05, 0.05, 0], up: [0, 1, 0], fov: 38, near: 0.05, vp: FULL } }; }
     const q = SHOT[s]; return { main: studio(V3(q[0], q[1], u), V3(q[2], q[3], u), q[4]) };
   }
   // ---------------- balloon: volume falls after the release; it is pushed left while the air leaves to the right
@@ -172,9 +172,9 @@
     if (s === 4) { const k = 1 - sm(seg(t, ...T.in4)); show({ nac: D, fan: D, ogv: D, boost: 1, boostR: 1, frame: 1, hpc: 1, hpcR: 1 }); for (const q of ['boost', 'boostR', 'frame', 'hpc', 'hpcR']) { off[q] = 1.5 * k; L[q] = { a: 1 - 0.0 * k }; } }
     if (s === 5) { const k = 1 - sm(seg(t, ...T.in5)); show({ nac: D, fan: D, ogv: D, boost: D, boostR: D, frame: D, hpc: { a: 1, dim: 0.6 }, hpcR: { a: 1, dim: 0.6 }, ccase: 1, comb: 1, fuel: 1 }); for (const q of ['ccase', 'comb', 'fuel']) off[q] = 0.55 * k; }
     if (s === 6) { const k = 1 - sm(seg(t, ...T.in6)); show({ nac: D, fan: D, ogv: D, boost: D, boostR: D, frame: D, hpc: D, hpcR: D, ccase: D, comb: { a: 1, dim: 0.7 }, fuel: D, tcase: 1, trf: 1, noz: 1 }); for (const q of ['tcase', 'trf', 'noz']) off[q] = 1.4 * k; }
-    if (s === 7) { const a = sm(seg(t, ...T.in7)), g = 0.4 * sm(seg(t, T.glow7, T.glow7 + 0.8)); show({ nac: D, fan: D, ogv: D, boost: D, boostR: D, frame: D, hpc: D, hpcR: { a: 1, dim: 0.9, glow: 0.35 * g, col: '#ff9a3c' }, ccase: D, comb: { a: 1, dim: 0.7 }, fuel: D, tcase: D, trf: D, noz: D, hpt: { a, dim: 0.8 }, hptR: { a, glow: 0.25 * g + 0.25 * a * (1 - g), col: '#ff9a3c' }, shaftH: { a, glow: g, col: '#ff9a3c' } }); }
-    if (s === 8) { const a = sm(seg(t, ...T.in8)), g = 0.5 * sm(seg(t, T.glow8, T.glow8 + 0.8)); gh = { a: 1 - 0.90 * sm(seg(t, T.glow8 - 0.3, T.glow8 + 0.7)), dim: 0.5 }; show({ nac: D, ogv: D, fan: { a: 1, glow: 0.12 * g, col: '#4aa8ff' }, boost: D, boostR: { a: 1, glow: 0.2 * g, col: '#4aa8ff' }, frame: gh, hpc: gh, hpcR: gh, ccase: gh, comb: gh, fuel: gh, hpt: gh, hptR: gh, shaftH: gh, tcase: D, trf: D, noz: D, lpt: { a, dim: 0.8 }, lptR: { a, glow: 0.45 * g, col: '#4aa8ff' }, shaftL: { a, glow: 1.5 * g, col: '#4aa8ff' } }); }
-    if (s === 9) { const k = sm(seg(t, ...T.close9)); show({ nac: 1, fan: 1, ogv: 1, noz: { a: 1, dim: 0.9 }, cowl: { a: k } }); if (k < 0.98) show({ boost: D, boostR: D, frame: D, hpc: D, hpcR: D, ccase: D, comb: D, fuel: D, hpt: D, hptR: D, tcase: D, trf: D, lpt: D, lptR: D }); tag.cowl = '.full'; tag.noz = '.full'; }
+    if (s === 7) { const a = sm(seg(t, ...T.in7)), g = 0.4 * sm(seg(t, T.glow7, T.glow7 + 0.8)); show({ nac: D, fan: D, ogv: D, boost: D, boostR: D, frame: D, hpc: D, hpcR: { a: 1, dim: 0.9, glow: 0.35 * g, col: '#ff9a3c' }, ccase: D, comb: { a: 1, dim: 0.7 }, fuel: D, tcase: D, trf: D, noz: D, hpt: { a, dw: true, dim: 0.8 }, hptR: { a, dw: true, glow: 0.25 * g + 0.25 * a * (1 - g), col: '#ff9a3c' }, shaftH: { a, dw: true, glow: g, col: '#ff9a3c' } }); }
+    if (s === 8) { const a = sm(seg(t, ...T.in8)), g = 0.5 * sm(seg(t, T.glow8, T.glow8 + 0.8)); gh = { a: 1 - 0.90 * sm(seg(t, T.glow8 - 0.3, T.glow8 + 0.7)), dim: 0.5 }; show({ nac: D, ogv: D, fan: { a: 1, glow: 0.12 * g, col: '#4aa8ff' }, boost: D, boostR: { a: 1, glow: 0.2 * g, col: '#4aa8ff' }, frame: gh, hpc: gh, hpcR: gh, ccase: gh, comb: gh, fuel: gh, hpt: gh, hptR: gh, shaftH: gh, tcase: D, trf: D, noz: D, lpt: { a, dw: true, dim: 0.8 }, lptR: { a, dw: true, glow: 0.45 * g, col: '#4aa8ff' }, shaftL: { a, dw: true, glow: 1.5 * g, col: '#4aa8ff' } }); }
+    if (s === 9) { const k = sm(seg(t, ...T.close9)); show({ nac: 1, fan: 1, ogv: 1, noz: { a: 1, dim: 0.9 }, cowl: { a: 1, door: 2.0 * (1 - k) } }); /* the near half of the core cowl swings shut on its top hinge */ show({ boost: D, boostR: D, frame: D, hpc: D, hpcR: D, ccase: D, comb: D, fuel: D, hpt: D, hptR: D, tcase: D, trf: D, lpt: D, lptR: D }); tag.cowl = '.D'; tag.noz = '.full'; }
     return { L, off, tag, def: '.A' };
   }
   // air shown in each scene: core / bypass strength and how far it has got (x)
