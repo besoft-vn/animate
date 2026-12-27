@@ -47,13 +47,14 @@ const KO = { value: 0 }, FB = { blending: THREE.CustomBlending, blendEquation: T
 // under the dark blue title band (top 640 px) yellow would mix to lime: warm colours are pulled to orange there (flight only)
 const WB = { value: 0 }, wbG = `uniform float wb; vec3 warm(vec3 c) { float y = 1920.0 - gl_FragCoord.y, a = wb * (1.0 - smoothstep(440.0, 760.0, y)); return c.r > 0.9 ? vec3(c.r, min(c.g, mix(c.g, 0.42, a)), min(c.b, mix(c.b, 0.12, a))) : c; }
 `;
-const flowM = new THREE.ShaderMaterial({ transparent: true, uniforms: { wb: WB }, side: THREE.DoubleSide, depthWrite: false, toneMapped: false,
-  vertexShader: `attribute vec3 pa, pb; attribute vec4 col; attribute float wid; varying vec4 vC; varying vec2 vQ; varying float vR;
+const NR = { value: 0 };   // 1 outside the nozzle: streaks close to the lens fade out
+const flowM = new THREE.ShaderMaterial({ transparent: true, uniforms: { wb: WB, nr: NR }, side: THREE.DoubleSide, depthWrite: false, toneMapped: false,
+  vertexShader: `attribute vec3 pa, pb; attribute vec4 col; attribute float wid; uniform float nr; varying vec4 vC; varying vec2 vQ; varying float vR;
     void main() { vec4 A = modelViewMatrix * vec4(pa, 1.0), B = modelViewMatrix * vec4(pb, 1.0); vec3 d = B.xyz - A.xyz; float L = length(d); vec3 mid = 0.5 * (A.xyz + B.xyz);
       vec3 dir = L > 1e-6 ? d / L : vec3(1.0, 0.0, 0.0); vec3 side = cross(dir, normalize(mid)); float sl = length(side); side = sl > 1e-4 ? side / sl : vec3(0.0, 1.0, 0.0);
-      float w = max(wid, 0.0011 * -mid.z); vec3 up = normalize(cross(side, normalize(mid))); float along = L * 0.5 * sl + w;
+      float w = max(wid * (1.0 - 0.45 * nr), 0.0011 * -mid.z); vec3 up = normalize(cross(side, normalize(mid))); float along = L * 0.5 * sl + w;
       vec3 p = mid + up * (position.x * 2.0 - 1.0) * along + side * position.y * w; vC = col; vR = along / w; vQ = vec2((position.x * 2.0 - 1.0) * vR, position.y);
-      float near = smoothstep(0.08, 0.35, -mid.z); vC.a *= near; gl_Position = projectionMatrix * vec4(p, 1.0); if (col.a < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
+      float near = smoothstep(mix(0.08, 0.30, nr), mix(0.35, 1.3, nr), -mid.z); vC.a *= near; gl_Position = projectionMatrix * vec4(p, 1.0); if (col.a < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
   fragmentShader: wbG + `varying vec4 vC; varying vec2 vQ; varying float vR; void main() { float dx = max(abs(vQ.x) - (vR - 1.0), 0.0), r = length(vec2(dx, vQ.y)); float a = vC.a * (1.0 - smoothstep(0.35, 1.0, r)); if (a < 0.01) discard; gl_FragColor = vec4(warm(vC.rgb), a); }` });
 const flow = new THREE.Mesh(flowG, flowM); flow.frustumCulled = false; flow.renderOrder = 5; E.add(flow);
 const TC = [[0, [0.42, 0.74, 1.0]], [110, [0.62, 0.86, 1.0]], [350, [1.0, 0.93, 0.62]], [560, [1.0, 0.78, 0.36]], [1500, [1.0, 0.55, 0.16]], [3000, [1, 0.5, 0.1]]];
@@ -62,15 +63,17 @@ const frac = (x) => x - Math.floor(x);
 const swBy = (x) => 0.5 * clamp((x - 0.17) / 0.49), swCo = (x) => 0.42 * clamp((x - 0.17) / 0.4) + 0.3 * clamp((x - 0.95) / 0.5);
 let jetK = 0;
 function poseAir(t) {
+  const ext = K.scene(t) === 10 ? sm(seg(t, 96.35, 96.95)) : 0; NR.value = ext;
   const q = K.air(t), tau = K.tau(t), take = K.inTake(t), st = K.STUDIO(K.scene(t)), fr = K.flow(t); flow.visible = q.core > 0 || q.by > 0; if (!flow.visible) return;
   const sc = K.scene(t), boost = sc === 3 ? 0.62 + 0.38 * sm(seg(t, T.in3, T.in3 + 0.3)) : 1, real = take ? sm(seg(t, 96.0, 98.4)) : 0, [xa, xb] = K.dom(t), dA = [G.TRC.tau(xa), G.TRB.tau(xa)], dL = [G.TRC.tau(xb) - dA[0], G.TRB.tau(xb) - dA[1]];
   // both streams get the true share of the flow: core particles per bypass particle = 1 : 5,1 (scenes 3, 9 and the take's outside part)
   const share = sc === 9 || sc === 3 || sc === 13 ? NB / dL[1] / 5.1 * dL[0] / NC : 1;
   for (let i = 0; i < NP; i++) {
-    const p = PT[i], tr = p.core ? G.TRC : G.TRB, ci = p.core ? 0 : 1, tt = dA[ci] + frac(p.u + tau / dL[ci]) * dL[ci], x = tr.x(tt), lim = p.core ? q.rc : q.rb, dl = Math.max(0.018, fr * 0.055), x0 = tr.x(Math.max(0, tt - dl));
+    const p = PT[i], tr = p.core ? G.TRC : G.TRB, ci = p.core ? 0 : 1, tt = dA[ci] + frac(p.u + tau / dL[ci]) * dL[ci], x = tr.x(tt), lim = p.core ? q.rc : q.rb, dl = Math.max(0.018, fr * 0.055 * (1 - 0.45 * ext)), x0 = tr.x(Math.max(0, tt - dl));
     const rad = p.core ? G.rCore : G.rBy, sw = p.core ? swCo : swBy, a1 = p.a - sw(x), a0 = p.a - sw(x0), r1 = rad(x, p.f), r0 = rad(x0, p.f);
     aA.setXYZ(i, x0, r0 * Math.cos(a0), r0 * Math.sin(a0)); aB.setXYZ(i, x, r1 * Math.cos(a1), r1 * Math.sin(a1));
     let al = (p.core ? q.core : q.by) * clamp((lim - x) / 0.12) * clamp((x + 2.6) / 0.5) * clamp((8.6 - x) / 3.5);
+    if (ext > 0 && i % 2) al *= 1 - ext;                                         // out of the nozzle: every second streak, and thinner (below)
     if (st) al *= clamp((x + 1.9) / 0.5); if (take && x > (p.core ? 3.0 : 2.2)) al *= 1 - jetK; if (take && x < -0.95) al *= 1 - real;
     if (take && (i * 7) % 15 < 11 && x < 0.3) al *= sm(seg(t, 79.9, 81.0));         // few, clearly separate streaks while the air rushes in
     if (sc === 3) al *= boost;
@@ -88,7 +91,7 @@ const flames = new THREE.Mesh(flG, flM); flames.frustumCulled = false; flames.re
 // flame tongues for the flight: long additive ribbons around the camera, moving rearward to the first vanes
 const NT = 520, tr0 = prng(44), TP = Array.from({ length: NT }, () => ({ u: tr0(), a: tr0() * TAU, f: tr0(), s: 0.6 + 0.8 * tr0(), c: tr0() }));
 const tG = new THREE.InstancedBufferGeometry(); tG.setAttribute('position', flowG.attributes.position); tG.setIndex([0, 1, 2, 0, 2, 3]); const tA = [3, 3, 4, 1].map((n) => new THREE.InstancedBufferAttribute(new Float32Array(NT * n), n)); ['pa', 'pb', 'col', 'wid'].forEach((k, i) => tG.setAttribute(k, tA[i])); tG.instanceCount = NT;
-const tM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, ...FB, uniforms: { wb: WB, ko: KO }, vertexShader: flowM.vertexShader.replace('smoothstep(0.08, 0.35, -mid.z)', 'smoothstep(0.012, 0.075, -mid.z)'), fragmentShader: flowM.fragmentShader.replace('smoothstep(0.35, 1.0, r)', 'smoothstep(0.0, 1.0, r)').replace('vec4(warm(vC.rgb), a)', 'vec4(warm(vC.rgb) * a, a * ko)').replace('void main', 'uniform float ko; void main') });
+const tM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, ...FB, uniforms: { wb: WB, ko: KO }, vertexShader: flowM.vertexShader.replace('smoothstep(mix(0.08, 0.30, nr), mix(0.35, 1.3, nr), -mid.z)', 'smoothstep(0.012, 0.075, -mid.z)'), fragmentShader: flowM.fragmentShader.replace('smoothstep(0.35, 1.0, r)', 'smoothstep(0.0, 1.0, r)').replace('vec4(warm(vC.rgb), a)', 'vec4(warm(vC.rgb) * a, a * ko)').replace('void main', 'uniform float ko; void main') });
 const tongues = new THREE.Mesh(tG, tM); tongues.frustumCulled = false; tongues.renderOrder = 7; E.add(tongues);
 function poseTongues(t) {
   const k = K.scene(t) === 10 ? sm(seg(t, 85.4, 86.8)) * (1 - sm(seg(t, 90.7, 91.6))) : 0; tongues.visible = k > 0.01; if (k <= 0.01) return;
@@ -112,10 +115,11 @@ const coneG = (x0, r) => { const N = 24, M2 = 40, pos = [], nor = [], uv = [], i
 const sG = new THREE.InstancedBufferGeometry(); sG.setAttribute('position', flowG.attributes.position); sG.setIndex([0, 1, 2, 0, 2, 3]); const sA = [3, 3, 4, 1].map((n) => new THREE.InstancedBufferAttribute(new Float32Array(NS2 * n), n)); ['pa', 'pb', 'col', 'wid'].forEach((k, i) => sG.setAttribute(k, sA[i])); sG.instanceCount = NS2;
 const jetB = coneM([0.72, 0.90, 1.0], 0.36), jetC = coneM([1.0, 0.88, 0.68], 0.42), cgB = coneG(2.27, 0.74), cgC = coneG(3.12, 0.36), jets = [E, plane.right].map((par) => { const g = new THREE.Group(); for (const [ge, m, o] of [[cgB, jetB, 3], [cgC, jetC, 4], [sG, flowM, 5]]) { const q = new THREE.Mesh(ge, m); q.frustumCulled = false; q.renderOrder = o; g.add(q); } par.add(g); return g; });
 function poseJets(t) {
-  const sc = K.scene(t), k = sc === 15 ? 1 : sc === 10 ? sm(seg(t, 97.25, 98.25)) : sc === 1 ? (K.run(t) === K.RUN[2] ? 1 : 0.8) : sc === 13 ? lerp(0.45, 1, sm(seg(t, T.big13, T.big13 + 0.7))) : 0; for (const g of jets) g.visible = k > 0.01; jetB.uniforms.k.value = jetC.uniforms.k.value = k; if (k <= 0.01) return k;
+  const sc = K.scene(t), k = sc === 15 ? 1 : sc === 10 ? sm(seg(t, 96.7, 97.15)) : sc === 1 ? (K.run(t) === K.RUN[2] ? 1 : 0.8) : sc === 13 ? lerp(0.45, 1, sm(seg(t, T.big13, T.big13 + 0.7))) : 0; for (const g of jets) g.visible = k > 0.01; jetB.uniforms.k.value = jetC.uniforms.k.value = k; if (k <= 0.01) return k;
   const far = sc === 15 ? 2.6 : lerp(1, 1.5, sm(seg(t, 99, 101)));                                     // a little wider when seen from afar, so that they stay visible
+  const bk = sc === 10 ? 1 - sm(seg(t, 98.1, 98.9)) : 0;                                               // looking back along the jet: clearer, thin, reaching far behind
   SP.forEach((p, i) => { const L = JL - 1, d = frac(p.u + t * 13 / L) * L, d0 = Math.max(0, d - 1.5), x0 = xJ(p.core), r = (p.core ? 0.05 + 0.29 * p.f : 0.42 + 0.30 * p.f), c = p.core ? [1, 0.84, 0.55] : [0.60, 0.85, 1.0];
-    sA[0].setXYZ(i, x0 + d0, r * taper(d0) * Math.cos(p.a), r * taper(d0) * Math.sin(p.a)); sA[1].setXYZ(i, x0 + d, r * taper(d) * Math.cos(p.a), r * taper(d) * Math.sin(p.a)); sA[2].setXYZW(i, ...c, k * (sc === 15 ? 0.85 : 0.55) * (1 - d / L) ** 1.4 * clamp(d / 0.8)); sA[3].setX(i, 0.0065 * p.s * far); });
+    sA[0].setXYZ(i, x0 + d0, r * taper(d0) * Math.cos(p.a), r * taper(d0) * Math.sin(p.a)); sA[1].setXYZ(i, x0 + d, r * taper(d) * Math.cos(p.a), r * taper(d) * Math.sin(p.a)); sA[2].setXYZW(i, ...c, k * (sc === 15 ? 0.85 : 0.55 + 0.45 * bk) * (1 - d / L) ** (1.4 - 0.9 * bk) * (i % 2 ? 1 - bk : 1) * clamp(d / 0.8)); sA[3].setX(i, 0.0065 * p.s * far * (1 + 0.25 * bk)); });
   for (const a of sA) a.needsUpdate = true; return k;
 }
 // ---------------- balloon air jet
@@ -147,7 +151,7 @@ function posePulse(t) {
 // ---------------- cooling air inside the hollow turbine blades: root → tip, out of the open tip, then swept away with the gas (rearward)
 const HL = engine.rows.hollow, NK = 13, NQ = NK * 3 * 9, cr = prng(77), CP = Array.from({ length: NQ }, (_, i) => ({ k: Math.floor(i / 27), c: i % 3, u: (Math.floor(i / 3) % 9 + 0.7 * cr()) / 9, d: cr() - 0.5 }));
 const kG = new THREE.InstancedBufferGeometry(); kG.setAttribute('position', flowG.attributes.position); kG.setIndex([0, 1, 2, 0, 2, 3]); const kA = [3, 3, 4, 1].map((n) => new THREE.InstancedBufferAttribute(new Float32Array(NQ * n), n)); ['pa', 'pb', 'col', 'wid'].forEach((k, i) => kG.setAttribute(k, kA[i])); kG.instanceCount = NQ;
-const kM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, uniforms: { wb: WB }, vertexShader: flowM.vertexShader.replace('smoothstep(0.08, 0.35, -mid.z)', 'smoothstep(0.012, 0.05, -mid.z)').replace('0.0011 * -mid.z', '0.0004 * -mid.z'), fragmentShader: flowM.fragmentShader });
+const kM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, uniforms: { wb: WB, nr: { value: 0 } }, vertexShader: flowM.vertexShader.replace('smoothstep(mix(0.08, 0.30, nr), mix(0.35, 1.3, nr), -mid.z)', 'smoothstep(0.012, 0.05, -mid.z)').replace('0.0011 * -mid.z', '0.0004 * -mid.z'), fragmentShader: flowM.fragmentShader });
 const cool = new THREE.Mesh(kG, kM); cool.frustumCulled = false; cool.renderOrder = 8; E.add(cool);
 function poseCool(t) {
   const on = K.scene(t) === 10 && t > 88 && t < 97; engine.setHollow(on); const a = on ? sm(seg(t, T.cool10 - 0.2, T.cool10 + 0.3)) * (1 - sm(seg(t, 95.2, 95.8))) : 0; cool.visible = a > 0.01; if (!cool.visible) return;
@@ -163,7 +167,7 @@ function GLR(t) {
   // aircraft pose
   plane.g.visible = !b2; const org = K.a2w(P, [0, 0, 0]); plane.g.position.set(...org); plane.g.rotation.z = -P.pitch;
   for (const c of plane.g.children) if (c !== E) c.visible = out; plane.gear.visible = s === 1; plane.flap.visible = s === 1;
-  world.w.visible = out; world.ground.visible = s === 1; world.air.visible = take; world.ground.userData.far.visible = s === 1;
+  world.w.visible = out; world.ground.visible = s === 1; world.air.visible = take; world.row.visible = s === 15; world.ground.userData.far.visible = s === 1;
   if (s === 1) { world.ground.position.x = Math.round((org[0] + 13) / world.PER) * world.PER; world.ground.userData.far.position.x = org[0]; plane.wheels.forEach((w, i) => { const nose = i >= 4, a = nose ? K.noseAng(t) : K.wheelAng(t); w.rotation.z = a; w.userData.bolts.visible = false; w.userData.mark.uniforms.bl.value = Math.min(6, (nose ? K.noseAng(t + 1 / 60) - K.noseAng(t - 1 / 60) : K.wheelAng(t + 1 / 60) - K.wheelAng(t - 1 / 60)) * 0.5); }); }
   if (take) { world.low.position.set(Math.round(org[0] / 3000) * 3000, 0, 0); for (const c of world.clouds) { const u = c.userData; c.position.set(org[0] - 3000 + (((u.x - org[0]) % 6000) + 6000) % 6000, 1500 + u.y, u.z); } }
   // engine parts

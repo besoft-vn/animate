@@ -118,12 +118,13 @@
     [95.4, 1.98, 0.510, 0.0, 0.0, -24.0, 62, 0.010],
     [96.0, 2.275, 0.549, 0.0, 0.0, -21.0, 65, 0.010],
     [96.35, 2.44, 0.490, 0.0, 0.0, -14.0, 64, 0.012],
-    [96.95, 3.05, 0.295, 0.02, -3.0, -3.0, 62, 0.02],
-    [97.4, 5.0, -0.55, 1.1, -42.0, 2.0, 60, 0.05],
-    [97.85, 7.4, -1.45, 3.2, -122.0, 6.0, 56, 0.1],
-    [98.35, 9.4, -1.7, 5.4, -141.0, 8.0, 52, 0.1],
-    [99.3, 13.0, -1.4, 9.0, -141.0, 6.0, 48, 0.1],
-    [100.6, 21.0, -0.6, 13.6, -139.0, 5.0, 46, 0.1],
+    [96.80, 3.05, 0.300, 0.02, -2.0, -4.0, 62, 0.02],
+    [97.25, 5.0, -0.25, 0.9, -8.0, -2.0, 62, 0.04],
+    [97.75, 8.1, -1.30, 3.7, -32.0, 1.0, 60, 0.08],
+    [98.25, 11.6, -2.10, 7.6, -80.0, 5.0, 56, 0.1],
+    [98.75, 14.6, -2.10, 10.4, -117.0, 6.0, 52, 0.1],
+    [99.35, 17.4, -1.60, 12.2, -136.0, 6.0, 48, 0.1],
+    [100.6, 21.5, -0.6, 13.6, -141.0, 5.0, 46, 0.1],
   ];
   // particle rate along the flight: slow with the machine, but on the way in and out always a little faster than the camera, so the air is
   // seen going in and never seems to come at the lens
@@ -148,14 +149,14 @@
     return { pos: e2w(P, [x, y, z]), tgt: e2w(P, [x + d[0], y + d[1], z + d[2]]), up: [0, 1, 0], fov, near, vp: FULL, loc: [x, y, z] };
   }
   // the climb: camera beside and behind, moving with the aircraft but climbing less, so the aircraft rises in the picture; world axes (no tilt)
-  const CC = [[0, 34, -6, 80, 1.6, 21.5, 0, 44], [1.9, 37, -8, 82, 1.9, 18.0, 0, 44], [6.4, 42, -11, 86, 2.2, 15.6, 0, 44]];
+  const CC = [[0, 34, -6, 80, 1.6, 21.5, 0, 44], [1.9, 37, -8, 82, 1.9, 18.0, 0, 44], [11.0, 72, -20, 142, 9, 28.0, 0, 44]];   // the last key lies after the end of the film: the aircraft is still flying away on the last frame
   function climbCam(t) { const p = plane(t).piv, c = spline(CC, t - S0(15)); return { pos: [p[0] + c[0], p[1] + c[1], p[2] + c[2]], tgt: [p[0] + c[3], p[1] + c[4], p[2] + c[5]], up: [0, 1, 0], fov: c[6], near: 0.3, vp: FULL, loc: [60, 0, 0] }; }
   const studio = (p, q, fov, near = 0.05) => { const P = plane(20); return { pos: e2w(P, p), tgt: e2w(P, q), up: [0, 1, 0], fov, near, vp: FULL, loc: p }; };
   // studio shots: [pos0, pos1, tgt0, tgt1, fov]
   const SHOT = {   // framed so that the focus stays in x 70–945, y 650–1470. Rows: [t, pos, tgt, fov]
     13: [[0, [0.9, 0.9, 13.4], [1.45, -0.15, 0], 42], [1, [0.7, 0.8, 12.4], [1.45, -0.15, 0], 42]],
     3: [[0, [-4, 1.2, 3.6], [0.116, 0.215, 0.06], 40.4], [1, [-3.5, 1, 3.3], [0.111, 0.193, 0.062], 40.4]],
-    4: [[0, [-0.55, 1.05, 2.6], [1.229, 0.052, -0.001], 32.1], [1, [-0.1, 0.85, 2.3], [1.229, 0.044, 0.001], 32.1]],
+    4: [[0, [-0.55, 1.05, 2.6], [1.229, 0.102, -0.001], 34.2], [1, [-0.1, 0.85, 2.3], [1.229, 0.090, 0.001], 34.2]],
     5: [[0, [1.05, 0.95, 2], [1.653, 0.351, 0.05], 26], [1, [1.3, 0.78, 1.7], [1.653, 0.342, 0.049], 26]],
     6: [[0, [5.6, 1.25, 3.6], [2.871, 0.229, -0.036], 35.7], [1, [6, 1.1, 3.4], [2.874, 0.231, -0.026], 35.7]],
     // whole engine core at the question, close to the turbine while the gas hits it, back again when the shaft and the compressor follow
