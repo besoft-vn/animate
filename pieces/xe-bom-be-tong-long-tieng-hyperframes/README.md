@@ -28,7 +28,7 @@ The take is shown slowed ("chậm lại") through the pump, up to ×2.6 along th
 ## Files
 - `xb-lines.js` (from `voice.json` by `tools/mklines.py`), `xb-time.js`: shared clock. `SH` shots and kinds, `T` word cues, `ST` cued strokes, `M7` speed of the take, geometry, cameras.
 - `models-base.js`, `models.js`: machine, site, people. `index.html`: SVG text + WebGL world.
-- `tools/simcheck.mjs`: physics, clearances, directions, picture against words. `tools/layoutcheck.mjs`: text and safe areas. `tools/audio.mjs`: voice first, effects and music ducked per word (300–4,000 Hz, aim 14.5 dB; measured: lowest word 13 dB, mean 19 dB), −15 LUFS; `STEMS=dir` writes the stems.
+- `tools/simcheck.mjs`: physics, clearances, directions, picture against words. `tools/layoutcheck.mjs`: text and safe areas. `tools/audio.mjs`: voice first, effects and music ducked per word (300–4,000 Hz, aim 12.5 dB; measured: lowest word 10.7 dB, mean 18.6 dB; the background goes down at ≤ 70 dB/s and comes back at ≤ 32 dB/s), −15 LUFS; `STEMS=dir` writes the stems.
 
 ## Commands
 ```bash
@@ -42,10 +42,12 @@ export PRODUCER_HEADLESS_SHELL_PATH=<wrapper that sets CHROMIUM_WEBGL_RENDERER=s
 npx hyperframes@0.10.9 render --workers 1 --quality high --start A --end B --output seg/sN.mp4
 # s1 0-12.3 | s2 12.3-39.966666667 | s3 39.966666667-62.966666667 | s4 62.966666667-83.2 | s5 83.2-101.666666667 | s6 101.666666667-119.8
 # frames: 369 + 830 + 690 + 607 + 554 + 544 = 3594
-# after the last edit only frames 746-825, 1230-1299 and 1875-1904 were rendered again and spliced in; a new full render of the 6 parts gives the same film
+# after review 1 the film was spliced from these parts plus short re-rendered ranges (frames 746-825, 1230-1299, 1875-1904, 2164-2211, 2336-2371, 2430-2495, 2530-2561, 2674-2715); a new full render of the 6 parts gives the same film
 ffmpeg -f concat -safe 0 -i seg/list.txt -i audio.wav -map 0:v -map 1:a -vf "setpts=N/30/TB" -fps_mode passthrough -c:v libx264 -preset medium -crf 15 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart renders/final.mp4
 # upload.mp4: crf 19, audio copied. phone-720.mp4: scale=720:-2, crf 25, audio copied.
 ```
 High on the boom, in time-lapse, the concrete in the pipe is shown without the stroke pulses so that it keeps pace with the camera (illustrative).
+
+Fading parts (`part()` in `models.js`): depth writing never changes while a part fades, its shadow thins out by dithering, and double-sided materials are drawn in a single pass (two passes flip the shadow bias and the surface jumps when it becomes transparent).
 
 `node_modules` must be a real copy. `audio.wav`, `audio-raw.wav` and `voice/voice.wav` are not committed.

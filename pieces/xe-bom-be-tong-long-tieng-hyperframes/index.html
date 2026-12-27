@@ -58,19 +58,19 @@
     // text a gives way to text b at time at (never both on screen)
     const swap = (t, at, a, b) => (t < at ? op(1 - sm(seg(t, at - 0.2, at)), a) : op(sm(seg(t, at, at + 0.25)), b));
     let LID = 0;
-    function chip(x, y, str, size, anchor = 'start', a = 0.82) {
-      const wd = [...str].length * size * 0.56, bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x;
+    function chip(x, y, str, size, anchor = 'start', a = 0.82, more = 0) {
+      const wd = [...str].length * size * 0.56 + more, bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x;
       return `<rect x="${f1(bx - 12)}" y="${f1(y - size * 0.92)}" width="${f1(wd + 24)}" height="${f1(size * 1.22)}" rx="12" fill="${OUT}" opacity="${a}"/>`;
     }
     // label with a leader ending exactly on the projected 3D point
-    function label(str, x, y, px, py, al, col = WH, anchor = 'start', size = 36) {
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', size = 36, more = 0) {
       if (al <= 0.01) return '';
       const id = ++LID, wd = [...str].length * size * 0.57, h = size + 8;
       const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
       let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
       if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
       const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5);
-      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="8" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + chip(x, y, str, size, anchor) + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
+      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="8" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + chip(x, y, str, size, anchor, 0.82, more) + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
     }
     function hero(str, x, y, al, col, anchor = 'start', cap = '', size = 88) {
       if (al <= 0.01) return '';
@@ -152,7 +152,7 @@
     function scene6(t, C) {
       let O = title('Sức từ động cơ xe', 'Động cơ quay bơm, bơm ép dầu đi', 'minh hoạ');
       const p = pj(C.main, [0.1, 1.15, -1.0]);
-      O += label('máy bơm dầu', 440, 720, p[0], p[1], fin(t, T.pump6 - 0.05, 0.25) * (ok(p) ? 1 : 0), PUSH, 'start', 40);
+      O += label('máy bơm dầu', 440, 720, p[0], p[1], fin(t, T.pump6 - 0.05, 0.25) * (ok(p) ? 1 : 0), PUSH, 'start', 40, 22);
       return { O, F: '' };
     }
     function scene7(t, C) {
@@ -287,7 +287,7 @@
       sky.visible = !IN; scene.background = IN ? new THREE.Color('#141c2a') : null; scene.fog = fog; fog.color.set(IN ? "#141c2a" : "#d3dde6"); site.g.visible = !IN && sc !== 6 || sc === 6; hemi.intensity = IN ? 0.85 : 1.05;
       // ---- visibility
       truck.g.visible = !IN; truck.rigG.visible = sc !== 6; for (const q of truck.pads) q.visible = sc !== 6; mixer.g.visible = sc === 1 || sc === 9; cSheet.o.visible = cStones.visible = mixer.g.visible; site.cones.visible = sc !== 8;
-      boom.g.visible = !IN && sc !== 6; const cabA = sc === 6 ? 1 - sm(seg(t, S[5] + 0.5, S[5] + 1.3)) : 1, deckA = sc === 6 ? cabA : take ? sm(seg(t, 89.2, 89.9)) : 1; truck.cab.set(cabA, sc === 6); truck.deck.set(deckA, sc === 6); truck.eng.set(sc === 6 ? 1 : 0);
+      boom.g.visible = !IN && sc !== 6; const cabA = sc === 6 ? 1 - sm(seg(t, S[5] + 0.5, S[5] + 1.3)) : 1, deckA = sc === 6 ? cabA : take ? sm(seg(t, 89.2, 89.9)) : 1; truck.cab.set(cabA); truck.deck.set(deckA); truck.eng.set(sc === 6 ? 1 : 0);
       rig.g.visible = sc === 2; A.S.visible = sc >= 4; A.plgG.visible = sc > 4 || t > T.drop4[1];
       for (const [i, c] of A.cyl.entries()) { c.g.visible = c.dg.visible = !(i === 1 && (sc === 2 || (sc === 3 && t < T.add3[0]))); const dy = sc === 3 && i ? 2.6 * (1 - sm(seg(t, ...T.add3))) : 0; c.g.position.y = c.dg.position.y = dy; c.slump.visible = false; }
       A.link.set(sc >= 3 ? 1 : 0); A.spec.visible = A.hopF.visible = A.hopL.visible = sc !== 2;
@@ -320,7 +320,8 @@
         for (let m = -1; m < 2; m++) for (let i = 0; i < NP; i++) { const o2 = PAT[i], z = mod(qp, 1) * PU.L - o2.q / PU.A + (m + 0) * PU.L; if (z < 0.002 || z > 1.74 || n >= 1100) continue; put(rig.pst, n++, [-PU.cx + Math.cos(o2.a) * PU.r * 0.93, Math.sin(o2.a) * PU.r * 0.93, z], o2.r, i); } rig.pst.count = n; n = 0;
         for (let i = 0; i < NP && n < 420; i++) { const o2 = PAT[i], d = mod(qsk * PU.L + o2.q / PU.A, 0.8); if (o2.q / PU.A > 0.8) continue; put(rig.sst, n++, [-1.0 + d, Math.sin(o2.a) * PU.r * 0.93, 0.18 + Math.cos(o2.a) * PU.r * 0.93], o2.r, i); } rig.sst.count = n; rig.pst.instanceMatrix.needsUpdate = rig.sst.instanceMatrix.needsUpdate = true; }
       // ---- S-tube, lever, plungers
-      const a = p.sig * PU.th; A.S.rotation.z = a; { const w = lerp(T.drop4[0], T.drop4[1], 0.6), g = sc === 4 ? sm(seg(t, w, w + 0.35)) : 1; A.web.visible = g > 0.001; A.web.scale.y = Math.max(g, 0.001); } setWipe(drop > 0 ? lerp(-0.3, 0.86, drop) : -9); const bl = [-Math.sin(a) * 0.2, PU.piv + Math.cos(a) * 0.2];
+      const a = p.sig * PU.th; A.S.rotation.z = a; { const w = lerp(T.drop4[0], T.drop4[1], 0.6), g = sc === 4 ? sm(seg(t, w, w + 0.35)) : 1; A.web.visible = g > 0.001; A.web.scale.y = Math.max(g, 0.001); A.shaft.visible = g > 0.985; }      // the shaft end sits inside the web: shown once the web covers it
+      setWipe(drop > 0 ? lerp(-0.3, 0.86, drop) : -9); const bl = [-Math.sin(a) * 0.2, PU.piv + Math.cos(a) * 0.2];
       for (const g of A.plg) { const dx = bl[0] - g.s * 0.6, dy = bl[1] - (PU.piv + 0.185), L = Math.hypot(dx, dy); g.b.rotation.z = Math.atan2(-dx, dy); g.r.scale.y = 1.25; g.r.position.y = L - 0.04 - 0.2125; }
       A.sConc.userData.tex.forEach((x) => { x.offset.x = -mod(Q / VT, 1); }); line.coreM.userData.tex.forEach((x) => { x.offset.x = -mod(Q / VT, 1); });
       const ag = K.agit(t); A.agit[0].rotation.x = ag; A.agit[1].rotation.x = ag;
