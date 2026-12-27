@@ -90,9 +90,21 @@ export function buildAircraft(engine) {
     for (const s of [1, -1]) { const o = new THREE.Mesh(new THREE.RingGeometry(R * 0.60, R * 0.86, 60), mk); o.position.z = s * (W / 2 + 0.004); o.renderOrder = 3; w.add(o); const h = new THREE.Mesh(new THREE.RingGeometry(R * 0.34, R * 0.50, 40), mk); h.position.z = s * W * 0.385; h.renderOrder = 3; w.add(h); }
     w.userData.mark = mk; gear.add(w); wheels.push(w); }
   const rod = (a, b, r, m = M.strut) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), o = add(gear, new THREE.CylinderGeometry(r, r, d.length(), 14), m); o.position.copy(A).add(B).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return o; };
+  const chrome = std({ color: '#e9eef2', metalness: 0.95, roughness: 0.12 });
   for (const s of [1, -1]) { const z = s * 2.86, x = K.GEAR.xm; wheel(K.GEAR.Rm, 0.40, [x, K.GEAR.Rm, z - 0.43]); wheel(K.GEAR.Rm, 0.40, [x, K.GEAR.Rm, z + 0.43]);
-    rod([x, K.GEAR.Rm, z - 0.34], [x, K.GEAR.Rm, z + 0.34], 0.07); rod([x, K.GEAR.Rm, z], [x, 1.35, z], 0.075); rod([x, 1.2, z], [x, 2.6, z], 0.12); rod([x, 1.35, z], [x - 0.05, 2.45, z - s * 1.1], 0.05); rod([x + 0.12, 0.75, z], [x + 0.34, 1.05, z], 0.03); rod([x + 0.34, 1.05, z], [x + 0.12, 1.35, z], 0.03);
-    add(gear, new THREE.BoxGeometry(0.95, 1.05, 0.05), M.white, [x, 1.75, z + s * 0.22]); }
+    // leg: outer cylinder with collars, chromed sliding tube, axle and its sleeve, torque links behind, folding side brace inboard, trunnion, brake hose
+    const R = K.GEAR.Rm, ring = (y, r, h, m = M.strut) => add(gear, new THREE.CylinderGeometry(r, r, h, 28), m, [x, y, z]);
+    rod([x, R, z - 0.40], [x, R, z + 0.40], 0.062); ring(R, 0.115, 0.23); rod([x, R, z - 0.17], [x, R, z + 0.17], 0.10);
+    rod([x, R, z], [x, 1.60, z], 0.078, chrome); rod([x, 1.42, z], [x, 2.55, z], 0.128); ring(1.42, 0.150, 0.07, M.dark); ring(1.52, 0.146, 0.05); ring(1.98, 0.146, 0.07); ring(2.30, 0.150, 0.06);
+    rod([x - 0.42, 2.50, z], [x + 0.42, 2.50, z], 0.085);
+    for (const q of [1, -1]) { rod([x + 0.10, 1.50, z + q * 0.10], [x + 0.40, 1.13, z + q * 0.035], 0.026); rod([x + 0.40, 1.13, z + q * 0.035], [x + 0.08, 0.74, z + q * 0.10], 0.026); }
+    rod([x + 0.40, 1.13, z - 0.075], [x + 0.40, 1.13, z + 0.075], 0.036, M.dark); rod([x + 0.10, 1.50, z - 0.13], [x + 0.10, 1.50, z + 0.13], 0.034); rod([x + 0.08, 0.74, z - 0.13], [x + 0.08, 0.74, z + 0.13], 0.034);
+    rod([x, 1.92, z], [x - 0.03, 2.22, z - s * 0.62], 0.048); rod([x - 0.03, 2.22, z - s * 0.62], [x - 0.05, 2.50, z - s * 1.25], 0.042); rod([x - 0.10, 2.22, z - s * 0.62], [x + 0.04, 2.22, z - s * 0.62], 0.06, M.dark);
+    { const c = new THREE.CatmullRomCurve3([[0.13, 2.35, 0.07], [0.15, 1.9, 0.08], [0.16, 1.55, 0.09], [0.27, 1.25, 0.12], [0.20, 0.95, 0.12], [0.08, 0.68, 0.13]].map(([a, b, d]) => new THREE.Vector3(x + a, b, z + s * d))); add(gear, new THREE.TubeGeometry(c, 40, 0.013, 8), M.dark); }
+    // thin door in front of the leg (seen in flight direction), edge-on to the wind, hung on two short links; it never hides the leg from the side
+    { const sh = new THREE.Shape(); sh.moveTo(-1.02, 2.50); sh.lineTo(-0.30, 2.50); sh.lineTo(-0.30, 1.50); sh.quadraticCurveTo(-0.31, 1.40, -0.42, 1.40); sh.lineTo(-0.70, 1.46); sh.quadraticCurveTo(-0.86, 1.50, -0.92, 1.68); sh.closePath();
+      const dg = new THREE.ExtrudeGeometry(sh, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.006, bevelSegments: 2 }); add(gear, dg, M.white, [x, 0, z + s * 0.16]);
+      for (const y of [1.62, 2.22]) { rod([x - 0.10, y, z + s * 0.03], [x - 0.42, y, z + s * 0.155], 0.020); add(gear, new THREE.BoxGeometry(0.14, 0.05, 0.03), M.strut, [x - 0.42, y, z + s * 0.150]); } } }
   { const x = K.GEAR.xn, R = K.GEAR.Rn; wheel(R, 0.22, [x, R, -0.21]); wheel(R, 0.22, [x, R, 0.21]); rod([x, R, -0.2], [x, R, 0.2], 0.05); rod([x, R, 0], [x - 0.05, 1.8, 0], 0.07); rod([x - 0.03, 1.0, 0], [x + 0.9, 1.85, 0], 0.04);
     for (const s of [1, -1]) add(gear, new THREE.BoxGeometry(1.5, 0.55, 0.03), M.white, [x + 0.15, 1.42, s * 0.42]); 
     add(gear, new THREE.SphereGeometry(0.09, 12, 8), std({ color: '#ffffff', emissive: '#fff6da', emissiveIntensity: 3 }), [x - 0.13, 1.25, 0]); }
@@ -126,7 +138,9 @@ export function buildWorld() {
   const low = new THREE.Mesh(new THREE.PlaneGeometry(36000, 36000).rotateX(-Math.PI / 2), std({ map: field, roughness: 1 })); air.add(low);
   const puff = canvasTex(256, 256, (g) => { const rr = prng(31); for (let i = 0; i < 60; i++) { const a = rr() * TAU, d = rr() ** 0.7 * 62, x = 128 + Math.cos(a) * d * 1.35, y = 140 + Math.sin(a) * d * 0.55 - (1 - d / 62) * 14, R = 22 + rr() * 30, k = g.createRadialGradient(x, y, 0, x, y, R); const c = y < 128 ? 255 : 236; k.addColorStop(0, `rgba(${c},${c + (c < 255 ? 6 : 0)},255,.20)`); k.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(0, 0, 256, 256); } });
   const clouds = []; { const rr = prng(51); for (let i = 0; i < 46; i++) { const m = new THREE.SpriteMaterial({ map: puff, transparent: true, opacity: 0.92, depthWrite: false, fog: false }), s = new THREE.Sprite(m), k = 240 + rr() * 460; s.scale.set(k, k * 0.62, 1); s.userData = { x: rr() * 6000, y: -520 + rr() * 380 + (rr() < 0.15 ? 360 : 0), z: (rr() < 0.55 ? 1 : -1) * (850 + rr() * 2600) }; s.material.rotation = 0; air.add(s); clouds.push(s); } }
-  return { w, ground, air, PER, low, clouds };
+  // a loose row of nearer clouds that the climbing aircraft passes on the last shot (x: world, y: below its path, z: beyond it), so that its speed can be seen
+  const row = new THREE.Group(); air.add(row); { const rr = prng(77); for (let i = 0; i < 18; i++) { const x = -960 - 72 * i - rr() * 60, k = 120 + rr() * 100, s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, opacity: 0.95, depthWrite: false, fog: false, toneMapped: false })); s.scale.set(k, k * 0.62, 1); s.position.set(x, 1501 + (-x - 945) * 0.2031 - 74 - rr() * 70, -430 - rr() * 190); row.add(s); } }
+  return { w, ground, air, PER, low, clouds, row };
 }
 
 // ---------------- toy balloon (scene 2): rubber skin with a neck, mouth to the right (+x); radius is set with setR
