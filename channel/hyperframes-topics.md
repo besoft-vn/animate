@@ -70,6 +70,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [x] Hộp số tự động ô tô — 3D (Three.js), không lồng tiếng: biến mô thuỷ lực (bơm, tua bin, stato, ly hợp khoá), các bộ bánh răng hành tinh, ly hợp/phanh nhiều đĩa, thân van thuỷ lực; mỗi số khoá phần nào — `pieces/hop-so-tu-dong-hyperframes/`
 - [x] Hộp số tự động ô tô — 3D, lồng tiếng kiểu thử làm, lắp từng bộ phận (dùng lại mô hình của `pieces/hop-so-tu-dong-hyperframes/`) — `pieces/hop-so-tu-dong-long-tieng-hyperframes/`
 - [x] Ống truyền tài liệu, mẫu xét nghiệm trong bệnh viện (vận chuyển khí nén) — 3D (Three.js), lồng tiếng kiểu giải thích, có cảnh nhiều người gửi cùng lúc: hộp chứa, trạm gửi, quạt hút/đẩy, bộ chuyển hướng, đệm khí hãm — `pieces/ong-truyen-benh-vien-hyperframes`
+- [~] Xe bơm bê tông — 3D (Three.js), không lồng tiếng: hai xi lanh thay nhau hút và đẩy, ống chữ S lắc, lia một mạch theo bê tông từ phễu lên cần bơm (pieces/xe-bom-be-tong-hyperframes)
 - [x] Máy gặt đập liên hợp — 3D (Three.js), lồng tiếng kiểu bạn nhỏ thử làm: đi theo bông lúa từ guồng gạt, dao cắt, băng tải, trống đập, sàng lắc, quạt thổi trấu, vít tải lên bồn; máy dầu kéo mọi cơ cấu — `pieces/may-gat-dap-hyperframes/`
 - [x] Xe đầu kéo bị gập "con dao gấp" (jackknife) — phanh gấp trên dốc ướt, bánh sau đầu kéo bó cứng, rơ moóc đẩy ngược làm đầu kéo xoay gập; cách đúng: về số thấp, phanh động cơ, phanh đều, ABS — không lồng tiếng — `pieces/dau-keo-gap-hyperframes`
 - [x] Bếp hồng ngoại — đèn halogen/dây đốt, mặt kính, điều khiển nhiệt (CN6 KNTT B13) — `pieces/bep-hong-ngoai-hyperframes/`
