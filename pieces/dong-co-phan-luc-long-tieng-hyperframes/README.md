@@ -3,7 +3,7 @@
 Video dọc 1080×1920, 30 fps, **111,2 giây**, giọng đọc tiếng Việt 15 câu (`voice.json`, `voice/`, lời đã duyệt, không đổi).
 Làm lại từ bản không lời `dong-co-phan-luc-hyperframes`. Mô hình chung cỡ CFM56-7B / V2500 (hai trục, quạt 1,55 m, tỉ số vòng ngoài ≈ 5,1), không logo, không màu hãng. Nguồn và con số: `research.md`.
 
-Tiếng: giọng đọc trước, nhạc và hiệu ứng (`sfx/`, thu kiểu thật) lùi xuống dưới từng chữ: trung bình 17,7 dB, thấp nhất ≈ 15 dB (300–4000 Hz), −15 LUFS. `voice/voice.wav` và `audio.wav` không nằm trong git.
+Tiếng: giọng đọc trước, nhạc và hiệu ứng (`sfx/`, thu kiểu thật) lùi xuống dưới từng chữ: trung bình 17,0 dB, thấp nhất 11,1 dB (300–4000 Hz), −15 LUFS; nền xuống không quá 30 dB/s, lên không quá 24 dB/s, giữ qua khoảng hở dưới 0,45 s nên không bị hẫng trước câu. `voice/voice.wav` và `audio.wav` không nằm trong git.
 
 ## Câu nói → hình
 Mọi mốc lấy từ thời điểm từng chữ (`tools/mklines.py` → `pl-lines.js` → `PL.w(câu, chữ, lần)`); chỉ cú máy liền (`TK`, các mốc sáng, lửa đi theo nó) và lúc ngóc mũi, rời đất (`RUN`) là giây gõ tay, đặt theo lời.
@@ -51,5 +51,6 @@ npx hyperframes@0.10.9 render --workers 1 --quality high --start … --end … -
 - Trong cú máy, vỏ lõi từ x = 0,62 m trở ra sau là ống kín (nhóm `.B` trong `engine.js`), nên chỉ thấy trời đất qua miệng ống xả; khi ra ngoài, `poseJets` trong `gl.js` vẽ cùng một luồng phụt cho cả hai động cơ (tốc độ vệt là minh hoạ).
 - **Render nhanh trong container này:** hyperframes mở trình duyệt với môi trường rút gọn nên mất biến `CHROMIUM_WEBGL_RENDERER`, mỗi khung của cú máy tốn 10–30 s. Đặt `PRODUCER_HEADLESS_SHELL_PATH` tới một script nhỏ có `export CHROMIUM_WEBGL_RENDERER=swiftshader-llvm-fast` rồi `exec` chrome-headless-shell của Playwright: còn ≈ 1–2 s/khung, hình như cũ (đã so từng khung).
 - **Nối:** tách `-c copy -bsf:v h264_mp4toannexb` từng đoạn, `cat` thành một luồng, ghép `audio.wav` (aac 192k) → `renders/final.mp4`; `upload.mp4` = crf 19, giữ nguyên tiếng; `phone-720.mp4` = 720 × 1280.
-- **Kiểm bản cuối:** simcheck, layoutcheck 0,05 s, stillcheck PASS; jumpscan: mọi cờ ngoài chỗ cắt đã mở xem (cánh, bánh xe, chữ, máy quay đi qua); −15,0 LUFS, đỉnh thật −2,9 dB sau AAC, không có khoảng lặng > 1 s. Cảnh cuối có thêm hàng mây gần (`row` trong `aircraft.js`) để máy bay không trông như đứng yên.
+- **Chi tiết hiện dần trước luồng khí (cảnh 7, 8):** tua-bin ghi độ sâu ngay từ đầu, nên vệt khí và lửa được vẽ làm hai phần, trước và sau chi tiết (`poseVeil` trong `gl.js`); bóng đổ hiện dần bằng lưới chấm (`softShadow` trong `engine.js`). Không có hai việc này thì vệt khí biến mất trong một khung.
+- **Kiểm bản cuối:** simcheck, layoutcheck 0,05 s, stillcheck PASS; jumpscan: mọi cờ ngoài chỗ cắt đã mở xem (cánh, bánh xe, chữ, máy quay đi qua); −15,0 LUFS, đỉnh thật −3,0 dB sau AAC, không có khoảng lặng > 1 s. Cảnh cuối có thêm hàng mây gần (`row` trong `aircraft.js`) để máy bay không trông như đứng yên.
 - Cảnh 9: nửa vỏ lõi phía người xem là cánh cửa bản lề trên (nhóm `.D`), khép xuống thay vì hiện dần.

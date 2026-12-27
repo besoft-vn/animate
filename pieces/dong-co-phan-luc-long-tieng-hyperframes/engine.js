@@ -194,10 +194,14 @@ export function buildEngine() {
   const TAGS = ['.full', '.A', '.B', '.D'];
   function setCut(tag) { for (const id in parts) for (const g of parts[id].groups) if (TAGS.includes(g.userData.tag)) g.userData.on = g.userData.tag === tag; }
   const emis = new THREE.Color();
+  // shadow of a part that is fading in: a 4 × 4 dither in the shadow map, so that the shadow grows with the part instead of switching on in one frame
+  const fadeShadow = (u) => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = (s) => { s.uniforms.uFade = u; s.fragmentShader = 'uniform float uFade;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    { vec2 p = mod(floor(gl_FragCoord.xy), 4.0), a = mod(p, 2.0), b = floor(p / 2.0); float h = (mod(2.0 * a.x + 3.0 * a.y, 4.0) * 4.0 + mod(2.0 * b.x + 3.0 * b.y, 4.0) + 0.5) / 16.0; if (h > uFade) discard; }`); }; return m; };
+  function softShadow(p, a) { const on = a < 0.985; if (on) { p.uF ??= { value: 1 }; p.sM ??= fadeShadow(p.uF); p.uF.value = a; } if (!!p.sOn === on) return; p.sOn = on; for (const g of p.groups) g.traverse((m) => { if (m.isMesh) m.customDepthMaterial = on ? p.sM : undefined; }); }
   function setLook(id, L) {
     const p = parts[id]; if (!p) return; const a = L.vis === false ? 0 : (L.a ?? 1), on = a > 0.012;
     for (const g of p.groups) g.visible = on && g.userData.on !== false;
-    if (!on) return;
+    softShadow(p, on && L.dw ? a : 1); if (!on) return;
     if (id === 'cowl' && door.g) door.g.rotation.x = -(L.door || 0);
     for (const m of p.mats) { const o = m.userData.o0 * a, tr = m.userData.o0 < 1 || a < 0.985; m.opacity = o; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.depthWrite = m.userData.o0 >= 1 && (a > 0.6 || L.dw === true);
       if (L.glow) { m.emissive.copy(emis.set(L.col || '#ffffff')); m.emissiveIntensity = L.glow; } else { m.emissive.copy(m.userData.e0); m.emissiveIntensity = m.userData.i0; }

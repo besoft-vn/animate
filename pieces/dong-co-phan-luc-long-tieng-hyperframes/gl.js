@@ -47,6 +47,7 @@ const KO = { value: 0 }, FB = { blending: THREE.CustomBlending, blendEquation: T
 // under the dark blue title band (top 640 px) yellow would mix to lime: warm colours are pulled to orange there (flight only)
 const WB = { value: 0 }, wbG = `uniform float wb; vec3 warm(vec3 c) { float y = 1920.0 - gl_FragCoord.y, a = wb * (1.0 - smoothstep(440.0, 760.0, y)); return c.r > 0.9 ? vec3(c.r, min(c.g, mix(c.g, 0.42, a)), min(c.b, mix(c.b, 0.12, a))) : c; }
 `;
+const PF = { value: 0 };   // 0 … 1: how far a solid part has faded in in front of the streaks (scenes 7, 8), see poseVeil
 const NR = { value: 0 };   // 1 outside the nozzle: streaks close to the lens fade out
 const flowM = new THREE.ShaderMaterial({ transparent: true, uniforms: { wb: WB, nr: NR }, side: THREE.DoubleSide, depthWrite: false, toneMapped: false,
   vertexShader: `attribute vec3 pa, pb; attribute vec4 col; attribute float wid; uniform float nr; varying vec4 vC; varying vec2 vQ; varying float vR;
@@ -57,6 +58,10 @@ const flowM = new THREE.ShaderMaterial({ transparent: true, uniforms: { wb: WB, 
       float near = smoothstep(mix(0.08, 0.30, nr), mix(0.35, 1.3, nr), -mid.z); vC.a *= near; gl_Position = projectionMatrix * vec4(p, 1.0); if (col.a < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
   fragmentShader: wbG + `varying vec4 vC; varying vec2 vQ; varying float vR; void main() { float dx = max(abs(vQ.x) - (vR - 1.0), 0.0), r = length(vec2(dx, vQ.y)); float a = vC.a * (1.0 - smoothstep(0.35, 1.0, r)); if (a < 0.01) discard; gl_FragColor = vec4(warm(vC.rgb), a); }` });
 const flow = new THREE.Mesh(flowG, flowM); flow.frustumCulled = false; flow.renderOrder = 5; E.add(flow);
+// While a turbine fades in it already writes depth, so streaks and flames behind it would vanish in its first frame. They are therefore drawn in two shares:
+// one before the part (the part then covers it little by little) and one after it (depth-tested); together they give exactly the normal strength where no part is.
+const share2 = (m, first, add) => { const c = m.clone(); for (const k in m.uniforms) c.uniforms[k] = m.uniforms[k]; c.uniforms.pf = PF; c.fragmentShader = m.fragmentShader.replace('void main', 'uniform float pf; void main').replace(/}\s*$/, add ? ` gl_FragColor *= ${first ? '1.0 - pf' : 'pf'}; }` : ` gl_FragColor.a *= ${first ? '(1.0 - pf) / max(1.0 - pf * gl_FragColor.a, 1e-3)' : 'pf'}; }`); return c; };
+const flowA = share2(flowM, true), flowB = share2(flowM, false), flow0 = new THREE.Mesh(flowG, flowA); flow0.frustumCulled = false; flow0.renderOrder = -2; flow0.visible = false; E.add(flow0);
 const TC = [[0, [0.42, 0.74, 1.0]], [110, [0.62, 0.86, 1.0]], [350, [1.0, 0.93, 0.62]], [560, [1.0, 0.78, 0.36]], [1500, [1.0, 0.55, 0.16]], [3000, [1, 0.5, 0.1]]];
 const tcol = (c) => { let i = 0; while (i < TC.length - 2 && c > TC[i + 1][0]) i++; const u = clamp((c - TC[i][0]) / (TC[i + 1][0] - TC[i][0])); return TC[i][1].map((v, k) => lerp(v, TC[i + 1][1][k], u)); };
 const frac = (x) => x - Math.floor(x);
@@ -88,6 +93,8 @@ const flG = new THREE.InstancedBufferGeometry(); flG.setAttribute('position', ne
 const fP = new THREE.InstancedBufferAttribute(new Float32Array(NF * 4), 4), fC = new THREE.InstancedBufferAttribute(new Float32Array(NF * 4), 4); flG.setAttribute('ps', fP); flG.setAttribute('col', fC); flG.instanceCount = NF;
 const flM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, ...FB, toneMapped: false, uniforms: { map: { value: soft }, wb: WB, ko: KO }, vertexShader: 'attribute vec4 ps, col; varying vec4 vC; varying vec2 vU; void main() { vec4 c = modelViewMatrix * vec4(ps.xyz, 1.0); vC = col; vC.a *= smoothstep(0.012, 0.11, -c.z); vU = position.xy * 0.5 + 0.5; c.xy += position.xy * ps.w; gl_Position = projectionMatrix * c; }', fragmentShader: wbG + 'uniform float ko; uniform sampler2D map; varying vec4 vC; varying vec2 vU; void main() { float a = vC.a * texture2D(map, vU).a; gl_FragColor = vec4(warm(vC.rgb) * a, a * ko); }' });
 const flames = new THREE.Mesh(flG, flM); flames.frustumCulled = false; flames.renderOrder = 6; E.add(flames);
+const flA = share2(flM, true, true), flB = share2(flM, false, true), flames0 = new THREE.Mesh(flG, flA); flames0.frustumCulled = false; flames0.renderOrder = -1; flames0.visible = false; E.add(flames0);
+function poseVeil(L) { let a = 1; for (const k in L) if (L[k].dw) a = Math.min(a, L[k].a); const on = a > 0.012 && a < 0.985; PF.value = a; flow0.visible = on && flow.visible; flames0.visible = on && flames.visible; flow.material = on ? flowB : flowM; flames.material = on ? flB : flM; }
 // flame tongues for the flight: long additive ribbons around the camera, moving rearward to the first vanes
 const NT = 520, tr0 = prng(44), TP = Array.from({ length: NT }, () => ({ u: tr0(), a: tr0() * TAU, f: tr0(), s: 0.6 + 0.8 * tr0(), c: tr0() }));
 const tG = new THREE.InstancedBufferGeometry(); tG.setAttribute('position', flowG.attributes.position); tG.setIndex([0, 1, 2, 0, 2, 3]); const tA = [3, 3, 4, 1].map((n) => new THREE.InstancedBufferAttribute(new Float32Array(NT * n), n)); ['pa', 'pb', 'col', 'wid'].forEach((k, i) => tG.setAttribute(k, tA[i])); tG.instanceCount = NT;
@@ -176,7 +183,7 @@ function GLR(t) {
   engine.setSpin(K.th1(t), K.th2(t), K.rps(t), K.streak(t));
   { const l = L.L.lid; lid.visible = l && l.vis !== false && st; if (lid.visible) { const k = L.off.lidR || 0, m = (CUT_A[0] + CUT_A[1]) / 2; lid.position.set(0, Math.cos(m) * k, Math.sin(m) * k); for (const q of lidM) { q.transparent = l.a < 0.99; q.opacity = l.a; q.depthWrite = l.a > 0.5; } } }
   if (out) { plane.right.children[0].rotation.x = engine.rot.LP.rotation.x; for (const [a, b] of RF) { b.visible = a.visible; b.rotation.copy(a.rotation); b.position.copy(a.position); } }
-  jetK = poseJets(t); poseAir(t); poseFire(t); poseTongues(t); poseBalloon(t); poseParcels(t); posePulse(t); poseCool(t);
+  jetK = poseJets(t); poseAir(t); poseFire(t); poseTongues(t); poseBalloon(t); poseParcels(t); posePulse(t); poseCool(t); poseVeil(L.L);
   // look of the place
   table.visible = b2; sky.visible = out; stu.visible = st; room.visible = b2; for (const q of [sky, stu, room]) q.position.set(...C.pos);
   const inside = s === 10 ? sm(seg(t, 80.4, 81.6)) * (1 - sm(seg(t, 96.9, 97.6))) : 0;
@@ -189,7 +196,7 @@ function GLR(t) {
   // camera
   cam.fov = C.fov; cam.aspect = 1080 / 1920; cam.near = C.near; cam.far = 24000;
   cam.position.set(...C.pos); cam.up.set(...C.up); cam.lookAt(...C.tgt); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-  fill.position.set(...C.pos); fill.intensity = inside * (0.5 - 0.38 * (take ? sm(seg(t, 85.6, 87.1)) * (1 - sm(seg(t, 90.6, 91.4))) : 0)); fill.distance = 3;
+  fill.position.set(...C.pos); fill.intensity = inside * (1 - 0.93 * sm(seg(t, 95.45, 96.0))) * (0.5 - 0.38 * (take ? sm(seg(t, 85.6, 87.1)) * (1 - sm(seg(t, 90.6, 91.4))) : 0)); fill.distance = 3;      // eased out before the bright casing lip passes close to the camera (it flared and went dark in one frame)
   if (flames.visible) { const m = st ? 0.9 : 0; const p = K.e2w(P, [1.66, 0.31 * Math.cos(m), 0.31 * Math.sin(m)]); fire.position.set(...p); fire.intensity = K.air(t).f * (st ? 0.22 : 0.10) * (1 + 0.08 * Math.sin(t * 23) + 0.06 * Math.sin(t * 37)); }
   WB.value = K.inTake(t) ? 1 : 0; KO.value = K.inTake(t) ? 0.85 : 0;
   R.render(scene, cam);
