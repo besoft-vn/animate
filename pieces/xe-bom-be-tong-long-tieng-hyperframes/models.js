@@ -125,7 +125,7 @@ export function buildPump() {
     // wear ring (on the plate) — harder, brighter ring
     A.ringM = M({ color: '#e8d9a8', roughness: 0.22, metalness: 0.85 }); shell(straight(0.002, 0.042, 0, -PU.R).map((f) => f), () => PU.r, () => PU.ringR - 0.012, 0, TAU, 44, A.ringM, A.ringM, S);
     // web between the shaft and the tube mouth, shaft through the front wall, lever outside
-    const sh = new THREE.Shape(); sh.moveTo(-0.05, 0.05); sh.lineTo(0.05, 0.05); sh.lineTo(0.075, -PU.R + PU.r + 0.012); sh.lineTo(-0.075, -PU.R + PU.r + 0.012); sh.closePath(); mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.055, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2 }), out, [0, 0, 0.012], null, S);
+    const yW = -PU.R + PU.r + 0.012, sh = new THREE.Shape(); sh.moveTo(-0.05, 0.05 - yW); sh.lineTo(0.05, 0.05 - yW); sh.lineTo(0.075, 0); sh.lineTo(-0.075, 0); sh.closePath(); A.web = mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.055, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2 }), out.clone(), [0, yW, 0.012], null, S);      // own material: it is not wiped but grows out of the tube mouth
     mesh(cyl(0.045, 0.045, 0.2, 22), chrome, [0, 0, -0.06], [Math.PI / 2, 0, 0], S);
     mesh(cyl(0.075, 0.075, 0.06, 22), dark, [0, 0, -0.15], [Math.PI / 2, 0, 0], S); const lv = new THREE.Shape(); lv.moveTo(-0.055, 0); lv.lineTo(0.055, 0); lv.lineTo(0.03, 0.2); lv.lineTo(-0.03, 0.2); lv.closePath(); mesh(new THREE.ExtrudeGeometry(lv, { depth: 0.04, bevelEnabled: false }), out, [0, 0, -0.17], null, S); mesh(new THREE.SphereGeometry(0.04, 16, 12), chrome, [0, 0.2, -0.15], null, S);
     // concrete inside the S-tube; the texture runs with the pumped volume
