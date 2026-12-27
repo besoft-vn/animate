@@ -1,0 +1,70 @@
+// Sound for "Động cơ phản lực máy bay" (no narration). Every effect sits on the clock of pl-time.js (same clock as the picture).
+// Effects are the recorded-type files listed in sfx/REQUEST.md (sfx/*.mp3|wav). For every file the script measures its true onset, its
+// active part and its level; one-shots are placed so that the measured onset (or loudness peak) falls on the event; loops are cut from the
+// steady part with crossfaded ends. Light music bed: pad + bass + pluck (84 BPM), as in the template. No synthesized swishes or noise.
+// usage: node tools/audio.mjs            → audio.wav (−15 LUFS, 48 kHz stereo)
+//        SFX=/other/dir OUT=/x.wav node tools/audio.mjs   (test run)
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+for (const f of ['pl-geo.js', 'pl-time.js']) vm.runInThisContext(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'));
+const K = globalThis.PL, T = K.T, S = K.S, DUR = K.DUR, sm = K.sm, DIR = process.env.SFX || fileURLToPath(new URL('../sfx/', import.meta.url)), OUT = process.env.OUT || fileURLToPath(new URL('../audio.wav', import.meta.url));
+const SR = 48000, N = Math.ceil(DUR * SR), M = new Float32Array(N), X = new Float32Array(N), TAU = Math.PI * 2;
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), seg = (t, a, b) => clamp((t - a) / (b - a));
+// ================= files =================
+const report = [];
+function load(name) {
+  const f = ['.mp3', '.wav'].map((e) => `${DIR}/${name}${e}`).find((p) => fs.existsSync(p)); if (!f) { console.error(`missing sfx/${name}.mp3 (see sfx/REQUEST.md)`); process.exitCode = 1; return null; }
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-i', f, '-ac', '1', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }); if (r.status) throw new Error(String(r.stderr));
+  const B = new Float32Array(r.stdout.buffer.slice(r.stdout.byteOffset, r.stdout.byteOffset + r.stdout.length)), W = SR / 100, nW = Math.floor(B.length / W), E = [];
+  for (let i = 0; i < nW; i++) { let e = 0; for (let k = 0; k < W; k++) e += B[i * W + k] ** 2; E.push(Math.sqrt(e / W)); }
+  const srt = [...E].sort((a, b) => a - b), top = srt[Math.floor(nW * 0.95)] || 1e-9, th = top * 0.12;
+  let a = E.findIndex((v) => v > th), b = nW - 1; while (b > a && E[b] < th) b--;
+  const sm50 = E.map((_, i) => { let s = 0, n = 0; for (let k = -25; k <= 25; k++) if (E[i + k] !== undefined) { s += E[i + k]; n++; } return s / n; }); let pk = a; for (let i = a; i <= b; i++) if (sm50[i] > sm50[pk]) pk = i;
+  const act = E.slice(a, b + 1), rms = Math.sqrt(act.reduce((s, v) => s + v * v, 0) / act.length), g = 0.1 / rms;     // active part to −20 dBFS RMS
+  for (let i = 0; i < B.length; i++) B[i] *= g; report.push(`${name}: onset ${(a / 100).toFixed(2)} s, end ${(b / 100).toFixed(2)} s, peak ${(pk / 100).toFixed(2)} s, level ${(20 * Math.log10(rms)).toFixed(1)} dBFS`);
+  return { name, B, on: a / 100, end: (b + 1) / 100, pk: pk / 100 };
+}
+const F = {}; for (const n of ['takeoff_roar', 'runway_roll', 'clip_snap', 'balloon_release', 'metal_dock', 'fan_buzz', 'compressor_whine', 'igniter_light', 'combustor_rumble', 'exhaust_jet', 'spool_up', 'flyby']) F[n] = load(n);
+// seamless loop from the steady part
+function loop(f, xf = 0.5) { if (!f) return null; const L0 = f.end - f.on, a = Math.round((f.on + Math.min(0.5, L0 * 0.08)) * SR), b = Math.round((f.end - Math.min(0.5, L0 * 0.08)) * SR), x = Math.round(Math.min(xf, L0 / 4) * SR), L = b - a - x, o = new Float32Array(L); for (let k = 0; k < L; k++) o[k] = f.B[a + k]; for (let k = 0; k < x; k++) { const w = k / x; o[k] = f.B[a + k] * Math.sqrt(w) + f.B[b - x + k] * Math.sqrt(1 - w); } return o; }
+function play(L, t0, t1, g, r = () => 1) { if (!L) return; const i0 = Math.max(0, Math.round(t0 * SR)), i1 = Math.min(N, Math.round(t1 * SR)); let p = 0; for (let i = i0; i < i1; i++) { const t = i / SR, a = g(t), q = p % L.length, j = Math.floor(q), w = q - j; if (a > 1e-5) X[i] += (L[j] * (1 - w) + L[(j + 1) % L.length] * w) * a; p += r(t); } }
+// one-shot: file time `ref` (measured onset by default) lands exactly on event time t0
+function shot(f, t0, gain, { ref = f && f.on, max = 99, out = 0.15, env = () => 1 } = {}) { if (!f) return; const a = Math.round(Math.max(0, Math.min(ref, f.on) - 0.01) * SR), b = Math.min(f.B.length, Math.round(Math.min(f.end + 0.05, ref + max) * SR)), i0 = Math.round((t0 - ref) * SR), O = Math.round(out * SR); for (let k = a; k < b; k++) { const i = i0 + k; if (i >= 0 && i < N) X[i] += f.B[k] * gain * Math.min(1, (b - k) / O, (k - a) / 240) * env(i / SR); } }
+// ================= music bed =================
+const NOTE = { C: 0, 'C#': 1, D: 2, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, B: 11 }, n = (s) => { const m = /^([A-G]#?)(\d)$/.exec(s); return 440 * 2 ** ((12 * (+m[2] + 1) + NOTE[m[1]] - 69) / 12); }, addM = (i, v) => { if (i >= 0 && i < N) M[i] += v; };
+function pad(t0, t1, fr, amp, att, rel) { for (let i = Math.round(t0 * SR); i < Math.min(N, Math.round((t1 + rel) * SR)); i++) { const t = i / SR, e = Math.min(1, (t - t0) / att) * (t > t1 ? Math.max(0, 1 - (t - t1) / rel) : 1); let v = 0; for (const f of fr) v += Math.sin(TAU * f * t) + 0.45 * Math.sin(TAU * f * 1.003 * t + 1) + 0.2 * Math.sin(TAU * 2 * f * t); addM(i, v * e * amp / fr.length); } }
+function pluck(t, f, amp, dec = 0.6) { const i0 = Math.round(t * SR); for (let k = 0; k < dec * 3 * SR; k++) { const u = k / SR; addM(i0 + k, (Math.sin(TAU * f * u) + 0.3 * Math.sin(TAU * 2 * f * u) * Math.exp(-u * 6)) * Math.exp(-u / dec * 2.2) * Math.min(1, u / 0.004) * amp); } }
+function bass(t, f, amp, d) { const i0 = Math.round(t * SR); for (let k = 0; k < d * SR; k++) { const u = k / SR; addM(i0 + k, Math.sin(TAU * f * u) * Math.exp(-u * 2.4) * Math.min(1, u / 0.02) * amp); } }
+const BEAT = 60 / 84, BAR = BEAT * 4, PROG = [['D3', 'F#3', 'A3'], ['B2', 'D3', 'F#3'], ['G2', 'B2', 'D3'], ['A2', 'C#3', 'E3']], ROOT = ['D2', 'B1', 'G1', 'A1'];
+for (let b = 0; b * BAR < DUR; b++) { const t0 = b * BAR, last = (b + 1) * BAR >= DUR - 1.5, ch = last ? ['D3', 'F#3', 'A3'] : PROG[b % 4]; pad(t0, Math.min(DUR - 0.7, t0 + BAR), ch.map(n), 0.05, 1.0, 1.3); bass(t0, n(last ? 'D2' : ROOT[b % 4]), 0.045, 1.5); for (let k = 0; k < 4; k++) { const t = t0 + k * BEAT; if (t < DUR - 1.2) pluck(t, n([ch[0], ch[2], ch[1], ch[2]][k]) * 2, 0.013, 0.45); } }
+[T.hero1, T.hero3, T.hero4, T.hero5, T.hero9].forEach((t, i) => { pluck(t, n(['A5', 'D5', 'F#5', 'A5', 'D6'][i]), 0.03, 0.7); pluck(t + 0.03, n('A4'), 0.015, 0.6); });
+for (let k = 0; k < 3; k++) pluck(T.card12 + 0.4 + k * 0.3, n(['D5', 'F#5', 'A5'][k]), 0.045, 0.9);
+// ================= effects =================
+// level 1 inside [a, b] with soft edges
+const win = (a, b, fa = 0.35, fb = 0.35) => (t) => sm(seg(t, a - fa / 2, a + fa / 2)) * (1 - sm(seg(t, b - fb / 2, b + fb / 2)));
+const sum = (...f) => (t) => f.reduce((s, [g, w]) => s + g * w(t), 0), endFade = (t) => 1 - 0.75 * seg(t, DUR - 4, DUR - 0.5);
+const ROAR = loop(F.takeoff_roar), ROLL = loop(F.runway_roll), FAN = loop(F.fan_buzz), WHINE = loop(F.compressor_whine), COMB = loop(F.combustor_rumble), JET = loop(F.exhaust_jet);
+const real = (t) => sm(seg(t, K.RAMP[0], K.RAMP[1]));                      // 0 slow motion … 1 real speed in the take
+play(ROAR, 0, 9.2, (t) => 0.75 * win(-1, S[1], 0.1, 0.4)(t));
+play(ROAR, 77, DUR, (t) => 0.42 * sm(seg(t, 77.5, 79.5)) * (1 - 0.45 * seg(t, 82, 85)) * endFade(t), () => 0.9);
+play(ROLL, 0, T.lift + 0.4, (t) => 0.55 * (1 - 0.35 * seg(t, T.rot[0], T.lift)) * (1 - seg(t, T.lift, T.lift + 0.25)), (t) => 0.9 + 0.1 * (K.speed(Math.min(t, 8.9)) / K.speed(0)));
+shot(F.clip_snap, T.release, 0.6, { max: 0.8 }); shot(F.balloon_release, T.release + 0.03, 0.75, { max: S[2] - T.release - 0.1, out: 0.5 });
+for (const k of [T.open3, T.in4, T.in5, T.in6, T.in7, T.in8, T.close9]) shot(F.metal_dock, k[1] - 0.12, 0.38, { ref: F.metal_dock && F.metal_dock.pk, max: 1.0 });
+play(FAN, S[2], S[9] + 7, sum([0.55, win(16.6, S[3])], [0.32, win(S[7], S[8])], [0.55, win(S[8], S[9])], [0.45, win(S[9], 68)]), (t) => (K.inTake(t) ? 0.7 : K.scene(t) === 3 ? 0.8 : 0.9));
+play(WHINE, S[3], 73, sum([0.30, win(22.8, S[4])], [0.22, win(S[6], S[7])], [0.12, win(S[7], S[8])], [0.28, win(68, 72.4, 1.2, 1)]), (t) => (K.inTake(t) ? 0.6 : 0.7));
+shot(F.igniter_light, T.ign5 - 0.25, 0.7, { max: 1.8 });
+play(COMB, T.ign5, 76, sum([0.6, win(T.ign5 + 0.5, S[5], 0.6)], [0.3, win(S[5], S[6])], [0.42, win(S[6], S[7])], [0.7, win(71.8, 74.6, 1.8, 1.4)]), () => 0.9);
+play(JET, S[5], 80, sum([0.6, win(T.flow6, S[6], 0.8)], [0.22, win(S[8], S[9])], [0.7, win(76.4, 78.8, 1.4, 1.6)]), (t) => (K.inTake(t) ? 0.75 + 0.25 * real(t) : 0.85));
+shot(F.spool_up, K.RAMP[1], 0.6, { ref: F.spool_up && Math.max(F.spool_up.on + 1, F.spool_up.end - 0.8), out: 1.0, env: (t) => sm(seg(t, 73.0, 75.5)) });
+shot(F.flyby, 80.4, 0.6, { ref: F.flyby && F.flyby.pk, out: 1.0 });
+// ================= mix, write, loudness =================
+const out = new Float32Array(N * 2), dd = Math.round(0.011 * SR); for (let i = 0; i < N; i++) { const t = i / SR, f = Math.min(1, t / 0.12) * Math.min(1, (DUR - t) / 0.8), m = M[i], mr = i > dd ? M[i - dd] : 0; out[2 * i] = (m * 0.9 + mr * 0.1 + X[i]) * f; out[2 * i + 1] = (mr * 0.9 + m * 0.1 + X[i]) * f; }
+const raw = OUT.replace(/\.wav$/, '-raw.wav'); let pk = 0; for (const v of out) pk = Math.max(pk, Math.abs(v)); const g = 0.7 / pk, buf = Buffer.alloc(44 + N * 4);
+buf.write('RIFF', 0); buf.writeUInt32LE(36 + N * 4, 4); buf.write('WAVEfmt ', 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22); buf.writeUInt32LE(SR, 24); buf.writeUInt32LE(SR * 4, 28); buf.writeUInt16LE(4, 32); buf.writeUInt16LE(16, 34); buf.write('data', 36); buf.writeUInt32LE(N * 4, 40);
+for (let i = 0; i < N * 2; i++) buf.writeInt16LE(Math.round(out[i] * g * 32767), 44 + i * 2); fs.writeFileSync(raw, buf);
+const ff = (a) => String(spawnSync('ffmpeg', ['-hide_banner', '-y', ...a]).stderr), lufs = (f) => +/I:\s+(-?[\d.]+) LUFS\s+Threshold[\s\S]*$/.exec(ff(['-i', f, '-af', 'ebur128', '-f', 'null', '-']).split('Summary').pop())[1];
+let dB = -15 - lufs(raw), L = 0; for (let k = 0; k < 4; k++) { ff(['-i', raw, '-af', `volume=${dB.toFixed(2)}dB,alimiter=limit=0.82:level=false`, '-ar', '48000', '-c:a', 'pcm_s16le', OUT]); L = lufs(OUT); if (Math.abs(L + 15) < 0.15) break; dB += -15 - L; }
+const sil = (ff(['-i', OUT, '-af', 'silencedetect=n=-40dB:d=1', '-f', 'null', '-']).match(/silence_start: [\d.]+/g) || []);
+console.log(report.join('\n')); console.log(`${OUT}: ${DUR} s, gain ${dB.toFixed(1)} dB, ${L.toFixed(1)} LUFS, ${sil.length ? 'FAIL silence > 1 s at ' + sil.join(', ') : 'no silence > 1 s'}`);

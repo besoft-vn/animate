@@ -1,0 +1,82 @@
+// Physics and geometry proofs over the whole film (same pl-geo.js / pl-time.js that draw the picture). usage: node tools/simcheck.mjs
+import fs from 'node:fs';
+import vm from 'node:vm';
+for (const f of ['pl-geo.js', 'pl-time.js']) vm.runInThisContext(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'));
+const G = globalThis.GEO, K = globalThis.PL, FPS = 30, NF = Math.round(K.DUR * FPS), TAU = Math.PI * 2, deg = (a) => a * 180 / Math.PI;
+let bad = 0; const ok = (c, name, info = '') => { if (!c) bad++; console.log(`${c ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`); };
+const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+const src = fs.readFileSync(new URL('../engine.js', import.meta.url), 'utf8');
+
+// 1. ---- spools: direction and ratio, every frame. Drawn as rotation.x = −θ, i.e. clockwise seen from behind
+{ let back = 0, worst = 0, still = 0; for (let i = 1; i <= NF; i++) { const a = (i - 1) / FPS, b = i / FPS, d1 = K.th1(b) - K.th1(a), d2 = K.th2(b) - K.th2(a); if (d1 < -1e-9 || d2 < -1e-9) back++; if (d1 > 1e-6) worst = Math.max(worst, Math.abs(d2 / d1 - G.N2 / G.N1)); else still++; }
+  ok(back === 0, 'both spools only ever turn forward', `${NF} frames, ${still} at rest (balloon scene)`);
+  ok(worst < 1e-3, 'HP spool / LP spool = N2/N1', `${(G.N2 / G.N1).toFixed(3)}, error ≤ ${worst.toExponential(1)}`);
+  ok(/rot\.LP\.rotation\.x = -th1; rot\.HP\.rotation\.x = -th2/.test(src), 'models are posed with rotation.x = −θ1 / −θ2 (clockwise from behind) and rotors hang on their own spool', `LP: ${G.ROWS.filter((r) => r.sp === 'LP').map((r) => r.id).join(' ')} | HP: ${G.ROWS.filter((r) => r.sp === 'HP').map((r) => r.id).join(' ')}`); }
+
+// 2. ---- velocity triangles measured on the BUILT blade meshes (not on the design numbers)
+// mean camber slope ds/dx near LE and TE of section iu from the vertices; s = −r·φ is the direction of rotation
+function meshSlopes(R, u) { const b = G.blade(R), i = Math.round(u * R.nr), nc = R.nc, M = b.M, P = (j) => { const k = 3 * (i * M + (j + M) % M), y = b.pos[k + 1], z = b.pos[k + 2], r = Math.hypot(y, z); return [b.pos[k], -r * Math.atan2(z, y), r]; };
+  const mid = (j) => { const a = P(j), c = P(M - j); return [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]; }; const a = P(0), a1 = mid(1), a2 = mid(2), z = P(nc), z1 = mid(nc - 1), z2 = mid(nc - 2);
+  return { le: (a2[1] - a1[1]) / (a2[0] - a1[0]), te: (z1[1] - z2[1]) / (z1[0] - z2[0]), st: Math.atan2(z[1] - a[1], z[0] - a[0]), r: P(0)[2] }; }
+const fails = [], tab = []; let hpC = 0, hpT = 0, lpC = 0, lpT = 0, fanBy = 0;
+const mCore = 1, mBy = 5.1;
+for (const R of G.ROWS) for (const u of [0.15, 0.5, 0.85]) {
+  const q = meshSlopes(R, u), U = G.omega(R.sp) * q.r, v1 = G.val(R.vt1, q.r), v2des = G.val(R.vt2, q.r), inc = deg(Math.atan(q.le) - Math.atan((v1 - U) / R.Vx)), v2 = U + R.Vx * q.te, W1 = Math.hypot(R.Vx, v1 - U), W2 = Math.hypot(R.Vx, v2 - U), work = U * (v2 - v1);
+  if (Math.abs(inc) > 10) fails.push(`${R.id} u${u}: incidence ${inc.toFixed(1)}°`);
+  if (R.kind === 'R') {
+    // force of the blade on the air: tangential force along +s for a compressor (blade pushes the air), −s for a turbine (air pushes the blade)
+    if (R.t === 'C' && !(work > 0 && q.st < 0)) fails.push(`${R.id} u${u}: compressor rotor does not push the air`);
+    if (R.t === 'T' && !(work < 0)) fails.push(`${R.id} u${u}: turbine rotor is not driven by the gas`);
+    if (R.t === 'C' && W2 > W1 * 1.02) fails.push(`${R.id} u${u}: compressor rotor accelerates relative flow`);
+    if (R.t === 'T' && W2 < W1 * 0.98) fails.push(`${R.id} u${u}: turbine rotor diffuses`);
+    // a compressor blade with stagger < 0 that moves toward +s sweeps the air rearward (normal · x > 0 on the pushing face)
+    if (R.t === 'C' && !(Math.sin(-q.st) > 0)) fails.push(`${R.id} u${u}: pitched the wrong way`);
+    if (u === 0.5) { if (R.sp === 'HP') { if (R.t === 'C') hpC += work * mCore; else hpT -= work * mCore; } else if (R.id === 'fan') lpC += work * mBy; else if (R.t === 'C') lpC += work * mCore; else lpT -= work * mCore; }
+  } else { if (R.t === 'C' && Math.abs(v2des) > Math.abs(v1) && R.id !== 'igv' && R.id !== 'bv1') fails.push(`${R.id}: stator adds swirl`); if (R.t === 'T' && !(R.Vx * q.te > 100)) fails.push(`${R.id}: nozzle does not swirl the gas toward the rotation`); }
+  if (u === 0.5) tab.push(`${R.id.padEnd(4)} ${R.kind} ${(R.sp || '–').padEnd(2)} n=${String(R.n).padStart(3)}  stagger ${deg(q.st).toFixed(0).padStart(4)}°  LE ${deg(Math.atan(q.le)).toFixed(0).padStart(4)}°  TE ${deg(Math.atan(q.te)).toFixed(0).padStart(4)}°  U ${U.toFixed(0).padStart(3)}  swirl ${v1.toFixed(0)}→${v2.toFixed(0)} m/s  work ${R.kind === 'R' ? (work / 1000).toFixed(0) + ' kJ/kg' : '–'}`);
+}
+console.log(tab.join('\n'));
+ok(!fails.length, 'velocity triangles, all rows at 3 radii: compressors push the air rearward, turbines are driven by the gas', fails.join('; ') || `${G.ROWS.length} rows`);
+console.log(`INFO  work balance (design triangles, per kg of core air, no losses): HP turbine/compressor ${(hpT / 1000).toFixed(0)}/${(hpC / 1000).toFixed(0)} kJ, LP turbine / fan+booster ${(lpT / 1000).toFixed(0)}/${(lpC / 1000).toFixed(0)} kJ (≈, minh hoạ)`);
+
+// 3. ---- axial clearance rotor ↔ stator, blade counts, tip clearance
+{ const sp = G.ROWS.filter((r) => r.id !== 'ogv').map((R) => ({ id: R.id, k: R.kind, s: G.xSpan(R) })).sort((a, b) => a.s[0] - b.s[0]); let min = 9, at = ''; for (let i = 1; i < sp.length; i++) { const g = sp[i].s[0] - sp[i - 1].s[1]; if (g < min) { min = g; at = sp[i - 1].id + '/' + sp[i].id; } }
+  ok(min > 0.002, 'no rotor row touches a stator row (axial gaps of the built meshes)', `smallest ${(min * 1000).toFixed(1)} mm at ${at}`);
+  let tip = 9, id = ''; for (const R of G.ROWS) if (R.kind === 'R') for (const v of [0, 0.5, 1]) { const x = G.sample(R.x0, 1) * (1 - v) + G.sample(R.x1, 1) * v, c = (R.id === 'fan' ? G.nacIn(x) : G.rOut(x)) - R.tip(x); if (c < tip) { tip = c; id = R.id; } }
+  ok(tip > 0.0008, 'rotor tips clear the casing', `smallest ${(tip * 1000).toFixed(1)} mm at ${id}`); }
+
+// 4. ---- annulus area, air motion
+{ let up = 0, dn = 0; for (let x = 0.95; x < 1.42; x += 0.005) if (G.area(x + 0.005) > G.area(x) + 1e-5) up++; for (let x = 1.86; x < 2.24; x += 0.005) if (G.area(x + 0.005) < G.area(x) - 1e-5) dn++;
+  ok(up === 0, 'annulus shrinks all along the HP compressor', `${(G.area(0.95) * 1e4).toFixed(0)} → ${(G.area(1.43) * 1e4).toFixed(0)} cm²`);
+  ok(dn === 0, 'annulus grows all along the turbines', `${(G.area(1.80) * 1e4).toFixed(0)} → ${(G.area(2.25) * 1e4).toFixed(0)} cm²`);
+  let back = 0, wall = 0; for (const [tr, r, core] of [[G.TRC, G.rCore, 1], [G.TRB, G.rBy, 0]]) for (let i = 1; i <= 2000; i++) { const a = tr.x((i - 1) / 2000 * tr.total), b = tr.x(i / 2000 * tr.total); if (b < a - 1e-12) back++; for (const f of [0, 0.5, 1]) { const q = r(b, f); if (core && b > 0.25 && b < 3.1 && (q < G.rIn(b) || q > G.rOut(b))) wall++; if (!core && b > 0.25 && b < 2.25 && (q < G.cowl(b) || q > G.nacIn(b))) wall++; } }
+  let rev = 0; for (let i = 1; i <= NF; i++) if (K.tau(i / FPS) < K.tau((i - 1) / FPS) - 1e-12) rev++;
+  ok(!back && !rev, 'air particles only move rearward (x(τ) monotone, τ(t) monotone every frame)'); ok(!wall, 'air stays inside its duct (core / bypass)'); }
+
+// 5. ---- wagon-wheel guard: solid blades are drawn only while a row moves < ½ pitch per frame
+{ let m = 0, at = ''; for (let i = 0; i <= NF; i++) { const t = i / FPS, r = K.rps(t), s = K.scene(t); if (s === 2) continue; for (const R of G.ROWS) if (R.kind === 'R') { if (t > 66 && t < 77 && G.xSpan(R)[1] < K.takeCam(t).loc[0] - 0.05) continue; /* behind the camera */ const p = r * (R.sp === 'HP' ? G.RATIO : 1) * R.n / FPS, k = G.clamp((p - 0.36) / 0.32), w = 1 - k * k * (3 - 2 * k); const L = K.looks(t).L[R.part]; if (!L || L.vis === false) continue; const f = w > 0.35 ? p : 0; if (f > m) { m = f; at = `${R.id} at ${t.toFixed(1)} s`; } } }
+  const steady = [3, 4, 5, 6, 7, 8, 9].map((s) => { const t = (K.S[s - 1] + K.S[s]) / 2 + 1; return `S${s} ${Math.max(...G.ROWS.filter((R) => R.kind === 'R' && K.looks(t).L[R.part].vis !== false).map((R) => K.rps(t) * (R.sp === 'HP' ? G.RATIO : 1) * R.n / FPS)).toFixed(2)}`; }).join(', ');
+  ok(m < 0.55, 'blades that are visibly solid (> 35 %) move less than 0.55 pitch per frame; faster rows are blurred discs whose streaks turn the true way', `max ${m.toFixed(2)} (${at}); steady scenes: ${steady}`);
+  let q = 0; for (let i = 1; i <= NF; i++) q = Math.max(q, K.streak(i / FPS) - K.streak((i - 1) / FPS)); ok(q > 0 && q < 0.15, 'streaks of the blurred discs: forward, slow', `≤ ${deg(q).toFixed(1)}°/frame`); }
+
+// 6. ---- take-off: wheels, pitch, path
+{ let e = 0, sl = 0; for (let t = 0.02; t < K.T.lift - 0.05; t += 1 / FPS) { const v = (K.dist(t + 0.01) - K.dist(t - 0.01)) / 0.02, w = (K.wheelAng(t + 0.01) - K.wheelAng(t - 0.01)) / 0.02; e = Math.max(e, Math.abs(w * K.GEAR.Rm / v - 1)); if (w * v <= 0) sl++; }
+  ok(e < 1e-3 && !sl, 'main wheels roll without slip and forward until lift-off', `speed ${(K.speed(0) * 3.6).toFixed(0)} → ${(K.speed(K.T.lift) * 3.6).toFixed(0)} km/h, error ≤ ${(e * 100).toFixed(2)} %`);
+  let e2 = 0; for (let t = 0.02; t < K.T.rot[0]; t += 1 / FPS) { const v = K.speed(t), w = (K.noseAng(t + 0.01) - K.noseAng(t - 0.01)) / 0.02; e2 = Math.max(e2, Math.abs(w * K.GEAR.Rn / v - 1)); } ok(e2 < 2e-3, 'nose wheels too (until rotation)');
+  let jp = 0, ja = 0, md = 0, mind = 9, pm = 0; const f = (t) => K.plane(t); for (let i = 1; i < 9 * FPS - 1; i++) { const t = i / FPS, h = 1 / FPS, a = f(t - h), b = f(t), c = f(t + h); jp = Math.max(jp, Math.abs(c.pitch - 2 * b.pitch + a.pitch) / h / h); ja = Math.max(ja, Math.abs(c.piv[1] - 2 * b.piv[1] + a.piv[1]) / h / h); md = Math.max(md, deg(Math.abs(b.pitch - a.pitch)) / h); if (b.pitch < a.pitch - 1e-9 || b.piv[1] < a.piv[1] - 1e-9) mind = -1; pm = Math.max(pm, deg(b.pitch)); }
+  ok(mind > 0 && ja < 3.6 && deg(jp) < 6, 'pitch and height rise smoothly, no jump', `max pitch ${pm.toFixed(1)}°, rate ≤ ${md.toFixed(1)}°/s, vertical ≤ ${ja.toFixed(1)} m/s², height at 9 s ${K.alt(9).toFixed(1)} m`);
+  const tail = (t) => K.a2w(f(t), [31.5, 1.9, 0])[1]; let mt = 9; for (let t = 0; t < 9; t += 1 / FPS) mt = Math.min(mt, tail(t)); ok(mt > 0.15, 'tail does not strike the runway', `lowest ${mt.toFixed(2)} m`);
+  ok(K.dist(5) > K.dist(1) && f(5).piv[0] < f(1).piv[0], 'aircraft moves nose first (toward −x)'); }
+
+// 7. ---- the continuous take: no clipping, no jump
+{ const FAN = G.ROWS[0], Bl = G.blade(FAN), t0 = K.TAKE[0]; let dmin = 9, dt = 0, inside = 0, vmax = 0, amax = 0, jump = 0; const seg = (n) => n;
+  // camera ↔ fan blades: distance to every surface point of the blades that are near, in the rotating frame
+  for (let t = 65.6; t < 68.6; t += 1 / 60) { const c = K.takeCam(t), [x, y, z] = c.loc; if (x < -0.12 || x > 0.3) continue; for (let k = 0; k < FAN.n; k++) { const a = k * TAU / FAN.n - K.th1(t), co = Math.cos(a), si = Math.sin(a); if (co < 0.8) continue; for (let j = 0; j < Bl.pos.length; j += 3) { const X = Bl.pos[j], Y = Bl.pos[j + 1], Z = Bl.pos[j + 2], d = Math.hypot(X - x, Y * co - Z * si - y, Y * si + Z * co - z); if (d < dmin) { dmin = d; dt = t; } } } }
+  ok(dmin > 0.025, 'camera passes between two fan blades without touching', `closest ${(dmin * 1000).toFixed(0)} mm at ${dt.toFixed(2)} s (near plane 12 mm)`);
+  // other rotors: above the tips or inside the open canyon of the stators, between the walls
+  let mr = 9, ar = 0; for (let t = t0; t < 77; t += 1 / 60) { const [x, y, z] = K.takeCam(t).loc, r = Math.hypot(y, z), ph = Math.abs(Math.atan2(z, y)); for (const R of G.ROWS) if (R.kind === 'R' && R.id !== 'fan') { const a = G.xSpan(R); if (x > a[0] - 0.02 && x < a[1] + 0.02) { const c = r - R.tip(x); if (c < mr) { mr = c; ar = t; } } }
+    if (x > 0.25 && x < 3.1 && r < G.rIn(x) + 0.012) inside++; if (x > 0.66 && x < 2.25 && ph > 0.45) inside++; }
+  ok(mr > 0.012, 'camera clears every other rotor tip', `closest ${(mr * 1000).toFixed(0)} mm at ${ar.toFixed(2)} s`); ok(!inside, 'camera stays between hub and open sector');
+  let pv = null; for (let i = Math.round(t0 * 60) + 1; i < K.DUR * 60; i++) { const a = K.takeCam((i - 1) / 60), b = K.takeCam(i / 60), v = b.loc.map((q, k) => (q - a.loc[k]) * 60), da = a.tgt.map((q, k) => q - a.pos[k]), db = b.tgt.map((q, k) => q - b.pos[k]), w = Math.acos(Math.min(1, da[0] * db[0] + da[1] * db[1] + da[2] * db[2])) * 60; vmax = Math.max(vmax, Math.hypot(...v)); amax = Math.max(amax, deg(w)); if (pv) jump = Math.max(jump, Math.hypot(...v.map((q, k) => q - pv[k])) ); pv = v; }
+  ok(amax < 115 && jump < 1.2, 'camera path is continuous', `speed ≤ ${vmax.toFixed(1)} m/s, turn ≤ ${amax.toFixed(0)}°/s, largest change ${jump.toFixed(2)} m/s per 1/60 s`); }
+console.log(bad ? `simcheck: FAIL (${bad})` : 'simcheck: ALL PASS'); process.exit(bad ? 1 : 0);
