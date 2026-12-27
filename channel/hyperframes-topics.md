@@ -73,7 +73,8 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [x] Xe bơm bê tông — 3D (Three.js), không lồng tiếng: hai xi lanh thay nhau hút và đẩy, ống chữ S lắc, lia một mạch theo bê tông từ phễu lên cần bơm (pieces/xe-bom-be-tong-hyperframes)
 - [x] Máy xúc — 3D (Three.js), không lồng tiếng: một máy dầu quay bơm thuỷ lực, van chia dầu cho cần, tay gầu, gầu, xoay toa và bánh xích (pieces/may-xuc-hyperframes)
 - [x] Động cơ phản lực máy bay — 3D (Three.js), không lồng tiếng: hút, nén, đốt, phụt; quạt trước đẩy phần lớn lực, lia một mạch từ quạt tới đuôi (pieces/dong-co-phan-luc-hyperframes)
-- [~] Ba bản lồng tiếng kiểu giải thích (giọng Tuấn Anh), anh đã duyệt lời, đang dựng: máy xúc (pieces/may-xuc-long-tieng-hyperframes), xe bơm bê tông (pieces/xe-bom-be-tong-long-tieng-hyperframes), động cơ phản lực (pieces/dong-co-phan-luc-long-tieng-hyperframes)
+- [x] Máy xúc, bản lồng tiếng kiểu giải thích (giọng Tuấn Anh) (pieces/may-xuc-long-tieng-hyperframes)
+- [~] Hai bản lồng tiếng kiểu giải thích (giọng Tuấn Anh), anh đã duyệt lời, đang dựng: xe bơm bê tông (pieces/xe-bom-be-tong-long-tieng-hyperframes), động cơ phản lực (pieces/dong-co-phan-luc-long-tieng-hyperframes)
 - [ ] Xe tay ga không cần sang số — puly trước có bi văng, dây đai đổi bán kính, puly sau, ly hợp ly tâm
 - [x] Máy gặt đập liên hợp — 3D (Three.js), lồng tiếng kiểu bạn nhỏ thử làm: đi theo bông lúa từ guồng gạt, dao cắt, băng tải, trống đập, sàng lắc, quạt thổi trấu, vít tải lên bồn; máy dầu kéo mọi cơ cấu — `pieces/may-gat-dap-hyperframes/`
 - [x] Xe đầu kéo bị gập "con dao gấp" (jackknife) — phanh gấp trên dốc ướt, bánh sau đầu kéo bó cứng, rơ moóc đẩy ngược làm đầu kéo xoay gập; cách đúng: về số thấp, phanh động cơ, phanh đều, ABS — không lồng tiếng — `pieces/dau-keo-gap-hyperframes`
