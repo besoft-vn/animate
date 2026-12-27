@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="pl-geo.js"></script>
+    <script src="pl-time.js"></script>
+    <script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.min.js" } }</script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #gl, #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="90.5" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="gl" class="clip" width="1080" height="1920" data-start="0" data-duration="90.5" data-track-index="0"></canvas>
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="90.5" data-track-index="1" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="90.5" data-track-index="2" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Động cơ phản lực máy bay": 3D world in the module script below, SVG text overlay here.
+    //  Colours: cool air BLUE · hot gas ORANGE · numbers YELLOW. Text ≥ 30 px, x 120–888, y 288–1248.
+    // =====================================================================================================
+    const K = window.PL, T = K.T, S = K.S, DUR = K.DUR, clamp = K.clamp, lerp = K.lerp, seg = K.seg, sm = K.sm;
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+    const f1 = (v) => v.toFixed(1), P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' '), esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6', COOL = '#7fd0ff', HOT = '#ff9a3c', YEL = '#ffd25c';
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const DEFS = `<defs><linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.94"/><stop offset="0.8" stop-color="#0d121c" stop-opacity="0.76"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient></defs>`;
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    function pill(txt) { const w = [...txt].length * 30 * 0.57 + 36; return `<rect x="${f1(886 - w)}" y="352" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(886 - w / 2, 385, txt, 30, GREY, 700, 'middle'); }
+    const topic = () => TX(120, 332, 'ĐỘNG CƠ PHẢN LỰC', 32, KCOL, 800, 'start', 'letter-spacing="3"');
+    const title = (line, sub) => TX(120, 470, line, 64, WH, 800, 'start', 'letter-spacing="-1"') + (sub ? TX(120, 530, sub, 34, GREY, 700) : '');
+    let LID = 0;
+    function chip(x, y, str, size, anchor = 'start', a = 0.82) { const wd = [...str].length * size * 0.56, bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x; return `<rect x="${f1(bx - 12)}" y="${f1(y - size * 0.92)}" width="${f1(wd + 24)}" height="${f1(size * 1.22)}" rx="12" fill="${OUT}" opacity="${a}"/>`; }
+    // label with a leader ending exactly on the projected 3D point
+    function label(str, x, y, px, py, al, col = WH, size = 38) {
+      if (al <= 0.01) return '';
+      const id = ++LID, wd = [...str].length * size * 0.57, h = size + 8, top = y - size, bot = top + h, bx = x;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
+      if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
+      return `<g opacity="${al.toFixed(2)}"><line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5) + `<circle cx="${f1(px)}" cy="${f1(py)}" r="8" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + chip(x, y, str, size) + TX(x, y, str, size, col, 800, 'start', `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    function hero(str, x, y, al, cap = '', size = 88, col = YEL) {
+      if (al <= 0.01) return ''; const id = ++LID, cy = y + Math.round(Math.max(52, size * 0.6));
+      let s = chip(x, y - size * 0.12, str, size * 0.95, 'start', 0.7) + TX(x, y, str, size, col, 900, 'start', `data-l="${id}" letter-spacing="-2" ${HALO}`);
+      if (cap) s += chip(x, cy, cap, 34) + TX(x, cy, cap, 34, GREY, 700, 'start', `data-l="${id}" ${HALO}`);
+      return op(al, s);
+    }
+    function arrow(x0, y0, x1, y1, w, col) { const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L, h = w * 2.1, bx = x1 - ux * h, by = y1 - uy * h, q = (d, e) => f1(d) + ',' + f1(e); if (L < h) return '';
+      return `<polygon points="${q(x0 - uy * w / 2, y0 + ux * w / 2)} ${q(bx - uy * w / 2, by + ux * w / 2)} ${q(bx - uy * w * 1.25, by + ux * w * 1.25)} ${q(x1, y1)} ${q(bx + uy * w * 1.25, by - ux * w * 1.25)} ${q(bx + uy * w / 2, by - ux * w / 2)} ${q(x0 + uy * w / 2, y0 - ux * w / 2)}" fill="${col}" stroke="${OUT}" stroke-width="5" stroke-linejoin="round"/>`; }
+    const FOC = (id, pts) => `<!--F:${id}-->` + pts.map((p) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="0" fill="none"/>`).join('') + '<!--/F-->';
+    const PE = (t, c, p) => K.project(c, K.e2w(K.plane(t), p));                       // engine frame → screen
+    const ring = (t, c, x, r, n = 16) => { const o = []; for (let k = 0; k < n; k++) { const a = k / n * 6.2832, q = PE(t, c, [x, r * Math.cos(a), r * Math.sin(a)]); if (q[2] > 0.1) o.push(q); } return o; };
+    const ok = (p) => (p[2] > 0.1 && p[0] > 60 && p[0] < 1020 && p[1] > 580 && p[1] < 1490 ? 1 : 0);
+    const G = window.GEO;
+
+    // =============================== SCENES (text + label + focus markers) ===============================
+    const SC = {
+      1: (t, C) => ({ O: op(fin(t, T.title1), title('Cái gì đẩy máy bay?', 'Bánh xe chỉ lăn, không hề kéo')) + hero('≈ 70 tấn', 120, 690, fin(t, T.hero1) * (1 - fin(t, 5.4)), 'đang chạy đà'), F: '' }),
+      2: (t, C) => { const b = K.balloon(t), a = fin(t, T.arrow2), c = K.project(C, [b.x, b.y, 0]), e = K.project(C, [b.x + b.R * 1.18 + 0.1, b.y, 0]), Rp = (e[0] - c[0]) * 0.86;
+        const yA = c[1] + Rp + 75; const s = arrow(c[0] - 10, yA, c[0] - 10 - 180 * a, yA, 30, YEL) + arrow(c[0] + 60, yA, c[0] + 60 + 180 * a, yA, 30, COOL);
+        return { O: title('Đẩy khí ra sau', 'Khí phụt một phía, bóng bay phía kia') + op(a * (1 - fin(t, 14.4, 0.4)), s), F: FOC('balloon', [[c[0] - Rp, c[1] - Rp], [e[0], c[1] + Rp]]) }; },
+      3: (t, C) => { const p = PE(t, C, [0.08, 0.38, 0.45]); return { O: title('1. Hút', 'Quạt lớn hút không khí vào') + hero('24 cánh', 120, 690, fin(t, T.hero3), 'quạt rộng 1,55 m') + label('quạt', 560, 850, p[0], p[1], fin(t, T.lab3) * ok(p), COOL), F: FOC('fan', ring(t, C, 0, 0.775)) }; },
+      4: (t, C) => { const p = PE(t, C, [1.06, 0.2, 0.22]); return { O: title('2. Nén', 'Khí bị ép vào khe hẹp dần') + hero('≈ 30 lần', 120, 690, fin(t, T.hero4), 'áp suất tăng') + label('máy nén', 560, 850, p[0], p[1], fin(t, T.lab4) * ok(p), COOL), F: FOC('hpc', [...ring(t, C, 0.95, 0.33), ...ring(t, C, 1.45, 0.26)]) }; },
+      5: (t, C) => { const p = PE(t, C, [1.66, 0.305, 0.0]); return { O: title('3. Đốt', 'Phun nhiên liệu, lửa cháy liên tục') + hero('≈ 1.400 °C', 120, 690, fin(t, T.hero5), 'khí nóng ra khỏi buồng đốt') + label('buồng đốt', 560, 1130, p[0], p[1], fin(t, T.lab5) * ok(p), HOT), F: FOC('comb', [-0.5, -0.2, 0.1, 0.4, 0.8].flatMap((a) => [1.48, 1.76].map((x) => PE(t, C, [x, 0.39 * Math.cos(a), 0.39 * Math.sin(a)])))) }; },
+      6: (t, C) => { const p = PE(t, C, [3.1, 0.39 * Math.cos(-0.12), 0.39 * Math.sin(-0.12)]); return { O: title('4. Phụt', 'Khí nóng giãn nở, lao ra phía sau') + label('cửa xả', 560, 760, p[0], p[1], fin(t, T.lab6) * ok(p), HOT), F: FOC('noz', ring(t, C, 3.0, 0.42)) }; },
+      7: (t, C) => { const p = PE(t, C, [1.837, 0.25, 0.27]); return { O: title('Khí nóng quay tua-bin', 'Tua-bin quay trục, trục quay máy nén') + label('tua-bin', 600, 760, p[0], p[1], fin(t, T.lab7) * ok(p), HOT), F: FOC('spool', [...ring(t, C, 1.0, 0.31), ...ring(t, C, 1.85, 0.38)]) }; },
+      8: (t, C) => { const p = PE(t, C, [2.13, 0.33, 0.35]); return { O: title('Tự nuôi chính nó', 'Tua-bin sau nối thẳng với quạt') + label('tua-bin sau', 590, 760, p[0], p[1], fin(t, T.lab8) * ok(p), COOL), F: FOC('lp', [...ring(t, C, 0.5, 0.3), ...ring(t, C, 2.25, 0.52)]) }; },
+      9: (t, C) => ({ O: title('Đa phần đi vòng ngoài', 'Cứ 6 phần khí, 5 phần không vào lõi') + hero('≈ 80 %', 120, 690, fin(t, T.hero9), 'lực đẩy từ luồng vòng ngoài', 96), F: FOC('eng', [...ring(t, C, 0, 0.9), ...ring(t, C, 2.2, 0.8)]) }),
+    };
+    // texts of the continuous take: [from, title, sub]
+    const TS = [[S[9], 'Bay theo luồng khí', 'Lách giữa hai cánh quạt'], [68.1, 'Qua máy nén', 'Hàng quay, hàng đứng xen kẽ'], [71.5, 'Qua buồng đốt', 'Lửa cháy liên tục'], [74.3, 'Qua tua-bin', 'Cánh rỗng, có khí làm mát'], [76.5, 'Phụt ra sau', 'Máy bay bị đẩy tới trước'], [81.0, 'Hút, nén, đốt, phụt', 'Trở lại tốc độ thật']];
+    function take(t) {
+      let i = 0; while (i < TS.length - 1 && t >= TS[i + 1][0]) i++;
+      const q = TS[i], a = i ? sm(seg(t, q[0] + 0.25, q[0] + 0.5)) : 1, b = i ? 1 - sm(seg(t, q[0], q[0] + 0.25)) : 0, card = fin(t, T.card12, 0.4);
+      let s = op(1 - fin(t, T.card12 - 0.35, 0.3), op(a, title(q[1], q[2])) + (b > 0 ? op(b, title(TS[i - 1][1], TS[i - 1][2])) : ''));
+      const m = K.RAMP[1] - 0.3; s += op(1 - card, t < m ? op(1 - sm(seg(t, m - 0.3, m)), pill('chậm lại')) : op(sm(seg(t, m, m + 0.3)), pill('tốc độ thật')));
+      if (card > 0) {
+        const id = ++LID, L = (k) => fin(t, T.card12 + 0.15 + 0.14 * k, 0.3), X = (y, str, fs, col, fw) => TX(134, y, str, fs, col, fw, 'start', `data-l="${id}"`);
+        s += op(card, `<rect x="0" y="0" width="1080" height="1920" fill="${OUT}" opacity="0.22"/>` + title('Động cơ phản lực', 'Tóm lại') + `<rect x="104" y="590" width="780" height="590" rx="20" fill="${OUT}" opacity="0.94" stroke="#3a4658" stroke-width="2"/>` +
+          op(L(0), X(676, 'Đẩy không khí', 58, WH, 900) + X(748, 'ra phía sau,', 58, WH, 900)) + op(L(1), X(820, 'máy bay bị đẩy', 58, COOL, 900) + X(892, 'tới phía trước.', 58, COOL, 900)) +
+          op(L(2), X(976, '✓ Hút, nén, đốt, phụt', 34, YEL, 800)) + op(L(3), X(1030, '✓ Khí nóng quay tua-bin và quạt', 34, YEL, 800)) + op(L(4), X(1084, '✓ ≈ 80 % lực đẩy từ vòng ngoài', 34, YEL, 800)) +
+          op(L(5), X(1148, 'Mô hình chung, số ≈', 30, KCOL, 700)));
+      }
+      return s + topic();
+    }
+    // =============================== RENDER ===============================
+    const CUTS = S.slice(1, 10);
+    function dip(t) { let a = 0; for (const c of CUTS) a = Math.max(a, 1 - Math.abs(t - c) / 0.2); return clamp(a); }
+    function render(t) {
+      LID = 0; const sc = K.scene(t), C = K.cams(t).main; let s = DEFS, F = '';
+      if (!K.inTake(t)) { const r = SC[sc](t, C); F = r.F; s += F; }
+      s += `<rect x="0" y="0" width="1080" height="640" fill="url(#tb)"/>`;
+      if (K.inTake(t)) s += take(t); else { s += SC[sc](t, C).O + topic(); s += sc === 1 ? pill('tốc độ thật') : sc > 2 ? pill('chậm lại') : ''; }
+      const d = dip(t); if (d > 0.01) s += `<rect width="1080" height="1920" fill="${OUT}" opacity="${(0.9 * d).toFixed(3)}"/>`;
+      document.getElementById('stage').innerHTML = s;
+      if (window.GLR) window.GLR(t);
+    }
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true }), clock = { t: 0 }; window.__clock = clock;
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl; tl.seek(0); render(0);
+    </script>
+    <script type="module" src="gl.js"></script>
+  </body>
+</html>
