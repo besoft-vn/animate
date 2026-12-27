@@ -17,7 +17,7 @@ OPEN = set("và vì rồi nên để còn mà thì khi nếu nhưng với trong 
 GLUE = set("""pít tông|xi lanh|tua bin|động cơ|máy bơm|máy xúc|máy nén|máy bay|bê tông|khối van|thanh trượt|thanh thép|bánh răng|vành răng|bánh xích|mô tơ
 khung xích|tay gầu|thân máy|cánh tay|ống dầu|ống mềm|ống thép|đường ống|không khí|luồng khí|áp suất|nhiên liệu|lực đẩy|hộp số|ống chữ|chữ s|cùng lúc|một lúc|lên cao
 liên tục|gần như|bao giờ|khoảng trống|hơn nhiều|chậm lại|xuống tới|phía sau|phía trước|bên trong|bên ngoài|bên cạnh|bên kia|chiếc xe|cỗ máy|từ từ|chỉ cần
-xuyên qua|tạo ra|tăng lên|lao tới|quay lại|bay lên|leo lên|đưa lên|đẩy lên|bên dưới|bên trên|phần trăm|bảy mươi|tám mươi|hai mươi|ba mươi|năm mươi|bốn mươi|mươi tấn|mươi mét|mươi bốn|mươi bảy|trăm độ|nghìn bốn|mét rưỡi""".replace("\n", "|").split("|"))
+xuyên qua|tạo ra|tăng lên|lao tới|nặng ấy|hàng cánh|cánh quay|cánh đứng|bay lên|leo lên|đưa lên|đẩy lên|bên dưới|bên trên|phần trăm|bảy mươi|tám mươi|hai mươi|ba mươi|năm mươi|bốn mươi|mươi tấn|mươi mét|mươi bốn|mươi bảy|trăm độ|nghìn bốn|mét rưỡi""".replace("\n", "|").split("|"))
 bare = lambda w: w.strip(",.;:?!…\"“”").lower()
 
 def cut_cost(toks, m):
