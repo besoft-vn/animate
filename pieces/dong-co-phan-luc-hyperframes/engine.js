@@ -179,7 +179,7 @@ export function buildEngine() {
     for (const [tag, list] of [['.full', N20], ['.A', N20.filter((a) => !inB([CUT_A[0] - 0.0, CUT_A[1] + 0.05], a))], ['.B', N20.filter((a) => !inB([CUT_B[0] - 0.05, CUT_B[1] + 0.05], a))]]) { const g = group('fuel', root, tag); ins(g, cup, gm, list, T); ins(g, tip, gm, list, T); ins(g, stem, stemM, list); ins(g, flange, stemM, list); }
     // fuel manifold ring outside the case
     add(group('fuel', root, '.full'), new THREE.TorusGeometry(0.452, 0.007, 8, 90).rotateY(Math.PI / 2).translate(1.53, 0, 0), stemM); { const a = TAU - (CUT_A[1] - CUT_A[0]); add(group('fuel', root, '.A'), new THREE.TorusGeometry(0.452, 0.007, 8, 70, a).rotateY(Math.PI / 2).rotateX(CUT_A[1] + Math.PI / 2).translate(1.53, 0, 0), stemM); }
-    const ig = new THREE.CylinderGeometry(0.009, 0.007, 0.13, 10); ig.translate(1.60, 0.405, 0); for (const tag of ['.full', '.A', '.B']) ins(group('comb', root, tag), ig, mk('comb', 'statD'), [Math.PI * 2 / 3, -Math.PI * 2 / 3]);
+    const ig = new THREE.CylinderGeometry(0.009, 0.007, 0.13, 10); ig.translate(1.60, 0.405, 0); for (const tag of ['.full', '.A', '.B']) ins(group('comb', root, tag), ig, mk('comb', 'statD'), tag === '.A' ? [-Math.PI * 2 / 3] : [Math.PI * 2 / 3, -Math.PI * 2 / 3]);   // .A: the near one sits in the open sector, cut away with its case
   }
   // ================= turbine cases, inner platforms, rear frame, nozzle, plug
   shell('tcase', wall(G.rOut, (x) => G.rOut(x) + 0.014, 1.764, 1.868, 8), 'stat');

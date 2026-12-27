@@ -42,14 +42,19 @@ const NC = 2200, NB = 2600, NP = NC + NB, pr = prng(17), PT = Array.from({ lengt
 const flowG = new THREE.InstancedBufferGeometry(); flowG.setAttribute('position', new THREE.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3)); flowG.setIndex([0, 1, 2, 0, 2, 3]);
 const aA = new THREE.InstancedBufferAttribute(new Float32Array(NP * 3), 3), aB = new THREE.InstancedBufferAttribute(new Float32Array(NP * 3), 3), aC = new THREE.InstancedBufferAttribute(new Float32Array(NP * 4), 4), aW = new THREE.InstancedBufferAttribute(new Float32Array(NP), 1);
 for (const a of [aA, aB, aC, aW]) a.setUsage(THREE.DynamicDrawUsage); flowG.setAttribute('pa', aA); flowG.setAttribute('pb', aB); flowG.setAttribute('col', aC); flowG.setAttribute('wid', aW); flowG.instanceCount = NP;
-const flowM = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false,
+// flames: purely additive in the studio; in the flight they also cover what is behind them, so many layers stay orange instead of adding up to yellow
+const KO = { value: 0 }, FB = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+// under the dark blue title band (top 640 px) yellow would mix to lime: warm colours are pulled to orange there (flight only)
+const WB = { value: 0 }, wbG = `uniform float wb; vec3 warm(vec3 c) { float y = 1920.0 - gl_FragCoord.y, a = wb * (1.0 - smoothstep(440.0, 760.0, y)); return c.r > 0.9 ? vec3(c.r, min(c.g, mix(c.g, 0.42, a)), min(c.b, mix(c.b, 0.12, a))) : c; }
+`;
+const flowM = new THREE.ShaderMaterial({ transparent: true, uniforms: { wb: WB }, side: THREE.DoubleSide, depthWrite: false, toneMapped: false,
   vertexShader: `attribute vec3 pa, pb; attribute vec4 col; attribute float wid; varying vec4 vC; varying vec2 vQ; varying float vR;
     void main() { vec4 A = modelViewMatrix * vec4(pa, 1.0), B = modelViewMatrix * vec4(pb, 1.0); vec3 d = B.xyz - A.xyz; float L = length(d); vec3 mid = 0.5 * (A.xyz + B.xyz);
       vec3 dir = L > 1e-6 ? d / L : vec3(1.0, 0.0, 0.0); vec3 side = cross(dir, normalize(mid)); float sl = length(side); side = sl > 1e-4 ? side / sl : vec3(0.0, 1.0, 0.0);
       float w = max(wid, 0.0011 * -mid.z); vec3 up = normalize(cross(side, normalize(mid))); float along = L * 0.5 * sl + w;
       vec3 p = mid + up * (position.x * 2.0 - 1.0) * along + side * position.y * w; vC = col; vR = along / w; vQ = vec2((position.x * 2.0 - 1.0) * vR, position.y);
       float near = smoothstep(0.08, 0.35, -mid.z); vC.a *= near; gl_Position = projectionMatrix * vec4(p, 1.0); if (col.a < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
-  fragmentShader: `varying vec4 vC; varying vec2 vQ; varying float vR; void main() { float dx = max(abs(vQ.x) - (vR - 1.0), 0.0), r = length(vec2(dx, vQ.y)); float a = vC.a * (1.0 - smoothstep(0.35, 1.0, r)); if (a < 0.01) discard; gl_FragColor = vec4(vC.rgb, a); }` });
+  fragmentShader: wbG + `varying vec4 vC; varying vec2 vQ; varying float vR; void main() { float dx = max(abs(vQ.x) - (vR - 1.0), 0.0), r = length(vec2(dx, vQ.y)); float a = vC.a * (1.0 - smoothstep(0.35, 1.0, r)); if (a < 0.01) discard; gl_FragColor = vec4(warm(vC.rgb), a); }` });
 const flow = new THREE.Mesh(flowG, flowM); flow.frustumCulled = false; flow.renderOrder = 5; E.add(flow);
 const TC = [[0, [0.42, 0.74, 1.0]], [110, [0.62, 0.86, 1.0]], [350, [1.0, 0.93, 0.62]], [560, [1.0, 0.78, 0.36]], [1500, [1.0, 0.55, 0.16]], [3000, [1, 0.5, 0.1]]];
 const tcol = (c) => { let i = 0; while (i < TC.length - 2 && c > TC[i + 1][0]) i++; const u = clamp((c - TC[i][0]) / (TC[i + 1][0] - TC[i][0])); return TC[i][1].map((v, k) => lerp(v, TC[i + 1][1][k], u)); };
@@ -67,6 +72,7 @@ function poseAir(t) {
     aA.setXYZ(i, x0, r0 * Math.cos(a0), r0 * Math.sin(a0)); aB.setXYZ(i, x, r1 * Math.cos(a1), r1 * Math.sin(a1));
     let al = (p.core ? q.core : q.by) * clamp((lim - x) / 0.12) * clamp((x + 2.6) / 0.5) * clamp((8.6 - x) / 3.5);
     if (st) al *= clamp((x + 1.9) / 0.5); if (take && x > (p.core ? 3.0 : 2.2)) al *= 1 - jetK; if (take && x < -0.95) al *= 1 - real;
+    if (take && i % 5 < 3 && x < 0.3) al *= sm(seg(t, 64.0, 65.4));                  // fewer, clearly separate streaks while the air rushes in
     al *= clamp((tt - dA[ci]) / 0.15) * clamp((dA[ci] + dL[ci] - tt) / 0.3); if (p.core && i / NC > share) al = 0; const c = p.core ? tcol(G.tempC(x)) : TC[0][1]; aC.setXYZW(i, c[0], c[1], c[2], al * 0.92); aW.setX(i, (x > 0.9 && x < 1.5 && p.core ? 0.0034 : 0.0052) * p.s * (st && x > 3.1 ? 1.4 : 1));
   }
   for (const a of [aA, aB, aC, aW]) a.needsUpdate = true;
@@ -76,12 +82,12 @@ const NF = 20 * 34, fr0 = prng(8), FL = Array.from({ length: NF }, (_, i) => ({ 
 const soft = canvasTex(64, 64, (g) => { const k = g.createRadialGradient(32, 32, 0, 32, 32, 32); k.addColorStop(0, 'rgba(255,255,255,1)'); k.addColorStop(0.35, 'rgba(255,255,255,.55)'); k.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); });
 const flG = new THREE.InstancedBufferGeometry(); flG.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); flG.setIndex([0, 1, 2, 0, 2, 3]);
 const fP = new THREE.InstancedBufferAttribute(new Float32Array(NF * 4), 4), fC = new THREE.InstancedBufferAttribute(new Float32Array(NF * 4), 4); flG.setAttribute('ps', fP); flG.setAttribute('col', fC); flG.instanceCount = NF;
-const flM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { map: { value: soft } }, vertexShader: 'attribute vec4 ps, col; varying vec4 vC; varying vec2 vU; void main() { vec4 c = modelViewMatrix * vec4(ps.xyz, 1.0); vC = col; vC.a *= smoothstep(0.012, 0.11, -c.z); vU = position.xy * 0.5 + 0.5; c.xy += position.xy * ps.w; gl_Position = projectionMatrix * c; }', fragmentShader: 'uniform sampler2D map; varying vec4 vC; varying vec2 vU; void main() { gl_FragColor = vec4(vC.rgb, vC.a * texture2D(map, vU).a); }' });
+const flM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, ...FB, toneMapped: false, uniforms: { map: { value: soft }, wb: WB, ko: KO }, vertexShader: 'attribute vec4 ps, col; varying vec4 vC; varying vec2 vU; void main() { vec4 c = modelViewMatrix * vec4(ps.xyz, 1.0); vC = col; vC.a *= smoothstep(0.012, 0.11, -c.z); vU = position.xy * 0.5 + 0.5; c.xy += position.xy * ps.w; gl_Position = projectionMatrix * c; }', fragmentShader: wbG + 'uniform float ko; uniform sampler2D map; varying vec4 vC; varying vec2 vU; void main() { float a = vC.a * texture2D(map, vU).a; gl_FragColor = vec4(warm(vC.rgb) * a, a * ko); }' });
 const flames = new THREE.Mesh(flG, flM); flames.frustumCulled = false; flames.renderOrder = 6; E.add(flames);
 // flame tongues for the flight: long additive ribbons around the camera, moving rearward to the first vanes
 const NT = 520, tr0 = prng(44), TP = Array.from({ length: NT }, () => ({ u: tr0(), a: tr0() * TAU, f: tr0(), s: 0.6 + 0.8 * tr0(), c: tr0() }));
 const tG = new THREE.InstancedBufferGeometry(); tG.setAttribute('position', flowG.attributes.position); tG.setIndex([0, 1, 2, 0, 2, 3]); const tA = [3, 3, 4, 1].map((n) => new THREE.InstancedBufferAttribute(new Float32Array(NT * n), n)); ['pa', 'pb', 'col', 'wid'].forEach((k, i) => tG.setAttribute(k, tA[i])); tG.instanceCount = NT;
-const tM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending, vertexShader: flowM.vertexShader.replace('smoothstep(0.08, 0.35, -mid.z)', 'smoothstep(0.012, 0.075, -mid.z)'), fragmentShader: flowM.fragmentShader.replace('smoothstep(0.35, 1.0, r)', 'smoothstep(0.0, 1.0, r)') });
+const tM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, ...FB, uniforms: { wb: WB, ko: KO }, vertexShader: flowM.vertexShader.replace('smoothstep(0.08, 0.35, -mid.z)', 'smoothstep(0.012, 0.075, -mid.z)'), fragmentShader: flowM.fragmentShader.replace('smoothstep(0.35, 1.0, r)', 'smoothstep(0.0, 1.0, r)').replace('vec4(warm(vC.rgb), a)', 'vec4(warm(vC.rgb) * a, a * ko)').replace('void main', 'uniform float ko; void main') });
 const tongues = new THREE.Mesh(tG, tM); tongues.frustumCulled = false; tongues.renderOrder = 7; E.add(tongues);
 function poseTongues(t) {
   const k = K.inTake(t) ? sm(seg(t, 70.6, 71.8)) * (1 - sm(seg(t, 74.3, 74.8))) : 0; tongues.visible = k > 0.01; if (k <= 0.01) return;
@@ -156,6 +162,7 @@ function GLR(t) {
   cam.position.set(...C.pos); cam.up.set(...C.up); cam.lookAt(...C.tgt); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   fill.position.set(...C.pos); fill.intensity = inside * (0.5 - 0.38 * (take ? sm(seg(t, 70.8, 72)) * (1 - sm(seg(t, 74, 74.8))) : 0)); fill.distance = 3;
   if (flames.visible) { const m = st ? 0.9 : 0; const p = K.e2w(P, [1.66, 0.31 * Math.cos(m), 0.31 * Math.sin(m)]); fire.position.set(...p); fire.intensity = K.air(t).f * (st ? 0.22 : 0.10) * (1 + 0.08 * Math.sin(t * 23) + 0.06 * Math.sin(t * 37)); }
+  WB.value = K.inTake(t) ? 1 : 0; KO.value = K.inTake(t) ? 0.85 : 0;
   R.render(scene, cam);
 }
 window.GLR = GLR; GLR(window.__clock ? window.__clock.t : 0); window.__glready = true;

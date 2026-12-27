@@ -39,14 +39,16 @@
     return TAKE0 * Math.pow(0.94 * NREAL / TAKE0, sm(seg(t, RAMP[0], RAMP[1])));
   }
   const rho = (t) => (inTake(t) ? rps(t) / (0.94 * NREAL) : 1);         // world clock rate in the take (1 = real time)
+  const FIN = [[61.5, 3.9], [63.0, 3.9], [63.3, 3.5], [63.6, 3.0], [64.2, 2.35], [64.8, 1.6], [65.1, 1.2], [65.7, 0.72], [66.3, 0.36], [67.0, 0.2], [67.4, 0.16]];
   // air particle rate (display units: ≈ m/s at the fan)
   function flow(t) {
     const s = scene(t);
     if (s === 1 || s === 2) return 0;
     const v = [0, 0, 0, 0.55, 0.34, 0.36, 0.75, 0.5, 0.65, 0.85][s];
     if (s <= 9) return v;
-    const a = lerp(0.22, 0.16, sm(seg(t, 63.0, 65.0))), b = lerp(a, 0.42, sm(seg(t, 67.4, 68.8)));
-    return b * Math.pow(7 / 0.42, sm(seg(t, RAMP[0], RAMP[1])));
+    // up to the fan and out of the nozzle the air is always a little faster than the camera, so it is seen going in, not coming at the lens
+    if (t < 67.4) { let i = 0; while (i < FIN.length - 2 && t > FIN[i + 1][0]) i++; const p = FIN[i], q = FIN[i + 1]; return p[1] * Math.pow(q[1] / p[1], seg(t, p[0], q[0])); }
+    return lerp(0.16, 0.42, sm(seg(t, 67.4, 68.8))) * Math.pow(7 / 0.42, sm(seg(t, 75.4, 78.3)));
   }
   // ---------------- ground roll, rotation, lift-off (scene 1): real speeds; 737-800 class numbers (≈)
   const GEAR = { xm: 19.4, Rm: 0.565, xn: 4.1, Rn: 0.343 };
@@ -128,7 +130,7 @@
     5: [[1.05, 0.95, 2], [1.3, 0.78, 1.7], [1.653, 0.351, 0.05], [1.653, 0.342, 0.049], 26.0],
     6: [[5.6, 1.25, 3.6], [6, 1.1, 3.4], [2.871, 0.229, -0.036], [2.874, 0.231, -0.026], 35.7],
     7: [[-0.2, 1, 2.9], [0, 0.88, 2.7], [1.51, 0.141, 0.001], [1.507, 0.129, 0.003], 41.2],
-    8: [[-0.82, 1.792, 4.608], [0, 1.3, 3.9], [1.301, 0.268, -0.041], [1.546, 0.307, -0.038], 54.2],
+    8: [[-0.6, 1.7, 4.6], [-1, 1.5, 4.3], [1.261, 0.18, -0.005], [1.219, 0.152, 0.006], 58.6],      // whole fan, shaft and rear turbine all through the scene
     9: [[-3.9, 1.7, 3.9], [-3.6, 1.55, 3.7], [1.131, 0.151, -0.025], [1.119, 0.126, -0.028], 51.2],
   };
   // scene 1: chase the engine low beside the runway, then fall back ahead of the nose while the aircraft rotates and lifts off
@@ -191,7 +193,7 @@
     return { core: 0, by: 0, rc: 0, rb: 0, f: 0 };
   }
   // stretch of the engine that the shown particles run through (only density of the picture; motion is the same)
-  const dom = (t) => { const s = scene(t); return s === 4 ? [-0.6, 1.9] : s === 5 ? [0.6, 2.2] : s === 6 ? [0.8, 7.5] : s === 7 ? [0.4, 4.0] : inTake(t) ? (t < 78.6 ? [-3.2 + 1.6 * sm(seg(t, 64, 66)), 5.5] : [-1.6, 8.9]) : [-2.6, 8.9]; };
+  const dom = (t) => { const s = scene(t); return s === 4 ? [-0.6, 1.9] : s === 5 ? [0.6, 2.2] : s === 6 ? [0.8, 7.5] : s === 7 ? [0.4, 4.0] : inTake(t) ? (t < 78.6 ? [-3.2, 5.5] : [-1.6, 8.9]) : [-2.6, 8.9]; };
   // world → screen through a camera; returns [x, y, depth]
   function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
   function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
