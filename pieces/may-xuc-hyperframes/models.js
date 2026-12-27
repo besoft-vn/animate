@@ -61,7 +61,7 @@ export class Part {
     const a = L.a ?? 1;
     for (const k in this.mats) { const m = this.mats[k], u = m.userData, gl = k === 'chrome' ? 0 : L.glow || 0, o = u.o0 * a, tr = u.t0 || a < 0.985; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = o; m.depthWrite = u.t0 ? false : a > 0.6;
       if (gl > 0.003) { m.emissive.set(L.col || '#ff8a2a'); m.emissiveIntensity = 0.55 * gl; } else { m.emissive.copy(u.e0); m.emissiveIntensity = u.ei0; } }
-    this.g.traverse((o) => { if (o.isMesh && o.userData.cs === undefined) o.userData.cs = o.castShadow; if (o.isMesh) o.castShadow = o.userData.cs && a > 0.6; });
+    this.g.traverse((o) => { if (o.isMesh && o.userData.cs === undefined) o.userData.cs = o.castShadow; if (o.isMesh) { o.castShadow = o.userData.cs && a > 0.02; if (o.userData.cs && (a < 0.985 || this.dm)) o.customDepthMaterial = this.dm ||= fadeDepth(); } }); if (this.dm) this.dm.userData.a.value = a > 0.985 ? 2 : a;
   }
 }
 // ---------------------------------------------------------------- oil
@@ -70,6 +70,8 @@ const pulseTex = (() => { let t = null; return () => t || (t = canvasTex(64, 8, 
 // brighter version for the hoses the camera follows: full colour between the pulses, pale core in each pulse
 const litTex = (() => { let t = null; return () => t || (t = canvasTex(64, 8, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, 0); for (const [u, k] of [[0, 0.62], [0.42, 0.62], [0.6, 1], [0.8, 1], [0.95, 0.62], [1, 0.62]]) { const v = Math.round(255 * k); g.addColorStop(u, `rgb(${v},${v},${v})`); } c.fillStyle = g; c.fillRect(0, 0, w, h); })); })();
 // a hose / pipe with an oil glow that runs along it. pts may change every frame (set()).
+// shadow of a part that fades: the shadow map keeps only the share `a` of its texels (4 × 4 ordered pattern), so the shadow gets lighter evenly instead of snapping off
+const fadeDepth = () => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), a = { value: 2 }; m.userData.a = a; m.onBeforeCompile = (s) => { s.uniforms.uFade = a; s.fragmentShader = 'uniform float uFade;\n' + s.fragmentShader.replace('void main() {', 'void main() { { vec2 q = mod(floor(gl_FragCoord.xy), 4.0), h = floor(q / 2.0), l = q - 2.0 * h; float b = 4.0 * (2.0 * l.x + 3.0 * l.y - 4.0 * l.x * l.y) + (2.0 * h.x + 3.0 * h.y - 4.0 * h.x * h.y); if ((b + 0.5) / 16.0 > uFade) discard; }'); }; return m; };
 export class Line {
   constructor(parent, r, base = 'rubber', { period = 0.34, seg = 36, n = 8, lit = 0 } = {}) {
     this.r = r; this.seg = seg; this.n = n; this.period = period; const nv = (seg + 1) * (n + 1); this.geo = new THREE.BufferGeometry();
@@ -480,14 +482,21 @@ export function buildValveStudio() {
   const bot = yc - HB - 0.02, lP = LN(0.02, 0.1, [[0.20, bot - 0.10, -0.6], [0.08, bot - 0.09, -0.32], [0.015, bot - 0.075, -0.13], [0, bot - 0.045, -0.06], [0, bot, -0.05]]), lT1 = LN(0.017, 0.1, [[X.T1, bot, -0.05], [X.T1, bot - 0.09, -0.05], [X.T1 - 0.04, bot - 0.15, -0.1], [X.T1 - 0.1, bot - 0.2, -0.2]]), lT2 = LN(0.017, 0.1, [[X.T2, bot, -0.05], [X.T2, bot - 0.06, -0.05], [X.T2 + 0.06, bot - 0.10, -0.1], [X.T2 + 0.16, bot - 0.13, -0.2]]);
   const e = HW + CP / 2, pl = LN(0.009, 0.07, [[-0.10, jy + 0.02, 0.055], [-0.22, jy, 0.055], [-0.42, jy + 0.03, 0.05], [-e + 0.02, jy + 0.16, 0.04], [-e, yc - 0.2, 0.0], [-e, yc - 0.07, -0.02]]), pr = LN(0.009, 0.07, [[0.10, jy + 0.02, 0.055], [0.22, jy, 0.055], [0.42, jy + 0.03, 0.05], [e - 0.02, jy + 0.16, 0.04], [e, yc - 0.2, 0.0], [e, yc - 0.07, -0.02]]);
   const col = (m, c) => { m.material.color.set(c); };
+  // drops in the oil: along the open passages (behind the spool, so the neck hides them where the oil flows round it) and in the two chambers of the cylinder
+  const ND = 26, DS = 0.045, dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0065, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff2dc', toneMapped: false, transparent: true, opacity: 0.85 }), 4 * ND); dots.frustumCulled = false; g.add(dots); const dm = new THREE.Matrix4(), zD = -0.0195;
+  const way = (pts, u) => { for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (u <= l) { const k = u / l; return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k]; } u -= l; } return null; };
+  const wIn = [[0, -HB], [0, 0.045], [0.135, 0.045], [0.15, 0.10], [0.15, HB]], wOut = [[-0.15, HB], [-0.15, 0.10], [-0.165, 0.045], [-0.29, 0.045], [-0.29, -HB]];      // spool to the right: P → B, A → T1; mirrored for the other side
+  const cdot = (() => { const r = prng(9); return Array.from({ length: ND * 2 }, () => [r(), (r() * 2 - 1) * 0.055]); })();
   // j joystick −1…1, s spool −1…1, q cylinder position (m), Q absolute oil travel
   function update(j, s, q, Q, vo) {
     const x = s * VALVE.sh; sp.position.x = x; js.rotation.z = -j * 0.2; const a0 = X.A - L + x, a1 = X.A + L + x, b0 = X.B - L + x, b1 = X.B + L + x;
     O.ch[0].set(-0.405 + x, a0, -bh, bh); O.ch[1].set(a1, b0, -bh, bh); O.ch[2].set(b1, 0.405 + x, -bh, bh); col(O.ch[0], OIL.lo); col(O.ch[1], OIL.hi); col(O.ch[2], OIL.lo);
-    const op = Math.abs(vo) > 0.001, cB = op ? (vo > 0 ? OIL.hi : OIL.lo) : OIL.off, cA = op ? (vo > 0 ? OIL.lo : OIL.hi) : OIL.off; for (const k of ['T1', 'T2']) O[k].forEach((m) => col(m, OIL.lo)); O.P.forEach((m) => col(m, OIL.hi)); O.A.forEach((m) => col(m, cA)); O.B.forEach((m) => col(m, cB));
+    const op = Math.abs(vo) > 0.001, mixC = (c) => new THREE.Color(OIL.off).lerp(new THREE.Color(c), Math.min(1, Math.abs(vo) * 4)), cB = op ? mixC(vo > 0 ? OIL.hi : OIL.lo) : new THREE.Color(OIL.off), cA = op ? mixC(vo > 0 ? OIL.lo : OIL.hi) : new THREE.Color(OIL.off); for (const k of ['T1', 'T2']) O[k].forEach((m) => col(m, OIL.lo)); O.P.forEach((m) => col(m, OIL.hi)); O.A.forEach((m) => col(m, cA)); O.B.forEach((m) => col(m, cB));
     const xp = 0.17 - q; rn.position.x = xp; const set = (m, a, b) => { m.scale.x = Math.max(1e-3, b - a); m.position.set((a + b) / 2, cy, 0); }; set(oC, xp + 0.035, x1); set(oR, x0, xp - 0.035); col(oC, cB); col(oR, cA);
     lA.flow(1, cA, -q * 3); lB.flow(1, cB, q * 3); lP.flow(1, OIL.hi, Q * 3); lT1.flow(1, OIL.lo, vo > 0 ? Q * 3 : 0); lT2.flow(1, OIL.lo, vo < 0 ? Q * 3 : 0);
     const pL = Math.max(0, j), pR = Math.max(0, -j); col(O.pl, pL > 0.04 ? OIL.pi : '#4d5a4a'); col(O.pr, pR > 0.04 ? OIL.pi : '#4d5a4a'); O.pl.set(-HW - CP + 0.025, -0.485 + x, -bh - 0.008, bh + 0.008); O.pr.set(0.485 + x, HW + CP - 0.025, -bh - 0.008, bh + 0.008); pl.flow(0.35 + 0.65 * pL, pL > 0.04 ? OIL.pi : '#5a6a56', x * 2); pr.flow(0.35 + 0.65 * pR, pR > 0.04 ? OIL.pi : '#5a6a56', -x * 2);
+    const mv = Math.min(1, Math.abs(vo) * 8), sg0 = vo < 0 ? -1 : 1; let di = 0; for (const w0 of [wIn, wOut]) for (let i = 0; i < ND; i++) { const c = mv > 0.02 ? way(w0, ((Q * 3) % DS) + i * DS) : null; if (c) { dm.makeScale(mv, mv, mv); dm.setPosition(sg0 * c[0], yc + c[1], zD); } else dm.makeScale(0, 0, 0); dots.setMatrixAt(di++, dm); }
+    for (let i = 0; i < ND * 2; i++) { const cap = i < ND, a = (cap ? xp + 0.035 : x0) + 0.008, b = (cap ? x1 : xp - 0.035) - 0.008, [r0, y] = cdot[i]; dm.makeTranslation(a + (b - a) * r0, cy + (cap ? y : Math.sign(y) * (0.046 + Math.abs(y) * 0.32)), 0.003); dots.setMatrixAt(di++, dm); } dots.instanceMatrix.needsUpdate = true;
     spr.forEach((m, i) => { const sg = i ? 1 : -1, xa = sg * 0.498 + x, xb = sg * (HW + CP - 0.027), pts = []; for (let k = 0; k <= 90; k++) { const u = k / 90, a = u * TAU * 6; pts.push(V(xa + (xb - xa) * u, yc + 0.046 * Math.cos(a), -0.012 + 0.046 * Math.sin(a))); } m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 150, 0.0048, 6, false); });
     return { x };
   }

@@ -29,7 +29,8 @@ Màu: dầu cao áp **cam**, dầu về **xanh**, dầu điều khiển **lục*
 node tools/simcheck.mjs && node tools/layoutcheck.mjs
 node tools/audio.mjs                       # cần sfx/*.mp3; thiếu file nào thì báo và bỏ qua
 npx hyperframes@0.10.9 check
-npx hyperframes@0.10.9 render --output renders/final.mp4
+# render theo cảnh, tối đa 3 tiến trình, mỗi tiến trình một HOME và TMPDIR riêng; cắt tại 9.5 19.5 30 40.5 54 71 82.5 (cú máy liền là một đoạn)
+npx hyperframes@0.10.9 render --workers 1 --quality high --start 54 --end 71 --output seg/s6.mp4   # s1–s8 = 285 + 300 + 315 + 315 + 405 + 510 + 345 + 390 = 2865 khung
 ```
-Nếu render một lượt quá lâu: render từng đoạn `--start/--end` rồi nối bằng ffmpeg concat như ở `dau-may-tau-hoa-hyperframes/README.md`.
-Trước khi render phải có đủ `sfx/*.mp3` và chạy lại `node tools/audio.mjs` (audio.wav hiện tại chỉ có nhạc nền).
+Nối: tách từng đoạn `-c copy -bsf:v h264_mp4toannexb`, `cat`, ghép audio.wav → `renders/final.mp4`; `upload.mp4` = crf 19, giữ nguyên tiếng; `phone-720.mp4`. Render nhanh trong container: xem mục cùng tên ở `dong-co-phan-luc-hyperframes/README.md` (đã so 6 khung: giống hệt từng điểm ảnh).
+Trước khi render phải có đủ `sfx/*.mp3` và chạy lại `node tools/audio.mjs`.
