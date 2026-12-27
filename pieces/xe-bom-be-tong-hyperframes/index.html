@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="xb-time.js"></script>
+    <script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.min.js" } }</script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #gl, #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="92.5" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="gl" class="clip" width="1080" height="1920" data-start="0" data-duration="92.5" data-track-index="0"></canvas>
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="92.5" data-track-index="1" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="92.5" data-track-index="2" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Xe bơm bê tông" — 3D (Three.js world in the module script below), SVG text overlay here. Clock, geometry, cameras: xb-time.js.
+    //  Story: outside → one cylinder (gaps) → two cylinders (but where does the pipe go?) → the S-tube → oil cylinders → engine →
+    //  ONE continuous move with the concrete up to the slab → outriggers + unfolding boom → end card.
+    //  Colours: PUSH orange · SUCK blue · numbers YELLOW. Text 30–96 px, only in y 288–1248.
+    // =====================================================================================================
+    const K = window.XB, T = K.T, S = K.S, DUR = K.DUR;
+    const clamp = K.clamp, lerp = K.lerp, seg = K.seg, sm = K.sm;
+    const fin = (t, a, d = 0.4) => sm(seg(t, a, a + d));
+    const f1 = (v) => v.toFixed(1);
+    const P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6', CYAN = '#6fe3ff', PUSH = '#ff9a3c', SUCK = '#5cb4ff', YEL = '#ffd25c';
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`);
+    const ln = (a, b, col, w, ex = '') => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${f1(w)}" ${ex}/>`;
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const DEFS = `<defs><linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.62"/><stop offset="0.45" stop-color="#0d121c" stop-opacity="0.72"/><stop offset="0.8" stop-color="#0d121c" stop-opacity="0.66"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient></defs>`;
+
+    // =============================== SCREEN TEXT ===============================
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    function title(line, sub, pillTxt, topic = 'XE BƠM BÊ TÔNG', topicCol = KCOL) {
+      let s = TX(120, 332, topic, 32, topicCol, 800, 'start', 'letter-spacing="3"');
+      if (pillTxt) { const w = [...pillTxt].length * 30 * 0.57 + 36; s += `<rect x="${f1(886 - w)}" y="352" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(886 - w / 2, 385, pillTxt, 30, GREY, 700, 'middle'); }
+      s += TX(120, 470, line, 64, WH, 800, 'start', 'letter-spacing="-1"');
+      if (sub) s += TX(120, 530, sub, 34, GREY, 700);
+      return s;
+    }
+    function pillOnly(txt) { const w = [...txt].length * 30 * 0.57 + 36; return `<rect x="${f1(886 - w)}" y="352" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(886 - w / 2, 385, txt, 30, GREY, 700, 'middle'); }
+const takePill = (t) => { const m = T.ramp[1] - 0.2; return t < m ? op(1 - sm(seg(t, m - 0.3, m)), pillOnly('chậm lại')) : op(sm(seg(t, m, m + 0.3)), pillOnly('tốc độ thật')); };
+    let LID = 0;
+    function chip(x, y, str, size, anchor = 'start', a = 0.82) {
+      const wd = [...str].length * size * 0.56, bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x;
+      return `<rect x="${f1(bx - 12)}" y="${f1(y - size * 0.92)}" width="${f1(wd + 24)}" height="${f1(size * 1.22)}" rx="12" fill="${OUT}" opacity="${a}"/>`;
+    }
+    // label with a leader ending exactly on the projected 3D point
+    function label(str, x, y, px, py, al, col = WH, anchor = 'start', size = 36) {
+      if (al <= 0.01) return '';
+      const id = ++LID, wd = [...str].length * size * 0.57, h = size + 8;
+      const bx = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x, top = y - size, bot = top + h;
+      let lx = Math.min(Math.max(px, bx + 12), bx + wd - 12), ly = py > bot ? bot : top - 6;
+      if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > bx + wd / 2 ? bx + wd + 10 : bx - 10; }
+      const s = `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5);
+      return `<g opacity="${al.toFixed(2)}">${s}<circle cx="${f1(px)}" cy="${f1(py)}" r="8" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + chip(x, y, str, size, anchor) + TX(x, y, str, size, col, 800, anchor, `data-l="${id}" ${HALO}`) + '</g>';
+    }
+    function hero(str, x, y, al, col, anchor = 'start', cap = '', size = 88) {
+      if (al <= 0.01) return '';
+      const id = ++LID;
+      let s = chip(x, y - size * 0.12, str, size * 0.95, anchor, 0.7) + TX(x, y, str, size, col, 900, anchor, `data-l="${id}" letter-spacing="-2" ${HALO}`);
+      const cy = y + Math.round(Math.max(52, size * 0.5));
+      if (cap) s += chip(x, cy, cap, 34, anchor) + TX(x, cy, cap, 34, GREY, 700, anchor, `data-l="${id}" ${HALO}`);
+      return op(al, s);
+    }
+    const FOC = (id, pts) => `<!--F:${id}-->` + pts.map((p) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="0" fill="none"/>`).join('') + '<!--/F-->';
+    const pj = (c, p) => K.project(c, p);
+    const PP = (c, p) => pj(c, K.pw(p));                         // pump frame → screen
+    const ok = (p, y0 = 600, y1 = 1480) => p[2] > 0.2 && p[0] > 60 && p[0] < 1020 && p[1] > y0 && p[1] < y1;
+    const bx = (c, b, f = (q) => q) => { const o = []; for (const x of [b[0], b[1]]) for (const y of [b[2], b[3]]) for (const z of [b[4], b[5]]) { const s = pj(c, f([x, y, z])); if (s[2] > 0.2) o.push(s); } return o; };
+
+    // flow strip: concrete leaving the pump over the last 9 s (scene 2: gaps; scene 4: almost none)
+    const flowRate = (t) => { const p = K.pump(t), q = K.pump(t - 0.02), one = K.scene(t) === 2; if (one && !p.even) return 0; return p.pushing && p.k === q.k ? Math.max(0, (p.x - q.x) / 0.02) : 0; };
+    function strip(t, t0, y, col) {
+      const x0 = 120, x1 = 540, N = 160, WIN = 9, a = fin(t, t0, 0.4), pts = []; let mx = 1.09 * 0.86 / (K.rates(t)[0] * K.FP);
+      for (let i = 0; i <= N; i++) { const tt = t - WIN * (1 - i / N); if (tt < t0) continue; pts.push([lerp(x0 + 14, x1 - 14, i / N), y + 84 - 56 * clamp(flowRate(tt) / mx, 0, 1.05)]); }
+      if (pts.length < 2) return '';
+      const area = [[pts[0][0], y + 84], ...pts, [pts[pts.length - 1][0], y + 84]], e = pts[pts.length - 1];
+      return op(a, `<rect x="${x0}" y="${y - 24}" width="${x1 - x0}" height="122" rx="14" fill="${OUT}" opacity="0.8"/>` + TX(x0 + 16, y + 10, 'dòng bê tông trong ống', 30, GREY, 700) + `<polygon points="${P(area)}" fill="${col}" opacity="0.35"/>` + pline(pts, col, 5) + `<circle cx="${f1(e[0])}" cy="${f1(e[1])}" r="8" fill="${WH}"/>`);
+    }
+    // role words next to the cylinders (orange = đẩy, blue = hút)
+    function roles(t, c, z, only) {
+      const p = K.pump(t), vis = p.pushing ? Math.min(1, p.f / 0.05, (K.FP - p.f) / 0.05) : 0; let s = '';
+      for (const [sd, push] of [[-1, p.even], [1, !p.even]]) { if (only !== undefined && sd !== only) continue;  const q = PP(c, [sd * (K.PU.cx + K.PU.ro + 0.03), 0, z]), id = ++LID, str = push ? 'đẩy' : 'hút', x = clamp(q[0] + sd * 14, sd < 0 ? 200 : 300, 800); s += op(vis, chip(x, q[1], str, 44, sd < 0 ? 'end' : 'start', 0.75) + TX(x, q[1], str, 44, push ? PUSH : SUCK, 900, sd < 0 ? 'end' : 'start', `data-l="${id}" ${HALO}`)); }
+      return s;
+    }
+
+    // =============================== SCENES ===============================
+    function scene1(t, C) {
+      let O = op(fin(t, T.title1), title('Bê tông tự leo cao?', 'Đặc sệt, đầy đá, vẫn lên sàn tầng 10', ''));
+      O += hero('≈ 27 m', 120, 690, fin(t, T.hero1), YEL, 'start', 'cao bằng 9 tầng nhà', 96);
+      return { O, F: '' };
+    }
+    function scene2(t, C) {
+      let O = title('Thử với một xi lanh', 'Hút rồi đẩy: dòng chảy bị ngắt quãng', 'chậm lại');
+      O += strip(t, S[1] + 0.3, 600, PUSH) + roles(t, C.main, -0.5, -1);
+      return { O, F: FOC('rig', bx(C.main, [-0.32, 0.0, -0.13, 0.13, -1.4, 0.65], K.pw)) };
+    }
+    function scene3(t, C) {
+      const w = sm(seg(t, T.turn3 - 0.3, T.turn3)), v = sm(seg(t, T.turn3, T.turn3 + 0.3));
+      let O = op(1 - w, title('Thêm xi lanh thứ hai', 'Bên này đẩy thì bên kia hút', 'chậm lại')) + op(v, title('Nối vào ống cách nào?', 'Chưa có van, bê tông lại rơi ra phễu', 'chậm lại'));
+      O += roles(t, C.main, -0.42);
+      return { O, F: FOC('cyl', bx(C.main, [-0.3, 0.3, -0.13, 0.13, -1.4, 0.6], K.pw)) };
+    }
+    function scene4(t, C) {
+      const w = sm(seg(t, 33.0, 33.3)), v = sm(seg(t, 33.3, 33.6)); let O = title('Ống chữ S lắc qua lại', '', 'chậm lại') + op(1 - w, TX(120, 530, 'Luôn áp vào xi lanh đang đẩy', 34, GREY, 700)) + op(v, TX(120, 530, 'Nhờ vậy dòng chảy gần như liên tục', 34, GREY, 700));
+      const ps = K.pump(t), p = PP(C.main, K.sPump(0.45, ps.sig * K.PU.th));
+      O += label('ống chữ S', 500, 1225, p[0], p[1] + 30, fin(t, T.lab4) * (1 - sm(seg(t, 28.2, 28.7))) * (ok(p) ? 1 : 0), YEL, 'start', 40);
+      if (t > T.drop4[1] + 0.3) O += roles(t, C.main, -0.42);
+      return { O, F: FOC('S', bx(C.main, [-0.32, 0.32, -0.13, 0.4, -1.0, 0.8], K.pw)) };
+    }
+    function scene5(t, C) {
+      let O = title('Dầu ép đẩy piston', 'Piston dầu và piston bê tông chung cần', 'chậm lại');
+      const p = PP(C.main, [-0.3, -0.03, -2.3]);
+      O += label('hộp nước: rửa, làm mát', 130, 800, p[0], p[1], fin(t, T.lab5) * (ok(p) ? 1 : 0), CYAN, 'start', 34);
+      return { O, F: '' };
+    }
+    function scene6(t, C) {
+      let O = title('Sức từ động cơ xe', 'Động cơ quay bơm, bơm ép dầu tới piston', 'minh hoạ');
+      const p = pj(C.main, [0.1, 1.15, -1.0]);
+      O += label('bơm thuỷ lực', 440, 720, p[0], p[1], fin(t, T.lab6) * (ok(p) ? 1 : 0), PUSH, 'start', 40);
+      return { O, F: '' };
+    }
+    function scene7(t, C) {
+      const a = 1 - sm(seg(t, 56.2, 56.7)), h = Math.max(0, C.main.focus[1]);
+      let O = op(a, title('Theo dòng bê tông', 'Từ phễu, qua ống chữ S, lên sàn tầng 10', '')) + takePill(t);
+      if (t > 58) O += hero(`${Math.min(27, h).toFixed(0)} m`, 120, 470, fin(t, 58.6), YEL, 'start', h > 26.5 && t > 73 ? 'sàn tầng 10' : 'độ cao', 96);
+      return { O, F: '' };
+    }
+    function scene8(t, C) {
+      let O = title('Vì sao xe không lật?', 'Bốn chân xoè rộng trước, cần mới vươn', 'tua nhanh');
+      O += hero('≈ 8,5 m', 120, 1180, fin(t, T.hero8) * (1 - sm(seg(t, 81.7, 82.0))), YEL, 'start', 'bề ngang hai chân sau', 88);
+      return { O, F: '' };
+    }
+    function scene9(t, C) {
+      const cd = fin(t, T.card9 + 0.1, 0.5), id = ++LID, L = (i) => fin(t, T.card9 + 0.15 + 0.12 * i, 0.3), A = `data-l="${id}"`;
+      let O = op(cd, `<rect x="0" y="0" width="1080" height="1920" fill="${OUT}" opacity="0.45"/><rect x="104" y="590" width="780" height="600" rx="20" fill="${OUT}" opacity="0.94" stroke="#3a4658" stroke-width="2"/>` +
+        op(L(0), TX(134, 676, 'Hai xi lanh', 58, WH, 900, 'start', A) + TX(134, 748, 'thay nhau đẩy,', 58, WH, 900, 'start', A)) +
+        op(L(1), TX(134, 820, 'ống chữ S lắc', 58, CYAN, 900, 'start', A) + TX(134, 892, 'theo bên đẩy.', 58, CYAN, 900, 'start', A)) +
+        op(L(2), TX(134, 966, '✓ Dòng chảy gần như liên tục', 34, YEL, 800, 'start', A)) +
+        op(L(3), TX(134, 1018, '✓ Dầu ép lấy sức từ động cơ', 34, YEL, 800, 'start', A)) +
+        op(L(4), TX(134, 1070, '✓ Chân chống giữ xe khỏi lật', 34, YEL, 800, 'start', A)) +
+        op(L(5), TX(134, 1144, 'Kích thước, tốc độ: minh hoạ, ≈', 30, KCOL, 700, 'start', A)));
+      O += op(cd, title('Xe bơm bê tông', 'Tóm lại', ''));
+      return { O, F: '' };
+    }
+
+    // =============================== RENDER ===============================
+    const SC = [scene1, scene2, scene3, scene4, scene5, scene6, scene7, scene8, scene9];
+    const CUTS = S.slice(1, K.NS);
+    function dip(t) { let a = 0; for (const c of CUTS) if (c !== S[4]) a = Math.max(a, 1 - Math.abs(t - c) / 0.22); return clamp(a); }
+    function render(t) {
+      LID = 0;
+      const sc = K.scene(t), C = K.cams(t), r = SC[sc - 1](t, C);
+      let s = DEFS + r.F + `<rect x="0" y="0" width="1080" height="640" fill="url(#tb)" opacity="${(sc === 7 ? 1 - 0.75 * sm(seg(t, 56.2, 57)) : 1).toFixed(3)}"/>` + r.O;
+      const d = dip(t); if (d > 0.01) s += `<rect width="1080" height="1920" fill="${OUT}" opacity="${(0.9 * d).toFixed(3)}"/>`;
+      document.getElementById('stage').innerHTML = s;
+      if (window.GLR) window.GLR(t);
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    window.__clock = clock;
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl;
+    tl.seek(0);
+    render(0);
+    </script>
+    <script type="module">
+    // =============================== WEBGL WORLD (Three.js r170, SwiftShader-friendly) ===============================
+    import * as THREE from 'three';
+    import { makeEnv, buildPump, buildLine, buildBoom, buildTruck, buildMixer, buildSite, buildRig, buildWorker, part, put, stones, pasteMat, PAT, NP, VT, streamPos, hash } from './models.js';
+    const K = window.XB, T = K.T, S = K.S, PU = K.PU, Vs = PU.Vs;
+    const clamp = K.clamp, sm = K.sm, seg = K.seg, lerp = K.lerp, mod = (x, m) => ((x % m) + m) % m;
+    const canvas = document.getElementById('gl');
+    const R = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    R.setPixelRatio(1); R.setSize(1080, 1920, false);
+    R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12; R.outputColorSpace = THREE.SRGBColorSpace; R.localClippingEnabled = true;
+    R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
+    const scene = new THREE.Scene(); scene.environment = makeEnv(R); scene.environmentIntensity = 0.8; const fog = new THREE.Fog('#d3dde6', 120, 900);
+    const mkSky = (a, b, pw) => { const g = new THREE.SphereGeometry(1400, 32, 24), col = [], top = new THREE.Color(a), hor = new THREE.Color(b), pos = g.attributes.position; for (let i = 0; i < pos.count; i++) { const y = Math.max(0, pos.getY(i) / 1400), c = hor.clone().lerp(top, Math.pow(y, pw)); col.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); m.renderOrder = -10; scene.add(m); return m; };
+    const sky = mkSky('#7fa7d4', '#e1e8ee', 0.5);
+    const hemi = new THREE.HemisphereLight('#dfe9f5', '#5f574e', 1.05); scene.add(hemi);
+    const sun = new THREE.DirectionalLight('#fff3e2', 2.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; scene.add(sun, sun.target);
+    const SUN_OUT = new THREE.Vector3(0.75, 1, 0.55).normalize(), SUN_IN = new THREE.Vector3(0.45, 1, 0.35).normalize();
+
+    // ---------- models
+    const site = buildSite(); scene.add(site.g);
+    const truck = buildTruck(); scene.add(truck.g);
+    const boom = buildBoom(); scene.add(boom.g);
+    const line = buildLine(); scene.add(line.g);
+    const { root: pumpG, A } = buildPump(); scene.add(pumpG);
+    const rig = buildRig(); scene.add(rig.g);
+    const mixer = buildMixer(); mixer.g.rotation.y = Math.PI; mixer.g.position.set(0, 0, 6.12); scene.add(mixer.g);
+    const RING = 16 * 6, GR = 20 * 6, near = K.PATH.filter((q) => q.s < 2.45).length;     // short piece of pipe shown in the studio scenes
+    // end hose while the boom unfolds: tied back along the last section, swings down at the end
+    const hoseF = new THREE.Mesh(new THREE.CylinderGeometry(K.RP + 0.014, K.RP + 0.014, 2.75, 18), line.hoseM); hoseF.castShadow = true; scene.add(hoseF);
+    // concrete from the mixer: sheet on the chute + falling stream + stones
+    const MX = (p) => [-p[0], p[1], 6.12 - p[2]];                       // mixer local → world
+    const chute = (() => { const a = MX(mixer.chute.a), b = MX(mixer.chute.b), d = K.norm(K.sub(b, a)), L = K.len(K.sub(b, a)), up = [0, 1, 0], n = K.norm(K.sub(up, [d[0] * d[1], d[1] * d[1], d[2] * d[1]])), v = 1.15, yEnd = 1.5;
+      const P = (s) => { if (s <= L) return { p: K.add(K.add(a, d, s), n, -0.12), d, w: 1 }; const q = (s - L) / v, p = K.add(K.add(b, d, v * q), n, -0.12); p[1] -= 4.9 * q * q; return { p, d: K.norm([d[0] * v, d[1] * v - 9.8 * q, d[2] * v]), w: 1 }; };
+      let Lt = L; while (P(Lt).p[1] > yEnd) Lt += 0.01; return { P, L, Lt, v }; })();
+    const cSheet = (() => { const n = 60, m = 10, g = new THREE.PlaneGeometry(1, 1, m, n), p = g.attributes.position, uv = g.attributes.uv; for (let j = 0; j <= n; j++) { const s = lerp(0.05, chute.Lt, j / n), f = chute.P(s), fall = clamp((s - chute.L) / 0.5), wd = lerp(0.16, 0.1, fall), nn = K.norm(K.cross(f.d, [1, 0, 0])); for (let i = 0; i <= m; i++) { const u = i / m * 2 - 1, bulge = 0.045 * (1 - u * u) + 0.012 * Math.sin(i * 2.3 + j * 0.9), k = j * (m + 1) + i, q = K.add(K.add(f.p, [1, 0, 0], u * wd), nn, (nn[1] < 0 ? -1 : 1) * bulge); p.setXYZ(k, ...q); uv.setXY(k, u * 0.3, s); } } g.computeVertexNormals(); const mt = pasteMat(1, 2); mt.side = THREE.DoubleSide; const o = new THREE.Mesh(g, mt); o.receiveShadow = true; scene.add(o); return { o, mt }; })();
+    const cStones = stones(260); scene.add(cStones);
+    // concrete falling out of the end hose
+    const hd = [-0.03, -1, 0.02], pourM = pasteMat(2, 1); const pourC = new THREE.Mesh((() => { const g = new THREE.CylinderGeometry(K.RP * 0.95, K.RP * 1.15, 0.6, 22, 8, true); return g; })(), pourM); pourC.position.set(K.HEND[0], K.HEND[1] - 0.3, K.HEND[2]); scene.add(pourC);
+    // ---------- workers. pos/yaw in the world; each pose uses hand targets given in WORLD space
+    const HE = K.HEND, mkW = (o) => { const w = buildWorker(o); scene.add(w.g); w.g.updateMatrixWorld(); w.loc = (p) => { const v = w.g.worldToLocal(new THREE.Vector3(...p)); return [v.x, v.y, v.z]; }; return w; };
+    const Y0 = K.SLAB, W1 = mkW({ vest: '#e8792b', hat: '#f2c21b', pos: [HE[0] - 0.56, Y0 + 0.1, HE[2] + 0.36], yaw: -1.0 }), W2 = mkW({ vest: '#c8d43a', hat: '#e8ecef', pants: '#3a3f46', pos: [HE[0] - 1.6, Y0 + 0.12, HE[2] + 0.5], yaw: -Math.PI * 0.35 }), W3 = mkW({ vest: '#e8792b', hat: '#2f6fc0', pants: '#4a4438', pos: [HE[0] + 1.55, Y0 + 0.1, HE[2] + 1.3], yaw: Math.PI * 0.32 });
+    const W4 = mkW({ vest: '#c8d43a', hat: '#f2c21b', pos: [2.75, 0.02, 5.7], yaw: Math.PI * 0.42 }), W5 = mkW({ vest: '#e8792b', hat: '#e8ecef', pants: '#3a3f46', pos: [-1.95, 0.02, 5.35], yaw: -Math.PI * 0.42 });
+    const tool = (r, L, c) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 10), new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 })); m.castShadow = true; scene.add(m); return m; };
+    const rake = tool(0.014, 1.9, '#b98d55'), rakeH = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.09, 0.03), new THREE.MeshStandardMaterial({ color: '#8b959e', roughness: 0.5, metalness: 0.5 })); scene.add(rakeH); const remote = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.2), new THREE.MeshStandardMaterial({ color: '#e2a51c', roughness: 0.5 })); scene.add(remote);
+    const upv = new THREE.Vector3(0, 1, 0), setRod = (m, a, b) => { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.quaternion.setFromUnitVectors(upv, d.normalize()); };
+
+    // ---------- camera
+    const camC = new THREE.PerspectiveCamera(50, 1080 / 1920, 0.08, 2400);
+    const PUSH = new THREE.Color('#ff7a18'), SUCK = new THREE.Color('#2f8fff');
+    const place = (a, x) => ({ p: [0, 0, 0] });
+
+    // stones in S-tube and pipe: label v = Q − q − m·Vs (0 = S-tube mouth)
+    function pipeStones(Q, vA, vB) {
+      const I = line.stones, J = A.sStones; let n = 0, k = 0; const m0 = Math.floor((Q - vB) / Vs) - 1, m1 = Math.ceil((Q - vA) / Vs) + 1;
+      for (let m = m0; m <= m1; m++) for (let i = 0; i < NP; i++) { const o = PAT[i], v = Q - o.q - m * Vs, id = i; if (v < 0.0003 || v < vA || v > vB) continue;
+        if (v < K.VS0) { if (k >= J.instanceMatrix.count) continue; const z = K.zOfV(v), q = K.sLocal(z), a = K.sLocal(Math.max(0, z - 0.005)), b = K.sLocal(Math.min(PU.SL, z + 0.005)), d = K.norm(K.sub(b, a)), w = [0, d[2], -d[1]], r = K.sRad(z) * 0.89, c = Math.cos(o.a), s = Math.sin(o.a); put(J, k++, [q[0] + c * r, q[1] + w[1] * s * r, q[2] + w[2] * s * r], o.r, id); }
+        else if (v < K.VTOT) { if (n >= I.instanceMatrix.count) continue; const f = K.pathV(v), r = f.r * 0.8, c = Math.cos(o.a + Math.PI / 2), s = Math.sin(o.a + Math.PI / 2), w = K.cross(f.d, f.u); put(I, n++, [0, 1, 2].map((j) => f.p[j] + (f.u[j] * c + w[j] * s) * r), Math.min(o.r, 0.014), id); }
+        else { const e = (v - K.VTOT) / (Math.PI * K.RP * K.RP); if (e > 0.5 || n >= I.instanceMatrix.count) continue; const r = K.RP * (0.95 + 0.4 * e); put(I, n++, [HE[0] + Math.cos(o.a) * r + hd[0] * e, HE[1] - e, HE[2] + Math.sin(o.a) * r + hd[2] * e], Math.min(o.r, 0.014), id); } }
+      I.count = n; J.count = k; I.instanceMatrix.needsUpdate = J.instanceMatrix.needsUpdate = true;
+    }
+    function glow(m, c, k) { m.emissive.copy(c); m.emissiveIntensity = k; }
+
+    function pose(t, C) {
+      const sc = K.scene(t), p = K.pump(t), IN = K.INSIDE(sc), Q = p.Q, take = sc === 7, out = !IN;
+      sky.visible = !IN; scene.background = IN ? new THREE.Color('#141c2a') : null; scene.fog = fog; fog.color.set(IN ? "#141c2a" : "#d3dde6"); site.g.visible = !IN && sc !== 6 || sc === 6; hemi.intensity = IN ? 0.85 : 1.05;
+      // ---- visibility
+      truck.g.visible = !IN; truck.rigG.visible = sc !== 6; for (const q of truck.pads) q.visible = sc !== 6; mixer.g.visible = sc === 1 || sc === 9; cSheet.o.visible = cStones.visible = mixer.g.visible; site.cones.visible = sc !== 8;
+      boom.g.visible = !IN && sc !== 6; const cabA = sc === 6 ? 1 - sm(seg(t, S[5] + 0.5, S[5] + 1.3)) : 1, deckA = sc === 6 ? cabA : take ? sm(seg(t, 58.0, 58.9)) : 1; truck.cab.set(cabA); truck.deck.set(deckA); truck.eng.set(sc === 6 ? 1 : 0);
+      rig.g.visible = sc === 2; A.S.visible = sc >= 4; A.plgG.visible = sc > 4 || t > T.drop4[1];
+      for (const [i, c] of A.cyl.entries()) { c.g.visible = c.dg.visible = !(sc === 2 && i === 1); }
+      A.link.set(sc >= 3 ? 1 : 0); A.spec.visible = A.hopF.visible = A.hopL.visible = sc !== 2;
+      A['ag-1'].visible = A.ag1.visible = sc !== 2; A.collar.visible = sc !== 2;
+      const op0 = take ? 1 - sm(seg(t, 51.7, 52.5)) : 1;               // take: the full hopper opens up (grate, near wall and the upper concrete go)
+      const full = sc === 1 || sc >= 8 || sc === 6 ? 1 : take ? op0 : 0; A.full.set(full); A.grateP.set(full); A.hopRp.set(sc === 2 ? 0 : IN ? 1 : take ? Math.max(op0, sm(seg(t, 58.0, 58.9))) : 1); A.hopBp.set(IN ? 0 : take ? Math.max(op0, sm(seg(t, 58.6, 59.4))) : 1);
+      A.bed.visible = sc !== 2 && full < 0.99;
+      // ---- pistons, plugs, role lamps, drive oil
+      const drop = sc === 4 ? 1 - sm(seg(t, T.drop4[0], T.drop4[1])) : 0, live = sc !== 4 || t > T.drop4[1] + 0.2;
+      A.cyl.forEach((c, i) => { const x = i ? p.xB : p.xA, z = K.zFace(x), push = i ? !p.even : p.even; c.pis.position.z = z; c.plug.position.z = z; c.plug.position.x = c.x;
+        // while this cylinder sucks, its fresh charge is the one it will push next: same stones all the time (rigid with the piston)
+        const k = live && p.pushing && sc !== 6 ? clamp(Math.min(p.f / 0.04, (K.FP - p.f) / 0.04)) : 0, col = push ? PUSH : SUCK, on = IN || take;
+        glow(c.roleM, col, on ? 1.5 * k : 0); c.roleM.color.copy(col).lerp(new THREE.Color('#9aa2aa'), 1 - k); glow(A.role[i], col, 1.3 * k); A.role[i].color.copy(col); A.role[i].opacity = on && sc >= 3 ? k : 0;
+        const dz = z - PU.zrod, a0 = PU.zd1, a1 = dz - 0.09, b0 = dz, b1 = PU.zb1 - 0.05; c.oilP.o.scale.z = Math.max(0.001, a1 - a0); c.oilP.o.position.z = (a0 + a1) / 2; c.oilR.o.scale.z = Math.max(0.001, b1 - b0); c.oilR.o.position.z = (b0 + b1) / 2;
+        const oc = push ? PUSH : new THREE.Color('#7f8b99'); c.oilP.m.color.copy(oc); glow(c.oilP.m, oc, push ? 0.55 : 0.05); glow(c.oilR.m, SUCK, push ? 0.2 : 0.55); });
+      // ---- scene 2 rig: gates move only while the piston stands still; the pipe column advances only during the push
+      if (sc === 2) { const sw = p.swing ? sm((p.f - K.FP) / (1 - K.FP)) : 0, o = p.even ? 1 - sw : sw; rig.gOut.position.y = 0.27 * o; rig.gIn.position.y = 0.27 * (1 - o); const qp = Math.floor((p.k + 1) / 2) + (p.even ? p.x : 0), qsk = Math.floor(p.k / 2) + (p.even ? 0 : p.x); let n = 0;
+        rig.cm.userData.tex.forEach((x) => { x.offset.y = mod(qp * PU.L * 2.75, 1); }); rig.sm.userData.tex.forEach((x) => { x.offset.y = -mod(qsk * PU.L * 2.75, 1); });
+        for (let m = -1; m < 2; m++) for (let i = 0; i < NP; i++) { const o2 = PAT[i], z = mod(qp, 1) * PU.L - o2.q / PU.A + (m + 0) * PU.L; if (z < 0.002 || z > 1.74 || n >= 1100) continue; put(rig.pst, n++, [-PU.cx + Math.cos(o2.a) * PU.r * 0.93, Math.sin(o2.a) * PU.r * 0.93, z], o2.r, i); } rig.pst.count = n; n = 0;
+        for (let i = 0; i < NP && n < 420; i++) { const o2 = PAT[i], d = mod(qsk * PU.L + o2.q / PU.A, 0.8); if (o2.q / PU.A > 0.8) continue; put(rig.sst, n++, [-1.0 + d, Math.sin(o2.a) * PU.r * 0.93, 0.18 + Math.cos(o2.a) * PU.r * 0.93], o2.r, i); } rig.sst.count = n; rig.pst.instanceMatrix.needsUpdate = rig.sst.instanceMatrix.needsUpdate = true; }
+      // ---- S-tube, lever, plungers
+      const a = p.sig * PU.th; A.S.rotation.z = a; setWipe(drop > 0 ? lerp(-0.3, 0.86, drop) : -9); const bl = [-Math.sin(a) * 0.2, PU.piv + Math.cos(a) * 0.2];
+      for (const g of A.plg) { const dx = bl[0] - g.s * 0.6, dy = bl[1] - (PU.piv + 0.185), L = Math.hypot(dx, dy); g.b.rotation.z = Math.atan2(-dx, dy); g.r.scale.y = 1.25; g.r.position.y = L - 0.04 - 0.2125; }
+      A.sConc.userData.tex.forEach((x) => { x.offset.x = -mod(Q / VT, 1); }); line.coreM.userData.tex.forEach((x) => { x.offset.x = -mod(Q / VT, 1); });
+      const ag = K.agit(t); A.agit[0].rotation.x = ag; A.agit[1].rotation.x = ag;
+      // ---- streams in the hopper: toward the sucking opening (scene 3 also: out of the pushing opening, because there is no valve yet)
+      A.flow.forEach((f, i) => { const show = sc >= 3 && sc !== 8 && full < 0.99 && live && (sc !== 6); f.g.visible = show && drop < 0.01; if (!f.g.visible) return; const push = i ? !p.even : p.even, x = i ? p.xB : p.xA, base = Math.floor((p.k + (i ? 1 : 0)) / 2);       // strokes of this kind already completed
+        const suckV = Vs * (Math.floor((p.k + (i ? 0 : 1) - (i ? 0 : 1)) / 2) + 0) ; const nS = i ? Math.floor((p.k + 1) / 2) : Math.floor(p.k / 2), sucked = nS + (push ? 0 : 1 - x), nP = i ? Math.floor(p.k / 2) : Math.floor((p.k + 1) / 2), pushed = nP + (push ? x : 0);
+        const outflow = sc === 3 && push, amt = (outflow ? pushed : sucked) * 1.6; const vis = p.pushing ? clamp(Math.min(p.f / 0.06, (K.FP - p.f) / 0.06)) : 0;
+        for (const [I, big, off] of [[f.I, 1, 0], [f.J, 1.5, 1000]]) { for (let j = 0; j < I.instanceMatrix.count; j++) { const w = mod(amt + hash(j + off, 58), 1), u = outflow ? 1 - w : w, q = streamPos(f.s, j + off, u), e = clamp(Math.min(w / 0.12, (1 - w) / 0.05)) * (outflow || !push ? vis : 0); put(I, j, q, (0.009 + 0.009 * hash(j + off, 59)) * big * Math.max(0.001, e), j + off); } I.instanceMatrix.needsUpdate = true; } });
+      // ---- line
+      const short = IN || sc === 6, lineOn = sc !== 2 && sc !== 6; line.g.visible = lineOn; line.core.visible = IN || take; line.glass.visible = IN || take; line.steel.visible = !(IN || take); line.hose.visible = out && sc !== 6 && sc !== 8; line.clamps.visible = !IN;
+      line.core.geometry.setDrawRange(0, IN ? near * RING : Infinity); line.glass.geometry.setDrawRange(0, IN ? near * GR : Infinity); for (const m of boom.pipeMats) m.visible = !take;
+      line.stones.visible = IN || take || sc === 1 || sc === 9;
+      if (sc !== 2 && sc !== 8 && sc !== 6) { if (IN) pipeStones(Q, 0, K.pathS(2.4).b ? K.PATH[near - 1].v : 0); else if (take) { const s = C.s, w0 = t < 58.6 ? -1 : K.pathS(Math.max(0, s - 7)).s; pipeStones(Q, t < 58.6 ? 0 : K.PATH[K.pathS(Math.max(0, s - 6)).a].v, s > K.PL - 14 ? K.VTOT + 0.01 : K.PATH[K.pathS(Math.min(K.PL, (t < 58.6 ? 0 : s) + 14)).b].v); } else pipeStones(Q, K.VTOT, K.VTOT + 0.01); }
+      A.sStones.visible = sc >= 4 && sc !== 6;
+      // ---- boom, truck, mixer
+      const bq = K.boomQ(t); if (boom.g.visible) boom.pose(bq); truck.pose(K.rig(t)); hoseF.visible = sc === 8;
+      if (sc === 8) { const B = K.boom(bq), f = B.F[3], u = sm(seg(t, T.boom8[1] - 0.15, T.boom8[1] + 0.45)), th = u, d0 = K.V3([-f.e[0], -f.e[1], -f.e[2]], [0, 0, 0], 0), dn = [0, -1, 0]; const om = Math.acos(clamp(K.dot(d0, dn), -1, 1)), so = Math.sin(om) || 1, dir = [0, 1, 2].map((i) => (Math.sin((1 - th) * om) * d0[i] + Math.sin(th * om) * dn[i]) / so), o = K.add(K.add(B.tip, B.W, K.BM.side[3] * K.BM.lat), f.n, 0.2 * (1 - u)); setRod(hoseF, K.add(o, dir, 0.1), K.add(o, dir, 2.85)); }
+      mixer.drum.rotation.z = K.drum(t);
+      if (mixer.g.visible) { const s0 = t * chute.v; cSheet.mt.userData.tex.forEach((x) => { x.offset.y = -mod(s0 * 2, 1); }); for (let i = 0; i < 260; i++) { const s = mod(hash(i, 81) * chute.Lt + s0, chute.Lt), f = chute.P(s), fall = clamp((s - chute.L) / 0.5), u = (hash(i, 82) * 2 - 1) * lerp(0.15, 0.1, fall), nn = K.norm(K.cross(f.d, [1, 0, 0])); put(cStones, i, K.add([f.p[0] + u, f.p[1], f.p[2]], nn, (nn[1] < 0 ? -1 : 1) * 0.045 * (1 - (u / 0.17) ** 2)), 0.011 + 0.012 * hash(i, 83)); } cStones.instanceMatrix.needsUpdate = true; }
+      if (sc === 6) { truck.shaft.rotation.z = -K.engine(t); truck.fan.rotation.z = -K.engine(t) * 0.8; const k = sm(seg(t, S[5] + 1.2, S[5] + 2.0)); glow(truck.pumpG, PUSH, 0.35 * k); truck.oil.forEach((m, i) => { const push = i ? !p.even : p.even; m.userData.t.offset.x = -mod((i ? Math.floor(p.k / 2) + (p.even ? 0 : p.x) : Math.floor((p.k + 1) / 2) + (p.even ? p.x : 0)) * 5, 1); glow(m, PUSH, push && p.pushing ? 0.6 : 0.12); }); }
+      // ---- pour, heap, workers (upper slab only when it can be seen)
+      const pour = sc === 1 || sc === 9 || (take && t > 70); pourC.visible = pour; pourM.userData.tex.forEach((x) => { x.offset.y = mod(Q / VT * 0.72, 1); }); site.heap.scale.set(0.95, 0.3, 0.95); site.heap.visible = site.heapSt.visible = sc !== 8;
+      if (pour) for (let i = 0; i < 260; i++) { const w = mod(Q / Vs * 0.55 + hash(i, 91), 1), r = 0.05 + 0.86 * Math.sqrt(w), an = hash(i, 92) * 6.283, rr = Math.min(1, r / 0.95), y = 0.3 * Math.pow(1 - rr * rr, 1.4); put(site.heapSt, i, [HE[0] + Math.cos(an) * r, Y0 + 0.135 + y, HE[2] + Math.sin(an) * r], (0.012 + 0.010 * hash(i, 93)) * clamp(Math.min(w / 0.05, (1 - w) / 0.1))); } if (pour) site.heapSt.instanceMatrix.needsUpdate = true;
+      const crew = sc !== 8 && !IN && sc !== 6; for (const w of [W1, W2, W3, W5]) w.g.visible = crew; W4.g.visible = remote.visible = !IN && sc !== 6 && sc !== 8; rake.visible = rakeH.visible = crew;
+      if (crew) { const jolt = p.pushing ? 0 : 0.012 * Math.sin((p.f - K.FP) / (1 - K.FP) * Math.PI), on = K.pathS(K.PL - 0.2).p, on2 = K.pathS(K.PL - 0.55).p; const h1 = W1.loc(on), h0 = W1.loc(on2); h1[0] += 0.09; h0[0] -= 0.09; W1.stand({ lean: 0.22, bend: 0.05, fwd: 0.02 + jolt, hand: [h0, h1], look: -0.55, foot: [[-0.2, 0.085, -0.12], [0.2, 0.085, 0.16]] });
+        const ph = Math.sin(t * 2 * Math.PI / 2.4), base = [HE[0] - 0.95, Y0 + 0.17, HE[2] - 0.05], tip = [base[0] - 0.13 * ph - 0.1, base[1], base[2] + 0.05 * ph], hb = [W2.g.position.x + 0.1 - 0.1 * ph, Y0 + 1.42, W2.g.position.z + 0.1], ax = K.norm(K.sub(tip, hb)); setRod(rake, K.add(tip, ax, -1.9), tip); rakeH.position.set(...tip); rakeH.rotation.y = Math.atan2(ax[0], ax[2]); W2.stand({ lean: 0.32, bend: 0.06, hand: [W2.loc(K.add(tip, ax, -1.5)), W2.loc(K.add(tip, ax, -1.0))], look: -0.5, foot: [[-0.18, 0.085, -0.22], [0.2, 0.085, 0.2]] });
+        W3.stand({ lean: 0.03, sway: 0.01 * Math.sin(t * 0.9), hand: [[-0.33, 0.92, -0.05], [0.24, 1.18, -0.33]], look: -0.4 }); W5.stand({ lean: 0.04, sway: 0.012 * Math.sin(t * 0.8 + 1), hand: [[-0.32, 0.88, -0.03], [0.3, 0.92, -0.08]], look: -0.25 }); }
+      if (W4.g.visible) { W4.stand({ lean: 0.02, sway: 0.01 * Math.sin(t * 0.7), hand: [[-0.17, 1.13, -0.33], [0.17, 1.13, -0.33]], look: sc === 8 ? 0.3 : -0.12, yaw: 0 }); remote.position.copy(W4.g.localToWorld(new THREE.Vector3(0, 1.1, -0.34))); remote.rotation.y = W4.g.rotation.y; }
+    }
+    // the S-tube is drawn on from the outlet to the mouth (section plane moving along z), so it never passes through the hopper wall
+    const wipe = new THREE.Plane(), setWipe = (z) => { const c = Math.cos(PU.tilt), s = Math.sin(PU.tilt); wipe.normal.set(0, -s, c); wipe.constant = -(PU.O[2] * c - PU.O[1] * s) - z; };
+    { const mp = new Map(); A.S.traverse((m) => { if (!m.isMesh) return; if (m.material === A.sConc || m === A.sStones) { m.material.clippingPlanes = [wipe]; return; } if (!mp.has(m.material)) { const c = m.material.clone(); c.clippingPlanes = [wipe]; mp.set(m.material, c); } m.material = mp.get(m.material); }); }
+    A.plgG = pumpG.getObjectByName('plg'); truck.pumpG = null; truck.oil = [];
+    truck.eng.g.traverse((m) => { if (!m.isMesh) return; const mt = m.material; if (mt.color && mt.color.getHexString() === 'd58b2c') truck.pumpG = mt; if (mt.map && mt.emissiveIntensity > 0.3 && !truck.oil.includes(mt)) { mt.map = mt.map.clone(); mt.map.needsUpdate = true; mt.userData.t = mt.map; truck.oil.push(mt); } });
+
+    window.GLR = (t) => {
+      const cs = K.cams(t), C = cs.main, sc = K.scene(t); pose(t, C);
+      camC.fov = C.fov; camC.position.set(...C.pos); camC.up.set(0, 1, 0); camC.lookAt(...C.tgt); camC.updateProjectionMatrix(); camC.updateMatrixWorld();
+      const IN = K.INSIDE(sc), D = IN ? SUN_IN : SUN_OUT, tg = C.focus || C.tgt, h = IN ? 2.6 : sc === 7 ? 7 : sc === 6 ? 7 : sc === 1 ? lerp(5, 26, sm(seg(t, 2.0, 5.5))) : 26; sun.intensity = IN ? 2.1 : 2.4;
+      const cn = sc === 1 ? K.V3(tg, [-4, 13, 0], sm(seg(t, 2, 5.5))) : sc >= 8 ? [-3, 12, 1] : tg; sun.position.set(cn[0] + D.x * 60, cn[1] + D.y * 60, cn[2] + D.z * 60); sun.target.position.set(...cn); const c = sun.shadow.camera; Object.assign(c, { left: -h, right: h, top: h, bottom: -h, near: 5, far: 130 }); c.updateProjectionMatrix(); sun.shadow.normalBias = 0.004 * h; R.shadowMap.needsUpdate = true;
+      R.render(scene, camC);
+    };
+    window.__K3 = { scene, camC, A, truck, boom, line, site, mixer, rig, R, THREE };
+    window.GLR((window.__clock && window.__clock.t) || 0);
+    </script>
+  </body>
+</html>
