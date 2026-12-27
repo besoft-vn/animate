@@ -13,8 +13,8 @@ Mô hình chung cỡ CFM56-7B / V2500 (hai trục, quạt 1,55 m, tỉ số vòn
 | 5 | 29,5–36 | 3. Đốt | ≈ 1.400 °C · "buồng đốt" | Buồng đốt vành khăn lắp vào, vòi phun, lửa 31,8 s |
 | 6 | 36–42 | 4. Phụt | "cửa xả" | Cửa xả lắp vào, khí nóng lao ra |
 | 7 | 42–48,5 | Khí nóng quay tua-bin | "tua-bin" | Trục ngoài sáng cam: tua-bin cao áp → máy nén |
-| 8 | 48,5–55 | Tự nuôi chính nó | "tua-bin sau" | Phần cao áp mờ đi, trục trong sáng xanh: tua-bin thấp áp → quạt |
-| 9 | 55–61,5 | Đa phần đi vòng ngoài / Cứ 6 phần khí, 5 phần không vào lõi | ≈ 80 % lực đẩy | Vỏ lõi khép lại, luồng xanh đi vòng ngoài |
+| 8 | 48,5–55 | Khí nóng quay quạt | "tua-bin sau" | Phần cao áp mờ đi, trục trong sáng xanh: tua-bin thấp áp → quạt |
+| 9 | 55–61,5 | Đa phần đi vòng ngoài / Cứ 6 phần khí, 5 phần không vào lõi | ≈ 80 % lực đẩy từ vòng ngoài, lúc cất cánh | Vỏ lõi khép lại, luồng xanh đi vòng ngoài |
 | 10 | 61,5–80 | **Một cú máy liền**: Bay theo luồng khí → Qua máy nén (68,1) → Qua buồng đốt (71,5) → Qua tua-bin (74,3) → Phụt ra sau (76,5) | chậm lại → tốc độ thật (78,5) | Trước quạt → lách giữa hai cánh quạt → trên các tầng nén → qua lửa → trên tua-bin → cửa xả → ra ngoài, quay nhìn lại |
 | 11 | 80–85 | Hút, nén, đốt, phụt / Trở lại tốc độ thật | – | Vẫn cú máy đó, thấy cả máy bay |
 | 12 | 85–90,5 | Thẻ kết 5,5 s, 3 ý | – | Vẫn cú máy đó |
