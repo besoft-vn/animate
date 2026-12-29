@@ -168,13 +168,34 @@ export function buildBike(o = {}) {
   mesh(cyl(0.33, 0.33, 0.1, 16, true), trim, [0, R, zr], [0, 0, Math.PI / 2], g).geometry = new THREE.CylinderGeometry(0.33, 0.33, 0.1, 16, 1, true, 3.6, 1.6);
   mesh(box(0.18, 0.12, 0.01), M({ color: '#eceff2', roughness: 0.5 }), [0, 0.6, 0.98], [0.2, 0, 0], g);
   // footrests (rider), passenger pegs, gear pedal
-  mesh(cyl(0.016, 0.016, 0.5, 8), MAT.chrome, [0, 0.3, -0.02], [0, 0, Math.PI / 2], g);
-  for (const s of [-1, 1]) mesh(cyl(0.022, 0.022, 0.08, 8), MAT.black, [s * 0.22, 0.3, -0.02], [0, 0, Math.PI / 2], g);
+  const pegs = [-1, 1].map((s) => { const p = new THREE.Group(); p.position.set(s * 0.12, 0.3, -0.02); g.add(p); mesh(cyl(0.016, 0.016, 0.13, 8), MAT.chrome, [s * 0.065, 0, 0], [0, 0, Math.PI / 2], p); mesh(cyl(0.022, 0.022, 0.08, 8), MAT.black, [s * 0.10, 0, 0], [0, 0, Math.PI / 2], p); return p; });   // hinged: the left one folds up under a fallen bike
+  mesh(cyl(0.016, 0.016, 0.24, 8), MAT.chrome, [0, 0.3, -0.02], [0, 0, Math.PI / 2], g);
   mesh(cyl(0.012, 0.012, 0.36, 6), MAT.chrome, [0, 0.36, 0.42], [0, 0, Math.PI / 2], g);
   // rider
   const P = buildHuman({ top: o.jacket || '#ff7a1a', sleeve: 'long', helmet: o.helmet || '#f1f2f4', stripe: o.stripe, pants: o.pants || '#2a3550', skin: '#c08a63' }); g.add(P.group); P.group.visible = !o.noRider;
   // side-stand (left, behind the footrest): folded up while riding, swung down when parked
   const stand = rod([-0.14, 0.3, 0.12], [-0.34, 0.02, 0.2], 0.018, MAT.black, g); stand.visible = false;
+  // ---- fall (r.down 0…1): the bike lies on its left side on bar, leg shield and tyres; the rider lets go, comes off to the left and behind (r.sep 0…1) and lies on left hip, shoulder and forearm.
+  // Rider joints are blended in a frame that does not lean with the bike; then both are set on the road by their lowest vertex.
+  const low = (grp, skip) => { let m = 9; const v = new THREE.Vector3(); root.updateMatrixWorld(true); const walk = (o) => { if (o === skip || !o.visible) return; if (o.isMesh) { const p = o.geometry.attributes.position, e = o.matrixWorld.elements; for (let i = 0; i < p.count; i++) m = Math.min(m, e[1] * p.getX(i) + e[5] * p.getY(i) + e[9] * p.getZ(i) + e[13]); } for (const c of o.children) walk(c); }; walk(grp); return m; };
+  const nz = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); }, ad = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), mx = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u), dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const quat = (up, face) => { const y = nz(up), z = nz(ad(face, y, -dt(face, y))).map((v) => -v), x = cr(y, z); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...x), new THREE.Vector3(...y), new THREE.Vector3(...z))); };
+  function lieDown(r, pel, sh, hip, foot, grip) {
+    const w = r.down, s = r.sep, f = g.rotation.z, c = Math.cos(f), n = Math.sin(f), rt = (p) => [p[0] * c - p[1] * n, p[0] * n + p[1] * c, p[2]];
+    pegs[0].rotation.z = -1.45 * Math.min(1, w * 3); root.position.y = 0; root.position.y = -low(g, P.group);
+    P.group.rotation.z = -f; P.group.position.y = 0;
+    const shC = mx(sh[0], sh[1], 0.5), d = nz(ad(rt(shC), rt(pel), -1)), D = nz([-0.74, 0.10, 0.60]), F1 = nz(cr(D, [0, 1, 0])), S1 = nz(ad([0, 1, 0], F1, -0.42)), sx1 = nz(ad(S1, D, -dt(S1, D)));
+    const P1 = [-1.28, 0.20, 2.02], p0 = rt(pel), Pv = [p0[0] + (P1[0] - p0[0]) * w, p0[1] + (P1[1] - p0[1]) * w, p0[2] + (P1[2] - p0[2]) * s], dd = nz(mx(d, D, w)), s0 = rt([1, 0, 0]), sx = nz(mx(s0, sx1, w)), L = Math.hypot(...ad(shC, pel, -1)), C = ad(Pv, dd, L), hx = nz(mx(s0, nz(ad(sx1, F1, 0.10)), w));
+    const S = [-1, 1].map((k) => ad(C, sx, 0.19 * k)), H = [-1, 1].map((k) => ad(ad(Pv, hx, 0.10 * k), dd, -0.03));
+    const hd = ad(C, mx(rt([0, 0.19, -0.04]), ad(ad([0, 0.045, 0], D, 0.185), F1, 0.03), w)), hq = quat(rt([0, 1, 0]), rt([0, -0.1, -1])).slerp(quat(ad(D, [0, 1, 0], 0.30), ad(F1, [0, 1, 0], 0.10)), w);
+    const PF = ad(C, sx1, -0.19), h1 = [{ p: [...ad(ad(PF, F1, 0.40), D, 0.16)], f: nz(ad(F1, D, 0.45)), n: [0, -1, 0] }, { p: [...ad(ad(C, F1, 0.40), D, -0.10)], f: nz(ad(F1, D, -0.2)), n: [0, -1, 0] }]; h1[0].p[1] = 0.045; h1[1].p[1] = 0.05;
+    const f0 = rt([0, -0.35, -1]).map((v) => v), f0n = nz(f0), n0 = nz(ad(rt([0, -1, 0]), f0n, -dt(rt([0, -1, 0]), f0n))), hw = Math.min(1, w * 1.6);
+    const hands = [0, 1].map((i) => { const g0 = ad(ad(rt(grip[i]), f0n, -0.075), n0, -0.022), h = h1[i]; return { p: ad(mx(g0, h.p, hw), [0, 1, 0], 0.10 * Math.sin(Math.PI * hw)), f: nz(mx(f0n, h.f, hw)), n: nz(mx(n0, h.n, hw)), pose: w < 0.04 ? 'fist' : 0.25 }; });
+    const t1 = [ad(ad(Pv, D, -0.60), F1, 0.34), ad(ad(Pv, D, -0.44), F1, 0.50)]; t1[0][1] = 0.075; t1[1][1] = 0.08;
+    const feet = [0, 1].map((i) => mx(rt(foot[i]), t1[i], Math.max(w, s * 0.999 > w ? w : w))), fq = [0, 1].map((i) => quat(rt([0, 1, 0]), rt([0, 0, -1])).slerp(quat(ad(ad(D, F1, -0.35), [0, 1, 0], i ? 0.35 : 0.05), ad(F1, [0, 1, 0], i ? -0.35 : 0.1)), w));
+    P.pose({ pelvis: Pv, sh: S, head: hd, hip: H, hands, foot: feet, headQ: hq, footQ: fq, slump: -0.02 - 0.03 * w, elbowPole: [mx(rt([-0.6, -1, 0.5]), ad(D, [0, 1, 0], 0.02).map((v) => -v), w), mx(rt([0.6, -1, 0.5]), ad(D.map((v) => -v), [0, 1, 0], 0.9), w)], kneePole: mx(rt([0, 0.5, -1]), ad(F1, [0, 1, 0], 0.10), w) });
+    const q = low(P.group), ly = q < 0 ? -q : -q * w; P.group.position.set(ly * n, ly * c, 0);      // rider frame counter-rotated inside the leaning group: a lift along world y
+  }
   const st = { foot: 0 };
   function update(r, t) {
     // r: {x,z,a,y,v,foot,dist,headYaw}
@@ -202,6 +223,7 @@ export function buildBike(o = {}) {
     const hip = [-1, 1].map((s) => [s * 0.1 - 0.03 * F, 0.92 + 0.15 * F, 0.17 - 0.24 * F]);
     const footL = [lerp(-0.22, -0.37, f), lerp(0.33, 0.06 + lean, f), lerp(-0.02, -0.1, f)], footR = [0.22 + 0.03 * F, 0.33 + 0.16 * F, -0.02 + 0.30 * F]; footL[0] -= 0.03 * F; footL[1] += 0.10 * F; footL[2] += 0.22 * F;
     P.pose({ pelvis: pel, chest, head: [-0.10 * F, 1.5 - 0.05 * L - 0.02 * F, 0.02 - 0.15 * L - 0.44 * F], sh, hand, hip, foot: [footL, footR], elbowPole: [[-0.6, -1, 0.5], [0.6, -1, 0.5]], kneePole: [0, 0.5, -1], headYaw: r.headYaw || 0, headPitch: (r.headPitch || 0) + 0.15 * L + 0.10 * F });
+    P.group.rotation.z = 0; P.group.position.set(0, 0, 0); pegs[0].rotation.z = 0; if (r.down != null) lieDown(r, pel, sh, hip, [footL, footR], hand);
     P.setFade(r.eyeFade || 0);
   }
   return { group: root, body: g, person: P.group, update, mats: [body], lamps: { ambL, ambR, tail }, wheels: [fw, rw] };

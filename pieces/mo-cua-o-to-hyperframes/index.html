@@ -33,8 +33,10 @@
     const grp = (a, s) => a < 0.004 ? '' : a > 0.996 ? s : `<g opacity="${a.toFixed(3)}">${s}</g>`;
     // titles: [from, to, title, sub, sub from, mark, note]
     function titles(t) { let O = ''; for (const [t0, t1, ti, su, ts, mk, note] of K.TITLES) { if (t < t0 || t > t1) continue; const a = K.fade(t, t0, t1), b = su ? K.fade(t, Math.max(ts, t0 + 0.05), t1) : 0, x = mk ? 208 : 120;
-      O += grp(a, (mk ? mark(mk, 154, 354) : '') + TX(x, 378, ti, 62, WH, 800, 'start', 'letter-spacing="-1"')) + grp(b, TX(120, 446, su, 36, GREY, 650)) + (note ? grp(b, TX(120, 498, note, 32, KCOL, 600)) : ''); } return O; }
-    const band = (t) => { let a = 0; for (const [t0, t1] of K.TITLES) if (t >= t0 - 0.2 && t <= t1 + 0.2) a = Math.max(a, K.fade(t, t0 - 0.2, t1 + 0.2, 0.4, 0.4)); return a; };
+      O += grp(a, (mk ? mark(mk, 154, 354) : '') + TX(x, 378, ti, 62, WH, 800, 'start', 'letter-spacing="-1"')) + grp(b, TX(120, 446, su, 36, GREY, 650)) + (note ? grp(b, TX(120, 499, note, 36, '#e6ecf3', 700)) : ''); } return O; }
+    // one dark band for a run of titles: gaps under 1.3 s between two titles are bridged, only the text changes
+    const RUNS = []; for (const [a, b] of K.TITLES) { const l = RUNS[RUNS.length - 1]; if (l && a - l[1] < 1.3) l[1] = b; else RUNS.push([a, b]); }
+    const band = (t) => { let a = 0; for (const [t0, t1] of RUNS) if (t >= t0 - 0.2 && t <= t1 + 0.2) a = Math.max(a, K.fade(t, t0 - 0.2, t1 + 0.2, 0.4, 0.4)); return a; };
     let LID = 0;
     const tag = (str, x, y, col, size = 44, an = 'middle') => { const id = ++LID, w = [...str].length * size * 0.57, bx = an === 'middle' ? x - w / 2 : an === 'end' ? x - w : x; return `<rect x="${f1(bx - 14)}" y="${f1(y - size * 0.93)}" width="${f1(w + 28)}" height="${f1(size * 1.24)}" rx="12" fill="${OUT}" opacity="0.80"/>` + TX(x, y, str, size, col, 850, an, `data-l="${id}" ${HALO}`); };
     const inX = (x, w) => clamp(x, 134 + w / 2, 876 - w / 2);
@@ -52,7 +54,7 @@
         const sw = fd(t, 25.6, W('why4', 'sau') + 0.3); if (sw > 0) { const cx = 158, cy = 574, a = 2 * Math.PI * clamp(tau); O += grp(sw, `<rect x="112" y="522" width="330" height="104" rx="20" fill="${OUT}" opacity="0.80"/><circle cx="${cx + 8}" cy="${cy}" r="34" fill="none" stroke="${KCOL}" stroke-width="6"/>` + (a > 0.01 ? `<path d="M${cx + 8} ${cy} V${cy - 27} A27 27 0 ${a > Math.PI ? 1 : 0} 1 ${f1(cx + 8 + 27 * Math.sin(Math.min(a, 6.27)))} ${f1(cy - 27 * Math.cos(Math.min(a, 6.27)))} Z" fill="${YEL}"/>` : '') + TX(226, 592, sec(clamp(tau)) + ' giây', 52, YEL, 850)); }
         return O; },
       blind2b: (st, c, t) => { const p = K.project(c, [-3.6, 0.05, 2.2]); return grp(ss(t, W('blind2', 'vùng') - 0.2, W('blind2', 'vùng') + 0.15), tag('vùng khuất', inX(p[0] - 60, 250), clamp(p[1] + 90, 560, 1230), RED, 44)); },
-      rider1: (st, c, t) => { const a = ss(t, W('rider1', 'hơn') - 0.3, W('rider1', 'hơn') + 0.1) * (1 - ss(t, 95.3, 95.8)); return a > 0 ? dim(c, [st.gap.x0, 0.75, st.bike.z - 0.4], [st.gap.x1, 0.75, st.bike.z - 0.4], '> 1 m', GRN, -40, 60, a, a) : ''; },
+      rider1: (st, c, t) => { const a = ss(t, W('rider1', 'hơn') - 0.3, W('rider1', 'hơn') + 0.1); return a > 0 ? dim(c, [st.gap.x0, 0.75, st.bike.z - 0.4], [st.gap.x1, 0.75, st.bike.z - 0.4], '> 1 m', GRN, -40, 60, a, a) : ''; },
     };
     function render(t) {
       LID = 0; t = Math.min(t, DUR - 1e-4); const st = K.state(t), s = st.shot, c = st.cam;
@@ -71,7 +73,7 @@
     R.setPixelRatio(1); R.setSize(1080, 1920, false); R.autoClear = false; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
     const scene = new THREE.Scene(); scene.environment = makeEnv(R); scene.environmentIntensity = 0.72; scene.fog = new THREE.Fog('#cfd9e2', 45, 190);
     const sky = (() => { const g = new THREE.SphereGeometry(400, 32, 16), col = [], top = new THREE.Color('#6f9fd4'), hor = new THREE.Color('#dfe7ee'), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = Math.max(0, p.getY(i) / 400), c = hor.clone().lerp(top, y ** 0.5); col.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); m.renderOrder = -10; scene.add(m); return m; })();
-    scene.add(new THREE.HemisphereLight('#e6eef8', '#6d655b', 0.95)); const sun = new THREE.DirectionalLight('#fff0dc', 2.7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.018; scene.add(sun, sun.target);
+    scene.add(new THREE.HemisphereLight('#e6eef8', '#6d655b', 0.95)); const sun = new THREE.DirectionalLight('#fff0dc', 2.7); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.018; scene.add(sun, sun.target);
     const SUN = new THREE.Vector3(-0.62, 0.95, 0.38).normalize();
     // ---------- the street and its people
     const street = buildStreet({ bike: (o) => { const b = buildBike({ ...o, noRider: true }); b.update({ x: 0, z: 0, a: 0, foot: 1, stand: true, dist: 0 }, 0); return b.group; } }); scene.add(street.group);
@@ -94,7 +96,7 @@
     const ringM = new THREE.MeshBasicMaterial({ color: '#ffd25c', toneMapped: false, transparent: true, opacity: 0.95, depthTest: false, fog: false }), ring = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.011, 8, 56), ringM); ring.renderOrder = 9; scene.add(ring);
     const doorLine = new THREE.Mesh((() => { const g = new THREE.PlaneGeometry(1, 1, 1, 1); g.rotateX(-Math.PI / 2); return g; })(), flat('#ffffff', 0.9)); doorLine.renderOrder = 6; scene.add(doorLine);
     // line of sight of the driver: a soft wedge going forward from the eyes (car frame)
-    const gaze = (() => { const n = 14, P = [], C = [], I = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const u = j / n, a = (i / n - 0.5) * 0.34, r = 0.10 + 2.6 * u; P.push(-0.37 + Math.sin(a) * r, 1.165 - 0.02 * r, -0.06 - Math.cos(a) * r); const e = Math.pow(Math.cos((i / n - 0.5) * Math.PI), 0.7) * (1 - u) ** 1.2; C.push(1, 0.82, 0.36, e); } for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * (n + 1) + i; I.push(q, q + 1, q + n + 1, q + 1, q + n + 2, q + n + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false })); m.renderOrder = 8; car.g.add(m); return m; })();
+    const gaze = (() => { const n = 14, P = [], C = [], I = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const u = j / n, a = (i / n - 0.5) * 0.26, r = 0.004 + 2.6 * u; P.push(Math.sin(a) * r, 0.05 * r, -Math.cos(a) * r); const e = Math.pow(Math.cos((i / n - 0.5) * Math.PI), 0.7) * (1 - u) ** 1.2; C.push(1, 0.82, 0.36, e); } for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * (n + 1) + i; I.push(q, q + 1, q + n + 1, q + 1, q + n + 2, q + n + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false })); m.renderOrder = 8; car.g.add(m); return m; })();
     // ---------- left mirror: drawn from the image of the viewer's eye behind the convex glass, frustum = the glass itself
     const rt = new THREE.WebGLRenderTarget(752, 488, { samples: 4, type: THREE.HalfFloatType }), gl = car.doors.fl.mirror; gl.material = new THREE.MeshBasicMaterial({ map: rt.texture, color: '#dfe6ee', toneMapped: false }); const mCam = new THREE.PerspectiveCamera();
     { const p = gl.geometry.attributes.position, u = gl.geometry.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, 0.5 - p.getX(i) / K.MIR.w, 0.5 + p.getY(i) / K.MIR.h); }
@@ -119,15 +121,20 @@
       bike.group.visible = !!b; if (b) bike.update({ ...b }, t); car2.group.visible = !!st.car2; if (st.car2) car2.update({ ...st.car2, dist: -st.car2.z });
       strips.forEach((m, i) => { const q = st.strips && st.strips[i]; m.visible = !!q && q.a > 0.004 && q.z0 - q.z1 > 0.01; if (m.visible) { m.material.color.set(COL[q.col]); m.material.opacity = 0.62 * q.a; m.position.set(q.x, 0.02 + i * 0.002, (q.z0 + q.z1) / 2); m.scale.set(0.95, 1, q.z0 - q.z1); } });
       const show = (m, a, k) => { m.visible = a > 0.004; m.material.opacity = k * a; };
-      show(field, st.field || 0, 0.42); show(blind, st.blind || 0, 0.48); show(gaze, st.gaze || 0, 0.9); show(gap, st.gap ? st.gap.a : 0, 0.55); if (st.gap) { gap.position.set((st.gap.x0 + st.gap.x1) / 2, 0.025, st.gap.z - 6); gap.scale.set(Math.abs(st.gap.x1 - st.gap.x0), 1, 26); }
+      show(field, st.field || 0, 0.42); show(blind, st.blind || 0, 0.48); show(gaze, st.gaze || 0, 0.9); if (st.gaze) gaze.position.set(st.drv.head[0], st.drv.head[1] + 0.004, st.drv.head[2] - 0.094); show(gap, st.gap ? st.gap.a : 0, 0.55); if (st.gap) { gap.position.set((st.gap.x0 + st.gap.x1) / 2, 0.025, st.gap.z - 6); gap.scale.set(Math.abs(st.gap.x1 - st.gap.x0), 1, 26); }
       show(doorLine, st.doorLine ? st.doorLine.a : 0, 0.9); if (st.doorLine) { const q = st.doorLine; doorLine.position.set((q.x0 + q.x1) / 2, 0.026, K.ZHIT); doorLine.scale.set(Math.abs(q.x1 - q.x0) * q.a + 0.001, 1, 0.10); doorLine.position.x = q.x0 + (q.x1 - q.x0) * q.a / 2; }
-      show(ring, st.ringA || 0, 0.95); if (st.ringA) { ring.position.set(...V.add(K.carW(st.drv.head), [0, 0.0, 0])); ring.lookAt(...c.pos); }
+      show(ring, st.ringA || 0, 0.95); if (st.ringA) { ring.position.set(...V.add(K.carW(st.drv.head), [0, -0.055, 0])); ring.scale.setScalar(1.22); ring.lookAt(...c.pos); }
       cam.fov = c.fov; cam.aspect = 1080 / 1920; cam.near = 0.04; cam.far = 900; cam.position.set(...c.pos); cam.up.set(...c.up); cam.lookAt(...c.tgt); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); sky.position.copy(cam.position);
-      const far = c.pos[1] > 8, ext = far ? 19 : 9, fc = far ? [-4, 0, clamp(c.tgt[2], -4, 12)] : [-2.6, 0, clamp((c.tgt[2] + (b ? b.z : c.tgt[2])) / 2, -4, 14)]; Object.assign(sun.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 90 }); sun.shadow.camera.updateProjectionMatrix(); sun.target.position.set(...fc); sun.position.copy(SUN).multiplyScalar(45).add(sun.target.position); sun.target.updateMatrixWorld();
+      // shadow area = the piece of road the camera sees (up to FAR m away), measured in the light's own axes, plus the bike and what the mirror shows
+      { const FAR = Math.max(34, 1.5 * c.pos[1] + 24), P = [], hv = Math.tan(c.fov * K.DEG / 2), hh = hv * 9 / 16, f = V.nrm(V.sub(c.tgt, c.pos)), rr = V.nrm(V.cross(f, c.up)), uu = V.cross(rr, f);
+        for (const a of [-1, 0, 1]) for (const e of [-1, -0.5, 0, 0.5, 1]) { const d = V.nrm(V.add(f, V.add(V.mul(rr, a * hh), V.mul(uu, e * hv)))), k = d[1] < -1e-3 ? Math.min(FAR, c.pos[1] / -d[1]) : FAR, q = V.add(c.pos, V.mul(d, k)); P.push([clamp(q[0], -16, 5), 0, q[2]]); }
+        P.push([clamp(c.pos[0], -16, 5), 0, c.pos[2]]); if (b) P.push([b.x - 1.6, 0, b.z - 1.5], [b.x + 1.6, 0, b.z + 2.8]); if (st.eye) P.push([-1, 0, 2], [-8, 0, 30]);
+        const z = SUN, x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), B = [9e9, -9e9, 9e9, -9e9]; for (const p of P) { const v = new THREE.Vector3(...p), a = v.dot(x), e = v.dot(y); B[0] = Math.min(B[0], a); B[1] = Math.max(B[1], a); B[2] = Math.min(B[2], e); B[3] = Math.max(B[3], e); }
+        const m = 0.8, cx = (B[0] + B[1]) / 2, cy = (B[2] + B[3]) / 2, w = (B[1] - B[0]) / 2 + m, h = (B[3] - B[2]) / 2 + m, ctr = x.clone().multiplyScalar(cx).addScaledVector(y, cy); Object.assign(sun.shadow.camera, { left: -w, right: w, top: h, bottom: -h, near: 1, far: 140 }); sun.shadow.camera.updateProjectionMatrix(); sun.target.position.copy(ctr); sun.position.copy(ctr).addScaledVector(z, 70); sun.target.updateMatrixWorld(); window.__sh = [w, h]; }
       scene.updateMatrixWorld(true); R.shadowMap.needsUpdate = true; drawMirror(c.pos);
       R.setViewport(0, 0, 1080, 1920); R.setClearColor('#cfd9e2', 1); R.clear(true, true, true); R.render(scene, cam);
     }
-    window.GLR = GLR; window.__dbg = { drawMirror, rt, THREE, scene, car, car2, bike, drv, pas, cam, K, R }; GLR(window.__clock.t); window.__glready = true;
+    window.GLR = GLR; window.__dbg = { sun, drawMirror, rt, THREE, scene, car, car2, bike, drv, pas, cam, K, R }; GLR(window.__clock.t); window.__glready = true;
     </script>
   </body>
 </html>

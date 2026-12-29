@@ -186,7 +186,7 @@ export function buildHuman(o = {}) {
     torso.set(rings); const r0 = rings[0]; belt.set([-0.022, 0, 0.012].map((d) => ({ ...r0, c: add(r0.c, upT, d - 0.004), a: r0.a + 0.003, b: r0.b + 0.003 })));
     const hc = mix(P.hip[0], P.hip[1], 0.5); hips.set([0, 0.2, 0.45, 0.7, 0.9, 1].map((k) => ({ c: mix(add(r0.c, upT, -0.01), add(hc, upT, -0.045), k), x: hx, y: r0.y, a: lerp(0.156, 0.165, k) * (k > 0.95 ? 0.75 : 1), b: 0.118 * (k > 0.95 ? 0.7 : 1), e: 0.8 })));
     const nr = rings[11]; collar.position.set(...add(nr.c, upT, -0.004)); collar.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...nr.x), new THREE.Vector3(...nr.y), new THREE.Vector3(...nrm(cross(nr.x, nr.y))))); collar.scale.set(1.0, 0.95, 1);
-    headG.position.set(...P.head); headG.rotation.order = 'YXZ'; headG.rotation.set(P.headPitch || 0, P.headYaw || 0, P.headRoll || 0); for (const e of eyes) e.rotation.set(P.eyePitch || 0, P.eyeYaw || 0, 0);
+    headG.position.set(...P.head); headG.rotation.order = 'YXZ'; if (P.headQ) headG.quaternion.copy(P.headQ); else headG.rotation.set(P.headPitch || 0, P.headYaw || 0, P.headRoll || 0); for (const e of eyes) e.rotation.set(P.eyePitch || 0, P.eyeYaw || 0, 0);
     const fwd = nrm(cross(sx, [0, 1, 0])).map((v) => -v);
     if (buttons) buttons.forEach((b, i) => { const r = rings[8 - i], y = r.y, s = dot(y, nrm(cross([0, 1, 0], sx))) > 0 ? 1 : -1; b.position.set(...add(r.c, y, s * r.b * 1.0)); });
     for (let i = 0; i < 2; i++) {
@@ -203,7 +203,7 @@ export function buildHuman(o = {}) {
       for (const k of Object.keys(POSES)) hand[i].m[k].visible = k === poseKey(H.pose);
       const kn = ik(P.hip[i], P.foot[i], 0.43, 0.42, P.kneePole || [s * 0.25, 1, -0.6]);
       const lr2 = limbRings(P.hip[i], kn, P.foot[i], 20, [[0, 0.092], [0.2, 0.086], [0.48, 0.062], [0.6, 0.061], [0.75, 0.058], [1, 0.054]], [1, 0, 0], 0, 0.985); lr2[0].a *= 0.8; lr2[0].b *= 0.8; leg[i].set(lr2);
-      shoe[i].position.set(...P.foot[i]); shoe[i].rotation.set(P.footPitch ? P.footPitch[i] : 0, 0, 0); shoe[i].position.y += 0.0;
+      shoe[i].position.set(...P.foot[i]); if (P.footQ) shoe[i].quaternion.copy(P.footQ[i]); else shoe[i].rotation.set(P.footPitch ? P.footPitch[i] : 0, 0, 0); shoe[i].position.y += 0.0;
     }
   }
   let lastF = -1; const setFade = (f) => { if (f === lastF) return; lastF = f; headG.visible = f < 0.5; torso.mesh.visible = f < 0.5; collar.visible = f < 0.5; };

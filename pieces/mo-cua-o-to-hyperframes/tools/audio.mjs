@@ -57,7 +57,7 @@ const sm = K.sm, V3 = K.V, ss = K.ss, env = (t, a, b, i = 0.15, o = 0.25) => seg
 // control curves at 100 Hz, smoothed over ≈ 0.12 s so that a picture cut never clicks
 const HZ = 100, NC = Math.ceil(DUR * HZ) + 2, curveOf = (f) => { const A = new Float32Array(NC), B = new Float32Array(NC); for (let i = 0; i < NC; i++) A[i] = f(Math.min(DUR - 0.001, i / HZ)); for (let i = 0; i < NC; i++) { let s = 0, c = 0; for (let k = -6; k <= 6; k++) if (A[i + k] !== undefined) { s += A[i + k]; c++; } B[i] = s / c; } return (t) => { const q = t * HZ, j = Math.min(NC - 2, Math.floor(q)); return B[j] + (B[j + 1] - B[j]) * (q - j); }; };
 const ST = []; for (let i = 0; i < NC; i++) ST.push(K.state(Math.min(DUR - 0.001, i / HZ))); const at = (t) => ST[Math.min(NC - 1, Math.round(t * HZ))];
-const level = { move: 1, hit1: 1, hit2: 0.6, why1: 1.2, why2: 1.6, why3: 1.5, swerve1: 1, blind2: 0.8, blind2b: 0.9, reach3: 1, pass1: 0.8, rider1: 0.9, end: 0.9 };
+const level = { move: 1, hit1: 1, hit2: 0.6, why1: 1.2, why2: 1.6, why3: 1.5, swerve1: 1, blind2: 0.8, blind2b: 0.9, reach3: 1, pass1: 0.8, rider1: 0.9, rider2: 0.8, end: 0.9 };
 const bikeG = curveOf((t) => { const s = at(t); if (!s.bike || !level[s.shot.id]) return 0; const d = V3.len(V3.sub(s.cam.pos, [s.bike.x, 0.8, s.bike.z])), v = Math.min(1, (s.bike.v || 0) / 9); return level[s.shot.id] * 1.25 / (1 + d / 7) * (0.35 + 0.65 * v) * (t > T.hit && t < T.whyCut ? Math.max(0.15, 1 - (t - T.hit) * 3) : 1) * (s.shot.id === 'swerve1' ? 1 - 0.7 * ss(t, 43.9, 44.8) : 1); });
 const bikeR = curveOf((t) => { const s = at(t); return s.bike ? 0.72 + 0.30 * Math.min(1, (s.bike.v || 0) / 11) : 0.72; });
 const CRUISE = mkLoop('bike_cruise', 0.6, 0.6, 0.4), PASS = mkShot('car_pass'), CRASH = mkShot('door_crash') || mkShot('crash'), SKID = mkShot('skid'), LEVER = mkShot('lever_click') || mkShot('latch'), OPEN = mkShot('car_door_open'), CLOSEB = mkShot('car_engine_off'), FALL = mkShot('bike_fall'), CHORN = mkShot('car_horn'), BHORN = mkShot('bike_horn');
@@ -69,7 +69,7 @@ hit(LEVER, T.pull + 0.25, 0.42, 0.9); hit(OPEN, T.open + 0.12, 0.6, 0.85); if (!
 hit(BHORN, 12.75, 0.20, 0.9, 0.3);                                                    // short, just before the contact
 { const n0 = CRASH ? Math.floor(CRASH.B.length / 0.92) - 2 : 0, i0 = Math.round(T.hit * SR - CRASH.on / 0.92); for (let k = 0; k < n0; k++) { const q = k * 0.92, j = Math.floor(q), w = q - j; if (i0 + k >= 0 && i0 + k < N) CR[i0 + k] += (CRASH.B[j] * (1 - w) + CRASH.B[j + 1] * w) * 0.95 * Math.min(1, (n0 - k) / 5760); } }   // the impact has its own bus: it is not ducked, only its tail is
 { const t0 = W('why4', 'còn') + 0.02; hit(SKID, t0 + 0.05, 0.22, 0.95, -0.2); }                                         // braking test: the tyre bites when the red strip starts
-hit(SKID, W('swerve1', 'ngã') - 0.25, 0.34, 1.0, -0.2); hit(FALL, W('swerve1', 'ngã') + 0.35, 0.5); if (!FALL) hit(CRASH, W('swerve1', 'ngã') + 0.45, 0.22, 1.15, -0.2);
+hit(SKID, W('swerve1', 'ngã') - 0.25, 0.34, 1.0, -0.2); hit(FALL, W('swerve1', 'ngã') + 0.5, 0.5); if (!FALL) hit(CRASH, W('swerve1', 'ngã') + 0.45, 0.22, 1.15, -0.2);
 hit(CHORN, W('swerve1', 'chiếc') - 0.1, 0.24, 1, 0.3);
 for (const [t, g] of [[52.62, 0.32], [65.0, 0.32], [70.45, 0.20], [80.42, 0.24], [86.8, 0.30], [99.35, 0.24], [104.7, 0.34]]) hit(LEVER, t, g, 0.9);    // hand closes on the lever / lever pulled
 hit(OPEN, K.T4.crack + 0.12, 0.35); hit(OPEN, K.TE.crack + 0.12, 0.3);
