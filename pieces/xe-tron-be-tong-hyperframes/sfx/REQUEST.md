@@ -1,12 +1,12 @@
 # Sound effects: "Xe trộn bê tông"
 
-`tools/audio.mjs` converts, levels, loops and places every file; nothing else has to be edited. No voices, no music in any of them. A missing file is skipped, or a stand-in plays.
+`tools/audio.mjs` converts, levels, loops and places every file; nothing else has to be edited. No voices, no music in any of them. A missing file is skipped, or a stand-in plays. All files are here now.
 
 ## Copied from finished films
 `diesel_load`, `mixer_drum`, `chute_flow`, `concrete_pour`, `concrete_suck`, `hyd_pump` (xe-bom-be-tong-long-tieng) · `oil_flow`, `swing_motor`, `joystick_click`, `valve_clunk` (may-xuc-long-tieng) · `truck_drive` = `truck` (vuot-xe-khuat) · `gear_whine` = `whine1` (hop-so-tu-dong-long-tieng)
 
-## Missing
-| File | Seconds | Kind | Prompt | Used at | Until then |
+## Made for this film
+| File | Seconds | Kind | Prompt | Used at | Stand-in |
 |---|---|---|---|---|---|
 | `drum_inside.mp3` | 10 | loop | Inside a large steel concrete mixer drum turning slowly, thick wet concrete with gravel tumbling and sliding over steel blades, deep hollow metallic resonance, steady | 42–70 s (cut-open drum) | `concrete_suck` |
 | `jar_slosh.mp3` | 6 | loop | Wet gravel, sand and water turning slowly inside a big glass jar on rollers, soft gritty rolling and small stones clicking on glass, close, steady | 14.6–18 s, 23.3–29 s | silent |

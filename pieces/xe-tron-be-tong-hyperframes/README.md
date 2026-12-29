@@ -2,7 +2,9 @@
 
 Vertical 1080×1920, 30 fps, 118.6 s, Vietnamese narration (final voice: 16 lines, 115.8 s, `voice.json`). Facts and sources: `research.md`; every spoken claim against them: `claims.md`. Post: `facebook.md`. Subtitles: `subtitles.vi_VN.srt`.
 
-Status: stage A (picture and sound follow the voice, stills and low-resolution strips checked). Not rendered in full yet.
+Status: rendered in full 29/12 (118.6 s, 3558 frames): `renders/final.mp4`, `renders/upload.mp4`, `renders/phone-720.mp4`.
+
+Render: `hyperframes render --workers 1 --quality high --start A --end B` in six segments cut on shots at frames 0, 700, 1273, 1851, 2224, 3047, 3558 (about 35 min with the fast renderer); join with ffmpeg concat and `-vf setpts=N/30/TB -fps_mode passthrough`, crf 15, `audio.wav` as AAC 192k; upload.mp4 = crf 19, phone-720.mp4 = 720 wide crf 25, audio copied.
 
 ## Line → picture
 | line | time (s) | word → picture |
@@ -18,9 +20,9 @@ Status: stage A (picture and sound follow the voice, stills and low-resolution s
 | out1 | 61.9–69.7 | "quay ngược lại": drum stops and turns back, arrow turns orange · "hai cánh xoắn ấy": blades light up · "nâng": orange arrow, concrete climbs · "tới miệng": it goes over the lip into the funnel |
 | out2 | 70.0–74.0 | funnel → chute → formwork, three workers |
 | drive1 | 74.3–79.8 | whole truck · "động cơ": cab turns to glass, engine lit |
-| fly1–3 | 80.2–101.4 | ONE camera move, starts in drive1: "động cơ" · "máy bơm" (label) · "ống" oil lit · "mô tơ dầu" (label) · "quay rất nhanh": motor housing turns to glass, shaft spins · "hộp bánh răng": casing dissolves, two planetary stages · "chậm": ≈ 135 vòng · "cả chiếc bồn": out along the drum · "phía sau": funnel fades · "hai con lăn" lit (label) |
+| fly1–3 | 80.2–101.4 | ONE camera move, starts in drive1: "động cơ" · "máy bơm" (label) · "ống" oil lit · "mô tơ dầu" (label) · "quay rất nhanh": motor housing turns to glass, shaft spins · "hộp bánh răng": casing dissolves, two planetary stages · from "tốc độ": ≈ 135 vòng as the title (3 s) · "cả chiếc bồn": out along the drum · "phía sau": funnel fades · "hai con lăn" lit (label) |
 | rev1 | 101.7–107.9 | "gạt": the worker pulls the lever · cut to the hoses: oil slows, stops, runs back (colours change sides) · then motor, gears and drum together · "chiếc bồn": camera draws back to the drum |
-| end | 108.2–114.3 | "một chiều để trộn" · "quay ngược lại để đổ": drum turns back, concrete runs · "hai cánh thép xoắn": drum turns to glass, blades lit · 114.3–118.6 closing picture |
+| end | 108.2–114.3 | "một chiều để trộn" · "quay ngược lại để đổ": drum turns back, concrete runs funnel → chute (swung to the side) → formwork · "hai cánh thép xoắn": the near half of the drum fades away, blades lit · 114.3–118.6 closing picture |
 
 Shown slower than real, and said so on screen ("quay chậm để dễ nhìn"): motor and gears. Motor, gears and drum are one gear train, so they always turn round at the same moment; the oil is a little ahead of them.
 "minh hoạ": layout of engine and pump, hose colours, speed of the arrows in the oil, blade thickness (×3), jar, amount of stones.
@@ -28,8 +30,9 @@ Shown slower than real, and said so on screen ("quay chậm để dễ nhìn"): 
 ## Files
 - `tb-lines.js` (from `voice.json` by `tools/mklines.py`), `tb-time.js`: shared clock. `T` word cues, `SHOT` cuts and drum speeds, `fx` everything that fades or lights up, `KEY`/`UT` the one take, geometry, cameras, `focus` main object of each shot.
 - `models-base.js`, `models.js`: truck, drum, blades, gearbox, power line, site, people. `index.html`: SVG text + WebGL world.
+- `head.js`: worker's head (copied from pieces/mo-cua-o-to-hyperframes/human.js) and the hand closed round the lever knob.
 - `tools/simcheck.mjs [--mesh]`: hand of the blades, travel of concrete and screw, gears, oil, rollers, order lever → oil → drum, wagon-wheel limits, one camera move. `tools/layoutcheck.mjs`: text, safe areas, main object above y 1500 and left of x 960. `tools/strip.mjs` + `tools/jumpscan.py`: low-resolution strips at full frame rate, search for one-frame jumps. `tools/still.mjs`: stills.
-- `tools/audio.mjs`: voice first, effects and music ducked per word. Effects and the ones still missing: `sfx/REQUEST.md`.
+- `tools/audio.mjs`: voice first, effects and music ducked per word. Effects and where they come from: `sfx/REQUEST.md`.
 
 ## Commands
 ```bash

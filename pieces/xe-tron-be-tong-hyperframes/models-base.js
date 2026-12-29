@@ -2,6 +2,7 @@
 // Person, wheels and cab are reused (improved: construction helmet, reflective vest, cab colour) from pieces/vuot-xe-khuat-hyperframes and
 // pieces/diem-mu-xe-tai-hyperframes. Metres, deterministic. Local frames: forward = −z, right = +x, up = +y. No logos.
 import * as THREE from 'three';
+import { addHead } from './head.js';
 export function prng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // ---------------------------------------------------------------- materials
@@ -140,14 +141,11 @@ export function buildPerson(o = {}) {
   const collar = mesh(new THREE.TorusGeometry(0.07, 0.024, 8, 20), collarM, [0, 0, 0], null, g); fadeObjs.push(collar);
   const headG = new THREE.Group(); g.add(headG); fadeObjs.push(headG);
   // face: head, cheeks, nose, chin, eyes (recessed behind the visor)
+  if (o.hardhat) addHead(headG, '#c98f6b'); else {
   mesh(new THREE.SphereGeometry(0.093, 20, 14), skinF, [0, 0, 0], null, headG).scale.set(0.9, 1.1, 1.0);
   mesh(new THREE.SphereGeometry(0.05, 12, 10), skinF, [0, -0.062, -0.05], null, headG).scale.set(1.15, 0.85, 1.0);    // chin / jaw
   const nose = mesh(new THREE.ConeGeometry(0.016, 0.04, 8), skinF, [0, -0.005, -0.1], [-Math.PI / 2 + 0.25, 0, 0], headG);
-  for (const s of [-1, 1]) { mesh(new THREE.SphereGeometry(0.011, 8, 6), MAT.black, [s * 0.033, 0.018, o.hardhat ? -0.05 : -0.086], null, headG, false); mesh(new THREE.SphereGeometry(0.03, 16, 12), skinF, o.hardhat ? [s * 0.043, -0.028, -0.057] : [s * 0.05, -0.03, -0.068], null, headG).scale.set(1, 0.9, o.hardhat ? 0.75 : 0.7); }
-  if (o.hardhat) {      // face that reads at a distance: white of the eye, iris, brows, lips, ears
-    const wh = paint('#f4f1ea', 0.4), ir = paint('#2b1a12', 0.35), br = paint('#1b1310', 0.9), lp = paint('#96503f', 0.6), sk2 = paint('#bd8261', 0.6);
-    for (const s of [-1, 1]) { const e = mesh(new THREE.SphereGeometry(0.0165, 14, 10), wh, [s * 0.034, 0.008, -0.083], null, headG, false); e.scale.set(1.15, 0.72, 0.6); mesh(new THREE.SphereGeometry(0.0085, 12, 8), ir, [s * 0.033, 0.007, -0.0925], null, headG, false).scale.set(1, 1, 0.5); const b = mesh(new THREE.CapsuleGeometry(0.0045, 0.026, 3, 8), br, [s * 0.036, 0.0275, -0.0905], [0, 0, Math.PI / 2 + s * 0.12], headG, false); b.scale.z = 0.8; const er = mesh(new THREE.SphereGeometry(0.021, 12, 10), sk2, [s * 0.086, 0.0, 0.004], null, headG, false); er.scale.set(0.45, 1.2, 0.8); }
-    const m = mesh(new THREE.TorusGeometry(0.022, 0.0042, 6, 14, Math.PI * 0.75), lp, [0, -0.036, -0.0945], [0.12, 0, Math.PI * 1.125], headG, false); m.scale.z = 0.7; mesh(new THREE.SphereGeometry(0.0165, 12, 10), sk2, [0, -0.014, -0.104], null, headG, false).scale.set(1, 0.75, 0.8);
+  for (const s of [-1, 1]) { mesh(new THREE.SphereGeometry(0.011, 8, 6), MAT.black, [s * 0.033, 0.018, -0.086], null, headG, false); mesh(new THREE.SphereGeometry(0.03, 16, 12), skinF, [s * 0.05, -0.03, -0.068], null, headG).scale.set(1, 0.9, 0.7); }
   }
   if (o.helmet) {
     // ¾ helmet: white shell (top all round, sides + back down to the jaw), black rims, red stripe, smoked visor with a highlight, chin strap
@@ -173,12 +171,11 @@ export function buildPerson(o = {}) {
   } else if (o.hardhat) {
     // construction helmet: dome with a ridge, full brim with a front peak, chin strap; short hair at the back
     const hc = M({ color: o.hardhat, roughness: 0.32, metalness: 0.02 }), stM = paint('#1c1d20', 0.7), hairM = paint('#1b1612', 0.9);
-    mesh(new THREE.SphereGeometry(0.098, 24, 8, -0.3, Math.PI + 0.6, Math.PI * 0.35, Math.PI * 0.2), hairM, [0, 0.008, 0.008], null, headG).scale.set(0.95, 1.05, 1.05);
     mesh(new THREE.SphereGeometry(0.128, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), hc, [0, 0.035, 0.004], null, headG).scale.set(0.92, 0.92, 1.12);
     mesh(new THREE.TorusGeometry(0.124, 0.011, 6, 28), hc, [0, 0.036, 0.0], [Math.PI / 2, 0, 0], headG).scale.set(0.95, 1.2, 1);
     mesh(roundedBox(0.17, 0.014, 0.08, 0.006), hc, [0, 0.05, -0.15], [-0.02, 0, 0], headG);
     mesh(new THREE.TorusGeometry(0.128, 0.011, 6, 18, Math.PI * 0.8), hc, [0, 0.03, 0.004], [0, Math.PI / 2, 0], headG).rotation.set(0, Math.PI / 2, Math.PI * 0.1, 'YXZ');
-    for (const s of [-1, 1]) { const st = mesh(new THREE.CapsuleGeometry(0.005, 0.1, 2, 6), stM, [0, 0, 0], null, headG, false); between(st, [s * 0.088, 0.02, 0.0], [s * 0.02, -0.112, -0.05]); }
+    for (const s of [-1, 1]) { const st = mesh(new THREE.CapsuleGeometry(0.005, 0.1, 2, 6), stM, [0, 0, 0], null, headG, false); between(st, [s * 0.084, 0.03, -0.012], [s * 0.066, -0.066, -0.028]); const s2 = mesh(new THREE.CapsuleGeometry(0.004, 0.06, 2, 6), stM, [0, 0, 0], null, headG, false); between(s2, [s * 0.066, -0.066, -0.028], [s * 0.018, -0.117, -0.05]); }
   } else {
     const hair = mesh(new THREE.SphereGeometry(0.1, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), paint('#1b1612', 0.9), [0, 0.012, 0.01], null, headG); hair.scale.set(0.95, 1.05, 1.06);
   }

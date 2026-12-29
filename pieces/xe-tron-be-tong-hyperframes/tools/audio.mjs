@@ -17,8 +17,9 @@ const n = (s) => { const m = /^([A-G][b#]?)(\d)$/.exec(s); return midi(12 * (+m[
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 const seg = (t, a, b) => clamp((t - a) / (b - a));
 const missing = [];
+const LOW = { gear_mesh: 6000, jar_slosh: 9000, screw_wood: 9000, roller_steel: 6000 };      // recorded very quietly: the hiss above the useful range goes before they are raised
 const loadF32 = (name) => { const f = path.join(SFX, name + '.mp3'); if (!fs.existsSync(f)) { missing.push(name + '.mp3'); return null; }
-  const b = execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-i', f, '-af', 'highpass=f=35', '-ar', '48000', '-ac', '1', '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~3))); };
+  const b = execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-i', f, '-af', 'highpass=f=35' + (LOW[name] ? `,lowpass=f=${LOW[name]}` : ''), '-ar', '48000', '-ac', '1', '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~3))); };
 const addM = (i, v) => { if (i >= 0 && i < N) M[i] += v; };
 const addX = (i, v, pan = 0) => { if (i >= 0 && i < N) { XL[i] += v * Math.min(1, 1 - pan); XR[i] += v * Math.min(1, 1 + pan); } };
 
@@ -70,7 +71,7 @@ play(PUMP, S0('fly'), S1('rev1b') + 0.2, (t) => (id(t) === 'fly' ? 0.1 + 0.36 * 
 play(OIL, T.press - 0.2, S1('rev1b') + 0.2, (t) => (id(t) === 'fly' ? 0.42 * bump(t, T.press - 0.1, T.fast[0] + 0.4, 0.4) : id(t) === 'rev1b' ? 0.5 * Math.min(1, Math.abs(K.oilSpeed(t)) / 0.3) : 0) * bump(t, 0, S1('rev1b'), 0.2));
 play(MOTOR, T.mot - 0.2, S1('rev1b') + 0.2, (t) => (id(t) === 'fly' ? 0.4 * bump(t, T.mot - 0.1, T.box[1], 0.5) : id(t) === 'rev1b' ? 0.34 * drumG(t) : 0) * bump(t, 0, S1('rev1b'), 0.2), (t) => (id(t) === 'fly' ? 1.1 : 0.85 + 0.25 * drumG(t)));
 play(GEAR, T.box[0] - 0.4, T.shut[1] + 0.6, (t) => 0.32 * bump(t, T.box[0] - 0.2, T.shut[1] - 0.1, 0.5), () => 0.7); play(ROLL, T.rear[0], S1('fly') + 0.2, (t) => 0.4 * bump(t, T.rol - 0.5, S1('fly') - 0.05, 0.4));
-hit(LEVER, T.lev[0] + 0.25, 0.6, 0.85, -0.2); hit(VALVE, T.oil[0] + 0.1, 0.35, 0.85); hit(CUT, T.open[0] + 0.1, 0.5); hit(VALVE, T.box[0] + 0.2, 0.2, 0.7); for (const t of [T.spill2, T.lip5, T.spillE]) hit(SPILL, t + 0.42, 0.5);
+hit(LEVER, T.lev[0] + 0.25, 0.6, 0.85, -0.2); hit(VALVE, T.oil[0] + 0.1, 0.35, 0.85); hit(CUT, T.open[0] + 1.0, 0.5, 1.4); hit(VALVE, T.box[0] + 0.2, 0.2, 0.7); for (const t of [T.spill2, T.lip5, T.spillE]) hit(SPILL, t + 0.42, 0.5);
 
 // ================= cues =================
 [T.glow, W('mix1', 'đẩy'), W('mix1', 'trượt'), T.lean, T.lift, T.slow, T.rol].forEach((t, i) => { pluckM(t, n(['A5', 'C#6', 'E6'][i % 3]), 0.028, 0.7); pluckM(t + 0.03, n('A4'), 0.014, 0.6); });
