@@ -42,12 +42,12 @@
   // one stone of the cut face, label j. Mixing: the bottom layer rides forward with the blades, the upper layer flows back (closed loops driven by the drum angle).
   // Discharging: every stone travels toward the mouth, the bottom layer (in the blades) fastest. ds/dA is always ≤ the speed of the blades.
   const hash = (i, k = 0) => { let t = (i * 0x9e3779b1 + k * 0x85ebca6b + 0x6d2b79f5) >>> 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, fr = (x) => x - Math.floor(x), sq = (x) => x * (1.4 - 0.4 * x * x);
-  const LOOP = 0.045;
+  const LOOP = 0.09;
   const topS = (A, m) => { let s = DR.L; for (; s > 0.3; s -= 0.02) if (level(s, A, m) > -R(s) + 0.01) { let a = s, b = Math.min(DR.L, s + 0.02); for (let i = 0; i < 7; i++) { const q = (a + b) / 2; if (level(q, A, m) > -R(q) + 0.01) a = q; else b = q; } return a; } return 0.3; };
   const TOPM = {}, topMin = (m) => { const k = m.toFixed(3); if (TOPM[k] === undefined) { let v = 9; for (let i = 0; i < 24; i++) v = Math.min(v, topS(i * TAU / 24, m)); TOPM[k] = v; } return TOPM[k]; };      // steady upper end of the concrete: stones must not follow the 2 cm steps of topS()
   const stone = (j, A, m, dir = m >= 0 ? 1 : -1) => { const e = 0.045; let s, v; if (dir > 0) { const c = Math.sqrt(hash(j, 81)), f = TAU * hash(j, 82) + LOOP * A, s1 = topMin(m) - 0.15; s = lerp(0.16, s1, 0.5 + 0.5 * c * sq(Math.cos(f))); v = 0.5 - 0.5 * c * sq(Math.sin(f)); } else { v = hash(j, 81); const a = phi(0.16), b = PHL; s = sOf(a + fr(hash(j, 82) - (0.9 - 0.5 * v) * A / (b - a)) * (b - a)); }
     const r = R(s), h = level(s, A, m); return { s, v, y: lerp(-r + e, Math.max(-r + e, h - e * 0.6), v), deep: h + r }; };
-  const topStone = (j, A, m, dir = m >= 0 ? 1 : -1) => { const s1 = topMin(m), q = dir > 0 ? fr(hash(j, 91) + 0.06 * A) : fr(hash(j, 91) - 0.05 * A); return { s: lerp(0.2, s1, q), w: hash(j, 92), f: Math.min(1, 8 * Math.min(q, 1 - q)) }; };
+  const topStone = (j, A, m, dir = m >= 0 ? 1 : -1) => { const s1 = topMin(m), q = dir > 0 ? fr(hash(j, 91) + 0.1 * A) : fr(hash(j, 91) - 0.05 * A); return { s: lerp(0.2, s1, q), w: hash(j, 92), f: dir > 0 ? Math.min(1, 8 * Math.min(q, 1 - q)) : Math.min(1, 8 * q, 60 * (1 - q)) }; };
   // while the drum changes direction every stone changes from one flow to the other at its own moment: it sinks into the paste (size → 0) and comes up again in the new flow
   const turnM = (j) => lerp(0.62, -0.62, hash(j, 95)), flowOf = (j, m) => { const q = turnM(j), d = m - q; return { dir: d >= 0 ? 1 : -1, k: Math.min(1, Math.abs(d) / 0.22) }; };
 
@@ -78,7 +78,8 @@
   const STREAM = (() => { const P = [], v0 = [0, 0, 0.45]; let p = lip.slice(), v = v0.slice(), T = 0; const dt = 0.004; const pushP = (ph) => P.push({ p: p.slice(), v: len(v), t: T, ph });
     while (p[1] > CH.a[1] - 0.05 && T < 3) { pushP('drop'); v[1] -= 9.8 * dt; p = add(p, v, dt); T += dt; }
     const on = [0, CH.a[1] - 0.12, p[2]]; let q = Math.max(0.02, (on[2] - CH.a[2]) / CH.d[2]), sp = 1.0; while (q < CH.L) { p = add(add(CH.a, CH.d, q), [0, -0.12, 0]); v = CH.d.map((x) => x * sp); pushP('chute'); q += sp * dt; sp = Math.min(1.7, sp + 0.5 * dt); T += dt; }
-    v = CH.d.map((x) => x * sp); while (p[1] > CH.floor + 0.18) { p = add(p, v, dt); v[1] -= 9.8 * dt; T += dt; pushP('fall'); } return P; })();
+    v = CH.d.map((x) => x * sp); while (p[1] > CH.floor - 0.05) { p = add(p, v, dt); v[1] -= 9.8 * dt; T += dt; pushP('fall'); } return P; })();
+  const HEAP = [0, STREAM.find((q) => q.ph === 'fall' && q.p[1] < 0.24).p[2] + 0.03];        // the heap in the formwork grows where the stream lands; the stream ends inside it
   const STT = STREAM[STREAM.length - 1].t, stream = (t) => STREAM[clamp(Math.round(t / STT * (STREAM.length - 1)), 0, STREAM.length - 1)];
 
   // ================================================================= CLOCK: narration cues
@@ -87,11 +88,11 @@
   const cut = (id) => L0(id) - 0.18, DUR = 118.6;
   const T = {
     rev2: [W('hook2', 'quay') - 0.05, W('hook2', 'lại') + 0.5], spill2: W('hook2', 'trào') - 0.15, why2: W('hook2', 'vì') - 0.05,
-    still: W('why1', 'để') - 0.45, sink: [W('why1', 'chìm') - 0.35, W('why1', 'nổi') + 0.5], hard: [W('why1', 'khối') - 0.1, L1('why1') + 0.1],
+    still: W('why1', 'để') - 0.45, sink: [W('why1', 'chìm') - 0.35, W('why1', 'nổi') + 0.5], hard: [W('why1', 'rồi') + 0.05, W('why1', 'cứng') + 0.2],
     open: [W('cut1', 'cắt'), W('cut1', 'cắt') + 0.85], glow: W('cut1', 'hai') - 0.05,
     in3: [W('screw1', 'vặn') - 0.1, W('screw1', 'vào') + 0.25], out3: [W('screw1', 'vặn', 2) - 0.05, W('screw1', 'ra') + 0.35], pair: W('screw1', 'hai') - 0.09,
     push: W('mix1', 'đẩy'), back: W('mix1', 'trượt'), push2: W('mix1', 'đẩy', 2), lean: W('tilt1', 'nghiêng') - 0.1, high: W('tilt1', 'miệng') - 0.05, deep: W('tilt1', 'nằm') - 0.05,
-    rev5: [W('out1', 'quay') - 0.1, W('out1', 'lại') + 0.6], lift: W('out1', 'nâng') - 0.1, lip5: W('out1', 'tới') - 0.3,
+    rev5: [W('out1', 'quay') - 0.1, W('out1', 'lại') + 0.6], lift: W('out1', 'nâng') - 0.1, lip5: W('out1', 'tới') - 0.12,
     cabG: [W('drive1', 'động') - 0.15, W('drive1', 'động') + 0.65], cab0: [L0('fly1') + 0.45, L0('fly1') + 1.35],
     eng: W('fly1', 'động') - 0.05, pump: W('fly1', 'máy') - 0.05, press: W('fly1', 'ép'), hose: W('fly1', 'ống') - 0.1, mot: W('fly1', 'mô') - 0.05,
     fast: [W('fly2', 'mô') - 0.1, W('fly2', 'mô') + 0.55], box: [W('fly2', 'hộp') - 0.05, W('fly2', 'hộp') + 0.8], slow: W('fly2', 'chậm') - 0.05, shut: [W('fly2', 'rất', 2) - 0.2, W('fly2', 'rất', 2) + 0.55], whole: W('fly2', 'xoay') - 0.1,
@@ -117,7 +118,7 @@
   const angA = integ(speed), angO = integ(oilSpeed), angB = integ((t) => (t > SHOT[IDX.screw1].t0 && t < T.pair ? screwSpeed(t) : 0));
   const lever = (t) => { const S = SHOT[shot(t)], q = { hook2: [[T.rev2[0] - 0.4, T.rev2[0] + 0.1, -1]], out1: [[T.rev5[0] - 0.4, T.rev5[0] + 0.1, -1]], rev1: [[...T.lev, -1]], end: [[T.revE[0] - 0.4, T.revE[0] + 0.1, -1]] }[S.id]; return S.id === 'out2' || S.id === 'screw1b' || S.id === 'rev1b' ? -1 : ramp(1, q, t); };
   // concrete: 1 mixing … −1 discharging. It follows the drum with a delay: the blades have to carry it up first
-  const flowM = (t) => { const id = SHOT[shot(t)].id; return id === 'hook2' ? ramp(1, [[T.rev2[0] + 0.35, T.spill2 + 0.1, -1]], t) : id === 'out1' ? ramp(1, [[T.rev5[0] + 0.2, T.rev5[1] + 0.2, 0.1], [T.rev5[1], W('out1', 'nâng'), -0.34], [W('out1', 'nâng') - 0.2, T.lip5 + 0.3, -0.62], [T.lip5 + 0.1, T.lip5 + 1.1, -1]], t) : id === 'end' ? ramp(1, [[T.revE[0] + 0.2, T.spillE + 0.1, -1]], t) : id === 'out2' || id === 'screw1b' ? -1 : 1; };
+  const flowM = (t) => { const id = SHOT[shot(t)].id; return id === 'hook2' ? ramp(1, [[T.rev2[0] + 0.35, T.spill2 + 0.1, -1]], t) : id === 'out1' ? ramp(1, [[T.rev5[0] + 0.2, T.rev5[1] + 0.2, 0.1], [T.rev5[1], W('out1', 'nâng'), -0.34], [W('out1', 'từ') - 0.35, T.lip5 - 0.15, -1]], t) : id === 'end' ? ramp(1, [[T.revE[0] + 0.2, T.spillE + 0.1, -1]], t) : id === 'out2' || id === 'screw1b' ? -1 : 1; };
   const pourT = (t) => ({ hook2: t - T.spill2, out1: t - T.lip5, out2: 60, end: t - T.spillE }[SHOT[shot(t)].id] ?? -1);                // seconds since the first concrete went over the lip (< 0: none)
   const heap = (t) => { const id = SHOT[shot(t)].id; return id === 'out2' ? lerp(0.55, 0.78, seg(t, SHOT[IDX.out2].t0, SHOT[IDX.out2].t1)) : id === 'end' ? lerp(0.8, 1, seg(t, T.spillE + STT, DUR)) : 0; };
   const bump = (t, a, b, r = 0.3) => sm(seg(t, a, a + r)) * (1 - sm(seg(t, b, b + r)));
@@ -171,5 +172,5 @@
     fly: (s) => (s.t < L1('drive1') - 0.4 ? truckP : s.t > T.eng && s.t < T.pump - 0.12 ? [...boxP(-0.4, 0.4, 0.6, 1.5, -1.15, 0.5)] : s.t > T.pump + 1.3 && s.t < T.hose ? [EN.pump, add(EN.pump, [0, -0.2, 0.2])] : s.t > T.mot + 0.2 && s.t < T.fast[1] ? [...ringP(-1, 0.13), ...ringP(-0.5, 0.26), EN.pump] : s.t > T.box[0] + 0.2 && s.t < T.shut[0] ? [...ringP(-0.5, 0.26), ...ringP(-0.1, 0.33)] : s.t > T.rol + 0.45 ? [-1, 1].flatMap((d) => { const a = -Math.PI / 2 + d * DR.rolA, r = DR.ringR + DR.rolR; return [dw([r * Math.cos(a) + d * 0.15, r * Math.sin(a) - 0.15, DR.ringS])]; }) : []) };
   const focus = (t) => { const s = state(t); return (FOCUS[s.id] || (() => []))(s); };
 
-  G.TB = { TAU, DEG, clamp, lerp, seg, sm, add, sub, dot, cross, len, norm, V3, pw1, DR, R, dw, ddir, wd, lead, phi, PHL, sOf, BL, bladeH, bladeAng, crossings, push, segA, vol, VGEO, VWATER, CON, conc, level, topS, hash, fr, stone, topStone, flowOf, STONE_LOOP: LOOP, DP, GB, stage, drive, HOSE, EN, MO, pumpPort, motPort, hosePts, oilDir, SCR, screwTravel, lip, CH, STREAM, STT, stream, L0, L1, W, T, SHOT, IDX, N, DUR, shot, speed, oilSpeed, screwSpeed, state, fx, bump, KEY, UT, fly, flyU, CAMS, cam, project, fit, focus, SW, swing };
+  G.TB = { TAU, DEG, clamp, lerp, seg, sm, add, sub, dot, cross, len, norm, V3, pw1, DR, R, dw, ddir, wd, lead, phi, PHL, sOf, BL, bladeH, bladeAng, crossings, push, segA, vol, VGEO, VWATER, CON, conc, level, topS, hash, fr, stone, topStone, flowOf, STONE_LOOP: LOOP, DP, GB, stage, drive, HOSE, EN, MO, pumpPort, motPort, hosePts, oilDir, SCR, screwTravel, lip, CH, HEAP, STREAM, STT, stream, L0, L1, W, T, SHOT, IDX, N, DUR, shot, speed, oilSpeed, screwSpeed, state, fx, bump, KEY, UT, fly, flyU, CAMS, cam, project, fit, focus, SW, swing };
 })(typeof window !== 'undefined' ? window : globalThis);
