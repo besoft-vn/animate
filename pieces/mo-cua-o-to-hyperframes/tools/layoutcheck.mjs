@@ -17,16 +17,16 @@ const stage = { set innerHTML(v) { out = v; } };
 const ctx = { console, Math, window: {}, document: { getElementById: () => stage }, gsap: { timeline: () => ({ to() { return this; }, seek() {} }) } };
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(new URL('vx-time.js', dir), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(new URL('mc-time.js', dir), 'utf8'), ctx);
 vm.runInContext(code + '\n;globalThis.__render = render;', ctx);
-const DUR = ctx.VX.DUR, step = +(process.argv[2] || 0.1);
+const DUR = ctx.MC.DUR, step = +(process.argv[2] || 0.1);
 const dec = (s) => s.replace(/&lt;/g, '<').replace(/&amp;/g, '&');
 const attr = (a, n) => { const m = new RegExp(`(?:^|\\s)${n}="([^"]*)"`).exec(a); return m ? m[1] : null; };
 function texts(svg) {
   const r = [], re = /<text ([^>]*)>([^<]*)<\/text>/g; let m;
   while ((m = re.exec(svg))) {
     const a = m[1], s = dec(m[2]), x = +attr(a, 'x'), y = +attr(a, 'y'), fs = +attr(a, 'font-size'), an = attr(a, 'text-anchor') || 'start', id = attr(a, 'data-l');
-    const ls = +(attr(a, 'letter-spacing') || 0), w = [...s].length * (fs * 0.57 + ls);
+    const ls = +(attr(a, 'letter-spacing') || 0), w = [...s].length * (fs * 0.53 + ls);
     const x0 = an === 'end' ? x - w : an === 'middle' ? x - w / 2 : x;
     r.push({ s, x0, x1: x0 + w, y0: y - fs * 0.76, y1: y + fs * 0.22, fs, id });
   }

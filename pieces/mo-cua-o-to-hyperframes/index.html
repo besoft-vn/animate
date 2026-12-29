@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="mc-time.js"></script>
+    <script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.min.js" } }</script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #gl, #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="82" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="gl" class="clip" width="1080" height="1920" data-start="0" data-duration="82" data-track-index="0"></canvas>
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="82" data-track-index="1" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <script>
+    // "Mở cửa ô tô": STAGE 0, stills only. One slot per script line (mc-time.js SHOTS); slot lengths are placeholders, no sound.
+    // Colours: danger RED · right way GREEN · numbers and distance YELLOW. Text ≥ 32 px, only in x 120–888, y 288–1248.
+    const K = window.MC, DUR = K.DUR, clamp = K.clamp, lerp = K.lerp, sm = K.sm, f1 = (v) => v.toFixed(1);
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#d2dae4', KCOL = '#aeb9c9', RED = '#ff695e', GRN = '#5fd38a', YEL = '#ffd25c';
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'), HALO = `stroke="${OUT}" stroke-width="9" stroke-linejoin="round" paint-order="stroke"`;
+    const DEFS = `<defs><linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.88"/><stop offset="0.72" stop-color="#0d121c" stop-opacity="0.60"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient><radialGradient id="vig" cx="0.5" cy="0.5" r="0.75"><stop offset="0.5" stop-color="#ff2a1a" stop-opacity="0"/><stop offset="1" stop-color="#ff2a1a" stop-opacity="0.55"/></radialGradient></defs>`;
+    const TX = (x, y, s, fs, col, fw = 700, an = 'start', ex = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${an}" ${ex}>${esc(s)}</text>`;
+    const mark = (k, x, y) => k === 'v' ? `<circle cx="${x}" cy="${y}" r="34" fill="#1d8f4e"/><path d="M${x - 16} ${y + 1} l11 12 l21 -25" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>` : `<circle cx="${x}" cy="${y}" r="34" fill="#d3312a"/><path d="M${x - 13} ${y - 13} l26 26 M${x + 13} ${y - 13} l-26 26" stroke="#fff" stroke-width="8" stroke-linecap="round"/>`;
+    function title(s) { if (!s.title) return ''; const x = s.mark ? 208 : 120; return (s.mark ? mark(s.mark, 154, 354) : '') + TX(x, 378, s.title, 62, WH, 800, 'start', 'letter-spacing="-1"') + TX(120, 446, s.sub, 36, GREY, 650); }
+    let LID = 0;
+    const tag = (str, x, y, col, size = 44, an = 'middle') => { const id = ++LID, w = [...str].length * size * 0.57, bx = an === 'middle' ? x - w / 2 : an === 'end' ? x - w : x; return `<rect x="${f1(bx - 14)}" y="${f1(y - size * 0.93)}" width="${f1(w + 28)}" height="${f1(size * 1.24)}" rx="12" fill="${OUT}" opacity="0.80"/>` + TX(x, y, str, size, col, 850, an, `data-l="${id}" ${HALO}`); };
+    const inX = (x, w) => clamp(x, 134 + w / 2, 876 - w / 2);
+    // measuring line between two ground points with end ticks and one number beside it
+    function dim(c, a, b, str, col, dx, size = 60) { const p = K.project(c, a), q = K.project(c, b); if (p[2] < 0.2 || q[2] < 0.2) return ''; const w = [...str].length * size * 0.57, my = (p[1] + q[1]) / 2, mx = (p[0] + q[0]) / 2 + dx; const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / L * 22, ny = (q[0] - p[0]) / L * 22; const ln = (c0, w0) => `<path d="M${f1(p[0])} ${f1(p[1])} L${f1(q[0])} ${f1(q[1])} M${f1(p[0] - nx)} ${f1(p[1] - ny)} l${f1(2 * nx)} ${f1(2 * ny)} M${f1(q[0] - nx)} ${f1(q[1] - ny)} l${f1(2 * nx)} ${f1(2 * ny)}" stroke="${c0}" stroke-width="${w0}" stroke-linecap="round" fill="none"/>`; return ln(OUT, 13) + ln(col, 6) + tag(str, inX(mx, w), clamp(my + size * 0.35, 560, 1230), col, size); }
+    // what each shot adds: at most one number or one label
+    const OVER = {
+      why2: (st, c) => { const s = st.strips[0]; return dim(c, [s.x - 0.75, 0.03, s.z0], [s.x - 0.75, 0.03, s.z1], '≈ 11 m', YEL, -190, 72); },
+      why3: (st, c) => { const s = st.strips[0]; return dim(c, [s.x - 0.85, 0.03, s.z0], [s.x - 0.85, 0.03, s.z1], '≈ 11 m', YEL, -190, 72); },
+      why4: (st, c) => { const s = st.strips; return dim(c, [s[0].x - 0.95, 0.03, s[0].z0], [s[0].x - 0.95, 0.03, s[1].z1], '> 20 m', RED, -200, 76) + dim(c, [s[0].x, 0.05, s[0].z0], [s[0].x, 0.05, K.ZHIT], '8 m', WH, 0, 48); },
+      blind2b: (st, c) => { const p = K.project(c, [-2.72, 0.05, 0.9]); return tag('vùng khuất', inX(p[0] - 235, 250), clamp(p[1] + 150, 560, 1230), RED, 44); },
+      rider1: (st, c) => dim(c, [st.gap.x0, 0.75, st.bike.z - 0.4], [st.gap.x1, 0.75, st.bike.z - 0.4], '> 1 m', GRN, 0, 60).replace(/y="(\d+\.\d)"/g, (m) => m),
+    };
+    function render(t) {
+      LID = 0; const st = K.state(t), s = st.shot, c = st.cam;
+      let O = DEFS; if (st.hit) O += `<rect width="1080" height="1920" fill="url(#vig)"/>`; if (s.title) O += `<rect width="1080" height="560" fill="url(#tb)"/>`;
+      if (OVER[s.id]) O += OVER[s.id](st, c); O += title(s);
+      document.getElementById('stage').innerHTML = O; if (window.GLR) window.GLR(t);
+    }
+    const clock = { t: 0 }; window.__clock = clock; window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true, onUpdate: () => render(clock.t) }); tl.to(clock, { t: DUR, duration: DUR, ease: 'none' }, 0); window.__timelines.main = tl; render(0);
+    </script>
+    <script type="module">
+    import * as THREE from 'three';
+    import { buildBike, buildCar, buildHuman, buildStreet, makeEnv, MAT } from './models.js';
+    const K = window.MC, { lerp, clamp, sm, V } = K, canvas = document.getElementById('gl');
+    const R = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    R.setPixelRatio(1); R.setSize(1080, 1920, false); R.autoClear = false; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
+    const scene = new THREE.Scene(); scene.environment = makeEnv(R); scene.environmentIntensity = 0.72; scene.fog = new THREE.Fog('#cfd9e2', 45, 190);
+    const sky = (() => { const g = new THREE.SphereGeometry(400, 32, 16), col = [], top = new THREE.Color('#6f9fd4'), hor = new THREE.Color('#dfe7ee'), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = Math.max(0, p.getY(i) / 400), c = hor.clone().lerp(top, y ** 0.5); col.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); m.renderOrder = -10; scene.add(m); return m; })();
+    scene.add(new THREE.HemisphereLight('#e6eef8', '#6d655b', 0.95)); const sun = new THREE.DirectionalLight('#fff0dc', 2.7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.018; scene.add(sun, sun.target);
+    const SUN = new THREE.Vector3(-0.62, 0.95, 0.38).normalize();
+    // ---------- the street and its people
+    const street = buildStreet({ bike: (o) => { const b = buildBike({ ...o, noRider: true }); b.update({ x: 0, z: 0, a: 0, foot: 1, stand: true, dist: 0 }, 0); return b.group; } }); scene.add(street.group);
+    const car = buildCar({ color: '#1c8287', metal: 0.35 }); scene.add(car.group); car.update({ x: K.CAR.x, z: K.CAR.z, dist: 0 });
+    const parked = [['#b9bec5', -6.4], ['#e9ebec', -12.8], ['#8f8a80', 6.4], ['#3a3e45', 12.8], ['#d9d3c6', 19.2]].map(([c, z]) => { const q = buildCar({ color: c, simple: true }); q.update({ x: K.CAR.x - 0.03, z, dist: 0 }); scene.add(q.group); return q; });
+    const car2 = buildCar({ color: '#dfe3e6', simple: true, lights: 1 }); scene.add(car2.group);
+    const bike = buildBike({ body: '#b3282a', jacket: '#2f6fb0', helmet: '#f1f2f4', stripe: '#1f5fa8', pants: '#2a3550' }); scene.add(bike.group);
+    const drv = buildHuman({ top: '#e8e3d6', pants: '#39404d', skin: '#cf9d78', hair: 'short', sleeve: 'short' }); car.g.add(drv.group);
+    const pas = buildHuman({ top: '#c9566b', pants: '#2c3a5a', skin: '#d8a985', hair: 'long', fem: true, sleeve: 'short' }); car.g.add(pas.group);
+    const pose = (h, P, ex = {}) => { h.group.visible = !!P; if (P) h.pose({ ...P, elbowPole: [[-0.35, -1, 0.5], [0.45, -1, 0.35]], kneePole: [0, 1, -0.45], ...ex }); };
+    // ---------- diagram surfaces: road strips, mirror field, blind area, side gap
+    const flat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const COL = { Y: '#ffc42e', R: '#f0402f' }, strips = [0, 1].map(() => { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, flat('#fff', 0.62)); m.renderOrder = 5; scene.add(m); return m; });
+    const area = (pts, col, o) => { const s = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))), g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, flat(col, o)); m.position.y = 0.03; m.renderOrder = 5; scene.add(m); return m; };
+    const fieldPts = (() => { const a = [], b = []; for (let z = 3.3; z <= 24; z += 0.35) { const s = K.groundStrip(z); if (s) { a.push([s[0], z]); b.push([s[1], z]); } } return { a, b }; })();
+    const F0 = fieldPts.a[0], F1 = fieldPts.b[0]; const field = area([...fieldPts.a, ...[...fieldPts.b].reverse()], '#ffd25c', 0.42);
+    // blind area: beside the car, between the driver's shoulder (what a sideways glance shows) and the start of the mirror's field
+    const blind = area([[K.SIDE, 0.15], [K.SIDE - 3.4, 0.15], [K.SIDE - 3.4, 5.6], [F1[0], F1[1]], [F0[0], F0[1]], [K.SIDE, F0[1]]], '#ff3b30', 0.48);
+    const gap = new THREE.Mesh((() => { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; })(), flat('#39c877', 0.55)); gap.renderOrder = 5; scene.add(gap);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.007, 8, 40), new THREE.MeshBasicMaterial({ color: '#ffd25c', toneMapped: false, transparent: true, opacity: 0.95, depthTest: false })); ring.renderOrder = 9; scene.add(ring);
+    // ---------- left mirror: drawn from the image of the viewer's eye behind the convex glass, frustum = the glass itself
+    const rt = new THREE.WebGLRenderTarget(752, 488, { samples: 4, type: THREE.HalfFloatType }), gl = car.doors.fl.mirror; gl.material = new THREE.MeshBasicMaterial({ map: rt.texture, color: '#dfe6ee', toneMapped: false }); const mCam = new THREE.PerspectiveCamera();
+    { const p = gl.geometry.attributes.position, u = gl.geometry.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, 0.5 - p.getX(i) / K.MIR.w, 0.5 + p.getY(i) / K.MIR.h); }
+    const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+    function drawMirror(eye) {
+      gl.matrixWorld.decompose(_p, _q, _s); const x = new THREE.Vector3(1, 0, 0).applyQuaternion(_q), y = new THREE.Vector3(0, 1, 0).applyQuaternion(_q), z = new THREE.Vector3(0, 0, 1).applyQuaternion(_q); const F = { c: _p.toArray(), n: z.toArray(), r: x.clone().negate().toArray(), u: y.toArray() };
+      const q = V.sub(eye, F.c); if (V.dot(q, F.n) < 0.02) return false; const E = K.eyeImage(eye, F), d = V.dot(V.sub(F.c, E), F.n), cx = V.dot(V.sub(F.c, E), F.r), cy = V.dot(V.sub(F.c, E), F.u), w = K.MIR.w / 2, h = K.MIR.h / 2, near = d + 0.004, k = near / d;
+      mCam.position.set(...E); mCam.matrixAutoUpdate = true; mCam.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...F.r), new THREE.Vector3(...F.u), new THREE.Vector3(...F.n).negate())); mCam.updateMatrixWorld(true);
+      mCam.projectionMatrix.makePerspective((cx - w) * k, (cx + w) * k, (cy + h) * k, (cy - h) * k, near, 420); mCam.projectionMatrixInverse.copy(mCam.projectionMatrix).invert();
+      gl.visible = false; const tm = R.toneMapping; R.setRenderTarget(rt); R.setViewport(0, 0, 752, 488); R.setScissorTest(false); R.setClearColor('#cfd9e2', 1); R.clear(true, true, false); R.render(scene, mCam); R.setRenderTarget(null); R.toneMapping = tm; gl.visible = true; return true;
+    }
+    // mirror picture is stored linear; the visible quad gets the same tone curve as the scene
+    gl.material.toneMapped = true;
+    const cam = new THREE.PerspectiveCamera();
+    function GLR(t) {
+      const st = K.state(t), c = st.cam, b = st.bike;
+      car.doors.fl.set(st.th || 0, st.pull || 0); car.doors.rl.set(st.thR || 0); car.doors.fr.set(0); car.doors.rr.set(0);
+      car.doors.fl.glass.visible = false; car.doors.fl.glassDown.visible = true; car.doors.rl.glass.visible = !st.rearWinDown; car.doors.rl.glassDown.visible = !!st.rearWinDown; for (const k of ['fr', 'rr']) car.doors[k].glassDown.visible = false;
+      for (const k of ['fl', 'rl']) { const q = car.doors[k].handle.material; q.emissive.set('#ffb020'); q.emissiveIntensity = st.shot.glow && (k === 'rl') === (st.shot.id === 'pass1') ? 0.9 * (0.5 - 0.5 * Math.cos(st.u * Math.PI * 2)) : 0; }
+      car.setCut(!!st.cut); drv.group.visible = !st.eye; if (!st.eye) pose(drv, st.drv, { eyeYaw: st.drv && st.drv.headYaw > 1 ? 0.35 : 0 }); pose(pas, st.pas, { eyeYaw: 0.35 });
+      parked[2].group.visible = !!st.row; bike.group.visible = !!b; if (b) bike.update({ ...b }, t); car2.group.visible = !!st.car2; if (st.car2) car2.update({ ...st.car2, dist: -st.car2.z });
+      strips.forEach((m, i) => { const q = st.strips && st.strips[i]; m.visible = !!q; if (q) { m.material.color.set(COL[q.col]); m.position.set(q.x, 0.02 + i * 0.002, (q.z0 + q.z1) / 2); m.scale.set(0.95, 1, Math.max(0.01, q.z0 - q.z1)); } });
+      field.visible = blind.visible = !!st.field; gap.visible = !!st.gap; if (st.gap) { gap.position.set((st.gap.x0 + st.gap.x1) / 2, 0.025, 1.0); gap.scale.set(Math.abs(st.gap.x1 - st.gap.x0), 1, 30); }
+      ring.visible = false;
+      cam.fov = c.fov; cam.aspect = 1080 / 1920; cam.near = 0.04; cam.far = 900; cam.position.set(...c.pos); cam.up.set(...c.up); cam.lookAt(...c.tgt); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); sky.position.copy(cam.position);
+      const far = c.pos[1] > 8, ext = far ? 19 : 9, fc = far ? [-4, 0, clamp(c.tgt[2], -4, 12)] : [-2.6, 0, clamp((c.tgt[2] + (b ? b.z : c.tgt[2])) / 2, -4, 14)]; Object.assign(sun.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 90 }); sun.shadow.camera.updateProjectionMatrix(); sun.target.position.set(...fc); sun.position.copy(SUN).multiplyScalar(45).add(sun.target.position); sun.target.updateMatrixWorld();
+      scene.updateMatrixWorld(true); R.shadowMap.needsUpdate = true; drawMirror(c.pos);
+      R.setViewport(0, 0, 1080, 1920); R.setClearColor('#cfd9e2', 1); R.clear(true, true, true); R.render(scene, cam);
+    }
+    window.GLR = GLR; window.__dbg = { drawMirror, rt, THREE, scene, car, bike, drv, pas, cam, K, R }; GLR(window.__clock.t); window.__glready = true;
+    </script>
+  </body>
+</html>

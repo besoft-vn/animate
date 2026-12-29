@@ -1,0 +1,13 @@
+// stills through the page itself (one browser). usage: node tools/shot.cjs outdir "id[:u],id[:u],…" | all   [js to run once before]
+const { chromium } = require('/opt/node22/lib/node_modules/playwright'), http = require('http'), fs = require('fs'), path = require('path'), root = path.resolve(__dirname, '..');
+const out = process.argv[2], list = process.argv[3]; fs.mkdirSync(out, { recursive: true }); const mt = { '.html': 'text/html', '.js': 'text/javascript' };
+const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mt[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }).listen(0, async () => {
+  const env = { ...process.env }; if (process.env.SLOW === '1') delete env.CHROMIUM_WEBGL_RENDERER; else env.CHROMIUM_WEBGL_RENDERER = 'swiftshader-llvm-fast';
+  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell', env, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
+  const p = await b.newPage({ viewport: { width: 1080, height: 1920 } }); p.on('console', (m) => { if (m.type() !== 'log' && !/ReadPixels/.test(m.text())) console.log(m.type(), m.text().slice(0, 500)); }); p.on('pageerror', (e) => console.log('ERR', e.stack.slice(0, 700)));
+  const t0 = Date.now(); await p.goto('http://localhost:' + srv.address().port + '/index.html'); await p.waitForFunction('window.__glready', null, { timeout: 100000 }).catch(() => console.log('not ready')); console.log('ready', Date.now() - t0, 'ms');
+  if (process.argv[4]) console.log(JSON.stringify(await p.evaluate(process.argv[4])));
+  const shots = await p.evaluate((l) => MC.SHOTS.flatMap((s) => (l === 'all' ? [[s.id, 0.5]] : l.split(',').map((q) => q.split(':')).filter((q) => q[0] === s.id).map((q) => [s.id, +(q[1] ?? 0.5)])).map(([i, u]) => [i, u, s.t0 + u * s.dur * 0.9999])), list);
+  let n = 0; for (const [id, u, t] of shots) { const a = Date.now(); await p.evaluate((q) => { window.__clock.t = q; render(q); }, t); await p.screenshot({ path: `${out}/${String(MCi(id, shots, n)).padStart(2, '0')}-${id}-${u.toFixed(2)}.jpg`, type: 'jpeg', quality: 90 }); console.log(id, u, Date.now() - a, 'ms'); n++; }
+  console.log(JSON.stringify(await p.evaluate(() => ({ tri: __dbg.R.info.render.triangles, calls: __dbg.R.info.render.calls })))); await b.close(); srv.close();
+}); const MCi = (id, s, n) => n + 1;
