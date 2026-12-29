@@ -51,6 +51,7 @@ export const MAT = {
   cabDark: M({ color: '#2a2f36', roughness: 0.6, metalness: 0.2 }),
   black: M({ color: '#16181c', roughness: 0.7, metalness: 0.1 }),
   plastic: M({ color: '#25282d', roughness: 0.85, metalness: 0.0 }),
+  guard: M({ color: '#2a2d32', roughness: 0.8, metalness: 0.0, side: THREE.DoubleSide }),
   chrome: M({ color: '#d8dde3', roughness: 0.18, metalness: 1.0 }),
   steel: M({ color: '#8d949c', roughness: 0.45, metalness: 0.8 }),
   alu: M({ color: '#c6ccd2', roughness: 0.3, metalness: 0.9 }),
@@ -102,6 +103,15 @@ function wheel(side = 1, dual = false) {
   return g;
 }
 // axle with single (steer) or dual wheels; returns {group, spin: [groups to rotate], steer: [pivot groups]}
+// mudguard: a plastic arc over the TOP of the tyre (22° … 158° above the horizontal), so both ends stop well above the road; held by two stays from the frame
+export function mudguard(parent, s, x, z, w, r = 0.592, cy = 0.535, xf = 0.46) {
+  const a0 = 22 * Math.PI / 180, a1 = Math.PI - a0, sh = new THREE.Shape(), n = 40, t = 0.014, at = (q, i) => { const a = a0 + (a1 - a0) * i / n; return [q * Math.cos(a), q * Math.sin(a)]; };
+  for (let i = 0; i <= n; i++) sh[i ? 'lineTo' : 'moveTo'](...at(r + t, i)); for (let i = n; i >= 0; i--) sh.lineTo(...at(r, i));
+  const g = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false, steps: 1 }); g.translate(0, 0, -w / 2);
+  const m = mesh(g, MAT.guard, [s * x, cy, z], [0, Math.PI / 2, 0], parent); m.name = 'guard'; m.userData.tyre = [s * x, cy, z];
+  const lip = mesh(new THREE.TorusGeometry(r + t, 0.012, 6, n, a1 - a0), MAT.guard, [s * (x + w / 2), cy, z], [0, Math.PI / 2, 0], parent); lip.geometry.rotateZ(a0); lip.name = 'guard'; lip.userData.tyre = m.userData.tyre;
+  for (const d of [-1, 1]) { const a = 38 * Math.PI / 180, q = r + t + 0.014; rod([s * xf, cy + q * Math.sin(a), z + d * q * Math.cos(a)], [s * (x + w / 2 - 0.02), cy + q * Math.sin(a), z + d * q * Math.cos(a)], 0.013, MAT.guard, parent); }
+}
 function axle(z, track, dual, parent, steer = false) {
   const g = new THREE.Group(); g.position.set(0, 0.535, z); parent.add(g);
   const spin = [], piv = [];
@@ -289,9 +299,7 @@ export function buildCabUnit(o = {}) {
     mesh(box(0.03, 0.04, 0.2), MAT.chrome, [s * (X + 0.01), 1.72, -0.45], null, cabG);
     mesh(box(0.008, Y0 + 0.86 - Y0, 0.012), D, [s * (X + 0.003), 1.48, -0.27], null, cabG);
     mesh(box(0.008, 0.84, 0.012), D, [s * (X + 0.003), 1.48, ZF + 0.12], null, cabG);
-    const arch = mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.42, 22, 1, true, Math.PI * 0.5 + 0.15, Math.PI - 0.3), MAT.plastic, [s * 1.03, 0.535, 0], [0, 0, Math.PI / 2], cabG);
-    arch.material = MAT.plastic; arch.material.side = THREE.DoubleSide;
-    mesh(box(0.42, 0.06, 1.3), MAT.plastic, [s * 1.03, 1.08, 0.0], null, cabG);
+    mudguard(cabG, s, 1.03, 0, 0.42, 0.6);
     for (const [y, dz] of [[0.42, 0], [0.78, 0]]) mesh(roundedBox(0.32, 0.05, 0.42, 0.015), MAT.alu, [s * 1.1, y, 0.58 + dz], null, cabG);
     mesh(box(0.06, 0.9, 0.05), MAT.black, [s * 1.22, 0.6, 0.79], null, cabG);   // step hanger
     rod([s * 1.3, 1.5, 0.6], [s * 1.3, 2.6, 0.6], 0.02, MAT.chrome, cabG);       // grab handle
