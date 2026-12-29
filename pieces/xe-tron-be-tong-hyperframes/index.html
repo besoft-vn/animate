@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="tb-lines.js"></script>
+    <script src="tb-time.js"></script>
+    <script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.min.js" } }</script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #gl, #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="118.6" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="gl" class="clip" width="1080" height="1920" data-start="0" data-duration="118.6" data-track-index="0"></canvas>
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="118.6" data-track-index="1" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="118.6" data-track-index="2" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Xe trộn bê tông" — narrated film. SVG text and arrows here, WebGL world below. Clock (voice cues), geometry, motion, cameras: tb-time.js.
+    //  Colours: MIXING cyan · DISCHARGING orange · numbers yellow. Text ≥ 30 px, only in x 120–888, y 288–1248.
+    // =====================================================================================================
+    const K = window.TB, lerp = K.lerp, clamp = K.clamp, seg = K.seg, sm = K.sm;
+    const f1 = (v) => v.toFixed(1), P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' '), esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6', MIX = '#6fe3ff', DIS = '#ff9a3c', YEL = '#ffd25c';
+    const DEFS = `<defs><linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.62"/><stop offset="0.45" stop-color="#0d121c" stop-opacity="0.72"/><stop offset="0.8" stop-color="#0d121c" stop-opacity="0.66"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient></defs>`;
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    const OP = (a, body) => (a < 0.004 ? '' : a > 0.996 ? body : `<g opacity="${a.toFixed(3)}">${body}</g>`);
+    // title lines: [from, line, subtitle, pill]. A line goes 0,2 s before the next one comes; what stays the same is not blinked
+    const W = K.W, L0 = K.L0, L1 = K.L1, T = K.T, S0 = (id) => K.SHOT[K.IDX[id]].t0;
+    const TT = [
+      [0, 'Vì sao bồn cứ quay?', 'Gần 20 tấn bê tông tươi'], [S0('hook2'), 'Miệng bồn để hở', 'Mà bê tông không đổ ra ngoài'], [W('hook2', 'chỉ'), 'Chỉ cần quay ngược', 'Bê tông tự trào ra'],
+      [S0('why1'), 'Vì sao phải quay?', 'Thử để yên một bình bê tông tươi', 'minh hoạ'], [W('why1', 'chìm') - 0.1, 'Nếu để yên', 'Đá chìm xuống, nước nổi lên', 'minh hoạ'], [W('why1', 'rồi') - 0.05, 'Nếu để yên', 'Rồi cứng dần lại', 'minh hoạ'], [S0('why2'), 'Quay để trộn đều', 'Chậm thôi, vài vòng mỗi phút', 'minh hoạ'],
+      [S0('cut1'), 'Cắt đôi chiếc bồn', 'Để nhìn vào bên trong'], [W('cut1', 'hai') - 0.1, 'Hai cánh thép dài', 'Uốn xoắn từ đáy lên tận miệng'], [S0('screw1'), 'Giống chiếc đinh vít', 'Vặn một chiều thì đi vào'], [W('screw1', 'vặn', 2) - 0.05, 'Giống chiếc đinh vít', 'Vặn ngược thì đi ra'], [S0('screw1b'), 'Vít quay, gỗ chạy', 'Bồn quay tại chỗ, bê tông phải chạy'],
+      [S0('mix1'), 'Chiều trộn', 'Cánh xoắn đẩy bê tông xuống đáy'], [W('mix1', 'trượt') - 0.1, 'Chiều trộn', 'Trượt lên, rồi lại bị đẩy xuống'], [W('mix1', 'vừa') - 0.05, 'Chiều trộn', 'Vừa trộn đều, vừa không trào ra'], [S0('tilt1'), 'Bồn đặt nghiêng', 'Miệng cao hơn đáy'], [W('tilt1', 'nên'), 'Bồn đặt nghiêng', 'Bê tông luôn nằm sâu bên trong'],
+      [S0('out1'), 'Quay ngược lại', 'Vẫn là hai cánh xoắn ấy'], [T.lift, 'Chiều đổ', 'Cánh xoắn nâng bê tông lên miệng'], [S0('out2'), 'Xuống phễu, qua máng', 'Chảy tới đúng chỗ người thợ cần'], [S0('fly'), 'Cái gì quay nổi bồn?', 'Chiếc bồn nặng như thế'], [W('drive1', 'đó'), 'Sức của động cơ xe', 'Nằm ngay dưới buồng lái', 'minh hoạ'],
+      [W('drive1', 'được') - 0.05, 'Truyền đi bằng dầu', 'Từ động cơ tới chiếc bồn', 'minh hoạ'], [W('fly1', 'sức'), 'Động cơ quay máy bơm', 'Sức mạnh bắt đầu từ đây', 'minh hoạ'], [W('fly1', 'máy', 2) - 0.05, 'Máy bơm ép dầu', 'Dầu chạy qua ống', 'minh hoạ'], [T.mot - 0.4, 'Dầu đẩy mô tơ quay', 'Cam: dầu bị ép · Xanh: dầu quay về', 'minh hoạ'],
+      [L0('fly2'), 'Mô tơ quay rất nhanh', 'Nên phải đi qua hộp bánh răng', 'quay chậm để dễ nhìn'], [W('fly2', 'hộp') - 0.05, 'Hộp bánh răng', 'Chậm lại, khoẻ hơn', 'quay chậm để dễ nhìn'], [W('fly2', 'tốc') - 0.05, '≈ 135 vòng', 'Mô tơ quay, bồn mới quay được 1 vòng', 'quay chậm để dễ nhìn'], [W('fly2', 'đủ') - 0.05, 'Xoay cả chiếc bồn', 'Chậm mà rất khoẻ', 'minh hoạ'], [L0('fly3') - 0.05, 'Hai con lăn đỡ bồn', 'Chở nặng vẫn quay nhẹ nhàng', 'minh hoạ'],
+      [S0('rev1'), 'Muốn đổi chiều quay?', 'Chỉ cần gạt một cần điều khiển'], [S0('rev1b'), 'Dầu chảy ngược lại', 'Bồn cũng quay ngược lại', 'minh hoạ'], [S0('end'), 'Một chiều để trộn', 'Đẩy xuống đáy'], [W('end', 'quay', 2) - 0.05, 'Ngược lại để đổ', 'Vẫn là chiếc bồn ấy'], [T.seeE[0], 'Hai cánh thép xoắn', 'Giấu bên trong chiếc bồn'],
+    ];
+    function titles(t) { let i = TT.length - 1; while (i > 0 && t < TT[i][0]) i--; const q = TT[i], p = TT[i - 1], n = TT[i + 1], cutAt = (x) => K.SHOT.some((s) => Math.abs(s.t0 - x) < 0.02), A = (k) => { const up = i && p[k] === q[k] ? 1 : sm(seg(t, q[0], q[0] + 0.28)), dn = n && n[k] !== q[k] && !cutAt(n[0]) ? 1 - sm(seg(t, n[0] - 0.18, n[0])) : 1; return i === 0 && t < 0.3 ? 1 : up * dn; };
+      let s = TX(120, 332, 'XE TRỘN BÊ TÔNG', 32, KCOL, 800, 'start', 'letter-spacing="3"'); if (q[3]) { const w = [...q[3]].length * 30 * 0.57 + 36; s += OP(A(3), `<rect x="${f1(886 - w)}" y="352" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(886 - w / 2, 385, q[3], 30, GREY, 700, 'middle')); }
+      return s + OP(A(1), TX(120, 470, q[1], q[1][0] === '≈' ? 84 : 64, q[1][0] === '≈' ? YEL : WH, 800, 'start', 'letter-spacing="-1"')) + OP(A(2), TX(120, 530, q[2], 34, GREY, 700)); }
+    let LID = 0; const chip = (x, y, str, size, a = 0.82) => `<rect x="${f1(x - 12)}" y="${f1(y - size * 0.92)}" width="${f1([...str].length * size * 0.56 + 24)}" height="${f1(size * 1.22)}" rx="12" fill="${OUT}" opacity="${a}"/>`;
+    function label(str, x, y, p, col = YEL, size = 40) { const id = ++LID, wd = [...str].length * size * 0.57, top = y - size, bot = y + 8; let lx = clamp(p[0], x + 12, x + wd - 12), ly = p[1] > bot ? bot : top - 6; if (p[1] >= top - 10 && p[1] <= bot + 10) { ly = y - size / 2; lx = p[0] > x + wd / 2 ? x + wd + 10 : x - 10; } return `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(p[0])}" y2="${f1(p[1])}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], p], col, 3.5) + `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="8" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + chip(x, y, str, size) + TX(x, y, str, size, col, 800, 'start', `data-l="${id}" ${HALO}`); }
+    function hero(str, x, y, col, cap) { const id = ++LID; return `<rect x="${x - 14}" y="${y - 86}" width="${f1([...str].length * 88 * 0.56 + 28)}" height="102" rx="12" fill="${OUT}" opacity="0.72"/>` + TX(x, y, str, 88, col, 900, 'start', `data-l="${id}" letter-spacing="-2" ${HALO}`) + (cap ? chip(x, y + 54, cap, 34) + TX(x, y + 54, cap, 34, GREY, 700, 'start', `data-l="${id}" ${HALO}`) : ''); }
+    // arrow along projected 3D points, the head at the last one
+    function arrow(c, pts, col, w = 13) { const q = pts.map((p) => K.project(c, p)), e = q[q.length - 1], b = q[Math.max(0, q.length - 4)], d = Math.atan2(e[1] - b[1], e[0] - b[0]), r = w * 2.7, hd = [[-r, -r * 0.7], [0.1 * r, 0], [-r, r * 0.7]].map(([x, y]) => [e[0] + x * Math.cos(d) - y * Math.sin(d), e[1] + x * Math.sin(d) + y * Math.cos(d)]); return `<g class="ar">` + pline(q, OUT, w + 10, 'opacity="0.75"') + pline(hd, OUT, w + 10, 'opacity="0.75"') + pline(q, col, w) + pline(hd, col, w) + '</g>'; }
+    // turning arrow round the drum axis at s; always drawn in the direction the drum is turning (sign of the lever)
+    const rot = (s, r, a0, a1, dir) => Array.from({ length: 25 }, (_, i) => { const a = lerp(dir > 0 ? a0 : a1, dir > 0 ? a1 : a0, i / 24) * K.DEG; return K.dw([r * Math.cos(a), r * Math.sin(a), s]); });
+    const lineS = (s0, s1, y, x = -0.05) => Array.from({ length: 13 }, (_, i) => { const s = lerp(s0, s1, i / 12); return K.dw([x, typeof y === 'function' ? y(s) : y, s]); });
+    const PJ = (c, p) => K.project(c, p).slice(0, 2), part = (pts, u) => pts.slice(0, Math.max(5, Math.round(u * (pts.length - 1)) + 1)), B = K.bump, dense = (p) => p.flatMap((q, i) => (i ? [1, 2, 3, 4].map((k) => K.V3(p[i - 1], q, k / 4)) : [q]));
+    // arrow that draws itself from t0 and goes at t1
+    const grow = (c, t, pts, colr, t0, t1 = 1e9, w = 13) => (t < t0 ? '' : OP(sm(seg(t, t0, t0 + 0.15)) * (1 - sm(seg(t, t1 - 0.25, t1))), arrow(c, part(dense(pts), sm(seg(t, t0, t0 + 0.55))), colr, w)));
+    const screwZ = (s) => Z0 + K.screwTravel(s.B).screw, Z0 = 1.55, rolP = (d) => { const a = -Math.PI / 2 + d * K.DR.rolA, r = K.DR.ringR + K.DR.rolR; return K.dw([r * Math.cos(a), r * Math.sin(a), K.DR.ringS + 0.08]); }; window.Z0 = Z0;
+    // second object of the pair shot: the screw, turned so that its cut face looks at the camera and its head points right and up (a pure rotation: the hand stays)
+    const PAIR = (() => { const q = K.CAMS.screw1b[0], f = K.norm(K.sub(q.t, q.p)), r = K.norm(K.cross(f, [0, 1, 0])), u = K.cross(r, f), D = 9.5, m = D * Math.tan(q.f * K.DEG / 2) / 960, z = K.norm(K.add(K.add(r.map((v) => 0.84 * v), f, -0.5), u, 0.2)), b = K.add(f.map((v) => -v), z, K.dot(f, z)), x = K.norm(b).map((v) => -v), y = K.cross(z, x), o = K.add(K.add(K.add(q.p, f, D), r, (560 - 540) * m), u, -(1330 - 960) * m); return { o, x, y, z, k: 0.86 }; })(), pairW = (p) => K.add(K.add(K.add(PAIR.o, PAIR.x, PAIR.k * p[0]), PAIR.y, PAIR.k * p[1]), PAIR.z, PAIR.k * p[2]); window.PAIR = PAIR;
+    const ringA = (r, z, a0, a1, y = 0) => Array.from({ length: 25 }, (_, i) => { const a = lerp(a0, a1, i / 24) * K.DEG; return [r * Math.cos(a), y + r * Math.sin(a), z]; }), turn = (dir) => rot(6.2, 0.72, 78, 236, dir);
+    const jarA = Array.from({ length: 25 }, (_, i) => { const a = lerp(150, 60, i / 24) * K.DEG; return [-0.98, 1.0 + 0.78 * Math.sin(a), 0.78 * Math.cos(a)]; });
+    const SC = {
+      why2: (c, s, t) => grow(c, t, jarA, MIX, W('why2', 'bồn')),
+      screw1: (c, s, t) => { const z = screwZ(s), a = T.in3, b = T.out3; return grow(c, t, ringA(0.55, z + 0.3, 170, 30, 1), MIX, a[0], a[1] + 0.2) + grow(c, t, [0, 1, 2, 3, 4, 5].map((i) => [-0.75, 0.5, z + 0.1 - i * 0.17]), MIX, W('screw1', 'đi') - 0.1, a[1] + 0.2) + grow(c, t, ringA(0.55, z + 0.3, 30, 170, 1), DIS, b[0]) + grow(c, t, [0, 1, 2, 3, 4, 5].map((i) => [-0.75, 0.5, z - 0.75 + i * 0.17]), DIS, W('screw1', 'đi', 2) - 0.1); },
+      screw1b: (c, s, t) => { const a = S0('screw1b') + 0.1, b = W('screw1', 'cũng') - 0.1; return grow(c, t, [0, 1, 2, 3, 4, 5].map((i) => pairW([-0.05, -0.5, -1.3 + i * 0.17])), DIS, b) + grow(c, t, ringA(0.5, 0.42, 230, 60).map((p) => pairW(p)), DIS, a) + grow(c, t, turn(-1), DIS, a) + grow(c, t, lineS(2.0, 4.3, -0.25), DIS, b); },
+      mix1: (c, s, t) => grow(c, t, turn(1), MIX, W('mix1', 'quay') - 0.05) + grow(c, t, lineS(3.9, 1.2, (x) => -K.R(x) + 0.26), MIX, T.push, T.back + 0.1) + grow(c, t, lineS(1.3, 3.7, (x) => K.level(x, s.A, 1) - 0.12), WH, T.back, 1e9, 10) + grow(c, t, lineS(3.9, 1.2, (x) => -K.R(x) + 0.26), MIX, T.push2),
+      tilt1: (c, s, t) => { const a = K.dw([0, 0, 0.1]), b = K.dw([0, 0, 6.1]), h = [0, a[1], b[2]], u = sm(seg(t, T.lean, T.lean + 0.6)), v = sm(seg(t, T.high, T.high + 0.5)); return (u > 0.01 ? pline([PJ(c, a), PJ(c, K.V3(a, h, u))], OUT, 10) + pline([PJ(c, a), PJ(c, K.V3(a, h, u))], YEL, 5, 'stroke-dasharray="18 14"') + pline([PJ(c, a), PJ(c, K.V3(a, b, u))], OUT, 10) + pline([PJ(c, a), PJ(c, K.V3(a, b, u))], YEL, 5) : '') + (v > 0.01 ? arrow(c, part(dense([0, 1, 2, 3].map((i) => K.V3(h, b, 0.08 + 0.8 * i / 3))), v), YEL, 9) : '') + OP(sm(seg(t, T.lean + 0.2, T.lean + 0.5)), hero('≈ 12°', 150, 700, YEL, 'độ nghiêng')); },
+      out1: (c, s, t) => grow(c, t, turn(1), MIX, 0, T.rev5[0] + 0.25) + grow(c, t, turn(-1), DIS, T.rev5[0] + 0.35) + grow(c, t, lineS(1.5, 4.7, (x) => -K.R(x) + 0.3), DIS, T.lift),
+      fly: (c, s, t) => OP(B(t, W('fly1', 'máy', 2) - 0.05, T.hose - 0.15, 0.25), label('máy bơm', 150, 1190, PJ(c, K.add(K.EN.pump, [-0.06, -0.06, 0.03])))) + OP(B(t, T.mot, T.fast[1], 0.25), label('mô tơ dầu', 560, 700, PJ(c, K.dw([0, 0.1, -0.74])))) + OP(B(t, T.rol + 0.1, 200, 0.3), label('con lăn thép', 150, 1210, PJ(c, rolP(-1)))),
+    };
+    function render(t) { LID = 0; const s = K.state(t), c = K.cam(t); document.getElementById('stage').innerHTML = DEFS + `<rect x="0" y="0" width="1080" height="640" fill="url(#tb)"/>` + (SC[s.id] ? SC[s.id](c, s, s.t) : '') + titles(s.t); if (window.GLR) window.GLR(t); }
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true }), clock = { t: 0 }; window.__clock = clock; window.__render = (t) => { clock.t = t; render(t); };
+    tl.to(clock, { t: K.DUR, duration: K.DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0); window.__timelines['main'] = tl; tl.seek(0); render(0);
+    </script>
+    <script type="module">
+    // =============================== WEBGL WORLD (Three.js r170, SwiftShader-friendly) ===============================
+    import * as THREE from 'three';
+    import { makeEnv, buildDrum, buildGearbox, buildPower, buildRollers, buildTruck, buildStream, buildJar, buildScrew, buildWorld, buildWorker, mesh, box, cyl, rod, M, MAT, uEnd } from './models.js';
+    const K = window.TB, lerp = K.lerp, sm = K.sm, seg = K.seg, DEG = K.DEG, TAU = K.TAU;
+    const canvas = document.getElementById('gl'), R = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    R.setPixelRatio(1); R.setSize(1080, 1920, false); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12; R.outputColorSpace = THREE.SRGBColorSpace; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
+    const scene = new THREE.Scene(); scene.environment = makeEnv(R); const fog = new THREE.Fog('#d3dde6', 120, 900), DARK = new THREE.Color('#141b2a');
+    const sky = (() => { const g = new THREE.SphereGeometry(1400, 32, 24), co = [], top = new THREE.Color('#7fa7d4'), hor = new THREE.Color('#e1e8ee'), pos = g.attributes.position; for (let i = 0; i < pos.count; i++) { const c = hor.clone().lerp(top, Math.pow(Math.max(0, pos.getY(i) / 1400), 0.5)); co.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(co, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); m.renderOrder = -10; scene.add(m); return m; })();
+    const hemi = new THREE.HemisphereLight('#dfe9f5', '#5f574e', 1.05); scene.add(hemi); const sun = new THREE.DirectionalLight('#fff3e2', 2.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; scene.add(sun, sun.target); const fill = new THREE.DirectionalLight('#bcd4ff', 0.9); fill.position.set(-8, 3, 6); scene.add(fill);
+    const SUN = new THREE.Vector3(-0.62, 1, 0.5).normalize(), SUND = new THREE.Vector3(-0.5, 1, 0.35).normalize();
+    const world = buildWorld(); scene.add(world.site, world.road, world.both); const floor = mesh(new THREE.PlaneGeometry(80, 80), M({ color: '#1b2434', roughness: 0.95 }), [0, -0.005, 0], [-Math.PI / 2, 0, 0], scene, false);
+    const drum = buildDrum(), gb = buildGearbox(), pw = buildPower(), rl = buildRollers(), tr = buildTruck(), stm = buildStream(), jar = buildJar(), scr = buildScrew(); scene.add(drum.root, gb.root, pw.g, rl.root, tr.g, stm.g, stm.form, jar.g, scr.g);
+    // ---------- people
+    const mk = (o) => { const w = buildWorker(o); scene.add(w.g); w.place = (p, y) => { w.g.position.set(...p); w.g.rotation.y = y; w.g.updateMatrix(); w.inv = w.g.matrix.clone().invert(); }; w.place(o.pos, o.yaw); w.loc = (p) => new THREE.Vector3(...p).applyMatrix4(w.inv).toArray(); return w; };
+    const drv = mk({ vest: '#e8792b', hat: '#f2c21b', pos: [-1.74, 0, 6.88], yaw: -Math.PI / 2 - 0.62 }), W1 = mk({ vest: '#c8d43a', hat: '#e8ecef', pants: '#3a3f46', boots: true, pos: [-0.86, 0, 9.62], yaw: -Math.PI / 2 + 0.1 }), W2 = mk({ vest: '#e8792b', hat: '#f2c21b', boots: true, pos: [2.25, 0, 12.0], yaw: Math.PI / 2 + 0.15 }), W3 = mk({ vest: '#c8d43a', hat: '#3f7fd0', pos: [1.5, 0, 9.4], yaw: Math.PI - 0.35 });
+    const rake = mesh(cyl(0.017, 0.017, 1.9, 10), M({ color: '#b98d55', roughness: 0.8 }), [0, 0, 0], null, scene), rakeH = new THREE.Group(); scene.add(rakeH); mesh(box(0.05, 0.09, 0.42), MAT.steel, [0, 0, 0], null, rakeH); const setRod = (o, a, b) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b); o.position.copy(A).add(B).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize()); };
+    // everything beyond the chute's pivot swings together (end shot)
+    const dl = new THREE.Group(); scene.add(dl); dl.add(stm.g, stm.form, W1.g, W2.g, W3.g, rake, rakeH); const swingTo = (o, th) => { const c = Math.cos(th), n = Math.sin(th), z = K.SW.z; o.rotation.y = th; o.position.set(-z * n, 0, z - z * c); };
+    // light that follows the power: glow on the part being talked about
+    const cam = new THREE.PerspectiveCamera(38, 1080 / 1920, 0.05, 3000);
+    drv.hands[1].visible = false;       // his right hand is the fist modelled on the lever
+    window.GLR = (t) => {
+      const s = K.state(t), C = K.cam(t), F = s.fx, set = s.S.set, id = s.id, out = set === 'road' || set === 'site' || set === 'rev' || set === 'tilt', opened = set === 'cut' || set === 'pair' || set === 'tilt' || id === 'end' && F.half > 0.001, truckOn = out || set === 'drive', road = set === 'road' || set === 'tilt';
+      sky.visible = world.both.visible = out; scene.fog = out ? fog : null; scene.background = out ? null : DARK; world.site.visible = set === 'site' || set === 'rev'; world.road.visible = road; world.fence.visible = id !== 'end'; world.apron.visible = id === 'end'; floor.visible = set === 'drive' || set === 'jar' || set === 'screw'; scene.environmentIntensity = out ? 0.8 : 0.62; hemi.intensity = out ? 1.05 : 0.8; fill.visible = !out;
+      tr.g.visible = truckOn || id === 'out1'; tr.keep(id === 'out1'); const roll = road ? 3.1 * s.x : 0; tr.pose(s, roll); world.drive(roll); tr.cab.set(F.cab); tr.cab.g.visible = id !== 'out1' && F.cab > 0.01; tr.rear.set(id === 'out1' ? 1 : F.rear); if (id === 'out1') uEnd.value.set(8.75, 9.35); else uEnd.value.set(90, 99); tr.fist.visible = set === 'rev'; tr.knobM.emissiveIntensity = 0.15 + 0.5 * F.lev;
+      // drum
+      const jarS = set === 'jar', scS = set === 'screw'; drum.root.visible = !jarS && !scS; drum.spin.rotation.z = s.A; const inner = set !== 'cut' && set !== 'pair' && (set === 'site' || set === 'rev' || id === 'fly' && s.t > K.T.rear[0] - 2);
+      drum.show(F.shell, F.half, opened || inner, opened && id !== 'cut1', inner && set !== 'drive' && !opened); if (opened) { drum.setBlades(s.A, -92 * DEG, 92 * DEG); if (id !== 'cut1') drum.setCon(s.A, s.m); } else if (inner) { drum.setBlades(s.A, 0, TAU, 3.4); if (set !== 'drive') drum.setMouth(s.A, s.m); } for (const m of drum.bladeM) m.emissiveIntensity = F.blade;
+      gb.root.visible = truckOn; gb.setOpen(F.box); gb.motor.set(F.mot); gb.motM.emissiveIntensity = 0.3 * F.motG; gb.pose(s.dr); gb.shaft.visible = F.mot < 0.999;
+      pw.g.visible = truckOn; if (pw.g.visible) pw.pose(s); for (const m of pw.engM) m.emissiveIntensity = 0.1 * F.eng; pw.pumpM.emissiveIntensity = 0.32 * F.pump; pw.oil.forEach((o) => { o.m.emissiveIntensity = 0.3 + 0.35 * F.oilG; }); rl.root.visible = truckOn; rl.r.forEach((q) => { q.rotation.z = s.dr.roller; }); rl.mat.emissiveIntensity = 0.09 * F.rol;
+      // delivery
+      { const th = id === 'end' ? K.SW.th : 0; swingTo(dl, th); swingTo(tr.ch, th); swingTo(tr.arm, th); }
+      stm.pose(s.t, s.pour, false); stm.form.visible = set === 'site' || set === 'rev'; stm.setHeap(s.heap);
+      jar.g.visible = jarS; if (jarS) jar.pose(s.A, F.sep, F.hard); scr.g.visible = scS || set === 'pair'; if (scS) { scr.g.position.set(0, 1, 0); scr.g.rotation.set(0, 0, 0); scr.g.scale.setScalar(1); scr.pose(s.B, false, window.Z0); } if (set === 'pair') { const q = window.PAIR; scr.g.position.set(...q.o); scr.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...q.x), new THREE.Vector3(...q.y), new THREE.Vector3(...q.z))); scr.g.scale.setScalar(q.k); const B = -1.6 * s.x; scr.pose(B, true, -0.45); }
+      // people
+      const crew = set === 'site' && id !== 'hook2'; drv.g.visible = set === 'rev'; for (const w of [W1, W2, W3]) w.g.visible = crew; rake.visible = rakeH.visible = crew;
+      if (drv.g.visible) { tr.g.updateMatrixWorld(true); const k = tr.fist.localToWorld(new THREE.Vector3(...tr.wrist)).toArray(); drv.stand({ lean: 0.08 + 0.05 * s.lever, bend: 0.0, fwd: 0.02, hand: [[-0.27, 0.9, -0.02], drv.loc(k)], look: 0.06, yaw: -0.62, elb: [[-1, -0.7, 0.4], [0.9, -1, 0.3]] }); }
+      if (crew) { const E = id === 'end' ? -1 : 1; W1.place([-0.86 * E, 0, 9.62], E > 0 ? -Math.PI / 2 + 0.1 : Math.PI / 2 - 0.1); if (E > 0) { W3.place([1.5, 0, 9.4], Math.PI - 0.35); W2.place([2.25, 0, 12.0], Math.PI / 2 + 0.15); } else { W2.place([2.25, 0, 11.05], Math.PI / 2 + 0.15); W3.place([-2.45, 0, 11.7], -Math.PI / 2 + 0.2); } const zR = E > 0 ? 0 : -0.95, e = (z) => { const u = (z - K.CH.a[2]) / (K.CH.b[2] - K.CH.a[2]); return [-0.225 * E, lerp(K.CH.a[1], K.CH.b[1], u) + 0.09, z]; }; W1.stand({ lean: 0.16, hand: E > 0 ? [W1.loc(e(9.42)), W1.loc(e(9.86))] : [W1.loc(e(9.86)), W1.loc(e(9.42))], look: -0.45 });
+        const ph = Math.sin(s.t * TAU / 2.4), tip = [0.95 + 0.12 * ph, 0.3, 11.95 + zR], ax = K.norm(K.sub(tip, [1.98, 1.32, 12.12 + zR])); setRod(rake, K.add(tip, ax, -1.85), tip); rakeH.position.set(...tip); rakeH.rotation.y = 0.12; W2.stand({ lean: 0.3, bend: 0.05, hand: [W2.loc(K.add(tip, ax, -1.02)), W2.loc(K.add(tip, ax, -1.5))], look: -0.5 }); W3.stand({ lean: 0.03, hand: [[-0.3, 0.98, -0.1], [0.24, 1.18, -0.33]], look: -0.35 }); }
+      cam.fov = C.fov; cam.position.set(...C.pos); cam.lookAt(...C.tgt); cam.updateProjectionMatrix();
+      const tg = C.tgt, h = out ? (set === 'rev' ? 5 : id === 'hook2' ? 6 : 9) : jarS || scS ? 2.4 : set === 'drive' ? lerp(6, 2.6, sm(seg(K.len(K.sub(C.pos, C.tgt)), 13, 5))) : 6, D = out ? SUN : SUND; sun.intensity = out ? 2.4 : 2.2; sun.position.set(tg[0] + D.x * 50, tg[1] + D.y * 50, tg[2] + D.z * 50); sun.target.position.set(...tg); Object.assign(sun.shadow.camera, { left: -h, right: h, top: h, bottom: -h, near: 5, far: 110 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.004 * h; R.shadowMap.needsUpdate = true;
+      R.render(scene, cam);
+    };
+    window.__K3 = { scene, cam, drum, gb, pw, rl, tr, stm, jar, scr, R, THREE };
+    window.GLR(window.__clock.t); window.__ready = true;
+    </script>
+  </body>
+</html>
