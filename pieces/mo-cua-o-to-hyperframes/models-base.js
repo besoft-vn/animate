@@ -17,13 +17,20 @@ function canvasTex(w, h, draw, rep = [1, 1], srgb = true) {
 }
 
 // ---------------------------------------------------------------- geometry helpers
+// smooth shading over shared positions, except across edges sharper than `deg`
+export function smoothN(g, deg = 42) {
+  if (g.index) g = g.toNonIndexed(); const p = g.attributes.position, n = p.count, F = [], key = (i) => Math.round(p.getX(i) * 2e4) + ',' + Math.round(p.getY(i) * 2e4) + ',' + Math.round(p.getZ(i) * 2e4), map = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i < n; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a); const f = b.clone().cross(c); F.push(f, f.clone().normalize()); for (let k = 0; k < 3; k++) { const q = key(i + k); if (!map.has(q)) map.set(q, []); map.get(q).push(i / 3); } }
+  const N = new Float32Array(n * 3), cs = Math.cos(deg * Math.PI / 180); for (let i = 0; i < n; i++) { const u = F[2 * (i / 3 | 0) + 1]; a.set(0, 0, 0); for (const t of map.get(key(i))) if (F[2 * t + 1].dot(u) > cs) a.add(F[2 * t]); a.normalize(); N.set([a.x, a.y, a.z], i * 3); }
+  g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return g;
+}
 export function roundedBox(w, h, d, r = 0.04, seg = 2) {
   r = Math.min(r, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3);
   const s = new THREE.Shape(), x = w / 2 - r, y = h / 2 - r;
   s.moveTo(-x, -h / 2); s.lineTo(x, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -y); s.lineTo(w / 2, y); s.quadraticCurveTo(w / 2, h / 2, x, h / 2);
   s.lineTo(-x, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, y); s.lineTo(-w / 2, -y); s.quadraticCurveTo(-w / 2, -h / 2, -x, -h / 2);
-  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(1e-3, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.999, bevelSegments: seg, curveSegments: 3 });
-  g.translate(0, 0, -(d - 2 * r) / 2); g.computeVertexNormals(); return g;
+  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(1e-3, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.999, bevelSegments: seg > 2 ? 6 : seg, curveSegments: seg > 2 ? 7 : 3 });
+  g.translate(0, 0, -(d - 2 * r) / 2); if (seg > 2) return smoothN(g, 50); g.computeVertexNormals(); return g;
 }
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const cyl = (r0, r1, h, n = 20, open = false) => new THREE.CylinderGeometry(r0, r1, h, n, 1, open);
@@ -78,6 +85,10 @@ MAT.tyre = M({ color: '#ffffff', map: treadTex, roughness: 0.92, metalness: 0 })
 MAT.tyreSide = M({ color: '#26282c', roughness: 0.9 });
 
 // ---------------------------------------------------------------- MOTORBIKE (underbone, ≈ 1,9 m) + rider
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const sm3 = (q) => { q = clamp(q); return q * q * (3 - 2 * q); };
+// surface from a function of (u, v), 0…1
+const gridG = (nu, nv, f) => { const P = [], I = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(...f(i / nu, j / nv)); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; I.push(a, c, b, b, c, d); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
 export function buildBike(o = {}) {
   const body = M({ color: o.body || '#b8bfc8', roughness: 0.28, metalness: 0.55 }), trim = paint('#1c1e22', 0.5), grey = paint('#9aa1a9', 0.45);
   const ambL = M({ color: '#ff9b2a', roughness: 0.3, emissive: '#ff8a00', emissiveIntensity: 0 }), ambR = M({ color: '#ff9b2a', roughness: 0.3, emissive: '#ff8a00', emissiveIntensity: 0 });
@@ -99,17 +110,23 @@ export function buildBike(o = {}) {
     else mesh(cyl(0.09, 0.09, 0.05, 20), grey, [-0.04, 0, 0], [0, 0, Math.PI / 2], w);   // drum
     return w;
   };
-  const fw = mkWheel(true), rw = mkWheel(false); fw.position.set(0, R, zf); rw.position.set(0, R, zr); g.add(fw, rw);
+  const spokeM = trim.clone(); spokeM.transparent = true;
+  const fw = mkWheel(true), rw = mkWheel(false); for (const s of spokes) s.material = spokeM; fw.position.set(0, R, zf); rw.position.set(0, R, zr); g.add(fw, rw);
   // steering: fork + front mudguard + headlight cowl + handlebar + mirrors (a group rotated about the steering axis)
   const steer = new THREE.Group(); steer.position.set(0, 0.95, -0.43); steer.rotation.x = 0; g.add(steer);
   const rake = 26 * DEG;
   const forkTop = [0, 0.0, 0], forkBot = [0, R - 0.95, zf + 0.43];
   for (const s of [-1, 1]) { rod([s * 0.075, 0.02, 0.0], [s * 0.075, forkBot[1] + 0.12, forkBot[2] + 0.06], 0.022, MAT.chrome, steer); rod([s * 0.075, forkBot[1] + 0.12, forkBot[2] + 0.06], [s * 0.075, forkBot[1], forkBot[2]], 0.027, grey, steer); }
-  const fg = mesh(cyl(0.34, 0.34, 0.12, 20, true, 0), body, [0, R - 0.95, zf + 0.43], [0, 0, Math.PI / 2], steer);
-  fg.geometry = new THREE.CylinderGeometry(0.33, 0.33, 0.12, 20, 1, true, -0.2, 1.9); fg.material = body; fg.material.side = THREE.DoubleSide;
+  // front mudguard: curved shell round the tyre, from ahead of the axle to behind it, with stays to the fork
+  { const G = gridG(30, 8, (u, v) => { const a = lerp(-1.02, 1.42, u), x = lerp(-1, 1, v), tap = 1 - 0.35 * Math.max(0, 1 - u * 5) ** 2 - 0.15 * Math.max(0, u * 5 - 4) ** 2, r = R + 0.050 - 0.050 * Math.abs(x) ** 2.6; return [x * 0.076 * tap, R - 0.95 + r * Math.cos(a), zf + 0.43 + r * Math.sin(a)]; }); const m2 = body.clone(); m2.side = THREE.DoubleSide; mesh(G, m2, [0, 0, 0], null, steer);
+    for (const s of [-1, 1]) rod([s * 0.080, forkBot[1] + 0.30, forkBot[2] + 0.105], [s * 0.080, forkBot[1] + 0.02, forkBot[2]], 0.010, grey, steer); }
   // headlight cowl (front fairing on the handlebar): rounded shape + lens + speedo
   mesh(sculpt.cowl(), body, [0, 0.1, -0.03], [-0.25, 0, 0], steer);
-  mesh(new THREE.SphereGeometry(0.08, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), head, [0, 0.1, -0.15], [-Math.PI / 2 - 0.25, 0, 0], steer).scale.set(1.3, 1, 0.7);
+  { const H = new THREE.Group(); H.position.set(0, 0.098, -0.146); H.rotation.x = -0.12; steer.add(H); const lensM = M({ color: '#dfe8f0', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.30, depthWrite: false });   // bezel, reflector, lamp and clear lens
+    const oval = (geo, m, z, sx, sy, sh = false) => { const q = mesh(geo, m, [0, 0, z], null, H, sh); q.scale.set(sx, sy, 1); return q; };
+    oval(new THREE.TorusGeometry(0.060, 0.0085, 10, 40), MAT.chrome, 0, 1.55, 1); oval(new THREE.CircleGeometry(0.060, 40).rotateY(Math.PI), M({ color: '#6d747d', roughness: 0.22, metalness: 0.85 }), 0.004, 1.55, 1);
+    for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(0.024, 18, 12), head, [s * 0.036, 0.004, 0.002], null, H, false); mesh(roundedBox(0.105, 0.010, 0.012, 0.004), head, [0, -0.036, -0.002], null, H, false);
+    const L = mesh(new THREE.SphereGeometry(0.060, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(-Math.PI / 2), lensM, [0, 0, -0.002], null, H, false); L.scale.set(1.55, 1, 0.42); }
   mesh(cyl(0.05, 0.05, 0.02, 16), MAT.glassDark, [0, 0.19, 0.04], [-0.6, 0, 0], steer);
   mesh(cyl(0.017, 0.017, 0.7, 10), MAT.chrome, [0, 0.12, 0.05], [0, 0, Math.PI / 2], steer);
   for (const s of [-1, 1]) {
@@ -121,8 +138,12 @@ export function buildBike(o = {}) {
     mesh(box(0.05, 0.03, 0.04), s < 0 ? ambL : ambR, [s * 0.13, 0.06, -0.13], null, steer);   // front indicators
   }
   // leg shield / front body (underbone), underbone frame cover, footboard
-  mesh(sideExtrude([[-0.52, 0.93], [-0.38, 0.95], [-0.3, 0.62], [-0.18, 0.4], [0.02, 0.36], [0.05, 0.46], [-0.12, 0.52], [-0.3, 0.86], [-0.42, 0.98]], 0.34, 0.03), body, [0, 0, 0], null, g);
-  mesh(sideExtrude([[-0.5, 0.9], [-0.44, 0.92], [-0.36, 0.6], [-0.22, 0.42], [-0.26, 0.4], [-0.42, 0.62]], 0.4, 0.02), trim, [0, 0, 0], null, g);
+  mesh(sideExtrude([[-0.42, 0.90], [-0.34, 0.92], [-0.28, 0.62], [-0.18, 0.4], [0.02, 0.36], [0.05, 0.46], [-0.12, 0.52], [-0.26, 0.86], [-0.36, 0.94]], 0.20, 0.03), body, [0, 0, 0], null, g);
+  { // front shield: nose ahead of the fork, sides swept back into two leg shields, open in the middle for the wheel; dark inner face, light strip
+    const m2 = body.clone(), dk = trim.clone(); m2.side = THREE.DoubleSide; dk.side = THREE.DoubleSide;
+    const sh = (off) => (u, v) => { const x = lerp(-1, 1, u), ax = Math.abs(x), lo = 0.675 - 0.285 * sm3((ax - 0.40) / 0.34) + 0.10 * Math.max(0, ax - 0.80), hi = 0.985 - 0.045 * ax * ax, y = lerp(lo, hi, v), n = clamp((0.985 - y) / 0.31), w = 0.215 + 0.015 * Math.sin(Math.PI * clamp((y - 0.42) / 0.55)); return [x * w, y, lerp(-0.500, -0.600, Math.sin(n * Math.PI / 2)) + 0.030 * Math.max(0, n - 1) + 0.215 * ax ** 1.7 + off]; };
+    mesh(smoothN(gridG(40, 18, sh(0)), 60), m2, [0, 0, 0], null, g); mesh(gridG(24, 10, sh(0.014)), dk, [0, 0, 0], null, g);
+    const f = sh(-0.004), line = (v0, v1, u0, u1, m) => mesh(gridG(24, 2, (a, c) => f(lerp(u0, u1, a), lerp(v0, v1, c))), m, [0, 0, 0], null, g, false); const wh = paint('#eef1f4', 0.4); wh.side = THREE.DoubleSide; line(0.52, 0.60, 0.10, 0.36, wh); line(0.52, 0.60, 0.64, 0.90, wh); line(0.10, 0.34, 0.415, 0.585, dk); }
   // engine: crankcase + cylinder with fins + magneto cover
   mesh(roundedBox(0.24, 0.24, 0.34, 0.05), grey, [0, 0.33, 0.03], null, g);
   const cylG = new THREE.Group(); cylG.position.set(0, 0.36, -0.17); cylG.rotation.x = 1.25; g.add(cylG);
@@ -158,9 +179,10 @@ export function buildBike(o = {}) {
   function update(r, t) {
     // r: {x,z,a,y,v,foot,dist,headYaw}
     root.position.set(r.x, r.y || 0, r.z); root.rotation.order = 'YXZ'; root.rotation.y = r.a; root.rotation.x = r.pitch || 0;
+    if (r.pitch) { const p = r.pitch; root.position.y += R - (R * Math.cos(p) - zf * Math.sin(p)); root.position.z += zf - (R * Math.sin(p) + zf * Math.cos(p)); }   // the bike tips about the front axle: that wheel stays on the ground
     const roll = -(r.dist || 0) / R; fw.rotation.x = roll; rw.rotation.x = roll;
     // spokes strobe above ≈ 25°/frame: show a blurred disc instead (v / R rad/s, 30 fps)
-    const fast = (r.v || 0) / R / 30 * 57.3 > 25; for (const sp of spokes) sp.visible = !fast; for (const b of blurs) b.visible = fast;
+    const q = clamp(((r.v || 0) / R / 30 * 57.3 - 16) / 12), w = q * q * (3 - 2 * q); for (const sp of spokes) sp.visible = w < 0.99; spokeM.opacity = 1 - w; spokeM.depthWrite = w < 0.5; for (const b of blurs) b.visible = w > 0.01; blurM.opacity = 0.55 * w;
     const on = (k) => (k ? (Math.floor((t || 0) * 1.5 * 2) % 2 === 0 ? 2.6 : 0) : 0);
     ambL.emissiveIntensity = on(r.blinkL); ambR.emissiveIntensity = on(r.blinkR); ambL.color.set(ambL.emissiveIntensity > 0 ? '#ffc060' : '#c9782a'); ambR.color.set(ambR.emissiveIntensity > 0 ? '#ffc060' : '#c9782a');
     tail.emissiveIntensity = r.brake ? 3.0 : 0.35;

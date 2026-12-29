@@ -88,7 +88,10 @@ function headGeo(fem, skin, lip) {
 const browGeo = (fem) => once('brow' + fem, () => surfaceNet((p) => { const x = Math.abs(p[0]), r = fem ? 0.0030 : 0.0046, a = [0.0165, 0.0265, -0.0955], b = [0.033, 0.0315, -0.089], c = [0.050, 0.0255, -0.0745]; return Math.min(capr([x, p[1], p[2]], a, b, r), capr([x, p[1], p[2]], b, c, r, r * 0.55)); }, [-0.06, 0.012, -0.11], [0.06, 0.045, -0.06], 0.0022));
 
 // ------------------------------------------------------------------ hands (left hand: wrist at the origin, fingers towards −z, palm towards −y, thumb towards +x)
-const POSES = { hook: { c: [0.20, 0.95, 0.75], t: [0.08, 0.2] }, fist: { c: [1.15, 1.35, 0.7], t: [0.95, 0.75] }, flat: { c: [0.12, 0.22, 0.15], t: [0.15, 0.1] } };
+const POSES0 = { hook: { c: [0.20, 0.95, 0.75], t: [0.08, 0.2] }, fist: { c: [1.15, 1.35, 0.7], t: [0.95, 0.75] }, flat: { c: [0.12, 0.22, 0.15], t: [0.15, 0.1] } };
+// open hand → hooked hand in 8 steps, so fingers close over several frames
+const POSES = { fist: POSES0.fist }, HSTEP = 8; for (let i = 0; i <= HSTEP; i++) { const q = i / HSTEP, m = (a, b) => a.map((v, k) => v + (b[k] - v) * q); POSES['q' + i] = { c: m(POSES0.flat.c, POSES0.hook.c), t: m(POSES0.flat.t, POSES0.hook.t) }; }
+const poseKey = (p) => typeof p === 'number' ? 'q' + Math.round(clamp(p) * HSTEP) : p === 'hook' ? 'q8' : p === 'flat' ? 'q0' : p;
 function handGeo(pose) {
   return once('hand' + pose, () => {
     const P = POSES[pose], caps = [], LEN = [[0.040, 0.025, 0.020], [0.045, 0.029, 0.021], [0.041, 0.027, 0.021], [0.032, 0.020, 0.018]];
@@ -189,7 +192,7 @@ export function buildHuman(o = {}) {
     for (let i = 0; i < 2; i++) {
       const s = i ? 1 : -1; let H = P.hands && P.hands[i];
       if (!H) { const G0 = P.hand[i], f = P.gripF || [0, -0.35, -1], n = nrm(add([0, -1, 0.0], nrm(f), -dot([0, -1, 0], nrm(f)))); H = { p: add(add(G0, nrm(f), -0.075), n, -0.022), f, n, pose: 'fist' }; }   // handlebar grip
-      const S0 = P.sh[i], wr = H.p, e = ik(S0, wr, 0.30, 0.265, (P.elbowPole && P.elbowPole[i]) || [s * 0.55, -1, 0.35]);
+      const S0 = P.sh[i], dl = len(sub(H.p, S0)), wr = dl > 0.563 ? add(S0, sub(H.p, S0), 0.563 / dl) : H.p, e = ik(S0, wr, 0.30, 0.265, (P.elbowPole && P.elbowPole[i]) || [s * 0.55, -1, 0.35]);
       const wr2 = add(wr, nrm(H.f), -0.0), ref = nrm(cross(sub(e, S0), [0, 0, 1]));
       const aR = [[0, 0.040], [0.25, 0.045], [0.5, 0.0395], [0.62, 0.041], [0.8, 0.034], [1, 0.0255]], jR = [[0, 0.064], [0.12, 0.064], [0.3, 0.056], [0.5, 0.052], [0.65, 0.050], [0.9, 0.038], [1, 0.036]];
       arm[i].set(limbRings(S0, e, wr2, 20, aR, ref, long ? 0.6 : 0.1, 1, 0.92));
@@ -197,7 +200,7 @@ export function buildHuman(o = {}) {
 { const bk = nrm(sub(S0, e)), q = sR[0]; sR.unshift(...[86, 66, 46, 24].map((d) => { const a = d * Math.PI / 180; return { ...q, c: add(q.c, bk, q.a * Math.sin(a) * 0.92), a: q.a * Math.cos(a), b: q.b * Math.cos(a) }; })); }
       sleeve[i].set(sR); const lr = sR[sR.length - 1], pr = nrm(sub(sR[sR.length - 1].c, sR[sR.length - 2].c)); cuff[i].set([-0.022, -0.008, 0.002].map((d) => ({ ...lr, c: add(lr.c, pr, d), a: lr.a + 0.0022, b: lr.b + 0.0022 })));
       const M = basis(H.f, H.n); M.setPosition(...wr); if (i) M.multiply(new THREE.Matrix4().makeScale(-1, 1, 1)); hand[i].h.matrix.copy(M); hand[i].h.matrixWorldNeedsUpdate = true;
-      for (const k of Object.keys(POSES)) hand[i].m[k].visible = k === H.pose;
+      for (const k of Object.keys(POSES)) hand[i].m[k].visible = k === poseKey(H.pose);
       const kn = ik(P.hip[i], P.foot[i], 0.43, 0.42, P.kneePole || [s * 0.25, 1, -0.6]);
       const lr2 = limbRings(P.hip[i], kn, P.foot[i], 20, [[0, 0.092], [0.2, 0.086], [0.48, 0.062], [0.6, 0.061], [0.75, 0.058], [1, 0.054]], [1, 0, 0], 0, 0.985); lr2[0].a *= 0.8; lr2[0].b *= 0.8; leg[i].set(lr2);
       shoe[i].position.set(...P.foot[i]); shoe[i].rotation.set(P.footPitch ? P.footPitch[i] : 0, 0, 0); shoe[i].position.y += 0.0;

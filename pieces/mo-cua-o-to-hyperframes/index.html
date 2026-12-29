@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1080, height=1920" />
     <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="mc-lines.js"></script>
     <script src="mc-time.js"></script>
     <script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.min.js" } }</script>
     <style>
@@ -15,37 +16,48 @@
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="82" data-width="1080" data-height="1920" data-fps="30">
-      <canvas id="gl" class="clip" width="1080" height="1920" data-start="0" data-duration="82" data-track-index="0"></canvas>
-      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="82" data-track-index="1" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="106.4" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="gl" class="clip" width="1080" height="1920" data-start="0" data-duration="106.4" data-track-index="0"></canvas>
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="106.4" data-track-index="1" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="106.4" data-track-index="2" data-volume="1"></audio>
     </div>
     <script>
-    // "Mở cửa ô tô": STAGE 0, stills only. One slot per script line (mc-time.js SHOTS); slot lengths are placeholders, no sound.
+    // "Mở cửa ô tô": narrated. Clock, cameras and titles: mc-time.js, cued on voice.json through mc-lines.js. render(t) draws the text layer, GLR(t) the 3D picture.
     // Colours: danger RED · right way GREEN · numbers and distance YELLOW. Text ≥ 32 px, only in x 120–888, y 288–1248.
     const K = window.MC, DUR = K.DUR, clamp = K.clamp, lerp = K.lerp, sm = K.sm, f1 = (v) => v.toFixed(1);
     const OUT = '#0d121c', WH = '#eef2f7', GREY = '#d2dae4', KCOL = '#aeb9c9', RED = '#ff695e', GRN = '#5fd38a', YEL = '#ffd25c';
     const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'), HALO = `stroke="${OUT}" stroke-width="9" stroke-linejoin="round" paint-order="stroke"`;
-    const DEFS = `<defs><linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.88"/><stop offset="0.72" stop-color="#0d121c" stop-opacity="0.60"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient><radialGradient id="vig" cx="0.5" cy="0.5" r="0.75"><stop offset="0.5" stop-color="#ff2a1a" stop-opacity="0"/><stop offset="1" stop-color="#ff2a1a" stop-opacity="0.55"/></radialGradient></defs>`;
+    const DEFS = `<defs><linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.88"/><stop offset="0.80" stop-color="#0d121c" stop-opacity="0.66"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient><radialGradient id="vig" cx="0.5" cy="0.5" r="0.75"><stop offset="0.5" stop-color="#ff2a1a" stop-opacity="0"/><stop offset="1" stop-color="#ff2a1a" stop-opacity="0.55"/></radialGradient></defs>`;
     const TX = (x, y, s, fs, col, fw = 700, an = 'start', ex = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${an}" ${ex}>${esc(s)}</text>`;
     const mark = (k, x, y) => k === 'v' ? `<circle cx="${x}" cy="${y}" r="34" fill="#1d8f4e"/><path d="M${x - 16} ${y + 1} l11 12 l21 -25" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>` : `<circle cx="${x}" cy="${y}" r="34" fill="#d3312a"/><path d="M${x - 13} ${y - 13} l26 26 M${x + 13} ${y - 13} l-26 26" stroke="#fff" stroke-width="8" stroke-linecap="round"/>`;
-    function title(s) { if (!s.title) return ''; const x = s.mark ? 208 : 120; return (s.mark ? mark(s.mark, 154, 354) : '') + TX(x, 378, s.title, 62, WH, 800, 'start', 'letter-spacing="-1"') + TX(120, 446, s.sub, 36, GREY, 650); }
+    const grp = (a, s) => a < 0.004 ? '' : a > 0.996 ? s : `<g opacity="${a.toFixed(3)}">${s}</g>`;
+    // titles: [from, to, title, sub, sub from, mark, note]
+    function titles(t) { let O = ''; for (const [t0, t1, ti, su, ts, mk, note] of K.TITLES) { if (t < t0 || t > t1) continue; const a = K.fade(t, t0, t1), b = su ? K.fade(t, Math.max(ts, t0 + 0.05), t1) : 0, x = mk ? 208 : 120;
+      O += grp(a, (mk ? mark(mk, 154, 354) : '') + TX(x, 378, ti, 62, WH, 800, 'start', 'letter-spacing="-1"')) + grp(b, TX(120, 446, su, 36, GREY, 650)) + (note ? grp(b, TX(120, 498, note, 32, KCOL, 600)) : ''); } return O; }
+    const band = (t) => { let a = 0; for (const [t0, t1] of K.TITLES) if (t >= t0 - 0.2 && t <= t1 + 0.2) a = Math.max(a, K.fade(t, t0 - 0.2, t1 + 0.2, 0.4, 0.4)); return a; };
     let LID = 0;
     const tag = (str, x, y, col, size = 44, an = 'middle') => { const id = ++LID, w = [...str].length * size * 0.57, bx = an === 'middle' ? x - w / 2 : an === 'end' ? x - w : x; return `<rect x="${f1(bx - 14)}" y="${f1(y - size * 0.93)}" width="${f1(w + 28)}" height="${f1(size * 1.24)}" rx="12" fill="${OUT}" opacity="0.80"/>` + TX(x, y, str, size, col, 850, an, `data-l="${id}" ${HALO}`); };
     const inX = (x, w) => clamp(x, 134 + w / 2, 876 - w / 2);
     // measuring line between two ground points with end ticks and one number beside it
-    function dim(c, a, b, str, col, dx, size = 60) { const p = K.project(c, a), q = K.project(c, b); if (p[2] < 0.2 || q[2] < 0.2) return ''; const w = [...str].length * size * 0.57, my = (p[1] + q[1]) / 2, mx = (p[0] + q[0]) / 2 + dx; const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / L * 22, ny = (q[0] - p[0]) / L * 22; const ln = (c0, w0) => `<path d="M${f1(p[0])} ${f1(p[1])} L${f1(q[0])} ${f1(q[1])} M${f1(p[0] - nx)} ${f1(p[1] - ny)} l${f1(2 * nx)} ${f1(2 * ny)} M${f1(q[0] - nx)} ${f1(q[1] - ny)} l${f1(2 * nx)} ${f1(2 * ny)}" stroke="${c0}" stroke-width="${w0}" stroke-linecap="round" fill="none"/>`; return ln(OUT, 13) + ln(col, 6) + tag(str, inX(mx, w), clamp(my + size * 0.35, 560, 1230), col, size); }
-    // what each shot adds: at most one number or one label
+    function dim(c, a, b, str, col, dx, size = 60, al = 1, an = 1) { const p = K.project(c, a), q = K.project(c, b); if (p[2] < 0.2 || q[2] < 0.2) return ''; const w = [...str].length * size * 0.57, my = (p[1] + q[1]) / 2, mx = (p[0] + q[0]) / 2 + dx; const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / L * 22, ny = (q[0] - p[0]) / L * 22; const ln = (c0, w0) => `<path d="M${f1(p[0])} ${f1(p[1])} L${f1(q[0])} ${f1(q[1])} M${f1(p[0] - nx)} ${f1(p[1] - ny)} l${f1(2 * nx)} ${f1(2 * ny)} M${f1(q[0] - nx)} ${f1(q[1] - ny)} l${f1(2 * nx)} ${f1(2 * ny)}" stroke="${c0}" stroke-width="${w0}" stroke-linecap="round" fill="none"/>`; if (L < 6) return ''; return grp(al, ln(OUT, 13) + ln(col, 6)) + grp(an, tag(str, inX(mx, w), clamp(my + size * 0.35, 560, 1230), col, size)); }
+    // what each shot adds: measuring lines grow with the bike, one number at a time
+    const W = K.W, ss = K.ss, fd = K.fade, sec = (v) => v.toFixed(1).replace('.', ',');
     const OVER = {
-      why2: (st, c) => { const s = st.strips[0]; return dim(c, [s.x - 0.75, 0.03, s.z0], [s.x - 0.75, 0.03, s.z1], '≈ 11 m', YEL, -190, 72); },
-      why3: (st, c) => { const s = st.strips[0]; return dim(c, [s.x - 0.85, 0.03, s.z0], [s.x - 0.85, 0.03, s.z1], '≈ 11 m', YEL, -190, 72); },
-      why4: (st, c) => { const s = st.strips; return dim(c, [s[0].x - 0.95, 0.03, s[0].z0], [s[0].x - 0.95, 0.03, s[1].z1], '> 20 m', RED, -200, 76) + dim(c, [s[0].x, 0.05, s[0].z0], [s[0].x, 0.05, K.ZHIT], '8 m', WH, 0, 48); },
-      blind2b: (st, c) => { const p = K.project(c, [-2.72, 0.05, 0.9]); return tag('vùng khuất', inX(p[0] - 235, 250), clamp(p[1] + 150, 560, 1230), RED, 44); },
-      rider1: (st, c) => dim(c, [st.gap.x0, 0.75, st.bike.z - 0.4], [st.gap.x1, 0.75, st.bike.z - 0.4], '> 1 m', GRN, 0, 60).replace(/y="(\d+\.\d)"/g, (m) => m),
+      why2: (st, c, t) => { const s = st.strips[0]; return dim(c, [s.x - 0.75, 0.03, s.z0], [s.x - 0.75, 0.03, s.z1], '≈ 11 m', YEL, -190, 72, s.a, ss(t, K.S11 + 0.85, K.S11 + 1.15)); },
+      why3: (st, c, t) => { const [y, r] = st.strips, x = y.x - 0.95, tot = ss(t, W('why4', 'cần') + 0.1, W('why4', 'cần') + 0.5), tau = st.bike.tau; let O = '';
+        O += dim(c, [x, 0.03, y.z0], [x, 0.03, y.z1], '≈ 11 m', YEL, -190, 72, y.a * (1 - tot), fd(t, W('why3', 'mười') - 0.1, 33.5));
+        O += dim(c, [x, 0.03, r.z0], [x, 0.03, r.z1], '≈ 10 m', RED, -190, 68, r.a * (1 - tot), fd(t, W('why4', 'mười') - 0.1, W('why4', 'cần') + 0.1));
+        O += dim(c, [x, 0.03, y.z0], [x, 0.03, r.z1], '> 20 m', RED, -200, 76, tot, ss(t, W('why4', 'hai') - 0.15, W('why4', 'hai') + 0.2));
+        const e = ss(t, W('why4', 'chỉ') - 0.1, W('why4', 'tám')); O += dim(c, [y.x, 0.05, y.z0], [y.x, 0.05, lerp(y.z0, K.ZHIT, e)], '8 m', WH, 0, 52, e > 0 ? 1 : 0, ss(t, W('why4', 'tám') - 0.2, W('why4', 'tám') + 0.1));
+        const sw = fd(t, 25.6, W('why4', 'sau') + 0.3); if (sw > 0) { const cx = 158, cy = 574, a = 2 * Math.PI * clamp(tau); O += grp(sw, `<rect x="112" y="522" width="330" height="104" rx="20" fill="${OUT}" opacity="0.80"/><circle cx="${cx + 8}" cy="${cy}" r="34" fill="none" stroke="${KCOL}" stroke-width="6"/>` + (a > 0.01 ? `<path d="M${cx + 8} ${cy} V${cy - 27} A27 27 0 ${a > Math.PI ? 1 : 0} 1 ${f1(cx + 8 + 27 * Math.sin(Math.min(a, 6.27)))} ${f1(cy - 27 * Math.cos(Math.min(a, 6.27)))} Z" fill="${YEL}"/>` : '') + TX(226, 592, sec(clamp(tau)) + ' giây', 52, YEL, 850)); }
+        return O; },
+      blind2b: (st, c, t) => { const p = K.project(c, [-3.6, 0.05, 2.2]); return grp(ss(t, W('blind2', 'vùng') - 0.2, W('blind2', 'vùng') + 0.15), tag('vùng khuất', inX(p[0] - 60, 250), clamp(p[1] + 90, 560, 1230), RED, 44)); },
+      rider1: (st, c, t) => { const a = ss(t, W('rider1', 'hơn') - 0.3, W('rider1', 'hơn') + 0.1) * (1 - ss(t, 95.3, 95.8)); return a > 0 ? dim(c, [st.gap.x0, 0.75, st.bike.z - 0.4], [st.gap.x1, 0.75, st.bike.z - 0.4], '> 1 m', GRN, -40, 60, a, a) : ''; },
     };
     function render(t) {
-      LID = 0; const st = K.state(t), s = st.shot, c = st.cam;
-      let O = DEFS; if (st.hit) O += `<rect width="1080" height="1920" fill="url(#vig)"/>`; if (s.title) O += `<rect width="1080" height="560" fill="url(#tb)"/>`;
-      if (OVER[s.id]) O += OVER[s.id](st, c); O += title(s);
+      LID = 0; t = Math.min(t, DUR - 1e-4); const st = K.state(t), s = st.shot, c = st.cam;
+      let O = DEFS; if (st.hit > 0.004) O += `<rect width="1080" height="1920" fill="url(#vig)" opacity="${st.hit.toFixed(3)}"/>`; const b = band(t); if (b > 0.004) O += `<rect width="1080" height="620" fill="url(#tb)" opacity="${b.toFixed(3)}"/>`;
+      if (OVER[s.id]) O += OVER[s.id](st, c, t); O += titles(t); if (st.dip > 0.004) O += `<rect width="1080" height="1920" fill="#0d121c" opacity="${st.dip.toFixed(3)}"/>`;
       document.getElementById('stage').innerHTML = O; if (window.GLR) window.GLR(t);
     }
     const clock = { t: 0 }; window.__clock = clock; window.__timelines = window.__timelines || {};
@@ -64,7 +76,7 @@
     // ---------- the street and its people
     const street = buildStreet({ bike: (o) => { const b = buildBike({ ...o, noRider: true }); b.update({ x: 0, z: 0, a: 0, foot: 1, stand: true, dist: 0 }, 0); return b.group; } }); scene.add(street.group);
     const car = buildCar({ color: '#1c8287', metal: 0.35 }); scene.add(car.group); car.update({ x: K.CAR.x, z: K.CAR.z, dist: 0 });
-    const parked = [['#b9bec5', -6.4], ['#e9ebec', -12.8], ['#8f8a80', 6.4], ['#3a3e45', 12.8], ['#d9d3c6', 19.2]].map(([c, z]) => { const q = buildCar({ color: c, simple: true }); q.update({ x: K.CAR.x - 0.03, z, dist: 0 }); scene.add(q.group); return q; });
+    const parked = [['#b9bec5', -6.4], ['#e9ebec', -12.8], ['#8f8a80', 6.4], ['#3a3e45', 12.8], ['#d9d3c6', 19.2], ['#7c8894', 25.6], ['#c7ccd2', 32], ['#54606e', 38.4], ['#e4e2da', 44.8]].map(([c, z]) => { const q = buildCar({ color: c, simple: true }); q.update({ x: K.CAR.x - 0.03, z, dist: 0 }); scene.add(q.group); return q; });
     const car2 = buildCar({ color: '#dfe3e6', simple: true, lights: 1 }); scene.add(car2.group);
     const bike = buildBike({ body: '#b3282a', jacket: '#2f6fb0', helmet: '#f1f2f4', stripe: '#1f5fa8', pants: '#2a3550' }); scene.add(bike.group);
     const drv = buildHuman({ top: '#e8e3d6', pants: '#39404d', skin: '#cf9d78', hair: 'short', sleeve: 'short' }); car.g.add(drv.group);
@@ -79,7 +91,10 @@
     // blind area: beside the car, between the driver's shoulder (what a sideways glance shows) and the start of the mirror's field
     const blind = area([[K.SIDE, 0.15], [K.SIDE - 3.4, 0.15], [K.SIDE - 3.4, 5.6], [F1[0], F1[1]], [F0[0], F0[1]], [K.SIDE, F0[1]]], '#ff3b30', 0.48);
     const gap = new THREE.Mesh((() => { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; })(), flat('#39c877', 0.55)); gap.renderOrder = 5; scene.add(gap);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.007, 8, 40), new THREE.MeshBasicMaterial({ color: '#ffd25c', toneMapped: false, transparent: true, opacity: 0.95, depthTest: false })); ring.renderOrder = 9; scene.add(ring);
+    const ringM = new THREE.MeshBasicMaterial({ color: '#ffd25c', toneMapped: false, transparent: true, opacity: 0.95, depthTest: false, fog: false }), ring = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.011, 8, 56), ringM); ring.renderOrder = 9; scene.add(ring);
+    const doorLine = new THREE.Mesh((() => { const g = new THREE.PlaneGeometry(1, 1, 1, 1); g.rotateX(-Math.PI / 2); return g; })(), flat('#ffffff', 0.9)); doorLine.renderOrder = 6; scene.add(doorLine);
+    // line of sight of the driver: a soft wedge going forward from the eyes (car frame)
+    const gaze = (() => { const n = 14, P = [], C = [], I = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const u = j / n, a = (i / n - 0.5) * 0.34, r = 0.10 + 2.6 * u; P.push(-0.37 + Math.sin(a) * r, 1.165 - 0.02 * r, -0.06 - Math.cos(a) * r); const e = Math.pow(Math.cos((i / n - 0.5) * Math.PI), 0.7) * (1 - u) ** 1.2; C.push(1, 0.82, 0.36, e); } for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * (n + 1) + i; I.push(q, q + 1, q + n + 1, q + 1, q + n + 2, q + n + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false })); m.renderOrder = 8; car.g.add(m); return m; })();
     // ---------- left mirror: drawn from the image of the viewer's eye behind the convex glass, frustum = the glass itself
     const rt = new THREE.WebGLRenderTarget(752, 488, { samples: 4, type: THREE.HalfFloatType }), gl = car.doors.fl.mirror; gl.material = new THREE.MeshBasicMaterial({ map: rt.texture, color: '#dfe6ee', toneMapped: false }); const mCam = new THREE.PerspectiveCamera();
     { const p = gl.geometry.attributes.position, u = gl.geometry.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, 0.5 - p.getX(i) / K.MIR.w, 0.5 + p.getY(i) / K.MIR.h); }
@@ -98,18 +113,21 @@
       const st = K.state(t), c = st.cam, b = st.bike;
       car.doors.fl.set(st.th || 0, st.pull || 0); car.doors.rl.set(st.thR || 0); car.doors.fr.set(0); car.doors.rr.set(0);
       car.doors.fl.glass.visible = false; car.doors.fl.glassDown.visible = true; car.doors.rl.glass.visible = !st.rearWinDown; car.doors.rl.glassDown.visible = !!st.rearWinDown; for (const k of ['fr', 'rr']) car.doors[k].glassDown.visible = false;
-      for (const k of ['fl', 'rl']) { const q = car.doors[k].handle.material; q.emissive.set('#ffb020'); q.emissiveIntensity = st.shot.glow && (k === 'rl') === (st.shot.id === 'pass1') ? 0.9 * (0.5 - 0.5 * Math.cos(st.u * Math.PI * 2)) : 0; }
-      car.setCut(!!st.cut); drv.group.visible = !st.eye; if (!st.eye) pose(drv, st.drv, { eyeYaw: st.drv && st.drv.headYaw > 1 ? 0.35 : 0 }); pose(pas, st.pas, { eyeYaw: 0.35 });
-      parked[2].group.visible = !!st.row; bike.group.visible = !!b; if (b) bike.update({ ...b }, t); car2.group.visible = !!st.car2; if (st.car2) car2.update({ ...st.car2, dist: -st.car2.z });
-      strips.forEach((m, i) => { const q = st.strips && st.strips[i]; m.visible = !!q; if (q) { m.material.color.set(COL[q.col]); m.position.set(q.x, 0.02 + i * 0.002, (q.z0 + q.z1) / 2); m.scale.set(0.95, 1, Math.max(0.01, q.z0 - q.z1)); } });
-      field.visible = blind.visible = !!st.field; gap.visible = !!st.gap; if (st.gap) { gap.position.set((st.gap.x0 + st.gap.x1) / 2, 0.025, 1.0); gap.scale.set(Math.abs(st.gap.x1 - st.gap.x0), 1, 30); }
-      ring.visible = false;
+      car.update({ x: K.CAR.x, z: K.CAR.z + (st.carZ || 0), dist: -(st.carZ || 0), brake: st.carBrake || 0, lamp: st.lamp || 0 });
+      for (const [k, v] of [['fl', st.glow], ['rl', st.glow2]]) { const q = car.doors[k].handle.material; q.emissive.set('#ffb020'); q.emissiveIntensity = 0.9 * (v || 0); }
+      street.far.visible = !st.noFar; car.setCut(!!st.cut); car.setFrontSeat(!st.noFront); const eyes = (P) => P ? { eyeYaw: P.eyeYaw, eyePitch: P.eyePitch } : {}; pose(drv, st.eye ? null : st.drv, eyes(st.drv)); pose(pas, st.pas, eyes(st.pas));
+      bike.group.visible = !!b; if (b) bike.update({ ...b }, t); car2.group.visible = !!st.car2; if (st.car2) car2.update({ ...st.car2, dist: -st.car2.z });
+      strips.forEach((m, i) => { const q = st.strips && st.strips[i]; m.visible = !!q && q.a > 0.004 && q.z0 - q.z1 > 0.01; if (m.visible) { m.material.color.set(COL[q.col]); m.material.opacity = 0.62 * q.a; m.position.set(q.x, 0.02 + i * 0.002, (q.z0 + q.z1) / 2); m.scale.set(0.95, 1, q.z0 - q.z1); } });
+      const show = (m, a, k) => { m.visible = a > 0.004; m.material.opacity = k * a; };
+      show(field, st.field || 0, 0.42); show(blind, st.blind || 0, 0.48); show(gaze, st.gaze || 0, 0.9); show(gap, st.gap ? st.gap.a : 0, 0.55); if (st.gap) { gap.position.set((st.gap.x0 + st.gap.x1) / 2, 0.025, st.gap.z - 6); gap.scale.set(Math.abs(st.gap.x1 - st.gap.x0), 1, 26); }
+      show(doorLine, st.doorLine ? st.doorLine.a : 0, 0.9); if (st.doorLine) { const q = st.doorLine; doorLine.position.set((q.x0 + q.x1) / 2, 0.026, K.ZHIT); doorLine.scale.set(Math.abs(q.x1 - q.x0) * q.a + 0.001, 1, 0.10); doorLine.position.x = q.x0 + (q.x1 - q.x0) * q.a / 2; }
+      show(ring, st.ringA || 0, 0.95); if (st.ringA) { ring.position.set(...V.add(K.carW(st.drv.head), [0, 0.0, 0])); ring.lookAt(...c.pos); }
       cam.fov = c.fov; cam.aspect = 1080 / 1920; cam.near = 0.04; cam.far = 900; cam.position.set(...c.pos); cam.up.set(...c.up); cam.lookAt(...c.tgt); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); sky.position.copy(cam.position);
       const far = c.pos[1] > 8, ext = far ? 19 : 9, fc = far ? [-4, 0, clamp(c.tgt[2], -4, 12)] : [-2.6, 0, clamp((c.tgt[2] + (b ? b.z : c.tgt[2])) / 2, -4, 14)]; Object.assign(sun.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 90 }); sun.shadow.camera.updateProjectionMatrix(); sun.target.position.set(...fc); sun.position.copy(SUN).multiplyScalar(45).add(sun.target.position); sun.target.updateMatrixWorld();
       scene.updateMatrixWorld(true); R.shadowMap.needsUpdate = true; drawMirror(c.pos);
       R.setViewport(0, 0, 1080, 1920); R.setClearColor('#cfd9e2', 1); R.clear(true, true, true); R.render(scene, cam);
     }
-    window.GLR = GLR; window.__dbg = { drawMirror, rt, THREE, scene, car, bike, drv, pas, cam, K, R }; GLR(window.__clock.t); window.__glready = true;
+    window.GLR = GLR; window.__dbg = { drawMirror, rt, THREE, scene, car, car2, bike, drv, pas, cam, K, R }; GLR(window.__clock.t); window.__glready = true;
     </script>
   </body>
 </html>

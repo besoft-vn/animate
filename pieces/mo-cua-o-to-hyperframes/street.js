@@ -44,7 +44,7 @@ function tree(x, z, h, g, rnd, leaf, bark) {
   for (let i = 0; i < 15; i++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 1.5, s = 0.55 + rnd() * 0.45, q = new THREE.SphereGeometry(s, 16, 12), p = q.attributes.position; for (let k = 0; k < p.count; k++) { const n = 1 + 0.20 * Math.sin(p.getX(k) * 13 + i) * Math.sin(p.getY(k) * 11 + 2 * i) * Math.cos(p.getZ(k) * 12); p.setXYZ(k, p.getX(k) * n, p.getY(k) * n * 0.8, p.getZ(k) * n); } q.computeVertexNormals(); mesh(q, leaf[i % 3], [Math.cos(a) * r, top + 0.8 + rnd() * 1.5, Math.sin(a) * r], null, L); }
 }
 export function buildStreet(mk) {        // mk = {bike(opts) → parked motorbike group}
-  const g = new THREE.Group(), rnd = prng(2026);
+  const g = new THREE.Group(), far = new THREE.Group(), rnd = prng(2026);   // far: houses and trees across the road, hidden when the camera flies there
   const asph = canvasTex(512, 512, (c, w, h) => { const r = prng(5); c.fillStyle = '#6b6e72'; c.fillRect(0, 0, w, h); for (let i = 0; i < 15000; i++) { const v = 80 + r() * 60; c.fillStyle = `rgba(${v},${v},${v + 3},0.55)`; c.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); } });
   const tile = canvasTex(256, 256, (c, w, h) => { const r = prng(8); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = 0.92 + r() * 0.08; c.fillStyle = (i + j) % 2 ? `rgb(${190 * v},${150 * v},${128 * v})` : `rgb(${196 * v},${184 * v},${165 * v})`; c.fillRect(i * 64, j * 64, 64, 64); c.strokeStyle = 'rgba(70,60,50,0.55)'; c.lineWidth = 2; c.strokeRect(i * 64, j * 64, 64, 64); } });
   const aM = M({ color: '#ffffff', map: asph, roughness: 0.95 }), tM = M({ color: '#ffffff', map: tile, roughness: 0.9 }), kM = paint('#b9b6ae', 0.9), wM = M({ color: '#f0f0ec', roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), yM = M({ color: '#e9b72e', roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -54,14 +54,14 @@ export function buildStreet(mk) {        // mk = {bike(opts) → parked motorbik
   // marks: parking strip edge (thin solid white), lane line (dashed white), double yellow centre, far lane line
   plane(0.12, LEN, wM, R0.park, 0.004, ZM, g); for (let z = Z0; z < Z1; z += 6) { plane(0.13, 2.4, wM, R0.lane1, 0.004, z, g); plane(0.13, 2.4, wM, R0.lane2 - 3.3, 0.004, z + 2, g); } for (const d of [-0.11, 0.11]) plane(0.11, LEN, yM, R0.lane2 + d, 0.004, ZM, g);
   for (let z = -9.6; z < 40; z += 6.4) plane(2.1, 0.10, wM, -1.18, 0.004, z + 6.4 - 3.2 + 0.0, g);
-  shopRow(1, g, rnd); shopRow(-1, g, rnd);
+  shopRow(1, g, rnd); shopRow(-1, far, rnd);
   // the street ends at T-junctions: plain facades close the view
   { const wl = ['#dccfae', '#cfd8d0', '#e2c9b0', '#d6dbe0', '#e8dfc6'].map((c) => paint(c, 0.95)), gl = paint('#4a5a66', 0.4), W2 = 5.2; for (const e of [-1, 1]) for (let i = -5; i < 5; i++) { const x = -7.6 + i * W2, h = 8 + ((i * 7 + 40) % 5) * 1.9, z = e < 0 ? Z0 - 11 : Z1 + 11; mesh(box(W2 - 0.05, h, 5), wl[(i + 10) % 5], [x, h / 2, z], null, g, false); for (let f = 0; f * 3.1 + 2.4 < h; f++) for (const k of [-1.2, 1.2]) mesh(box(1.3, 1.6, 0.1), gl, [x + k, 1.9 + f * 3.1, z - e * 2.52], null, g, false); } plane(60, 14, aM, -7.6, -0.01, Z0 - 4, g, 5); plane(60, 14, aM, -7.6, -0.01, Z1 + 4, g, 5); }
   const leaf = ['#3e7d34', '#4f9140', '#356b2f'].map((c) => paint(c, 0.95)), bark = paint('#6d5a45', 0.95), pole = paint('#b8b4aa', 0.9), wire = paint('#1c1d20', 0.8);
-  for (let z = -46; z < 66; z += 12.8) { tree(0.85, z, 5.6, g, rnd, leaf, bark); tree(R0.opp - 0.9, z + 5, 5.8, g, rnd, leaf, bark); }
+  for (let z = -46; z < 66; z += 12.8) { tree(0.85, z, 5.6, g, rnd, leaf, bark); tree(R0.opp - 0.9, z + 5, 5.8, far, rnd, leaf, bark); }
   const pz = []; for (let z = -58; z < 70; z += 25.6) { pz.push(z); mesh(cyl(0.11, 0.17, 8.6, 12), pole, [0.55, 4.4, z], null, g); mesh(box(1.5, 0.10, 0.10), pole, [0.55, 8.0, z], null, g); mesh(roundedBox(0.42, 0.6, 0.26, 0.03), paint('#8f969c', 0.6), [0.55, 3.0, z + 0.2], null, g); rod([0.5, 8.2, z], [-2.4, 8.9, z], 0.045, pole, g); mesh(roundedBox(0.7, 0.10, 0.24, 0.04), paint('#d9dcde', 0.5), [-2.6, 8.88, z], null, g); }
   for (let i = 0; i < pz.length - 1; i++) for (const [x, y, d] of [[-0.1, 8.06, 0.5], [0.25, 8.06, 0.6], [0.9, 8.06, 0.55], [1.2, 8.06, 0.7], [0.55, 6.6, 0.75], [0.62, 6.5, 0.9], [0.5, 6.4, 0.6]]) { const pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push(new THREE.Vector3(x, y - 4 * d * u * (1 - u), pz[i] + (pz[i + 1] - pz[i]) * u)); } mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, 0.013, 4), wire, [0, 0, 0], null, g, false); }
-  bake(g);
+  bake(g); bake(far); g.add(far);
   for (const [z, x, a, c] of [[-7.4, 1.75, -1.25, '#8a2f2c'], [-8.3, 1.8, -1.2, '#2f4c74'], [6.9, 1.8, -1.2, '#d7dadd'], [7.75, 1.85, -1.3, '#23262b'], [13.6, 1.8, -1.2, '#2d5a46']]) { const b = mk.bike({ body: c }); const h = new THREE.Group(); h.position.set(x, 0.12, z); h.rotation.y = a; h.add(b); g.add(h); }
-  return { group: g };
+  return { group: g, far };
 }
