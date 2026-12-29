@@ -76,7 +76,7 @@ Nguồn và đối chiếu bài học: `channel/research-chuong-trinh-cong-nghe.
 - [x] Máy xúc, bản lồng tiếng kiểu giải thích (giọng Tuấn Anh) (pieces/may-xuc-long-tieng-hyperframes)
 - [x] Xe bơm bê tông, bản lồng tiếng kiểu giải thích (giọng Tuấn Anh) (pieces/xe-bom-be-tong-long-tieng-hyperframes)
 - [x] Động cơ phản lực, bản lồng tiếng kiểu giải thích (giọng Tuấn Anh) (pieces/dong-co-phan-luc-long-tieng-hyperframes)
-- [~] Xe trộn bê tông — 3D (Three.js), lồng tiếng kiểu giải thích: vì sao bồn quay một chiều thì trộn, quay ngược lại thì đổ ra (cánh xoắn), mô tơ dầu và hộp số quay bồn (pieces/xe-tron-be-tong-hyperframes)
+- [x] Xe trộn bê tông — 3D (Three.js), lồng tiếng kiểu giải thích: vì sao bồn quay một chiều thì trộn, quay ngược lại thì đổ ra (cánh xoắn), mô tơ dầu và hộp số quay bồn (pieces/xe-tron-be-tong-hyperframes)
 - [x] Mở cửa ô tô không nhìn — 3D (Three.js), lồng tiếng: cửa bật ra trước xe máy, vì sao không kịp phanh, cách mở cửa bằng tay xa (pieces/mo-cua-o-to-hyperframes)
 - [ ] Xe tay ga không cần sang số — puly trước có bi văng, dây đai đổi bán kính, puly sau, ly hợp ly tâm
 - [x] Máy gặt đập liên hợp — 3D (Three.js), lồng tiếng kiểu bạn nhỏ thử làm: đi theo bông lúa từ guồng gạt, dao cắt, băng tải, trống đập, sàng lắc, quạt thổi trấu, vít tải lên bồn; máy dầu kéo mọi cơ cấu — `pieces/may-gat-dap-hyperframes/`
