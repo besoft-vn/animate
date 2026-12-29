@@ -17,9 +17,9 @@ const stage = { set innerHTML(v) { out = v; } };
 const ctx = { console, Math, window: {}, document: { getElementById: () => stage }, gsap: { timeline: () => ({ to() { return this; }, seek() {} }) } };
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(new URL('xb-lines.js', dir), 'utf8') + '\n' + fs.readFileSync(new URL('xb-time.js', dir), 'utf8'), ctx);
+for (const f of ['tb-lines.js', 'tb-time.js']) vm.runInContext(fs.readFileSync(new URL(f, dir), 'utf8'), ctx);
 vm.runInContext(code + '\n;globalThis.__render = render;', ctx);
-const DUR = ctx.XB.DUR, step = +(process.argv[2] || 0.1);
+const DUR = ctx.TB.DUR, step = +(process.argv[2] || 0.1);
 const dec = (s) => s.replace(/&lt;/g, '<').replace(/&amp;/g, '&');
 const attr = (a, n) => { const m = new RegExp(`(?:^|\\s)${n}="([^"]*)"`).exec(a); return m ? m[1] : null; };
 function texts(svg) {
@@ -79,6 +79,8 @@ for (let i = 0; i * step <= DUR - 0.01; i++) {
   const t = +(i * step).toFixed(3); ctx.__render(t);
   const T = texts(out), L = leaders(out);
   for (const f of focusBottoms(out)) { if (f.y > 1500) add(t, `focus part below y 1500: ${f.id} (to y ${f.y.toFixed(0)})`); if (f.xr > 960) add(t, `focus part right of x 960 in the lower half: ${f.id} (to x ${f.xr.toFixed(0)})`); }
+  // 7. the main object of the shot (3D points K.focus(t), projected with the real camera): above y 1500, inside x 0–1080, and left of x 960 in the lower half
+  { const s = ctx.TB.state(t), c = ctx.TB.cam(t); for (const p of ctx.TB.focus(t)) { const [x, y, z] = ctx.TB.project(c, p); if (z < 0.1 || y > 1501) add(t, `main object below y 1500: ${s.id} (to y ≈ ${(y/50).toFixed(0)*50})`); if (x < 0 || x > 1080) add(t, `main object outside the picture: ${s.id} (x ≈ ${(x/50).toFixed(0)*50})`); if (y > 960 && x > 961) add(t, `main object right of x 960 in the lower half: ${s.id} (x ≈ ${(x/50).toFixed(0)*50})`); } }
   for (const tx of T) {
     if (tx.fs < 30) add(t, `font<30: "${tx.s}"`);
     const bad = tx.x0 < 118 || tx.x1 > 890 || tx.y0 < 286 || tx.y1 > 1250 || (tx.y1 > 840 && tx.x1 > 762);
