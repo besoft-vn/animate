@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT_DIR = fileURLToPath(new URL('..', import.meta.url)), SFX = process.env.SFX || path.join(ROOT_DIR, 'sfx'), TARGET = -15;
 for (const f of ['mc-lines.js', 'mc-time.js']) vm.runInThisContext(fs.readFileSync(path.join(ROOT_DIR, f), 'utf8'));
 const K = globalThis.MC, T = K.T, DUR = K.DUR, W = K.W;
-const SR = 48000, N = Math.ceil(DUR * SR), M = new Float32Array(N), XL = new Float32Array(N), XR = new Float32Array(N), TAU = Math.PI * 2;
+const SR = 48000, N = Math.ceil(DUR * SR), M = new Float32Array(N), XL = new Float32Array(N), XR = new Float32Array(N), CR = new Float32Array(N), TAU = Math.PI * 2;
 const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const NOTE = { C: 0, 'C#': 1, D: 2, Eb: 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, Bb: 10, B: 11 };
 const n = (s) => { const m = /^([A-G][b#]?)(\d)$/.exec(s); return midi(12 * (+m[2] + 1) + NOTE[m[1]]); };
@@ -67,11 +67,11 @@ play(CRUISE, 0, DUR, bikeG, bikeR);
 hit(CLOSEB, W('hook1', 'tắt') + 0.1, 0.5);                                            // the parked car's engine stops
 hit(LEVER, T.pull + 0.25, 0.42, 0.9); hit(OPEN, T.open + 0.12, 0.6, 0.85); if (!OPEN) hit(LEVER, T.open + 0.1, 0.5, 0.65);
 hit(BHORN, 12.75, 0.20, 0.9, 0.3);                                                    // short, just before the contact
-hit(CRASH, T.hit, 0.80, 0.9);
+{ const n0 = CRASH ? Math.floor(CRASH.B.length / 0.92) - 2 : 0, i0 = Math.round(T.hit * SR - CRASH.on / 0.92); for (let k = 0; k < n0; k++) { const q = k * 0.92, j = Math.floor(q), w = q - j; if (i0 + k >= 0 && i0 + k < N) CR[i0 + k] += (CRASH.B[j] * (1 - w) + CRASH.B[j + 1] * w) * 0.95 * Math.min(1, (n0 - k) / 5760); } }   // the impact has its own bus: it is not ducked, only its tail is
 { const t0 = W('why4', 'còn') + 0.02; hit(SKID, t0 + 0.05, 0.22, 0.95, -0.2); }                                         // braking test: the tyre bites when the red strip starts
 hit(SKID, W('swerve1', 'ngã') - 0.25, 0.34, 1.0, -0.2); hit(FALL, W('swerve1', 'ngã') + 0.35, 0.5); if (!FALL) hit(CRASH, W('swerve1', 'ngã') + 0.45, 0.22, 1.15, -0.2);
 hit(CHORN, W('swerve1', 'chiếc') - 0.1, 0.24, 1, 0.3);
-for (const [t, g] of [[52.62, 0.32], [65.0, 0.32], [70.45, 0.20], [80.42, 0.36], [86.8, 0.30], [99.35, 0.24], [104.7, 0.34]]) hit(LEVER, t, g, 0.9);    // hand closes on the lever / lever pulled
+for (const [t, g] of [[52.62, 0.32], [65.0, 0.32], [70.45, 0.20], [80.42, 0.24], [86.8, 0.30], [99.35, 0.24], [104.7, 0.34]]) hit(LEVER, t, g, 0.9);    // hand closes on the lever / lever pulled
 hit(OPEN, K.T4.crack + 0.12, 0.35); hit(OPEN, K.TE.crack + 0.12, 0.3);
 for (const t of [19.0, 57.2, 90.4]) hit(PASS, t, 0.10, 0.95, -0.4);                          // other traffic
 let nc = 0;
@@ -83,6 +83,7 @@ for (let k = 0; k < 3; k++) pluckM(W('end', 'chỉ') + k * 0.3, n(['A5', 'C#6', 
 // ================= VOICE + ducking (method of the narrated hospital film) =================
 const VO = new Float32Array(N); { const b = fs.readFileSync(path.join(ROOT_DIR, 'voice/voice.wav')); let o = 12; while (b.toString('ascii', o, o + 4) !== 'data') o += 8 + b.readUInt32LE(o + 4); const m = b.readUInt32LE(o + 4) / 2; for (let i = 0; i < m && i < N; i++) VO[i] = b.readInt16LE(o + 8 + 2 * i) / 32768; }
 let gV; { let rms = 0, cnt = 0; for (let i = 0; i < N; i++) { const x = Math.abs(VO[i]); if (x > 0.01) { rms += x * x; cnt++; } } gV = 0.11 / Math.sqrt(rms / Math.max(1, cnt)); }
+{ const w = W('reach4', 'hãy'); for (let i = Math.round((w - 0.03) * SR); i < (w + 0.30) * SR; i++) { const t = i / SR; VO[i] *= Math.pow(10, 4 / 20 * seg(t, w - 0.03, w) * (1 - seg(t, w + 0.24, w + 0.30))); } }      // the weakest word of the take, +4 dB
 // clear speech: every word aims CLEAR dB above everything else in 300–4000 Hz. The gain the background needs is worked out word by word (never less than BASE dB of ducking), held through short gaps, then limited in
 // slope: it goes down ahead of the word at ≤ DOWN dB/s and comes back at ≤ UP dB/s, so it never jumps between two words.
 const CLEAR = 12.5, FX = 0.8, BASE = -7.5, HOLD = 0.45, DOWN = 70, UP = 32, soft = new Float32Array(N).fill(1); { const band = (f) => { const o = new Float32Array(N), h = Math.exp(-TAU * 300 / SR), l = Math.exp(-TAU * 4000 / SR); let x0 = 0, y1 = 0, y2 = 0, z = 0, w0 = 0; for (let i = 0; i < N; i++) { const x = f(i); y1 = h * (y1 + x - x0); x0 = x; y2 = h * (y2 + y1 - w0); w0 = y1; z = (1 - l) * y2 + l * z; o[i] = z; } return o; };
@@ -95,9 +96,11 @@ const CLEAR = 12.5, FX = 0.8, BASE = -7.5, HOLD = 0.45, DOWN = 70, UP = 32, soft
   const WW = Math.round(0.03 * SR), C = new Float64Array(N + 1); for (let i = 0; i < N; i++) C[i + 1] = C[i] + G[i]; for (let i = 0; i < N; i++) { const p = Math.max(0, i - WW), q = Math.min(N, i + WW); soft[i] = Math.pow(10, (C[q] - C[p]) / (q - p) / 20); } }
 if (process.env.STEMS) { const w = (nm, f) => { const a = new Float32Array(N); for (let i = 0; i < N; i++) a[i] = f(i); fs.writeFileSync(process.env.STEMS + nm, Buffer.from(a.buffer)); }; w('/voice.f32', (i) => VO[i] * gV); w('/raw.f32', (i) => M[i] + (XL[i] + XR[i]) / 2 * FX); w('/gain.f32', (i) => soft[i]); w('/rest.f32', (i) => M[i] * soft[i] + (XL[i] + XR[i]) / 2 * soft[i] * FX); }   // voice against everything else
 
+for (let i = 0; i < N; i++) { const q = i / SR - T.hit - 0.10; if (q > 0) CR[i] *= Math.max(soft[i], Math.exp(-q * 16)); }
+if (process.env.STEMS) fs.writeFileSync(process.env.STEMS + '/crash.f32', Buffer.from(CR.buffer));
 // ---- mix + write
 const out = new Float32Array(N * 2);
-for (let i = 0; i < N; i++) { const t = i / SR, fade = Math.min(1, t / 0.3) * Math.min(1, (DUR - t) / 0.8), dd = Math.round(0.011 * SR), dM = soft[i], dX = soft[i] * FX, v = VO[i] * gV, m = M[i] * dM, mr = i > dd ? M[i - dd] * dM : 0; out[2 * i] = (v + m * 0.9 + mr * 0.1 + XL[i] * dX) * fade; out[2 * i + 1] = (v + mr * 0.9 + m * 0.1 + XR[i] * dX) * fade; }
+for (let i = 0; i < N; i++) { const t = i / SR, fade = Math.min(1, t / 0.3) * Math.min(1, (DUR - t) / 0.8), dd = Math.round(0.011 * SR), dM = soft[i], dX = soft[i] * FX, v = VO[i] * gV, m = M[i] * dM, mr = i > dd ? M[i - dd] * dM : 0; out[2 * i] = (v + m * 0.9 + mr * 0.1 + XL[i] * dX + CR[i]) * fade; out[2 * i + 1] = (v + mr * 0.9 + m * 0.1 + XR[i] * dX + CR[i]) * fade; }
 let pk = 0; for (const v of out) pk = Math.max(pk, Math.abs(v));
 const g = 0.89 / pk, buf = Buffer.alloc(44 + N * 4);
 buf.write('RIFF', 0); buf.writeUInt32LE(36 + N * 4, 4); buf.write('WAVEfmt ', 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22);

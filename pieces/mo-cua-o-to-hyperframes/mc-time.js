@@ -35,13 +35,17 @@
   const ZHIT = doorFace(DOOR.max, ...wheelX(BIKE.x));
   const THIT = GAP / V40;                                                          // 0.72 s < REACT, so the rider never brakes
   const PUSH = 0.28;                                                               // the tyre pushes the door ≈ 28 cm further while the bike stops (illustration)
+  // the rear part of the door leaf gives way: outward displacement (m) at height y, distance z behind the hinge; q 0…1 the tyre's dent, 1…2 the bike's nose pushes the top as well
+  const dent = (y, z, q) => 0.075 * Math.max(0, q - 1) * sm(seg(y, 0.55, 0.8)) * sm(seg(z, 0.45, DOOR.L - 0.05)) + Math.min(1, q) * (0.075 * Math.exp(-(((z - 0.80) / 0.17) ** 2) - ((y - 0.36) / 0.24) ** 2) + 0.112 * sm(seg(z, 0.58, DOOR.L - 0.05)) * (1 - 0.35 * sm(seg(y, 0.95, 1.4))));
   function crash(tau) {
     const s = tau - THIT;
     const zt = s <= 0 ? ZHIT - V40 * s : ZHIT - PUSH * (1 - Math.exp(-s * V40 / PUSH));   // z of the tyre's front
+    const B = s <= 0 ? 0 : 1 - Math.exp(-s * V40 / PUSH), dn = 0.9 * dent(BIKE.R, 0.79, B), rise = (T0, n) => s <= 0 ? 0 : 1 - Math.exp(-((s / T0) ** n));
     let th = swing(Math.max(0, tau));
-    if (s > 0) { let lo = DOOR.max, hi = 100 * DEG; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (doorFace(m, ...wheelX(BIKE.x)) > zt) lo = m; else hi = m; } th = lo; }
+    if (s > 0) { let lo = DOOR.max, hi = 100 * DEG; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (doorFace(m, ...wheelX(BIKE.x)) > zt + dn) lo = m; else hi = m; } th = lo; }
     const v = s <= 0 ? V40 : V40 * Math.exp(-s * V40 / PUSH);
-    return { th, bike: { x: BIKE.x, z: zt + BIKE.L2, a: 0, v, dist: 60 - (zt - ZHIT), lunge: s <= 0 ? 0 : 1 - Math.exp(-s / 0.10), pitch: s <= 0 ? 0 : -0.27 * (1 - Math.exp(-s / 0.16)), headPitch: 0 } };
+    // front wheel stops at the door; fork folds, the rear lifts, the rider keeps going over the bars and tips to the open side
+    return { th, bend: B + (s > 0.10 ? 0.98 * (1 - Math.exp(-(((s - 0.10) / 0.09) ** 1.5))) : 0), bike: { x: BIKE.x, z: zt + BIKE.L2, a: 0, v, dist: 60 - (zt - ZHIT), dip: rise(0.03, 1), fly: rise(0.17, 1.5), pitch: -0.44 * rise(0.17, 1.4), roll: -0.24 * rise(0.24, 2), headPitch: 0 } };
   }
   // ------------------------------------------------------------------ SIM "brake": the same rider with a clear road ahead; distance covered since the door opened
   const brakeDist = (tau) => tau <= REACT ? V40 * Math.max(0, tau) : V40 * REACT + (() => { const q = Math.min(tau - REACT, V40 / DEC); return V40 * q - DEC * q * q / 2; })();
@@ -53,8 +57,8 @@
     const e = 0.02, vx = (X(clamp(u + e)) - X(clamp(u - e))) / (2 * e * (SW.t1 - SW.t0)), vz = V40 - 4.4 * slow, a = Math.atan2(-vx, vz);
     const acc = 6 * (SW.x1 - BIKE.x) * (1 - 2 * u) / ((SW.t1 - SW.t0) ** 2) * (u > 0 && u < 1 ? 1 : 0), lean = Math.atan(-acc / 9.81) * sm(seg(u, 0, 0.12)) * (1 - sm(seg(tau, SW.fall0 - 0.35, SW.fall0)));
     const fall = 58 * DEG * sm(seg(tau, SW.fall0 - 0.3, SW.fall1)) ** 1.3;
-    const c2z = ZHIT + 21 - 0.35 + 9.0 - V40 * tau + Math.max(0, tau - 2.5) ** 2 * 3.2;
-    return { th, bike: { x, z, a, v: vz, dist: 60 + V40 * tau, roll: -(Math.max(lean, 0) + fall) - Math.min(lean, 0), y: 0.16 * Math.sin(fall), steer: 0.12 * Math.sin(Math.PI * u), headYaw: 0 }, car2: { x: -7.05, z: c2z, v: V40 } };
+    const qb = clamp(tau - 2.45, 0, V40 / 8), c2z = ZHIT + 21 - 0.35 + 9.0 - V40 * (Math.min(tau, 2.45) + qb) + 4 * qb * qb, dip2 = sm(seg(tau, 2.45, 2.62)) * (1 - sm(seg(tau, 2.45 + V40 / 8 - 0.02, 2.45 + V40 / 8 + 0.2)));   // the car behind: hard braking at 8 m/s², nose down, stops
+    return { th, bike: { x, z, a, v: vz, dist: 60 + V40 * tau, roll: -(Math.max(lean, 0) + fall) - Math.min(lean, 0), y: 0.16 * Math.sin(fall), steer: 0.12 * Math.sin(Math.PI * u), headYaw: 0 }, car2: { x: -7.05, z: c2z, v: V40, pitch: -0.06 * dip2 } };
   }
   // ------------------------------------------------------------------ left mirror: a real (slightly convex) mirror. Eye image: Ev = C + m·(reflect(E) − C), m = f/(d + f), f = R/2
   const EYE = [-0.37, 1.165, 0.0];                                                // driver's eye, car frame
@@ -100,10 +104,12 @@
     const PN = (p) => typeof p === 'number' ? p : p === 'hook' ? 1 : 0;
     // hand path from a to b: lifted a little (far hand: also drawn back towards the chest, round the steering wheel); fingers open on the way
     // first off the rim (away from the palm side) with fingers opening, then across
-    const mixH = (a, b, u, far) => { const w = sm(seg(u, 0.06, 1)), h = Math.sin(Math.PI * w), e = 0.085 * Math.sin(Math.PI * seg(u, 0, 0.62)) ** 1.2; return { p: V.add(V.add(V.mix(a.p, b.p, w), V.mul(a.n, -e)), far === 2 ? [-0.02 * h, 0.05 * h, 0.17 * h] : far ? [0.01 * h, 0.04 * h, 0.12 * h] : [0.02 * h, 0.05 * h, 0.04 * h]), f: V.nrm(V.mix(a.f, b.f, w)), n: V.nrm(V.mix(a.n, b.n, w)), pose: lerp(PN(a.pose) * (1 - sm(seg(u, 0, 0.16))), PN(b.pose), sm(seg(u, 0.80, 0.97))) }; };
+    const mixH = (a, b, u, far) => { const w = sm(seg(u, 0.06, 1)), h = Math.sin(Math.PI * w), e = 0.085 * Math.sin(Math.PI * seg(u, 0, 0.62)) ** 1.2; return { p: V.add(V.add(V.mix(a.p, b.p, w), V.mul(a.n, -e)), far === 3 ? [0.01 * h, 0.075 * h, -0.10 * h] : far === 2 ? [-0.02 * h, 0.05 * h, 0.17 * h] : far ? [0.01 * h, 0.04 * h, 0.12 * h] : [0.02 * h, 0.05 * h, 0.04 * h]), f: V.nrm(V.mix(a.f, b.f, w)), n: V.nrm(V.mix(a.n, b.n, w)), pose: lerp(PN(a.pose) * (1 - sm(seg(u, 0, 0.16))), PN(b.pose), sm(seg(u, 0.80, 0.97))) }; };
     const lap = { p: [S[0] - 0.09, S[1] + 0.060, S[2] - 0.22], f: [0.25, -0.12, -1], n: [0, -1, 0.12], pose: 0 };
     const r0 = o.restL ? mixH(rest[0], o.restL, o.restLk ?? 1) : mixH(rest[0], lap, clamp((o.farHand || 0) * 1.25), 2), r1 = o.restR ? mixH(rest[1], o.restR, o.restRk ?? 1) : rest[1];
-    const hands = [mixH(r0, hook(nearF, nearN), o.nearHand || 0), mixH(r1, hook(farF, farN), o.farHand || 0, 1)];
+    // short leg room (rear seat): the hand lies on top of the raised thigh
+    if (o.thighL) { const h0 = [S[0] - 0.095, S[1] - 0.01, S[2] - 0.03], ft = o.foot[0], d = V.sub(ft, h0), L = V.len(d), dn = V.nrm(d), x = (0.43 * 0.43 - 0.42 * 0.42 + L * L) / (2 * L), hh = Math.sqrt(0.43 * 0.43 - x * x), pl = [-0.25, 1, -0.6], pp = V.nrm(V.sub(pl, V.mul(dn, V.dot(pl, dn)))), kn = V.add(V.add(h0, V.mul(dn, x)), V.mul(pp, hh)), al = V.nrm(V.sub(kn, h0)), up = V.nrm(V.sub([0, 1, 0], V.mul(al, al[1]))); Object.assign(lap, { p: V.add(V.mix(h0, kn, 0.42), V.mul(up, 0.100)), f: V.nrm(V.add(al, [0.10, 0, 0])), n: V.mul(up, -1), pose: 0.25 }); }
+    const hands = [mixH(o.thighL ? lap : r0, hook(nearF, nearN), o.nearHand || 0), mixH(o.thighL ? { ...lap, p: [2 * S[0] - lap.p[0], lap.p[1], lap.p[2]], f: [-lap.f[0], lap.f[1], lap.f[2]], n: [-lap.n[0], lap.n[1], lap.n[2]] } : r1, hook(farF, farN), o.farHand || 0, o.thighL ? 3 : 1)];
     return { pelvis, chest, neck, head, sh, hands, handle: H, torsoYaw: ty, headYaw: hy, headPitch: o.headPitch || 0,
       hip: [[S[0] - 0.095, S[1] - 0.01, S[2] - 0.03], [S[0] + 0.095, S[1] - 0.01, S[2] - 0.03]], eyeYaw: o.eyeYaw || 0, eyePitch: o.eyePitch || 0, foot: o.foot || [[S[0] - 0.12, 0.40, S[2] - 0.80], [S[0] + 0.10, 0.40, S[2] - 0.82]] };
   }
@@ -113,7 +119,7 @@
   const WG = [0.074, 0.054, 0.65];                                                // grip on the thicker rim: wrist → rim along the fingers, palm offset, finger curl
   const onWheel = (a, s) => { const q = wheelPt(a), f = V.nrm([s * -0.35, 0.15, -1]), n = V.nrm(V.sub([s * -0.55, -0.6, -0.1], V.mul(f, V.dot([s * -0.55, -0.6, -0.1], f)))); return { p: V.sub(V.sub(q, V.mul(f, WG[0])), V.mul(n, WG[1])), f, n, pose: WG[2] }; };
   const driver = (o) => sitter({ hip: HIP, door: DOOR, rest: [onWheel(165 * DEG, -1), onWheel(15 * DEG, 1)], k: 0, ...o });
-  const rear = (o) => sitter({ hip: HIP2, door: DOOR2, k: 0, foot: [[HIP2[0] - 0.10, 0.40, HIP2[2] - 0.50], [HIP2[0] + 0.10, 0.40, HIP2[2] - 0.50]], ...o });
+  const rear = (o) => sitter({ hip: HIP2, door: DOOR2, k: 0, thighL: 1, foot: [[HIP2[0] - 0.10, 0.40, HIP2[2] - 0.50], [HIP2[0] + 0.10, 0.40, HIP2[2] - 0.50]], ...o });
 
   // ------------------------------------------------------------------ cameras
   function project(c, p) {
@@ -148,7 +154,7 @@
   const LN = Object.fromEntries(G.MCL.map(([id, t0, t1, w]) => [id, { t0, t1, w }]));
   // start time of the n-th word `w` in line `id`
   const W = (id, w, n = 0) => { const q = LN[id].w.filter((x) => x[0] === w)[n]; if (!q) throw new Error('word not found: ' + id + ' ' + w); return q[1]; };
-  const DUR = 106.4, fade = (t, a, b, i = 0.35, o = 0.3) => sm(seg(t, a, a + i)) * (1 - sm(seg(t, b - o, b))), ss = (t, a, b) => sm(seg(t, a, b));
+  const DUR = 107.6, fade = (t, a, b, i = 0.35, o = 0.3) => sm(seg(t, a, a + i)) * (1 - sm(seg(t, b - o, b))), ss = (t, a, b) => sm(seg(t, a, b));
   // monotone curve through [t, value] keys: value never turns back between keys that rise (or fall) steadily
   function curve(keys) {
     const n = keys.length, h = [], d = [], m = []; for (let i = 0; i < n - 1; i++) { h.push(keys[i + 1][0] - keys[i][0]); d.push((keys[i + 1][1] - keys[i][1]) / h[i]); }
@@ -158,16 +164,18 @@
   const cut = {}; for (const id of Object.keys(LN)) cut[id] = LN[id].t0 - 0.2;
   // ---- hook + crash: one approach. zf = tyre front of the bike; τ = 0 when the latch opens (interior view), contact at T.hit
   const T = { pull: 11.62, open: 12.0, hitCut: 12.36, hit: W('hit1', 'không') + 0.02, hit2: 14.62, whyCut: cut.why1 + 0.02 };
-  const TAU1 = curve([[T.open, 0], [12.7, 0.30], [T.hit, THIT], [14.4, THIT + 0.10], [T.whyCut, THIT + 0.24]]);
+  const TAU1 = curve([[T.open, 0], [12.7, 0.30], [T.hit, THIT], [14.4, THIT + 0.13], [T.whyCut, THIT + 0.34]]);
   const ZF1 = curve([[0, 78], [4, 40], [6.3, 21.5], [7.7, 12.6], [9.6, 9.6], [T.open, ZHIT + GAP]]);
   const carIn = (t) => 1.6 * (1 - clamp(t / 2.1)) ** 2;                            // the car rolls forward into its place and stops
   const nearPush = { p: [-0.80, 0.90, -0.30], f: [-0.75, 0, -0.65], n: [-0.65, 0, 0.75], pose: 0.25 };
-  const approach = (t) => t < T.open ? { bike: ride(ZF1(t)), th: 0 } : (() => { const s = crash(TAU1(t)); return { bike: { ...s.bike, dist: 200 - (s.bike.z - BIKE.L2) }, th: s.th }; })();
+  const approach = (t) => t < T.open ? { bike: ride(ZF1(t)), th: 0 } : (() => { const s = crash(TAU1(t)); return { bike: { ...s.bike, dist: 200 - (s.bike.z - BIKE.L2) }, th: s.th, bend: s.bend }; })();
   const PULL = (t) => ss(t, T.pull, T.pull + 0.3) * (1 - ss(t, 12.5, 12.8));
-  const drvOpen = (t, th) => { const out = ss(th / DEG, 10, 34); return driver({ nearHand: ss(t, 9.6, 11.0) * (1 - out), th, pull: PULL(t), restL: nearPush, restLk: out, yaw: 0, restR: { p: [-0.10, 0.84, -0.40], f: [0.25, 0.1, -1], n: [0, -1, 0.1], pose: 0.35 }, restRk: ss(t, 2.9, 3.4) * (1 - ss(t, 3.95, 4.6)) }); };
-  const MOVE = [[0, [-4.55, 1.25, -5.0], [-1.45, 0.72, -0.1], 33], [2.2, [-4.25, 1.28, -4.55], [-1.45, 0.76, -0.2], 33], [4.6, [-3.95, 1.36, -3.3], [-1.75, 0.92, 0.3], 36], [6.3, [-4.35, 1.5, 0.6], [-2.55, 1.0, 10.0], 40], [7.35, [-5.2, 1.4, 8.8], [-2.75, 1.05, 13.4], 41],
-    [7.85, [-5.35, 1.5, 11.0], [-2.70, 1.08, 12.9], 42], [8.35, [-5.1, 1.7, 12.9], [-2.65, 1.10, 11.8], 43], [8.85, [-4.3, 2.0, 14.0], [-2.60, 1.08, 10.2], 45], [9.35, [-3.4, 2.2, 13.0], [-2.45, 1.02, 7.6], 47], [9.9, [-2.92, 2.1, 9.3], [-2.20, 0.98, 2.6], 47], [10.6, [-2.62, 1.68, 4.0], [-1.95, 0.95, -0.2], 47], [11.15, [-2.38, 1.40, 1.35], [-1.86, 0.93, -0.65], 49], [11.65, [-1.99, 1.22, 0.08], [-1.80, 0.86, -0.62], 54], [12.15, [-1.575, 1.18, -0.16], [-1.83, 0.80, -0.55], 60], [12.6, [-1.56, 1.18, -0.16], [-1.90, 0.82, -0.52], 60]];
-  const shake = (t, c) => { const q = t - T.hit, a = q < 0 ? 0 : 0.022 * Math.exp(-q * 5) * Math.min(1, q * 25), o = [a * Math.sin(q * 41), a * Math.sin(q * 53 + 1), 0]; return { ...c, pos: V.add(c.pos, o), tgt: V.add(c.tgt, V.mul(o, 0.4)) }; };
+  const drvOpen = (t, th) => { const out = ss(th / DEG, 10, 34); return driver({ nearHand: ss(t, 9.6, 11.0) * (1 - out), th, pull: PULL(t), restL: nearPush, restLk: out, yaw: 62 * ss(t, T.hit + 0.12, T.hit + 0.85), headPitch: -0.05 * ss(t, T.hit + 0.12, T.hit + 0.5), restR: { p: [-0.10, 0.84, -0.40], f: [0.25, 0.1, -1], n: [0, -1, 0.1], pose: 0.35 }, restRk: ss(t, 2.9, 3.4) * (1 - ss(t, 3.95, 4.6)) }); };
+  // round the rider: heading of the view turns from 'towards him' to 'past his shoulder at the car' at an even rate, ≤ 100°/s
+  const ARC = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const u = i / 7, t = lerp(6.95, 9.75, u), a = lerp(14, 171, lerp(u, sm(u), 0.35)) * DEG, d = lerp(10.2, 3.7, sm(Math.min(1, u / 0.5)) ** 0.8), tg = [lerp(-2.72, -2.35, sm(seg(u, 0.68, 1))), lerp(1.05, 1.0, u), ZF1(t) + 0.95 - 4.0 * sm(seg(u, 0.66, 1.12))]; return [t, [tg[0] - Math.sin(a) * d, lerp(1.35, 2.1, sm(seg(u, 0.3, 0.9))), tg[2] - Math.cos(a) * d], tg, lerp(41, 47, u)]; });
+  const MOVE = [[0, [-4.55, 1.25, -5.0], [-1.45, 0.72, -0.1], 33], [2.2, [-4.25, 1.28, -4.55], [-1.45, 0.76, -0.2], 33], [4.6, [-3.95, 1.36, -3.3], [-1.75, 0.92, 0.3], 36], [6.3, [-4.35, 1.5, 0.6], [-2.55, 1.0, 10.0], 40], ...ARC,
+     [10.15, [-2.95, 2.0, 8.0], [-2.15, 0.97, 1.4], 47], [10.65, [-2.62, 1.66, 3.8], [-1.95, 0.95, -0.2], 47], [11.15, [-2.38, 1.40, 1.35], [-1.86, 0.93, -0.65], 49], [11.6, [-1.97, 1.22, 0.03], [-1.80, 0.86, -0.62], 54], [12.15, [-1.575, 1.18, -0.16], [-1.83, 0.80, -0.55], 60], [12.6, [-1.56, 1.18, -0.16], [-1.90, 0.82, -0.52], 60]];
+  const shake = (t, c) => { const q = t - T.hit, a = q < 0 ? 0 : 0.05 * Math.exp(-q * 7) * Math.min(1, q * 25), o = [a * Math.sin(q * 41), a * Math.sin(q * 53 + 1), 0]; return { ...c, pos: V.add(c.pos, o), tgt: V.add(c.tgt, V.mul(o, 0.4)) }; };
   const bk = (b, x = 0.36, zb = 0.95, za = 0.9, y0 = 0.02) => boxPts(b.x - x, b.x + x, y0, 1.62, b.z - za, b.z + zb), hitB = crash(THIT + 0.03).bike;
   const camHit1 = fit(146, 7, 36, [...bk(hitB, 0.34, 0.55), [-1.95, 0.25, -0.75]], [110, 500, 940, 1440]), camHit2 = fit(103, 9, 34, [...bk(hitB, 0.34, 0.85, 0.85), [-1.95, 0.3, -0.75]], [50, 540, 1010, 1440]);
 
@@ -186,7 +194,7 @@
   const shiftZ = (c, dz, dx = 0) => ({ ...c, pos: V.add(c.pos, [dx, 0, dz]), tgt: V.add(c.tgt, [dx, 0, dz]) });
 
   // ---- swerve: steering on "đánh lái", down on "ngã", second car on "một chiếc xe khác"
-  const TAU5 = curve([[cut.swerve1, 0.70], [W('swerve1', 'đánh'), 1.0], [W('swerve1', 'người'), 1.75], [W('swerve1', 'ngã'), 2.62], [W('swerve1', 'ngay'), 2.95], [cut.blind1, 3.95]]);
+  const TAU5 = curve([[cut.swerve1, 0.70], [W('swerve1', 'đánh'), 1.0], [W('swerve1', 'người'), 1.75], [W('swerve1', 'ngã'), 2.62], [W('swerve1', 'ngay'), 2.95], [cut.blind1, 4.3]]);
   const sw0 = swerve(2.66), camS = fit(156, 12, 36, [...boxPts(sw0.bike.x - 1.2, sw0.bike.x + 0.3, 0, 0.8, sw0.bike.z - 0.9, sw0.bike.z + 0.6), ...boxPts(sw0.car2.x - 0.85, sw0.car2.x + 0.85, 0, 1.45, sw0.car2.z - 2.2, sw0.car2.z)], [30, 600, 1040, 1480]);
 
   // ---- cabin: one camera for the wrong hand (blind1) and the right hand (reach1), from the passenger's side, roof lifted off
@@ -207,8 +215,11 @@
   const TP = { on: W('pass1', 'làm') + 0.35 }, ZB6 = curve([[cut.pass1, 15], [W('pass1', 'vì'), 6.5], [cut.rider1, -2.5]]);
   const camP = fit(196, 42, 38, [[-0.38, 1.34, 1.05], [-0.38, 1.34, 0.82], [-0.74, 0.80, 0.46], [-0.12, 0.80, 0.9], [-0.38, 0.62, 0.50]].map(carW), [130, 510, 930, 1430]);
   const ZB7 = curve([[cut.rider1, 47], [W('rider1', 'giảm'), 25.5], [W('rider1', 'mét'), 14.6], [W('rider1', 'xe', 2), 8.6], [cut.end, 0.4]]), XB7 = (t) => SIDE - 1.15 - BIKE.bar - 0.38 * ss(t, W('rider1', 'cẩn') - 0.15, W('rider1', 'nữa') + 0.1);
-  const ZB8 = curve([[cut.end, 24], [W('end', 'chỉ'), 9], [W('end', 'giữ'), 3.4], [104.6, -2.4], [DUR, -8.5]]);
-  const TE = { far: W('end', 'tay') - 0.1, on: W('end', 'để') + 0.35, look: W('end', 'ngoái') - 0.1, crack: 104.75 };
+  // end: close on the driver → back and forward along the car, so the rider is seen coming, passing > 1 m away and riding on → in again as the door opens
+  const mixC = (a, b, u) => ({ ...a, pos: V.mix(a.pos, b.pos, u), tgt: V.mix(a.tgt, b.tgt, u), fov: lerp(a.fov, b.fov, u) });
+  const endCam = (t) => mixC(mixC(push(camE, ss(t, cut.end, cut.end + 4), 0.05), { pos: [-4.75, 1.15, -4.0], tgt: [-2.55, 1.02, 0], fov: 57 }, ss(t, 99.9, 102.7)), { pos: [-4.15, 1.2, -3.0], tgt: [-2.0, 0.92, -0.2], fov: 45 }, ss(t, 104.1, DUR + 0.3));
+  const ZB8 = curve([[cut.end, 31], [102.4, 4], [104.0, -4.6], [DUR, -24]]), XB8 = SIDE - 1.2 - BIKE.bar;
+  const TE = { far: W('end', 'tay') - 0.1, on: W('end', 'để') + 0.35, look: W('end', 'ngoái') - 0.1, crack: 104.8, wide: 105.6 };
   const zb = (z, x = BIKE.x, o = {}) => ({ x, z, a: 0, dist: 200 - z, ...o });
 
   // ------------------------------------------------------------------ SHOTS (hard cuts). at(t) → state
@@ -219,7 +230,7 @@
     { id: 'why1', t0: T.whyCut, at: (t) => ({ noFar: 1, bike: ride(ZF2(t)), drv: driver({ nearHand: 0 }), cam: mixCam(camW1a, camW1b, ss(t, 16.1, 20.3)) }) },
     { id: 'why2', t0: cut.why2, at: (t) => { const zf = ZF3(t), q = (zf - Z11 + 5) / 2, off = 2 * Math.log(1 + Math.exp(q)); return { noFar: 1, bike: ride(zf), drv: driver({}), strips: [{ z0: Z11, z1: Z11 - clamp(t - S11, 0, 1) * V40, x: BIKE.x, col: 'Y', a: ss(t, S11, S11 + 0.12) }], cam: shiftZ(push(camW2, seg(t, cut.why2, cut.why3), 0.05), off) }; } },
     { id: 'why3', t0: cut.why3, at: (t) => { const b = testBike(t), u = ss(t, 32.2, 35.4); return { noFar: 1, car2: { x: -7.25, z: 46 - 9.5 * (t - 35.0), lamp: 0 }, bike: b, th: swing(b.tau), drv: driver({ nearHand: 0, restL: nearPush, restLk: ss(swing(b.tau) / DEG, 4, 25) }), doorLine: { x0: SIDE - 0.95, x1: XT - 0.7, a: ss(t, 25.6, 26.4) },
-      strips: [{ z0: Z0, z1: Z0 - Math.min(Math.max(b.d, 0), V40), x: XT, col: 'Y', a: ss(b.tau, 0, 0.03) }, { z0: Z0 - V40, z1: Z0 - Math.max(b.d, V40), x: XT, col: 'R', a: ss(b.tau, 1.0, 1.03) }], cam: push(mixCam(camW3, camW4, u), seg(t, 35, 41.4), 0.035) }; } },
+      strips: [{ z0: Z0, z1: Z0 - Math.min(Math.max(b.d, 0), V40), x: XT, col: 'Y', a: ss(b.tau, 0, 0.03) }, { z0: Z0 - V40, z1: Z0 - Math.max(b.d, V40), x: XT, col: 'R', a: ss(b.tau, 1.0, 1.03) }], cam: push(mixCam(push(camW3, seg(t, cut.why3, 32.2) + 0.5 * (1 - (1 - seg(t, 32.2, 35.4)) ** 2) * 0.44 - 1, 0.13), camW4, u), seg(t, 35, 41.4), 0.035) }; } },
     { id: 'swerve1', t0: cut.swerve1, at: (t) => { const s = swerve(TAU5(t)), dz = s.bike.z - sw0.bike.z; return { ...s, bike: { ...s.bike, dist: 200 - s.bike.z }, car2: { ...s.car2, brake: 0, lamp: 0 }, drv: driver({ restL: nearPush, restLk: 1 }), cam: push(shiftZ(camS, dz * 0.92, 0.72 * (s.bike.x - sw0.bike.x)), seg(t, 44, 48.3), 0.08) }; } },
     { id: 'blind1', t0: cut.blind1, at: (t) => ({ bike: null, cut: 1, gaze: 0.8 * fade(t, W('blind1', 'mặt') - 0.1, cut.blind2 + 0.2, 0.5, 0.2), glow: ss(t, 52.5, 52.9) * (1 - ss(t, 53.6, 54.0)), drv: driver({ nearHand: ss(t, 51.1, 52.6), yaw: 0, headPitch: 0.03 + 0.012 * Math.sin(t * 1.3) }), cam: cab(t, cut.blind1, cut.blind2) }) },
     { id: 'blind2', t0: cut.blind2, at: (t) => ({ eye: 1, bike: zb(ZB1(t)), drv: driver({}), cam: { pos: eyeW, tgt: carW(V.add(MIR.c, [-0.005, 0.005, 0])), fov: lerp(31, 27.5, seg(t, cut.blind2, CUTB)) } }) },
@@ -230,15 +241,15 @@
     { id: 'reach4', t0: cut.reach4, at: (t) => ({ bike: null, th: TH4(t), drv: drvR4(t), cam: push(fit4, ss(t, cut.reach4, cut.pass1), 0.06) }) },
     { id: 'pass1', t0: cut.pass1, at: (t) => { const f = ss(t, 85.35, TP.on); return { cut: 1, noFront: 1, glow2: ss(t, TP.on, TP.on + 0.3) * (1 - ss(t, 88.0, 88.4)), bike: zb(ZB6(t)), drv: null, pas: rear({ farHand: f, k: 0.85 * ss(t, 85.5, TP.on + 0.2), yaw: 78 * ss(t, 85.6, TP.on + 0.3) + 8 * ss(t, 87.4, 88.2), eyeYaw: 0.25 * f }), cam: push(camP, seg(t, cut.pass1, cut.rider1), 0.07) }; } },
     { id: 'rider1', t0: cut.rider1, at: (t) => { const z = ZB7(t), x = XB7(t), dx = (XB7(t + 0.02) - XB7(t - 0.02)), dz = ZB7(t - 0.02) - ZB7(t + 0.02), u = ss(t, 94.6, 97.2); return { bike: zb(z, x, { a: Math.atan2(-dx, dz), headYaw: -0.25 * ss(t, 95.4, 96) }), gap: { x0: SIDE, x1: SIDE - 1.15, z, a: ss(t, W('rider1', 'chạy') - 0.1, W('rider1', 'chạy') + 0.4) * (1 - ss(t, 95.3, 95.8)) }, ringA: fade(t, W('rider1', 'người') - 0.1, cut.end + 0.1, 0.35, 0.15), drv: driver({}), cam: { pos: V.mix([-4.55, 2.9, z + 7.4], [-4.0, 2.15, z + 5.6], u), tgt: V.mix([-2.55, 0.55, z - 2.6], [-2.35, 0.85, z - 4.5], u), fov: 38 } }; } },
-    { id: 'end', t0: cut.end, at: (t) => { const f = ss(t, TE.far, TE.on), l = ss(t, TE.look, TE.look + 0.8), z = ZB8(t), th = 13 * DEG * ss(t, TE.crack, TE.crack + 0.9); return { bike: zb(z), th, drv: driver({ th, farHand: f, k: Math.max(0.7 * f, l * f), yaw: lerp(30 * f, lookAtBike(z), l), eyeYaw: 0.3 * l }), cam: push(camE, ss(t, cut.end, DUR), 0.10) }; } },
+    { id: 'end', t0: cut.end, at: (t) => { const f = ss(t, TE.far, TE.on), l = ss(t, TE.look, TE.look + 0.8), z = ZB8(t), th = (12 * ss(t, TE.crack, TE.crack + 0.7) + 44 * ss(t, TE.wide, TE.wide + 1.2)) * DEG, rel = ss(t, TE.wide - 0.02, TE.wide + 0.95); return { bike: zb(z, XB8), th, drv: driver({ th, farHand: f * (1 - rel), k: Math.max(0.7 * f, l * f) * (1 - 0.35 * rel), yaw: lerp(30 * f, lerp(116, 66, ss(t, 102.7, 104.2)) + 40 * ss(t, 104.7, 105.4), l), eyeYaw: 0.3 * l }), cam: endCam(t) }; } },
   ];
-  const fit4 = fit(80, 13, 32, [...boxPts(-2.1, -1.25, 0.15, 1.44, -0.95, 0.40)], [60, 510, 1010, 1440]), camE = fit(134, 8, 34, [...boxPts(-3.05, -1.05, 0.05, 1.50, -0.95, 0.40)], [60, 540, 1010, 1440]);
+  const fit4 = fit(80, 13, 32, [...boxPts(-2.1, -1.25, 0.15, 1.44, -0.95, 0.40)], [60, 510, 1010, 1440]), camE = fit(122, 5, 36, [...boxPts(-2.0, -1.25, 0.12, 1.46, -0.95, 0.40)], [60, 540, 1010, 1500]);
   SHOTS.forEach((s, i) => { s.t1 = i + 1 < SHOTS.length ? SHOTS[i + 1].t0 : DUR; s.dur = s.t1 - s.t0; });
   const CUTS = SHOTS.slice(1).map((s) => s.t0);
   // ------------------------------------------------------------------ TITLES: [from, to, title, sub, sub from, mark, note]. Texts fade, the shot below may cut
   const TITLES = [
     [0.5, W('hook1', 'chuẩn') - 0.1, 'Mở cửa ô tô', 'Vừa đỗ sát lề đường', W('hook1', 'đỗ') - 0.1],
-    [W('hook2', 'phía') + 0.1, 10.8, 'Phía sau có xe máy', 'Chỉ còn một giây nữa', W('hook2', 'chỉ')],
+    [W('hook2', 'phía') + 0.1, 11.3, 'Phía sau có xe máy', 'Chỉ còn một giây nữa', W('hook2', 'chỉ') - 0.3],
     [W('hit1', 'bật') + 0.05, T.whyCut - 0.05, 'Cửa bật ra', 'Không kịp phanh, không kịp tránh', W('hit1', 'không') - 0.1, 0, 'Minh hoạ'],
     [16.05, cut.why2 - 0.05, 'Vì sao không kịp?', 'Xem lại, nhìn từ trên cao', W('why1', 'quay') - 0.1],
     [W('why2', 'bốn') - 0.2, cut.why3 - 0.05, '40 km/h', 'Mỗi giây đi được ≈ 11 mét', W('why2', 'mỗi') - 0.1],
@@ -257,7 +268,7 @@
     [cut.pass1 + 0.2, cut.rider1 - 0.05, 'Ghế sau cũng vậy', 'Tay xa cửa, nhìn ra phía sau', W('pass1', 'làm') - 0.1, 'v'],
     [W('rider1', 'xe') - 0.1, cut.end - 0.05, 'Đi xe máy qua ô tô đỗ', 'Giảm tốc, cách cửa hơn 1 mét', W('rider1', 'giảm') - 0.1, 'v'],
     [cut.end + 0.25, DUR + 1, 'Tay xa, ngoái nhìn', 'Chỉ mất hai giây', W('end', 'chỉ'), 'v'],
-  ];
+  ].map((q) => { const [a, b, , sub, t] = q, need = 0.8 + 0.3 * (sub ? sub.replace('≈ ', '').split(' ').length : 0), r = [...q]; if (sub && b - t < need) r[4] = Math.max(a + 0.3, t - 0.6, b - need); return r; });      // a short subtitle comes up to 0.6 s ahead of its word so that it can be read
   const shotAt = (t) => { let q = SHOTS[0]; for (const s of SHOTS) if (t >= s.t0 - 1e-6) q = s; return q; };
   const raw = (s, t) => ({ th: 0, ...s.at(t) });
   function state(t) {
@@ -267,5 +278,5 @@
   }
 
   G.MC = { DEG, clamp, lerp, seg, sm, V, ROAD, CAR, SIDE, DOOR, DOOR2, BIKE, V40, REACT, BRAKE, DEC, GAP, ZHIT, THIT, PUSH, SW, doorPt, doorDir, doorOut, doorFace, wheelX, carW, swing, crash, brakeDist, swerve,
-    WG, EYE, MIR, MF, mirrorFrame, eyeImage, inMirror, seesPt, bikeSeen, lostZ, LOST, groundStrip, ARM, GRIP, WHEEL, fit, sitter, driver, rear, project, SHOTS, DUR, CUTS, TITLES, T, TE, T2, T4, LN, W, Z0, Z11, S11, XT, CUTB, cut, curve, fade, ss, testBike, shotAt, state, eyeW, handW, HIP, HIP2 };
+    WG, dent, EYE, MIR, MF, mirrorFrame, eyeImage, inMirror, seesPt, bikeSeen, lostZ, LOST, groundStrip, ARM, GRIP, WHEEL, fit, sitter, driver, rear, project, SHOTS, DUR, CUTS, TITLES, T, TE, T2, T4, LN, W, Z0, Z11, S11, XT, CUTB, cut, curve, fade, ss, testBike, shotAt, state, eyeW, handW, HIP, HIP2 };
 })(typeof window !== 'undefined' ? window : globalThis);

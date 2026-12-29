@@ -114,12 +114,12 @@ export function buildBike(o = {}) {
   const fw = mkWheel(true), rw = mkWheel(false); for (const s of spokes) s.material = spokeM; fw.position.set(0, R, zf); rw.position.set(0, R, zr); g.add(fw, rw);
   // steering: fork + front mudguard + headlight cowl + handlebar + mirrors (a group rotated about the steering axis)
   const steer = new THREE.Group(); steer.position.set(0, 0.95, -0.43); steer.rotation.x = 0; g.add(steer);
-  const rake = 26 * DEG;
+  const rake = 26 * DEG, forkG = new THREE.Group(); steer.add(forkG);   // fork, mudguard and wheel fold back together in a crash
   const forkTop = [0, 0.0, 0], forkBot = [0, R - 0.95, zf + 0.43];
-  for (const s of [-1, 1]) { rod([s * 0.075, 0.02, 0.0], [s * 0.075, forkBot[1] + 0.12, forkBot[2] + 0.06], 0.022, MAT.chrome, steer); rod([s * 0.075, forkBot[1] + 0.12, forkBot[2] + 0.06], [s * 0.075, forkBot[1], forkBot[2]], 0.027, grey, steer); }
+  for (const s of [-1, 1]) { rod([s * 0.075, 0.02, 0.0], [s * 0.075, forkBot[1] + 0.12, forkBot[2] + 0.06], 0.022, MAT.chrome, forkG); rod([s * 0.075, forkBot[1] + 0.12, forkBot[2] + 0.06], [s * 0.075, forkBot[1], forkBot[2]], 0.027, grey, forkG); }
   // front mudguard: curved shell round the tyre, from ahead of the axle to behind it, with stays to the fork
-  { const G = gridG(30, 8, (u, v) => { const a = lerp(-1.02, 1.42, u), x = lerp(-1, 1, v), tap = 1 - 0.35 * Math.max(0, 1 - u * 5) ** 2 - 0.15 * Math.max(0, u * 5 - 4) ** 2, r = R + 0.050 - 0.050 * Math.abs(x) ** 2.6; return [x * 0.076 * tap, R - 0.95 + r * Math.cos(a), zf + 0.43 + r * Math.sin(a)]; }); const m2 = body.clone(); m2.side = THREE.DoubleSide; mesh(G, m2, [0, 0, 0], null, steer);
-    for (const s of [-1, 1]) rod([s * 0.080, forkBot[1] + 0.30, forkBot[2] + 0.105], [s * 0.080, forkBot[1] + 0.02, forkBot[2]], 0.010, grey, steer); }
+  { const G = gridG(30, 8, (u, v) => { const a = lerp(-1.02, 1.42, u), x = lerp(-1, 1, v), tap = 1 - 0.35 * Math.max(0, 1 - u * 5) ** 2 - 0.15 * Math.max(0, u * 5 - 4) ** 2, r = R + 0.050 - 0.050 * Math.abs(x) ** 2.6; return [x * 0.076 * tap, R - 0.95 + r * Math.cos(a), zf + 0.43 + r * Math.sin(a)]; }); const m2 = body.clone(); m2.side = THREE.DoubleSide; mesh(G, m2, [0, 0, 0], null, forkG);
+    for (const s of [-1, 1]) rod([s * 0.080, forkBot[1] + 0.30, forkBot[2] + 0.105], [s * 0.080, forkBot[1] + 0.02, forkBot[2]], 0.010, grey, forkG); }
   // headlight cowl (front fairing on the handlebar): rounded shape + lens + speedo
   mesh(sculpt.cowl(), body, [0, 0.1, -0.03], [-0.25, 0, 0], steer);
   { const H = new THREE.Group(); H.position.set(0, 0.098, -0.146); H.rotation.x = -0.12; steer.add(H); const lensM = M({ color: '#dfe8f0', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.30, depthWrite: false });   // bezel, reflector, lamp and clear lens
@@ -179,7 +179,8 @@ export function buildBike(o = {}) {
   function update(r, t) {
     // r: {x,z,a,y,v,foot,dist,headYaw}
     root.position.set(r.x, r.y || 0, r.z); root.rotation.order = 'YXZ'; root.rotation.y = r.a; root.rotation.x = r.pitch || 0;
-    if (r.pitch) { const p = r.pitch; root.position.y += R - (R * Math.cos(p) - zf * Math.sin(p)); root.position.z += zf - (R * Math.sin(p) + zf * Math.cos(p)); }   // the bike tips about the front axle: that wheel stays on the ground
+    const fa = -0.13 * (r.dip || 0), fy = R - 0.95, fz = zf + 0.43; forkG.rotation.x = fa; forkG.position.y = 0.05 * (r.dip || 0); const ay = 0.95 + forkG.position.y + fy * Math.cos(fa) - fz * Math.sin(fa), az = -0.43 + fy * Math.sin(fa) + fz * Math.cos(fa); fw.position.set(0, ay, az);
+    if (r.pitch || r.dip) { const p = r.pitch || 0; root.position.y += R - (ay * Math.cos(p) - az * Math.sin(p)); root.position.z += zf - (ay * Math.sin(p) + az * Math.cos(p)); }   // the bike tips about the front axle: that wheel stays on the ground
     const roll = -(r.dist || 0) / R; fw.rotation.x = roll; rw.rotation.x = roll;
     // spokes strobe above ≈ 25°/frame: show a blurred disc instead (v / R rad/s, 30 fps)
     const q = clamp(((r.v || 0) / R / 30 * 57.3 - 16) / 12), w = q * q * (3 - 2 * q); for (const sp of spokes) sp.visible = w < 0.99; spokeM.opacity = 1 - w; spokeM.depthWrite = w < 0.5; for (const b of blurs) b.visible = w > 0.01; blurM.opacity = 0.55 * w;
@@ -192,15 +193,15 @@ export function buildBike(o = {}) {
     stand.visible = !!r.stand;
     const lean = 0.06 * f;
     // lunge (0…1): rider thrown forward ≈ 15° at an impact, arms braced on the bars
-    const L = r.lunge || 0;
-    const pel = [0, 0.95, 0.19 - 0.02 * L], chest = [0, 1.25 - 0.02 * f - 0.03 * L, 0.07 - 0.1 * L];
-    const sh = [[-0.19, 1.31 - 0.03 * L, 0.06 - 0.1 * L], [0.19, 1.31 - 0.03 * L, 0.06 - 0.1 * L]];
+    const L = r.lunge || 0, F = r.fly || 0;       // fly (0…1): thrown off the seat, chest over the bars, feet off the pegs
+    const pel = [-0.03 * F, 0.95 + 0.15 * F, 0.19 - 0.02 * L - 0.24 * F], chest = [-0.07 * F, 1.25 - 0.02 * f - 0.03 * L + 0.02 * F, 0.07 - 0.1 * L - 0.33 * F];
+    const sh = [-1, 1].map((s) => [s * 0.19 - 0.08 * F, 1.31 - 0.03 * L + 0.01 * F, 0.06 - 0.1 * L - 0.36 * F]);
     // hands follow the grips (steering axis ≈ vertical through (0, ·, −0,43))
     const th = r.steer || 0, cs = Math.cos(th), sn = Math.sin(th);
     const hand = [-1, 1].map((sd) => { const x = sd * 0.3, z = 0.05; return [x * cs + z * sn, 1.07, -0.43 + (-x * sn + z * cs)]; });
-    const hip = [[-0.1, 0.92, 0.17], [0.1, 0.92, 0.17]];
-    const footL = [lerp(-0.22, -0.37, f), lerp(0.33, 0.06 + lean, f), lerp(-0.02, -0.1, f)], footR = [0.22, 0.33, -0.02];
-    P.pose({ pelvis: pel, chest, head: [0, 1.5 - 0.05 * L, 0.02 - 0.15 * L], sh, hand, hip, foot: [footL, footR], elbowPole: [[-0.6, -1, 0.5], [0.6, -1, 0.5]], kneePole: [0, 0.5, -1], headYaw: r.headYaw || 0, headPitch: (r.headPitch || 0) + 0.15 * L });
+    const hip = [-1, 1].map((s) => [s * 0.1 - 0.03 * F, 0.92 + 0.15 * F, 0.17 - 0.24 * F]);
+    const footL = [lerp(-0.22, -0.37, f), lerp(0.33, 0.06 + lean, f), lerp(-0.02, -0.1, f)], footR = [0.22 + 0.03 * F, 0.33 + 0.16 * F, -0.02 + 0.30 * F]; footL[0] -= 0.03 * F; footL[1] += 0.10 * F; footL[2] += 0.22 * F;
+    P.pose({ pelvis: pel, chest, head: [-0.10 * F, 1.5 - 0.05 * L - 0.02 * F, 0.02 - 0.15 * L - 0.44 * F], sh, hand, hip, foot: [footL, footR], elbowPole: [[-0.6, -1, 0.5], [0.6, -1, 0.5]], kneePole: [0, 0.5, -1], headYaw: r.headYaw || 0, headPitch: (r.headPitch || 0) + 0.15 * L + 0.10 * F });
     P.setFade(r.eyeFade || 0);
   }
   return { group: root, body: g, person: P.group, update, mats: [body], lamps: { ambL, ambR, tail }, wheels: [fw, rw] };
