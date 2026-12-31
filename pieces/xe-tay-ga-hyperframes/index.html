@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="tg-lines.js"></script>
+    <script src="tg-time.js"></script>
+    <script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.min.js" } }</script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #gl, #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="133.767" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="gl" class="clip" width="1080" height="1920" data-start="0" data-duration="133.767" data-track-index="0"></canvas>
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="133.767" data-track-index="1" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <script>
+    // "Xe tay ga tự sang số": narrated. Clock, mechanics, cameras, titles: tg-time.js, cued on tg-lines.js. render(t) draws the text layer, GLR(t) the 3D picture.
+    // Colours: front belt circle CYAN · rear belt circle ORANGE · named part and gap YELLOW. Text ≥ 32 px, only in x 120–888, y 288–1248.
+    const K = window.TG, DUR = K.DUR, clamp = K.clamp, lerp = K.lerp, sm = K.sm, ss = K.ss, f1 = (v) => v.toFixed(1);
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#d2dae4', KCOL = '#aeb9c9', CYA = '#58c7f3', ORA = '#ffa640', YEL = '#ffd25c';
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'), HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const DEFS = `<defs><linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.88"/><stop offset="0.78" stop-color="#0d121c" stop-opacity="0.74"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient></defs>`;
+    const TX = (x, y, s, fs, col, fw = 700, an = 'start', ex = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${an}" ${ex}>${esc(s)}</text>`;
+    const OP = (a, s) => a < 0.004 ? '' : a > 0.996 ? s : `<g opacity="${a.toFixed(3)}">${s}</g>`;
+    // titles change one after the other: the old text is gone before the new one comes; what stays the same does not blink
+    const TT = K.TITLES;
+    function titles(t) { let i = TT.length - 1; while (i > 0 && t < TT[i].t0) i--; const q = TT[i], p = TT[i - 1], n = TT[i + 1]; const A = (k) => { const up = i && p[k] === q[k] ? 1 : i === 0 ? 1 : sm((t - q.t0) / 0.26), dn = n && n[k] !== q[k] ? 1 - sm((t - n.t0 + 0.16) / 0.16) : 1; return up * dn; };
+      let s = TX(120, 336, 'XE TAY GA TỰ SANG SỐ', 32, KCOL, 800, 'start', 'letter-spacing="2"'); if (q.note) s += OP(A('note'), TX(886, 336, q.note, 32, '#e6ecf3', 700, 'end')); return s + OP(A('ti'), TX(120, 418, q.ti, 62, WH, 800, 'start', 'letter-spacing="-1"')) + OP(A('su'), TX(120, 480, q.su, 36, GREY, 650)); }
+    let LID = 0; const P2 = (c, p) => K.project(c, p);
+    const poly = (pts, col, w, ex = '') => `<polyline points="${pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${ex}/>`;
+    function label(str, x, y, p, col = YEL, size = 42) { const id = ++LID, w = [...str].length * size * 0.52, top = y - size, bot = y + 10; const lx = clamp(p[0], x + 12, x + w - 12), ly = p[1] > bot ? bot : top - 6; return `<line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(p[0])}" y2="${f1(p[1])}" stroke="${OUT}" stroke-width="9" stroke-linecap="round"/>` + poly([[lx, ly], p], col, 4) + `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="8" fill="${col}" stroke="${OUT}" stroke-width="2"/><rect x="${f1(x - 12)}" y="${f1(y - size * 0.92)}" width="${f1(w + 24)}" height="${f1(size * 1.24)}" rx="12" fill="${OUT}" opacity="0.82"/>` + TX(x, y, str, size, col, 800, 'start', `data-l="${id}" ${HALO}`); }
+    // point of a pulley plane: centre q (shaft), radius r mm, angle a (from the rear, upwards), distance u mm to the left
+    const pt = (q, r, a, u) => [-u / 1000, q.y + r * Math.sin(a) / 1000, q.z + r * Math.cos(a) / 1000], circ = (c, q, r, u) => Array.from({ length: 73 }, (_, i) => P2(c, pt(q, r, i * K.TAU / 72, u)));
+    function rings(st) { const { F, m, cam: c, id } = st, a = F.ring; if (!(a > 0.004)) return ''; const k = m.k, up = K.BELT.up, lo = K.cvt(K.iLo); let s = '';
+      const ref = (q, r, u, col) => poly(circ(c, q, r + up, u), col, 3.5, 'stroke-dasharray="3 13" opacity="0.75"'), now = (q, r, u, col) => poly(circ(c, q, r + up, u), OUT, 12, 'opacity="0.55"') + poly(circ(c, q, r + up, u), col, 7) + poly([P2(c, pt(q, 0, 0, u)), P2(c, pt(q, r + up, 1.15, u))], OUT, 10, 'opacity="0.5"') + poly([P2(c, pt(q, 0, 0, u)), P2(c, pt(q, r + up, 1.15, u))], col, 5);
+      void id; return OP(a, ref(K.CR, lo.r1, k.uf, CYA) + ref(K.SH, lo.r2, k.ur, ORA) + now(K.CR, k.r1, k.uf, CYA) + now(K.SH, k.r2, k.ur, ORA)); }
+    const T = K.T, B = K.pulse;
+    const OVER = {
+      front2: (st, c, t) => { const a = B(t, T.rollers + 0.1, T.ramps + 0.25); if (a < 0.004) return ''; const k = st.m.k, u = st.F.pop, p = P2(c, pt(K.CR, k.rho + 14 * u, st.m.th.n + st.F.pick * K.TAU / 6, k.ru - 46 * u - 6)); return OP(a, label('bi nồi', 640, 660, p)); },
+      front3: (st, c, t) => { const k = st.m.k, a = B(t, K.W('front3', 'rãnh', 1, 0.7) - 0.05, T.push - 0.1); return OP(a, label('rãnh dốc', 150, 700, P2(c, pt(K.CR, k.rho - 5, Math.PI / 2, k.ru - 10)))); },
+      hill1b: (st, c, t) => { const a = B(t, T.spring + 0.05, T.big + 0.3); return OP(a, label('lò xo', 560, 660, P2(c, pt(K.SH, 30, 1.9, 128 + st.m.k.s2 * 0.5)))); },
+      clutch1: (st, c, t) => { const a = st.F.gap || 0; if (a < 0.004) return ''; const d = K.CL.bellIn; let s = ''; for (let k = 0; k < 3; k++) { const o = st.m.th.r + k * K.TAU / 3; s += poly(Array.from({ length: 20 }, (_, i) => P2(c, pt(K.SH, d - 1.4 + 0 * i, o + lerp(0.35, 1.55, i / 19), 163))), YEL, 6); } return OP(a, s + label('khe hở', 150, 660, P2(c, pt(K.SH, d - 1.4, 2.2, 163)))); },
+    };
+    function render(t) {
+      LID = 0; t = clamp(t, 0, DUR - 1e-4); const st = K.state(t), c = st.cam;
+      document.getElementById('stage').innerHTML = DEFS + `<rect width="1080" height="600" fill="url(#tb)"/>` + rings(st) + (OVER[st.id] ? OVER[st.id](st, c, t) : '') + titles(t); if (window.GLR) window.GLR(t);
+    }
+    const clock = { t: 0 }; window.__clock = clock; window.__render = (t) => { clock.t = t; render(t); }; window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true, onUpdate: () => render(clock.t) }); tl.to(clock, { t: DUR, duration: DUR, ease: 'none' }, 0); window.__timelines.main = tl; render(0);
+    </script>
+    <script type="module">
+    import * as THREE from 'three';
+    import { buildBike, makeEnv, M, mesh } from './models-base.js';
+    import { buildStreet, bake } from './street.js';
+    import { buildDrive, wheelSet } from './parts.js';
+    import { buildScooter } from './scooter.js';
+    import { buildBicycles, buildHill, buildLight, buildLever, HILL } from './sets.js';
+    const K = window.TG, { lerp, clamp, sm, ss, V, T } = K, canvas = document.getElementById('gl');
+    const R = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    R.setPixelRatio(1); R.setSize(1080, 1920, false); R.autoClear = false; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.localClippingEnabled = true;
+    // layer 0: street, hill, sky · layer 1: vehicle and its drive (stays bright while the street is dimmed)
+    const scene = new THREE.Scene(); scene.environment = makeEnv(R); scene.environmentIntensity = 0.75; scene.fog = new THREE.Fog('#cfd9e2', 45, 190);
+    const sky = (() => { const g = new THREE.SphereGeometry(400, 32, 16), col = [], top = new THREE.Color('#6f9fd4'), hor = new THREE.Color('#dfe7ee'), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = Math.max(0, p.getY(i) / 400), c = hor.clone().lerp(top, y ** 0.5); col.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); m.renderOrder = -10; scene.add(m); return m; })();
+    const hemi = new THREE.HemisphereLight('#e6eef8', '#6d655b', 0.95), sun = new THREE.DirectionalLight('#fff0dc', 2.6), fill = new THREE.DirectionalLight('#bcd4ff', 0); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); fill.position.set(-3, 0.8, 1.5); scene.add(hemi, sun, sun.target, fill); for (const l of [hemi, sun, fill]) l.layers.enableAll();
+    const SUN = new THREE.Vector3(-0.66, 0.90, -0.42).normalize();
+    // ---------- sets
+    const street = buildStreet({ bike: (o) => { const b = buildBike({ ...o, noRider: true }); b.update({ x: 0, z: 0, a: 0, foot: 1, stand: true, dist: 0 }, 0); return b.group; } }); const world = new THREE.Group(); world.add(street.group); scene.add(world); street.group.position.x = -K.LANE; const hill = buildHill(); scene.add(hill); const light = buildLight(); light.position.set(3.05, 0.12, -3.0); light.rotation.y = -0.35; light.scale.setScalar(0.88); scene.add(light);
+    const stop = mesh(new THREE.PlaneGeometry(3.0, 0.35).rotateX(-Math.PI / 2), M({ color: '#f0f0ec', roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), [0.1, 0.006, -1.45], null, scene, false);
+    // ---------- vehicle: scooter + drive; rear wheel on the axle
+    const veh = new THREE.Group(); scene.add(veh); const sc = buildScooter({}); veh.add(sc.g); const dr = buildDrive(); veh.add(dr.root); const rw = wheelSet(K.RW * 1000, 80), rwG = new THREE.Group(); rwG.scale.setScalar(0.001); rwG.position.set(0, K.AX.y, K.AX.z); rwG.add(rw); veh.add(rwG); const rwM = []; for (const q of rw.glow) { q.emissive.set('#ffb020'); q.emissiveIntensity = 0; rwM.push(q); }
+    const bike = buildBike({ body: '#b3282a', jacket: '#2f6fb0', helmet: '#f1f2f4', stripe: '#1f5fa8', pants: '#2a3550' }), lever = buildLever(); bike.body.add(lever.g); veh.add(bike.group); const cyc = buildBicycles(); veh.add(cyc.g);
+    const floor = mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42 }), [0, 0, 0], null, veh, false); veh.traverse((o) => o.layers.set(1));
+    const gripM = sc.thr.children[0].material = new THREE.MeshStandardMaterial({ color: '#1d1f23', roughness: 0.7, emissive: '#ffb020', emissiveIntensity: 0 });
+    // ---------- dimmer: a dark sheet with a soft centre between street and vehicle
+    const dimS = new THREE.Scene(), dimC = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), dimM = new THREE.ShaderMaterial({ uniforms: { a: { value: 1 } }, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform float a; varying vec2 v; void main(){ float d = length((v - vec2(0.5, 0.46)) * vec2(0.9, 1.15)); vec3 c = mix(vec3(0.150, 0.195, 0.270), vec3(0.052, 0.070, 0.108), smoothstep(0.05, 0.72, d)); gl_FragColor = vec4(c, a); }' }); dimS.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), dimM));
+    const cam = new THREE.PerspectiveCamera(), rt1 = new THREE.WebGLRenderTarget(1, 1), D0 = Object.fromEntries(K.SHOT.map((s) => [s.id, K.motion(s.t0).dist])), Z0 = { h1a: -6, h1b: -14, h1c: -14, h2: -8, idle1: 4, fly: -10, end: -22 };
+    function GLR(t) {
+      const st = K.state(t), { id, F, m, cam: c } = st, onHill = F.street === 2, onRoad = F.street === 1, d = m.dist - D0[id];
+      world.visible = onRoad && F.dim < 0.995; hill.visible = onHill; light.visible = stop.visible = id === 'idle1' && F.dim < 0.995; sky.visible = (onRoad || onHill); if (onRoad) world.position.z = (Z0[id] || 0) + d; if (onHill) hill.drive(d);
+      street.far.visible = true; hemi.intensity = lerp(0.95, 0.62, F.dim); fill.intensity = 1.0 * F.dim; scene.environmentIntensity = lerp(0.75, 0.66, F.dim);
+      // geared bike
+      const a = id === 'h1a'; bike.group.visible = a; if (a) { const u = sm((t - T.lever + 0.10) / 0.22) * (1 - sm((t - T.lever - 0.55) / 0.3)); bike.update({ x: 0, z: 0, a: 0, foot: 0, dist: d, v: 7, footL: [-0.215, 0.405 - 0.012 * u, -0.055], pitchL: 0.02 - 0.16 * u }, t); lever.a.rotation.x = -0.20 * u; lever.m.emissiveIntensity = 0.55 * (F.g.lever || 0); }
+      cyc.g.visible = id === 'idea1'; if (cyc.g.visible) cyc.pose(t - K.S0('idea1'), ss(t, T.bikeB - 0.55, T.bikeB + 0.05));
+      // scooter
+      const body = F.body; sc.g.visible = body > 0.012 && !a; if (sc.g.visible) { sc.setA(body, !(F.eng > 0 && (F.engA ?? 1) > 0.5) || body > 0.3); sc.fw.pose(m.th.wh * K.RW / 0.241, m.step.wh); const tw = id === 'h1b' ? ss(t, T.throttle - 0.05, T.throttle + 0.45) : id === 'h1c' || id === 'h2' || id === 'hill1a' ? 0.9 : id === 'idle1' ? 0 : 0.5; sc.ride({ a: F.rider, down: id === 'idle1' ? 1 : 0, twist: tw, tuck: id === 'hill1a' ? 2 : 0.5, pitch: id === 'idle1' ? 0.0 : -0.04 }); gripM.emissiveIntensity = 0.5 * (F.g.grip || 0); }
+      rwG.visible = F.wheel > 0; rw.pose(m.th.wh, m.step.wh); for (const q of rwM) q.emissiveIntensity = 0.5 * (F.g.wheel || 0);
+      dr.root.visible = !a && id !== 'idea1'; if (dr.root.visible) dr.pose(st); floor.visible = id === 'open1';
+      // camera
+      cam.fov = c.fov; cam.aspect = 1080 / 1920; const dist = V.len(V.sub(c.pos, c.tgt)); cam.near = Math.min(0.05, dist * 0.06); cam.far = 900; cam.position.set(...c.pos); if (onHill) cam.up.set(0, Math.cos(HILL), Math.sin(HILL)); else cam.up.set(0, 1, 0); cam.lookAt(...c.tgt); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); sky.position.copy(cam.position);
+      // shadow area grows with the distance of the camera
+      { const r = clamp(dist * 0.42, 0.32, 9) + (F.dim < 0.9 && (onRoad || onHill) ? 5.5 * sm((dist - 1.6) / 2.2) : 0), q = sun.shadow.camera; Object.assign(q, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: 60 }); q.updateProjectionMatrix(); sun.shadow.bias = -0.00006 * (1 + r); sun.shadow.normalBias = 0.0016 * r + 0.0002; const g = cyc.g.visible ? [0, 0, 0] : c.tgt; sun.target.position.set(...g); sun.position.copy(sun.target.position).addScaledVector(SUN, 28); sun.target.updateMatrixWorld(); }
+      scene.updateMatrixWorld(true); R.shadowMap.needsUpdate = true; cam.layers.enableAll(); { const sv = [world.visible]; R.setRenderTarget(rt1); R.setViewport(0, 0, 1, 1); R.clear(); R.render(scene, cam); void sv; R.setRenderTarget(null); }
+      R.setViewport(0, 0, 1080, 1920); R.setClearColor('#cfd9e2', 1); R.clear(true, true, true); if (F.dim < 0.995 && (onRoad || onHill)) { cam.layers.set(0); R.render(scene, cam); } if (F.dim > 0.004) { dimM.uniforms.a.value = F.dim; R.render(dimS, dimC); } cam.layers.set(1); R.render(scene, cam);
+    }
+    window.GLR = GLR; window.__dbg = { sun, THREE, scene, veh, sc, dr, rw, bike, cyc, cam, K, R, hill, world }; window.__render(window.__clock.t); window.__glready = window.__ready = true;
+    </script>
+  </body>
+</html>
