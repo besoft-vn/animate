@@ -14,6 +14,14 @@ export function flowMat(o = {}) {
       vec3 c = mix(a, b, smoothstep(.42,.86,s)*.85 + f*.35); c += gl*vec3(.10,.22,.30); float edge = smoothstep(fr-.10, fr, u.x); c = mix(c, vec3(.93,.98,1.), edge*.75); if (mixA > 0.) { float m = mixA*smoothstep(mixS, mixS+.25, u.x)*smoothstep(.60,.68, vn(vec3((u.x-ph)*1.5, cos(an)*3.4, sin(an)*3.4)+7.)); c = mix(c, vec3(1.,.50,.08), m*.85); }
       c *= .55 + .55*clamp(n.y*.5+.6,0.,1.); gl_FragColor = vec4(c, op*(fe > 0. ? smoothstep(0., fe, u.x)*(.72 + 1.0*pow(f, .6)) : 1.));${TAIL}}` });
 }
+// water drawn into an eye, seen from the front: a disc whose streaks turn clockwise (angle falls) while they run inwards; thinner over the nut (radius rn)
+export function eyeMat(rn) {
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { tu: { value: 0 }, inn: { value: 0 }, op: { value: 0 }, rn: { value: rn }, a: { value: new THREE.Color('#0e5fa8') }, b: { value: new THREE.Color('#bfe9ff') } },
+    vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `uniform float tu, inn, op, rn; uniform vec3 a, b; varying vec2 p; ${NOISE}
+      void main(){ float r = length(p), an = atan(p.y, p.x) + 6.28318*tu - 26.*r; vec3 q = vec3((r+inn)*22., cos(an)*1.9, sin(an)*1.9); float s = vn(q)*.62 + vn(q*vec3(2.1,2.,2.))*.38; vec3 c = mix(a, b, smoothstep(.42,.86,s)*.95 + .06);
+      gl_FragColor = vec4(c, op*mix(.20, 1., smoothstep(rn*.45, rn*1.30, r)));${TAIL}}` });
+}
 // surface swept along a K.path: radius r(s) or [w,h](s); angles a0…a1 measured from the direction `open` turned away from the tangent
 export function sweep(pa, rad, a0 = 0, a1 = TAU, n = 18, open0 = [-0.75, 0.35, 0.55], flip = false, s0 = 0) {      // open0: a direction, or a function of the arc length
   const P = [], N = [], U = [], I = [], m = pa.p.length;
