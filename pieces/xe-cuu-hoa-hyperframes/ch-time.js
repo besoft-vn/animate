@@ -31,6 +31,10 @@
     suck: path([[-0.42, 1.34, 1.52], [-0.42, 1.17, 1.52], [-0.42, 1.17, 3.10], [-0.42, 1.0, 3.10], [0, 1.0, 3.10], [0, 1.0, PUMP.z + 0.03]], [0.10, 0.12, 0.10, 0.10, 0.12]),
     out: path([exit, [exit[0], MAN.y, MAN.z], [-0.72, MAN.y, MAN.z], [-0.72, MAN.y, 3.36], [-0.72, OUT[1], 3.50], OUT], [0.10, 0.11, 0.10, 0.09, 0.09]),
     out2: path([exit, [exit[0], MAN.y, MAN.z], [0.72, MAN.y, MAN.z], [0.72, MAN.y, 3.36], [0.72, OUT2[1], 3.50], OUT2], [0.10, 0.11, 0.10, 0.09, 0.09]),
+    // the closed manifold: one neck up from the pump, one straight header with both outlet bends at its ends, the riser to the monitor on top of it
+    neck: path([[exit[0], PUMP.y + 0.42, PUMP.z], [exit[0], MAN.y, MAN.z]], 0.1),
+    left: path([[exit[0], MAN.y, MAN.z], [-0.72, MAN.y, MAN.z], [-0.72, MAN.y, 3.36], [-0.72, OUT[1], 3.50], OUT], [0.10, 0.10, 0.09, 0.09]),
+    right: path([[exit[0], MAN.y, MAN.z], [0.72, MAN.y, MAN.z], [0.72, MAN.y, 3.36], [0.72, OUT2[1], 3.50], OUT2], [0.10, 0.10, 0.09, 0.09]),
     riser: path([[0.0, MAN.y, MAN.z], [0.0, 2.98, MAN.z]], 0.1),
     draft: path([[0, 1.0, 3.88], [0, 1.0, 3.10], [0, 1.0, PUMP.z + 0.03]], 0.05),
     fill: path([[-1.0, 0.92, 3.88], [-1.0, 0.92, 2.52], [-0.58, 1.95, 2.40], [-0.58, 2.35, 2.30], [-0.58, 2.35, 1.80]], [0.14, 0.16, 0.14, 0.12]),
@@ -100,15 +104,16 @@
   const brakeDist = (() => { const o = [0]; let v = 12; for (let t = S0('tk2b'); t < S1('tk2b') + 0.1; t += DT) { v = Math.max(0, v - decel(t) * 1.15 * DT); o.push(o[o.length - 1] + v * DT); } return (t) => { const q = clamp((t - S0('tk2b')) / DT, 0, o.length - 1.001), i = Math.floor(q); return lerp(o[i], o[i + 1], q - i); }; })();
 
   // ------------------------------------------------------------------ the water front in the one move (metres along WAY)
-  const front = curve([[S0('fly') + 0.1, -0.05], [T.fTank + 0.10, 0.10], [T.fPump - 0.15, WAY.a * 0.80], [T.fPump + 0.30, WAY.b], [T.fValve - 0.45, WAY.c], [T.fValve + 0.35, WAY.c + VALVE.out], [T.fHose + 0.15, WAY.d], [T.fFlat - 0.2, WAY.d + 2.4], [L1('flow') + 0.1, WAY.d + 5.6], [L0('nozzle1') + 0.45, WAY.e - 0.25], [L0('nozzle1') + 0.75, WAY.e + 1], [T.lance + 0.5, WAY.e + 2]]);
+  const front0 = curve([[S0('fly') + 0.1, -0.05], [T.fTank + 0.10, 0.10], [T.fPump - 0.15, WAY.a * 0.80], [T.fPump + 0.30, WAY.b], [T.fValve - 0.45, WAY.c], [T.fValve + 0.35, WAY.c + VALVE.out], [T.fHose + 0.15, WAY.d], [T.fFlat - 0.2, WAY.d + 2.4], [L1('flow') + 0.1, WAY.d + 5.6], [L0('nozzle1') + 0.45, WAY.e - 0.25], [L0('nozzle1') + 0.75, WAY.e + 1], [T.lance + 0.5, WAY.e + 2]]);      // the camera follows this one
+  const front = (t) => front0(t) + 3.2 * sm((t - L0('nozzle1') + 0.77) / 0.80);      // the water itself runs ahead at the end: the hose is full when the second man comes into the picture
   const JET0 = T.jet - 0.30;      // the hose is full, then the nozzle is opened
   // tank level 0…1 of the filling
   function level(t) { const id = shotAt(t).id; if (id === 'h1b') return lerp(1, 0.02, herm([S0('h1b') + 0.5, T.dry + 0.1, S1('h1b')], [0, 1, 1], t)); if (id === 'fly') return lerp(1, 0.9, seg(t, S0('fly'), S1('fly'))); if (id === 'rf1') return lerp(0.18, 0.62, ss(t, T.hyd + 0.1, S1('rf1') + 0.6)); if (id === 'rf2') return 0.62; if (id === 'e1') return 0.95; return 1; }
 
   // ------------------------------------------------------------------ stream of water: a thrown body, v0 in the picture (slower than the real ≈ 37 m/s, same shape of arc)
   const traj = (p, el, v, az = 0) => { const d = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)]; return { p, v: V.mul(d, v), at: (s) => [p[0] + d[0] * v * s, p[1] + d[1] * v * s - 0.5 * GA * s * s, p[2] + d[2] * v * s], vel: (s) => [d[0] * v, d[1] * v - GA * s, d[2] * v] }; };
-  const FOG = { a: curve([[T.twist + 0.15, 0], [T.twist + 1.0, 0.30], [T.wide + 0.35, 1]]) };
-  const TURN = (t) => ss(t, T.twist, T.twist + 0.95);      // the nozzle head turns first, the spray opens from it
+  const TW = T.wide - 0.46, FOG = { a: curve([[TW + 0.12, 0], [TW + 0.85, 0.24], [T.wide + 1.30, 1]]) };      // the jet stays straight until "xa" has been said
+  const TURN = (t) => ss(t, TW, TW + 0.85);      // the nozzle head turns first, the spray opens from it
   // low throw that hits a point: aim(p, q, speed) → angle, side angle, flight time; aimV: given angle → speed
   const aim = (p, q, v) => { const dx = q[0] - p[0], dz = q[2] - p[2], x = Math.hypot(dx, dz), y = q[1] - p[1], el = Math.atan((v * v - Math.sqrt(Math.max(0, v ** 4 - GA * (GA * x * x + 2 * y * v * v)))) / (GA * x)); return { el, az: Math.atan2(dx, dz), v, T: x / (v * Math.cos(el)) }; };
   const aimV = (p, q, el) => { const dx = q[0] - p[0], dz = q[2] - p[2], x = Math.hypot(dx, dz), y = q[1] - p[1], v = Math.sqrt(GA * x * x / (2 * Math.cos(el) ** 2 * (x * Math.tan(el) - y))); return { el, az: Math.atan2(dx, dz), v, T: x / (v * Math.cos(el)) }; };
@@ -136,9 +141,9 @@
     p2: [[S0('p2'), orb([-0.02, 1.08, PUMP.z], -68, 10, 2.9, 24)], [T.eye - 0.1, orb([-0.02, 1.04, PUMP.z], -62, 13, 2.1, 24)], [S1('p2'), orb([-0.03, 1.08, PUMP.z], -82, 7, 2.5, 24)]],
     p3: [[S0('p3'), orb([-0.03, 1.08, PUMP.z], -82, 7, 2.5, 24)], [S1('p3'), orb([-0.03, 1.12, PUMP.z + 0.02], -66, 10, 2.8, 24)]],
     // ONE move with the water: tank → pump → valves → hose → nozzle, then round the two people
-    fly: (() => { const at = (t, az, el, d, up = 0, back = 0.25) => { const p = wayAt(Math.min(front(t) - back, WAY.e)); return [t, orb([p[0], p[1] + up, p[2]], az, el, d, 30)]; }, h0 = T.fHose + 0.20, h1 = L0('nozzle1') + 0.30, H = [0, 0.25, 0.5, 0.75, 1].map((u) => lerp(h0, h1, u)); return [[S0('fly'), orb([0, 1.90, 0.45], 16, 13, 11.5, 30)], [T.fTank + 0.05, orb([-0.1, 1.55, 1.25], -4, 9, 7.0, 30)], [T.fPump + 0.05, orb([-0.1, 1.20, 2.75], -46, 12, 4.6, 30)], [T.fValve - 0.35, orb([-0.2, 1.32, 2.95], -56, 14, 4.3, 30)], [T.fValve + 0.45, orb([-0.62, 1.50, 3.25], -44, 15, 3.9, 30)],
+    fly: (() => { const at = (t, az, el, d, up = 0, back = 0.25) => { const p = wayAt(Math.min(front0(t) - back, WAY.e)); return [t, orb([p[0], p[1] + up, p[2]], az, el, d, 30)]; }, h0 = T.fHose + 0.20, h1 = L0('nozzle1') + 0.30, H = [0, 0.25, 0.5, 0.75, 1].map((u) => lerp(h0, h1, u)); return [[S0('fly'), orb([0, 1.90, 0.45], 16, 13, 11.5, 30)], [T.fTank + 0.05, orb([-0.1, 1.55, 1.25], -4, 9, 7.0, 30)], [T.fPump + 0.05, orb([-0.1, 1.20, 2.75], -46, 12, 4.6, 30)], [T.fValve - 0.35, orb([-0.2, 1.32, 2.95], -56, 14, 4.3, 30)], [T.fValve + 0.45, orb([-0.62, 1.50, 3.25], -44, 15, 3.9, 30)],
       at(H[0], -46, 16, 3.3, 0.10), at(H[1], -36, 15, 2.6, 0.16), at(H[2], -24, 14, 2.3, 0.22), at(H[3], -14, 12, 2.7, 0.24), at(H[4], -4, 9, 3.9, 0.18), [T.lance - 0.10, orb([-0.95, 1.20, 12.25], 20, 8, 3.7, 30)], [T.jet + 0.2, orb([-0.95, 1.24, 12.45], 14, 7, 3.9, 30)], [T.push + 0.2, orb([-0.9, 1.5, 11.8], 2, 6, 8.2, 32)], [T.two, orb([-0.9, 1.6, 11.6], 12, 7, 8.4, 32)], [S1('fly'), orb([-0.9, 1.6, 11.7], 22, 8, 8.4, 32)]]; })(),
-    nz2: [[S0('nz2'), orb([-1.05, 1.13, 12.42], 20, 9, 1.9, 28)], [T.twist + 1.05, orb([-1.05, 1.13, 12.45], 26, 8, 2.0, 28)], [T.wide + 0.7, orb([-0.95, 2.1, 13.95], 42, 9, 14.6, 32)], [S1('nz2'), orb([-0.95, 2.1, 13.95], 50, 9, 13.6, 32)]],
+    nz2: [[S0('nz2'), orb([-1.05, 1.13, 12.42], 20, 9, 1.9, 28)], [TW + 0.90, orb([-1.05, 1.13, 12.45], 28, 8, 1.85, 28)], [T.wide + 1.60, orb([-0.95, 2.1, 13.95], 42, 9, 14.6, 32)], [S1('nz2'), orb([-0.95, 2.1, 13.95], 50, 9, 13.6, 32)]],
     fo1: [[S0('fo1'), orb([TRAY.x, 1.55, TRAY.z], 30, 13, 14.5, 31)], [T.floatW - 0.3, orb([TRAY.x, 1.40, TRAY.z], 10, 9, 12.0, 31)], [S1('fo1'), orb([TRAY.x - 0.2, 1.40, TRAY.z], 2, 12, 12.9, 31)]],
     fo2a: [[S0('fo2a'), orb([0.1, 2.15, 1.2], -18, 18, 11.5, 30)], [T.mix - 0.1, orb([0.0, 1.55, 1.95], -26, 20, 7.8, 30)], [S1('fo2a'), orb([-0.12, 1.28, 2.4], -34, 26, 4.6, 30)]],
     fo2b: [[S0('fo2b'), orb([TRAY.x, 1.55, TRAY.z], 26, 22, 13.6, 31)], [S1('fo2b'), orb([TRAY.x, 1.35, TRAY.z], 4, 18, 12.0, 31)]],
@@ -171,14 +176,14 @@
     if (id === 'pt2') { F.shell = 0; F.noTank = 1; g.engine = 0.5 * p(t, T.power, 999); g.axle = 1;      /* no power: grey */ g.pto = 0.9 * p(t, T.split, T.shaft + 0.5); g.card = 0.9 * p(t, T.shaft, 999); g.pump = 0.7 * p(t, T.spin + 0.2, 999); F.engage = ss(t, T.split - 0.25, T.split + 0.15); }
     if (id === 'p2' || id === 'p3') { F.pumpOnly = 1; g.vane = 0.8 * p(t, T.imp, T.eye - 0.5); g.eye = p(t, T.eye, T.fling - 0.1); F.part = 1; }
     if (id === 'fly') { const o = ss(t, T.fHose - 0.25, T.fHose + 1.0); F.set = 'yard'; F.dim = 1 - o; F.shell = 0; F.men = 1; F.hose = 1; F.front = front(t); g.valve = 0.9 * p(t, T.fValve - 0.1, T.fHose - 0.3); g.pump = 0.25 * p(t, T.fPump, T.fValve - 0.4); g.nozzle = 0.8 * p(t, T.lance, T.jet + 0.1); F.shell = ss(t, T.fFlat - 0.4, T.fFlat + 0.4); }
-    if (id === 'nz2') { yard(0); F.shell = 1; F.men = 1; F.hose = 1; F.near = 1; g.nozzle = 0.5 * p(t, T.twist, T.twist + 0.8); }
+    if (id === 'nz2') { yard(0); F.shell = 1; F.men = 1; F.hose = 1; F.near = 1; g.nozzle = 0.5 * p(t, T.twist, TW + 0.9); }
     if (id === 'fo1') { yard(0.0); F.shell = 1; F.tray = 1; g.fuel = 0.5 * p(t, T.floatW - 0.1, T.floatW + 1.2); }
     if (id === 'fo2a') { F.shell = 0.05; F.ghost = 1; g.foam = 0.9 * p(t, T.foamT, T.mix); F.mix = ss(t, T.mix - 0.1, T.mix + 0.5); g.foamPipe = 0.8 * p(t, T.mix, 999); }
     if (id === 'fo2b') { yard(0.0); F.shell = 1; F.tray = 1; F.foamJet = 1; }
     if (id === 'rf1') { yard(0.0); F.shell = 0.14; F.hydrant = 1; F.monitor = 1; g.hyd = 0.5 * p(t, T.hyd, T.hyd + 0.9); }
     if (id === 'rf2') { F.pond = 1; F.shell = 0.14; F.monitor = 1; g.strain = 0.6 * p(t, T.dropH + 0.2, T.lift - 0.3); F.lift = ss(t, T.lift - 0.5, T.lift + 0.6); F.drop = ss(t, T.dropH - 0.1, T.dropH + 1.1); }
     if (id === 'lk') { F.shell = 1; F.shut = ss(t, T.lock - 0.5, T.scba - 0.1); g.scba = p(t, T.scba, T.cut - 0.35); g.cut = p(t, T.cut, T.saw - 0.1); g.saw = p(t, T.saw, T.axe - 0.05); g.axe = p(t, T.axe, T.lamp - 0.05); g.lampT = p(t, T.lamp, 999); }
-    if (id === 'e1') { F.shell = 0.12 + 0.88 * ss(t, T.eBox - 0.45, T.eBox - 0.05); F.shut = 1; g.tank = 0.8 * p(t, T.eTank, T.ePump - 0.1); g.pump = 0.9 * p(t, T.ePump, T.eBox - 0.3); g.lock = 0.5 * p(t, T.eBox, 999); F.ghost = 0.9 * p(t, T.ePump - 0.3, T.eBox - 0.6, 0.35, 0.25); }
+    if (id === 'e1') { F.shell = 0.12 + 0.88 * ss(t, T.eBox - 0.45, T.eBox - 0.05); F.shut = 1; g.tank = 0.8 * p(t, T.eTank, T.ePump - 0.1); g.pump = 0.9 * p(t, T.ePump, T.eBox - 0.3); g.valve = 0.5 * g.pump; g.lock = 0.5 * p(t, T.eBox, 999); F.ghost = 0.9 * p(t, T.ePump - 0.3, T.eBox - 0.6, 0.35, 0.25); }
     return F;
   }
   function state(t) { t = clamp(t, 0, DUR - 1e-4); const s = shotAt(t); return { t, id: s.id, S: s, F: fx(t), sh: shafts(t), cam: cam(t), lev: level(t), road: integ('road', t) - integ('road', s.t0) }; }
@@ -202,6 +207,6 @@
     [S0('rf1'), 'Nối trụ nước', 'Nước chảy vào xe'], [S0('rf2'), 'Hút nước ao', 'Ống hút có giỏ lọc rác', MINH], [S0('lk'), 'Ngăn tủ hai bên', 'Đồ nghề xếp kín'],
     [S0('e1'), 'Ba trong một', 'Bồn nước, trạm bơm, tủ đồ'], [S0('e2'), 'Nghe còi hụ', 'Nép sang phải, nhường đường'], [S0('e3'), 'Nhường đường', 'Mỗi giây đều quý'],
   ].map((q, i, a) => { const n = a[i + 1]; return { t0: q[0], t1: n ? n[0] : DUR + 9, ti: q[1], su: q[2], note: q[3] }; });
-  G.CH = { DEG, TAU, clamp, lerp, seg, sm, ss, V, L, L0, L1, W, DUR, CARS, TR, TANK, FOAM, PUMP, volR, PTO, STEP, path, even, spline, PIPE, VALVE, MAN, OUT, OUT2, exit, spiral, NZ, MEN, HOSE, WAY, wayAt, T, SHOT, IDX, shotAt, S0, S1, herm, curve, REAL, impRate, engRate, integ, sharp, shafts, SL, decel, BR, LV, brakeDist, front, JET0, level, GA, traj, aim, aimV, FOG, jetOn, TRAY, tray, cam, project, pulse, fx, state, ROAD, LANE, GIVE, giver, blink, BALC, TURN, TITLES };
+  G.CH = { DEG, TAU, clamp, lerp, seg, sm, ss, V, L, L0, L1, W, DUR, CARS, TR, TANK, FOAM, PUMP, volR, PTO, STEP, path, even, spline, PIPE, VALVE, MAN, OUT, OUT2, exit, spiral, NZ, MEN, HOSE, WAY, wayAt, T, SHOT, IDX, shotAt, S0, S1, herm, curve, REAL, impRate, engRate, integ, sharp, shafts, SL, decel, BR, LV, brakeDist, front, JET0, level, GA, traj, aim, aimV, FOG, jetOn, TRAY, tray, cam, project, pulse, fx, state, ROAD, LANE, GIVE, giver, blink, BALC, TURN, TW, TITLES };
   G.CHC = { clamp, lerp, sm, CAR: { HW: 0.875, L2: 2.22, R: 0.31, zf: -1.35, zr: 1.30 }, DOOR: { hx: -0.855, hz: -0.795, L: 1.045, th: 0.105, handle: [0.150, 0.80, 0.36] }, DOOR2: { hx: -0.850, hz: 0.265, L: 0.83, th: 0.105, handle: [0.150, 0.82, 0.24] }, MIR: { w: 0.17, h: 0.115 }, MF: { r: [-1, 0, 0], u: [0, 1, 0], n: [0, 0, 1], c: [0, 0, 0] }, WHEEL: { r: 0.18, c: [-0.37, 0.93, -0.35], tilt: 0.4 }, dent: () => 0 };
 })(typeof window !== 'undefined' ? window : globalThis);

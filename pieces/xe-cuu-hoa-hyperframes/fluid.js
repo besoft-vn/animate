@@ -12,15 +12,15 @@ export function flowMat(o = {}) {
     fragmentShader: `uniform float ph, fr, op, k, gl, mixA, mixS, fe; uniform vec3 a, b; varying vec2 u; varying vec3 n; varying vec3 e; ${NOISE}
       void main(){ if (u.x > fr) discard; float an = u.y*6.28318; vec3 q = vec3((u.x-ph)*k, cos(an)*2.3, sin(an)*2.3); float s = vn(q)*.62 + vn(q*vec3(2.1,2.,2.))*.38; float f = pow(1.-abs(dot(normalize(n), e)), 2.);
       vec3 c = mix(a, b, smoothstep(.42,.86,s)*.85 + f*.35); c += gl*vec3(.10,.22,.30); float edge = smoothstep(fr-.10, fr, u.x); c = mix(c, vec3(.93,.98,1.), edge*.75); if (mixA > 0.) { float m = mixA*smoothstep(mixS, mixS+.25, u.x)*smoothstep(.60,.68, vn(vec3((u.x-ph)*1.5, cos(an)*3.4, sin(an)*3.4)+7.)); c = mix(c, vec3(1.,.50,.08), m*.85); }
-      c *= .55 + .55*clamp(n.y*.5+.6,0.,1.); gl_FragColor = vec4(c, op*(fe > 0. ? smoothstep(0., fe, u.x) : 1.));${TAIL}}` });
+      c *= .55 + .55*clamp(n.y*.5+.6,0.,1.); gl_FragColor = vec4(c, op*(fe > 0. ? smoothstep(0., fe, u.x)*(.72 + 1.0*pow(f, .6)) : 1.));${TAIL}}` });
 }
 // surface swept along a K.path: radius r(s) or [w,h](s); angles a0…a1 measured from the direction `open` turned away from the tangent
-export function sweep(pa, rad, a0 = 0, a1 = TAU, n = 18, open = [-0.75, 0.35, 0.55], flip = false, s0 = 0) {
+export function sweep(pa, rad, a0 = 0, a1 = TAU, n = 18, open0 = [-0.75, 0.35, 0.55], flip = false, s0 = 0) {      // open0: a direction, or a function of the arc length
   const P = [], N = [], U = [], I = [], m = pa.p.length;
   let last = null;
-  for (let j = 0; j < m; j++) { const c = pa.p[j], t = V.nrm(V.sub(pa.p[Math.min(m - 1, j + 1)], pa.p[Math.max(0, j - 1)])); let x = V.sub(open, V.mul(t, V.dot(open, t))); if (V.len(x) < 0.12 && last) x = V.sub(last, V.mul(t, V.dot(last, t))); x = V.nrm(x); last = x; const y = V.cross(t, x), s = pa.len * j / (m - 1), r = rad(s), rx = r.length ? r[0] : r, ry = r.length ? r[1] : r; for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n), co = Math.cos(a), si = Math.sin(a); for (let k = 0; k < 3; k++) { P.push(c[k] + x[k] * co * rx + y[k] * si * ry); N.push((x[k] * co / rx + y[k] * si / ry) * (flip ? -1 : 1) * Math.min(rx, ry)); } U.push(s0 + s, a / TAU); } }
+  for (let j = 0; j < m; j++) { const c = pa.p[j], t = V.nrm(V.sub(pa.p[Math.min(m - 1, j + 1)], pa.p[Math.max(0, j - 1)])), open = typeof open0 === 'function' ? open0(pa.len * j / (m - 1)) : open0; let x = V.sub(open, V.mul(t, V.dot(open, t))); if (V.len(x) < 0.12 && last) x = V.sub(last, V.mul(t, V.dot(last, t))); x = V.nrm(x); last = x; const y = V.cross(t, x), s = pa.len * j / (m - 1), r = rad(s), rx = r.length ? r[0] : r, ry = r.length ? r[1] : r; for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n), co = Math.cos(a), si = Math.sin(a); for (let k = 0; k < 3; k++) { P.push(c[k] + x[k] * co * rx + y[k] * si * ry); N.push((x[k] * co / rx + y[k] * si / ry) * (flip ? -1 : 1) * Math.min(rx, ry)); } U.push(s0 + s, a / TAU); } }
   for (let j = 0; j < m - 1; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; if (flip) I.push(a, c, b, b, c, d); else I.push(a, b, c, b, d, c); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.userData = { pa, n, open }; return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.userData = { pa, n, open: open0 }; return g;
 }
 // ---------------------------------------------------------------- soft sprites: position, stretch along the speed, width, colour
 export class Sprites {

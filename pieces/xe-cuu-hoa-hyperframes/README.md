@@ -1,6 +1,6 @@
 # Có gì trong xe cứu hoả (3D, narrated)
 
-1080x1920, 30 fps, 136.1 s. State: full render made (renders/, not in git); the must-fix list of REVIEW1.md is done and the changed segments rendered again.
+1080x1920, 30 fps, 136.1 s. State: full render made (renders/, not in git); the fix lists of REVIEW1.md and REVIEW2.md are done and the changed segments rendered again.
 Narration is final (voice/script.json, voice.json). Do not run tools/voice.mjs: it would replace the exact word times.
 
 | line | shots | picture |
