@@ -90,8 +90,15 @@
     const soft = []; scene.traverse((o) => { const m = Array.isArray(o.material) ? o.material[0] : o.material; if (o.isMesh && (o.castShadow || o.userData.sh !== undefined) && m.opacity !== undefined) soft.push([o, m]); });
     const screenM = () => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.k = { value: 1 }; m.onBeforeCompile = (s) => { s.uniforms.uK = m.k; s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uK;\nvoid main() { if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > uK) discard;'); }; m.customProgramCacheKey = () => 'screen'; return m; };
     const softShadows = () => { for (const [o, m] of soft) { const k = (o.userData.sh ?? 1) * (m.transparent ? clamp((m.opacity - 0.06) / 0.16) : 1); o.castShadow = k > 0.02; if (k > 0.02 && k < 0.98) { o.userData.dm ??= screenM(); o.userData.dm.k.value = k; o.customDepthMaterial = o.userData.dm; } else o.customDepthMaterial = undefined; } };
+    // dissolve: while 0 < F.rearA < 1 (rear pulley, belt, clutch) or 0 < F.engA < 1 (engine) the frame is drawn twice, complete with its shadows: with the group and without it, and the two pictures are mixed.
+    // So nothing of the group can hide a part behind it, and the first and last step are as small as the others
+    const mixT = new THREE.FramebufferTexture(1080, 1920), mixS = new THREE.Scene(), mixM = new THREE.ShaderMaterial({ uniforms: { m: { value: mixT }, a: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D m; uniform float a; varying vec2 v; void main(){ gl_FragColor = vec4(texture2D(m, v).rgb, a); }' }); mixS.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mixM));
     function GLR(t) {
-      const st = K.state(t), { id, F, m, cam: c } = st, onHill = F.street === 2, onRoad = F.street === 1, d = m.dist - D0[id];
+      const F = K.state(t).F, key = ['rearA', 'engA'].find((k) => F[k] > 0 && F[k] < 1), q = F[key]; if (!key) return draw(t);      // the two fades do not overlap in time
+      draw(t, key, 1); R.copyFramebufferToTexture(mixT); draw(t, key, 0); mixM.uniforms.a.value = q; R.render(mixS, dimC);
+    }
+    function draw(t, key, v) {
+      const st = K.state(t); if (key) st.F[key] = v; const { id, F, m, cam: c } = st, onHill = F.street === 2, onRoad = F.street === 1, d = m.dist - D0[id];
       world.visible = onRoad && F.dim < 0.995; hill.visible = onHill; light.visible = stop.visible = (id === 'idle1' || id === 'idle1b') && F.dim < 0.995; sky.visible = (onRoad || onHill); if (onRoad) world.position.z = (Z0[id] || 0) + d; if (onHill) hill.drive(d);
       street.far.visible = true; hemi.intensity = lerp(0.95, 0.62, F.dim); fill.intensity = 1.0 * F.dim; scene.environmentIntensity = lerp(0.75, 0.66, F.dim);
       // geared bike
@@ -99,7 +106,7 @@
       cyc.g.visible = id === 'idea1'; if (cyc.g.visible) cyc.pose(t - K.S0('idea1'), ss(t, T.bikeB - 0.55, T.bikeB + 0.05));
       // scooter
       const body = F.body; sc.g.visible = body > 0.012 && !a; if (sc.g.visible) { sc.setA(body); sc.fw.pose(m.th.wh * K.RW / 0.241, m.step.wh); const tw = id === 'h1b' ? ss(t, T.throttle - 0.05, T.throttle + 0.45) : id === 'h1c' || id === 'h2' || F.street === 2 ? 0.9 : id === 'idle1' || id === 'idle1b' ? 0 : id === 'end2' ? 0.8 : 0.5; sc.ride({ a: F.rider, down: id === 'idle1' || id === 'idle1b' ? 1 : 0, twist: tw, tuck: F.street === 2 ? 2 : 0.5, pitch: id === 'idle1' || id === 'idle1b' ? 0.0 : -0.04 }); gripM.emissiveIntensity = 0.5 * (F.g.grip || 0); }
-      rwG.visible = F.wheel > 0; rw.pose(m.th.wh, m.step.wh); for (const q of rwM) q.emissiveIntensity = 0.5 * (F.g.wheel || 0);
+      rwG.visible = F.wheel > 0; rw.pose(m.th.wh, m.step.wh, F.tread); for (const q of rwM) q.emissiveIntensity = 0.5 * (F.g.wheel || 0);
       dr.root.visible = !a && id !== 'idea1'; if (dr.root.visible) dr.pose(st); floor.visible = id === 'open1';
       // camera
       cam.fov = c.fov; cam.aspect = 1080 / 1920; const dist = V.len(V.sub(c.pos, c.tgt)); cam.near = Math.min(0.05, dist * 0.06); cam.far = 900; cam.position.set(...c.pos); if (onHill) cam.up.set(0, Math.cos(HILL), -Math.sin(HILL)); else cam.up.set(...c.up); cam.lookAt(...c.tgt); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); sky.position.copy(cam.position);

@@ -28,7 +28,7 @@ Status: rendered in full: `renders/final.mp4`, `renders/upload.mp4`, `renders/ph
 | fly1–fly2 | one move: piston, crank, front pulley, belt, rear pulley, clutch, gears (rear pulley fades to glass, the two small pinions glow), then close on the wheel rolling on the road (the rider stays above the frame) |
 | end | rollers, belt, pulleys inside the scooter; cut to the rider riding away |
 
-Checks: `OUT=/some/dir node tools/simcheck.mjs`, `node tools/fadecheck.mjs` (lists one-frame switches of depth write, draw order, shadow or visibility inside a shot), `node tools/layoutcheck.mjs`, `npx hyperframes@0.10.9 lint`. Stills: `node tools/shot.cjs outdir "front2:0.6,57.9"`.
+Checks: `OUT=/some/dir node tools/simcheck.mjs`, `node tools/fadecheck.mjs` (lists one-frame switches of depth write, draw order, shadow or visibility inside a shot; with `holes`: faint parts that blot out what is behind them), `node tools/layoutcheck.mjs`, `npx hyperframes@0.10.9 lint`. Stills: `node tools/shot.cjs outdir "front2:0.6,57.9"`.
 If the voice changes: `python3 tools/mklines.py`, then set all three `data-duration` in `index.html` to `TG.DUR`.
 Low-resolution clip: `CLIP=1 SIZE=270 node tools/shot.cjs outdir "0-36"`, then `python3 tools/jumpscan.py clip.mp4 "cut,cut,…"`.
 Final film (13 segments on shot boundaries, fast renderer, four at a time): `tools/master.sh audio`, `tools/master.sh all`, `tools/master.sh join`.
@@ -36,3 +36,5 @@ Final film (13 segments on shot boundaries, fast renderer, four at a time): `too
 Review round 1 (`REVIEW1.md`) is worked in: see the commit that added it. The crank phase in `fly` is fixed by `T.fire` in `tg-time.js` so that the power stroke runs on the words "pít tông đẩy".
 
 Review round 2 (`REVIEW2.md`): parts keep writing depth while they fade, and are drawn after what lies behind them; shadows fade with the part that throws them (`softShadows` in `index.html`).
+
+Review round 3 (`REVIEW3.md`): in `fly` the rear pulley group and later the engine go by a dissolve of two finished pictures, with and without them (`GLR` in `index.html`).
