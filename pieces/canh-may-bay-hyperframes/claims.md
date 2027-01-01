@@ -1,7 +1,7 @@
-# Kiểm tra lời đọc (bản nháp) – cánh máy bay
+# Kiểm tra lời đọc – cánh máy bay
 
 OK = đúng. **SỬA** = sai hoặc dễ hiểu lầm, nên thay. *HAY HƠN* = bản nháp chấp nhận được, câu thay chính xác hơn, tuỳ chọn.
-Kịch bản `voice/script.json` chưa bị sửa. Mã nguồn [..] ở cuối bảng.
+Ba câu đề nghị dưới đây (wing2, roll, rudder) đã được nhận vào `voice/script.json`; lời đã duyệt và đã thu. Bảng giữ nguyên kết luận về bản nháp. Mã nguồn [..] ở cuối bảng.
 
 | câu | kết luận | lý do | câu đề nghị |
 |---|---|---|---|

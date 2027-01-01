@@ -17,16 +17,16 @@ const stage = { set innerHTML(v) { out = v; } };
 const ctx = { console, Math, window: {}, document: { getElementById: () => stage }, gsap: { timeline: () => ({ to() { return this; }, seek() {} }) } };
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
-for (const f of ['pl-geo.js', 'pl-lines.js', 'pl-time.js']) vm.runInContext(fs.readFileSync(new URL(f, dir), 'utf8'), ctx);
+for (const f of ['cb-geo.js', 'cb-lines.js', 'cb-time.js']) vm.runInContext(fs.readFileSync(new URL(f, dir), 'utf8'), ctx);
 vm.runInContext(code + '\n;globalThis.__render = render;', ctx);
-const DUR = ctx.PL.DUR, step = +(process.argv[2] || 0.1);
+const DUR = ctx.CB.DUR, step = +(process.argv[2] || 0.1);
 const dec = (s) => s.replace(/&lt;/g, '<').replace(/&amp;/g, '&');
 const attr = (a, n) => { const m = new RegExp(`(?:^|\\s)${n}="([^"]*)"`).exec(a); return m ? m[1] : null; };
 function texts(svg) {
   const r = [], re = /<text ([^>]*)>([^<]*)<\/text>/g; let m;
   while ((m = re.exec(svg))) {
     const a = m[1], s = dec(m[2]), x = +attr(a, 'x'), y = +attr(a, 'y'), fs = +attr(a, 'font-size'), an = attr(a, 'text-anchor') || 'start', id = attr(a, 'data-l');
-    const ls = +(attr(a, 'letter-spacing') || 0), w = [...s].length * (fs * 0.57 + ls);
+    const ls = +(attr(a, 'letter-spacing') || 0), w = [...s].length * (fs * (fs >= 50 ? 0.50 : 0.57) + ls);
     const x0 = an === 'end' ? x - w : an === 'middle' ? x - w / 2 : x;
     r.push({ s, x0, x1: x0 + w, y0: y - fs * 0.76, y1: y + fs * 0.22, fs, id });
   }
@@ -78,7 +78,7 @@ const add = (t, k) => { if (!issues.has(k)) issues.set(k, []); issues.get(k).pus
 for (let i = 0; i * step <= DUR - 0.01; i++) {
   const t = +(i * step).toFixed(3); ctx.__render(t);
   const T = texts(out), L = leaders(out);
-  for (const f of focusBottoms(out)) { if (f.y > 1500) add(t, `focus part below y 1500: ${f.id} (to y ${f.y.toFixed(0)})`); if (f.xr > 960) add(t, `focus part right of x 960 in the lower half: ${f.id} (to x ${f.xr.toFixed(0)})`); }
+  for (const f of focusBottoms(out)) { if (f.y > 1500) add(t, `focus part below y 1500: ${f.id} (to y ${f.y.toFixed(0)})`); if (f.xr > 960) add(t, `focus part right of x 960 in the lower half: ${f.id}`); }
   for (const tx of T) {
     if (tx.fs < 30) add(t, `font<30: "${tx.s}"`);
     const bad = tx.x0 < 118 || tx.x1 > 890 || tx.y0 < 286 || tx.y1 > 1250 || (tx.y1 > 840 && tx.x1 > 762);
