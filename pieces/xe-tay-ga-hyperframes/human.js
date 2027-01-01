@@ -110,7 +110,7 @@ function handGeo(pose) {
     const at = (x, f, R) => [x, -HOLLOW.y + R * Math.cos(f), -HOLLOW.z - R * Math.sin(f)]; if (pose === 'grip') { t1.splice(0, 3, ...at(0.044, -1.30, 0.0345)); t2.splice(0, 3, ...at(0.050, -2.27, 0.0325)); t3.splice(0, 3, ...at(0.049, -2.95, 0.0300)); }
     const thumb = [[t0, t1, 0.015, 0.0115], [t1, t2, 0.0112, 0.010], [t2, t3, 0.010, 0.0078]];
     return surfaceNet((p) => {
-      let d = smin(rbox(p, [0, 0.0, -0.047], [0.039, 0.0135, 0.041], 0.0125), capr(p, [0, 0.0, 0.03], [0, 0, -0.02], 0.0245, 0.022), 0.02);
+      let d = smin(rbox(p, [0, 0.0, -0.047], [0.039, 0.0135, 0.041], 0.0125), capr(p, [0, 0.0, pose === 'grip' ? 0.004 : 0.03], [0, 0, -0.02], 0.0245, 0.022)   /* the wrist must end inside the sampled box, or the skin is left open there */, 0.02);
       let f = 1; for (const [a, b, r0, r1] of caps) f = Math.min(f, capr(p, a, b, r0, r1)); d = smin(d, f, 0.006);
       let th = 1; for (const [a, b, r0, r1] of thumb) th = Math.min(th, capr(p, a, b, r0, r1)); return smin(d, th, 0.009);
     }, [-0.055, -0.105, -0.195], [0.075, 0.03, 0.045], 0.0029);
@@ -118,7 +118,7 @@ function handGeo(pose) {
 }
 const shoeGeo = () => once('shoe', () => surfaceNet((p) => {   // ankle at the origin, toe towards −z
   const y = p[1]; let d = smin(ell(p, [0, -0.045, -0.115], [0.046, 0.034, 0.075]), rbox(p, [0, -0.045, -0.015], [0.040, 0.036, 0.075], 0.03), 0.03);
-  d = smin(d, capr(p, [0, 0.03, 0.02], [0, -0.03, 0.01], 0.042, 0.044), 0.03); return smax(d, -(y + 0.072), 0.004);
+  d = smin(d, capr(p, [0, 0.022, 0.000], [0, -0.03, 0.008], 0.040, 0.044), 0.03); return smax(d, -(y + 0.072), 0.004);
 }, [-0.07, -0.09, -0.21], [0.07, 0.09, 0.09], 0.006, (p) => (p[1] < -0.056 ? [0.75, 0.74, 0.70] : [1, 1, 1])));
 
 // ------------------------------------------------------------------ lofted tubes

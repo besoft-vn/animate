@@ -13,7 +13,7 @@ function drive([T1, T2], col) {
   const hot = std(col, 0.35, 0.55, { emissive: col, emissiveIntensity: 0.12 }), hot2 = std(col, 0.35, 0.55, { emissive: col, emissiveIntensity: 0.12 }), al = std('#c6ccd2', 0.3, 0.85), dk = std('#30343a', 0.5, 0.5);
   ring.add(spr(T1, 3, hot, Math.PI / 2 + g + Math.PI / T1, T1 > 30)); rear.add(spr(T2, 3, hot2, -Math.PI / 2 - g - (a1 + st) / r2 + Math.PI / T2, T2 > 24));
   [14, 18, 23, 28, 34].forEach((T, i, A) => { const k = A.indexOf(T2); if (i !== k) { const q = spr(T, 2.4, dk, 0, T > 24, true); q.position.x = (i - k) * 5.5; rear.add(q); } });          // the big ones sit towards the wheel (+x)
-  if (T1 > 30) { const q = spr(24, 2.4, dk, 0, false, true); q.position.x = 7; ring.add(q); } else { const q = spr(44, 2.4, dk, 0, true, true); q.position.x = -7; q.material = std('#4a5058', 0.5, 0.5, { transparent: true, opacity: 0.28, depthWrite: false }); ring.add(q); }
+  if (T1 > 30) { const q = spr(24, 2.4, dk, 0, false, true); q.position.x = 7; ring.add(q); }
   // cranks and pedals
   for (const s of [-1, 1]) { const arm = new THREE.Group(); arm.rotation.x = s < 0 ? 0 : Math.PI; ring.add(arm); const m = mesh(roundedBox(13, 165, 22, 5), al, [s < 0 ? -16 : 40, 74, 0], null, arm); void m; const pd = new THREE.Group(); pd.position.set(s < 0 ? -50 : 74, 150, 0); arm.add(pd); mesh(roundedBox(62, 16, 78, 6), dk, [0, 0, 0], null, pd); mesh(box(64, 8, 60), std('#e0a030', 0.5, 0.1), [0, 0, 0], null, pd); (ring.pd ||= []).push(pd); } mesh(cyl(11, 11, 62, 20), al, [12, 0, 0], [0, 0, Math.PI / 2], ring);
   // wheel: tyre, rim, spokes, one yellow mark
