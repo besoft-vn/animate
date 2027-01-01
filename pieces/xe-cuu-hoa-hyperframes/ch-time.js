@@ -84,13 +84,13 @@
   function impRate(t) { const id = shotAt(t).id; if (id === 'p2') return SLOWI * Math.pow(REAL.imp / SLOWI, 0.0); if (id === 'p3') return SLOWI * Math.pow(REAL.imp / SLOWI, ss(t, S0('p3') + 0.1, T.per + 1.3)); if (id === 'pt2') return 0.50 * ss(t, T.split + 0.15, T.split + 1.1); if (id === 'fly') return 0.45; if (id === 'e1' || id === 'rf1' || id === 'rf2' || id === 'h1b' || id === 'fo2a') return 0.45; return 0; }
   function engRate(t) { const id = shotAt(t).id; if (id === 'pt2') return 0.36; if (id === 'pu1') return 0.36; return impRate(t) * REAL.eng / REAL.imp; }
   // tables at 120 per second: turned angle of engine, cardan, impeller (signs applied at the end), road travelled, water phase
-  const DT = 1 / 120, N = Math.ceil(DUR / DT) + 2, TB = { imp: new Float64Array(N + 1), eng: new Float64Array(N + 1), road: new Float64Array(N + 1) };
+  const DT = 1 / 120, N = Math.ceil(DUR / DT) + 2, TB = { wat: new Float64Array(N + 1), imp: new Float64Array(N + 1), eng: new Float64Array(N + 1), road: new Float64Array(N + 1) };
   const VROAD = (t) => { const id = shotAt(t).id; return id === 'h1a' ? 12 : id === 'e2' ? 8.5 : id === 'e3' ? lerp(9, 9, 0) : 0; };
-  for (let i = 0; i < N; i++) { const t = i * DT; TB.imp[i + 1] = TB.imp[i] + impRate(t) * DT; TB.eng[i + 1] = TB.eng[i] + engRate(t) * DT; TB.road[i + 1] = TB.road[i] + VROAD(t) * DT; }
+  for (let i = 0; i < N; i++) { const t = i * DT; TB.imp[i + 1] = TB.imp[i] + impRate(t) * DT; TB.wat[i + 1] = TB.wat[i] + 2.3 * Math.tanh(impRate(t) / 2.3) * DT; /* drawn water: faster with the pump, but never past what 30 fps can show */ TB.eng[i + 1] = TB.eng[i] + engRate(t) * DT; TB.road[i + 1] = TB.road[i] + VROAD(t) * DT; }
   const integ = (f, t) => { const x = clamp(t / DT, 0, N - 0.001), k = Math.floor(x); return lerp(TB[f][k], TB[f][k + 1], x - k); };
   // engine +, gearbox countershaft −, take-off and cardan +, impeller − (two gear meshes, then one) : rotation.z seen from behind
   const sharp = (rate, n) => 1 - sm((Math.abs(rate) / 30 * n - 0.30) / 0.10);      // a part with n equal marks stays drawn while it moves less than 0.3 of their distance per frame
-  function shafts(t) { const ri = impRate(t), re = engRate(t), ai = integ('imp', t) * TAU, ae = integ('eng', t) * TAU; return { eng: ae, cnt: -ae * 0.8, pto: ai * 20 / 34, imp: -ai, ri, re, rp: ri * 20 / 34, vane: sharp(ri, PUMP.vanes) }; }
+  function shafts(t) { const ri = impRate(t), re = engRate(t), ai = integ('imp', t) * TAU, ae = integ('eng', t) * TAU; return { eng: ae, cnt: -ae * 0.8, pto: ai * 20 / 34, imp: -ai, ri, re, rp: ri * 20 / 34, vane: 1 - sm((Math.abs(ri) / 30 * PUMP.vanes - 0.11) / 0.27) }; }
 
   // ------------------------------------------------------------------ slosh: surface tilt of a closed cell, driven by braking (oscillator at the first sloshing frequency)
   const GA = 9.81, LV = (TANK.y1 - TANK.y0) * 0.74, BR = { t0: T.brake - 0.30, t1: T.brake + 2.1, a: 4.2 };
@@ -119,34 +119,34 @@
 
   // ------------------------------------------------------------------ cameras: orbit(target, azimuth: 0 = from the left side, 90 = from the front, −90 = from behind, elevation, distance, fov)
   const orb = (t, az, el, d, f = 28) => ({ t, az: az * DEG, el: el * DEG, d, f });
-  const TK = [0, 1.95, 0.45], PC = [-0.02, 1.03, PUMP.z];
+  const TK = [0, 2.3, 0.45], PC = [-0.02, 1.03, PUMP.z];
   const CAM = {
-    h1a: [[0, orb([0, 1.75, -1.0], 74, 7, 36, 30)], [S1('h1a'), orb([0, 1.65, -0.5], 50, 6, 21, 30)]],
-    h1b: [[S0('h1b'), orb([-0.3, 1.95, 1.6], -48, 15, 20, 32)], [S1('h1b'), orb([-0.2, 1.85, 1.7], -36, 13, 17, 32)]],
+    h1a: [[0, orb([0, 2.2, -1.0], 74, 7, 34, 30)], [S1('h1a'), orb([0, 2.15, -0.5], 50, 6, 20, 30)]],
+    h1b: [[S0('h1b'), orb([-0.3, 2.5, 1.6], -50, 15, 18, 32)], [S1('h1b'), orb([-0.2, 2.35, 1.8], -38, 13, 14.5, 32)]],
     h2a: [[S0('h2a'), orb([-0.4, 3.4, 18.2], 70, 9, 34, 32)], [S1('h2a'), orb([-0.4, 3.6, 18.4], 62, 8, 31, 32)]],
-    h2b: [[S0('h2b'), orb([0, 1.55, -0.2], 46, 9, 26, 32)], [S1('h2b'), orb([0, 1.55, 0.0], 26, 12, 25, 32)]],
-    tk1: [[S0('tk1'), orb([0, 1.60, -1.0], 24, 13, 22, 30)], [S1('tk1'), orb([0, 1.75, -0.3], 36, 17, 15, 30)]],
-    tk1b: [[S0('tk1b'), orb([0.55, 1.9, 0], -74, 9, 27, 30)], [S1('tk1b'), orb([0.55, 1.9, 0], -88, 6, 25.5, 30)]],
-    tk2: [[S0('tk2'), orb(TK, 34, 24, 12.5, 30)], [S1('tk2'), orb([0, 1.95, 0.45], 20, 17, 10.2, 30)]],
+    h2b: [[S0('h2b'), orb([0, 2.1, -0.2], 60, 9, 21, 32)], [S1('h2b'), orb([0, 2.05, 0.9], 34, 12, 17, 32)]],
+    tk1: [[S0('tk1'), orb([0, 2.05, 0.2], 34, 13, 17, 30)], [S1('tk1'), orb([0, 2.15, 0.35], 40, 17, 11.5, 30)]],
+    tk1b: [[S0('tk1b'), orb([0.55, 2.6, 0], -74, 9, 26.5, 30)], [S1('tk1b'), orb([0.55, 2.55, 0], -88, 6, 25, 30)]],
+    tk2: [[S0('tk2'), orb(TK, 34, 24, 12.5, 30)], [S1('tk2'), orb([0, 2.25, 0.45], 20, 17, 10.0, 30)]],
     tk2b: [[S0('tk2b'), orb([0, 2.30, 0.45], 9, 5, 13.2, 30)], [S1('tk2b'), orb([0, 2.30, 0.45], -5, 5, 12.7, 30)]],
-    pu1: [[S0('pu1'), orb([0, 1.45, 0.8], -42, 14, 19, 30)], [T.rearW + 0.2, orb([-0.05, 1.25, 2.9], -66, 12, 7.0, 30)], [T.useE - 0.35, orb([0, 1.2, 1.6], -28, 15, 11.5, 30)], [T.eng + 0.3, orb([0, 1.05, -2.55], 14, 15, 9.8, 30)], [S1('pu1'), orb([0, 1.05, -2.65], 24, 14, 8.8, 30)]],
+    pu1: [[S0('pu1'), orb([0, 1.9, 1.0], -46, 14, 15.5, 30)], [T.rearW + 0.2, orb([-0.05, 1.35, 2.8], -66, 12, 6.0, 30)], [T.useE - 0.35, orb([0, 1.2, 1.6], -28, 15, 11.5, 30)], [T.eng + 0.3, orb([0, 1.4, -2.45], 20, 16, 8.6, 30)], [S1('pu1'), orb([0, 1.35, -2.55], 32, 15, 7.8, 30)]],
     pt1: [[S0('pt1'), orb([-0.25, 1.92, -3.50], -134, 34, 1.25, 30)], [S1('pt1'), orb([-0.23, 1.92, -3.50], -126, 34, 0.98, 30)]],
-    pt2: [[S0('pt2'), orb([0.1, 0.95, -1.5], 38, 34, 15.5, 30)], [T.wheel + 0.25, orb([0.05, 0.80, -0.4], 36, 36, 17.0, 30)], [T.split + 0.1, orb([0.15, 0.95, -1.5], 10, 40, 7.0, 30)], [T.spin + 0.1, orb([0.05, 1.0, 1.75], -46, 30, 12.0, 30)], [S1('pt2'), orb([0.05, 1.0, 1.95], -50, 29, 11.0, 30)]],
+    pt2: [[S0('pt2'), orb([0.1, 1.25, -1.2], 58, 30, 11.5, 30)], [T.wheel + 0.25, orb([0.05, 1.25, 0.1], 50, 32, 13.5, 30)], [T.split + 0.1, orb([0.15, 0.95, -1.5], 10, 40, 7.0, 30)], [T.spin + 0.1, orb([0.05, 1.35, 1.7], -54, 27, 10.0, 30)], [S1('pt2'), orb([0.05, 1.35, 1.9], -58, 26, 9.2, 30)]],
     p2: [[S0('p2'), orb([-0.02, 1.08, PUMP.z], -68, 10, 2.9, 24)], [T.eye - 0.1, orb([-0.02, 1.04, PUMP.z], -62, 13, 2.1, 24)], [S1('p2'), orb([-0.03, 1.08, PUMP.z], -82, 7, 2.5, 24)]],
     p3: [[S0('p3'), orb([-0.03, 1.08, PUMP.z], -82, 7, 2.5, 24)], [S1('p3'), orb([-0.03, 1.12, PUMP.z + 0.02], -66, 10, 2.8, 24)]],
     // ONE move with the water: tank → pump → valves → hose → nozzle, then round the two people
     fly: (() => { const at = (t, az, el, d, up = 0, back = 0.25) => { const p = wayAt(Math.min(front(t) - back, WAY.e)); return [t, orb([p[0], p[1] + up, p[2]], az, el, d, 30)]; }, h0 = T.fHose + 0.20, h1 = L0('nozzle1') + 0.30, H = [0, 0.25, 0.5, 0.75, 1].map((u) => lerp(h0, h1, u)); return [[S0('fly'), orb([0, 1.90, 0.45], 16, 13, 11.5, 30)], [T.fTank + 0.05, orb([-0.1, 1.55, 1.25], -4, 9, 7.0, 30)], [T.fPump + 0.05, orb([-0.1, 1.20, 2.75], -46, 12, 4.6, 30)], [T.fValve - 0.35, orb([-0.2, 1.32, 2.95], -56, 14, 4.3, 30)], [T.fValve + 0.45, orb([-0.62, 1.50, 3.25], -44, 15, 3.9, 30)],
-      at(H[0], -22, 13, 4.2, 0.10), at(H[1], -8, 10, 3.6, 0.15), at(H[2], 0, 8, 3.4, 0.18), at(H[3], 4, 8, 3.8, 0.20), at(H[4], 8, 8, 4.4, 0.18), [T.lance - 0.10, orb([-0.95, 1.20, 12.25], 20, 8, 3.7, 30)], [T.jet + 0.2, orb([-0.95, 1.24, 12.45], 14, 7, 3.9, 30)], [T.push + 0.2, orb([-0.9, 1.25, 11.8], 2, 6, 8.2, 32)], [T.two, orb([-0.9, 1.25, 11.6], 12, 7, 8.6, 32)], [S1('fly'), orb([-0.9, 1.28, 11.7], 22, 8, 8.8, 32)]]; })(),
-    nz2: [[S0('nz2'), orb([-1.05, 1.13, 12.42], 20, 9, 1.9, 28)], [T.twist + 0.9, orb([-1.05, 1.13, 12.45], 26, 8, 2.0, 28)], [T.wide + 0.7, orb([-0.95, 1.5, 12.9], 36, 8, 12.5, 32)], [S1('nz2'), orb([-0.95, 1.55, 13.0], 44, 8, 11.6, 32)]],
-    fo1: [[S0('fo1'), orb([TRAY.x, 1.25, TRAY.z], 30, 13, 15.5, 31)], [T.floatW - 0.3, orb([TRAY.x, 0.95, TRAY.z], 10, 9, 12.2, 31)], [S1('fo1'), orb([TRAY.x, 0.95, TRAY.z], 2, 12, 13.6, 31)]],
-    fo2a: [[S0('fo2a'), orb([0.1, 1.85, 1.1], -14, 18, 13.0, 30)], [T.mix - 0.1, orb([0.0, 1.55, 1.95], -26, 20, 7.8, 30)], [S1('fo2a'), orb([-0.12, 1.28, 2.4], -34, 26, 4.6, 30)]],
-    fo2b: [[S0('fo2b'), orb([TRAY.x, 1.15, TRAY.z], 26, 22, 14.6, 31)], [S1('fo2b'), orb([TRAY.x, 0.95, TRAY.z], 4, 18, 12.0, 31)]],
-    rf1: [[S0('rf1'), orb([-1.2, 1.30, 3.2], -62, 13, 17, 31)], [S1('rf1'), orb([-1.45, 1.2, 3.1], -48, 14, 14.0, 31)]],
-    rf2: [[S0('rf2'), orb([0, -0.1, 3.8], -18, 9, 30, 31)], [S1('rf2'), orb([0, -0.35, 4.6], -7, 6, 26.0, 31)]],
+      at(H[0], -52, 17, 3.3, 0.10), at(H[1], -62, 20, 2.6, 0.16), at(H[2], -60, 20, 2.4, 0.22), at(H[3], -40, 15, 2.8, 0.24), at(H[4], -10, 9, 3.9, 0.18), [T.lance - 0.10, orb([-0.95, 1.20, 12.25], 20, 8, 3.7, 30)], [T.jet + 0.2, orb([-0.95, 1.24, 12.45], 14, 7, 3.9, 30)], [T.push + 0.2, orb([-0.9, 1.5, 11.8], 2, 6, 8.2, 32)], [T.two, orb([-0.9, 1.6, 11.6], 12, 7, 8.4, 32)], [S1('fly'), orb([-0.9, 1.6, 11.7], 22, 8, 8.4, 32)]]; })(),
+    nz2: [[S0('nz2'), orb([-1.05, 1.13, 12.42], 20, 9, 1.9, 28)], [T.twist + 0.9, orb([-1.05, 1.13, 12.45], 26, 8, 2.0, 28)], [T.wide + 0.7, orb([-0.95, 2.1, 13.95], 42, 9, 14.6, 32)], [S1('nz2'), orb([-0.95, 2.1, 13.95], 50, 9, 13.6, 32)]],
+    fo1: [[S0('fo1'), orb([TRAY.x, 1.55, TRAY.z], 30, 13, 14.5, 31)], [T.floatW - 0.3, orb([TRAY.x, 1.40, TRAY.z], 10, 9, 12.0, 31)], [S1('fo1'), orb([TRAY.x - 0.2, 1.40, TRAY.z], 2, 12, 12.9, 31)]],
+    fo2a: [[S0('fo2a'), orb([0.1, 2.15, 1.2], -18, 18, 11.5, 30)], [T.mix - 0.1, orb([0.0, 1.55, 1.95], -26, 20, 7.8, 30)], [S1('fo2a'), orb([-0.12, 1.28, 2.4], -34, 26, 4.6, 30)]],
+    fo2b: [[S0('fo2b'), orb([TRAY.x, 1.55, TRAY.z], 26, 22, 13.6, 31)], [S1('fo2b'), orb([TRAY.x, 1.35, TRAY.z], 4, 18, 12.0, 31)]],
+    rf1: [[S0('rf1'), orb([-1.2, 1.9, 3.3], -62, 13, 14.5, 31)], [S1('rf1'), orb([-1.5, 1.75, 3.2], -50, 14, 12.0, 31)]],
+    rf2: [[S0('rf2'), orb([-0.3, 0.75, 3.2], -72, 10, 22.0, 31)], [S1('rf2'), orb([-0.35, 0.72, 3.7], -63, 11, 19.6, 31)]],
     lk: [[S0('lk'), orb([-1.0, 1.75, 0.9], 30, 6, 21, 30)], [T.lock + 0.5, orb([-1.0, 1.75, 0.6], 14, 5, 14, 30)], [T.scba + 0.1, orb([-1.0, 1.75, -0.48], 10, 5, 6.2, 30)], [T.cut - 0.5, orb([-1.0, 1.75, -0.42], 4, 5, 5.8, 30)], [T.cut + 0.3, orb([-1.0, 2.28, 0.58], -2, 5, 4.6, 30)], [T.saw - 0.25, orb([-1.0, 2.22, 0.58], -5, 5, 4.4, 30)], [T.saw + 0.3, orb([-1.0, 1.84, 0.60], -6, 6, 4.4, 30)], [T.axe + 0.35, orb([-1.0, 2.25, 1.75], -4, 5, 5.0, 30)], [S1('lk'), orb([-1.0, 2.22, 1.78], -8, 5, 4.8, 30)]],
-    e1: [[S0('e1'), orb([0, 1.50, 0.0], 32, 12, 29, 32)], [S1('e1'), orb([0, 1.50, 0.1], -32, 12, 28, 32)]],
+    e1: [[S0('e1'), orb([0, 2.9, 0.0], 32, 12, 27.5, 32)], [S1('e1'), orb([0, 2.9, 0.1], -32, 12, 27, 32)]],
     e2: [[S0('e2'), orb([0.6, 1.3, -7.0], 74, 24, 36, 32)], [S1('e2'), orb([0.6, 1.3, -6.5], 64, 20, 31, 32)]],
-    e3: [[S0('e3'), orb([0, 1.75, 0], -50, 6, 23, 32)], [DUR, orb([0, 2.0, 0], -66, 8, 30, 32)]],
+    e3: [[S0('e3'), orb([0, 2.3, 0], -50, 6, 22, 32)], [DUR, orb([0, 2.5, 0], -66, 8, 28, 32)]],
   };
   const CK = Object.fromEntries(Object.entries(CAM).map(([k, a]) => [k, { ts: a.map((q) => q[0]), v: a.map(([, q]) => [...q.t, q.az, q.el, Math.log(q.d), q.f]) }]));
   function cam(t, id = shotAt(t).id) { const q = CK[id], x = q.v[0].map((_, j) => herm(q.ts, q.v.map((z) => z[j]), t)), D = Math.exp(x[5]), tg = x.slice(0, 3); return { tgt: tg, pos: [tg[0] - D * Math.cos(x[4]) * Math.cos(x[3]), tg[1] + D * Math.sin(x[4]), tg[2] - D * Math.cos(x[4]) * Math.sin(x[3])], fov: x[6], up: [0, 1, 0] }; }
@@ -165,14 +165,14 @@
     if (id === 'tk1b') { F.truck = 0; F.balance = 1; }
     if (id === 'tk2') { F.shell = 0; F.rest = 1; g.baffle = p(t, T.wall, 999); }
     if (id === 'tk2b') { F.truck = 0; F.two = 1; }
-    if (id === 'pu1') { F.shell = 0.10; g.pump = 0.9 * p(t, T.pumpW, T.useE - 0.2); g.engine = 0.9 * p(t, T.eng - 0.15, 999); F.tankDim = 1; }
+    if (id === 'pu1') { F.shell = 0.10; g.pump = 0.9 * p(t, T.pumpW, T.useE - 0.2); g.engine = 0.9 * p(t, T.eng - 0.15, 999); F.ghost = 0.88 * p(t, T.pumpW - 0.55, T.useE - 0.1, 0.5, 0.6); }
     if (id === 'pt1') { F.cabin = 1; g.lamp = ss(t, T.sw + 0.25, T.sw + 0.35); }
     if (id === 'pt2') { F.shell = 0; F.noTank = 1; g.engine = 0.5 * p(t, T.power, T.wheel); g.axle = 0.9 * p(t, T.wheel - 0.45, T.split - 0.2); g.pto = 0.9 * p(t, T.split, T.shaft + 0.5); g.card = 0.9 * p(t, T.shaft, 999); g.pump = 0.7 * p(t, T.spin + 0.2, 999); F.engage = ss(t, T.split - 0.25, T.split + 0.15); }
     if (id === 'p2' || id === 'p3') { F.pumpOnly = 1; g.vane = 0.8 * p(t, T.imp, T.eye - 0.5); g.eye = p(t, T.eye, T.fling - 0.1); F.part = 1; }
     if (id === 'fly') { const o = ss(t, T.fHose - 0.25, T.fHose + 1.0); F.set = 'yard'; F.dim = 1 - o; F.shell = 0; F.men = 1; F.hose = 1; F.front = front(t); g.valve = 0.9 * p(t, T.fValve - 0.1, T.fHose - 0.3); g.pump = 0.25 * p(t, T.fPump, T.fValve - 0.4); g.nozzle = 0.8 * p(t, T.lance, T.jet + 0.1); F.shell = ss(t, T.fFlat - 0.4, T.fFlat + 0.4); }
     if (id === 'nz2') { yard(0); F.shell = 1; F.men = 1; F.hose = 1; F.near = 1; g.nozzle = 0.5 * p(t, T.twist, T.twist + 0.8); }
     if (id === 'fo1') { yard(0.0); F.shell = 1; F.tray = 1; g.fuel = 0.5 * p(t, T.floatW - 0.1, T.floatW + 1.2); }
-    if (id === 'fo2a') { F.shell = 0.05; g.foam = 0.9 * p(t, T.foamT, T.mix); F.mix = ss(t, T.mix - 0.1, T.mix + 0.5); g.foamPipe = 0.8 * p(t, T.mix, 999); }
+    if (id === 'fo2a') { F.shell = 0.05; F.ghost = 1; g.foam = 0.9 * p(t, T.foamT, T.mix); F.mix = ss(t, T.mix - 0.1, T.mix + 0.5); g.foamPipe = 0.8 * p(t, T.mix, 999); }
     if (id === 'fo2b') { yard(0.0); F.shell = 1; F.tray = 1; F.foamJet = 1; }
     if (id === 'rf1') { yard(0.0); F.shell = 0.14; F.hydrant = 1; F.monitor = 1; g.hyd = 0.5 * p(t, T.hyd, T.hyd + 0.9); }
     if (id === 'rf2') { F.pond = 1; F.shell = 0.14; F.monitor = 1; g.strain = 0.6 * p(t, T.dropH + 0.2, T.lift - 0.3); F.lift = ss(t, T.lift - 0.5, T.lift + 0.6); }
@@ -184,8 +184,9 @@
 
   // ------------------------------------------------------------------ cars that give way (e2): each slows, moves to the right kerb and stops before the truck is next to it. Same lane direction (−z). d = distance ahead of the truck's place at the cut
   const ROAD = { park: -2.25, lane1: -5.45, lane2: -8.75, opp: -15.3 }, LANE = -3.95;
-  const GIVE = [{ x0: 0, x1: 2.75, z: -14, v: 6.0, d0: -0.7, col: '#3f6ea5' }, { x0: 0, x1: 2.8, z: -25, v: 6.0, d0: -0.2, col: '#d8dadd' }, { x0: 0.1, x1: 2.8, z: -39, v: 6.0, d0: 0.5, col: '#8e2b2b' }];
-  function giver(c, t) { const t0 = S0('e2') + 0.3 + c.d0, ts = 2.6, q = (x) => { const u = clamp(x / ts); return c.v * (x < 0 ? x : Math.min(x, ts) - ts * (u * u * u - u * u * u * u / 2) ); }, x = t - t0, adv = q(x), u = sm(x / 2.3); const dx = lerp(c.x0, c.x1, u), v = c.v * (x < 0 ? 1 : 1 - sm(x / ts)), e = 0.02, da = (sm((x + e) / 2.3) - sm((x - e) / 2.3)) / (2 * e) * (c.x1 - c.x0), yaw = v > 0.05 ? -Math.atan2(da, Math.max(v, 1.6)) : -Math.atan2(da, 1.6); return { x: dx, z: c.z - adv + (integ('road', t) - integ('road', S0('e2'))), a: yaw, v, dist: adv, brake: x > 0 ? 1 : 0, sig: x > -0.5 }; }
+  const GIVE = [{ x0: 0, x1: 2.75, z: -22, v: 6.0, d0: 0.5, col: '#3f6ea5' }, { x0: 0, x1: 2.8, z: -31.5, v: 6.0, d0: 0.8, col: '#d8dadd' }, { x0: 0.1, x1: 2.8, z: -44, v: 6.0, d0: 1.2, col: '#8e2b2b' }];
+  function giver(c, t) { const t0 = S0('e2') + 0.3 + c.d0, ts = 2.6, q = (x) => { const u = clamp(x / ts); return c.v * (x < 0 ? x : Math.min(x, ts) - ts * (u * u * u - u * u * u * u / 2) ); }, x = t - t0, adv = q(x), u = sm(x / 2.3); const dx = lerp(c.x0, c.x1, u), v = c.v * (x < 0 ? 1 : 1 - sm(x / ts)), e = 0.02, da = (sm((x + e) / 2.3) - sm((x - e) / 2.3)) / (2 * e) * (c.x1 - c.x0), yaw = v > 0.05 ? -Math.atan2(da, Math.max(v, 1.6)) : -Math.atan2(da, 1.6); return { x: dx, z: c.z - adv + (integ('road', t) - integ('road', S0('e2'))), a: yaw, v, dist: adv, brake: x > 0 ? 1 : 0, sig: x > -1.0 && x < 3.2, t0: t0 - 1.0 }; }
+  const blink = (t, t0) => ((t - t0) * 1.5 % 1 + 1) % 1 < 0.5;      // indicator: 90 per minute, lit first
 
   const SLO = 'chậm lại', MINH = 'minh hoạ';
   const TITLES = [
@@ -199,6 +200,6 @@
     [S0('rf1'), 'Nối trụ nước', 'Nước chảy vào xe'], [S0('rf2'), 'Hút nước ao', 'Ống hút có giỏ lọc rác', MINH], [S0('lk'), 'Ngăn tủ hai bên', 'Đồ nghề xếp kín'],
     [S0('e1'), 'Ba trong một', 'Bồn nước, trạm bơm, tủ đồ'], [S0('e2'), 'Nghe còi hụ', 'Nép sang phải, nhường đường'], [S0('e3'), 'Nhường đường', 'Mỗi giây đều quý'],
   ].map((q, i, a) => { const n = a[i + 1]; return { t0: q[0], t1: n ? n[0] : DUR + 9, ti: q[1], su: q[2], note: q[3] }; });
-  G.CH = { DEG, TAU, clamp, lerp, seg, sm, ss, V, L, L0, L1, W, DUR, CARS, TR, TANK, FOAM, PUMP, volR, PTO, STEP, path, even, spline, PIPE, VALVE, MAN, OUT, OUT2, exit, spiral, NZ, MEN, HOSE, WAY, wayAt, T, SHOT, IDX, shotAt, S0, S1, herm, curve, REAL, impRate, engRate, integ, sharp, shafts, SL, decel, BR, LV, brakeDist, front, JET0, level, GA, traj, aim, aimV, FOG, jetOn, TRAY, tray, cam, project, pulse, fx, state, ROAD, LANE, GIVE, giver, TITLES };
+  G.CH = { DEG, TAU, clamp, lerp, seg, sm, ss, V, L, L0, L1, W, DUR, CARS, TR, TANK, FOAM, PUMP, volR, PTO, STEP, path, even, spline, PIPE, VALVE, MAN, OUT, OUT2, exit, spiral, NZ, MEN, HOSE, WAY, wayAt, T, SHOT, IDX, shotAt, S0, S1, herm, curve, REAL, impRate, engRate, integ, sharp, shafts, SL, decel, BR, LV, brakeDist, front, JET0, level, GA, traj, aim, aimV, FOG, jetOn, TRAY, tray, cam, project, pulse, fx, state, ROAD, LANE, GIVE, giver, blink, TITLES };
   G.CHC = { clamp, lerp, sm, CAR: { HW: 0.875, L2: 2.22, R: 0.31, zf: -1.35, zr: 1.30 }, DOOR: { hx: -0.855, hz: -0.795, L: 1.045, th: 0.105, handle: [0.150, 0.80, 0.36] }, DOOR2: { hx: -0.850, hz: 0.265, L: 0.83, th: 0.105, handle: [0.150, 0.82, 0.24] }, MIR: { w: 0.17, h: 0.115 }, MF: { r: [-1, 0, 0], u: [0, 1, 0], n: [0, 0, 1], c: [0, 0, 0] }, WHEEL: { r: 0.18, c: [-0.37, 0.93, -0.35], tilt: 0.4 }, dent: () => 0 };
 })(typeof window !== 'undefined' ? window : globalThis);

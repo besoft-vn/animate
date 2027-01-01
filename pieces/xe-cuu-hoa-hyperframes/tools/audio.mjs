@@ -1,4 +1,4 @@
-// Sound for the narrated scooter film: the voice (voice/voice.wav, final) first; music and effects step back under every word. Every effect sits on the clock of ch-time.js (same clock as the picture).
+// Sound for the narrated fire truck film: the voice (voice/voice.wav, final) first; music and effects step back under every word. Every effect sits on the clock of ch-time.js (same clock as the picture).
 // Effects: sfx/*.mp3 (recorded-type sounds only; the soft music bed is the only synthesised part). Converts, levels, loops, mixes, writes audio-raw.wav and audio.wav at −15 LUFS (true peak ≤ −1 dB).
 // usage: node tools/audio.mjs            (SFX=/other/folder to read the effects from elsewhere)
 import fs from 'node:fs';
@@ -16,7 +16,7 @@ const n = (s) => { const m = /^([A-G][b#]?)(\d)$/.exec(s); return midi(12 * (+m[
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 const seg = (t, a, b) => clamp((t - a) / (b - a));
 const missing = [];
-const LOW = { gear_mesh: 6000, gear_whine: 7000, belt_hum: 6000 };      // recorded very quietly: the hiss above the useful range goes before they are raised
+const LOW = { gear_mesh: 6000, gear_whine: 7000, fog_hiss: 11000, fuel_fire: 7000, pump_spin: 7000, blinker: 8000 };      // recorded very quietly: the hiss above the useful range goes before they are raised
 const loadF32 = (name) => { const f = path.join(SFX, name + '.mp3'); if (!fs.existsSync(f)) { missing.push(name + '.mp3'); return null; }
   const b = execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-i', f, '-af', 'highpass=f=35' + (LOW[name] ? `,lowpass=f=${LOW[name]}` : ''), '-ar', '48000', '-ac', '1', '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~3))); };
 const addM = (i, v) => { if (i >= 0 && i < N) M[i] += v; };
@@ -55,22 +55,35 @@ for (let b = 0; b * BAR < DUR; b++) {
 // ================= MECHANICAL (recorded effects) =================
 const sm = (u) => { u = clamp(u); return u * u * (3 - 2 * u); }, bump = (t, a, b, r = 0.3) => sm((t - a) / r) * (1 - sm((t - b) / r)), fadeEnd = (t) => 1 - 0.6 * seg(t, DUR - 3, DUR), idx = (t) => { let i = K.SHOT.length - 1; while (i && K.SHOT[i].t0 > t) i--; return i; };
 const lvl = (tab, w = 0.3) => (t) => { const i = idx(t), v = tab[K.SHOT[i].id] ?? 0, d = t - K.SHOT[i].t0; if (i && d < w) { const p = tab[K.SHOT[i - 1].id] ?? 0; return p + (v - p) * d / w; } return v; };
-const STREET = mkLoop('street_day', 0.8, 0.8, 1.0), CRUISE = mkLoop('bike_cruise'), IDLE = mkLoop('scooter_idle', 0.5, 0.5), ACCEL = mkLoop('scooter_accel', 0.3, 0.3, 0.6), HILLS = mkLoop('scooter_hill', 0.5, 0.5), BELT = mkLoop('belt_hum'), CHAIN = mkLoop('bicycle_chain', 0.4, 0.4), PISTON = mkLoop('piston_slow', 0.4, 0.4), MESH = mkLoop('gear_mesh'), WHINE = mkLoop('gear_whine'), REV = mkLoop('bike_rev', 0.1, 0.5, 0.3);
-const SHIFT = mkShot('geared_shift'), CLICK = mkShot('lever_click'), COVER = mkShot('cover_off'), SLIDE = mkShot('rollers_slide'), GRIP = mkShot('clutch_grip'), SPRING = mkShot('spring_press'), CLUNK = mkShot('valve_clunk');
-const gS = lvl({ h1a: 0.16, h1b: 0.16, h1c: 0.18, h2: 0.16, idle1: 0.20, idle1b: 0.05, end: 0.10, end2: 0.17 }, 0.5); play(STREET, 0, DUR, (t) => (gS(t) + (t > T.road - 0.3 && t < S1('fly') ? 0.16 * sm((t - T.road + 0.3) / 0.8) : 0)) * fadeEnd(t) * sm(t / 0.4));
-play(CRUISE, 0, S0('h1b') + 0.3, (t) => 0.20 * sm(t / 0.3) * (1 - sm((t - S0('h1b')) / 0.3)));
-play(ACCEL, S0('h1b'), S1('h1c') + 0.5, (t) => 0.42 * bump(t, S0('h1b'), S1('h1c') - 0.05, 0.3));
-const gI = lvl({ h2: 0.24, open1: 0.10, hill1a: 0, idle1: 0.34, idle1b: 0.30, clutch1: 0.20, clutch2: 0.18, end: 0.20, end2: 0.12 }); play(IDLE, 0, DUR, (t) => gI(t) * fadeEnd(t), (t) => (t > S0('clutch2') ? 1 + 0.45 * sm((t - T.gas) / 1.5) : t > S0('h2') && t < S1('open1') ? 1.3 : 1));
-const gB = lvl({ open1: 0.20, idea2: 0.30, front1: 0.22, front2: 0.16, front3: 0.26, rear1: 0.28, rear2: 0.32, hill1r: 0.24, hill1b: 0.20, idle1: 0, idle1b: 0.18, clutch1: 0.16, clutch2: 0.22 }); play(BELT, 0, S1('clutch2') + 0.4, gB, (t) => (t > S0('idea2') && t < S1('idea2') ? 0.9 + 0.2 * seg(t, S0('idea2'), S1('idea2')) : t > S0('front3') && t < S1('rear1') ? 0.9 + 0.25 * seg(t, T.fling, T.r1in) : t > S0('rear2') && t < S1('rear2') ? 0.95 + 0.25 * seg(t, T.r2up, T.r2end) : t > S0('hill1a') && t < S1('hill1b') ? 1.0 - 0.15 * seg(t, S0('hill1a'), S1('hill1b')) : 1));
-play(CHAIN, S0('idea1'), S1('idea1') + 0.3, (t) => 0.30 * bump(t, S0('idea1'), S1('idea1'), 0.3));
-const gH = lvl({ hill1a: 0.42, hill1r: 0.16, hill1b: 0.10, hill1c: 0.42 }); play(HILLS, S0('hill1a'), S1('hill1c') + 0.4, gH);
-// the fly-through: each machine is heard when the camera is at it
-play(PISTON, S0('fly') - 0.1, T.beltF + 1.2, (t) => 0.42 * bump(t, S0('fly') - 0.05, T.pul1, 0.9), (t) => 0.8 + 0.5 * seg(t, S0('fly'), T.pul1)); play(BELT, T.pul1 - 0.6, T.gearF + 0.6, (t) => 0.34 * bump(t, T.pul1 - 0.5, T.clF + 0.4, 0.7), (t) => 0.8 + 0.35 * seg(t, T.pul1, T.clF), 0, 2);
-play(MESH, T.gearF - 0.5, T.road + 0.6, (t) => 0.36 * bump(t, T.gearF - 0.45, T.wheelF, 0.6)); play(WHINE, T.gearF, S1('fly') + 0.3, (t) => 0.10 * bump(t, T.gearF, T.road, 0.6)); play(ACCEL, T.wheelF - 0.4, S0('end') + 0.6, (t) => 0.34 * bump(t, T.wheelF - 0.3, S0('end'), 0.6));
-play(ACCEL, S0('end2'), DUR, (t) => 0.26 * sm((t - S0('end2')) / 0.5) * fadeEnd(t), () => 1.0, 0, 1.5); play(REV, T.gas - 0.05, S1('clutch2') + 0.3, (t) => 0.26 * bump(t, T.gas, S1('clutch2') - 0.2, 0.35));
-hit(SHIFT, T.lever, 0.40); hit(CLICK, T.lever + 0.02, 0.32, 0.9); hit(COVER, T.off + 0.1, 0.45); hit(CLICK, T.nick + 0.1, 0.10, 1.2); hit(SLIDE, T.slide - 0.5, 0.34); hit(SLIDE, W('hill1', 'viên') - 0.0, 0.22, 0.9); hit(SPRING, T.spring, 0.34); hit(SPRING, T.shut + 0.2, 0.24, 0.9); hit(CLUNK, T.close[0] + 0.35, 0.10, 0.9); hit(CLUNK, T.close[1] + 0.35, 0.08, 0.9); hit(GRIP, T.grip, 0.42); hit(GRIP, T.bellF, 0.26);
+// a recording played once, from second `from`, its start at film time t
+function clip(name, t, gain, { from = 0, to = 99, rate = 1, pan = 0, fin = 0.05, fout = 0.3 } = {}) { const B = loadF32(name); if (!B) return; let pk = 0, e = 0, c = 0; const a = Math.round(from * SR), b = Math.min(B.length, Math.round(to * SR)); for (let i = a; i < b; i++) { pk = Math.max(pk, Math.abs(B[i])); } for (let i = a; i < b; i++) if (Math.abs(B[i]) > pk * 0.05) { e += B[i] ** 2; c++; } const g = Math.min(0.1 / Math.sqrt(e / c), 0.7 / pk), L = Math.floor((b - a) / rate) - 2, i0 = Math.round(t * SR); for (let k = 0; k < L; k++) { const q = a + k * rate, j = Math.floor(q), w = q - j; addX(i0 + k, (B[j] * (1 - w) + B[j + 1] * w) * g * gain * Math.min(1, k / SR / fin) * Math.min(1, (L - k) / SR / fout), pan); } }
+const STREET = mkLoop('street_day', 0.8, 0.8, 1.0), DRIVE = mkLoop('truck_drive', 0.5, 0.5, 0.8), IDLE = mkLoop('diesel_idle'), LOAD = mkLoop('diesel_load'), JET = mkLoop('jet_loop', 0.3, 0.3, 1.0), FIRE = mkLoop('fuel_fire', 0.3, 0.3, 1.2), FOG = mkLoop('fog_hiss', 1.0, 0.9, 0.5), PUMP = mkLoop('pump_spin', 1.0, 1.2, 0.6), HOSE = mkLoop('hose_fill', 0.8, 1.4, 0.4), FOAM = mkLoop('foam_spray', 0.8, 1.0, 0.5), WATER = mkLoop('oil_flow', 0.4, 0.8, 0.6), MESH = mkLoop('gear_mesh'), WHINE = mkLoop('gear_whine');
+const CLICK = mkShot('joystick_click'), LEVER = mkShot('lever_click'), DOCK = mkShot('metal_dock'), CREAK = mkShot('metal_creak'), VALVE = mkShot('valve_clunk'), LATCH = mkShot('latch'), COVER = mkShot('cover_off'), OPEN = mkShot('nozzle_open'), ROLL = mkShot('shutter_roll'), SLOSH = mkShot('jar_slosh'), SKID = mkShot('skid');
+const P = (L, tab, r, w) => play(L, 0, DUR, ((g) => (t) => g(t) * fadeEnd(t))(lvl(tab, w)), r);
+// the street and the engine
+P(STREET, { h1a: 0.10, e2: 0.10, e3: 0.16 }, undefined, 0.5); P(DRIVE, { h1a: 0.34, e2: 0.28, e3: 0.30 }, (t) => (t < 5 ? 1.08 : 1), 0.4);
+P(IDLE, { pu1: 0.16, pt1: 0.24, rf1: 0.10, rf2: 0.10, e1: 0.12 }, undefined, 0.4); P(LOAD, { h1b: 0.16, h2a: 0.10, pt2: 0.24, p2: 0.05, p3: 0.10, fly: 0.07, rf1: 0.06, rf2: 0.08 }, (t) => (t < S0('pt2') ? 1 : 0.86 + 0.14 * seg(t, S0('pt2'), T.spin)), 0.4);
+clip('siren_approach', 0.0, 0.17, { to: 4.0, fin: 0.25, fout: 0.8 }); clip('siren_approach', S0('e2') + 0.05, 0.28, { to: 4.1, fin: 0.3, fout: 0.9 }); clip('siren_approach', S0('e3') + 0.5, 0.10, { from: 0.6, to: 3.4, rate: 0.94, fin: 0.5, fout: 1.6, pan: -0.3 });
+// pump and drive line
+play(PUMP, S0('pt2'), S1('p3') + 0.3, (t) => 0.10 * bump(t, T.spin, S0('p2') - 0.1, 0.4) + 0.07 * bump(t, S0('p2'), S1('p2'), 0.3) + 0.21 * sm((t - S0('p3')) / 1.6) * (1 - sm((t - S1('p3')) / 0.3)), (t) => (t < S0('p3') ? 0.62 : 0.62 + 0.55 * sm((t - S0('p3') - 0.1) / (T.per + 1.2 - S0('p3')))));
+play(PUMP, S0('fly'), S1('fly') + 0.3, (t) => 0.20 * bump(t, T.fPump - 0.3, T.fValve + 0.2, 0.6) + 0.04 * bump(t, T.fValve, S1('fly'), 0.6)); P(PUMP, { h1b: 0.10, rf1: 0.08, rf2: 0.10, e1: 0.06 });
+play(MESH, T.pto - 0.1, T.spin + 1.2, (t) => 0.34 * bump(t, T.pto, T.shaft + 0.2, 0.3)); play(WHINE, T.shaft - 0.2, S1('pt2') + 0.2, (t) => 0.13 * bump(t, T.shaft, S1('pt2') - 0.1, 0.4));
+// water: in pipes, in the hose, out of the nozzle
+play(WATER, S0('p2'), S1('p3') + 0.2, (t) => 0.24 * bump(t, T.eye - 0.3, S1('p3'), 0.5)); play(WATER, S0('fly'), T.fHose + 0.6, (t) => 0.34 * bump(t, S0('fly') + 0.2, T.fHose, 0.5), (t) => 0.9 + 0.3 * seg(t, S0('fly'), T.fHose)); play(WATER, S0('fo2a'), S1('fo2a') + 0.2, (t) => 0.26 * bump(t, S0('fo2a') + 0.2, S1('fo2a') - 0.1, 0.5)); P(WATER, { rf1: 0.26, e1: 0.05 });
+play(HOSE, T.fHose - 0.2, K.JET0 + 0.3, (t) => 0.40 * bump(t, T.fHose - 0.05, K.JET0, 0.5));
+const fog = (t) => K.FOG.a(t); P(JET, { h1b: 0.24, h2a: 0.17, rf1: 0.05, rf2: 0.05 }); play(JET, K.JET0, S1('nz2') + 0.2, (t) => 0.30 * sm((t - K.JET0) / 0.25) * (t > S0('nz2') ? 1 - 0.85 * fog(t) : 1) * (1 - sm((t - S1('nz2')) / 0.2))); play(FOG, T.twist, S1('nz2') + 0.2, (t) => 0.34 * fog(t) * (1 - sm((t - S1('nz2')) / 0.2)));
+play(JET, T.hit - 0.55, S1('fo1') + 0.2, (t) => 0.13 * bump(t, T.hit - 0.55, S1('fo1'), 0.25), () => 0.92);
+// fire and foam
+play(FIRE, S0('nz2') + 1.5, S1('nz2') + 0.2, (t) => 0.12 * bump(t, T.twist + 0.8, S1('nz2'), 0.6)); play(FIRE, S0('fo1') - 0.1, S1('fo1') + 0.3, (t) => (0.24 + 0.06 * sm((t - T.spread + 1) / 1.5)) * bump(t, S0('fo1') - 0.05, S1('fo1'), 0.2)); play(FIRE, S0('fo2b') - 0.1, T.out + 1.2, (t) => 0.25 * sm((t - S0('fo2b') + 0.1) / 0.2) * K.tray(t).fire * (1 - 0.75 * K.tray(t).foam)); play(FOAM, S0('fo2b') - 0.1, S1('fo2b') + 0.2, (t) => 0.28 * bump(t, S0('fo2b') - 0.05, S1('fo2b'), 0.2));
+// single events
+hit(DOCK, T.open + 0.1, 0.40); hit(SLOSH, T.tank + 0.3, 0.30); hit(SLOSH, T.brake + 0.35, 0.50); hit(SLOSH, T.turn + 0.3, 0.30, 0.92); hit(SKID, T.brake + 0.05, 0.10, 0.85); hit(CREAK, T.carsW + 0.45, 0.26);
+for (let i = 0; i < 4; i++) hit(LATCH, T.carsW - 0.55 + i * 0.24 + 0.42, 0.20, 0.72 + 0.04 * i);
+hit(LEVER, T.neutral + 0.15, 0.24); hit(CLICK, T.sw + 0.22, 0.32); hit(VALVE, T.pto + 0.05, 0.22, 0.8); hit(VALVE, T.fValve + 0.05, 0.30); hit(VALVE, T.foamT + 0.25, 0.20, 1.1); hit(OPEN, K.JET0 + 0.05, 0.42); hit(LATCH, T.twist + 0.3, 0.20, 1.2);
+hit(VALVE, T.hyd + 0.1, 0.28, 0.85); clip('pond_suck', T.dropH + 0.05, 0.40, { to: 3.3, fout: 0.5 });
+hit(ROLL, T.scba - 0.14, 0.24); for (const [t, g] of [[T.scba, 0.18], [T.cut, 0.18], [T.saw, 0.18], [T.axe, 0.16], [T.lamp, 0.16]]) hit(LATCH, t + 0.08, g, 1.1); hit(ROLL, T.eBox - 0.05, 0.16, 1.05); hit(CLICK, T.lamp + 0.1, 0.18, 1.1);
+clip('blinker', S0('e2') + 0.1, 0.16, { to: 3.6, fout: 0.5, pan: -0.25 }); clip('car_pass', S0('e2') + 1.6, 0.14, { fout: 0.6, pan: -0.35 });
 
-// ================= VOICE + ducking (method of the narrated mixer film) =================
+// ================= VOICE + ducking (method of the earlier narrated films) =================
 const VO = new Float32Array(N); { const b = fs.readFileSync(path.join(ROOT_DIR, 'voice/voice.wav')); let o = 12; while (b.toString('ascii', o, o + 4) !== 'data') o += 8 + b.readUInt32LE(o + 4); const m = b.readUInt32LE(o + 4) / 2; for (let i = 0; i < m && i < N; i++) VO[i] = b.readInt16LE(o + 8 + 2 * i) / 32768; }
 let gV; { let rms = 0, cnt = 0; for (let i = 0; i < N; i++) { const x = Math.abs(VO[i]); if (x > 0.01) { rms += x * x; cnt++; } } gV = 0.11 / Math.sqrt(rms / Math.max(1, cnt)); }
 // clear speech: every word aims CLEAR dB above everything else in 300–4000 Hz. The gain the background needs is worked out word by word (never less than BASE dB of ducking), held through short gaps, then limited in

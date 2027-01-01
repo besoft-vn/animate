@@ -210,7 +210,7 @@ export function buildHuman(o = {}) {
       if (!H) { const G0 = P.hand[i], f = P.gripF || [0, -0.35, -1], n = nrm(add([0, -1, 0.0], nrm(f), -dot([0, -1, 0], nrm(f)))); H = { p: add(add(G0, nrm(f), -0.075), n, -0.022), f, n, pose: 'fist' }; }   // handlebar grip
       const S0 = P.sh[i], dl = len(sub(H.p, S0)), wr = dl > 0.563 ? add(S0, sub(H.p, S0), 0.563 / dl) : H.p, e = ik(S0, wr, 0.30, 0.265, (P.elbowPole && P.elbowPole[i]) || [s * 0.55, -1, 0.35]);
       const wr2 = add(wr, nrm(H.f), -0.0), ref = nrm(cross(sub(e, S0), [0, 0, 1]));
-      const aR = [[0, 0.040], [0.25, 0.045], [0.5, 0.0395], [0.62, 0.041], [0.8, 0.034], [1, 0.0255]], jR = GR ? [[0, 0.076], [0.12, 0.078], [0.3, 0.072], [0.5, 0.068], [0.65, 0.064], [0.9, 0.054], [1, 0.050]] : [[0, 0.064], [0.12, 0.064], [0.3, 0.056], [0.5, 0.052], [0.65, 0.050], [0.9, 0.038], [1, 0.036]];
+      const aR = [[0, 0.040], [0.25, 0.045], [0.5, 0.0395], [0.62, 0.041], [0.8, 0.034], [1, 0.0255]], jR = GR ? [[0, 0.076], [0.12, 0.078], [0.3, 0.072], [0.5, 0.062], [0.65, 0.054], [0.9, 0.046], [1, 0.041]] : [[0, 0.064], [0.12, 0.064], [0.3, 0.056], [0.5, 0.052], [0.65, 0.050], [0.9, 0.038], [1, 0.036]];
       arm[i].set(limbRings(S0, e, wr2, 20, aR, ref, long ? 0.6 : 0.1, long ? 0.92 : 1, 0.92));
       const sR = long ? limbRings(S0, e, wr2, 20, jR, ref, 0, 0.955) : limbRings(S0, e, wr2, 11, [[0, 0.062], [0.12, 0.063], [0.3, 0.058], [0.42, 0.060]], ref, 0, 0.40);
 { const bk = nrm(sub(S0, e)), q = sR[0]; sR.unshift(...[86, 66, 46, 24].map((d) => { const a = d * Math.PI / 180; return { ...q, c: add(q.c, bk, q.a * Math.sin(a) * 0.92), a: q.a * Math.cos(a), b: q.b * Math.cos(a) }; })); }
@@ -224,6 +224,7 @@ export function buildHuman(o = {}) {
       shoe[i].position.set(...P.foot[i]); if (P.footQ) shoe[i].quaternion.copy(P.footQ[i]); else shoe[i].rotation.set(P.footPitch ? P.footPitch[i] : 0, 0, 0); shoe[i].position.y += 0.0;
     }
   }
+  sleeve.forEach((q) => { q.mesh.name = 'sleeve'; }); cuff.forEach((q) => { q.mesh.name = 'cuff'; }); torso.mesh.name = 'torso'; leg.forEach((q) => { q.mesh.name = 'leg'; }); if (skirt) skirt.mesh.name = 'skirt';
   let lastF = -1; const setFade = (f) => { if (f === lastF) return; lastF = f; headG.visible = f < 0.5; torso.mesh.visible = f < 0.5; collar.visible = f < 0.5; };
   return { group: g, pose, setFade, hand, headG };
 }

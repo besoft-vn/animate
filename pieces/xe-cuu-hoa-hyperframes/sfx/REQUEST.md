@@ -1,6 +1,6 @@
 # Sound effects for "Có gì trong xe cứu hoả"
 
-Film 136.1 s, voice always on top. Times are film seconds from ch-time.js. Nothing has been generated yet.
+Film 136.1 s, voice always on top. Times are film seconds from ch-time.js. All files are in this folder; the cues are in tools/audio.mjs.
 
 ## New (10)
 | name | s | description | where |
@@ -32,7 +32,7 @@ Film 136.1 s, voice always on top. Times are film seconds from ch-time.js. Nothi
 | oil_flow (as water in pipes) | may-xuc | 48.9-53.8, 61.6-65.3, 94.7-97.7, 105.6 |
 | valve_clunk | xe-tay-ga | 63.7, 94.7, 105.6 |
 | cover_off, latch | xe-tay-ga, mo-cua-o-to | tools lit: 115.2, 117.7, 120.1, 120.7, 121.3 |
-| blinker | vuot-xe-khuat | only if the cars get indicators; not now |
+| blinker | vuot-xe-khuat | 126.7-130, cars indicate before they move over |
 | car_pass | vuot-xe-khuat | truck passes the cars, 129-131 |
 
 No breathing-set sound: in the lockers the sets only hang there.
