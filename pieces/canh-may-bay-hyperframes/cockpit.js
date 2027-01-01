@@ -61,16 +61,16 @@ export function buildDeck() {
   return { g, pose, H };
 }
 // ------------------------------------------------------------------ room: table, fan that blows towards −x, person whose left hand (fingers towards −z, thumb side towards the fan) is held into the wind
-export const FAN = { c: [0.30, 1.10, -0.50], r: 0.160, n: 5 };
+export const FAN = { c: [0.33, 1.10, -0.50], r: 0.160, n: 5 };
 // one blade, angle th about x (increasing with the spin), s 0 = front edge, 1 = rear edge. The front edge leads in the spin and lies upstream (+x); the rear edge lies downstream (−x)
 export const bladePt = (r, s, th0 = 0) => { const q = clamp((r - 0.030) / (FAN.r - 0.048)), W = lerp(0.95, 0.80, q) * (0.72 + 0.28 * Math.sin(Math.PI * clamp(q * 0.95 + 0.05) ** 0.8)), h = lerp(0.060, 0.040, q), th = th0 + (0.5 - s) * W; return [(0.5 - s) * h + 0.008 * Math.sin(Math.PI * s), r * Math.cos(th), r * Math.sin(th)]; };
 export const cagePt = (q, s) => [s * (0.018 + 0.052 * Math.sqrt(Math.max(0, 1 - q * q))), q * (FAN.r + 0.010)];      // [x, radius]: s −1 front dome (towards the hand), +1 rear dome; q 0 centre … 1 rim. Both bulge outwards
 export const fanAngle = (t) => TAU * 1.3 * t;      // slow motion: 1.3 turns a second, 5 blades → 0.22 of a blade gap per frame (no backward look)
 // hand in front of the fan: the flat hand's middle lies 0.10 m ahead of the wrist, at HAND
-export const handPose = (t) => { const q = K.handAt(t), d = q.tilt; return { p: [K.HAND.x, K.HAND.y + q.up, K.HAND.z + 0.10], f: [0, 0, -1], n: [Math.sin(d), -Math.cos(d), 0], pose: 'flat' }; };
+export const handPose = (t) => { const q = K.handAt(t), d = q.tilt; return { p: [K.HAND.w, K.HAND.y + q.up, K.HAND.z], f: [Math.cos(d), Math.sin(d), 0], n: [Math.sin(d), -Math.cos(d), 0], pose: 'flat' }; };      // fingers towards the fan, palm down; tilting lifts the finger tips
 export function buildRoom() {
   const g = new THREE.Group(), wood = canvasTex(1024, 512, (c, w, h) => { const r = prng(6); for (let j = 0; j < 4; j++) { const v = 0.92 + 0.12 * r(); c.fillStyle = `rgb(${190 * v | 0},${152 * v | 0},${110 * v | 0})`; c.fillRect(0, j * 128, w, 127); c.strokeStyle = 'rgba(110,78,48,.22)'; for (let k = 0; k < 10; k++) { const y = j * 128 + 6 + k * 12; c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(300, y + r() * 10 - 5, 700, y + r() * 10 - 5, 1024, y); c.stroke(); } } });
-  mesh(g, box(1.9, 0.04, 0.72), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.55 }), [0.0, 0.72, -0.58]); for (const x of [-0.88, 0.88]) for (const z of [-0.88, -0.28]) mesh(g, box(0.06, 0.70, 0.06), std('#8a6a48', 0.7), [x, 0.35, z]);
+  mesh(g, box(1.37, 0.04, 0.72), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.55 }), [0.285, 0.72, -0.58]); for (const x of [-0.34, 0.91]) for (const z of [-0.88, -0.28]) mesh(g, box(0.06, 0.70, 0.06), std('#8a6a48', 0.7), [x, 0.35, z]);
   mesh(g, new THREE.PlaneGeometry(9, 5), std('#b9c9cf', 0.95), [0, 1.9, 1.75], [0, Math.PI, 0]); mesh(g, box(9, 0.12, 0.03), std('#f0f2f2', 0.7), [0, 0.06, 1.73]); mesh(g, new THREE.PlaneGeometry(9, 6).rotateX(-TAU / 4), std('#a78b6c', 0.8), [0, 0, -0.6]);
   // shelf with books and a plant, picture on the wall behind
   { const s = new THREE.Group(); s.position.set(-0.85, 1.34, 1.60); g.add(s); mesh(s, box(0.95, 0.035, 0.24), std('#8a6a48', 0.6)); const r = prng(12), c = ['#c8553d', '#3f6ea5', '#e0b04a', '#4d7c5b', '#8a5a83', '#d9d3c4']; let x = -0.42; for (let i = 0; i < 11; i++) { const w = 0.028 + 0.03 * r(), h = 0.19 + 0.09 * r(); mesh(s, box(w, h, 0.16), std(c[i % 6], 0.8), [x + w / 2, h / 2 + 0.018, 0]); x += w + 0.004; } mesh(s, cyl(0.06, 0.045, 0.10, 24), std('#d8d2c6', 0.6), [0.34, 0.068, 0]); for (let i = 0; i < 15; i++) { const a = i * 2.4, l = mesh(s, new THREE.SphereGeometry(0.05, 10, 8), std('#4f8a4e', 0.8), [0.34 + 0.075 * Math.cos(a), 0.17 + 0.012 * i, 0.055 * Math.sin(a)], [0.5 * Math.sin(a), a, 0.9]); l.scale.set(1.3, 0.16, 0.6); } }
@@ -84,7 +84,9 @@ export function buildRoom() {
   { mesh(fan, cyl(0.058, 0.050, 0.11, 32).rotateZ(TAU / 4), body, [0.118, 0, 0]); const d = new THREE.SphereGeometry(0.050, 28, 14, 0, TAU, 0, TAU / 4); d.rotateZ(-TAU / 4); d.scale(0.6, 1, 1); mesh(fan, d, body, [0.172, 0, 0]); }
   rod(g, [FAN.c[0] + 0.115, 0.76, FAN.c[2]], [FAN.c[0] + 0.115, FAN.c[1] - 0.03, FAN.c[2]], 0.017, body, 20); mesh(g, cyl(0.045, 0.045, 0.06, 24), body, [FAN.c[0] + 0.115, FAN.c[1] - 0.075, FAN.c[2]]); mesh(g, new THREE.LatheGeometry([[0, 0.045], [0.03, 0.044], [0.08, 0.030], [0.125, 0.012], [0.13, 0.004], [0.13, 0]].map(([r, y]) => new THREE.Vector2(r, y)), 44), body, [FAN.c[0] + 0.10, 0.74, FAN.c[2]]);
   const H = buildHuman({ top: '#4f7fb0', pants: '#39404d', skin: '#d0a07c', hair: 'long', fem: true, sleeve: 'short', buttons: false }); g.add(H.group);
-  function pose(t) { const L = handPose(t), up = K.handAt(t).up, cx = 0.13; spin.rotation.x = fanAngle(t);
-    H.pose({ pelvis: [cx, 0.94, 0.06], head: [cx - 0.01, 1.66, -0.06], sh: [[cx - 0.172, 1.395 + 0.3 * up, -0.005], [cx + 0.172, 1.39, 0.05]], hip: [[cx - 0.09, 0.91, 0.04], [cx + 0.09, 0.91, 0.04]], foot: [[cx - 0.11, 0.075, 0.03], [cx + 0.11, 0.075, 0.05]], hands: [L, { p: [cx + 0.25, 0.86, -0.01], f: V.nrm([0.05, -1, -0.12]), n: [-1, 0, 0], pose: 'flat' }], headPitch: -0.25, headYaw: 0.10, kneePole: [0, 0.3, -1], elbowPole: [[-0.25, -1, 0.1], [0.5, 0, 1]], slump: -0.02 }); return L; }
+  // the person stands beside the table and looks towards the fan (+x): own frame turned a quarter, origin at BX
+  const BX = [-0.625, 0, -0.328]; H.group.position.set(...BX); H.group.rotation.y = -TAU / 4; const own = (v) => [v[2], v[1], -v[0]], loc = (p) => own(V.sub(p, BX));
+  function pose(t) { const L = handPose(t), up = K.handAt(t).up; spin.rotation.x = fanAngle(t);
+    H.pose({ pelvis: [0, 0.94, 0.06], head: [0, 1.66, -0.03], sh: [[-0.172, 1.345 + 0.25 * up, -0.02], [0.172, 1.365, 0.03]], hip: [[-0.09, 0.91, 0.05], [0.09, 0.91, 0.05]], foot: [[-0.11, 0.075, 0.03], [0.11, 0.075, 0.05]], hands: [{ ...L, p: loc(L.p), f: own(L.f), n: own(L.n) }, { p: [0.25, 0.86, -0.01], f: V.nrm([0.05, -1, -0.12]), n: [-1, 0, 0], pose: 'flat' }], headPitch: -0.1, headYaw: 0, kneePole: [0, 0.3, -1], elbowPole: [[-0.15, -1, 0.1], [0.5, 0, 1]], slump: -0.02 }); return L; }
   return { g, pose, H, fan, spin };
 }

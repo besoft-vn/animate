@@ -9,7 +9,7 @@ Mã nguồn như trong `claims.md`, thêm [AH] https://aviationhunt.com/?p=7238 
 | dài toàn bộ / thân | 39,47 / 38,02 m | [V] BOE 2.2.6 | thân 38,2 m (giữ từ phim trước) |
 | sải cánh, có cánh nhỏ đầu cánh / không | 35,79 / 34,32 m | [V] BOE, WOL | 35,0 m có cánh nhỏ [C] |
 | cao tới đỉnh đuôi | 12,55 m | [V] BOE | 12,3 m |
-| diện tích cánh | 124,6 m² | [V] ELS | 138,9 m² kể cả phần trong thân, lớn hơn thật ≈ 11 % (giữ dáng cánh phim trước) [C] |
+| diện tích cánh | 124,6 m² | [V] ELS | 124,6 m² kể cả phần trong thân; dây cung 7,30 m ở trục thân → 1,20 m ở đầu cánh [C] |
 | góc mũi tên ¼ dây cung | 25° | [V] ELS, WOL | mép trước 27° |
 | góc nhị diện (vểnh lên) | 6° | [V] WOL | 5,5° |
 | góc đặt cánh ở gốc | 3° | [V] WOL | 2° (profil cong sẵn) [E] |
@@ -27,10 +27,10 @@ z = khoảng cách từ trục thân.
 |---|---|---|---|---|---|
 | cánh tà (2 mảng mỗi bên, chạy ra sau rồi chúc) | 0,599 sải cánh → tới z ≈ 10,3 m | [V] ELS tỉ lệ, [C] | z 2,1–5,5 và 5,9–10,2; trượt ra sau trên ray | các nấc 1–25 khi cất cánh, tới 40 khi hạ cánh [V] AH (nấc, không phải độ) | chạy ra ≈ 10 % dây cung, chúc 18° [E] |
 | cánh tà mép trước | – | có thật [V] NASA3 | z 6,1–16,2 | – | đưa ra 0,25 m, chúc 18° [E] |
-| cánh lái liệng | z 10,56–14,08 m, dây cung ≈ 0,45 m | [V] WOL | 0,80 dây cung | ±22,5° [V] WOL (mô hình) | tối đa 18°; 3,85 m² cả hai bên |
+| cánh lái liệng | z 10,56–14,08 m, dây cung ≈ 0,45 m | [V] WOL | 0,80 dây cung; 3,25 m² cả hai bên (thật 2,88: dây cung sau bản lề hơi rộng) | ±22,5° [V] WOL (mô hình) | tối đa 21° |
 | tấm cản trên lưng cánh | 6 mỗi bên, 4 tấm dùng khi bay | [V] AH | trước cánh tà, 0,70 dây cung | nhích lên khi xoay cần quá ≈ 10° (tài liệu huấn luyện) | bên phía hạ xuống, tối đa 9° [E] |
-| cánh lái độ cao | 6,55 m² cả hai bên | [V] WOL | 0,72 dây cung đuôi ngang; 8,7 m² | ±22,5° [V] WOL (mô hình) | vểnh 16°, cụp 8° |
-| cánh lái hướng | 5,22 m² | [V] WOL | đường thẳng x 35,25 m (y 5,95) → 36,60 m (y 11,85); 5,9 m² | ±26° trên 737-300, bay nhanh thì ít hơn nhiều [V] NTSB | 18° khi xem riêng, ≈ 12° trên đường băng, ≈ 3–8° khi vào vòng |
+| cánh lái độ cao | 6,55 m² cả hai bên | [V] WOL | 0,79 dây cung đuôi ngang; 6,56 m² | ±22,5° [V] WOL (mô hình) | vểnh 21°, cụp 10° |
+| cánh lái hướng | 5,22 m² | [V] WOL | đường thẳng x 35,37 m (y 5,95) → 36,72 m (y 11,85); 5,22 m² | ±26° trên 737-300, bay nhanh thì ít hơn nhiều [V] NTSB | 18° khi xem riêng, ≈ 12° trên đường băng, ≈ 3–8° khi vào vòng |
 | cần lái | trụ kéo về phía phi công, vành xoay | [V] PHAK6 | trụ xoay quanh chân trụ; vành quanh trục của nó | – | trụ 9°, vành 45° [E] |
 | bàn đạp hướng | ≈ 10 cm mỗi chiều | [V] NTSB | – | – | 6 cm [E] |
 

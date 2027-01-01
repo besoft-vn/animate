@@ -4,7 +4,8 @@ import { canvasTex, prng } from './engine.js';
 const K = window.CB, { TAU, lerp, clamp, ss } = K, std = (o) => new THREE.MeshStandardMaterial(o);
 export function buildWorld() {
   const w = new THREE.Group(), ground = new THREE.Group(), air = new THREE.Group(), PER = 400; w.add(ground, air);      // everything on the airfield repeats every 400 m
-  const po = (m, k) => { m.polygonOffset = true; m.polygonOffsetFactor = k; m.polygonOffsetUnits = k * 4; return m; };
+  // flat layers lie on each other and are painted in order (renderOrder), everything else is drawn after them
+  const po = (m, k) => { m.depthFunc = THREE.AlwaysDepth; void k; return m; };
   const asph = canvasTex(64, 1024, (g, W, H) => { g.fillStyle = '#4a4e53'; g.fillRect(0, 0, W, H); const r = prng(3); for (let i = 0; i < 900; i++) { const v = 58 + r() * 34 | 0; g.fillStyle = `rgba(${v},${v + 3},${v + 6},.35)`; g.fillRect(0, r() * H, W, 1 + r() * 5); } g.fillStyle = 'rgba(25,26,28,.38)'; for (const c of [0.40, 0.44, 0.56, 0.60]) for (let k = 0; k < 9; k++) g.fillRect(0, (c + (r() - 0.5) * 0.035) * H, W, 2 + r() * 7); });
   const flat = (W, D, m, y, x = 0, z = 0, o = 0) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(W, D).rotateX(-Math.PI / 2), m); q.position.set(x, y, z); q.receiveShadow = true; q.renderOrder = o; ground.add(q); return q; };
   const grass = canvasTex(512, 512, (g, W, H) => { g.fillStyle = '#6d8a4e'; g.fillRect(0, 0, W, H); const r = prng(9); for (let i = 0; i < 2600; i++) { g.fillStyle = r() < 0.5 ? 'rgba(96,125,66,.35)' : 'rgba(136,156,92,.3)'; g.fillRect(r() * W, r() * H, 30 + r() * 90, 2 + r() * 5); } }, [40, 12]);

@@ -12,16 +12,16 @@ Mọi mốc lấy từ thời điểm từng chữ: `voice.json` → `tools/mkli
 | hook2 | h2a 8,4–11,6 | Bánh xe treo giữa trời, không còn mặt đường |
 | | h2b 11,6–16,3 | Nhìn từ sau: "lên", "xuống", "trái", "phải" bốn mũi tên sáng đúng chữ |
 | hand | hd 16,3–24,5 | Quạt bàn và bàn tay; "nghiêng" mép phía quạt nhấc lên; "lùa xuống" vệt gió cụp xuống; "đẩy lên" tay nhấc lên + mũi tên |
-| wing1 | w1a 24,5–25,6, w1 từ 25,6 | Cả cánh → lát cắt; "mặt trên" viền trên sáng; "mép trước" viền mũi sáng; "bẻ hướng" vệt khí; "đẩy không khí xuống" mũi tên xanh; "đẩy cánh lên" mũi tên vàng |
+| wing1 | w1a 24,5–25,6, w1 từ 25,6 | Cả cánh → lát cắt rộng ≈ 80 % khung chữ, dòng khí liền thành lớp đều; "mặt trên" viền trên sáng; "mép trước" viền mũi sáng; "bẻ hướng" vệt khí; "đẩy không khí xuống" mũi tên xanh; "đẩy cánh lên" mũi tên vàng |
 | wing2 | w1 tới 43,7 | "phía trên" mũi tên ép ngắn, "phía dưới" mũi tên dài; "mỗi mét vuông" ô 1 m² sáng; "hơn nửa tấn" chồng cân 560 kg |
 | flap | f1 43,7–49,6, f2 49,6–52,6 | "duỗi ra", "cụp xuống" trên cánh thật; "rộng hơn, cong hơn" trên lát cắt, khí bẻ mạnh hơn, mũi tên lớn lên |
-| parts | pa 52,6–62,3 | "những tấm nhỏ" sáng; "cánh", "đuôi" sáng lần lượt; "lệch đi một chút" lệch thật, máy bay đáp lại |
-| up | u1 62,3–65,1, u2 65,1–68,4, u3 68,4–74,9 | "kéo" trụ lái về phía phi công → "vểnh lên" hai tấm đuôi → "ép đuôi xuống" mũi tên → "ngóc lên", "nâng mạnh hơn", "động cơ tăng sức đẩy" |
-| down | d1 74,9–79,6, d2 79,6–81,7 | "giảm sức đẩy" cần ga về; "hạ mũi" trụ lái đẩy nhẹ; máy bay thấp dần, quỹ đạo −3° |
-| roll | r1 81,7–84,6, r2 84,6–93,5 | "xoay" vành sang trái; "cánh trái vểnh lên", "cánh phải cụp xuống"; "hạ thấp", "nâng cao" |
+| parts | pa 52,6–62,3 | Máy quay tới gần cánh rồi gần đuôi khi gọi tên; "những tấm nhỏ" sáng; "cánh", "đuôi" sáng lần lượt; "lệch đi một chút" lệch thật, máy bay đáp lại |
+| up | u1 62,3–65,5, u2 65,5–68,4, u3 68,4–74,9 | "kéo" trụ lái về phía phi công → "vểnh lên" hai tấm đuôi → "ép đuôi xuống" mũi tên → "ngóc lên", "nâng mạnh hơn", "động cơ tăng sức đẩy" |
+| down | d1 74,9–79,2, d2 79,2–81,7 | "giảm sức đẩy" cần ga về; "hạ mũi" trụ lái đẩy nhẹ; mũi dưới chân trời 3°, máy bay chìm dần so với mây, quỹ đạo −6° |
+| roll | r1 81,7–84,6, r2 84,6–86,5, r3 86,5–88,4, r4 88,4–93,5 | "xoay" vành sang trái; "cánh trái vểnh lên", "cánh phải cụp xuống" hai cận cảnh đối xứng nhau, mỗi cảnh bắt đầu từ vị trí giữa; "hạ thấp", "nâng cao" |
 | turn | t1 93,5–98,3, t2 98,3–100,4, t3 100,4–102,6 | "lực nâng" nghiêng; "một phần" kéo ngang; "vòng rộng" vệt đường bay (tua nhanh); "rẽ phải" mọi thứ đảo lại |
 | rudder | y1 102,6–104,3 … y5 110,4–113,7 | "tấm đứng" sáng; "đạp bàn đạp" chân trái; "trái", "phải" mũi xoay theo; "vòng rẽ được êm"; "thẳng theo đường băng" gió ngang từ trái, ống gió |
-| fly, end | fly 113,7–136,4 | Một cú máy liền tới hết phim: cánh tà, ngóc mũi, rời đất, nghiêng trái qua mây, bay thẳng; "động cơ", "đôi cánh", "vài tấm nhỏ" sáng đúng chữ; thẻ kết từ 132,0 |
+| fly, end | fly 113,7–136,4 | Một cú máy liền tới hết phim, đứng sau đuôi suốt lúc nghiêng và vòng để trái là trái trên hình: cánh tà, ngóc mũi, rời đất, nghiêng trái qua mây, bay thẳng; "động cơ", "đôi cánh", "vài tấm nhỏ" sáng đúng chữ; thẻ kết từ 132,0 |
 
 Minh hoạ, không theo tỉ lệ: mũi tên lực, số vệt khí, góc khí đi xuống sau cánh (phóng đại), tốc độ vệt khí (có ghi "chậm lại"), vòng rẽ và cú bay (có ghi "tua nhanh"), buồng lái chung cỡ này.
 

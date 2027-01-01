@@ -5,7 +5,7 @@
   // ---------- planform (research.md)
   const LE = (z) => 14.2 + (z - 1.9) * 0.51, WY = (z) => 2.42 + (z - 1.9) * 0.097;
   const pl = (P) => (z) => { let i = 0; while (i < P.length - 2 && z > P[i + 1][0]) i++; return lerp(P[i][1], P[i + 1][1], (z - P[i][0]) / (P[i + 1][0] - P[i][0])); };
-  const CH = pl([[1.0, 7.62], [1.9, 7.0], [5.7, 4.55], [16.6, 1.55]]), TH = pl([[1, 0.145], [5.7, 0.118], [16.6, 0.10]]), TW = 0.035;      // TW: 2° of incidence
+  const CH = pl([[1.0, 7.30], [1.9, 6.70], [5.7, 4.00], [16.6, 1.20]]), TH = pl([[1, 0.145], [5.7, 0.118], [16.6, 0.10]]), TW = 0.035;      // TW: 2° of incidence
   // aerofoil: thickness and camber line over the chord (NACA four-digit family, 2.4 % camber)
   const T = (x) => 5 * (0.2969 * Math.sqrt(Math.max(0, x)) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1036 * x ** 4), C = (x) => 0.024 * 4 * x * (1 - x);
   // point of the left wing: x = share of the chord, s = +1 upper, −1 lower, 0 middle
@@ -14,9 +14,9 @@
   const AIL = { z0: 10.56, z1: 14.08, x: 0.80 }, FLAP = [{ z0: 2.15, z1: 5.45 }, { z0: 5.95, z1: 10.25 }], FX = 0.72, SHR = 0.86, FMOVE = 0.10, FDOWN = 18 * D2R, SPOIL = { z0: 6.3, z1: 10.0, x0: 0.70, x1: 0.845, n: 4 };
   const SLAT = [{ z0: 6.2, z1: 16.1 }], SX = 0.13;
   // tailplane and fin
-  const HZ = (z) => { const u = (z - 0.4) / 6.7; return { le: lerp(32.9, 36.6, u), y: lerp(4.62, 5.35, u), c: lerp(4.0, 1.45, u), t: 0.095 }; }, hp = (z, x, s) => { const q = HZ(z); return [q.le + x * q.c, q.y + s * T(x) * q.t * q.c, z]; }, ELEV = { z0: 0.95, z1: 6.75, x: 0.72 };
+  const HZ = (z) => { const u = (z - 0.4) / 6.7; return { le: lerp(32.9, 36.6, u), y: lerp(4.62, 5.35, u), c: lerp(4.0, 1.45, u), t: 0.095 }; }, hp = (z, x, s) => { const q = HZ(z); return [q.le + x * q.c, q.y + s * T(x) * q.t * q.c, z]; }, ELEV = { z0: 0.95, z1: 6.75, x: 0.79 };
   const FF = [[29.6, 5.35, 7.0, 0.09], [31.0, 6.4, 5.6, 0.1], [32.0, 7.7, 4.9, 0.1], [35.0, 12.0, 2.15, 0.1]], FIN = (y) => { let i = 0; while (i < FF.length - 2 && y > FF[i + 1][1]) i++; const u = (y - FF[i][1]) / (FF[i + 1][1] - FF[i][1]); return { le: lerp(FF[i][0], FF[i + 1][0], u), c: lerp(FF[i][2], FF[i + 1][2], u), t: lerp(FF[i][3], FF[i + 1][3], u) }; };
-  const RUD = { y0: 5.95, y1: 11.85, h0: [35.25, 5.95, 0], h1: [36.60, 11.85, 0] };
+  const RUD = { y0: 5.95, y1: 11.85, h0: [35.37, 5.95, 0], h1: [36.72, 11.85, 0] };
   const sub = (a, b) => a.map((v, i) => v - b[i]), nrm = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
   // hinge lines {p, d}: d points to +z (wing, tail) or up (rudder). Turning by +angle about d lifts the trailing edge (rudder: −angle moves it to the left)
   const HINGE = { ailL: { p: wp(AIL.z0, AIL.x, 0), q: wp(AIL.z1, AIL.x, 0) }, elevL: { p: hp(ELEV.z0, ELEV.x, 0), q: hp(ELEV.z1, ELEV.x, 0) }, rud: { p: RUD.h0, q: RUD.h1 } };
@@ -53,5 +53,6 @@
   // plan area of the whole wing (both sides, through the body), m²
   const area = (() => { let a = 0; for (let z = 0; z < 16.6; z += 0.01) a += CH(Math.max(1, z)) * 0.01; return 2 * a; })();
   const aileronArea = (() => { let a = 0; for (let z = AIL.z0; z < AIL.z1; z += 0.01) a += CH(z) * (1 - AIL.x) * 0.01; return 2 * a; })(), elevArea = (() => { let a = 0; for (let z = ELEV.z0; z < ELEV.z1; z += 0.01) a += HZ(z).c * (1 - ELEV.x) * 0.01; return 2 * a; })(), rudArea = (() => { let a = 0; for (let y = RUD.y0; y < RUD.y1; y += 0.01) { const f = FIN(y), h = lerp(RUD.h0[0], RUD.h1[0], (y - RUD.y0) / (RUD.y1 - RUD.y0)); a += (f.le + f.c - h) * 0.01; } return a; })();
-  G.WG = { LE, WY, CH, TH, TW, T, C, wp, AIL, FLAP, FX, SHR, FMOVE, FDOWN, SPOIL, SLAT, SX, HZ, hp, ELEV, FIN, FF, RUD, HINGE, turn, section, solve, streams, along, DT, NTM, X0, area, aileronArea, elevArea, rudArea };
+  const DOWN = 0.13;      // how strongly the air is drawn going down behind the wing, per unit of lift (larger than life)
+  G.WG = { DOWN, LE, WY, CH, TH, TW, T, C, wp, AIL, FLAP, FX, SHR, FMOVE, FDOWN, SPOIL, SLAT, SX, HZ, hp, ELEV, FIN, FF, RUD, HINGE, turn, section, solve, streams, along, DT, NTM, X0, area, aileronArea, elevArea, rudArea };
 })(typeof window !== 'undefined' ? window : globalThis);

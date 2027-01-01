@@ -2,7 +2,7 @@
 // Aircraft frame: cb-geo.js. The fuselage, gear and engines are those of the jet-engine film.
 import * as THREE from 'three';
 import { canvasTex } from './engine.js';
-const ORG = new THREE.Color('#ff8212'), E = window.GEO, W = window.WG, K = window.CB, TAU = Math.PI * 2, { lerp, clamp } = K;
+const ORG = new THREE.Color('#6e1c00'), E = window.GEO, W = window.WG, K = window.CB, TAU = Math.PI * 2, { lerp, clamp } = K;
 const std = (o) => new THREE.MeshStandardMaterial(o);
 export const mesh = (g, geo, m, p, r) => { const o = new THREE.Mesh(geo, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
 export function grid(rows, closedU = false, uvf = null) {
@@ -49,8 +49,10 @@ function fuselageTex() {
 }
 export function buildPlane(engine) {
   const g = new THREE.Group(), D2 = { side: THREE.DoubleSide }, glows = {};
-  const gm = (k, o) => { const m = std({ ...o, ...D2 }); m.emissive.set('#ff9a2a'); m.emissiveIntensity = 0; (glows[k] ??= []).push(m); return m; }, WING = { color: '#c6cdd4', roughness: 0.42, metalness: 0.28 }, WHITE = { color: '#f0f3f5', roughness: 0.35, metalness: 0.08 };
+  const gm = (k, o) => { const m = std({ ...o, ...D2 }); m.emissive.set('#ff5200'); m.emissiveIntensity = 0; (glows[k] ??= []).push(m); return m; }, WING = { color: '#c6cdd4', roughness: 0.42, metalness: 0.28 }, WHITE = { color: '#f0f3f5', roughness: 0.35, metalness: 0.08 };
   const M = { skin: std({ color: '#ffffff', map: fuselageTex(), roughness: 0.34, metalness: 0.08 }), white: std({ ...WHITE, ...D2 }), fin: std({ ...WHITE, ...D2 }), wing: gm('wing', WING), slice: gm('slice', WING), tail: std({ ...WING, ...D2 }), le: std({ color: '#dde2e7', roughness: 0.18, metalness: 1, ...D2 }), grey: std({ color: '#98a1ab', roughness: 0.5, metalness: 0.35, ...D2 }), strut: std({ color: '#d3d8dd', roughness: 0.3, metalness: 0.7 }), tyre: std({ color: '#1a1c1f', roughness: 0.85 }), hub: std({ color: '#aab2ba', roughness: 0.35, metalness: 0.8 }), dark: std({ color: '#23282e', roughness: 0.7, ...D2 }) };
+  // pale paint keeps an outline against the sky: the light falls off where the surface turns away from the viewer
+  for (const m of [M.skin, M.white, M.fin, M.wing, M.slice, M.tail]) m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= 0.50 + 0.50 * smoothstep(0.0, 0.62, abs(dot(normalize(vViewPosition), normal)));\n#include <opaque_fragment>'); };
   const mv = { ailL: gm('ailL', WING), ailR: gm('ailR', WING), elevL: gm('elev', WING), elevR: gm('elev', WING), rud: gm('rud', { ...WHITE, color: '#e6eaee' }), flap: gm('flap', { ...WING, color: '#b2bac3' }), spl: std({ color: '#b9c1ca', roughness: 0.45, metalness: 0.3, ...D2 }) };
   // ---- fuselage and wing-body fairing
   { const rows = [], N = 72, xs = []; for (let i = 0; i <= 16; i++) xs.push(6.2 * (i / 16) ** 1.7); for (let x = 7.5; x < 26; x += 2) xs.push(x); for (let i = 0; i <= 14; i++) xs.push(26 + 12.2 * i / 14);
@@ -110,7 +112,7 @@ export function buildPlane(engine) {
     P.ailL.userData.turn(F.ailL); P.ailR.userData.turn(F.ailR); P.elevL.userData.turn(F.elev); P.elevR.userData.turn(F.elev); P.rud.userData.turn(-F.rud); for (const o of P.flaps) flapPose(o, F.flap);
     for (const o of P.slats) { o.userData.turn(0.30 * F.flap); o.position.copy(o.userData.p0); o.position.x -= 0.17 * F.flap; o.position.y -= 0.12 * F.flap; } for (const o of P.spl.L) o.userData.turn(F.spL); for (const o of P.spl.R) o.userData.turn(F.spR);
     const u = F.gearUp; legs.L.o.rotation.x = 1.5 * u; legs.R.o.rotation.x = -1.5 * u; legs.N.o.rotation.z = -1.55 * u; for (const k in legs) legs[k].o.visible = u < 0.97;
-    const gl = (k, v) => { for (const m of glows[k]) { m.userData.c0 ??= m.color.clone(); m.color.copy(m.userData.c0).lerp(ORG, Math.min(1, v * 1.15)); m.emissiveIntensity = v * 0.55; } }; gl('ailL', 0.75 * Math.max(G.ail || 0, G.ailL || 0)); gl('ailR', 0.75 * Math.max(G.ail || 0, G.ailR || 0)); gl('elev', 0.75 * (G.elev || 0)); gl('rud', 0.62 * (G.rud || 0)); gl('flap', 0.6 * (G.flap || 0)); gl('wing', 0.34 * (G.wing || 0)); gl('slice', Math.max(0.34 * (G.wing || 0), 0.75 * (G.slice || 0))); for (const m of engM) { m.userData.c0 ??= m.color.clone(); m.emissive.set('#ff9a2a'); m.color.copy(m.userData.c0).lerp(ORG, 0.6 * (G.eng || 0)); m.emissiveIntensity = 0.3 * (G.eng || 0); }
+    const gl = (k, v) => { for (const m of glows[k]) { m.userData.c0 ??= { c: m.color.clone(), m: m.metalness, r: m.roughness }; const u = Math.min(1, v * 1.5); m.color.copy(m.userData.c0.c).lerp(ORG, u); m.metalness = m.userData.c0.m * (1 - u); m.roughness = lerp(m.userData.c0.r, 1, u); m.envMapIntensity = 1 - 0.85 * u; m.emissiveIntensity = 0.85 * u; } }; gl('ailL', Math.max(G.ail || 0, G.ailL || 0)); gl('ailR', Math.max(G.ail || 0, G.ailR || 0)); gl('elev', (G.elev || 0)); gl('rud', (G.rud || 0)); gl('flap', (G.flap || 0)); gl('wing', 0.92 * (G.wing || 0)); gl('slice', Math.max(0.92 * (G.wing || 0), 0.75 * (G.slice || 0))); for (const m of engM) { m.userData.c0 ??= m.color.clone(); m.emissive.set('#ff5200'); m.color.copy(m.userData.c0).lerp(ORG, 0.9 * (G.eng || 0)); m.emissiveIntensity = 0.3 * (G.eng || 0); }
   }
   function spin(a, rps) { engine.setSpin(a, a, rps, a * 0.02); right.userData.fan.rotation.x = engine.rot.LP.rotation.x; for (const [p, q] of RF) { q.visible = p.visible; q.rotation.copy(p.rotation); } }
   function roll(main, nose, bm, bn) { wheels.forEach((w, i) => { const n = i >= 4; w.rotation.z = n ? nose : main; w.userData.mark.uniforms.bl.value = Math.min(6, n ? bn : bm); }); }
