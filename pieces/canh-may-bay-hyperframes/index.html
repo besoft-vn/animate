@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="pl-geo.js"></script>
+    <script src="cb-geo.js"></script>
+    <script src="cb-lines.js"></script>
+    <script src="cb-time.js"></script>
+    <script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.min.js" } }</script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #gl, #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="136.433" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="gl" class="clip" width="1080" height="1920" data-start="0" data-duration="136.433" data-track-index="0"></canvas>
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="136.433" data-track-index="1" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <audio id="mix" src="audio.wav" data-start="0" data-duration="136.433" data-track-index="2" data-volume="1"></audio>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Cánh máy bay và cách lái": 3D world in the module script below, SVG text and force arrows here.
+    //  Colours: air BLUE · force on the aircraft YELLOW · moving surfaces glow ORANGE. Text ≥ 30 px, x 120–888, y 288–1248.
+    // =====================================================================================================
+    const K = window.CB, T = K.T, DUR = K.DUR, { clamp, lerp, seg, sm, ss, V } = K, WGe = window.WG;
+    const f1 = (v) => v.toFixed(1), P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' '), esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6', COOL = '#7fd0ff', HOT = '#ff9a3c', YEL = '#ffd25c';
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`), fin = (t, a, d = 0.35) => ss(t, a, a + d), out = (t, a, d = 0.3) => 1 - ss(t, a, a + d);
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const DEFS = `<defs><linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.94"/><stop offset="0.8" stop-color="#0d121c" stop-opacity="0.76"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient></defs>`;
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    function pill(txt) { const w = [...txt].length * 30 * 0.57 + 36; return `<rect x="${f1(886 - w)}" y="352" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(886 - w / 2, 385, txt, 30, GREY, 700, 'middle'); }
+    const topic = () => TX(120, 332, 'CÁNH MÁY BAY', 32, KCOL, 800, 'start', 'letter-spacing="3"');
+    const title = (line) => TX(120, 470, line, 64, WH, 800, 'start', 'letter-spacing="-1"'), sub = (z) => (z && z.su ? TX(120, 530, z.su, 34, GREY, 700) : '');
+    let LID = 0;
+    const chip = (x, y, str, size, a = 0.82) => `<rect x="${f1(x - 12)}" y="${f1(y - size * 0.92)}" width="${f1([...str].length * size * 0.56 + 24)}" height="${f1(size * 1.22)}" rx="12" fill="${OUT}" opacity="${a}"/>`;
+    // label with a leader that ends on the projected 3D point
+    function label(str, x, y, px, py, al, col = WH, size = 38) { if (al <= 0.01) return ''; const id = ++LID, wd = [...str].length * size * 0.57, top = y - size, bot = top + size + 8; let lx = clamp(px, x + 12, x + wd - 12), ly = py > bot ? bot : top - 6; if (py >= top - 10 && py <= bot + 10) { ly = y - size / 2; lx = px > x + wd / 2 ? x + wd + 10 : x - 10; }
+      return `<g opacity="${al.toFixed(2)}"><line class="ld" data-l="${id}" x1="${f1(lx)}" y1="${f1(ly)}" x2="${f1(px)}" y2="${f1(py)}" stroke="${OUT}" stroke-width="8" stroke-linecap="round"/>` + pline([[lx, ly], [px, py]], col, 3.5) + `<circle cx="${f1(px)}" cy="${f1(py)}" r="8" fill="${col}" stroke="${OUT}" stroke-width="2"/>` + chip(x, y, str, size) + TX(x, y, str, size, col, 800, 'start', `data-l="${id}" ${HALO}`) + '</g>'; }
+    function hero(str, x, y, al, cap = '', size = 88, col = YEL) { if (al <= 0.01) return ''; const id = ++LID, cy = y + Math.round(Math.max(52, size * 0.6)); let s = chip(x, y - size * 0.12, str, size * 0.95, 0.7) + TX(x, y, str, size, col, 900, 'start', `data-l="${id}" letter-spacing="-2" ${HALO}`); if (cap) s += chip(x, cy, cap, 34) + TX(x, cy, cap, 34, GREY, 700, 'start', `data-l="${id}" ${HALO}`); return op(al, s); }
+    function arrow(x0, y0, x1, y1, w, col) { const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L, h = Math.min(w * 1.7, L * 0.7), bx = x1 - ux * h, by = y1 - uy * h, q = (d, e) => f1(d) + ',' + f1(e); if (L < 6) return ''; return `<polygon points="${q(x0 - uy * w / 2, y0 + ux * w / 2)} ${q(bx - uy * w / 2, by + ux * w / 2)} ${q(bx - uy * w * 1.15, by + ux * w * 1.15)} ${q(x1, y1)} ${q(bx + uy * w * 1.15, by - ux * w * 1.15)} ${q(bx + uy * w / 2, by - ux * w / 2)} ${q(x0 + uy * w / 2, y0 - ux * w / 2)}" fill="${col}" stroke="${OUT}" stroke-width="5" stroke-linejoin="round"/>`; }
+    const FOC = (id, pts) => `<!--F:${id}-->` + pts.map((p) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="0" fill="none"/>`).join('') + '<!--/F-->';
+    // points: aircraft frame, world → screen
+    const A = (q, p) => K.project(q.cam, K.a2w(q.F, p)), Wd = (q, p) => K.project(q.cam, p);
+    // arrow of a force at point p of the aircraft, d = direction and length in metres (fr 'A' aircraft frame, 'W' world)
+    const force = (q, p, d, al, col, w, fr = 'W', gap = 0) => { if (!(al > 0.01)) return ''; const e = fr === 'A' ? K.dirW(q.F, d) : d, s = V.add(K.a2w(q.F, p), V.mul(V.nrm(e), gap)), u = Wd(q, s), v = Wd(q, V.add(s, V.mul(e, 0.35 + 0.65 * al))); return op(al, arrow(u[0], u[1], v[0], v[1], w, col)); };
+    const head = (q) => [-Math.cos(q.F.psi), 0, Math.sin(q.F.psi)], left = (q) => [Math.sin(q.F.psi), 0, Math.cos(q.F.psi)];
+    const ok = (p) => (p[2] > 0.1 && p[0] > 60 && p[0] < 1020 && p[1] > 560 && p[1] < 1490 ? 1 : 0);
+    const SP = (z, x, s, d = 0) => { const p = WGe.wp(z, x, s); return [p[0], p[1] + d, z]; };      // point on the wing skin, d above it
+    // ------------------------------------------------ arrows, labels and numbers of every shot; F: points that must stay in the free part of the picture
+    const BODY = [[0, 3, 0], [38, 5, 0], [35.5, 12.1, 0]], FW = (q) => FOC('wing', [A(q, SP(9.6, 0, 0)), A(q, SP(9.6, 1, 0))]), FP = (q) => FOC('plane', BODY.map((p) => A(q, p)));
+    const SC = {
+      h1a: (q, t) => ({ s: force(q, [-0.8, 3.0, 0], V.mul(head(q), 3.6), fin(t, T.push - 0.1) * out(t, K.S1('h1a') - 0.25, 0.2), YEL, 34) }),
+      h1b: (q, t) => ({ s: hero('≈ 70 tấn', 120, 690, fin(t, T.ton - 0.1)) }),
+      h2b: (q, t) => { const c = A(q, [20, 3.5, 0]), R = [[0, -1], [0, 1], [-1, 0], [1, 0]]; return { s: R.map((d, i) => { const k = fin(t, T.q4[i] - 0.1, 0.25), g0 = i < 2 ? 190 : 345, L = i < 2 ? 130 : 105, x = c[0] + d[0] * (i > 1 ? g0 : 0), y = c[1] + d[1] * (i < 2 ? g0 : 0); return op(fin(t, K.S0('h2b') + 0.35) * (0.30 + 0.70 * k), arrow(x, y, x + d[0] * L, y + d[1] * L, 30 + 8 * k, k > 0.02 ? YEL : '#c3ccd8')); }).join('') }; },
+      hd: (q, t) => { const h = K.handAt(t), c = h.mid, al = fin(t, T.lift - 0.15), u = Wd(q, V.add(c, [0, 0.050, 0])), v = Wd(q, V.add(c, [0, 0.050 + 0.115 * al, 0])); return { s: op(al, arrow(u[0], u[1], v[0], v[1], 48, YEL)), F: FOC('hand', [Wd(q, c), Wd(q, V.add(c, [-0.1, 0, 0]))]) }; },
+      w1: (q, t) => { const X = q.X; let s = force(q, SP(9.6, 1.24, 0, -0.45), [0, -1.25, 0], X.fDown, COOL, 40) + force(q, SP(9.6, 0.34, 1, 0.1), [0, 1.35, 0], X.fUp, YEL, 42);
+        for (const x of [0.06, 0.17, 0.28, 0.39, 0.50, 0.61, 0.72, 0.83]) for (const [sd, L, a] of [[1, 0.26 + 0.12 * x, X.press[0]], [-1, 0.66 - 0.20 * x, X.press[1]]]) { const e = A(q, SP(9.6, x, sd, sd * 0.03)), b = A(q, SP(9.6, x, sd, sd * (0.03 + L))); s += op(a * X.pOff, arrow(b[0], b[1], e[0], e[1], sd > 0 ? 14 : 22, sd > 0 ? COOL : YEL)); }
+        const pa = A(q, SP(9.05, 0.34, 1)); s += hero('hơn ½ tấn', 120, 690, fin(t, T.half - 0.1)) + label('1 m²', 640, 730, pa[0], pa[1], fin(t, T.sq - 0.05) * ok(pa), YEL); return { s, F: FW(q) }; },
+      f1: (q, t) => { const p = A(q, [WGe.LE(8.4) + WGe.CH(8.4) * (0.90 + 0.11 * q.F.flap), 2.85 - 0.25 * q.F.flap, 8.4]); return { s: label('cánh tà', 130, 1190, p[0], p[1], fin(t, T.out - 0.75) * out(t, K.S1('f1') - 0.35) * ok(p), HOT) }; },
+      f2: (q, t) => ({ s: force(q, SP(9.6, 0.36, 1, 0.1), [0, 0.75 + 0.95 * q.F.flap, 0], fin(t, K.S0('f2') + 0.3), YEL, 34 + 14 * q.F.flap), F: FW(q) }),
+      pa: (q, t) => ({ s: '', F: t > T.small && t < T.tailE + 0.45 ? FOC('left wing', [A(q, SP(10.6, 1, 0)), A(q, SP(4, 1, 0))]) : t < T.wind + 1.0 ? FOC('left elevator', [[2.6, 0.79], [5.6, 0.79], [2.6, 1], [5.6, 1]].map(([z, x]) => A(q, WG.hp(z, x, 0)))) : FP(q) }), d2: (q) => ({ s: '', F: FP(q) }),
+      u2: (q) => ({ s: force(q, [37.0, 6.2, 5.0], [0, -0.85, 0], q.X.tailF, YEL, 46) }),
+      u3: (q) => { const X = q.X; return { s: force(q, [1.5, 5.4, 0], [0, 5, 0], X.noseA, YEL, 30) + force(q, [18.6, 5.9, 0], [0, 8.5, 0], X.liftA, YEL, 36, 'A') + force(q, [-0.8, 3, 0], [-5, 0, 0], X.thrA, YEL, 30, 'A'), F: FP(q) }; },
+      r4: (q) => ({ s: force(q, [20.8, 2.9, 12.5], [0, -4.5, 0], q.X.tipL, YEL, 32, 'A', 0.5) + force(q, [20.8, 3.9, -12.5], [0, 4.5, 0], q.X.tipR, YEL, 32, 'A', 0.5) }),
+      t1: (q) => bank(q), t3: (q) => bank(q),
+    };
+    // banked aircraft from behind: the lift stands square on the wings; its upright part carries, its sideways part pulls the aircraft round
+    function bank(q) { const X = q.X, F = q.F, L = 11, a0 = K.a2w(F, [18.6, 5.7, 0]), al = X.bankL || 0, u = Wd(q, a0), e = Wd(q, V.add(a0, K.dirW(F, [0, L, 0]))), h = Wd(q, V.add(a0, V.mul(left(q), Math.sin(F.phi) * L))), v = Wd(q, V.add(a0, [0, L * Math.cos(F.phi), 0])); let o = '';
+      if (X.parts > 0.01) o += op(X.parts * 0.9, pline([h, e], '#c3ccd8', 4, 'stroke-dasharray="4 14"') + pline([v, e], '#c3ccd8', 4, 'stroke-dasharray="4 14"') + arrow(u[0], u[1], v[0], v[1], 18, '#c3ccd8')); o += op(al, arrow(u[0], u[1], e[0], e[1], 36, YEL)); if (X.side > 0.01) { const g = 0.3 + 0.7 * X.side; o += op(X.side, arrow(u[0], u[1], lerp(u[0], h[0], g), lerp(u[1], h[1], g), 34, HOT)); } return { s: o }; }
+    function card(t) { const a = fin(t, T.card, 0.35); if (a <= 0) return ''; const id = ++LID, L = (k) => fin(t, T.card + 0.05 + 0.04 * k, 0.2), X = (y, str, fs, col, fw) => TX(134, y, str, fs, col, fw, 'start', `data-l="${id}"`);
+      return op(a, `<rect x="104" y="590" width="780" height="540" rx="20" fill="${OUT}" opacity="0.94" stroke="#3a4658" stroke-width="2"/>` + op(L(0), X(676, 'Cánh đẩy gió xuống,', 56, WH, 900)) + op(L(1), X(748, 'gió đẩy cánh lên.', 56, COOL, 900)) + op(L(2), X(832, '✓ Lên, xuống: tấm ở đuôi ngang', 34, YEL, 800)) + op(L(3), X(892, '✓ Trái, phải: nghiêng cánh', 34, YEL, 800)) + op(L(4), X(952, '✓ Tấm đứng: xoay mũi', 34, YEL, 800)) + op(L(5), X(1012, '✓ Cánh tà: bay chậm vẫn nâng', 34, YEL, 800)) + op(L(5), X(1092, 'Mô hình chung, số gần đúng', 30, KCOL, 700))); }
+    // =============================== RENDER ===============================
+    function render(t) { LID = 0; const q = K.state(t), r = SC[q.id] ? SC[q.id](q, t) : { s: '' }, mx = K.mix(t);
+      if (mx) r.s = (SC[mx[0]] ? op(1 - mx[1], SC[mx[0]](K.state(t, mx[0]), t).s) : '') + op(mx[1], r.s);      // arrows and labels dissolve together with the picture they belong to
+      let i = K.TITLES.length - 1; while (i > 0 && t < K.TITLES[i].t0 - 1e-6) i--; const a = K.TITLES[i], b = K.TITLES[i - 1], k = i ? ss(t, a.t0, a.t0 + 0.3) : 1, old = i ? 1 - clamp(k * 2) : 0, nw = i ? clamp(k * 2 - 1) : 1;
+      const turn = (f, same) => (same ? f(a) : op(old, b ? f(b) : '') + op(nw, f(a))); let s = DEFS + (r.F || '') + r.s + `<rect x="0" y="0" width="1080" height="640" fill="url(#tb)"/>` + topic();
+      s += turn((z) => title(z.ti), b && b.ti === a.ti) + turn(sub, b && b.su === a.su) + turn((z) => (z.note ? pill(z.note) : ''), b && b.note === a.note) + card(t);
+      document.getElementById('stage').innerHTML = s; if (window.GLR) window.GLR(t); }
+    window.__render = render; window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true }), clock = { t: 0 }; window.__clock = clock;
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl; tl.seek(0); render(0);
+    </script>
+    <script type="module">
+    import * as THREE from 'three';
+    import { buildEngine } from './engine.js';
+    import { buildPlane, buildSlab } from './plane.js';
+    import { buildDeck, buildRoom } from './cockpit.js';
+    import { buildWorld } from './sets.js';
+    import { buildAir } from './air.js';
+    const K = window.CB, { clamp, lerp, ss, V, TAU } = K;
+    const R = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(1080, 1920, false); R.toneMapping = THREE.ACESFilmicToneMapping; R.outputColorSpace = THREE.SRGBColorSpace; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
+    const scene = new THREE.Scene();
+    function envFrom(stops, boxes) { const sc = new THREE.Scene(), geo = new THREE.SphereGeometry(50, 32, 16), col = [], pos = geo.attributes.position, C = stops.map(([y, c]) => [y, new THREE.Color(c)]); for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 50; let k = 0; while (k < C.length - 2 && y > C[k + 1][0]) k++; const u = clamp((y - C[k][0]) / (C[k + 1][0] - C[k][0])), c = C[k][1].clone().lerp(C[k + 1][1], u); col.push(c.r, c.g, c.b); }
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); sc.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }))); for (const [p, s, v] of boxes) { const m = new THREE.Mesh(new THREE.BoxGeometry(...s), new THREE.MeshBasicMaterial({ color: new THREE.Color(v, v, v * 0.98) })); m.position.set(...p); m.lookAt(0, 0, 0); sc.add(m); } const pm = new THREE.PMREMGenerator(R), rt = pm.fromScene(sc, 0.02); pm.dispose(); return rt.texture; }
+    const envSky = envFrom([[-1, '#6b6a5e'], [-0.05, '#a9aca4'], [0.02, '#eef3f7'], [0.4, '#b4cfec'], [1, '#6f9dd4']], [[[-25, 35, 20], [6, 6, 1], 8]]), envStu = envFrom([[-1, '#3a4454'], [0, '#6d7b8f'], [0.5, '#8a9ab0'], [1, '#a9b8cc']], [[[-12, 30, 26], [30, 16, 1], 5], [[-34, 8, 14], [8, 30, 1], 4], [[34, 12, 10], [8, 30, 1], 3], [[0, -10, 40], [40, 6, 1], 2.2]]);
+    const skyMesh = (top, hor, low) => { const g = new THREE.SphereGeometry(20000, 32, 24), col = [], a = new THREE.Color(top), b = new THREE.Color(hor), c = new THREE.Color(low), pos = g.attributes.position; for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 20000, q = y > 0 ? b.clone().lerp(a, Math.pow(y, 0.55)) : b.clone().lerp(c, Math.min(1, -y * 3)); col.push(q.r, q.g, q.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false })); m.renderOrder = -10; m.frustumCulled = false; scene.add(m); return m; };
+    const sky = skyMesh('#2463ad', '#93bce0', '#a9c0cf'), stu = skyMesh('#223149', '#1a2536', '#0a0f17');
+    const hemi = new THREE.HemisphereLight('#dfe9f5', '#6a665c', 1), sun = new THREE.DirectionalLight('#fff3e2', 2.6), lamp = new THREE.DirectionalLight('#dbe8ff', 0); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); scene.add(hemi, sun, sun.target, lamp, lamp.target);
+    const ac = new THREE.Group(); ac.rotation.order = 'YZX'; scene.add(ac); const plane = buildPlane(buildEngine()), slab = buildSlab(), deck = buildDeck(), room = buildRoom(), world = buildWorld(); ac.add(plane.g, slab.g, deck.g); deck.g.position.set(...K.DECK); deck.g.rotation.y = Math.PI / 2; scene.add(world.w, room.g); const air = buildAir(scene, ac, room.g);
+    const fogL = new THREE.Fog('#c9d8e3', 250, 2600), cam = new THREE.PerspectiveCamera();
+    const mixC = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mixT = new THREE.FramebufferTexture(1080, 1920), mixS = new THREE.Scene(), mixM = new THREE.ShaderMaterial({ uniforms: { m: { value: mixT }, a: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D m; uniform float a; varying vec2 v; void main(){ gl_FragColor = vec4(texture2D(m, v).rgb, a); }' }); mixS.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mixM));
+    // dissolve into a shot: both complete pictures are drawn and mixed
+    function GLR(t) { const d = K.mix(t), on = d && d[1] < 0.998; if (on) { draw(t, d[0]); R.copyFramebufferToTexture(mixT); } draw(t, null); if (on) { mixM.uniforms.a.value = 1 - d[1]; R.autoClear = false; R.render(mixS, mixC); R.autoClear = true; } }
+    function draw(t, id0) {
+      const q = K.state(t, id0), { id, F, X, cam: c } = q, rm = !!X.room, dk = !!X.deck, sl = !!X.slab, out = !rm && !sl, gr = ['h1', 'h1b', 'h2', 'f1', 'yr', 'fl'].includes(q.S.sim), dist = V.len(V.sub(c.pos, c.tgt));
+      ac.visible = !rm; ac.rotation.set(F.phi, F.psi + F.be, -F.th); ac.position.set(...K.a2w(F, [0, 0, 0])); plane.g.visible = out && !dk; slab.g.visible = sl; deck.g.visible = dk; room.g.visible = rm; world.w.visible = out; sky.visible = !sl; stu.visible = sl;
+      if (plane.g.visible) { plane.pose(F, X.g); const rps = K.FAN.rate(F), wv = F.wn - K.fly(q.S.sim, t - 1 / 30).wn; plane.spin(TAU * F.fan, rps); plane.roll(F.wn / K.GEAR.Rm, F.wn / K.GEAR.Rn, wv / K.GEAR.Rm / 2, wv / K.GEAR.Rn / 2); }
+      if (sl) { plane.flapPose(slab.fl, F.flap); slab.top.opacity = X.g.top || 0; slab.nose.opacity = X.g.nose || 0; slab.pm.opacity = 0.75 * (X.g.patch || 0); slab.load.visible = X.load > 0.01; slab.load.scale.setScalar(1.35 * Math.max(0.01, X.load || 0)); slab.load.rotation.z = F.th; }
+      if (dk) deck.pose(F, { yoke: ['u1', 'r1'].includes(id) ? 0.3 * ss(t, K.S0(id) + 0.5, K.S0(id) + 1) : 0, lever: X.g.lever, pedal: id === 'y2' ? 0.8 * ss(t, K.T.ped - 0.5, K.T.ped - 0.1) : 0 }, { lever: id === 'd1' });
+      if (rm) room.pose(t); if (out) world.pose(q); air.pose(q);
+      // light
+      const h = clamp((F.pos[1] - 20) / 250); scene.environment = sl ? envStu : envSky; scene.environmentIntensity = sl ? 0.95 : rm ? 0.55 : dk ? 0.75 : 0.72; hemi.intensity = sl ? 1.0 : rm ? 0.85 : dk ? 1.3 : 0.55; R.toneMappingExposure = sl ? 1.12 : 1; fogL.near = gr ? lerp(250, 3000, h) : 3000; fogL.far = gr ? lerp(2600, 16000, h) : 16000; scene.fog = out ? fogL : null;
+      const ext = rm ? 1.3 : dk ? 1.5 : sl ? 4.5 : clamp(dist * 0.6, 9, 26), dir = rm ? [0.55, 1.0, -0.75] : dk ? V.nrm(K.dirW(F, [-0.55, 0.9, 0.75])) : sl ? [-0.35, 0.9, 0.7] : [0.30, 0.85, 0.50], tg = rm ? [0.1, 0.95, -0.35] : dk ? K.a2w(F, K.h2a([-0.4, 0.8, -0.4])) : dist < 24 ? c.tgt : K.a2w(F, [17, 3, 0]), sc = sun.shadow.camera, D = rm || dk ? 8 : 60;
+      sun.intensity = rm ? 2.2 : dk ? 2.6 : 3.1; Object.assign(sc, { left: -ext, right: ext, top: ext, bottom: -ext, near: 0.5, far: D * 2.4 }); sc.updateProjectionMatrix(); sun.shadow.bias = -0.0004; sun.shadow.normalBias = ext > 8 ? 0.03 : ext > 2 ? 0.01 : 0.004; sun.target.position.set(...tg); sun.position.set(tg[0] + dir[0] * D, tg[1] + dir[1] * D, tg[2] + dir[2] * D); sun.target.updateMatrixWorld();
+      lamp.intensity = dk ? 1.6 : rm ? 0.5 : 0; lamp.position.set(...c.pos); lamp.target.position.set(...c.tgt); lamp.target.updateMatrixWorld();
+      cam.fov = c.fov; cam.aspect = 1080 / 1920; cam.near = Math.min(0.5, dist * 0.04); cam.far = 26000; cam.position.set(...c.pos); cam.up.set(...c.up); cam.lookAt(...c.tgt); cam.setViewOffset(1080, 1920, 0, -K.YS, 1080, 1920); cam.updateProjectionMatrix(); sky.position.copy(cam.position); stu.position.copy(cam.position);
+      scene.updateMatrixWorld(true); R.shadowMap.needsUpdate = true; R.render(scene, cam);
+    }
+    window.GLR = GLR; window.__dbg = { THREE, scene, R, cam, plane, slab, deck, room, world, air, ac, K, draw }; window.__render(window.__clock.t); window.__glready = window.__ready = true;
+    </script>
+  </body>
+</html>

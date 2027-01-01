@@ -1,0 +1,3 @@
+#!/bin/sh
+# contact sheet: tools/sheet.sh out.jpg columns width file…
+o=$1; c=$2; w=$3; shift 3; montage "$@" -tile ${c}x -geometry ${w}x+6+6 -background '#222' -fill white -label '%t' "$o"
