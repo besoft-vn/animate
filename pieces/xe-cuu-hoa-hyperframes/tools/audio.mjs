@@ -1,4 +1,4 @@
-// Sound for the narrated scooter film: the voice (voice/voice.wav, final) first; music and effects step back under every word. Every effect sits on the clock of tg-time.js (same clock as the picture).
+// Sound for the narrated scooter film: the voice (voice/voice.wav, final) first; music and effects step back under every word. Every effect sits on the clock of ch-time.js (same clock as the picture).
 // Effects: sfx/*.mp3 (recorded-type sounds only; the soft music bed is the only synthesised part). Converts, levels, loops, mixes, writes audio-raw.wav and audio.wav at −15 LUFS (true peak ≤ −1 dB).
 // usage: node tools/audio.mjs            (SFX=/other/folder to read the effects from elsewhere)
 import fs from 'node:fs';
@@ -7,8 +7,8 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const ROOT_DIR = fileURLToPath(new URL('..', import.meta.url)), SFX = process.env.SFX || path.join(ROOT_DIR, 'sfx'), TARGET = -15;
-for (const f of ['tg-lines.js', 'tg-time.js']) vm.runInThisContext(fs.readFileSync(path.join(ROOT_DIR, f), 'utf8'));
-const K = globalThis.TG, T = K.T, W = K.W, DUR = K.DUR, S0 = (id) => K.SHOT[K.IDX[id]].t0, S1 = (id) => K.SHOT[K.IDX[id]].t1;
+for (const f of ['ch-lines.js', 'ch-time.js']) vm.runInThisContext(fs.readFileSync(path.join(ROOT_DIR, f), 'utf8'));
+const K = globalThis.CH, T = K.T, W = K.W, DUR = K.DUR, S0 = (id) => K.SHOT[K.IDX[id]].t0, S1 = (id) => K.SHOT[K.IDX[id]].t1;
 const SR = 48000, N = Math.ceil(DUR * SR), M = new Float32Array(N), XL = new Float32Array(N), XR = new Float32Array(N), TAU = Math.PI * 2;
 const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const NOTE = { C: 0, 'C#': 1, D: 2, Eb: 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, Bb: 10, B: 11 };
