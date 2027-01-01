@@ -172,7 +172,7 @@ export function buildBike(o = {}) {
   const seat = mesh(new THREE.CapsuleGeometry(0.12, 0.5, 4, 12), paint('#151618', 0.6), [0, 0.86, 0.34], [Math.PI / 2, 0, 0], g); seat.scale.set(1.15, 1, 0.45);
   mesh(roundedBox(0.2, 0.06, 0.06, 0.02), tail, [0, 0.77, 0.9], [0.4, 0, 0], g);
   for (const s of [-1, 1]) mesh(box(0.05, 0.03, 0.04), s < 0 ? ambL : ambR, [s * 0.13, 0.74, 0.92], null, g);
-  mesh(cyl(0.33, 0.33, 0.1, 16, true), trim, [0, R, zr], [0, 0, Math.PI / 2], g).geometry = new THREE.CylinderGeometry(0.33, 0.33, 0.1, 16, 1, true, 3.6, 1.6);
+  { const m2 = trim.clone(); m2.side = THREE.DoubleSide; mesh(gridG(30, 8, (u, v) => { const a = lerp(-0.35, 1.30, u), x = lerp(-1, 1, v), r = R + 0.050 - 0.040 * Math.abs(x) ** 2.6; return [x * 0.074, R + r * Math.cos(a), zr + r * Math.sin(a)]; }), m2, [0, 0, 0], null, g); rod([0, 0.76, 0.86], [0, 0.57, 0.968], 0.014, trim, g, 10); }   // rear mudguard from under the cowl, plate bracket
   mesh(box(0.18, 0.12, 0.01), M({ color: '#eceff2', roughness: 0.5 }), [0, 0.6, 0.98], [0.2, 0, 0], g);
   // footrests (rider), passenger pegs, gear pedal
   const pegs = [-1, 1].map((s) => { const p = new THREE.Group(); p.visible = !(o.detail && s < 0); p.position.set(s * 0.12, 0.3, -0.02); g.add(p); mesh(cyl(0.016, 0.016, 0.13, 8), MAT.chrome, [s * 0.065, 0, 0], [0, 0, Math.PI / 2], p); mesh(cyl(0.022, 0.022, 0.08, 8), MAT.black, [s * 0.10, 0, 0], [0, 0, Math.PI / 2], p); return p; });   // hinged: the left one folds up under a fallen bike

@@ -90,17 +90,24 @@ const browGeo = (fem) => once('brow' + fem, () => surfaceNet((p) => { const x = 
 // ------------------------------------------------------------------ hands (left hand: wrist at the origin, fingers towards −z, palm towards −y, thumb towards +x)
 const POSES0 = { hook: { c: [0.20, 0.95, 0.75], t: [0.08, 0.2] }, fist: { c: [1.15, 1.35, 0.7], t: [0.95, 0.75] }, flat: { c: [0.12, 0.22, 0.15], t: [0.15, 0.1] } };
 // open hand → hooked hand in 8 steps, so fingers close over several frames
-const POSES = { fist: POSES0.fist }, HSTEP = 8; for (let i = 0; i <= HSTEP; i++) { const q = i / HSTEP, m = (a, b) => a.map((v, k) => v + (b[k] - v) * q); POSES['q' + i] = { c: m(POSES0.flat.c, POSES0.hook.c), t: m(POSES0.flat.t, POSES0.hook.t) }; }
+const POSES = { fist: POSES0.fist, grip: POSES0.fist }, HSTEP = 8; for (let i = 0; i <= HSTEP; i++) { const q = i / HSTEP, m = (a, b) => a.map((v, k) => v + (b[k] - v) * q); POSES['q' + i] = { c: m(POSES0.flat.c, POSES0.hook.c), t: m(POSES0.flat.t, POSES0.hook.t) }; }
 const poseKey = (p) => typeof p === 'number' ? 'q' + Math.round(clamp(p) * HSTEP) : p === 'hook' ? 'q8' : p === 'flat' ? 'q0' : p;
+// where the centre of a round grip (radius RG) lies in the closed hand: y below the palm, z in front of the wrist
+const RG = 0.0178; export const HOLLOW = { y: 0.0325, z: 0.075 };
+function gripCaps(x, a, LEN, r) {          // finger bones laid round the grip: each bone just touches the rubber
+  const C = [-HOLLOW.y, -HOLLOW.z], out = []; let R = Math.hypot(a[1] - C[0], a[2] - C[1]), f = Math.atan2(-(a[2] - C[1]), a[1] - C[0]), p = a;
+  for (let k = 0; k < 3; k++) { const r0 = r * (1 - 0.06 * k), rho = Math.min(R - 1e-5, RG + r0 + 0.0012), t = Math.sqrt(R * R - rho * rho), R2 = Math.hypot(rho, LEN[k] - t); f += Math.acos(rho / R) + Math.sign(LEN[k] - t) * Math.acos(rho / R2); R = R2; const b = [x, C[0] + R * Math.cos(f), C[1] - R * Math.sin(f)]; out.push([p, b, r0, r * (0.95 - 0.08 * k)]); p = b; } return out;
+}
 function handGeo(pose) {
   return once('hand' + pose, () => {
     const P = POSES[pose], caps = [], LEN = [[0.040, 0.025, 0.020], [0.045, 0.029, 0.021], [0.041, 0.027, 0.021], [0.032, 0.020, 0.018]];
     for (let i = 0; i < 4; i++) {
       const x = 0.0285 - i * 0.0190, z0 = -0.083 + [0.003, 0, 0.003, 0.010][i]; let a = [x, 0.002, z0], ang = 0; const r = [0.0088, 0.0092, 0.0088, 0.0076][i];
       caps.push([[x * 0.75, 0.003, -0.02], a, 0.011, r * 1.08]);
-      for (let k = 0; k < 3; k++) { ang += P.c[k]; const b = [a[0] - x * 0.02 * k, a[1] - Math.sin(ang) * LEN[i][k], a[2] - Math.cos(ang) * LEN[i][k]]; caps.push([a, b, r * (1 - 0.06 * k), r * (0.95 - 0.08 * k)]); a = b; }
+      if (pose === 'grip') caps.push(...gripCaps(x, a, LEN[i], r)); else for (let k = 0; k < 3; k++) { ang += P.c[k]; const b = [a[0] - x * 0.02 * k, a[1] - Math.sin(ang) * LEN[i][k], a[2] - Math.cos(ang) * LEN[i][k]]; caps.push([a, b, r * (1 - 0.06 * k), r * (0.95 - 0.08 * k)]); a = b; }
     }
     const t0 = [0.022, -0.006, -0.022], t1 = [0.046 - 0.012 * P.t[0], -0.012 - 0.014 * P.t[0], -0.052], t2 = [0.055 - 0.034 * P.t[0], -0.016 - 0.030 * P.t[0], -0.078], t3 = [0.056 - 0.054 * P.t[0], -0.018 - 0.040 * P.t[0], -0.098 - 0.002 * P.t[1]];
+    const at = (x, f, R) => [x, -HOLLOW.y + R * Math.cos(f), -HOLLOW.z - R * Math.sin(f)]; if (pose === 'grip') { t1.splice(0, 3, ...at(0.044, -1.30, 0.0345)); t2.splice(0, 3, ...at(0.050, -2.27, 0.0325)); t3.splice(0, 3, ...at(0.049, -2.95, 0.0300)); }
     const thumb = [[t0, t1, 0.015, 0.0115], [t1, t2, 0.0112, 0.010], [t2, t3, 0.010, 0.0078]];
     return surfaceNet((p) => {
       let d = smin(rbox(p, [0, 0.0, -0.047], [0.039, 0.0135, 0.041], 0.0125), capr(p, [0, 0.0, 0.03], [0, 0, -0.02], 0.0245, 0.022), 0.02);
