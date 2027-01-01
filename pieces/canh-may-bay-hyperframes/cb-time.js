@@ -24,7 +24,7 @@
     tl: W('turn', 'lực'), part: W('turn', 'một'), pullL: W('turn', 'kéo'), curveT: W('turn', 'làm'), right: W('turn', 'rẽ'),
     ask: W('rudder', 'tấm'), ped: W('rudder', 'đạp'), yaw0: W('rudder', 'xoay'), yawL: W('rudder', 'trái'), yawR: W('rudder', 'phải'), coord: W('rudder', 'giúp'), keep: W('rudder', 'giữ'), wx: W('rudder', 'gió'),
     fflap: W('fly', 'cánh'), frot: W('fly', 'mũi'), foff: W('fly', 'rời'), fleft: W('fly', 'nghiêng'), fcl: W('fly', 'những'), flev: W('fly', 'thăng'), fstr: W('fly', 'thẳng'),
-    e1: W('end', 'động'), e2: W('end', 'đôi'), e3: W('end', 'vài'), e4: W('end', 'cả'), card: L1('end') - 0.12,
+    e1: W('end', 'động'), e2: W('end', 'đôi'), e3: W('end', 'vài'), e4: W('end', 'cả'), card: L1('end') - 0.27,
   };
   // ------------------------------------------------------------------ shots: id, start, group (one continuous flight per group), dissolve into this shot (s)
   const SHOT = [
@@ -32,7 +32,7 @@
     ['w1a', start('wing1'), 'w1', 0.4], ['w1', f30(T.slab + 0.55), 'w1', 0.6], ['f1', start('flap'), 'f1', 0.4], ['f2', cut('flap', 'cánh', 4), 'f2', 0.4],
     ['pa', start('parts'), 'pa', 0.4], ['u1', start('up'), 'up', 0.4], ['u2', cut('up', 'tấm'), 'up2', 0.3], ['u3', cut('up', 'thế'), 'up3', 0.3], ['d1', start('down'), 'dn', 0.4], ['d2', f30(T.gentle + 0.55), 'dn', 0.3],
     ['r1', start('roll'), 'ro', 0.4], ['r2', cut('roll', 'tấm'), 'rl', 0.3], ['r3', cut('roll', 'tấm', 2), 'rr', 0.3], ['r4', cut('roll', 'cánh trái bị'), 'ro4', 0.3], ['t1', start('turn'), 'tu', 0.4], ['t2', cut('turn', 'làm'), 'tu', 0.5], ['t3', cut('turn', 'rẽ'), 'tr', 0.4],
-    ['y1', start('rudder'), 'yw', 0.4], ['y2', cut('rudder', 'phi'), 'yw', 0.3], ['y3', cut('rudder', 'xoay'), 'yw3', 0.3], ['y4', cut('rudder', 'giúp'), 'yt', 0.3], ['y5', cut('rudder', 'và'), 'yr', 0.4], ['fly', start('fly'), 'fl', 0.4],
+    ['y1', start('rudder'), 'yw', 0.4], ['y2', cut('rudder', 'phi'), 'yw', 0.3], ['y3', cut('rudder', 'xoay'), 'yw3', 0.3], ['y4', cut('rudder', 'giúp') + 0.3, 'yt', 0.3], ['y5', cut('rudder', 'và'), 'yr', 0.4], ['fly', start('fly'), 'fl', 0.4],
   ].map(([id, t0, sim, dis]) => ({ id, t0, sim, dis })); SHOT.forEach((s, i) => { s.t1 = i < SHOT.length - 1 ? SHOT[i + 1].t0 : DUR; });
   const IDX = Object.fromEntries(SHOT.map((s, i) => [s.id, i])), shotAt = (t) => { let i = SHOT.length - 1; while (i > 0 && t < SHOT[i].t0 - 1e-6) i--; return SHOT[i]; }, S0 = (id) => SHOT[IDX[id]].t0, S1 = (id) => SHOT[IDX[id]].t1;
   // ------------------------------------------------------------------ flight
@@ -47,18 +47,19 @@
     h2: { v: 82, flap: () => 1, alt: 95, th: 11 * DEG, ga: 7 * DEG, thr: 1, gear: 1 }, h2b: { v: 110, alt: HI, thr: 0.7 }, hd: {},
     w1: { v: 90, alt: HI, th: 7 * DEG, ga: 0, thr: 0.7 },
     f1: { v: 9, ground: 1, thr: 0.35, flap: (t) => ss(t, T.out - 0.1, T.out + 1.5) }, f2: { v: 75, alt: HI, th: 7 * DEG, ga: 0, flap: (t) => ss(t, T.wide - 0.35, T.bent + 0.6) },
-    pa: { v: 110, alt: HI, thr: 0.7, w: (t) => 0.5 * bump(t, T.bit - 0.1, T.bit + 1.1, 0.25) - 0.5 * bump(t, T.bit + 1.1, T.bit + 2.3, 0.25), c: (t) => 0.5 * bump(t, T.bit - 0.1, T.bit + 1.1, 0.25) - 0.5 * bump(t, T.bit + 1.1, T.bit + 2.3, 0.25), r: (t) => 0.4 * bump(t, T.bit - 0.1, T.bit + 1.1, 0.25) - 0.4 * bump(t, T.bit + 1.1, T.bit + 2.3, 0.25), gw: 9 * DEG, gc: 3 * DEG },
+    // one panel, one direction: the elevators tilt up on "lệch đi", are held in the close view, and the nose comes up while the camera draws back
+    pa: { v: 110, alt: HI, thr: 0.7, k: (t) => lerp(0.22, 1.5, ss(t, T.wind - 0.1, T.wind + 0.4)), c: (t) => 0.85 * ss(t, T.bit - 0.05, T.bit + 0.4) * (1 - ss(t, T.wind + 0.9, T.wind + 1.5)), thT: 13 * DEG },
     // pull: the same moment shown three times (deck, tail from close by, whole aircraft); each time from neutral, so column, elevators and nose agree in every shot
     up: { v: 100, alt: HI, thr: 0.6, k: () => 0.30, c: (t) => ss(t, T.pull - 0.05, T.pull + 1.0), gc: 5 * DEG }, up2: { v: 100, alt: HI, thr: 0.6, k: () => 0.16, c: (t) => ss(t, T.elev - 0.08, T.elev + 0.75), gc: 5 * DEG },
     up3: { v: 100, alt: HI, c: (t) => bump(t, S0('u3') + 0.25, T.moreL + 0.1, 0.5), thT: 14 * DEG, thr: (t) => lerp(0.6, 1, ss(t, T.thr - 0.1, T.thr + 0.8)) },
     dn: { v: 105, alt: HI, k: (t) => lerp(1, 1.8, ss(t, T.gentle + 0.2, T.gentle + 0.7)), c: (t) => -0.6 * bump(t, T.gentle - 0.1, T.nose2 + 0.75, 0.4), thT: -3.0 * DEG, thr: (t) => lerp(0.7, 0.12, ss(t, T.less - 0.05, T.less + 1.1)) },
     // wheel to the left: again the same moment from neutral in each shot (deck, left aileron, right aileron, whole aircraft)
-    ro: { v: 105, alt: HI, thr: 0.7, k: () => 0.14, w: (t) => ss(t, T.yoke - 0.05, T.yoke + 0.75) }, rl: { v: 105, alt: HI, thr: 0.7, k: () => 0.10, w: (t) => ss(t, T.ailL - 0.08, T.ailL + 0.5) }, rr: { v: 105, alt: HI, thr: 0.7, k: () => 0.10, w: (t) => ss(t, T.ailR - 0.08, T.ailR + 0.5) },
+    ro: { v: 105, alt: HI, thr: 0.7, k: () => 0.14, w: (t) => ss(t, T.yoke - 0.05, T.yoke + 0.75) }, rl: { v: 105, alt: HI, thr: 0.7, k: () => 0.10, w: (t) => ss(t, T.ailL - 0.45, T.ailL + 0.05) }, rr: { v: 105, alt: HI, thr: 0.7, k: () => 0.10, w: (t) => ss(t, T.ailR - 0.35, T.ailR + 0.15) },
     ro4: { v: 105, alt: HI, thr: 0.7, w: (t) => bump(t, S0('r4') + 0.05, T.all + 0.9, 0.5), phT: 27 * DEG },
     tu: { v: 105, alt: HI, ph: 27 * DEG, thr: 0.7, k: (t) => lerp(1, 4, ss(t, S0('t2') - 0.3, S0('t2') + 0.6)) },
     tr: { v: 105, alt: HI, thr: 0.7, k: () => 2, w: (t) => -bump(t, S0('t3') - 0.15, T.right + 1.15, 0.35), phT: -27 * DEG },
     yw: { v: 105, alt: HI, thr: 0.7, r: (t) => ss(t, T.ped - 0.05, T.ped + 0.45) },
-    yw3: { v: 105, alt: HI, thr: 0.7, r: (t) => bump(t, T.yaw0 - 0.05, T.yawR - 0.25, 0.4) - bump(t, T.yawR - 0.28, S0('y4') + 0.4, 0.35) },
+    yw3: { v: 105, alt: HI, thr: 0.7, r: (t) => bump(t, T.yaw0 - 0.05, T.yawR - 0.52, 0.4) - bump(t, T.yawR - 0.58, S0('y4') + 0.7, 0.35) },
     yt: { v: 105, alt: HI, thr: 0.7, k: () => 1.6, w: (t) => 0.8 * bump(t, S0('y4') - 0.6, S0('y4') + 1.5, 0.3), phT: 24 * DEG },
     yr: { v: 52, acc: 1.6, flap: () => 1, ground: 1, thr: 1, xw: 1, k: () => 0.5, be: 3.5 * DEG, r: (t) => -0.75 * ss(t, T.keep - 0.1, T.keep + 0.7), w: (t) => 0.35 * ss(t, T.keep - 0.1, T.keep + 0.7) },
     fl: { v: 0, ground: 1, thr: (t) => lerp(0.35, 1, ss(t, T.fflap + 0.9, T.fflap + 1.5)) - 0.3 * ss(t, T.fleft - 0.6, T.fleft + 0.6), flap: (t) => ss(t, T.fflap - 0.15, T.fflap + 0.95) * (1 - ss(t, T.fleft - 0.7, T.fleft + 0.5)),
@@ -105,17 +106,17 @@
     h2a: ['H', [0, [12.5, -4.2, 15.5], [18.6, 1.3, 0.4], 46], [1, [26, -4.6, 15], [19.3, 1.5, 0.6], 46]],
     h2b: ['H', [0, [98, 21, 10], [18, 2.5, 0], 40], [1, [93, 16, 3], [18, 2.5, 0], 40]],
     hd: ['R', [0, [0.02, 1.27, -2.10], [0.06, 1.085, -0.50], 47], [0.4, [0.04, 1.22, -2.02], [0.05, 1.085, -0.50], 44], [1, [0.05, 1.20, -1.98], [0.04, 1.10, -0.50], 43]],
-    w1a: ['H', [0, [4, 9.0, 34], [17, 2.4, 4.5], 44], [1, [15.0, 5.6, 27.5], [20.1, 2.7, 8.6], 34]],
-    w1: ['H', [0, [15.0, 5.6, 27.5], [20.1, 2.7, 8.6], 34], [T.curve + 0.1, [18.0, 4.3, 27.5], [20.1, 2.6, 8.5], 29], [T.turn, [19.5, 3.5, 27.5], [20.2, 2.55, 8.5], 29], [T.below + 0.6, [19.4, 3.4, 27.2], [20.15, 2.55, 8.5], 29], [T.sq + 0.6, [17.2, 3.9, 25.4], [19.6, 1.90, 8.9], 27.5], [S0('f1') + 0.5, [16.6, 3.7, 25.0], [19.6, 1.90, 8.9], 27.5]],
+    w1a: ['H', [0, [4, 17, 32], [17, 2.4, 5.5], 42], [1, [14.5, 10.5, 27], [20.0, 2.7, 8.4], 34]],
+    w1: ['H', [0, [14.5, 10.5, 27], [20.0, 2.7, 8.4], 34], [T.curve + 0.9, [18.0, 4.3, 27.5], [20.1, 2.6, 8.5], 29], [T.turn, [19.5, 3.5, 27.5], [20.2, 2.55, 8.5], 29], [T.below + 0.6, [19.4, 3.4, 27.2], [20.15, 2.55, 8.5], 29], [T.sq + 0.6, [17.2, 3.9, 25.4], [19.6, 1.90, 8.9], 27.5], [S0('f1') + 0.5, [16.6, 3.7, 25.0], [19.6, 1.90, 8.9], 27.5]],
     f1: ['A', [0, [36, 9.0, 20], [21.0, 2.5, 6.4], 37], [1, [32, 6.3, 17], [21.0, 2.3, 6.2], 37]],
     f2: ['H', [0, [19.4, 3.5, 27.5], [20.15, 2.55, 8.5], 29], [1, [19.6, 3.3, 27.5], [20.25, 2.5, 8.5], 29]],
-    pa: ['H', [0, [84, 24, 30], [20, 2.5, 0], 40], [T.small + 0.3, [78, 20, 30], [23, 3, 1], 38], [T.wingE + 0.1, [45, 9.5, 25], [22.4, 2.9, 10.5], 34], [T.tailE - 0.1, [47, 9.5, 23], [24, 3.4, 9.0], 34], [T.tailE + 0.55, [60, 10.5, 15], [35.6, 6.6, 0], 34], [T.bit - 0.1, [66, 11, 12], [34, 6, 0], 36], [T.bit + 1.1, [90, 17, 6], [22, 4, 0], 40], [S1('pa'), [88, 16, 3], [22, 4, 0], 40]],
+    pa: ['H', [0, [84, 24, 30], [20, 2.5, 0], 40], [T.small + 0.3, [78, 20, 30], [23, 3, 1], 38], [T.wingE + 0.1, [45, 9.5, 25], [22.4, 2.9, 10.5], 34], [T.tailE - 0.1, [47, 9.5, 23], [24, 3.4, 9.0], 34], [T.tailE + 0.55, [60, 10.5, 15], [35.6, 6.6, 0], 34], [T.bit - 0.15, [42.5, 4.35, 11.0], [38.15, 4.4, 5.2], 38], [T.wind - 0.1, [42.3, 4.3, 10.8], [38.15, 4.4, 5.2], 38], [T.wind + 1.0, [59, 6, 80], [22.3, 4.0, 0], 47], [S1('pa') + 0.4, [57, 5, 84], [22.3, 4.0, 0], 47]],
     u1: ['D', [0, [0.74, 1.56, 0.44], [-0.50, 0.80, -0.55], 48], [1, [0.60, 1.50, 0.34], [-0.50, 0.78, -0.55], 46]],
     u2: ['A', [0, [42.2, 5.75, 10.8], [37.7, 5.0, 5.3], 37], [1, [41.9, 5.7, 10.5], [37.7, 5.0, 5.3], 36]],
     u3: ['H', [0, [35, 1, 92], [20.3, 4.0, 0], 49], [1, [43, -10, 102], [20, 3.0, 0], 47]],
     d1: ['D', [0, [0.95, 1.55, 0.44], [-0.14, 0.76, -0.52], 50], [1, [0.85, 1.50, 0.38], [-0.14, 0.76, -0.50], 47]],
     d2: ['S', [0, [20, 1, 96], [20.2, -4.0, 0], 45], [1, [22, 1, 99], [20.2, -4.0, 0], 46]],
-    r1: ['D', [0, [0.40, 1.64, 0.52], [-0.50, 0.86, -0.55], 47], [1, [0.16, 1.60, 0.46], [-0.51, 0.84, -0.55], 45]],
+    r1: ['D', [0, [0.40, 1.64, 0.52], [-0.42, 0.86, -0.55], 47], [1, [0.16, 1.60, 0.46], [-0.51, 0.84, -0.55], 45]],
     r2: ['A', [0, [25.2, 3.72, 15.2], [21.3, 3.03, 12.2], 42], [1, [24.9, 3.66, 15.2], [21.3, 3.03, 12.2], 41]],
     r3: ['A', [0, [25.2, 3.72, -15.2], [21.3, 3.03, -12.2], 42], [1, [24.9, 3.66, -15.2], [21.3, 3.03, -12.2], 41]],
     r4: ['H', [0, [88, 12, 3], [18, 3.5, 0], 41], [1, [93, 9, 2], [18, 3.5, 0], 41]],
@@ -141,12 +142,11 @@
   const pulse = (t, a, b, e = 0.25) => ss(t, a - 0.1, a - 0.1 + e) * (1 - ss(t, b, b + e + 0.1));
   function fx(id, t) { const g = {}, o = { g, dim: 0, slab: 0, deck: 0, room: 0, air: {}, arr: [] }, p = (a, b, e) => pulse(t, a, b, e);
     if (id === 'hd') o.room = 1; if (['u1', 'd1', 'r1', 'y2'].includes(id)) o.deck = 1;
-    if (id === 'w1a') { g.slice = ss(t, S0('w1a') + 0.3, S0('w1a') + 0.8); }
     if (id === 'w1' || id === 'f2') { o.slab = 1; o.dim = 1; }
     if (id === 'w1') { g.top = p(T.curve, T.curve + 1.1); g.nose = p(T.nose, T.nose + 1.2); o.air.sec = ss(t, S0('w1') + 0.5, S0('w1') + 1.2) * (1 - ss(t, T.sq - 0.2, T.sq + 0.5)); o.press = [ss(t, T.above - 0.25, T.above + 0.2), ss(t, T.below - 0.25, T.below + 0.2)]; o.pOff = 1 - ss(t, T.sq + 1.0, T.sq + 1.6); g.patch = ss(t, T.sq - 0.1, T.sq + 0.3); o.load = ss(t, T.half - 0.75, T.half - 0.1); o.fDown = ss(t, T.down - 0.1, T.down + 0.35) * (1 - ss(t, start('wing2') - 0.1, start('wing2') + 0.3)); o.fUp = ss(t, T.upf - 0.1, T.upf + 0.35) * (1 - ss(t, T.above - 0.6, T.above - 0.2)); }
     if (id === 'f2') { o.air.sec = 1; o.fUp = 1; }
     if (id === 'f1') { g.flap = 0.85 * ss(t, T.out - 0.9, T.out - 0.4); }
-    if (id === 'pa') { const all = ss(t, T.small - 0.1, T.small + 0.3); g.ail = all * (1 - 0.0 * t); g.elev = g.rud = all; const hw = p(T.wingE, T.tailE - 0.15), ht = p(T.tailE, T.bit - 0.3); g.ail *= 1 - 0.75 * ht; g.elev *= 1 - 0.75 * hw; g.rud *= 1 - 0.75 * hw; }
+    if (id === 'pa') { const all = ss(t, T.small - 0.1, T.small + 0.3);  g.ail = all * (1 - 0.0 * t); g.elev = g.rud = all; const hw = p(T.wingE, T.tailE - 0.15), ht = p(T.tailE, T.bit - 0.3); g.ail *= 1 - 0.75 * ht; g.elev *= 1 - 0.75 * hw; g.rud *= 1 - 0.75 * hw; const one = 1 - ss(t, T.bit - 0.45, T.bit - 0.05); g.ail *= one; g.rud *= one; }
     if (id === 'u2') { g.elev = ss(t, S0('u2'), S0('u2') + 0.3); o.air.tail = 1; o.tailF = ss(t, T.press - 0.1, T.press + 0.3); }
     if (id === 'u3') { g.elev = 1 - ss(t, T.moreL, T.moreL + 0.5); o.noseA = ss(t, T.nup - 0.5, T.nup - 0.1) * (1 - ss(t, T.moreL + 0.7, T.moreL + 1.1)); o.liftA = ss(t, T.moreL - 0.1, T.moreL + 0.3) * (1 - 0.0); o.thrA = ss(t, T.thr - 0.1, T.thr + 0.5); o.trail = 1; }
     if (id === 'd1') g.lever = p(T.less, T.nose2 - 0.3); if (id === 'd2') o.trail = 1;
@@ -165,6 +165,7 @@
     [0, 'Cái gì nâng máy bay?', 'Động cơ chỉ đẩy về phía trước', ''], [S0('h1b'), 'Cái gì nâng máy bay?', 'Nặng như vậy mà vẫn bay lên', ''], [S0('h2a'), 'Lái bằng gì trên trời?', 'Không còn mặt đường để bám', ''], [S0('h2b'), 'Lái bằng gì trên trời?', 'Lên, xuống, trái, phải', ''],
     [S0('hd'), 'Thử với bàn tay', 'Nghiêng mép trước lên một chút', 'chậm lại'], [T.bend - 0.1, 'Thử với bàn tay', 'Gió xuống dưới, tay lên trên', 'chậm lại'], [S0('w1a'), 'Cánh máy bay', 'Cũng bẻ gió xuống dưới', ''], [S0('w1'), 'Cánh máy bay', 'Cũng bẻ gió xuống dưới', 'chậm lại'], [start('wing2'), 'Áp suất', 'Trên ép yếu, dưới ép mạnh', 'minh hoạ'], [T.sq - 0.1, 'Khoẻ đến mức nào?', 'Trên mỗi mét vuông cánh', 'minh hoạ'],
     [S0('f1'), 'Cánh tà', 'Cho lúc bay chậm', ''], [S0('f2'), 'Cánh tà', 'Rộng hơn, cong hơn, nâng khoẻ hơn', 'chậm lại'], [S0('pa'), 'Các tấm điều khiển', 'Ở mép sau của cánh và đuôi', ''],
+    [T.bit - 0.15, 'Các tấm điều khiển', 'Lệch một chút là đủ', 'chậm lại'], [T.wind + 0.1, 'Các tấm điều khiển', 'Lệch một chút là đủ', ''],
     [S0('u1'), 'Bay lên', 'Kéo cần lái về phía mình', ''], [S0('u2'), 'Bay lên', 'Gió ép đuôi xuống', 'chậm lại'], [S0('u3'), 'Bay lên', 'Mũi ngóc lên, cánh nâng mạnh hơn', ''], [S0('d1'), 'Bay xuống', 'Bớt sức đẩy, hạ nhẹ mũi', ''],
     [S0('r1'), 'Rẽ trái', 'Xoay cần lái sang trái', ''], [S0('r2'), 'Rẽ trái', 'Một bên vểnh lên, một bên cụp xuống', 'chậm lại'], [T.wl - 0.1, 'Rẽ trái', 'Cả máy bay nghiêng sang trái', ''], [S0('t1'), 'Nghiêng để rẽ', 'Lực nâng cũng nghiêng theo', ''], [S0('t2'), 'Nghiêng để rẽ', 'Bay theo một đường vòng rộng', 'tua nhanh'], [S0('t3'), 'Rẽ phải', 'Mọi thứ đảo lại', ''],
     [S0('y1'), 'Tấm đứng ở đuôi', 'Để làm gì?', ''], [S0('y2'), 'Tấm đứng ở đuôi', 'Lái bằng bàn đạp chân', ''], [S0('y3'), 'Tấm đứng ở đuôi', 'Xoay mũi sang trái, sang phải', ''], [S0('y4'), 'Tấm đứng ở đuôi', 'Giúp vòng rẽ được êm', ''], [S0('y5'), 'Gió thổi ngang', 'Giữ mũi thẳng theo đường băng', ''],
