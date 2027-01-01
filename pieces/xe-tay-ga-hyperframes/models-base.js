@@ -89,10 +89,16 @@ const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const sm3 = (q) => { q = clamp(q); return q * q * (3 - 2 * q); };
 // surface from a function of (u, v), 0…1
 const gridG = (nu, nv, f) => { const P = [], I = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(...f(i / nu, j / nv)); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; I.push(a, c, b, b, c, d); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
+// like sideExtrude, with the outline rounded into a closed spline and a fine bevel (close-ups)
+function softExtrude(pts, width, bevel = 0.02) {
+  const P = pts.map((p) => new THREE.Vector3(p[0], p[1], 0)), q = P.flatMap((a, i) => { const b = P[(i + 1) % P.length]; return [0.14, 0.5, 0.86].map((u) => a.clone().lerp(b, u)); }), c = new THREE.CatmullRomCurve3(q, true, 'centripetal').getPoints(150).slice(0, -1);
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(c.map((v) => new THREE.Vector2(v.x, v.y))), { depth: width - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 6 }); g.translate(0, 0, -(width - 2 * bevel) / 2); g.rotateY(-Math.PI / 2); return smoothN(g, 35);
+}
 export function buildBike(o = {}) {
   const body = M({ color: o.body || '#b8bfc8', roughness: 0.28, metalness: 0.55 }), trim = paint('#1c1e22', 0.5), grey = paint('#9aa1a9', 0.45);
   const ambL = M({ color: '#ff9b2a', roughness: 0.3, emissive: '#ff8a00', emissiveIntensity: 0 }), ambR = M({ color: '#ff9b2a', roughness: 0.3, emissive: '#ff8a00', emissiveIntensity: 0 });
   const tail = M({ color: '#b81a1a', roughness: 0.3, emissive: '#ff1a10', emissiveIntensity: 0.3 }), head = M({ color: '#f4f7fa', roughness: 0.1, emissive: '#fff4d6', emissiveIntensity: 0.6 });
+  const SE = o.detail ? softExtrude : sideExtrude;   // close-ups: rounded panels
   const root = new THREE.Group();               // world placement
   const g = new THREE.Group(); root.add(g);     // lean / bob
   const WB = 1.23, zf = -WB / 2, zr = WB / 2, R = 0.3, spokes = [], blurs = [];
@@ -138,18 +144,19 @@ export function buildBike(o = {}) {
     mesh(box(0.05, 0.03, 0.04), s < 0 ? ambL : ambR, [s * 0.13, 0.06, -0.13], null, steer);   // front indicators
   }
   // leg shield / front body (underbone), underbone frame cover, footboard
-  mesh(sideExtrude([[-0.42, 0.90], [-0.34, 0.92], [-0.28, 0.62], [-0.18, 0.4], [0.02, 0.36], [0.05, 0.46], [-0.12, 0.52], [-0.26, 0.86], [-0.36, 0.94]], 0.20, 0.03), body, [0, 0, 0], null, g);
+  mesh(SE([[-0.42, 0.90], [-0.34, 0.92], [-0.28, 0.62], [-0.18, 0.4], [0.02, 0.36], [0.05, 0.46], [-0.12, 0.52], [-0.26, 0.86], [-0.36, 0.94]], 0.20, 0.03), body, [0, 0, 0], null, g);
   { // front shield: nose ahead of the fork, sides swept back into two leg shields, open in the middle for the wheel; dark inner face, light strip
     const m2 = body.clone(), dk = trim.clone(); m2.side = THREE.DoubleSide; dk.side = THREE.DoubleSide;
     const sh = (off) => (u, v) => { const x = lerp(-1, 1, u), ax = Math.abs(x), lo = 0.675 - 0.285 * sm3((ax - 0.40) / 0.34) + 0.10 * Math.max(0, ax - 0.80), hi = 0.985 - 0.045 * ax * ax, y = lerp(lo, hi, v), n = clamp((0.985 - y) / 0.31), w = 0.215 + 0.015 * Math.sin(Math.PI * clamp((y - 0.42) / 0.55)); return [x * w, y, lerp(-0.500, -0.600, Math.sin(n * Math.PI / 2)) + 0.030 * Math.max(0, n - 1) + 0.215 * ax ** 1.7 + off]; };
     mesh(smoothN(gridG(40, 18, sh(0)), 60), m2, [0, 0, 0], null, g); mesh(gridG(24, 10, sh(0.014)), dk, [0, 0, 0], null, g);
     const f = sh(-0.004), line = (v0, v1, u0, u1, m) => mesh(gridG(24, 2, (a, c) => f(lerp(u0, u1, a), lerp(v0, v1, c))), m, [0, 0, 0], null, g, false); const wh = paint('#eef1f4', 0.4); wh.side = THREE.DoubleSide; line(0.52, 0.60, 0.10, 0.36, wh); line(0.52, 0.60, 0.64, 0.90, wh); line(0.10, 0.34, 0.415, 0.585, dk); }
-  // engine: crankcase + cylinder with fins + magneto cover
-  mesh(roundedBox(0.24, 0.24, 0.34, 0.05), grey, [0, 0.33, 0.03], null, g);
-  const cylG = new THREE.Group(); cylG.position.set(0, 0.36, -0.17); cylG.rotation.x = 1.25; g.add(cylG);
+  // engine: crankcase + cylinder with fins + magneto cover (left out with o.detail: sets.js builds the close-up engine)
+  const gE = new THREE.Group(); g.add(gE); gE.visible = !o.detail;
+  mesh(roundedBox(0.24, 0.24, 0.34, 0.05), grey, [0, 0.33, 0.03], null, gE);
+  const cylG = new THREE.Group(); cylG.position.set(0, 0.36, -0.17); cylG.rotation.x = 1.25; gE.add(cylG);
   for (let i = 0; i < 5; i++) mesh(box(0.17, 0.012, 0.15), grey, [0, -0.02 + i * 0.03, 0], null, cylG);
   mesh(box(0.11, 0.15, 0.1), MAT.steel, [0, 0.04, 0], null, cylG);
-  mesh(cyl(0.1, 0.1, 0.04, 20), MAT.alu, [-0.13, 0.33, 0.06], [0, 0, Math.PI / 2], g);
+  mesh(cyl(0.1, 0.1, 0.04, 20), MAT.alu, [-0.13, 0.33, 0.06], [0, 0, Math.PI / 2], gE);
   // exhaust: header pipe under the engine to a muffler on the right, heat shield, chrome tip
   const ex = new THREE.CatmullRomCurve3([[0.03, 0.3, -0.24], [0.06, 0.16, -0.2], [0.12, 0.13, 0.0], [0.16, 0.2, 0.22]].map((p) => new THREE.Vector3(...p)));
   mesh(new THREE.TubeGeometry(ex, 16, 0.022, 8), MAT.steel, [0, 0, 0], null, g);
@@ -158,17 +165,17 @@ export function buildBike(o = {}) {
   rod([0.18, 0.34, 0.74], [0.185, 0.357, 0.8], 0.032, MAT.chrome, g, 12);
   // swingarm, rear shocks, chain case
   for (const s of [-1, 1]) { rod([s * 0.1, 0.32, 0.12], [s * 0.1, R, zr], 0.022, trim, g); rod([s * 0.115, R + 0.03, zr - 0.04], [s * 0.115, 0.76, zr - 0.2], 0.026, MAT.chrome, g); rod([s * 0.115, 0.52, zr - 0.1], [s * 0.115, 0.7, zr - 0.18], 0.034, MAT.red, g); }
-  mesh(roundedBox(0.04, 0.1, 0.6, 0.02), trim, [-0.13, 0.3, 0.34], [0.03, 0, 0], g);
+  mesh(roundedBox(0.04, 0.1, 0.6, 0.02), trim, [-0.13, 0.3, 0.34], [0.03, 0, 0], gE);
   // rear body: side covers + seat base + rear cowl, seat, tail light, rear mudguard, plate
-  mesh(sideExtrude([[-0.12, 0.5], [-0.05, 0.8], [0.84, 0.86], [0.9, 0.74], [0.6, 0.62], [0.3, 0.5]], 0.3, 0.03), body, [0, 0, 0], null, g);
-  mesh(sideExtrude([[-0.05, 0.5], [0.05, 0.66], [0.3, 0.62], [0.25, 0.48]], 0.33, 0.02), trim, [0, 0, 0], null, g);
+  mesh(SE([[-0.12, 0.5], [-0.05, 0.8], [0.84, 0.86], [0.9, 0.74], [0.6, 0.62], [0.3, 0.5]], 0.3, 0.03), body, [0, 0, 0], null, g);
+  mesh(SE([[-0.05, 0.5], [0.05, 0.66], [0.3, 0.62], [0.25, 0.48]], 0.33, 0.02), trim, [0, 0, 0], null, g);
   const seat = mesh(new THREE.CapsuleGeometry(0.12, 0.5, 4, 12), paint('#151618', 0.6), [0, 0.86, 0.34], [Math.PI / 2, 0, 0], g); seat.scale.set(1.15, 1, 0.45);
   mesh(roundedBox(0.2, 0.06, 0.06, 0.02), tail, [0, 0.77, 0.9], [0.4, 0, 0], g);
   for (const s of [-1, 1]) mesh(box(0.05, 0.03, 0.04), s < 0 ? ambL : ambR, [s * 0.13, 0.74, 0.92], null, g);
   mesh(cyl(0.33, 0.33, 0.1, 16, true), trim, [0, R, zr], [0, 0, Math.PI / 2], g).geometry = new THREE.CylinderGeometry(0.33, 0.33, 0.1, 16, 1, true, 3.6, 1.6);
   mesh(box(0.18, 0.12, 0.01), M({ color: '#eceff2', roughness: 0.5 }), [0, 0.6, 0.98], [0.2, 0, 0], g);
   // footrests (rider), passenger pegs, gear pedal
-  const pegs = [-1, 1].map((s) => { const p = new THREE.Group(); p.position.set(s * 0.12, 0.3, -0.02); g.add(p); mesh(cyl(0.016, 0.016, 0.13, 8), MAT.chrome, [s * 0.065, 0, 0], [0, 0, Math.PI / 2], p); mesh(cyl(0.022, 0.022, 0.08, 8), MAT.black, [s * 0.10, 0, 0], [0, 0, Math.PI / 2], p); return p; });   // hinged: the left one folds up under a fallen bike
+  const pegs = [-1, 1].map((s) => { const p = new THREE.Group(); p.visible = !(o.detail && s < 0); p.position.set(s * 0.12, 0.3, -0.02); g.add(p); mesh(cyl(0.016, 0.016, 0.13, 8), MAT.chrome, [s * 0.065, 0, 0], [0, 0, Math.PI / 2], p); mesh(cyl(0.022, 0.022, 0.08, 8), MAT.black, [s * 0.10, 0, 0], [0, 0, Math.PI / 2], p); return p; });   // hinged: the left one folds up under a fallen bike
   mesh(cyl(0.016, 0.016, 0.24, 8), MAT.chrome, [0, 0.3, -0.02], [0, 0, Math.PI / 2], g);
   mesh(cyl(0.012, 0.012, 0.36, 6), MAT.chrome, [0, 0.36, 0.42], [0, 0, Math.PI / 2], g);
   // rider

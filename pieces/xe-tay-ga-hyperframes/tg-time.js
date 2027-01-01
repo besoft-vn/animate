@@ -52,7 +52,7 @@
   const PH = { g1: 0 }; PH.g2 = mesh2(GEAR.z1, PH.g1, angOf(SH, CT), GEAR.z2); PH.g3 = 0; PH.g4 = mesh2(GEAR.z3, PH.g3, angOf(CT, AX), GEAR.z4);
   // ------------------------------------------------------------------ shots
   const c = (id, w, n, fb) => W(id, w, n, fb);
-  const S = [['h1a', 0], ['h1b', c('hook1', 'còn', 1, 0.42) - 0.1], ['h1c', c('hook1', 'và', 1, 0.7) - 0.1], ['h2', L0('hook2') - 0.15], ['open1', L0('open1') - 0.2], ['idea1', L0('idea1') - 0.2], ['idea2', L0('idea2') - 0.2], ['front1', L0('front1') - 0.2], ['front2', L0('front2') - 0.2], ['front3', L0('front3') - 0.2], ['rear1', L0('rear1') - 0.2], ['rear2', L0('rear2') - 0.2], ['hill1a', L0('hill1') - 0.2], ['hill1b', c('hill1', 'lò', 1, 0.36) - 0.15], ['idle1', L0('idle1') - 0.2], ['clutch1', L0('clutch1') - 0.2], ['clutch2', L0('clutch2') - 0.2], ['fly', L0('fly1') - 0.2], ['end', L0('end') - 0.15]];
+  const S = [['h1a', 0], ['h1b', c('hook1', 'còn', 1, 0.42) - 0.1], ['h1c', c('hook1', 'và', 1, 0.7) - 0.1], ['h2', L0('hook2') - 0.15], ['open1', L0('open1') - 0.2], ['idea1', L0('idea1') - 0.2], ['idea2', L0('idea2') - 0.2], ['front1', L0('front1') - 0.2], ['front2', L0('front2') - 0.2], ['front3', L0('front3') - 0.2], ['rear1', L0('rear1') - 0.2], ['rear2', L0('rear2') - 0.2], ['hill1a', L0('hill1') - 0.2], ['hill1r', c('hill1', 'lại', 1, 0.16) - 0.06], ['hill1b', c('hill1', 'lò', 1, 0.36) - 0.15], ['hill1c', c('hill1', 'và', 2, 0.85) - 0.10], ['idle1', L0('idle1') - 0.2], ['clutch1', L0('clutch1') - 0.2], ['clutch2', L0('clutch2') - 0.2], ['fly', L0('fly1') - 0.2], ['end', L0('end') - 0.15]];
   const SHOT = S.map(([id, t], i) => ({ id, i, t0: Math.round(t * 30) / 30, t1: i < S.length - 1 ? Math.round(S[i + 1][1] * 30) / 30 : DUR })), IDX = Object.fromEntries(SHOT.map((s) => [s.id, s.i])), shotAt = (t) => { let k = SHOT.length - 1; while (k > 0 && t < SHOT[k].t0 - 1e-6) k--; return SHOT[k]; }, S0 = (id) => SHOT[IDX[id]].t0, S1 = (id) => SHOT[IDX[id]].t1;
   // ------------------------------------------------------------------ word times used by picture, titles and sound
   const T = {
@@ -61,7 +61,7 @@
     half: c('front1', 'nửa', 1, 0.15), close: [c('front1', 'ép', 1, 0.42), c('front1', 'khi', 2, 0.68) - 0.35], open: [c('front1', 'tách', 1, 0.75), L1('front1') - 0.1],
     rollers: c('front2', ['con', 'viên'], 1, 0.55), ramps: c('front2', 'rãnh', 1, 0.8), fling: c('front3', 'văng', 1, 0.42), slide: c('front3', 'trượt', 1, 0.62), push: c('front3', 'đẩy', 1, 0.75),
     r1out: c('rear1', 'chạy', 1, 0.33), r1pull: c('rear1', 'kéo', 1, 0.62), r1in: c('rear1', 'tụt', 1, 0.83), r2up: c('rear2', 'puly', 1, 0.1), r2end: c('rear2', 'mà', 1, 0.72),
-    spring: c('hill1', 'lò', 1, 0.36), shut: c('hill1', 'ép', 1, 0.5), big: c('hill1', 'vòng', 1, 0.7), red: c('idle1', 'đèn', 1, 0.12), spin: c('idle1', 'dây', 1, 0.3), clutch: c('idle1', 'ly', 1, 0.78),
+    spring: c('hill1', 'lò', 1, 0.36), shut: c('hill1', 'ép', 1, 0.5), slot: c('hill1', 'rãnh', 1, 0.45), nick: c('front2', 'bi', 1, 0.66), cone: c('front1', 'mặt', 1, 0.18), vee: c('front1', 'khe', 1, 0.33), big: c('hill1', 'vòng', 1, 0.7), red: c('idle1', 'đèn', 1, 0.12), spin: c('idle1', 'dây', 1, 0.3), clutch: c('idle1', 'ly', 1, 0.78),
     shoes: c('clutch1', 'má', 1, 0.2), sprg: c('clutch1', 'lò', 1, 0.3), still: c('clutch1', 'nằm', 1, 0.52), bell: c('clutch1', 'chuông', 1, 0.8), gas: c('clutch2', 'vặn', 1, 0.08), out: c('clutch2', 'văng', 1, 0.4), grip: c('clutch2', 'bám', 1, 0.55), drag: c('clutch2', 'kéo', 1, 0.75),
     piston: c('fly1', ['pít', 'pittông'], 1, 0.45), crank: c('fly1', 'trục', 1, 0.55), pul1: c('fly1', 'puly', 1, 0.75), beltF: c('fly1', 'dây', 1, 0.83), pul2: c('fly1', 'puly', 2, 0.95), clF: c('fly2', 'ly', 1, 0), bellF: c('fly2', 'chuông', 1, 0.2), gearF: c('fly2', 'bánh', 1, 0.45), wheelF: c('fly2', 'bánh', 2, 0.75), road: c('fly2', 'lăn', 1, 0.85),
     eRol: c('end', 'viên', 1, 0.05), eBelt: c('end', 'sợi', 1, 0.16), ePul: c('end', 'hai', 1, 0.3), eMan: c('end', 'đó', 1, 0.58),
@@ -73,7 +73,7 @@
   const KX = (t, k) => Math.exp(K1(t, k.map(([a, b]) => [a, Math.log(b)])));
   const vOf = (n, i) => n / (i * REDUCE) * TAU * RW, fT = [S0('fly'), S1('fly')];
   const P = {
-    h1a: { v: [[0, 7]], i: [[0, 1]] }, h1b: { v: [[S0('h1b'), 3], [S1('h1b'), 5]], i: [[0, 1.6]] }, h1c: { v: [[S0('h1c'), 4], [S1('h1c'), 11]], i: [[S0('h1c'), 1.7], [S1('h1c'), 0.9]] }, h2: { v: [[S0('h2'), 8]], i: [[0, 1]] },
+    h1a: { v: [[0, 7]], i: [[0, 1]] }, h1b: { v: [[S0('h1b'), 3], [S1('h1b'), 5]], i: [[0, 1.6]] }, h1c: { v: [[S0('h1c'), 4], [S1('h1c'), 9.5]], i: [[S0('h1c'), 1.7], [S1('h1c'), 0.9]] }, h2: { v: [[S0('h2'), 8]], i: [[0, 1]] },
     open1: { n: [[0, IDLE]], i: [[0, iLo]] }, idea1: { n: [[0, IDLE]], i: [[0, iLo]] },
     idea2: { n: [[0, RUN * 0.9]], i: [[T.chg - 0.3, iLo], [L1('idea2') + 0.1, iHi]] },
     front1: { n: [[0, rps(3000)]], i: [[T.close[0] - 0.1, 1.75], [T.close[1], iHi], [T.open[0] - 0.05, iHi], [T.open[1], iLo]] },
@@ -81,8 +81,8 @@
     front3: { n: [[S0('front3') + 0.3, IDLE], [T.push, RUN], [S1('front3'), RUN]], i: [[T.fling - 0.1, iLo], [L1('front3') + 0.05, iHi]] },
     rear1: { n: [[0, RUN * 0.85]], i: [[T.r1out - 0.1, iLo], [L1('rear1') + 0.05, iHi]] },
     rear2: { n: [[0, RUN * 0.85]], i: [[T.r2up - 0.2, iLo], [T.r2end + 0.9, iHi]] },
-    hill1a: { v: [[S0('hill1a'), 9], [S1('hill1a'), 5]], i: [[S0('hill1a'), 1], [S1('hill1a'), 1.6]] },
-    hill1b: { n: [[S0('hill1b'), RUN], [T.shut + 1, rps(3600)]], i: [[T.shut - 0.35, iHi], [T.big + 0.6, iLo]] },
+    hill1a: { v: [[S0('hill1a'), 9], [S1('hill1a'), 5.5]], i: [[S0('hill1a'), 1]] }, hill1r: { n: [[S0('hill1r'), RUN], [S1('hill1r'), rps(3400)]], i: [[S0('hill1r') + 0.15, iHi], [S1('hill1r') + 0.1, 1.25]] }, hill1c: { v: [[S0('hill1c'), 5], [S1('hill1c'), 7.5]], i: [[0, 1.9]] },
+    hill1b: { n: [[S0('hill1b'), rps(1900)], [S1('hill1b'), rps(2500)]], i: [[T.shut - 0.15, 1.25], [S1('hill1b') - 0.15, iLo]] },
     idle1: { n: [[0, IDLE]], i: [[0, iLo]] }, clutch1: { n: [[0, IDLE]], i: [[0, iLo]] },
     clutch2: { n: [[T.gas - 0.1, IDLE], [T.grip - 0.1, BITE], [T.drag + 0.8, RUN * 0.95]], i: [[0, iLo]], o: [[T.out - 0.25, 0], [T.grip - 0.05, 1]], g: [[T.grip, 0], [T.drag + 0.45, 1]] },
     fly: { n: [[fT[0], 0.34], [T.crank, 0.42], [T.pul2, 0.6], [T.gearF + 0.3, 0.62], [T.wheelF - 0.25, 0.66], [T.road + 0.3, 13], [fT[1], 19]], exp: 1, i: [[fT[0], 1.7], [T.pul2, 1.7], [fT[1], 1.2]], drive: 1 },
@@ -102,36 +102,40 @@
   const sharp = (step, pitch) => 1 - sm((Math.abs(step) / pitch - 0.34) / 0.10);
 
   // ------------------------------------------------------------------ cameras: orbit(target, azimuth from the left side towards the front, elevation, distance)
-  const orb = (t, az, el, d, f = 28) => ({ t, p: [t[0] - d * Math.cos(el * DEG) * Math.cos(az * DEG), t[1] + d * Math.sin(el * DEG), t[2] - d * Math.cos(el * DEG) * Math.sin(az * DEG)], f });
+  const orb = (t, az, el, d, f = 28, ro = 0) => ({ ro, t, p: [t[0] - d * Math.cos(el * DEG) * Math.cos(az * DEG), t[1] + d * Math.sin(el * DEG), t[2] - d * Math.cos(el * DEG) * Math.sin(az * DEG)], f });
   const mm = (u, y, z) => [-u / 1000, y, z], fC = mm(98, CR.y, CR.z), rC = mm(104, SH.y, SH.z), mid = mm(100, 0.29, (CR.z + SH.z) / 2 - 0.004);
   // key cameras per shot [time, cam]; between keys: monotone cubic on orbit positions
   const CAM = {
-    h1a: [[0, orb([-0.10, 0.44, 0.02], 30, 8, 2.3, 30)], [S1('h1a'), orb([-0.12, 0.38, -0.02], 22, 9, 1.55, 30)]],
+    h1a: [[0, orb([-0.10, 0.44, 0.02], 30, 8, 2.3, 30)], [S1('h1a'), orb([-0.12, 0.385, -0.04], 20, 6, 1.38, 30)]],
     h1b: [[S0('h1b'), { p: [0.92, 1.28, 0.34], t: [0.22, 0.99, -0.20], f: 32 }], [S1('h1b'), { p: [0.84, 1.24, 0.22], t: [0.24, 0.99, -0.20], f: 30 }]],
-    h1c: [[S0('h1c'), orb([-0.05, 0.86, 0.0], 48, 7, 4.6, 32)], [S1('h1c'), orb([-0.05, 0.92, 0.05], 33, 6, 5.2, 32)]],
-    h2: [[S0('h2'), orb([0, 0.92, 0.05], 33, 6, 5.2, 32)], [T.cover - 0.1, orb([-0.12, 0.42, 0.36], 14, 8, 2.5, 30)], [S1('h2'), orb([-0.15, 0.34, 0.40], 10, 8, 2.05, 30)]],
-    open1: [[S0('open1'), orb([-0.12, 0.36, 0.40], 10, 8, 2.35, 30)], [T.off + 1.6, orb([-0.12, 0.31, 0.41], 16, 10, 2.15, 28)], [S1('open1'), orb([-0.10, 0.29, 0.412], 20, 12, 1.85, 28)]],
-    idea1: [[S0('idea1'), { p: [-4.2, 0.62, -1.15], t: [0, 0.10, 0.045], f: 30 }], [S1('idea1'), { p: [-4.15, 0.50, -0.85], t: [0, 0.10, 0.045], f: 30 }]],
-    idea2: [[S0('idea2'), orb(mid, 34, 20, 1.85, 26)], [S1('idea2'), orb(mid, 24, 15, 1.74, 26)]],
+    h1c: [[S0('h1c'), orb([-0.05, 0.99, 0.0], 48, 7, 4.6, 32)], [S1('h1c'), orb([-0.05, 1.05, 0.05], 33, 6, 5.2, 32)]],
+    h2: [[S0('h2'), orb([-0.10, 0.40, 0.26], 24, 7, 2.55, 30)], [T.cover - 0.1, orb([-0.13, 0.33, 0.40], 14, 8, 1.85, 30)], [S1('h2'), orb([-0.15, 0.31, 0.43], 10, 8, 1.60, 30)]],
+    open1: [[S0('open1'), orb([-0.15, 0.31, 0.43], 10, 8, 1.72, 30)], [T.off + 1.6, orb([-0.12, 0.295, 0.425], 17, 10, 1.72, 28)], [S1('open1'), orb([-0.10, 0.285, 0.418], 24, 12, 1.56, 28)]],
+    idea1: [[S0('idea1'), orb([0, 0.315, 0.03], 34, 7, 3.0, 30)], [T.bikeB - 1.15, orb([0, 0.315, 0.03], 30, 7, 2.85, 30)], [T.bikeB - 0.05, orb([0, 0.07, 0.035], 17, 7, 4.05, 30)], [S1('idea1'), orb([0, 0.07, 0.035], 12, 6, 3.95, 30)]],
+    idea2: [[S0('idea2'), orb(mid, 32, 16, 1.46, 26, 46)], [S1('idea2'), orb(mid, 22, 13, 1.40, 26, 46)]],
     front1: [[S0('front1'), orb([-0.098, CR.y + 0.012, CR.z + 0.018], 57, 14, 1.02, 22)], [S1('front1'), orb([-0.098, CR.y + 0.012, CR.z + 0.018], 64, 12, 0.96, 22)]],
     front2: [[S0('front2'), orb([-0.085, CR.y + 0.008, CR.z], 120, 12, 0.98, 22)], [T.rollers + 0.2, orb([-0.080, CR.y + 0.006, CR.z], 137, 12, 0.90, 22)], [S1('front2'), orb([-0.080, CR.y + 0.004, CR.z], 145, 10, 0.80, 22)]],
     front3: [[S0('front3'), orb([-0.095, CR.y + 0.012, CR.z + 0.012], 80, 10, 0.92, 22)], [S1('front3'), orb([-0.095, CR.y + 0.012, CR.z + 0.012], 72, 12, 0.88, 22)]],
-    rear1: [[S0('rear1'), orb(mid, 34, 16, 1.80, 26)], [S1('rear1'), orb(mid, 44, 18, 1.62, 26)]],
-    rear2: [[S0('rear2'), orb(mid, 12, 14, 1.86, 26)], [S1('rear2'), orb(mid, 4, 10, 1.80, 26)]],
-    hill1a: [[S0('hill1a'), orb([0, 0.98, 0], 30, 4, 5.8, 32)], [S1('hill1a'), orb([0, 0.94, 0], 22, 3, 5.4, 32)]],
-    hill1b: [[S0('hill1b'), orb([-0.118, SH.y + 0.012, SH.z - 0.008], 62, 12, 1.22, 22)], [S1('hill1b'), orb([-0.118, SH.y + 0.012, SH.z - 0.008], 54, 13, 1.16, 22)]],
+    rear1: [[S0('rear1'), orb(mid, 28, 14, 1.44, 26, 46)], [S1('rear1'), orb(mid, 40, 16, 1.34, 26, 46)]],
+    rear2: [[S0('rear2'), orb(mid, 16, 12, 1.46, 26, 46)], [S1('rear2'), orb(mid, 6, 9, 1.42, 26, 46)]],
+    hill1a: [[S0('hill1a'), orb([0, 0.98, 0], 30, 4, 5.8, 32)], [S1('hill1a'), orb([0, 0.96, 0], 25, 3.5, 5.5, 32)]],
+    hill1r: [[S0('hill1r'), orb([-0.095, CR.y + 0.012, CR.z + 0.012], 74, 11, 0.84, 22)], [S1('hill1r'), orb([-0.095, CR.y + 0.012, CR.z + 0.012], 80, 10, 0.80, 22)]],
+    hill1c: [[S0('hill1c'), orb([0, 0.96, 0], 20, 3.5, 5.5, 32)], [S1('hill1c'), orb([0, 0.96, 0], 12, 3, 5.3, 32)]],
+    hill1b: [[S0('hill1b'), orb([-0.112, SH.y + 0.014, SH.z], 58, 16, 0.88, 22)], [T.slot, orb([-0.118, SH.y + 0.012, SH.z], 57, 17, 0.72, 22)], [S1('hill1b'), orb([-0.116, SH.y + 0.012, SH.z], 53, 17, 0.70, 22)]],
     idle1: [[S0('idle1'), orb([0, 1.32, -0.42], -30, 5, 7.2, 32)], [T.red + 0.7, orb([0, 1.28, -0.38], -24, 5, 6.6, 32)], [T.spin + 0.5, orb([-0.10, 0.36, 0.40], 14, 8, 2.35, 28)], [T.clutch - 0.1, orb([-0.12, 0.31, 0.43], 12, 9, 2.0, 27)], [S1('idle1'), orb([-0.15, 0.28, 0.50], 20, 10, 1.45, 26)]],
     clutch1: [[S0('clutch1'), orb([-0.160, SH.y + 0.006, SH.z], 24, 12, 0.98, 22)], [S1('clutch1'), orb([-0.160, SH.y + 0.006, SH.z], 14, 9, 0.88, 22)]],
     clutch2: [[S0('clutch2'), orb([-0.160, SH.y + 0.006, SH.z], 14, 9, 0.88, 22)], [S1('clutch2'), orb([-0.160, SH.y + 0.006, SH.z], 26, 12, 0.94, 22)]],
     // ONE move along the power: piston → crank → front pulley → belt → rear pulley and clutch → round behind, gears → wheel on the road
-    fly: [[S0('fly'), orb([0.0, 0.305, 0.135], 20, 9, 1.02, 26)], [T.piston + 0.3, orb([0.0, 0.302, 0.150], 14, 9, 0.80, 26)], [T.crank + 0.35, orb([-0.03, 0.282, 0.235], 30, 11, 0.86, 26)], [T.pul1 + 0.05, orb([-0.085, 0.276, 0.290], 42, 13, 0.92, 26)], [T.pul2 - 0.1, orb([-0.10, 0.272, 0.430], 22, 13, 1.15, 26)], [T.bellF - 0.15, orb([-0.140, 0.266, 0.535], 0, 12, 0.92, 26)], [T.bellF + 0.75, orb([-0.105, 0.268, 0.575], -30, 20, 1.02, 26)], [T.gearF + 0.55, orb([-0.066, 0.266, 0.590], -52, 26, 0.98, 26)], [T.wheelF - 0.1, orb([-0.045, 0.262, 0.600], -50, 22, 1.25, 27)], [T.road + 0.2, orb([-0.02, 0.36, 0.45], -34, 13, 3.0, 30)], [S1('fly'), orb([0, 0.80, 0.10], -24, 8, 5.4, 32)]],
-    end: [[S0('end'), orb([-0.10, 0.29, 0.40], 22, 10, 1.45, 28)], [T.eMan - 0.4, orb([-0.09, 0.34, 0.38], 24, 9, 1.75, 29)], [T.eMan + 1.8, orb([0, 0.74, 0.0], 38, 6, 5.0, 32)], [DUR, orb([0, 0.95, 0.0], 50, 6, 6.2, 32)]],
+    fly: [[S0('fly'), orb([0.0, 0.300, 0.150], 22, 9, 0.98, 26)], [T.piston + 0.3, orb([0.0, 0.300, 0.165], 14, 9, 0.68, 26)], [T.crank + 0.35, orb([-0.03, 0.282, 0.235], 30, 11, 0.86, 26)], [T.pul1 + 0.05, orb([-0.085, 0.276, 0.290], 42, 13, 0.92, 26)], [T.pul2 - 0.1, orb([-0.10, 0.272, 0.430], 22, 13, 1.15, 26)], [T.bellF - 0.15, orb([-0.140, 0.266, 0.535], 0, 12, 0.92, 26)], [T.bellF + 0.75, orb([-0.105, 0.268, 0.575], -30, 20, 1.02, 26)], [T.gearF + 0.55, orb([-0.066, 0.266, 0.590], -52, 26, 0.98, 26)], [T.wheelF - 0.1, orb([-0.045, 0.262, 0.600], -50, 22, 1.25, 27)], [T.road + 0.05, orb([-0.01, 0.50, 0.38], -37, 12, 3.2, 30)], [S1('fly'), orb([0, 0.96, 0.08], -27, 7, 6.3, 32)]],
+    end: [[S0('end'), orb([-0.10, 0.29, 0.40], 22, 10, 1.45, 28)], [T.eMan - 0.4, orb([-0.10, 0.30, 0.40], 25, 9, 1.55, 29)], [T.eMan + 1.1, orb([0, 0.93, 0.0], 36, 6, 6.0, 32)], [DUR, orb([0, 0.95, 0.0], 50, 6, 6.2, 32)]],
   };
   function hermite(ts, vs, t) { const n = ts.length; if (n === 1 || t <= ts[0]) return vs[0]; if (t >= ts[n - 1]) return vs[n - 1]; let k = 0; while (t > ts[k + 1]) k++; const d = (j) => (vs[j + 1] - vs[j]) / (ts[j + 1] - ts[j]), m = (j) => { if (j === 0) return n > 2 ? d(0) * 0.9 : d(0); if (j === n - 1) return n > 2 ? d(n - 2) * 0.6 : d(n - 2); const a = d(j - 1), b = d(j); if (a * b <= 0) return 0; const h0 = ts[j] - ts[j - 1], h1 = ts[j + 1] - ts[j], w1 = 2 * h1 + h0, w2 = h1 + 2 * h0; return (w1 + w2) / (w1 / a + w2 / b); }; const h = ts[k + 1] - ts[k], u = (t - ts[k]) / h, u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * vs[k] + (u3 - 2 * u2 + u) * h * m(k) + (-2 * u3 + 3 * u2) * vs[k + 1] + (u3 - u2) * h * m(k + 1); }
   // interpolate target, distance, azimuth, elevation, fov (an orbit never cuts through its subject)
-  const sph = (q) => { const d = V.sub(q.p, q.t), D = V.len(d); return [...q.t, Math.atan2(-d[2], -d[0]), Math.asin(d[1] / D), Math.log(D), q.f]; };
+  const sph = (q) => { const d = V.sub(q.p, q.t), D = V.len(d); return [...q.t, Math.atan2(-d[2], -d[0]), Math.asin(d[1] / D), Math.log(D), q.f, q.ro || 0]; };
   const CK = Object.fromEntries(Object.entries(CAM).map(([k, a]) => { const v = a.map(([, q]) => sph(q)); for (let j = 1; j < v.length; j++) { while (v[j][3] - v[j - 1][3] > Math.PI) v[j][3] -= TAU; while (v[j][3] - v[j - 1][3] < -Math.PI) v[j][3] += TAU; } return [k, { ts: a.map((q) => q[0]), v }]; }));
-  function cam(t, id = shotAt(t).id) { const q = CK[id], x = q.v[0].map((_, j) => hermite(q.ts, q.v.map((z) => z[j]), t)), D = Math.exp(x[5]), tg = x.slice(0, 3); return { tgt: tg, pos: [tg[0] - D * Math.cos(x[4]) * Math.cos(x[3]), tg[1] + D * Math.sin(x[4]), tg[2] - D * Math.cos(x[4]) * Math.sin(x[3])], fov: x[6], up: [0, 1, 0] }; }
+  function cam(t, id = shotAt(t).id) { const q = CK[id], x = q.v[0].map((_, j) => hermite(q.ts, q.v.map((z) => z[j]), t)), D = Math.exp(x[5]), tg = x.slice(0, 3); return { tgt: tg, pos: [tg[0] - D * Math.cos(x[4]) * Math.cos(x[3]), tg[1] + D * Math.sin(x[4]), tg[2] - D * Math.cos(x[4]) * Math.sin(x[3])], fov: x[6], up: rolled([tg[0] - D * Math.cos(x[4]) * Math.cos(x[3]), tg[1] + D * Math.sin(x[4]), tg[2] - D * Math.cos(x[4]) * Math.sin(x[3])], tg, x[7]) }; }
+  // camera rolled about its view line (studio shots only): the two pulleys then lie on the diagonal and fill the tall picture
+  function rolled(pos, tg, ro) { if (!ro) return [0, 1, 0]; const f = V.nrm(V.sub(tg, pos)), r = V.nrm(V.cross(f, [0, 1, 0])), u = V.cross(r, f), a = ro * DEG; return u.map((q, i) => q * Math.cos(a) + r[i] * Math.sin(a)); }
   function project(c, p) { const f = V.nrm(V.sub(c.tgt, c.pos)), r = V.nrm(V.cross(f, c.up)), u = V.cross(r, f), d = V.sub(p, c.pos), z = V.dot(d, f), k = 960 / Math.tan(c.fov * DEG / 2) / Math.max(z, 1e-4); return [540 + V.dot(d, r) * k, 960 - V.dot(d, u) * k, z]; }
 
   // ------------------------------------------------------------------ what is lit, faded, opened: fx(t)
@@ -142,25 +146,26 @@
     if (id === 'open1') { Object.assign(F, { dim: 1, body: 1, cover: 1, coverOff: ss(t, T.off - 0.1, T.off + 1.5), caseA: 1, front: 1, rear: 1, clutch: 1, bell: 1, wheel: 1 }); F.bellA = 1 - 0.93 * ss(t, T.two - 0.7, T.two); F.clutchA = 1 - ss(t, T.two - 0.7, T.two); F.near = 1 - 0.72 * ss(t, T.two - 0.4, T.two + 0.3); F.ring = ss(t, T.two, T.two + 0.4) * 0; g.front = g.rear = 0.6 * p(t, T.two, T.beltW - 0.3); g.belt = p(t, T.beltW, 99); F.body = 1 - 0.75 * ss(t, T.two - 0.8, T.two); }
     const duo = { front: 1, rear: 1, near: 0.30 };
     if (id === 'idea2') { Object.assign(F, duo); g.front = 0.5 * p(t, W('idea2', 'hai', 1, 0.5), T.chg); F.ring = ss(t, T.ring + 0.3, T.ring + 0.8); g.rear = g.front; }
-    if (id === 'front1') { Object.assign(F, { front: 1 }); g.front = 0.55 * p(t, T.half, T.half + 0.9); g.mov1 = 0.55 * Math.max(p(t, T.close[0], T.close[1] - 0.4), p(t, T.open[0], T.open[1] - 0.4)); }
+    if (id === 'front1') { Object.assign(F, { front: 1 }); g.front = 0.55 * Math.max(p(t, T.half, T.half + 0.55), p(t, T.cone, T.vee - 0.2)); F.vee = p(t, T.vee, T.close[0] - 0.7); g.mov1 = 0.55 * Math.max(p(t, T.close[0], T.close[1] - 0.4), p(t, T.open[0], T.open[1] - 0.4)); }
     if (id === 'front2') { Object.assign(F, { front: 1 }); F.plate = 1 - 0.86 * ss(t, T.rollers - 0.75, T.rollers - 0.05); g.rol = p(t, T.rollers, T.rollers + 1.6); g.mov1 = 0.45 * p(t, T.ramps, 99); F.pick = PICK; F.pop = ss(t, T.rollers + 0.2, T.rollers + 1.0) * (1 - ss(t, T.ramps + 0.2, T.ramps + 1.0)); }
     if (id === 'front3') { Object.assign(F, { front: 1, half: 1 }); g.rol = 0.8 * p(t, T.fling - 0.2, T.push); g.plate = 0.5 * p(t, W('front3', 'rãnh', 1, 0.7), T.push); g.mov1 = 0.6 * p(t, T.push, 99); }
     if (id === 'rear1') { Object.assign(F, duo); F.near = 0.45; F.ring = 1; g.belt = 0.5 * p(t, L0('rear1'), T.r1out - 0.4); g.front = 0.3 * p(t, T.r1out, T.r1pull - 0.3); g.mov2 = 0.7 * p(t, T.r1pull, T.r1in + 0.2); }
     if (id === 'rear2') { Object.assign(F, duo); F.near = 0.22; F.ring = 1; g.rear = 0.45 * p(t, T.r2up, T.r2up + 1.8); }
-    if (id === 'hill1a') Object.assign(F, { dim: 0, street: 2, body: 1, rider: 1, cover: 1, caseA: 1, wheel: 1 });
-    if (id === 'hill1b') { Object.assign(F, { rear: 1, spring: 1 }); g.spring = p(t, T.spring, T.shut + 1); g.mov2 = 0.55 * p(t, T.shut, T.big + 0.4); }
+    if (id === 'hill1a' || id === 'hill1c') Object.assign(F, { dim: 0, street: 2, body: 1, rider: 1, cover: 1, caseA: 1, wheel: 1 });
+    if (id === 'hill1r') { Object.assign(F, { front: 1, half: 1 }); g.rol = 0.8 * p(t, W('hill1', 'viên', 1, 0.28) - 0.1, 999); }
+    if (id === 'hill1b') { Object.assign(F, { rear: 1, spring: 1 }); F.springA = 1 - ss(t, T.slot - 0.45, T.slot + 0.05); F.marks = ss(t, T.slot - 0.3, T.slot + 0.2); g.spring = p(t, T.spring, T.slot - 0.35); g.slot = p(t, T.slot, 999); g.mov2 = 0.25 * p(t, T.shut, T.shut + 0.9); }
     if (id === 'idle1') { const o = ss(t, T.spin - 0.9, T.spin + 0.1), k = ss(t, T.clutch - 0.9, T.clutch); Object.assign(F, { street: 1, dim: 0.9 * ss(t, T.spin - 1.0, T.spin + 0.3), body: 1 - 0.80 * o, rider: 1 - o, cover: 1 - o, caseA: 1, front: 1, rear: 1, clutch: 1, bell: 1, wheel: 1, near: 0.35 }); F.bellA = 1 - 0.80 * k; g.belt = 0.8 * p(t, T.spin + 0.1, T.spin + 1.4); g.shoe = 0.8 * p(t, T.clutch + 0.1, 99); g.wheel = 0.35 * p(t, W('idle1', 'sao', 1, 0.45), W('idle1', 'chạy', 1, 0.6) + 0.6); }
     if (id === 'clutch1' || id === 'clutch2') { Object.assign(F, { rear: 1, clutch: 1, bell: 1, bellA: 0.10 }); if (id === 'clutch1') { g.shoe = 0.8 * p(t, T.shoes, T.sprg - 0.1); g.cspr = p(t, T.sprg, T.still - 0.3); g.bell = 0.6 * p(t, T.bell, 99); F.gap = ss(t, T.bell - 1.2, T.bell - 0.7); } else { g.shoe = 0.8 * p(t, T.out, T.grip); g.lin = p(t, T.grip, T.drag); g.bell = 0.6 * p(t, T.drag, 99); } }
-    if (id === 'fly') { const w = ss(t, T.wheelF - 0.15, T.road + 0.25); Object.assign(F, { eng: 1, front: 1, rear: 1, clutch: 1, bell: 1, gears: 1, gbox: 0.10, wheel: 1, near: 0.55, street: 1, dim: 1 - w, bellA: 1 - 0.85 * Math.min(ss(t, T.clF - 0.5, T.clF + 0.1), 1) + 0 , caseA: 0 }); F.body = w; F.rider = ss(t, T.wheelF + 0.1, T.road + 0.3); F.cover = ss(t, T.wheelF - 0.1, T.road); F.caseA = ss(t, T.wheelF - 0.2, T.road - 0.2); F.gbox = 0.10 + 0.90 * ss(t, T.wheelF - 0.2, T.road - 0.2); F.engA = 1 - ss(t, T.wheelF - 0.3, T.road);
+    if (id === 'fly') { const w = ss(t, T.wheelF - 0.15, T.road + 0.25); Object.assign(F, { eng: 1, front: 1, rear: 1, clutch: 1, bell: 1, gears: 1, gbox: 0.10, wheel: 1, near: 0.55, street: 1, dim: 1 - w, bellA: 1 - 0.85 * Math.min(ss(t, T.clF - 0.5, T.clF + 0.1), 1) + 0 , caseA: 0 }); F.body = w; F.rider = ss(t, T.road - 0.05, T.road + 0.5); F.cover = ss(t, T.wheelF - 0.1, T.road); F.caseA = ss(t, T.wheelF - 0.2, T.road - 0.2); F.gbox = 0.10 + 0.90 * ss(t, T.wheelF - 0.2, T.road - 0.2); F.engA = 1 - ss(t, T.wheelF - 0.3, T.road);
       g.piston = p(t, T.piston, T.crank - 0.1); g.crank = p(t, T.crank, T.pul1 - 0.2); g.front = 0.6 * p(t, T.pul1, T.beltF); g.belt = p(t, T.beltF, T.pul2 + 0.1); g.rear = 0.6 * p(t, T.pul2, T.clF); g.shoe = 0.8 * p(t, T.clF, T.bellF); g.bell = 0.7 * p(t, T.bellF, T.gearF - 0.2); g.gears = 0.75 * p(t, T.gearF, T.wheelF - 0.3); g.wheel = 0.35 * p(t, T.wheelF, T.wheelF + 0.4); }
     if (id === 'end') { const cl = ss(t, T.eMan - 0.4, T.eMan + 0.6); Object.assign(F, { street: 1, dim: 0.55 * (1 - cl), body: 1, rider: 1, cover: cl, caseA: 1, front: 1, rear: 1, wheel: 1, near: 0.22, clutch: 0, bell: 0 }); F.bodyLow = cl; g.rol = p(t, T.eRol, T.eBelt - 0.2); g.belt = p(t, T.eBelt, T.ePul - 0.2); g.front = g.rear = 0.6 * p(t, T.ePul, T.ePul + 1.6); F.movA = 0.30; F.plate = 1; }
     return F;
   }
   // the roller that comes out for a closer look: the one that stands up and forward at that moment
-  const PICK = (() => { const a = motion(T.rollers + 1.0).th.n; let b = 0, e = 9; for (let i = 0; i < 6; i++) { const d = Math.abs(Math.atan2(Math.sin(a + i * TAU / 6 - 1.7), Math.cos(a + i * TAU / 6 - 1.7))); if (d < e) { e = d; b = i; } } return b; })();
+  const PICK = (() => { const a = motion(T.nick + 0.45).th.n; let b = 0, e = 9; for (let i = 0; i < 6; i++) { const d = Math.abs(Math.atan2(Math.sin(a + i * TAU / 6 - 1.7), Math.cos(a + i * TAU / 6 - 1.7))); if (d < e) { e = d; b = i; } } return b; })();
   function state(t) { t = clamp(t, 0, DUR - 1e-4); const s = shotAt(t); return { t, id: s.id, S: s, m: motion(t), F: fx(t), cam: cam(t) }; }
   // ------------------------------------------------------------------ bicycle of idea1: teeth front / rear, same pedalling
-  const CYC = { A: [24, 34], B: [44, 14], pitch: 12.7, R: 0.255, cad: 0.36, CS: 430 };
+  const CYC = { A: [24, 34], B: [44, 14], pitch: 12.7, R: 0.255, cad: 0.22, CS: 430 };
   const ROAD = { park: -2.25, lane1: -5.45, lane2: -8.75, opp: -15.3 }, LANE = -3.95;
   // ------------------------------------------------------------------ titles [from, title, sub, note]
   const SLO = 'quay chậm', TITLES = [
@@ -168,9 +173,9 @@
     [S0('open1'), 'Mở tấm nắp ra', 'Không có bộ bánh răng sang số'], [T.two - 0.1, 'Hai puly, một dây đai', 'Nằm sau tấm nắp bên trái xe', SLO], [S0('idea1'), 'Giống chiếc xe đạp', 'Cùng một nhịp đạp', 'minh hoạ'], [T.bikeA - 0.1, 'Trước nhỏ, sau to', 'Đạp nhẹ, đi chậm', 'minh hoạ'], [T.bikeB - 0.1, 'Trước to, sau nhỏ', 'Cùng nhịp đạp, đi nhanh', 'minh hoạ'],
     [S0('idea2'), 'Không cần đổi đĩa', 'Vẫn hai puly và một dây đai', SLO], [T.ring, 'Vòng dây tự đổi cỡ', 'Vòng trước to dần, vòng sau nhỏ dần', SLO],
     [S0('front1'), 'Hai nửa hình nón', 'Ở giữa là một khe chữ V', SLO], [T.close[0] - 0.15, 'Ép lại gần', 'Dây bị đẩy ra vòng lớn', SLO], [T.open[0] - 0.15, 'Tách ra xa', 'Dây tụt vào vòng nhỏ', SLO],
-    [S0('front2'), 'Cái gì ép lại?', 'Nhìn từ phía sau puly trước', SLO], [T.rollers - 0.1, 'Bi nồi', 'Những con lăn trong rãnh dốc', SLO], [S0('front3'), 'Máy quay nhanh', 'Bi văng ra ngoài', SLO], [T.push - 0.1, 'Bi đẩy nửa puly', 'Hai nửa ép sát vào nhau', SLO],
+    [S0('front2'), 'Cái gì ép lại?', 'Nhìn từ phía sau puly trước', SLO], [T.rollers - 0.1, 'Con lăn hình trụ', 'Thợ sửa xe gọi là bi nồi', SLO], [S0('front3'), 'Máy quay nhanh', 'Bi văng ra ngoài', SLO], [T.push - 0.1, 'Bi đẩy nửa puly', 'Hai nửa ép sát vào nhau', SLO],
     [S0('rear1'), 'Dây không dài thêm', 'Trước to ra thì sau phải nhỏ lại', SLO], [T.r1pull - 0.1, 'Puly sau tách ra', 'Dây tụt vào vòng nhỏ', SLO], [S0('rear2'), 'Puly sau nhanh dần', 'Puly trước vẫn quay đều', SLO], [T.r2end - 0.1, 'Vô số cấp số', 'Không có lần sang số nào', SLO],
-    [S0('hill1a'), 'Lên dốc', 'Máy bị ghì chậm lại', 'minh hoạ'], [S0('hill1b'), 'Lò xo ép lại', 'Dây trở về vòng lớn', SLO], [T.big + 0.55, 'Xe lại khoẻ', 'Chậm hơn, nhưng kéo khoẻ hơn', SLO],
+    [S0('hill1a'), 'Lên dốc', 'Máy bị ghì chậm lại', 'minh hoạ'], [S0('hill1r'), 'Lên dốc', 'Bi nồi thu vào trong', SLO], [S0('hill1b'), 'Lò xo và rãnh chéo', 'Nằm ở puly sau', SLO], [T.shut - 0.1, 'Hai nửa khép lại', 'Nửa ngoài vừa xoay vừa ép vào', SLO], [S0('hill1c'), 'Xe lại khoẻ', 'Quay chậm hơn, kéo mạnh hơn', 'minh hoạ'],
     [S0('idle1'), 'Dừng đèn đỏ', 'Máy vẫn nổ'], [T.spin - 0.1, 'Dây đai vẫn quay', 'Vậy sao bánh xe đứng yên?', SLO], [T.clutch - 0.15, 'Nhờ bộ ly hợp', 'Nằm ngay cạnh puly sau', SLO],
     [S0('clutch1'), 'Ba chiếc má', 'Lò xo giữ má lại', SLO], [T.still - 0.1, 'Máy quay chậm', 'Má không chạm vào chuông', SLO], [S0('clutch2'), 'Vặn ga', 'Má văng ra ngoài', SLO], [T.grip - 0.1, 'Má bám vào chuông', 'Chuông quay theo', SLO],
     [S0('fly'), 'Đi theo sức mạnh', 'Từ động cơ tới bánh xe', SLO], [T.piston - 0.1, 'Pít tông', 'Đẩy trục khuỷu quay', SLO], [T.pul1 - 0.35, 'Puly trước', 'Dây đai kéo puly sau', SLO], [T.clF - 0.1, 'Ly hợp', 'Bám vào chuông', SLO], [T.gearF - 0.15, 'Bánh răng giảm tốc', 'Quay chậm lại, khoẻ hơn', SLO], [T.wheelF - 0.05, 'Bánh sau', 'Lăn trên mặt đường'],

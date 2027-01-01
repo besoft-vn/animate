@@ -1,18 +1,18 @@
-# Xe tay ga tự sang số (HyperFrames + Three.js, 1080×1920, 30 fps, 133.77 s with estimated line lengths)
+# Xe tay ga tự sang số (HyperFrames + Three.js, 1080×1920, 30 fps, 137.67 s, voice-timed)
 
-State: models, scenes and stills. No voice, no sound, no full render. The narration in `voice/script.json` waits for approval; see `claims.md`.
+State: approved narration, final voice, scenes timed to the words, sound mix. Full render still to do. `claims.md` judges the first draft; `voice/script.json` is the final text.
 
 | File | Content |
 |---|---|
 | `research.md`, `claims.md` | sources, dimensions; verdict on every line |
-| `tools/mklines.py` → `tg-lines.js` | line and word times: estimate, or `voice/voice.json` once it exists |
+| `tools/mklines.py` → `tg-lines.js` | line and word times from `voice.json` |
 | `tg-time.js` | the one clock, CVT geometry, cameras, fades, titles |
 | `parts.js` | engine, pulleys, rollers, belt, clutch, gears, wheel |
 | `scooter.js`, `human.js`, `models-base.js`, `street.js`, `sets.js` | scooter and rider, geared bike, street, bicycle drive, hill, traffic light |
 
 | Line | Picture |
 |---|---|
-| hook1 | foot presses the lever of a geared bike; hand turns the scooter grip; scooter gains speed |
+| hook1 | close-up of a geared bike's engine (fins, covers, bolts, chain case, peg), the foot presses the rocker lever; hand turns the scooter grip; scooter gains speed |
 | hook2 | camera goes to the left cover, cover glows |
 | open1 | cover comes off, bell fades, two pulleys and belt glow |
 | idea1 | bicycle drive small/big, then big/small below it, same pedalling |
@@ -21,7 +21,7 @@ State: models, scenes and stills. No voice, no sound, no full render. The narrat
 | front2 | seen from the engine side: ramp plate fades, six rollers, one comes out |
 | front3 | cut view: rollers go out along the ramps and push the half |
 | rear1, rear2 | both pulleys with circles: rear opens; ratio runs 2.70 to 0.825 |
-| hill1 | scooter climbs; spring closes the rear pulley |
+| hill1 | scooter climbs; rollers come in; rear pulley close up: spring glows, fades away, the slanted slots glow, the outer half turns along them as it closes (white lines meet); scooter pulls again |
 | idle1 | red light; belt turns, wheel stands; clutch glows |
 | clutch1 | three shoes, springs, gap to the bell; bell stands still |
 | clutch2 | shoes swing out, grip, bell turns |
@@ -29,4 +29,6 @@ State: models, scenes and stills. No voice, no sound, no full render. The narrat
 | end | rollers, belt, pulleys inside the scooter, then ride away |
 
 Checks: `OUT=/some/dir node tools/simcheck.mjs`, `node tools/layoutcheck.mjs`, `npx hyperframes@0.10.9 lint`. Stills: `node tools/shot.cjs outdir "front2:0.6,57.9"`.
-After the voice: `python3 tools/mklines.py`, then set all three `data-duration` in `index.html` to `TG.DUR`.
+If the voice changes: `python3 tools/mklines.py`, then set all three `data-duration` in `index.html` to `TG.DUR`.
+Low-resolution clip: `CLIP=1 SIZE=270 node tools/shot.cjs outdir "0-36"`, then `python3 tools/jumpscan.py clip.mp4 "cut,cut,…"`.
+Final film: `tools/master.sh audio`, `tools/master.sh seg 1` … `seg 4`, `tools/master.sh join`.
