@@ -1,6 +1,6 @@
 # Xe tay ga tự sang số (HyperFrames + Three.js, 1080×1920, 30 fps, 137.67 s, voice-timed)
 
-State: approved narration, final voice, scenes timed to the words, sound mix. Full render still to do. `claims.md` judges the first draft; `voice/script.json` is the final text.
+Status: rendered in full: `renders/final.mp4`, `renders/upload.mp4`, `renders/phone-720.mp4` (not in git). Subtitles `subtitles.vi_VN.srt`, post text `facebook.md`. `claims.md` judges the first draft; `voice/script.json` is the final text.
 
 | File | Content |
 |---|---|
@@ -25,10 +25,10 @@ State: approved narration, final voice, scenes timed to the words, sound mix. Fu
 | idle1 | red light; belt turns, wheel stands; clutch glows |
 | clutch1 | three shoes, springs, gap to the bell; bell stands still |
 | clutch2 | shoes swing out, grip, bell turns |
-| fly1–fly2 | one move: piston, crank, front pulley, belt, rear pulley, clutch, gears, wheel on the road |
-| end | rollers, belt, pulleys inside the scooter, then ride away |
+| fly1–fly2 | one move: piston, crank, front pulley, belt, rear pulley, clutch, gears, then close on the wheel rolling on the road (the rider stays above the frame) |
+| end | rollers, belt, pulleys inside the scooter; cut to the rider riding away |
 
 Checks: `OUT=/some/dir node tools/simcheck.mjs`, `node tools/layoutcheck.mjs`, `npx hyperframes@0.10.9 lint`. Stills: `node tools/shot.cjs outdir "front2:0.6,57.9"`.
 If the voice changes: `python3 tools/mklines.py`, then set all three `data-duration` in `index.html` to `TG.DUR`.
 Low-resolution clip: `CLIP=1 SIZE=270 node tools/shot.cjs outdir "0-36"`, then `python3 tools/jumpscan.py clip.mp4 "cut,cut,…"`.
-Final film: `tools/master.sh audio`, `tools/master.sh seg 1` … `seg 4`, `tools/master.sh join`.
+Final film (13 segments on shot boundaries, fast renderer, four at a time): `tools/master.sh audio`, `tools/master.sh all`, `tools/master.sh join`.
