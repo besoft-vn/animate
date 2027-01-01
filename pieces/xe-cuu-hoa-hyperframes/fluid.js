@@ -7,12 +7,12 @@ float vn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(m
 const TAIL = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 // water inside a tube: uv.x = metres along the flow, uv.y = angle. The pattern runs with the phase `ph`; only the part behind the front is drawn
 export function flowMat(o = {}) {
-  return new THREE.ShaderMaterial({ transparent: true, depthWrite: o.dw ?? true, side: o.side ?? THREE.FrontSide, uniforms: { ph: { value: 0 }, fr: { value: 1e4 }, op: { value: o.op ?? 0.92 }, k: { value: o.k ?? 5 }, a: { value: new THREE.Color(o.a || '#0e5fa8') }, b: { value: new THREE.Color(o.b || '#bfe9ff') }, gl: { value: 0 }, mixA: { value: 0 }, mixS: { value: 1e4 } },
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: o.dw ?? true, side: o.side ?? THREE.FrontSide, uniforms: { ph: { value: 0 }, fr: { value: 1e4 }, op: { value: o.op ?? 0.92 }, k: { value: o.k ?? 5 }, a: { value: new THREE.Color(o.a || '#0e5fa8') }, b: { value: new THREE.Color(o.b || '#bfe9ff') }, gl: { value: 0 }, fe: { value: o.fe ?? 0 }, mixA: { value: 0 }, mixS: { value: 1e4 } },
     vertexShader: 'varying vec2 u; varying vec3 n; varying vec3 e; void main(){ u = uv; n = normalize(normalMatrix*normal); vec4 q = modelViewMatrix*vec4(position,1.); e = normalize(-q.xyz); gl_Position = projectionMatrix*q; }',
-    fragmentShader: `uniform float ph, fr, op, k, gl, mixA, mixS; uniform vec3 a, b; varying vec2 u; varying vec3 n; varying vec3 e; ${NOISE}
+    fragmentShader: `uniform float ph, fr, op, k, gl, mixA, mixS, fe; uniform vec3 a, b; varying vec2 u; varying vec3 n; varying vec3 e; ${NOISE}
       void main(){ if (u.x > fr) discard; float an = u.y*6.28318; vec3 q = vec3((u.x-ph)*k, cos(an)*2.3, sin(an)*2.3); float s = vn(q)*.62 + vn(q*vec3(2.1,2.,2.))*.38; float f = pow(1.-abs(dot(normalize(n), e)), 2.);
-      vec3 c = mix(a, b, smoothstep(.42,.86,s)*.85 + f*.35); c += gl*vec3(.10,.22,.30); float edge = smoothstep(fr-.10, fr, u.x); c = mix(c, vec3(.93,.98,1.), edge*.75); if (mixA > 0.) { float m = mixA*smoothstep(mixS, mixS+.25, u.x)*smoothstep(.45,.62, vn(q*vec3(.8,1.3,1.3)+7.)); c = mix(c, vec3(1.,.50,.08), m*.85); }
-      c *= .55 + .55*clamp(n.y*.5+.6,0.,1.); gl_FragColor = vec4(c, op);${TAIL}}` });
+      vec3 c = mix(a, b, smoothstep(.42,.86,s)*.85 + f*.35); c += gl*vec3(.10,.22,.30); float edge = smoothstep(fr-.10, fr, u.x); c = mix(c, vec3(.93,.98,1.), edge*.75); if (mixA > 0.) { float m = mixA*smoothstep(mixS, mixS+.25, u.x)*smoothstep(.60,.68, vn(vec3((u.x-ph)*1.5, cos(an)*3.4, sin(an)*3.4)+7.)); c = mix(c, vec3(1.,.50,.08), m*.85); }
+      c *= .55 + .55*clamp(n.y*.5+.6,0.,1.); gl_FragColor = vec4(c, op*(fe > 0. ? smoothstep(0., fe, u.x) : 1.));${TAIL}}` });
 }
 // surface swept along a K.path: radius r(s) or [w,h](s); angles a0…a1 measured from the direction `open` turned away from the tangent
 export function sweep(pa, rad, a0 = 0, a1 = TAU, n = 18, open = [-0.75, 0.35, 0.55], flip = false, s0 = 0) {
@@ -95,8 +95,8 @@ export class Fire {
 }
 // ---------------------------------------------------------------- hose: lies flat, then the water front swells it. Cross-section keeps its girth
 export function hoseGeo(pa, r, fr, s0 = 0, n = 16, held = []) {      // held: places where a hand closes round it, there it is bunched up
-  const fill = (s) => { let k = sm((fr - s0 - s) / 0.55 + 0.15); for (const h of held) k = Math.max(k, 0.94 * sm(1.5 - Math.abs(s - h) / 0.14)); return k; };
-  const flatW = r * Math.PI / 2 * 0.98, flatH = 0.007, seam = 0;
+  const fill = (s) => { let k = sm((fr - s0 - s) / 0.42 + 0.15); for (const h of held) k = Math.max(k, 0.94 * sm(1.5 - Math.abs(s - h) / 0.14)); return k; };
+  const flatW = r * 0.56 /* real: 1.57 r; drawn narrower, so that the filled part is plainly the thicker one from every side */, flatH = 0.007, seam = 0;
   void seam; const g = sweep(pa, (s) => { const k = fill(s); return [lerp(flatW, r, k), lerp(flatH, r, k)]; }, 0, TAU, n, [1, 0, 0.0]);
   // a flat hose rests on the ground: lower its middle line there
   const p = g.attributes.position, m = pa.p.length; for (let j = 0; j < m; j++) { const s = pa.len * j / (m - 1), k = fill(s), c = pa.p[j][1], low = 1 - clamp((c - 0.05) / 0.10), d = -(1 - k) * (c - flatH - 0.002) * low; for (let i = 0; i <= n; i++) p.setY(j * (n + 1) + i, p.getY(j * (n + 1) + i) + d); } return g;
