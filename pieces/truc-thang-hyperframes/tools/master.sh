@@ -8,7 +8,7 @@
 # PRODUCER_HEADLESS_SHELL_PATH=<wrapper with CHROMIUM_WEBGL_RENDERER=swiftshader-llvm-fast> uses the faster renderer
 set -e
 cd "$(dirname "$0")/.."
-CUTS=${CUTS:-$(node -e "global.window=global;const fs=require('fs'),vm=require('vm');for(const f of ['cb-geo.js','cb-lines.js','cb-time.js'])vm.runInThisContext(fs.readFileSync(f,'utf8'));const s=(i)=>Math.round(CB.SHOT.find((q)=>q.id===i).t0*30);console.log([0,...['h2a','hd','w1a','f1','pa','u2','d1','r1','t1','t3','y2','y5','fly'].map(s),Math.round(CB.DUR*30)].join(' '))")}
+CUTS=${CUTS:-$(node -e "global.window=global;const fs=require('fs'),vm=require('vm');for(const f of ['cb-geo.js','cb-lines.js','cb-time.js'])vm.runInThisContext(fs.readFileSync(f,'utf8'));const s=(i)=>Math.round(TT.SHOT.find((q)=>q.id===i).t0*30);console.log([0,...['h2a','hd','w1a','f1','pa','u2','d1','r1','t1','t3','y2','y5','fly'].map(s),Math.round(TT.DUR*30)].join(' '))")}
 read -r -a C <<< "$CUTS"; N=$(( ${#C[@]} - 1 )); DIR=${DIR:-seg}
 count() { ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 "$1"; }
 sec() { node -e "console.log(($1/30).toFixed(6))"; }

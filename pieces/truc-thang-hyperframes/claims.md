@@ -1,7 +1,7 @@
 # Kiểm tra lời đọc – trực thăng
 
 OK = đúng. **SỬA** = sai hoặc dễ hiểu lầm, nên thay. *HAY HƠN* = bản nháp chấp nhận được, câu thay rõ hơn, tuỳ chọn.
-Lời trong `voice/script.json` là bản nháp, chưa duyệt; bảng này không sửa file đó. Mã nguồn [..] ở cuối bảng.
+Bảng này lập khi lời còn là bản nháp. Bốn câu đề nghị đã được duyệt và thu (câu "lift" giữ chữ "gió"); "hếch" đã đổi thành "ngửa". Mã nguồn [..] ở cuối bảng.
 
 | câu | kết luận | lý do | câu đề nghị |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Lời trong `voice/script.json` là bản nháp, chưa duyệt; bảng này khô
 | tail | OK | Rô-to đuôi đẩy ngang để giữ thân; bàn đạp đổi góc cánh quạt đuôi nên lực mạnh hay nhẹ đi, tốc độ quay không đổi [HFH3, QT92]. Loại này: đạp phải → đẩy mạnh hơn → mũi sang phải; đạp trái → nhẹ hơn → mũi sang trái. | – |
 | swash | OK | Đĩa không quay ở dưới, đĩa quay ở trên, ba thanh đẩy tới ba cánh [QT73, HFH4]. "Quan trọng nhất" là lời bình, không phải con số. | – |
 | up | OK | Kéo cần → cả đĩa trượt lên dọc trục → góc cả ba cánh tăng như nhau [QT73, QT74, QT90, HFH3]. Tốc độ quay giữ nguyên. | – |
-| cyclic | *HAY HƠN* | Đúng, nhưng "cần lái ở giữa" dễ hiểu là giữa buồng lái. Cần này nằm giữa hai chân phi công [HFH3, QT16]. Đĩa nghiêng về trước khi đẩy cần tới trước [QT90]. | Muốn bay tới, phi công đẩy cần lái giữa hai chân về phía trước. Lần này, chiếc đĩa nghiêng đi. Trong mỗi vòng quay, từng cánh quạt lúc thì hếch nhiều, lúc thì hếch ít. |
+| cyclic | *HAY HƠN* | Đúng, nhưng "cần lái ở giữa" dễ hiểu là giữa buồng lái. Cần này nằm giữa hai chân phi công [HFH3, QT16]. Đĩa nghiêng về trước khi đẩy cần tới trước [QT90]. | Muốn bay tới, phi công đẩy cần lái giữa hai chân về phía trước. Lần này, chiếc đĩa nghiêng đi. Trong mỗi vòng quay, từng cánh quạt lúc thì ngửa nhiều, lúc thì ngửa ít. |
 | tilt | OK | Cánh vung cao nhất ở phía sau, thấp nhất ở phía trước [HFH2 hình 2-31, HFH3]. Lực nâng ngả tới, có phần nâng và phần kéo tới [HFH2]. | – |
 | dirs | OK | Mặt phẳng cánh quạt nghiêng theo hướng đẩy cần [HFH3]; treo tại chỗ cần chỉnh liên tục cả cần lái, cần nâng và bàn đạp [HFH3, HFH9]. | – |
 | power1 | OK | Tua-bin kéo rô-to ("tua-bin tự do"): 39.800 vòng/phút [QT95], tài liệu khác ghi 39.095 [ARR]. Tua-bin thứ nhất, quay máy nén, còn nhanh hơn (≈ 52.000 [TCDS]); hình phải chỉ đúng tua-bin sau. | – |
@@ -25,7 +25,7 @@ Lời trong `voice/script.json` là bản nháp, chưa duyệt; bảng này khô
 
 **Điều hình phải đúng thêm (lời không nói):**
 - Không phải trực thăng nào cũng quay cùng chiều: nhiều loại khác quay ngược lại. Lời không nói chiều, nên không cần sửa.
-- Cánh hếch nhiều nhất không phải ở phía sau, mà sớm hơn khoảng một phần tư vòng: bên PHẢI với loại này. Cánh cần khoảng một phần tư vòng mới vung tới chỗ cao nhất, ở phía sau.
+- Cánh ngửa nhiều nhất không phải ở phía sau, mà sớm hơn khoảng một phần tư vòng: bên PHẢI với loại này. Cánh cần khoảng một phần tư vòng mới vung tới chỗ cao nhất, ở phía sau.
 - Động cơ không quay nhanh hơn khi kéo cần; bộ điều chỉnh giữ vòng quay, chỉ tăng sức kéo.
 
 Nguồn
