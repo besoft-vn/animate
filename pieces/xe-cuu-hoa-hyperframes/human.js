@@ -183,7 +183,7 @@ export function buildHuman(o = {}) {
   const sleeve = [0, 1].map(() => new Loft(long ? 24 : 15, 16, top, g)), arm = [0, 1].map(() => new Loft(20, 14, long ? top : skin, g)), cuff = [0, 1].map(() => new Loft(3, 16, topD, g));
   const leg = [0, 1].map(() => new Loft(20, 18, pants, g));
   const hand = [0, 1].map((i) => { const h = new THREE.Group(); g.add(h); h.matrixAutoUpdate = false; const m = {}; for (const k of Object.keys(POSES)) { m[k] = add3(handGeo(k), o.glove ? std(o.glove, 0.7) : skin, h); m[k].name = 'hand' + i; } return { h, m }; });
-  const shoe = [0, 1].map(() => add3(shoeGeo(), std(o.shoe || '#2d2724', 0.55, { vertexColors: true })));
+  const shoe = [0, 1].map(() => add3(shoeGeo(), std(o.shoe || '#2d2724', 0.55, { vertexColors: true }))); shoe.forEach((q) => { q.name = 'shoe'; });
   const band = GR ? std('#e7ee5a', 0.45, { emissive: '#8f9a1c', emissiveIntensity: 0.35 }) : null, silver = GR ? std('#dfe3e6', 0.3, { emissive: '#8a8f93', emissiveIntensity: 0.35 }) : null, B3 = (m, n = 20) => new Loft(2, n, m, g);
   const skirt = GR ? new Loft(7, 28, top, g) : null, tb = GR ? [0, 1].map(() => [B3(band, 28), B3(silver, 28)]) : null, sb = GR ? [0, 1].map(() => [B3(band), B3(silver)]) : null, lb = GR ? [0, 1].map(() => [B3(band), B3(silver)]) : null, boot = GR ? [0, 1].map(() => new Loft(6, 18, std('#17181a', 0.5), g)) : null;
   const scba = GR && o.scba !== false ? airSet(g) : null;

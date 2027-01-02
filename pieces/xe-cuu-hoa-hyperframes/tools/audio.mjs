@@ -61,17 +61,17 @@ const STREET = mkLoop('street_day', 0.8, 0.8, 1.0), DRIVE = mkLoop('truck_drive'
 const CLICK = mkShot('joystick_click'), LEVER = mkShot('lever_click'), DOCK = mkShot('metal_dock'), CREAK = mkShot('metal_creak'), VALVE = mkShot('valve_clunk'), LATCH = mkShot('latch'), COVER = mkShot('cover_off'), OPEN = mkShot('nozzle_open'), ROLL = mkShot('shutter_roll'), SLOSH = mkShot('jar_slosh'), SKID = mkShot('skid');
 const P = (L, tab, r, w) => play(L, 0, DUR, ((g) => (t) => g(t) * fadeEnd(t))(lvl(tab, w)), r);
 // the street and the engine
-P(STREET, { h1a: 0.10, e2: 0.10, e3: 0.16 }, undefined, 0.5); P(DRIVE, { h1a: 0.34, e2: 0.28, e3: 0.30 }, (t) => (t < 5 ? 1.08 : 1), 0.4);
-P(IDLE, { pu1: 0.16, pt1: 0.24, rf1: 0.10, rf2: 0.10, e1: 0.12 }, undefined, 0.4); P(LOAD, { h1b: 0.16, h2a: 0.10, pt2: 0.24, p2: 0.05, p3: 0.10, fly: 0.07, rf1: 0.06, rf2: 0.08 }, (t) => (t < S0('pt2') ? 1 : 0.86 + 0.14 * seg(t, S0('pt2'), T.spin)), 0.4);
+P(STREET, { op: 0.10, ld3: 0.10, e2: 0.10, e3: 0.16, aq: 0.14 }, undefined, 0.5); P(DRIVE, { e2: 0.28, e3: 0.30 }, (t) => (t < 5 ? 1.08 : 1), 0.4);
+P(IDLE, { pu1: 0.16, pt1: 0.24, rf1: 0.10, rf2: 0.10, e1: 0.12, op: 0.10, lt1: 0.06, aq: 0.16 }, undefined, 0.4); P(LOAD, { rf0: 0.16, pt2: 0.24, p2: 0.05, p3: 0.10, fly: 0.07, rf1: 0.06, rf2: 0.08 }, (t) => (t < S0('pt2') ? 1 : 0.86 + 0.14 * seg(t, S0('pt2'), T.spin)), 0.4);
 clip('siren_approach', 0.0, 0.17, { to: 4.0, fin: 0.25, fout: 0.8 }); clip('siren_approach', S0('e2') + 0.05, 0.28, { to: 4.1, fin: 0.3, fout: 0.9 }); clip('siren_approach', S0('e3') + 0.5, 0.10, { from: 0.6, to: 3.4, rate: 0.94, fin: 0.5, fout: 1.6, pan: -0.3 });
 // pump and drive line
 play(PUMP, S0('pt2'), S1('p3') + 0.3, (t) => 0.10 * bump(t, T.spin, S0('p2') - 0.1, 0.4) + 0.07 * bump(t, S0('p2'), S1('p2'), 0.3) + 0.21 * sm((t - S0('p3')) / 1.6) * (1 - sm((t - S1('p3')) / 0.3)), (t) => (t < S0('p3') ? 0.62 : 0.62 + 0.55 * sm((t - S0('p3') - 0.1) / (T.per + 1.2 - S0('p3')))));
-play(PUMP, S0('fly'), S1('fly') + 0.3, (t) => 0.20 * bump(t, T.fPump - 0.3, T.fValve + 0.2, 0.6) + 0.04 * bump(t, T.fValve, S1('fly'), 0.6)); P(PUMP, { h1b: 0.10, rf1: 0.08, rf2: 0.10, e1: 0.06 });
+play(PUMP, S0('fly'), S1('fly') + 0.3, (t) => 0.20 * bump(t, T.fPump - 0.3, T.fValve + 0.2, 0.6) + 0.04 * bump(t, T.fValve, S1('fly'), 0.6)); P(PUMP, { rf0: 0.10, rf1: 0.08, rf2: 0.10, e1: 0.06 });
 play(MESH, T.pto - 0.1, T.spin + 1.2, (t) => 0.34 * bump(t, T.pto, T.shaft + 0.2, 0.3)); play(WHINE, T.shaft - 0.2, S1('pt2') + 0.2, (t) => 0.13 * bump(t, T.shaft, S1('pt2') - 0.1, 0.4));
 // water: in pipes, in the hose, out of the nozzle
 play(WATER, S0('p2'), S1('p3') + 0.2, (t) => 0.24 * bump(t, T.eye - 0.3, S1('p3'), 0.5)); play(WATER, S0('fly'), T.fHose + 0.6, (t) => 0.34 * bump(t, S0('fly') + 0.2, T.fHose, 0.5), (t) => 0.9 + 0.3 * seg(t, S0('fly'), T.fHose)); play(WATER, S0('fo2a'), S1('fo2a') + 0.2, (t) => 0.26 * bump(t, S0('fo2a') + 0.2, S1('fo2a') - 0.1, 0.5)); P(WATER, { rf1: 0.26, e1: 0.05 });
 play(HOSE, T.fHose - 0.2, K.JET0 + 0.3, (t) => 0.40 * bump(t, T.fHose - 0.05, K.JET0, 0.5));
-const fog = (t) => K.FOG.a(t); P(JET, { h1b: 0.24, h2a: 0.17, rf1: 0.05, rf2: 0.05 }); play(JET, K.JET0, S1('nz2') + 0.2, (t) => 0.30 * sm((t - K.JET0) / 0.25) * (t > S0('nz2') ? 1 - 0.85 * fog(t) : 1) * (1 - sm((t - S1('nz2')) / 0.2))); play(FOG, T.twist, S1('nz2') + 0.2, (t) => 0.34 * fog(t) * (1 - sm((t - S1('nz2')) / 0.2)));
+const fog = (t) => K.FOG.a(t); P(JET, { rf0: 0.24, rl2: 0.16, rf1: 0.05, rf2: 0.05 }); play(JET, K.JET0, S1('nz2') + 0.2, (t) => 0.30 * sm((t - K.JET0) / 0.25) * (t > S0('nz2') ? 1 - 0.85 * fog(t) : 1) * (1 - sm((t - S1('nz2')) / 0.2))); play(FOG, T.twist, S1('nz2') + 0.2, (t) => 0.34 * fog(t) * (1 - sm((t - S1('nz2')) / 0.2)));
 play(JET, T.hit - 0.55, S1('fo1') + 0.2, (t) => 0.13 * bump(t, T.hit - 0.55, S1('fo1'), 0.25), () => 0.92);
 // fire and foam
 play(FIRE, S0('nz2') + 1.5, S1('nz2') + 0.2, (t) => 0.12 * bump(t, T.twist + 0.8, S1('nz2'), 0.6)); play(FIRE, S0('fo1') - 0.1, S1('fo1') + 0.3, (t) => (0.24 + 0.06 * sm((t - T.spread + 1) / 1.5)) * bump(t, S0('fo1') - 0.05, S1('fo1'), 0.2)); play(FIRE, S0('fo2b') - 0.1, T.out + 1.2, (t) => 0.25 * sm((t - S0('fo2b') + 0.1) / 0.2) * K.tray(t).fire * (1 - 0.75 * K.tray(t).foam)); play(FOAM, S0('fo2b') - 0.1, S1('fo2b') + 0.2, (t) => 0.28 * bump(t, S0('fo2b') - 0.05, S1('fo2b'), 0.2));
@@ -80,7 +80,13 @@ hit(DOCK, T.open + 0.1, 0.40); hit(SLOSH, T.tank + 0.3, 0.30); hit(SLOSH, T.brak
 for (let i = 0; i < 4; i++) hit(LATCH, K.BALC[i] + 0.42, 0.20, 0.72 + 0.04 * i);
 hit(LEVER, T.neutral + 0.15, 0.24); hit(CLICK, T.sw + 0.22, 0.32); hit(VALVE, T.pto + 0.05, 0.22, 0.8); hit(VALVE, T.fValve + 0.05, 0.30); hit(VALVE, T.foamT + 0.25, 0.20, 1.1); hit(OPEN, K.JET0 + 0.05, 0.42); hit(LATCH, T.twist + 0.3, 0.20, 1.2);
 hit(VALVE, T.hyd + 0.1, 0.28, 0.85); clip('pond_suck', T.dropH + 0.05, 0.40, { to: 3.3, fout: 0.5 });
-hit(ROLL, T.scba - 0.14, 0.24); for (const [t, g] of [[T.scba, 0.18], [T.cut, 0.18], [T.saw, 0.18], [T.axe, 0.16], [T.lamp, 0.16]]) hit(LATCH, t + 0.08, g, 1.1); hit(ROLL, T.eBox - 0.05, 0.16, 1.05); hit(CLICK, T.lamp + 0.1, 0.18, 1.1);
+hit(ROLL, T.roller, 0.26); hit(ROLL, S0('lkb') + 0.02, 0.18, 1.04); for (const [t, g] of [[T.rollW, 0.18], [T.scba, 0.18], [T.cut, 0.18], [T.saw, 0.18], [T.axe, 0.16], [T.lamp, 0.16]]) hit(LATCH, t + 0.08, g, 1.1); hit(ROLL, T.eBox - 0.05, 0.16, 1.05); hit(CLICK, T.lamp + 0.1, 0.18, 1.1);
+// the tour (version 2): gun, ladder, reel, jam. Names in sfx/REQUEST.md that are not there yet are skipped
+play(DRIVE, 0, T.openW + 1.2, (t) => 0.34 * (1 - sm((t - T.round + 0.8) / 3.2)), (t) => 1.05 - 0.25 * seg(t, T.round - 1, T.openW + 0.9));
+clip('beacon_motor', S0('lt1') + 0.1, 0.20, { to: S1('lt1') - S0('lt1'), fin: 0.3, fout: 0.4 }); clip('siren_approach', T.horn - 0.1, 0.16, { from: 0.8, to: 2.6, fin: 0.1, fout: 0.6 }); clip('gun_swivel', T.turnG - 0.05, 0.28, { fout: 0.3 }); clip('monitor_jet', K.GUN0, 0.34, { to: S1('mo2') - K.GUN0 + 0.1, fin: 0.02, fout: 0.4 });
+clip('ladder_lift', T.ladW - 0.2, 0.30, { to: 1.5 }); clip('ladder_extend', S0('ld1'), 0.32, { to: S1('ld1') - S0('ld1') + 0.2, fin: 0.03, fout: 0.25 }); clip('boots_rungs', S0('ld2') + 0.05, 0.28, { to: S1('ld2') - S0('ld2') }); clip('hydraulic_whine', S0('ld3') + 0.05, 0.16, { to: 2.4, fin: 0.2, fout: 0.6 });
+clip('reel_unwind', T.pullR - 0.3, 0.32, { to: S1('rl1') - T.pullR + 0.3, fin: 0.05, fout: 0.3 }); hit(OPEN, S0('rl2') + 0.02, 0.26, 1.15); clip('fire_out', T.smallW - 0.35, 0.24, { to: 1.6, fout: 0.4 }); clip('pump_dry', T.dry - 0.35, 0.30, { to: 1.2, fin: 0.1, fout: 0.3 }); hit(SLOSH, S0('tk2c') + 0.55, 0.40, 0.92);
+clip('jam_street', S0('aq') + 0.05, 0.22, { fin: 0.4, fout: 1.5 }); play(mkLoop('scooter_idle', 0.3, 0.3, 0.5), S0('aq'), DUR, (t) => 0.10 * bump(t, S0('aq') + 0.2, DUR - 1.6, 0.5)); clip('bike_horn', S0('aq') + 1.25, 0.10, { to: 0.7, pan: -0.3 }); clip('siren_approach', S0('aq') + 0.2, 0.09, { from: 0.8, to: 3.6, fin: 0.4, fout: 1.0 });
 clip('blinker', S0('e2') + 0.1, 0.16, { to: 3.6, fout: 0.5, pan: -0.25 }); clip('car_pass', S0('e2') + 1.6, 0.14, { fout: 0.6, pan: -0.35 });
 
 // ================= VOICE + ducking (method of the earlier narrated films) =================

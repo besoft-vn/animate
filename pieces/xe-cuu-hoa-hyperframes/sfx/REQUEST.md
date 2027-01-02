@@ -36,3 +36,22 @@ Film 136.1 s, voice always on top. Times are film seconds from ch-time.js. All f
 | car_pass | vuot-xe-khuat | truck passes the cars, 129-131 |
 
 No breathing-set sound: in the lockers the sets only hang there.
+
+# Version 2: new sounds (not made yet)
+
+Mono is fine, no music, no voice, no radio. The mixer skips a file that is missing. Every name below is already wired to its moment in `tools/audio.mjs`.
+
+| file | seconds | description | shot |
+|---|---|---|---|
+| `monitor_jet.mp3` | 6 | Large roof-mounted fire monitor opening: short rush of air, then a powerful, deep, steady high-volume water jet heard from beside the truck, outdoors | 19.4 s, the gun shoots (`mo2`) |
+| `gun_swivel.mp3` | 2.5 | Heavy steel swivel joint of a manual fire monitor turned left and right by hand, smooth metal friction, one small stop clunk at each end | 17.9 s, gun turns (`mo1`) |
+| `ladder_lift.mp3` | 2 | Two people lift an aluminium ladder out of steel brackets, light hollow metal rattle | 24.6 s (`ld0`) |
+| `ladder_extend.mp3` | 2.5 | Aluminium extension ladder drawn out by rope: fast sliding rails with regular clicks of the rung locks, rope creak, final clack | 25.5 s (`ld1`) |
+| `boots_rungs.mp3` | 2.5 | Firefighter in heavy rubber boots climbs an aluminium ladder at a steady pace, about three steps a second, light ladder rattle | 26.6 s (`ld2`) |
+| `reel_unwind.mp3` | 3 | Hose reel on a bearing unwinds as a rubber hose is pulled off quickly by hand, soft whirr, rubber sliding over a steel roller | 44.2 s (`rl1`) |
+| `fire_out.mp3` | 2 | Small wood fire hit by a water jet: sharp steam hiss, crackle dying away | 46.1 s (`rl2`) |
+| `pump_dry.mp3` | 2 | Fire pump running out of water: strong flow starts to sputter, coughs air and dies down | 139 s, tank empty (`rf0`) |
+| `beacon_motor.mp3` | 5 | Small electric motor and gear of a rotating warning beacon, close, soft steady whirr with a light tick once per turn (about 1.5 turns a second) | 6.4 s (`lt1`) |
+| `jam_street.mp3` | 11 | Narrow busy Vietnamese street in a traffic jam: many small motorbikes and a few cars idling and creeping, two or three short distant horn beeps, no shouting, no siren | 157 s to the end (`aq`) |
+
+Copied from other films of this channel: `scooter_idle`, `bike_horn`, `hydraulic_whine` (turntable ladder).

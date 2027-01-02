@@ -60,3 +60,12 @@
 
 ## Assumed in the picture
 Engine rpm, exact pipe runs, shape of the step-up gear, locker order, size of the demo fires, number of hose lines at the same time.
+
+## Version 2: the tour
+Read from search extracts and data sheets' text; no photo or drawing was viewed. [E] = assumption of this film.
+- Roof monitor, 2,400 l/min class: throw at least 60 m, elevation -15/+75 degrees, 360 degrees, hand operated: https://karba.com.tr/en/firefighting-water-monitors.html ; 800-2,400 l/min, 50/55 m standard, 60/65 m optional, -50/+75 degrees: https://www.magirusgroup.com/de/fileadmin/resources/Sonstige_PDF/IM2_MVN_Monitor.pdf ; S1: about 62 m. In the film: 60.5 m to the house; the jet is a plain ballistic arc without air drag, so its speed (about 26 m/s) is lower than at a real nozzle [E].
+- Ladder: 75 degrees, foot a quarter of the working height from the wall: https://sbcc.wa.gov/sites/default/files/2025-08/Fire%20Ladder%20Placement.pdf , https://www.seattle.gov/Documents/Departments/fireJobs/BSM_Chp5_BasicLadders.pdf ; extension ladder of parallel sliding sections: draft standard https://bocongan.gov.vn/media/bca-media/library-20260129152116-a5fa9b05-fee8-47df-af9a-d19655a1e1c9-0-du-thao-tc-thang-cc.pdf ; 3 m and 6 m ladders on a tank truck: S2, table 5. Closed length 3.9 m, drawn out 5.9 m, 14 rungs at 280 mm [E].
+- Reel: small hose stays wound up ready for use, water enters through a swivel joint at the hub: https://firesafetyusa.com/products/fire-engine-booster-hose , https://www.thebigredguide.com/datasheets/hannay-reels-sf/co-1425-ga/fire.pdf ; S1: hand reel 32 mm, 40 m. Drum sizes and its place above the rear axle [E].
+- Turntable ladder class 23/12 means 23 m rescue height at 12 m outreach (EN 14043): https://www.dinmedia.de/de/norm/din-en-14043/80496113 . The truck beside the building is about 10 m long [E].
+- Rotating beacon: lamp, and a mirror turned round it by a motor and gear: https://patents.google.com/patent/US5426417 . Speed 1.45 turns a second [E].
+- Crew: 2 + 4 seats in the film; the manual S1 gives 6.

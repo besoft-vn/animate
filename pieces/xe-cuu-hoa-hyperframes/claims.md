@@ -22,3 +22,14 @@ Verdicts: **OK** = supported. **CHANGE** = wrong or misleading, replace. **BETTE
 | end | OK | giving way to fire trucks on duty is required by law [S10] | – |
 
 Must change: tank1, flow, foam1. Recommended: tank2, nozzle2, refill, lockers. Optional: pto.
+
+## Version 2: new lines (wording fixed by the coordinator, recorded)
+| line | verdict | reason |
+|---|---|---|
+| open1, ask | OK | no claim |
+| light | OK | 6 seats [S1]; the words give no number |
+| monitor | OK | 60 m is at the upper end for this size [Karba, Magirus, S1]; without wind and at full pressure, "khoảng" covers it |
+| ladder | OK | 6 m ladder [S2]; the picture shows it closed on the roof (3.9 m) and drawn out |
+| lockers | OK | as before; rolled hoses [S2] |
+| reel | OK | 32 mm hand reel, 40 m [S1]; for small fires only |
+| refill | OK | 5,000 l / 3,000 l/min = 1 min 40 s. The picture joins the hydrant with a little water left, so "cứ thế phun tiếp" holds |
