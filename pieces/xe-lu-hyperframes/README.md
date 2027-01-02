@@ -1,7 +1,7 @@
 # Bánh xe lu có phải là cục thép đặc không?
 
 Phim 3D dọc 1080×1920, 30 hình/giây, 128,6 giây, có lời đọc (15 câu, `voice.json`). HyperFrames + Three.js. Nguồn và số liệu: `research.md`, `claims.md`.
-Tình trạng: **giai đoạn B**: đã sửa cảnh theo nhận xét, đã trộn tiếng (`audio.wav`, −15 LUFS). Chưa dựng phim cỡ đầy đủ.
+Tình trạng: **đã dựng phim cỡ đầy đủ** (`renders/final.mp4`, 128,63 giây, 3859 khung, −15,0 LUFS; bản đăng `renders/upload.mp4`). `jumpscan.py` trên phim cuối báo 73 chỗ; đã xem khung liền nhau ở cả 73, đều là chuyển cảnh, chữ hiện dần hoặc chuyển động liên tục. Chưa nghe và xem phim ở tốc độ thật.
 
 ## Câu đọc → hình
 
@@ -29,6 +29,7 @@ Tình trạng: **giai đoạn B**: đã sửa cảnh theo nhận xét, đã tr�
 - Cảnh cắt đôi bỏ ổ trục và trục để thấy vỏ rỗng; vách trong vẫn có. Cảnh đường truyền lực bỏ cabin, nắp máy; lốp trái làm trong.
 - Lớp đất là mặt cắt một hàng hạt (ghi "minh hoạ"), phía sau là lớp hạt tối làm nền.
 - Hạt được tính bằng lực chạm thật (trọng lượng, ma sát), nhưng rung mạnh và nhanh hơn thật để kịp thấy.
+- `fadecheck.mjs holes` báo lỗi ở cảnh p1 (82,4–87,1 giây) và đoạn chuyển sang r1: 4–5 lớp trong suốt mờ (vỏ trống, hai vách, càng) chồng lên nhau, tổng mạnh hơn mức cho phép của một lớp. Đã xem 16 khung liền nhau ở cỡ đầy đủ: không có lỗ, không có nháy.
 - Cân là hình so sánh; không có chiếc cân nào như vậy.
 
 ## Tệp
