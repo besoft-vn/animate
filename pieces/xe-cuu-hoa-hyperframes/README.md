@@ -1,6 +1,6 @@
 # Có gì trong xe cứu hoả (3D, narrated)
 
-1080x1920, 30 fps, 167.5 s. State: version 2, stills only. Version 1 (136.1 s, rendered) is in the git history; REVIEW1-3.md belong to it.
+1080x1920, 30 fps, 167.5 s. State: version 2, rendered (renders/upload.mp4, not committed). Version 1 (136.1 s, rendered) is in the git history; REVIEW1-3.md belong to it.
 Narration is final (voice/script.json, 20 lines; voice.json). Do not run tools/voice.mjs: it would replace the exact word times.
 
 | line | shots | picture |
@@ -30,4 +30,4 @@ Checks: `node tools/simcheck.mjs`, `node tools/layoutcheck.mjs`, `node tools/fad
 Stills: `node tools/shot.cjs outdir op:0.7,fly:0.5`.
 `fadecheck.mjs holes` draws every frame that has a faint part or a faint dissolve with and without it and compares the pictures.
 Low-resolution motion test: `CLIP=1 SIZE=324 node tools/shot.cjs outdir 0-66`.
-Sound: `OUT=dir node tools/audio.mjs` writes audio.wav (not committed). tools/master.sh has not been run for version 2.
+Sound: `OUT=dir node tools/audio.mjs` writes audio.wav (not committed). Film: `tools/master.sh all`, then `join`; the renderer runs one segment at a time, about one hour in all.

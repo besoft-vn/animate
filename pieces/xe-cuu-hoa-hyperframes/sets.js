@@ -28,7 +28,7 @@ export const houseFire = (k = 1, sel = [[3.2, 1.0, 1], [0, 4.2, 1.15], [-3.2, 4.
 export const CRIB = { x: -0.95, z: 16.75 };
 export function buildCrib() {
   const g = new THREE.Group(), w = [paint('#3a2a1e', 0.95), paint('#241a14', 0.95)], r = prng(12); g.position.set(CRIB.x, 0, CRIB.z); for (let k = 0; k < 5; k++) for (let i = 0; i < 5; i++) { const o = (i - 2) * 0.34; mesh(box(k % 2 ? 0.12 : 1.7, 0.12, k % 2 ? 1.7 : 0.12), w[(i + k) % 2], k % 2 ? [o, 0.06 + k * 0.12, 0] : [0, 0.06 + k * 0.12, o], [0, 0.03 * (r() - 0.5), 0], g); }
-  return { g, fires() { const L = []; for (let i = 0; i < 26; i++) { const big = hash(i, 41) ** 2; L.push({ p: [CRIB.x + 1.5 * (hash(i, 42) - 0.5), 0.30 + 0.25 * hash(i, 44), CRIB.z + 1.5 * (hash(i, 43) - 0.5)], w: 0.45 + 0.55 * big, h: 0.8 + 1.7 * big, k: 1, s: hash(i, 45) }); } return { list: L, smoke: [{ p: [CRIB.x, 1.7, CRIB.z + 0.3], r: 0.85, h: 6, a: 0.42, n: 14, s: 7 }] }; } };
+  return { g, fires(u = 0) { const L = []; for (let i = 0; i < 26; i++) { const big = hash(i, 41) ** 2; L.push({ p: [CRIB.x + 1.5 * (hash(i, 42) - 0.5), 0.30 + 0.25 * hash(i, 44), CRIB.z + 1.5 * (hash(i, 43) - 0.5)], w: 0.45 + 0.55 * big, h: (0.8 + 1.7 * big) * (1 - 0.45 * u), k: 1 - 0.3 * u, s: hash(i, 45) }); } return { list: L, smoke: [{ p: [CRIB.x, 1.7 - 0.6 * u, CRIB.z + 0.3], r: 0.85, h: 6, a: 0.42 * (1 - 0.6 * u), n: 14, s: 7 }, ...(u > 0.01 ? [{ p: [CRIB.x, 0.75, CRIB.z - 0.35], r: 0.75, h: 4.2, a: 0.50 * u, n: 20, s: 12, g: 0.86 }] : [])] }; } };
 }
 // ---------------------------------------------------------------- tray with fuel: glass wall on the near side
 export function buildTray() {

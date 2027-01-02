@@ -97,8 +97,8 @@ export class Fire {
   set(list, t, cam, o = {}) {
     const d = (p) => V.len(V.sub(p, cam)), L = list.filter((q) => q.k > 0.01).sort((a, b) => d(b.p) - d(a.p));
     this.fl.begin(t); for (const q of L) { const fk = (q.s || 0) * 97, fl = 0.80 + 0.20 * Math.sin(t * 5.1 + fk) * Math.sin(t * 3.3 + fk * 1.7) + 0.10 * Math.sin(t * 11 + fk * 2.3); this.fl.add(q.p, [0, q.h * fl * (0.55 + 0.45 * q.k), 0], q.w * (0.6 + 0.4 * q.k), [1, 1, 1], sm(q.k * 1.6) * 0.92, q.s); } this.fl.end();
-    this.sm.begin(t); const S = o.smoke || []; const A = []; for (const q of S) for (let i = 0; i < q.n; i++) { const T = 4.2, x0 = t / T + i / q.n + hash(i, 21 + q.s), c = Math.floor(x0), x = x0 - c, r = hash(i + c * 57, 22 + q.s), a = r * TAU; A.push({ p: [q.p[0] + Math.cos(a) * q.r * 0.6 + 0.9 * x * x, q.p[1] + x * q.h, q.p[2] + Math.sin(a) * q.r * 0.6 + 1.3 * x * x], w: q.r * (0.5 + 1.5 * x), a: q.a * sm(x / 0.16) * sm((1 - x) / 0.55), s: r }); }
-    A.sort((a, b) => d(b.p) - d(a.p)); const g = o.grey || 0.10; for (const q of A) this.sm.add(q.p, [0, 0.001, 0], q.w, [g, g, g * 1.06], q.a, q.s); this.sm.end();
+    this.sm.begin(t); const S = o.smoke || []; const A = []; for (const q of S) for (let i = 0; i < q.n; i++) { const T = 4.2, x0 = t / T + i / q.n + hash(i, 21 + q.s), c = Math.floor(x0), x = x0 - c, r = hash(i + c * 57, 22 + q.s), a = r * TAU; A.push({ p: [q.p[0] + Math.cos(a) * q.r * 0.6 + 0.9 * x * x, q.p[1] + x * q.h, q.p[2] + Math.sin(a) * q.r * 0.6 + 1.3 * x * x], w: q.r * (0.5 + 1.5 * x), a: q.a * sm(x / 0.16) * sm((1 - x) / 0.55), s: r, g: q.g }); }
+    A.sort((a, b) => d(b.p) - d(a.p)); const g = o.grey || 0.10; for (const q of A) this.sm.add(q.p, [0, 0.001, 0], q.w, q.g ? [q.g, q.g, q.g] : [g, g, g * 1.06], q.a, q.s); this.sm.end();
   }
 }
 // ---------------------------------------------------------------- hose: lies flat, then the water front swells it. Cross-section keeps its girth

@@ -1,4 +1,4 @@
-Xe cứu hoả chở 5.000 lít nước, phun hết sức thì chưa đầy 2 phút đã cạn. Vậy làm sao chữa được đám cháy kéo dài hàng giờ? 🚒
-Mở xe ra xem: bồn nước có vách chống sóng, máy bơm chạy bằng chính động cơ xe, chất tạo bọt dập lửa xăng và cả tủ đồ nghề cứu người.
-Nghe còi hụ, bạn thường nhường đường thế nào?
+Trong một chiếc xe cứu hoả có gì? 🚒
+Trên nóc là súng phun nước xa khoảng 60 mét và chiếc thang dài khoảng 6 mét. Bên hông là tủ đồ cứu người. Mở vỏ xe ra là bồn 5.000 lít nước, máy bơm chạy bằng chính động cơ xe, và bồn chất tạo bọt để dập lửa xăng.
+Nếu gặp xe cứu hoả giữa lúc kẹt xe, bạn sẽ nhường đường thế nào?
 #Animation #XeCuuHoa #CuuHoa #CoKhi #KyThuat
