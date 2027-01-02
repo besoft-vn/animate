@@ -20,9 +20,9 @@ case "$1" in
        got=$(count "$F"); echo "segment $n: frames ${C[$((n-1))]}-${C[$n]}, got $got, want $want"; [ "$got" = "$want" ];;
   all) export CUTS DIR; seq 1 "$N" | xargs -P "${JOBS:-3}" -I{} "$0" seg {};;
   join) mkdir -p renders; for n in $(seq 1 "$N"); do echo "file '$PWD/$DIR/s$(printf %02d "$n").mp4'"; done > "$DIR/list.txt"; F=${OUT:-renders/final.mp4}
-       ffmpeg -loglevel error -y -f concat -safe 0 -i "$DIR/list.txt" -ss "$(sec "${C[0]}")" -i audio.wav -map 0:v -map 1:a -vf "setpts=N/30/TB" -fps_mode passthrough -c:v libx264 -preset medium -crf 15 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart "$F"
+       ffmpeg -loglevel error -y -f concat -safe 0 -i "$DIR/list.txt" -ss "$(sec "${C[0]}")" -i audio.wav -map 0:v -map 1:a -vf "setpts=N/30/TB" -fps_mode passthrough -threads 1 -c:v libx264 -preset medium -crf 15 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart "$F"
        echo "$F: $(count "$F") frames, want $(( C[N] - C[0] ))"; [ -n "$OUT" ] && exit 0
-       ffmpeg -loglevel error -y -i "$F" -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p -c:a copy -movflags +faststart renders/upload.mp4
-       ffmpeg -loglevel error -y -i "$F" -vf scale=720:-2 -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -c:a copy -movflags +faststart renders/phone-720.mp4;;
+       ffmpeg -loglevel error -y -i "$F" -threads 1 -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p -c:a copy -movflags +faststart renders/upload.mp4
+       ffmpeg -loglevel error -y -i "$F" -vf scale=720:-2 -threads 1 -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -c:a copy -movflags +faststart renders/phone-720.mp4;;
   *) echo "usage: $0 audio | all | seg N | join   (cuts at frames $CUTS)"; exit 1;;
 esac

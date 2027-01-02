@@ -1,6 +1,6 @@
 # Trực thăng bay thế nào — HyperFrames + Three.js
 
-Video dọc 1080×1920, 30 fps, **152,8 giây**, giọng đọc 17 câu (`voice.json`, lời đã duyệt, không chạy lại bước tạo giọng). Nguồn số liệu: `research.md`; kiểm tra lời: `claims.md`. Trạng thái: **hình, tiếng và phim nháp độ phân giải thấp đã xem; chưa dựng bản đầy đủ**. `audio.wav` tạo bằng `node tools/audio.mjs` (không đưa lên git).
+Video dọc 1080×1920, 30 fps, **152,8 giây**, giọng đọc 17 câu (`voice.json`, lời đã duyệt, không chạy lại bước tạo giọng). Nguồn số liệu: `research.md`; kiểm tra lời: `claims.md`. Trạng thái: **đã dựng xong**: `tools/master.sh audio`, `tools/master.sh all`, `tools/master.sh join` → `renders/upload.mp4` (không đưa lên git). Phụ đề `subtitles.vi_VN.srt`, bài đăng `facebook.md`.
 
 ## Câu nói → hình
 Mọi mốc lấy từ từng chữ: `voice.json` → `tools/mklines.py` → `tt-lines.js` → `TT.T`. Không có giây gõ tay (giây dưới đây chỉ để tra).
