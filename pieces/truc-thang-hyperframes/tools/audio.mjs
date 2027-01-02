@@ -1,8 +1,9 @@
-// Sound for the narrated "Cánh máy bay và cách lái": the voice (voice/voice.wav, final) first; music and effects step back under every word.
+// Sound for the narrated helicopter film: the voice (voice/voice.wav, final) first; music and effects step back under every word.
 // Every effect sits on the clock of tt-time.js (same clock as the picture).
-// Effects are the recorded-type files listed in sfx/REQUEST.md (sfx/*.mp3|wav). For every file the script measures its true onset, its
-// active part and its level; one-shots are placed so that the measured onset (or loudness peak) falls on the event; loops are cut from the
-// steady part with crossfaded ends. Light music bed: pad + bass + pluck (84 BPM), as in the template. No synthesized swishes or noise.
+// Effects: sfx/*.mp3. Most were delivered very quiet, so every file is measured and its active part is brought to -20 dBFS first; files whose
+// top end is only recording hiss get a low-pass (LP below). One-shots are placed so that the measured onset (or loudness peak) falls on the
+// event; loops are cut from the steady part, the joint is put where the rhythm of both ends agrees, and the ends are crossfaded.
+// Engine sounds (turbine, gears) stop at T.off and come back only in the end scene. A missing file is reported and left out.
 // usage: node tools/audio.mjs            → audio.wav (−15 LUFS, 48 kHz stereo)
 //        SFX=/other/dir OUT=/x.wav node tools/audio.mjs   (test run)
 import fs from 'node:fs';
@@ -16,7 +17,7 @@ const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), seg = (t, a, b) 
 // ================= files =================
 const report = [];
 function load(name) {
-  const f = ['.mp3', '.wav'].map((e) => `${DIR}/${name}${e}`).find((p) => fs.existsSync(p)); if (!f) { console.error(`missing sfx/${name}.mp3 (see sfx/REQUEST.md)`); process.exitCode = 1; return null; }
+  const f = ['.mp3', '.wav'].map((e) => `${DIR}/${name}${e}`).find((p) => fs.existsSync(p)); if (!f) { console.error(`missing sfx/${name}.mp3 - mixed without it`); return null; }
   const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-i', f, '-ac', '1', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }); if (r.status) throw new Error(String(r.stderr));
   const B = new Float32Array(r.stdout.buffer.slice(r.stdout.byteOffset, r.stdout.byteOffset + r.stdout.length)), W = SR / 100, nW = Math.floor(B.length / W), E = [];
   for (let i = 0; i < nW; i++) { let e = 0; for (let k = 0; k < W; k++) e += B[i * W + k] ** 2; E.push(Math.sqrt(e / W)); }
@@ -28,14 +29,18 @@ function load(name) {
   for (let i = 0; i < B.length; i++) B[i] *= g; report.push(`${name}: onset ${(hit / 100).toFixed(2)} s, end ${(b / 100).toFixed(2)} s, peak ${(pk / 100).toFixed(2)} s, level ${(20 * Math.log10(rms)).toFixed(1)} dBFS`);
   return { name, B, on: a / 100, end: (b + 1) / 100, pk: pk / 100, hit: hit / 100, snap: snap / 100, last: last / 100 };
 }
-const F = {}; for (const n of ['takeoff_roar', 'runway_roll', 'flyby', 'lever_click', 'metal_dock', 'table_fan', 'wind_flow', 'wind_gusts', 'cockpit_hum', 'flap_motor', 'surface_servo', 'yoke_move', 'pedal_press']) F[n] = load(n);
-// the two faintest recordings are raised by ≈ 28 dB: everything above 4.5 kHz in them is recording hiss, so it is taken off (two gentle low-passes), and they are cut off right after the movement
-for (const f of [F.surface_servo, F.yoke_move]) if (f) for (let p = 0; p < 2; p++) { const k = 1 - Math.exp(-TAU * 4500 / SR); let y = 0; for (let i = 0; i < f.B.length; i++) f.B[i] = y += k * (f.B[i] - y); }
+const F = {}; for (const n of ['rotor_fly', 'rotor_slow', 'rotor_start', 'turbine_whine', 'gears_run', 'tail_rotor', 'servo_move', 'lever_pull', 'pedal_press', 'engine_out', 'freewheel_spin', 'wind_up', 'touchdown', 'yaw_whoosh']) F[n] = load(n);
+// low-pass (two gentle poles) where the raised top end is hiss and not the sound itself [Hz]
+const LP = { rotor_fly: 5000, turbine_whine: 2600, servo_move: 5000, lever_pull: 5000, freewheel_spin: 5000, engine_out: 7000, gears_run: 7000, tail_rotor: 7000 };
+for (const n in LP) if (F[n]) { const B = F[n].B, k = 1 - Math.exp(-TAU * LP[n] / SR); for (let p = 0; p < 2; p++) { let y = 0; for (let i = 0; i < B.length; i++) B[i] = y += k * (B[i] - y); } }
 // slow levelling of a loop file (0.8 s RMS to −20 dBFS, at most +14 dB) so that a surge in the recording does not repeat with every turn of the loop
 function level(f) { const W = Math.round(0.05 * SR), nW = Math.floor(f.B.length / W), E = Array.from({ length: nW }, (_, i) => { let e = 0; for (let k = 0; k < W; k++) e += f.B[i * W + k] ** 2; return e / W; }), G = E.map((_, i) => { let s = 0, n = 0; for (let k = -8; k <= 8; k++) if (E[i + k] !== undefined) { s += E[i + k]; n++; } return Math.min(5, 0.1 / Math.sqrt(s / n + 1e-12)); }); for (let i = 0; i < f.B.length; i++) { const q = Math.min(nW - 1.001, Math.max(0, i / W - 0.5)), j = Math.floor(q); f.B[i] *= G[j] + (G[j + 1] - G[j]) * (q - j); } }
 // seamless loop from the steady part
 // [a, b]: the even part of the file, measured by ear and level
-function loop(f, xf = 0.5, part = null) { if (!f) return null; if (part) { f.on = part[0]; f.end = part[1]; } level(f); const L0 = f.end - f.on, a = Math.round((f.on + Math.min(0.5, L0 * 0.08)) * SR), b = Math.round((f.end - Math.min(0.5, L0 * 0.08)) * SR), x = Math.round(Math.min(xf, L0 / 4) * SR), L = b - a - x, o = new Float32Array(L); for (let k = 0; k < L; k++) o[k] = f.B[a + k]; for (let k = 0; k < x; k++) { const w = k / x; o[k] = f.B[a + k] * Math.sqrt(w) + f.B[b - x + k] * Math.sqrt(1 - w); } return o; }
+function loop(f, xf = 0.5, part = null) { if (!f) return null; if (part) { f.on = part[0]; f.end = part[1]; } level(f); const L0 = f.end - f.on, a = Math.round((f.on + Math.min(0.5, L0 * 0.08)) * SR), b0 = Math.round((f.end - Math.min(0.5, L0 * 0.08)) * SR), x = Math.round(Math.min(xf, L0 / 4) * SR);
+  const env = (i) => { let e = 0; for (let k = 0; k < 480; k += 4) e += Math.abs(f.B[i + k] || 0); return e; }, A = []; for (let k = 0; k < x; k += 480) A.push(env(a + k)); const ma = A.reduce((p, v) => p + v, 0) / A.length; let b = b0, top = -2; for (let d = 0; d < 0.4 * SR; d += 240) { const C = A.map((_, k) => env(b0 - d - x + k * 480)), mc = C.reduce((p, v) => p + v, 0) / C.length; let u = 0, v = 0, w = 0; A.forEach((q, k) => { u += (q - ma) * (C[k] - mc); v += (q - ma) ** 2; w += (C[k] - mc) ** 2; }); const r = u / Math.sqrt(v * w + 1e-12); if (r > top) { top = r; b = b0 - d; } }
+  const L = b - a - x, o = new Float32Array(L); for (let k = 0; k < L; k++) o[k] = f.B[a + k]; for (let k = 0; k < x; k++) { const w = k / x; o[k] = f.B[a + k] * Math.sqrt(w) + f.B[b - x + k] * Math.sqrt(1 - w); } report.push(`loop ${f.name}: ${(L / SR).toFixed(2)} s, rhythm at the joint agrees r ${top.toFixed(2)}, level at the joint ${(20 * Math.log10(rmsOf(o, 0, x) / rmsOf(o, 0, L))).toFixed(1)} dB re the loop`); return o; }
+const rmsOf = (o, i, n) => { let e = 0; for (let k = i; k < i + n; k++) e += o[k] ** 2; return Math.sqrt(e / n); };
 function play(L, t0, t1, g, r = () => 1) { if (!L) return; const i0 = Math.max(0, Math.round(t0 * SR)), i1 = Math.min(N, Math.round(t1 * SR)); let p = 0; for (let i = i0; i < i1; i++) { const t = i / SR, a = g(t), q = p % L.length, j = Math.floor(q), w = q - j; if (a > 1e-5) X[i] += (L[j] * (1 - w) + L[(j + 1) % L.length] * w) * a; p += r(t); } }
 // one-shot: file time `ref` (measured onset by default) lands exactly on event time t0
 const SHOTS = [];
@@ -47,30 +52,37 @@ function pluck(t, f, amp, dec = 0.6) { const i0 = Math.round(t * SR); for (let k
 function bass(t, f, amp, d) { const i0 = Math.round(t * SR); for (let k = 0; k < d * SR; k++) { const u = k / SR; addM(i0 + k, Math.sin(TAU * f * u) * Math.exp(-u * 2.4) * Math.min(1, u / 0.02) * amp); } }
 const BEAT = 60 / 84, BAR = BEAT * 4, PROG = [['D3', 'F#3', 'A3'], ['B2', 'D3', 'F#3'], ['G2', 'B2', 'D3'], ['A2', 'C#3', 'E3']], ROOT = ['D2', 'B1', 'G1', 'A1'];
 for (let b = 0; b * BAR < DUR; b++) { const t0 = b * BAR, last = (b + 1) * BAR >= DUR - 1.5, ch = last ? ['D3', 'F#3', 'A3'] : PROG[b % 4]; pad(t0, Math.min(DUR - 0.7, t0 + BAR), ch.map(n), 0.05, 1.0, 1.3); bass(t0, n(last ? 'D2' : ROOT[b % 4]), 0.045, 1.5); for (let k = 0; k < 4; k++) { const t = t0 + k * BEAT; if (t < DUR - 1.2) pluck(t, n([ch[0], ch[2], ch[1], ch[2]][k]) * 2, 0.013, 0.45); } }
-[T.ton, T.half, T.fstr].forEach((t, i) => { pluck(t, n(['A5', 'D5', 'D6'][i]), 0.03, 0.7); pluck(t + 0.03, n('A4'), 0.015, 0.6); });
-for (let k = 0; k < 4; k++) pluck(T.q4[k], n(['A5', 'D5', 'F#5', 'A5'][k]), 0.022, 0.5);
+[T.ton, T.rpm, T.hundred].forEach((t, i) => { pluck(t, n(['A5', 'D5', 'D6'][i]), 0.03, 0.7); pluck(t + 0.03, n('A4'), 0.015, 0.6); });
+[T.hi, T.lo].forEach((t, i) => pluck(t, n(['A5', 'D5'][i]), 0.025, 0.5));
 for (let k = 0; k < 4; k++) pluck(T.card + 0.3 + k * 0.28, n(['D5', 'F#5', 'A5', 'D6'][k]), 0.045, 0.9);
 // ================= effects =================
 // level 1 inside [a, b] with soft edges
 const win = (a, b, fa = 0.35, fb = 0.35) => (t) => sm(seg(t, a - fa / 2, a + fa / 2)) * (1 - sm(seg(t, b - fb / 2, b + fb / 2)));
 const sum = (...f) => (t) => f.reduce((s, [g, w]) => s + g * w(t), 0), endFade = (t) => 1 - 0.75 * seg(t, DUR - 4, DUR - 0.5);
-const ROAR = loop(F.takeoff_roar), ROLL = loop(F.runway_roll), TFAN = loop(F.table_fan, 0.6, [3.0, 6.5]), WIND = loop(F.wind_flow, 0.8, [0.5, 6.9]), GUST = loop(F.wind_gusts, 0.8, [2.4, 6.4]), CAB = loop(F.cockpit_hum, 0.8, [0.8, 6.7]);
-const inS = (a, b = a, fa = 0.35, fb = 0.35) => win(S0(a) + 0.12, S1(b) + 0.12, fa, fb), f = (sim, t) => K.fly(sim, t);      // the sound of a shot follows its dissolve
-// engines: take-off loud, flight from outside softer, follows the shown thrust
-play(ROAR, 0, S1('h2a') + 0.4, (t) => sum([0.42 + 0.10 * seg(t, 0, 4), win(-1, S0('h1b') + 0.1, 0.1, 0.3)], [0.72, inS('h1b')], [0.5, inS('h2a')])(t), (t) => (t < S0('h1b') ? 0.9 : 1));
-for (const [a, b2, sim, g] of [['h2b', 'h2b', 'h2b', 0.2], ['pa', 'pa', 'pa', 0.16], ['u3', 'u3', 'up3', 0.34], ['d2', 'd2', 'dn', 0.3], ['t1', 't2', 'tu', 0.2], ['t3', 't3', 'tr', 0.2], ['y1', 'y1', 'yw', 0.14], ['y3', 'y3', 'yw3', 0.16], ['y4', 'y4', 'yt', 0.16]]) play(ROAR, S0(a) - 0.3, S1(b2) + 0.5, (t) => g * (0.25 + 0.75 * f(sim, t).thr) * inS(a, b2)(t), (t) => 0.72 + 0.25 * f(sim, t).thr);
-play(ROAR, S0('y5') - 0.2, DUR, (t) => (0.3 * inS('y5')(t) + (0.62 - 0.34 * sm(seg(t, T.fleft, T.flev))) * (0.3 + 0.7 * f('fl', t).thr) * sm(seg(t, S0('fly'), S0('fly') + 0.4))) * endFade(t), (t) => (t < S0('fly') ? 0.9 : 0.7 + 0.3 * f('fl', t).thr));
-// tyres: only while the wheels are on the runway
-const roll = (a, end, g, sim, v0) => play(ROLL, a, end, (t) => g * Math.min(1, 0.3 + 0.7 * f(sim, t).v / v0) * sm(seg(t, a, a + 0.3)) * (1 - seg(t, end - 0.25, end)), (t) => 0.65 + 0.35 * Math.min(1, f(sim, t).v / v0));
-roll(0, S0('h1b') + 0.2, 0.42, 'h1', 74); roll(S0('h1b'), K.GROUP.h1b.lift + 0.1, 0.5, 'h1b', 74); roll(S0('f1'), S0('f2') + 0.3, 0.2, 'f1', 40); roll(S0('y5'), S0('fly') + 0.2, 0.3, 'yr', 60); roll(S0('fly'), K.GROUP.fl.lift + 0.1, 0.45, 'fl', 80);
-play(TFAN, S0('hd') - 0.2, S0('w1a') + 0.6, (t) => 0.5 * inS('hd')(t), () => 1);
-// air round wing and surfaces (studio, slow motion): soft
-play(WIND, S0('w1a') - 0.2, S0('y4') + 0.5, sum([0.34, win(S0('w1') + 0.3, T.sq + 0.1, 0.8, 0.8)], [0.38, inS('f2')], [0.34, inS('u2')], [0.34, win(S0('r2'), S0('r4'), 0.35, 0.8)], [0.3, inS('y3')]), () => 0.9); play(GUST, S0('y5') - 0.2, S0('fly') + 0.5, (t) => 0.5 * inS('y5')(t), () => 1);
-play(CAB, S0('u1') - 0.2, S0('y3') + 0.5, sum([0.3, inS('u1')], [0.3, inS('d1')], [0.3, inS('r1')], [0.3, inS('y2')]), (t) => 1);
+// the moment the skids meet the pad, from the simulation
+let LAND = T.touch; for (let t = S0('a5'); t < S1('a5'); t += 0.01) { const Q = K.state(t, 'a5').F; if (Math.min(K.a2w(Q, [0.9, 0, 1.08])[1], K.a2w(Q, [4.2, 0, 1.08])[1]) < 0.02) { LAND = t; break; } }
+const FLY = loop(F.rotor_fly, 0.8, [0.6, 11.3]), SLOW = loop(F.rotor_slow, 0.5, [2.4, 5.2]), START = loop(F.rotor_start, 0.6, [0.5, 7.2]), WHINE = loop(F.turbine_whine, 0.8), GEARS = loop(F.gears_run, 0.6, [0.5, 5.8]), TAIL = loop(F.tail_rotor, 0.6, [1.2, 5.4]), FREE = loop(F.freewheel_spin, 0.5, [1.0, 3.8]), WIND = loop(F.wind_up, 0.8, [1.2, 7.0]);
+const inS = (a, b = a, fa = 0.35, fb = 0.35) => win(S0(a) + 0.12, S1(b) + 0.12, fa, fb), END = S0('e1');      // the sound of a shot follows its dissolve
+// rotor at flying speed: one bed that runs from first to last flight shot; shots in between only turn it down, so it never starts from nothing
+const pull = (t) => 0.10 * sm(seg(t, T.pull2, T.pull2 + 0.5)) * (1 - sm(seg(t, T.touch + 0.3, T.touch + 1.2)));      // blades bite as the lever comes up
+play(FLY, 0, DUR, (t) => sum([0.42, inS('h1', 'h2')], [0.10, inS('h3')], [0.14, inS('b3')], [0.32, inS('l1')], [0.16, inS('q1', 'q2')], [0.32, inS('q3')], [0.12, inS('q4', 's1')], [0.16, inS('u1')], [0.10, inS('u2')], [0.34, inS('u3')], [0.16, inS('c1')], [0.10, inS('c2')], [0.18, inS('t1')], [0.36, inS('d1', 'd2')], [0.20, inS('d3')], [0.07, inS('p1')], [0.34, inS('a1')], [0.08, inS('a2')], [0.18, inS('a3')], [0.30, inS('a4', 'a5')], [0.34, inS('e1', 'e1', 0.35, 0.1)])(t) * endFade(t) + pull(t), (t) => 1 - 0.14 * sm(seg(t, T.off, T.off + 2)) * (1 - sm(seg(t, END, END + 1))));
+play(START, 0, DUR, (t) => sum([0.16, inS('h1', 'h2', 0.2)], [0.12, inS('l1')], [0.22, win(T.raise, S1('l1'), 0.8, 0.5)], [0.16, inS('u3')], [0.14, inS('d1', 'd2')], [0.30, win(END + 0.2, END + 6.5, 0.8, 2.5)], [0.10, win(END + 5, DUR, 1, 0.1)])(t) * endFade(t));
+// slow motion: the same blades heard slowly
+play(SLOW, S0('h3') - 0.3, S0('a1') + 0.5, sum([0.26, inS('h3')], [0.16, inS('b3')], [0.26, inS('q1', 'q2')], [0.16, inS('q4', 's1')], [0.20, inS('u2')], [0.20, inS('c2')], [0.24, inS('t1')], [0.34, win(T.plate, T.ltail + 0.2, 0.8, 0.8)]), () => 0.5);
+// wind: air past the wing, air from below in the descent
+play(WIND, S0('b2') - 0.3, S0('b3') + 0.5, (t) => 0.34 * inS('b2')(t)); play(WIND, S0('a3'), T.touch + 1, (t) => sum([0.10, inS('a3')], [0.36, win(S0('a4') + 0.1, T.touch - 0.2, 0.7, 1.4)])(t));
+// engine: whine and gears of the long move, both gone when the engine stops; back with the end scene. The whine was recorded low (420 Hz) and is played at double speed
+const eng = (t) => 1 - sm(seg(t, T.off - 0.05, T.off + 0.35));
+play(WHINE, S0('p1') - 0.3, T.off + 0.4, (t) => eng(t) * sum([0.10, inS('p1')], [0.34, win(T.eng, T.red, 1.0, 1.2)], [0.10, inS('a1')])(t), (t) => 2 + 0.12 * sm(seg(t, T.turb, T.fast))); play(WHINE, END, DUR, (t) => 0.07 * win(END + 0.3, DUR, 1.2, 0.1)(t) * endFade(t), (t) => 1.5 + 0.5 * sm(seg(t, END, END + 2.5)));
+play(GEARS, S0('p1'), S0('a1') + 0.4, sum([0.40, win(T.gears - 0.3, T.plate, 0.7, 1.0)], [0.10, win(T.plate, S1('p1'), 1.0, 0.4)]), (t) => 1 - 0.25 * sm(seg(t, T.red, T.mast))); play(FREE, S0('a2') - 0.2, S0('a3') + 0.5, (t) => 0.40 * inS('a2')(t));
+play(TAIL, S0('q2') - 0.3, S0('a1') + 0.4, sum([0.20, win(S0('q2') + 0.1, S1('q2'), 0.5)], [0.10, inS('q3')], [0.26, inS('q4', 'q5')], [0.28, win(T.run + 0.3, S1('p1') + 0.1, 1.2, 0.35)]), () => 0.8);
 const one = (F1, t, g, max = 2, o = {}) => shot(F1, t, g, { max, ...o });
-one(F.metal_dock, T.half - 0.1, 0.45, 1.0, { ref: F.metal_dock && F.metal_dock.pk, find: 'pk' }); one(F.flap_motor, T.out - 0.05, 0.5, 1.7, { out: 0.3 }); one(F.flap_motor, T.fflap - 0.1, 0.4, 1.2, { out: 0.3 });
-for (const t of [T.bit - 0.1, S0('u2') + 0.15, T.ailL - 0.2, T.ailR - 0.2, T.yaw0 - 0.05]) one(F.surface_servo, t, 0.42, 0.6); one(F.yoke_move, T.pull, 0.6, 0.95); one(F.yoke_move, T.yoke, 0.6, 0.95); one(F.lever_click, T.less, 0.45, 0.8); one(F.pedal_press, T.ped, 0.55, 0.9); one(F.surface_servo, T.keep, 0.42, 0.6);
-shot(F.flyby, S0('h2a') + 1.1, 0.5, { ref: F.flyby && F.flyby.pk, find: 'pk', out: 0.8, max: 2.4, env: (t) => sm(seg(t, S0('h2a') - 0.1, S0('h2a') + 0.5)) });
+shot(F.engine_out, T.off, 0.60, { ref: 0.2, out: 0.4 });
+for (const [t, g] of [[T.raise, 0.4], [T.pull, 0.5], [T.lower, 0.5], [T.pull2, 0.5]]) one(F.lever_pull, t, g, 1.1);
+for (const [t, g, m] of [[T.pull + 0.25, 0.24, 1.0], [T.lifted - 0.1, 0.34, 1.2], [T.stick, 0.24, 0.9], [T.tilt, 0.36, 1.3]]) one(F.servo_move, t, g, m, { out: 0.35 });
+for (const [t, g] of [[T.nl, 0.28], [T.nr, 0.28], [T.ped, 0.5], [T.strong, 0.34], [T.weak, 0.34]]) one(F.pedal_press, t, g, 0.45, { ref: F.pedal_press && F.pedal_press.snap, find: 'pk' });
+shot(F.yaw_whoosh, T.spin + 0.5, 0.45, { ref: F.yaw_whoosh && F.yaw_whoosh.pk, find: 'pk', out: 0.5 }); for (const t of [T.nl, T.nr]) shot(F.yaw_whoosh, t + 0.2, 0.22, { ref: F.yaw_whoosh && F.yaw_whoosh.pk, find: 'pk', out: 0.3, max: 0.5 });
+shot(F.touchdown, LAND, 0.55, { ref: F.touchdown && F.touchdown.snap, max: 0.8, out: 0.4 });
 // ================= voice + ducking (method of the narrated hospital film) =================
 const VO = new Float32Array(N), HOMEDIR = fileURLToPath(new URL('..', import.meta.url)); { const b = fs.readFileSync(HOMEDIR + 'voice/voice.wav'); let o = 12; while (b.toString('ascii', o, o + 4) !== 'data') o += 8 + b.readUInt32LE(o + 4); const m = b.readUInt32LE(o + 4) / 2; for (let i = 0; i < m && i < N; i++) VO[i] = b.readInt16LE(o + 8 + 2 * i) / 32768; }
 let gV; { let rms = 0, cnt = 0; for (let i = 0; i < N; i++) { const x = Math.abs(VO[i]); if (x > 0.01) { rms += x * x; cnt++; } } gV = 0.11 / Math.sqrt(rms / Math.max(1, cnt)); }
