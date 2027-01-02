@@ -4,7 +4,7 @@ const mat = () => new THREE.ShaderMaterial({ transparent: true, side: THREE.Doub
   vertexShader: `attribute vec3 pa, pb; attribute vec4 col; attribute float wid; varying vec4 vC; varying vec2 vQ;
     void main() { vec4 A = modelViewMatrix * vec4(pa, 1.0), B = modelViewMatrix * vec4(pb, 1.0); vec3 d = B.xyz - A.xyz; float L = length(d); vec3 mid = 0.5 * (A.xyz + B.xyz);
       vec3 dir = L > 1e-6 ? d / L : vec3(1.0, 0.0, 0.0); vec3 side = cross(dir, normalize(mid)); float sl = length(side); side = sl > 1e-4 ? side / sl : vec3(0.0, 1.0, 0.0);
-      float w = max(wid, 0.0009 * -mid.z); vec3 up = normalize(cross(side, normalize(mid))); float along = L * 0.5 * sl;
+      float w = max(wid, 0.0006 * -mid.z); vec3 up = normalize(cross(side, normalize(mid))); float along = L * 0.5 * sl;
       vec3 p = mid + up * (position.x * 2.0 - 1.0) * along + side * position.y * w; vC = col; vQ = position.xy;
       gl_Position = projectionMatrix * vec4(p, 1.0); if (col.a < 0.004 || mid.z > -0.05) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
   fragmentShader: `varying vec4 vC; varying vec2 vQ; void main() { float a = vC.a * (1.0 - smoothstep(0.35, 1.0, abs(vQ.y))); if (a < 0.01) discard; gl_FragColor = vec4(vC.rgb, a); }` });
