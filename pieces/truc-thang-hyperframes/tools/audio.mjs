@@ -1,5 +1,5 @@
 // Sound for the narrated "Cánh máy bay và cách lái": the voice (voice/voice.wav, final) first; music and effects step back under every word.
-// Every effect sits on the clock of cb-time.js (same clock as the picture).
+// Every effect sits on the clock of tt-time.js (same clock as the picture).
 // Effects are the recorded-type files listed in sfx/REQUEST.md (sfx/*.mp3|wav). For every file the script measures its true onset, its
 // active part and its level; one-shots are placed so that the measured onset (or loudness peak) falls on the event; loops are cut from the
 // steady part with crossfaded ends. Light music bed: pad + bass + pluck (84 BPM), as in the template. No synthesized swishes or noise.
