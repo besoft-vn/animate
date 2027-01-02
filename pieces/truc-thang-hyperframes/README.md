@@ -11,13 +11,13 @@ Mọi mốc lấy từ từng chữ: `voice.json` → `tools/mklines.py` → `tt
 | hook2 | h2 7,5, h3 10,2 | "tới", "lùi", "ngang" bay thật theo hướng đó, đĩa nghiêng theo; "bộ phận nhỏ" → đĩa nghiêng sáng |
 | blade | b1 13,8, b2 17,8, b3 21,0 | "chiếc cánh máy bay" → tiết diện đầu cánh quạt, lớn, giữa khung; "dài" lùi ra thấy cả cánh; "máy bay" → máy bay nhìn từ trên, đôi cánh sáng cam, gió qua cánh; "tự quay" → cánh quay, gió qua từng cánh |
 | lift | l1 25,4 | "hơn sáu vòng" ≈ 6,5 vòng/giây; "đẩy gió xuống" vệt khí xuống; "nâng" mũi tên; "hai tấn" ≈ 2 tấn; "khỏi mặt đất" rời bãi |
-| torque | q1 33,6 | Không có cánh quạt đuôi; "một phía" mũi tên xanh, "xoay tít" thân quay ngược, mũi tên cam |
+| torque | q1 33,6 | Không có cánh quạt đuôi; "một phía" mũi tên xanh, "xoay tít" thân quay ngược, mũi tên cam; so với mặt đất cánh quạt vẫn quay thuận chiều kim đồng hồ (simcheck đo từng hình) |
 | tail | q2 41,4, q3 46,6, q4 49,1, q5 50,5 | Cánh quạt đuôi gắn vào, "giữ cho thân đứng yên" thân dừng; "trái", "phải" mũi quay theo; "bàn đạp" nhìn từ mắt phi công; "mạnh hơn", "nhẹ hơn" góc cánh đuôi, gió và mũi tên đổi |
 | swash | s1 53,5 | "đĩa nghiêng" tiêu đề + cả đĩa sáng; "nửa dưới" xanh, đứng yên; "nửa trên" cam, quay; "thanh đẩy" ba thanh sáng |
 | up | u1 61,8, u2 64,5, u3 68,8 | "kéo" tay trái kéo cần; "nâng lên" cả đĩa lên đều, tay và đĩa cùng khung; "ngửa" mọi cánh; trực thăng lên; "hạ cần" đi xuống |
 | cyclic | c1 72,8, c2 76,4 | "đẩy" cần giữa hai chân; "nghiêng" đĩa nghiêng, tay ở ô nhỏ; "ngửa nhiều" / "ngửa ít" đúng lúc cánh vàng ở góc lớn nhất / nhỏ nhất; hai góc thật vẽ cạnh nhau để so; ô tay ở góc dưới trái |
 | tilt | t1 82,9 | Nhìn ngang: "phía sau" cao, "phía trước" thấp; "ngả về trước" mũi tên vàng; "giữ" mũi tên trắng; "kéo" mũi tên cam, bay tới |
-| dirs | d1 91,4, d2 93,1, d3 95,0 | "về sau" bay lùi; "sang bên" bay ngang; "cả hai tay và hai chân" tay, chân chỉnh liên tục |
+| dirs | d1 91,4, d2 93,1, d3 95,0 | "về sau" bay lùi; "sang bên" bay ngang, quay từ phía trước nên cần lái và máy bay đi cùng một phía trên hình; "cả hai tay và hai chân" tay, chân chỉnh liên tục (bỏ bệ giữa buồng lái để thấy chân) |
 | power1, power2 | p1 99,7–117,4 | MỘT cú máy liền: "tua-bin" ≈ 39.000 vòng/phút → "bánh răng" trong động cơ → đi dọc trục (sáng vàng) tới hộp số, "một trăm lần" (≈ 100 lần chậm hơn) → "trục chính" → "đĩa nghiêng" → "đầu cánh" → trục đuôi → cánh quạt đuôi |
 | auto1 | a1 117,4, a2 119,6 | "khớp một chiều": vành ngoài (phía động cơ) dừng, trục trong quay tiếp |
 | auto2 | a3 124,5, a4 126,4, a5 132,1 | "hạ ngay cần"; "từ dưới lên" vệt khí lên; "chong chóng" ô nhỏ có gió từ dưới lên; ngóc mũi; "kéo cần ấy lên"; "đáp" chạm bãi |
