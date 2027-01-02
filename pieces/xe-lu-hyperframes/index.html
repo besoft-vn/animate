@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="xl-geo.js"></script>
+    <script src="xl-lines.js"></script>
+    <script src="xl-time.js"></script>
+    <script src="grain-data.js"></script>
+    <script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.min.js" } }</script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d121c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", "DejaVu Sans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #gl, #stage { width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="128.633" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="gl" class="clip" width="1080" height="1920" data-start="0" data-duration="128.633" data-track-index="0"></canvas>
+      <svg id="stage" class="clip" data-layout-allow-overflow data-start="0" data-duration="128.633" data-track-index="1" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <script>
+    // =====================================================================================================
+    //  "Bánh xe lu có phải là cục thép đặc không?": 3D world in the module script below, SVG text and arrows here.
+    //  Colours: force RED · eccentric weight ORANGE · shaft GOLD · water, air BLUE · oil under pressure orange, oil going back blue. Text ≥ 30 px, x 120–888, y 288–1248.
+    // =====================================================================================================
+    const K = window.XL, GE = window.XG, T = K.T, DUR = K.DUR, { clamp, lerp, ss, V } = K;
+    const f1 = (v) => v.toFixed(1), P = (pts) => pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' '), esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const OUT = '#0d121c', WH = '#eef2f7', GREY = '#c3ccd8', KCOL = '#9aa5b6', COOL = '#7fd0ff', HOT = '#ff9a3c', YEL = '#ffd25c', RED = '#ff5a48';
+    const op = (a, x) => (a > 0.995 ? x : a < 0.005 || !x ? '' : `<g opacity="${a.toFixed(3)}">${x}</g>`), fin = (t, a, d = 0.3) => ss(t, a, a + d), out = (t, a, d = 0.3) => 1 - ss(t, a, a + d);
+    const pline = (pts, col, w, ex = '') => `<polyline points="${P(pts)}" fill="none" stroke="${col}" stroke-width="${f1(w)}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+    const DEFS = `<defs><linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d121c" stop-opacity="0.94"/><stop offset="0.8" stop-color="#0d121c" stop-opacity="0.76"/><stop offset="1" stop-color="#0d121c" stop-opacity="0"/></linearGradient></defs>`;
+    const HALO = `stroke="${OUT}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+    const TX = (x, y, str, fs, col, fw = 700, anchor = 'start', extra = '') => `<text x="${f1(x)}" y="${f1(y)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="${anchor}" ${extra}>${esc(str)}</text>`;
+    function pill(txt) { const w = [...txt].length * 30 * 0.57 + 36; return `<rect x="${f1(886 - w)}" y="296" width="${f1(w)}" height="46" rx="12" fill="${OUT}" stroke="#5a6b86" stroke-width="2"/>` + TX(886 - w / 2, 329, txt, 30, GREY, 700, 'middle'); }
+    const topic = () => TX(120, 332, 'XE LU', 32, KCOL, 800, 'start', 'letter-spacing="3"');
+    const title = (line) => line.split('|').map((l, i) => TX(120, 430 + 76 * i, l, 64, WH, 800, 'start', 'letter-spacing="-1"')).join(''), sub = (z) => (z && z.su ? TX(120, 490, z.su, 34, GREY, 700) : '');
+    let LID = 0;
+    const chip = (x, y, str, size, a = 0.82, dig = 0.56) => `<rect x="${f1(x - 12)}" y="${f1(y - size * 0.92)}" width="${f1([...str].reduce((w, c) => w + (/\d/.test(c) ? dig : 0.56), 0) * size + 24)}" height="${f1(size * 1.22)}" rx="12" fill="${OUT}" opacity="${a}"/>`;
+    function hero(str, x, y, al, cap = '', size = 88, col = YEL) { if (al <= 0.01) return ''; const id = ++LID, cy = y + Math.round(Math.max(52, size * 0.6)); let s = chip(x, y - size * 0.12, str, size * 0.95, 0.7, 0.66) + TX(x, y, str, size, col, 900, 'start', `data-l="${id}" letter-spacing="-2" ${HALO}`); if (cap) s += chip(x, cy, cap, 34) + TX(x, cy, cap, 34, GREY, 700, 'start', `data-l="${id}" ${HALO}`); return op(al, s); }
+    function arrow(x0, y0, x1, y1, w, col) { const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L, h = Math.min(w * 1.7, L * 0.7), bx = x1 - ux * h, by = y1 - uy * h, q = (d, e) => f1(d) + ',' + f1(e); if (L < 6) return ''; return `<polygon points="${q(x0 - uy * w / 2, y0 + ux * w / 2)} ${q(bx - uy * w / 2, by + ux * w / 2)} ${q(bx - uy * w * 1.15, by + ux * w * 1.15)} ${q(x1, y1)} ${q(bx + uy * w * 1.15, by - ux * w * 1.15)} ${q(bx + uy * w / 2, by - ux * w / 2)} ${q(x0 + uy * w / 2, y0 - ux * w / 2)}" fill="${col}" stroke="${OUT}" stroke-width="5" stroke-linejoin="round"/>`; }
+    const FOC = (id, pts) => `<!--F:${id}-->` + pts.map((p) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="0" fill="none"/>`).join('') + '<!--/F-->';
+    // points: world → screen, machine frame → screen; arrow in the world from p along d
+    const Wd = (q, p) => K.project(q.cam, p), A = (q, p) => Wd(q, K.m2w(q.F, p));
+    const force = (q, p, d, al, col, w) => { if (!(al > 0.01)) return ''; const u = Wd(q, p), v = Wd(q, V.add(p, V.mul(d, 0.35 + 0.65 * al))); return op(al, arrow(u[0], u[1], v[0], v[1], w, col)); };
+    const DRUM = [[0.75, 0.75, 1.06], [0.75, 0.75, -1.06], [0, 0.0, 1.06], [0, 0.0, -1.06]], BODY = [[0.9, 0.3, 0.9], [0.9, 0.3, -0.9], [-4.6, 1.2, 0.5]];
+    const SC = {
+      // from 4.6 s the drum fills the picture on purpose
+      h1: (q, t) => ({ s: '', F: t < 4.6 ? FOC('drum', DRUM.slice(0, 2).map((p) => A(q, p))) : '' }),
+      // wall thickness: two small arrows that meet at the cut edge of the lower half
+      c1: (q, t) => { const a = q.X.dim || 0; let s = ''; if (a > 0.01) { const z = 0.80, o = Wd(q, [0.751, 0.75, z]), i = Wd(q, [0.719, 0.75, z]), d = [o[0] - i[0], o[1] - i[1]], l = Math.hypot(...d) || 1, u = [d[0] / l, d[1] / l], k = 120 - 40 * a; s += arrow(o[0] + u[0] * k, o[1] + u[1] * k, o[0] + u[0] * 4, o[1] + u[1] * 4, 15, YEL) + arrow(i[0] - u[0] * k, i[1] - u[1] * k, i[0] - u[0] * 4, i[1] - u[1] * 4, 15, YEL); } return { s: op(a, s) + hero('≈ 3 cm', 120, 650, fin(t, T.cm + 0.1), 'độ dày vỏ thép') }; },
+      s1: (q, t) => ({ s: hero('≈ 30 tấn', 120, 660, fin(t, T.ton - 0.05), 'riêng một bánh xe') }),
+      e1: (q) => { const c = GE.heavy(q.F.phi), o = [q.F.vx, 0.75 + q.F.vy, 0.36]; return { s: force(q, V.add(o, V.mul(c, 0.17)), V.mul(c, 0.46), q.X.arrow || 0, RED, 40) }; },
+      w1: (q) => { const c = GE.heavy(q.F.phi), o = [q.F.vx * 0.9, 0.44 + Math.max(0, q.F.vy) * 0.8, 0.33]; return { s: force(q, V.add(o, V.mul(c, 0.05)), V.mul(c, 0.30), q.X.arrow || 0, RED, 30) }; },
+      f1: (q, t) => ({ s: hero('≈ 30 vòng', 120, 660, fin(t, T.thirty - 0.05) * out(t, T.hit - 0.3), 'mỗi giây') + hero('≈ 30 lần', 120, 660, fin(t, T.thirty2 - 0.1), 'mỗi giây') }),
+      f2: (q, t) => { const k = clamp(0.5 - 0.5 * GE.heavy(q.F.phi)[1]), b = ss(k, 0.35, 1); return { s: force(q, [0.62, 0.72 + q.F.ly, 0.0], [0, -0.30 - 0.42 * b, 0], (q.X.arrow || 0) * b, RED, 30 + 22 * b) + hero('≈ 25 tấn', 120, 660, fin(t, T.f25 - 0.35), 'lúc mạnh nhất') }; },
+      g2: (q) => { const a = q.X.mark || 0, y0 = window.XGR.s0; if (a < 0.01) return { s: '' }; const l = Wd(q, [-0.62, y0, 0.05]), r = Wd(q, [0.62, y0, 0.05]), u = Wd(q, [-0.34, y0, 0.05]), v = Wd(q, [-0.34, 0.505, 0.05]); return { s: op(a, pline([[Math.max(40, l[0]), l[1]], [Math.min(1040, r[0]), r[1]]], WH, 5, 'stroke-dasharray="4 16"') + arrow(u[0], u[1] + 4, v[0], v[1], 26, YEL)) }; },
+      z1: (q, t) => ({ s: card(t), F: t > T.card + 1 ? FOC('roller', BODY.map((p) => A(q, p))) : '' }),
+    };
+    function card(t) { const a = fin(t, T.card, 0.35); if (a <= 0) return ''; const id = ++LID, L = (k) => fin(t, T.card + 0.08 + 0.10 * k, 0.25), X = (y, str, fs, col, fw, x = 148) => TX(x, y, str, fs, col, fw, 'start', `data-l="${id}"`);
+      return op(a, `<rect x="112" y="545" width="770" height="390" rx="22" fill="${OUT}" opacity="0.94" stroke="#3a4658" stroke-width="2"/>` + op(L(0), X(625, 'Đứng gần xe lu, bạn có', 54, WH, 900)) + op(L(1), X(692, 'thấy mặt đất rung không?', 54, YEL, 900)) + op(L(2), `<path d="M150 752 h44 a10 10 0 0 1 10 10 v26 a10 10 0 0 1 -10 10 h-26 l-14 13 v-13 h-4 a10 10 0 0 1 -10 -10 v-26 a10 10 0 0 1 10 -10 z" fill="${COOL}"/>` + X(790, 'Kể ở phần bình luận', 34, WH, 800, 226)) + op(L(3), `<circle cx="172" cy="870" r="30" fill="${HOT}"/><path d="M172 855 v30 M157 870 h30" stroke="${OUT}" stroke-width="7" stroke-linecap="round"/>` + X(881, 'Theo dõi kênh để xem tiếp', 34, WH, 800, 226))); }
+    // =============================== RENDER ===============================
+    function render(t) { LID = 0; const q = K.state(t), one = (z) => (SC[z.id] ? SC[z.id](z, t) : { s: '' }), r = one(q), mx = K.mix(t);
+      if (mx) r.s = op(1 - mx[1], one(K.state(t, mx[0])).s) + op(mx[1], r.s);      // arrows and numbers dissolve together with the picture they belong to
+      let i = K.TITLES.length - 1; while (i > 0 && t < K.TITLES[i].t0 - 1e-6) i--; const a = K.TITLES[i], b = K.TITLES[i - 1], k = i ? ss(t, a.t0, a.t0 + 0.3) : 1, old = i ? 1 - clamp(k * 2) : 0, nw = i ? clamp(k * 2 - 1) : 1;
+      const turn = (f, same) => (same ? f(a) : op(old, b ? f(b) : '') + op(nw, f(a))); let s = DEFS + (r.F || '') + `<rect x="0" y="0" width="1080" height="590" fill="url(#tb)"/>` + r.s + topic();
+      s += turn((z) => title(z.ti), b && b.ti === a.ti) + turn(sub, b && b.su === a.su) + turn((z) => (z.note ? pill(z.note) : ''), b && b.note === a.note);
+      document.getElementById('stage').innerHTML = s; if (window.GLR) window.GLR(t); }
+    window.__render = render; window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true }), clock = { t: 0 }; window.__clock = clock;
+    tl.to(clock, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => render(clock.t) }, 0);
+    window.__timelines['main'] = tl; tl.seek(0); render(0);
+    </script>
+    <script type="module">
+    import * as THREE from 'three';
+    import { buildRoller } from './roller.js';
+    import { buildDrum, buildHalves } from './drum.js';
+    import { buildTandem } from './tandem.js';
+    import { buildSoil } from './soil.js';
+    import { buildWorld, buildStudio, buildWasher } from './sets.js';
+    import { lit } from './kit.js';
+    const K = window.XL, G = window.XG, { clamp, lerp, ss, V, TAU } = K;
+    const R = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(1080, 1920, false); R.toneMapping = THREE.ACESFilmicToneMapping; R.outputColorSpace = THREE.SRGBColorSpace; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.localClippingEnabled = true;
+    const scene = new THREE.Scene();
+    function envFrom(stops, boxes) { const sc = new THREE.Scene(), geo = new THREE.SphereGeometry(50, 32, 16), col = [], pos = geo.attributes.position, C = stops.map(([y, c]) => [y, new THREE.Color(c)]); for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 50; let k = 0; while (k < C.length - 2 && y > C[k + 1][0]) k++; const u = clamp((y - C[k][0]) / (C[k + 1][0] - C[k][0])), c = C[k][1].clone().lerp(C[k + 1][1], u); col.push(c.r, c.g, c.b); }
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); sc.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }))); for (const [p, s, v] of boxes) { const m = new THREE.Mesh(new THREE.BoxGeometry(...s), new THREE.MeshBasicMaterial({ color: new THREE.Color(v, v, v * 0.98) })); m.position.set(...p); m.lookAt(0, 0, 0); sc.add(m); } const pm = new THREE.PMREMGenerator(R), rt = pm.fromScene(sc, 0.02); pm.dispose(); return rt.texture; }
+    const envSky = envFrom([[-1, '#7a664c'], [-0.05, '#b39a78'], [0.02, '#eef3f7'], [0.4, '#b4cfec'], [1, '#6f9dd4']], [[[-25, 35, 20], [6, 6, 1], 8]]), envStu = envFrom([[-1, '#3a4454'], [0, '#6d7b8f'], [0.5, '#8a9ab0'], [1, '#a9b8cc']], [[[-12, 30, 26], [30, 16, 1], 5], [[-34, 8, 14], [8, 30, 1], 4], [[34, 12, 10], [8, 30, 1], 3], [[0, -10, 40], [40, 6, 1], 2.2]]);
+    const skyMesh = (top, hor, low) => { const g = new THREE.SphereGeometry(20000, 32, 24), col = [], a = new THREE.Color(top), b = new THREE.Color(hor), c = new THREE.Color(low), pos = g.attributes.position; for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 20000, q = y > 0 ? b.clone().lerp(a, Math.pow(y, 0.55)) : b.clone().lerp(c, Math.min(1, -y * 3)); col.push(q.r, q.g, q.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false })); m.renderOrder = -10; m.frustumCulled = false; scene.add(m); return m; };
+    const sky = skyMesh('#2463ad', '#a9cbe2', '#a9c0cf'), stu = skyMesh('#2a3a54', '#1f2b3f', '#0f1622');
+    const hemi = new THREE.HemisphereLight('#dfe9f5', '#8a7458', 1), sun = new THREE.DirectionalLight('#fff3e2', 2.6), lamp = new THREE.DirectionalLight('#dbe8ff', 0); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); scene.add(hemi, sun, sun.target, lamp, lamp.target);
+    const roller = buildRoller({ power: true }), solo = buildDrum(), halves = buildHalves(), tandem = buildTandem(), soil = buildSoil(), world = buildWorld(), studio = buildStudio(), washer = buildWasher();
+    // the two machines on the scales: copies of the roller as it stands
+    roller.pose({ roll: 0, rw: [0, 0], phi: 0, mode: 'full' }); roller.power.g.visible = false; const pair = [0, 1].map((i) => { const c = roller.g.clone(true); c.traverse((o) => { if (!o.visible) o.userData.off = true; }); c.rotation.y = -TAU / 4; c.position.set(0.62 + (i ? 1.25 : -1.25), 0.405, 1.9); studio.trays[1].t.add(c); return c; });
+    const block = halves.solid.clone(true); studio.trays[0].t.add(block); block.rotation.y = TAU / 4;
+    scene.add(roller.g, solo.g, halves.g, tandem.g, soil.g, world.w, studio.g, washer.g);
+    const fogL = new THREE.Fog('#c3d5df', 120, 5200), fogS = new THREE.Fog('#182131', 14, 30), cam = new THREE.PerspectiveCamera();
+    const mixC = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mixT = new THREE.FramebufferTexture(1080, 1920), mixS = new THREE.Scene(), mixM = new THREE.ShaderMaterial({ uniforms: { m: { value: mixT }, a: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D m; uniform float a; varying vec2 v; void main(){ gl_FragColor = vec4(texture2D(m, v).rgb, a); }' }); mixS.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mixM));
+    // dissolve into a shot: both complete pictures are drawn and mixed
+    function GLR(t) { const d = K.mix(t), on = d && d[1] < 0.998; if (on) { draw(t, d[0]); R.copyFramebufferToTexture(mixT); } draw(t, null); if (on) { mixM.uniforms.a.value = 1 - d[1]; R.autoClear = false; R.render(mixS, mixC); R.autoClear = true; } }
+    const SITE = ['h1', 'k1', 'k2', 'r1', 'r3', 't1', 'z1'], STU_R = ['p1', 'r2'], ALONE = ['e1', 'f1', 'f2'], ROAD = ['a1', 'a2'];
+    // trail on the ground: every point the drum (or a tyre) has touched up to now, and a straight run before the shot
+    function trail(sim, t, F) { const S = K.SIM[sim], n = 236, a = S.a, D = [], A = [], B = [], put = (L, x, z, h, s) => L.push([x, z, Math.sin(h), Math.cos(h), s]); for (let i = -1; i <= n; i++) { const q = i < n ? K.run(sim, i < 0 ? a : lerp(a, t, i / n)) : F, e = i < 0 ? 40 : 0, x = q.x - e * Math.cos(q.hf), z = q.z + e * Math.sin(q.hf), jx = x + G.M.joint * Math.cos(q.hf), jz = z - G.M.joint * Math.sin(q.hf), l = G.M.joint - G.M.axle, ax = jx - l * Math.cos(q.hr), az = jz + l * Math.sin(q.hr); put(D, x, z, q.hf, q.s - e); for (const [L, s, w] of [[A, -1, q.wl], [B, 1, q.wr]]) put(L, ax + s * G.M.zt * Math.sin(q.hr), az + s * G.M.zt * Math.cos(q.hr), q.hr, w - e); } return { D, A, B }; }
+    function pose(q) { const { F, X, t, id } = q, site = SITE.includes(id), road = ROAD.includes(id), st = STU_R.includes(id);
+      world.w.visible = site || road; studio.g.visible = q.stu && id[0] !== 'g'; washer.g.visible = id === 'w1'; roller.g.visible = site || st; solo.g.visible = ALONE.includes(id); halves.g.visible = id === 'c1'; tandem.g.visible = road; soil.g.visible = id[0] === 'g'; world.asph.visible = road; for (const k in world.tracks) world.tracks[k].q.visible = site;
+      if (roller.g.visible) { const g = X.g, o = { roll: F.roll, rw: F.rw, phi: F.phi, gam: F.gam, blur: F.blur, glow: g, mode: 'full', sw: clamp(F.gam * 1.6, -0.6, 0.6) }, k = id === 'r1' ? 0.3 : id === 'r3' ? 0.3 : 1; roller.g.position.set(F.x, 0, F.z); roller.g.rotation.y = F.hf; if (F.amp) { o.vx = F.vx * k; o.vy = id === 'r2' ? F.vy : F.ly; }
+        if (id === 'k2') Object.assign(o, { mode: 'cut', xFrame: 1, noBeam: 1 }); if (id === 'p1') Object.assign(o, { mode: 'ghost', xFrame: 1, xTyre: 1, noHood: 1, noCab: 1, power: { eng: F.eng, oil: F.oil, gEng: g.eng, kT: 1, kV: 1 } }); if (id === 'r2') Object.assign(o, { mode: 'ghost', xFrame: 1, noBeam: 1, noCab: 1 }); if (id === 'r3') { o.sy = -0.004 * Math.sin(F.phi); } if (id === 'r1' || id === 'r3') o.yaw = 0.16 * ss(t, q.S.t0, q.S.t0 + 1.6); if (id === 't1') o.yaw = 0.4 * ss(t, K.T.turn - 0.9, K.T.fold); roller.pose(o); }
+      if (solo.g.visible) { const g = id === 'e1', y = g ? F.vy : F.ly; solo.g.position.set(0, 0.75, 0); solo.pose({ roll: 0, phi: F.phi, vx: g ? F.vx : F.vx * 0.3, vy: y, mode: 'cut', blur: F.blur, noEnds: 1, glow: X.g }); }
+      if (id === 'c1') { const o = X.open; halves.up.position.set(-0.42 * o, 1.02 * o, 0); halves.up.rotation.z = 0.62 * o; halves.g.position.set(0, 0.75, 0); halves.solid.visible = false; lit(halves.M.cut, X.g.cut || 0, 0.9); for (const [i, l] of halves.line.entries()) { const a = X.line, L = G.D.W + 0.004; l.visible = a > 0.01 && o < 0.02; l.scale.z = Math.max(0.001, L * a); l.position.z = (i ? 1 : -1) * (L - L * a) / 2; } }
+      if (id === 's1') { lit(halves.M.solid, X.g.solid || 0, 0.7); const d = K.SCALE, fall = (a, b) => { const u = clamp((t - a) / (b - a)); return 9 * (1 - u) ** 2 * (1 + 0.0 * u); }; block.position.set(0, 0.60 + 0.75 + fall(...d.drop), 0); pair.forEach((c, i) => { const y = fall(d.roll[0] + 0.12 * i, d.roll[1] - 0.12 + 0.12 * i); c.position.y = 0.405 + y * 1.25; c.visible = y < 8.99; }); }
+      if (id === 'w1') washer.pose(F); if (soil.g.visible) soil.pose(t, K.GR(t), X, F.phi, clamp(F.rps / 7.5)); if (studio.g.visible) studio.pose(q);
+      if (road) { tandem.g.position.set(F.x, 0, 0); tandem.pose(F.s / G.T.R, t, 1); world.steamAt(t, F.x); const P = [[F.x - 60, 0, 0, 1, 0], [F.x, 0, 0, 1, 60]]; world.matB.set(P); }
+      if (site) { const r = trail(q.S.sim, t, F), W = world.tracks; W.drum.set(r.D); W.tl.set(r.A); W.tr.set(r.B); const cur = id === 't1'; world.w.userData.press((x, z) => { if (Math.abs(z) > 4.5) return false; if (!cur) return Math.abs(z) < 1.07 && x < F.x; for (let i = 1; i < r.D.length; i += 3) { const [a, b, nx, nz] = r.D[i], dx = x - a, dz = z - b, al = dx * nz - dz * nx, la = dx * nx + dz * nz; if (Math.abs(la) < 1.07 && al < 0.02 && al > (i === 1 ? -40 : -0.4)) return true; } return false; }); } else if (road) world.w.userData.press(() => true); }
+    // one picture of the posed scene
+    function view(q) { const { F, id } = q, c = q.cam, st = q.stu, wash = id === 'w1', dist = V.len(V.sub(c.pos, c.tgt)); sky.visible = !st; stu.visible = st;
+      scene.environment = st ? envStu : envSky; scene.environmentIntensity = st ? 0.95 : wash ? 0.55 : 0.72; hemi.intensity = st ? 0.9 : wash ? 0.9 : 0.6; R.toneMappingExposure = st ? 1.10 : wash ? 0.95 : 1; scene.fog = st ? (id === 's1' ? null : fogS) : fogL;
+      const far = id === 't1' ? 6.5 : id === 's1' ? 6.5 : st ? clamp(dist * 0.9, 1.0, 5) : clamp(dist * 0.75, 1.6, 6.5), dir = st ? V.nrm(id[0] === 'p' || id === 'r2' ? [0.35, 0.85, -0.65] : id === 's1' ? [-0.35, 0.55, 0.9] : id[0] === 'g' ? [-0.35, 0.8, 0.8] : [0.55, 0.85, 0.45]) : wash ? V.nrm([-0.45, 0.8, 0.9]) : id === 'r3' || id === 'r1' ? V.nrm([0.55, 0.62, 0.66]) : V.nrm([0.45, 0.72, 0.60]), tg = id === 't1' ? [F.x - 1.5, 0.5, F.z] : id === 's1' ? [0.9, 2.2, 0.5] : dist < 4.2 || st ? c.tgt : [F.x - 1.6, 1.0, F.z], sc = sun.shadow.camera, D = 30;
+      sun.intensity = st ? 2.8 : wash ? 2.2 : 3.1; Object.assign(sc, { left: -far, right: far, top: far, bottom: -far, near: 0.5, far: D * 2.4 }); sc.updateProjectionMatrix(); sun.shadow.bias = -0.0004; sun.shadow.normalBias = far > 5 ? 0.02 : far > 2 ? 0.010 : 0.004; sun.target.position.set(...tg); sun.position.set(tg[0] + dir[0] * D, tg[1] + dir[1] * D, tg[2] + dir[2] * D); sun.target.updateMatrixWorld();
+      lamp.intensity = st ? 1.1 : id === 'k2' ? 1.6 : wash ? 0.5 : id === 'h1' || id === 'r3' || id === 'z1' ? 0.7 : 0.3; lamp.position.set(...c.pos); lamp.target.position.set(...c.tgt); lamp.target.updateMatrixWorld();
+      cam.fov = c.fov; cam.near = Math.min(0.3, dist * 0.04); cam.far = 26000; cam.position.set(...c.pos); cam.up.set(...c.up); cam.lookAt(...c.tgt); cam.aspect = 1080 / 1920; cam.setViewOffset(1080, 1920, 0, -K.YS, 1080, 1920); cam.updateProjectionMatrix(); sky.position.copy(cam.position); stu.position.copy(cam.position); world.hills.position.set(cam.position.x, 0, cam.position.z);
+      scene.updateMatrixWorld(true); R.shadowMap.needsUpdate = true; R.render(scene, cam); }
+    function draw(t, id0) { const q = K.state(t, id0); pose(q); view(q); }
+    window.GLR = GLR; window.__dbg = { THREE, scene, R, cam, roller, solo, halves, tandem, soil, world, studio, washer, pair, block, K, draw, pose, view }; window.__render(window.__clock.t); window.__glready = window.__ready = true;
+    </script>
+  </body>
+</html>

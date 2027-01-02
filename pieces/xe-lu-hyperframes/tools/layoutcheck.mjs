@@ -17,9 +17,9 @@ const stage = { set innerHTML(v) { out = v; } };
 const ctx = { console, Math, window: {}, document: { getElementById: () => stage }, gsap: { timeline: () => ({ to() { return this; }, seek() {} }) } };
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
-for (const f of ['tt-geo.js', 'tt-lines.js', 'tt-time.js']) vm.runInContext(fs.readFileSync(new URL(f, dir), 'utf8'), ctx);
+for (const f of ['xl-geo.js', 'xl-lines.js', 'xl-time.js', 'grain-data.js']) vm.runInContext(fs.readFileSync(new URL(f, dir), 'utf8'), ctx);
 vm.runInContext(code + '\n;globalThis.__render = render;', ctx);
-const DUR = ctx.TT.DUR, step = +(process.argv[2] || 0.1);
+const DUR = ctx.XL.DUR, step = +(process.argv[2] || 0.1);
 const dec = (s) => s.replace(/&lt;/g, '<').replace(/&amp;/g, '&');
 const attr = (a, n) => { const m = new RegExp(`(?:^|\\s)${n}="([^"]*)"`).exec(a); return m ? m[1] : null; };
 function texts(svg) {
