@@ -183,7 +183,7 @@ export function buildHuman(o = {}) {
   const sleeve = [0, 1].map(() => new Loft(long ? 24 : 15, 16, top, g)), arm = [0, 1].map(() => new Loft(20, 14, long ? top : skin, g)), cuff = [0, 1].map(() => new Loft(3, 16, topD, g));
   const leg = [0, 1].map(() => new Loft(20, 18, pants, g));
   const hand = [0, 1].map((i) => { const h = new THREE.Group(); g.add(h); h.matrixAutoUpdate = false; const m = {}; for (const k of Object.keys(POSES)) { m[k] = add3(handGeo(k), o.glove ? std(o.glove, 0.7) : skin, h); m[k].name = 'hand' + i; } return { h, m }; });
-  const shoe = [0, 1].map(() => add3(shoeGeo(), std(o.shoe || '#2d2724', 0.55, { vertexColors: true })));
+  const shoe = [0, 1].map(() => add3(shoeGeo(), std(o.shoe || '#2d2724', 0.55, { vertexColors: true }))); shoe.forEach((q) => { q.name = 'shoe'; });
   const band = GR ? std('#e7ee5a', 0.45, { emissive: '#8f9a1c', emissiveIntensity: 0.35 }) : null, silver = GR ? std('#dfe3e6', 0.3, { emissive: '#8a8f93', emissiveIntensity: 0.35 }) : null, B3 = (m, n = 20) => new Loft(2, n, m, g);
   const skirt = GR ? new Loft(7, 28, top, g) : null, tb = GR ? [0, 1].map(() => [B3(band, 28), B3(silver, 28)]) : null, sb = GR ? [0, 1].map(() => [B3(band), B3(silver)]) : null, lb = GR ? [0, 1].map(() => [B3(band), B3(silver)]) : null, boot = GR ? [0, 1].map(() => new Loft(6, 18, std('#17181a', 0.5), g)) : null;
   const scba = GR && o.scba !== false ? airSet(g) : null;
@@ -244,7 +244,7 @@ function airSet(g) {
 // fire helmet: dome with a brim all round that is longer at the back, comb, lamp-free; neck flap; raised clear visor
 function fireHelmet(o) {
   const H = new THREE.Group(), m = new THREE.MeshPhysicalMaterial({ color: o.helmet || '#d9a514', roughness: 0.28, clearcoat: 0.7, side: THREE.DoubleSide }), pr = [[0.0, 0.128], [0.035, 0.1255], [0.070, 0.113], [0.096, 0.088], [0.110, 0.055], [0.114, 0.030], [0.122, 0.020], [0.140, 0.012], [0.152, 0.004], [0.153, -0.002], [0.140, 0.003], [0.112, 0.012]].map(([r, y]) => new THREE.Vector2(r, y)), g = new THREE.LatheGeometry(pr, 48); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), y = p.getY(i); p.setZ(i, z * (z > 0 ? 1.24 : 1.14)); if (y < 0.022 && z > 0) p.setY(i, y - 0.30 * z * Math.max(0, 1 - y / 0.022) * 0.5); } g.computeVertexNormals(); LM(g, m, [0, 0.040, 0.008], null, H);
-  const comb = new THREE.TorusGeometry(0.128, 0.0085, 8, 40, Math.PI * 0.86); comb.rotateY(Math.PI / 2); const q = LM(comb, m, [0, 0.038, 0.010], [-0.20, 0, 0], H); q.scale.set(1.5, 1, 1.13);
+  const c0 = 1.05 /* starts inside the dome: further down its end came out under the brim, on the bridge of the nose */, comb = new THREE.TorusGeometry(0.128, 0.0085, 8, 40, Math.PI * 0.86 - c0); comb.rotateZ(c0); comb.rotateY(Math.PI / 2); const q = LM(comb, m, [0, 0.038, 0.010], [-0.20, 0, 0], H); q.scale.set(1.5, 1, 1.13); q.name = 'comb'; LM(new THREE.SphereGeometry(0.0085, 12, 8), m, [0, 0.128 * Math.sin(c0), -0.128 * Math.cos(c0)], null, q).name = 'combend';
   LM(new THREE.CylinderGeometry(0.1165, 0.1185, 0.016, 48, 1, true).scale(1, 1, 1.17), std('#e7ee5a', 0.4, { emissive: '#8f9a1c', emissiveIntensity: 0.35, side: THREE.DoubleSide }), [0, 0.074, 0.010], null, H);
   const flap = new THREE.CylinderGeometry(0.100, 0.118, 0.155, 34, 1, true, -Math.PI * 0.60, Math.PI * 1.20).scale(1, 1, 1.08); LM(flap, std(o.top || '#b98a45', 0.9, { side: THREE.DoubleSide }), [0, -0.040, 0.014], null, H);
   return H;
