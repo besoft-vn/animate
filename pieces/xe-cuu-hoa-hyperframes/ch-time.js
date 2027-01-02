@@ -22,8 +22,8 @@
   const TIL = [0, 0.62, -0.42], DECK = 2.75, SEATS = [[-0.62, -2.86], [0.62, -2.86], [-0.84, -1.50], [-0.28, -1.50], [0.28, -1.50], [0.84, -1.50]];      // bar of the monitor's tiller; roof deck; 2 + 4 seats
   const REEL = { c: [-0.997, 1.90, 1.75], R: 0.155, w: 0.86, r: 0.018, roll: [-1.150, 1.32, 1.75] }, SMALLF = [-7.4, 0, 4.9];
   const LADS = { th: 75.5 * DEG, foot: [-3.2, 0.03, 26.71], heel: [-3.2, 0, 27.44], rope: [-3.2, 0, 26.02] };      // house ladder: stands at 75.5 degrees, rests on the sill at 4.2 m
-  const TOWER = { x: -6, z: 16, w: 15, floors: 11, sec: 8.6, truck: [-8.325, 0, 7.2], yaw: 90 * DEG, el: 70.3 * DEG, len: 21.45 };
-  const FAR = 35, HOUSEZ = 28;      // monitor shot: the house stands this much further away: ≈ 60 m from the gun
+  const TOWER = { x: -6, z: 16, w: 15, floors: 11, sec: 8.6, truck: [-8.325, 0, 7.2], yaw: 90 * DEG, el: 66.95 * DEG, len: 18.47, sill: 20.2 };
+  const FAR = 35, HOUSEZ = 28, DLX = -1.9;      // monitor shot: the house stands this much further away: ≈ 60 m from the gun
   // pipes: polylines with rounded corners → even samples {p, s}
   function path(pts, r = 0.10, ds = 0.02) {
     const P = [pts[0]]; for (let i = 1; i < pts.length - 1; i++) { const a = pts[i - 1], b = pts[i], c = pts[i + 1], u = V.nrm(V.sub(a, b)), w = V.nrm(V.sub(c, b)), q = Array.isArray(r) ? r[i - 1] : r, d = Math.min(q, V.len(V.sub(a, b)) * 0.49, V.len(V.sub(c, b)) * 0.49), A = V.add(b, V.mul(u, d)), C = V.add(b, V.mul(w, d)); for (let k = 0; k <= 10; k++) { const h = k / 10; P.push(V.add(V.add(V.mul(A, (1 - h) ** 2), V.mul(b, 2 * h * (1 - h))), V.mul(C, h * h))); } } P.push(pts[pts.length - 1]);
@@ -128,6 +128,9 @@
 
   // ------------------------------------------------------------------ stream of water: a thrown body, v0 in the picture (slower than the real ≈ 37 m/s, same shape of arc)
   const traj = (p, el, v, az = 0) => { const d = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)]; return { p, v: V.mul(d, v), at: (s) => [p[0] + d[0] * v * s, p[1] + d[1] * v * s - 0.5 * GA * s * s, p[2] + d[2] * v * s], vel: (s) => [d[0] * v, d[1] * v - GA * s, d[2] * v] }; };
+  // the long jet of the roof gun: air slows it, more and more as it breaks up, so it falls steeper than it rose. dragAim finds the drag that lands it on q
+  const flyT = (p, el, az, v, k, x1) => { const d = [Math.sin(az), 0, Math.cos(az)], h = 1 / 240, P = [[0, 0]], W2 = [[v * Math.cos(el), v * Math.sin(el)]]; let x = 0, y = 0, a = W2[0][0], b = W2[0][1]; while (x < x1 && P.length < 3000) { const f = k * (0.3 + 1.7 * x / x1) * Math.hypot(a, b); a -= f * a * h; b -= (f * b + GA) * h; x += a * h; y += b * h; P.push([x, y]); W2.push([a, b]); } const look = (A, s) => { const u = clamp(s / h, 0, A.length - 1.001), i = Math.floor(u), w = u - i; return [lerp(A[i][0], A[i + 1][0], w), lerp(A[i][1], A[i + 1][1], w)]; }; return { y, T: (P.length - 1) * h, at: (s) => { const q = look(P, s); return [p[0] + d[0] * q[0], p[1] + q[1], p[2] + d[2] * q[0]]; }, vel: (s) => { const q = look(W2, s); return [d[0] * q[0], q[1], d[2] * q[0]]; } }; };
+  const dragAim = (mp, q, el, v, arm) => { const az = Math.atan2(q[0] - mp[0], q[2] - mp[2]), p = [mp[0] + Math.sin(az) * Math.cos(el) * arm, mp[1] + Math.sin(el) * arm, mp[2] + Math.cos(az) * Math.cos(el) * arm], x = Math.hypot(q[0] - p[0], q[2] - p[2]); let a = 0, b = 0.2; for (let i = 0; i < 50; i++) { const k = (a + b) / 2; if (p[1] + flyT(p, el, az, v, k, x).y > q[1]) a = k; else b = k; } const f = flyT(p, el, az, v, a, x); return { el, az, v, T: f.T, k: a, x, tr: { p, v: f.vel(0), at: f.at, vel: f.vel } }; };
   const TW = T.wide - 0.46, FOG = { a: curve([[TW + 0.12, 0], [TW + 0.85, 0.24], [T.wide + 1.30, 1]]) };      // the jet stays straight until "xa" has been said
   const TURN = (t) => ss(t, TW, TW + 0.85);      // the nozzle head turns first, the spray opens from it
   // low throw that hits a point: aim(p, q, speed) → angle, side angle, flight time; aimV: given angle → speed
@@ -136,6 +139,7 @@
   const jetOn = (t) => { const id = shotAt(t).id; return id === 'fly' ? ss(t, JET0, JET0 + 0.5) : id === 'nz2' || id === 'rf0' || id === 'fo2b' ? 1 : id === 'fo1' ? ss(t, T.hit - 0.1, T.hit + 0.2) : id === 'rf1' || id === 'rf2' ? 1 : 0; };
   const GUN0 = T.shoot - 0.05, GUNA = { t: [S0('mo1'), T.turnG - 0.05, T.sides + 0.15, T.sides + 0.95, S1('mo1') + 0.3], y: [0, 0, 0.62, -0.50, -0.42], e: [0.0, 0.0, 0.12, 0.40, 0.44] }, gunPose = (t) => ({ yaw: herm(GUNA.t, GUNA.y, t), el: herm(GUNA.t, GUNA.e, t) });      // the gun turns to both sides and tilts
   // ladder: drawn out (metres), rungs climbed; reel: way the man walks with the hose
+  const liftR = (t) => { const a = clamp((t - T.inCab + 0.12) / 0.75, 0, 1), b = clamp((t - S0('mo1') + 0.05) / 0.60, 0, 1); return (0.35 * a + 0.65 * a * a) * (1 - (1 - (1 - b) * (1 - b))); };      // the cab roof comes off in one piece and is put back
   const ladE = (t) => lerp(0.10, 7 * 0.28, ss(t, S0('ld1') - 0.1, T.reach - 0.10)), ladH = (t) => 6.6 + 2.55 * (t - S0('ld2')), ladUp = (t) => ss(t, T.ladW - 0.15, S1('ld0') + 0.15), pullS = (t) => 1.45 * ss(t, T.pullR - 0.35, S1('rl1') + 0.35);
 
   // ------------------------------------------------------------------ fuel tray of foam1 / foam2 (own place: centre z, near glass wall towards −x)
@@ -144,17 +148,18 @@
 
   // ------------------------------------------------------------------ cameras: orbit(target, azimuth: 0 = from the left side, 90 = from the front, −90 = from behind, elevation, distance, fov)
   const orb = (t, az, el, d, f = 28) => ({ t, az: az * DEG, el: el * DEG, d, f });
+  const at = (p, t, f) => { const q = V.sub(p, t), d = V.len(q); return { t, az: Math.atan2(-q[2], -q[0]), el: Math.asin(q[1] / d), d, f }; };      // the same, given by place and target
   const TK = [0, 2.3, 0.45], PC = [-0.02, 1.03, PUMP.z];
   const CAM = {
     // ONE move round the closed truck: street, over the tail, along the right side, beacons, cab from above, monitor. op, lt1, lt2, mo1 share it
     op: [[0, orb([0, 2.05, -1.6], 66, 4, 11.5, 34)], [T.round - 1.5, orb([0, 1.95, -0.9], 48, 6, 14.5, 34)], [T.round + 0.1, orb([0, 1.8, 0.1], 8, 11, 24, 34)], [T.openW - 0.3, orb([0, 1.9, 0.4], -62, 27, 18, 34)], [L1('open1') - 0.1, orb([0, 2.3, -0.8], -148, 32, 13, 32)],
-      [T.lampT - 0.1, orb([0.25, 3.12, -3.25], -232, 13, 6.4, 30)], [T.horn + 0.7, orb([0.0, 3.12, -3.25], -262, 11, 6.0, 30)], [T.inCab - 0.15, orb([0, 2.75, -2.9], -272, 26, 5.0, 31)], [T.rows - 0.1, orb([0, 2.15, -2.25], -296, 46, 5.4, 31)], [L1('light') - 0.1, orb([0, 2.15, -2.2], -312, 44, 5.0, 31)],
+      [T.lampT - 0.1, orb([0.25, 3.12, -3.25], -232, 13, 6.4, 30)], [T.horn + 0.7, orb([0.0, 3.12, -3.25], -262, 11, 6.0, 30)], [T.inCab - 0.15, orb([0, 2.55, -2.9], -272, 26, 5.3, 31)], [T.rows - 0.1, orb([0, 2.10, -2.65], -288, 31, 6.6, 31)], [L1('light') - 0.1, orb([0, 2.10, -2.6], -302, 33, 6.4, 31)],
       [T.gun - 0.1, orb([0, 4.0, 2.35], -366, 17, 8.2, 31)], [T.sides, orb([0, 4.0, 2.45], -384, 12, 8.0, 31)], [S1('mo1') + 0.2, orb([0, 4.05, 2.5], -408, 9, 7.8, 31)]],
-    mo2: [[S0('mo2'), orb([0, 6.6, 6], 78, 15, 30, 42)], [T.sixty - 0.1, orb([0, 7.5, 11], 76, 15, 32, 42)], [T.sixty + 1.3, orb([0, 9.0, 36], 73, 13, 39, 42)], [S1('mo2'), orb([0, 9.2, 55], 68, 8, 38, 42)]],
+    mo2: [[S0('mo2'), at([-5.6, 5.0, -5.4], [1.1, 3.9, 6], 40)], [T.sixty - 0.45, at([-4.9, 6.4, -8.5], [1.3, 4.0, 10], 40)], [T.sixty + 0.55, at([-3.6, 9.0, -14], [1.0, 2.5, 30], 40)], [T.sixty + 1.45, at([-3.6, 9.0, -13.3], [0.9, 2.6, 31], 40)], [S1('mo2'), at([-4.2, 8.2, 8], [0.3, 4.1, 55], 36)]],
     ld0: [[S0('ld0'), orb([0.55, 3.75, 1.5], -112, 26, 11.5, 34)], [S1('ld0'), orb([0.55, 3.9, 1.5], -126, 19, 11.5, 34)]],
     ld1: [[S0('ld1'), orb([-3.2, 3.5, 27.0], 128, 3, 12.2, 34)], [S1('ld1'), orb([-3.2, 3.9, 27.0], 120, 2, 12.6, 34)]],
     ld2: [[S0('ld2'), orb([-3.2, 3.9, 27.2], 62, 4, 10.6, 34)], [S1('ld2'), orb([-3.2, 4.3, 27.3], 52, 8, 10.0, 34)]],
-    ld3: [[S0('ld3'), orb([-3.6, 10.0, 9], 66, 1, 41, 44)], [S1('ld3'), orb([-3.9, 14.6, 11], 58, -1, 48, 46)]],
+    ld3: [[S0('ld3'), orb([-3.6, 10.2, 9], 66, 2, 40, 44)], [S1('ld3'), orb([-4.2, 13.4, 11], 58, 1, 47, 46)]],
     lka: [[S0('lka'), orb([-1.0, 1.75, 0.9], 42, 8, 21, 30)], [T.rollW - 1.2, orb([-1.0, 1.75, 0.55], 14, 6, 12, 30)], [T.rollW + 0.05, orb([-1.0, 1.66, 0.42], 8, 5, 6.4, 30)], [T.scba + 0.1, orb([-1.0, 1.68, -0.10], 4, 5, 6.2, 30)], [S1('lka'), orb([-1.0, 1.68, -0.42], -6, 5, 5.4, 30)]],
     lkb: [[S0('lkb'), orb([1.0, 2.05, 0.66], 168, 5, 6.4, 30)], [T.cut + 0.5, orb([1.0, 2.18, 0.60], 174, 5, 4.6, 30)], [T.saw - 0.35, orb([1.0, 2.12, 0.58], 180, 5, 4.4, 30)], [T.saw + 0.3, orb([1.0, 1.90, 0.62], 183, 6, 4.5, 30)], [T.axe + 0.25, orb([1.0, 2.18, 1.72], 186, 5, 4.9, 30)], [S1('lkb'), orb([1.0, 2.15, 1.80], 192, 5, 4.7, 30)]],
     rl1: [[S0('rl1'), orb([-1.05, 2.05, 1.75], 26, 7, 4.1, 30)], [T.axle, orb([-1.10, 2.0, 1.80], 18, 6, 3.9, 30)], [T.pullR - 0.1, orb([-1.6, 1.75, 2.35], 2, 7, 8.2, 32)], [S1('rl1'), orb([-1.9, 1.75, 2.75], -8, 8, 9.2, 32)]],
@@ -182,7 +187,7 @@
     e1: [[S0('e1'), orb([0, 2.9, 0.0], 32, 12, 27.5, 32)], [T.eTank + 0.1, orb([0, 2.5, 0.6], 2, 13, 21, 32)], [T.ePump + 0.15, orb([0, 1.75, 2.2], -46, 13, 13.0, 32)], [T.ePump + 0.5, orb([0, 1.8, 2.1], -48, 13, 13.2, 32)], [S1('e1'), orb([0, 2.9, 0.1], -32, 12, 27, 32)]],
     e2: [[S0('e2'), orb([0.6, 1.3, -7.0], 74, 24, 36, 32)], [S1('e2'), orb([0.6, 1.3, -6.5], 64, 20, 31, 32)]],
     e3: [[S0('e3'), orb([0, 2.3, 0], -50, 6, 22, 32)], [S1('e3') + 1.5, orb([0, 2.5, 0], -66, 8, 28, 32)]],
-    aq: [[S0('aq'), orb([-0.1, 1.9, -5.5], 72, 11, 15.5, 38)], [T.cta - 0.2, orb([-0.3, 1.7, -8.0], 78, 15, 20, 38)], [DUR, orb([-0.5, 1.6, -9.5], 84, 20, 23, 38)]],
+    aq: [[S0('aq'), orb([-0.1, 1.9, -5.5], 72, 11, 15.5, 38)], [T.cta - 0.2, orb([-0.3, 1.1, -8.0], 78, 15, 20, 38)], [DUR, orb([-0.5, 0.9, -9.5], 84, 20, 23, 38)]],
   };
   CAM.lt1 = CAM.lt2 = CAM.mo1 = CAM.op;
   const CK = Object.fromEntries(Object.entries(CAM).map(([k, a]) => [k, { ts: a.map((q) => q[0]), v: a.map(([, q]) => [...q.t, q.az, q.el, Math.log(q.d), q.f]) }]));
@@ -198,8 +203,8 @@
     const tour = () => { F.set = 'street'; F.dim = 1; F.shell = 1; F.tour = 1; };      // closed truck in a dark hall, lit like the street it came from
     if (id === 'op') { tour(); F.dim = ss(t, T.round - 0.5, T.openW + 0.3); F.crew = 1; }
     if (id === 'lt1') { tour(); F.crew = 1; g.siren = p(t, T.horn - 0.05, T.horn + 0.9); }
-    if (id === 'lt2') { tour(); F.crew = 1; F.roof = 1 - ss(t, T.inCab - 0.1, T.inCab + 0.7); }
-    if (id === 'mo1') { tour(); F.roof = ss(t, S0(id) - 0.05, S0(id) + 0.55); F.crew = F.roof < 0.999 ? 1 : 0; F.gunner = 1; g.gun = 0.8 * p(t, T.gun, T.turnG - 0.2); }
+    if (id === 'lt2') { tour(); F.crew = 1; F.up = liftR(t); }
+    if (id === 'mo1') { tour(); F.up = liftR(t); F.crew = 1; F.gunner = 1; g.gun = 0.8 * p(t, T.gun, T.turnG - 0.2); }
     if (id === 'mo2') { yard(0); F.shell = 1; F.gunner = 1; F.far = 1; }
     if (id === 'ld0') { tour(); F.carry = 1; g.ladder = 0.9 * p(t, T.ladW - 0.75, 999); }
     if (id === 'ld1' || id === 'ld2') { yard(0); F.shell = 1; F.truck = 0; F.lad = id === 'ld1' ? 'draw' : 'climb'; }
@@ -242,7 +247,7 @@
   const TITLES = [
     [0, 'Trong xe cứu hoả có gì?', 'Đi một vòng quanh xe'], [T.openW - 0.1, 'Trong xe cứu hoả có gì?', 'Rồi mở ra xem từng bộ phận'], [S0('lt1'), 'Đèn xoay, còi hụ', 'Báo cho mọi người từ xa'], [S0('lt2'), 'Cabin', 'Hai hàng ghế cho cả đội'],
     [S0('mo1'), 'Súng phun nước', 'Trên nóc, phía sau xe'], [T.turnG - 0.25, 'Súng phun nước', 'Xoay ngang, ngẩng lên được'], [S0('mo2'), 'Tia nước vươn xa', 'Khi lửa quá nóng để lại gần', MINH], [S0('ld0'), 'Thang', 'Nằm dọc trên nóc xe'], [S0('ld1'), 'Thang', 'Kéo ra dài ≈ 6 mét'], [S0('ld2'), 'Leo tới tầng hai', 'Một người luôn giữ chân thang'], [S0('ld3'), 'Xe thang', 'Cho những ngôi nhà cao hơn'],
-    [S0('lka'), 'Ngăn đồ nghề', 'Cửa cuốn ở hai bên hông'], [T.rollW - 0.25, 'Cuộn vòi', 'Cuộn tròn, xếp sẵn'], [T.scba - 0.1, 'Bình khí thở', 'Để vào nơi đầy khói'], [S0('lkb'), 'Kìm thuỷ lực', 'Cắt cửa ô tô bị nạn'], [T.saw - 0.15, 'Cưa máy', 'Bên kia xe cũng đầy đồ nghề'], [T.axe - 0.12, 'Rìu', 'Bên kia xe cũng đầy đồ nghề'], [T.lamp - 0.12, 'Đèn pin', 'Bên kia xe cũng đầy đồ nghề'],
+    [S0('lka'), 'Ngăn đồ nghề', 'Cửa cuốn ở hai bên hông'], [T.rollW - 0.25, 'Cuộn vòi', 'Cuộn tròn, xếp sẵn'], [T.scba - 0.1, 'Bình khí thở', 'Để vào nơi đầy khói'], [S0('lkb'), 'Kìm thuỷ lực', 'Cắt cửa ô tô bị nạn'], [T.saw - 0.15, 'Cưa máy', 'Cắt kim loại'], [T.axe - 0.12, 'Rìu', 'Phá cửa, mở lối'], [T.lamp - 0.12, 'Đèn pin', 'Soi đường trong khói'],
     [S0('rl1'), 'Cuộn vòi nhỏ', 'Quấn sẵn trên trục'], [S0('rl2'), 'Phun được ngay', 'Dập đám cháy nhỏ', MINH],
     [S0('tk1'), 'Mở vỏ xe ra', 'Xem bên trong có gì'], [T.most - 0.1, 'Bồn nước', 'Chiếm nhiều chỗ nhất'], [S0('tk1b'), 'Nặng 5 tấn', '≈ ' + CARS + ' chiếc ô tô con', MINH], [S0('tk2'), 'Vách khoét lỗ', 'Chia bồn thành nhiều ngăn'], [S0('tk2b'), 'Khi phanh gấp', 'Vách giữ nước khỏi ập tới', MINH], [S0('tk2c'), 'Khi vào cua', 'Vách giữ nước khỏi dồn một bên', MINH],
     [S0('pu1'), 'Máy bơm', 'Nằm ở phía sau xe'], [T.useE - 0.2, 'Một động cơ', 'Vừa chạy xe, vừa quay bơm'], [S0('pt1'), 'Về số không', 'Khi xe đã dừng hẳn'], [T.sw - 0.45, 'Bật công tắc', 'Khi xe đã dừng hẳn'], [S0('pt2'), 'Đổi đường truyền', 'Bánh xe đứng yên', SLO], [T.split - 0.1, 'Trục quay bơm', 'Chạy dọc gầm xe', SLO],
@@ -257,6 +262,6 @@
   const JAM = { cx: -1.5, hw: 3.35, vo: 0.9, opp: [{ x: -3.50, z: -7.3, col: '#c9a23a' }, { x: -3.52, z: -15.6, col: '#e6e8ea' }, { x: -3.48, z: -23.4, col: '#4a5560' }, { x: -3.5, z: -31.0, col: '#a8322c' }, { x: -3.5, z: 0.4, col: '#31588a' }], cars: [{ x: 0.10, z: -8.6, col: '#dfe2e5' }, { x: 0.06, z: -16.8, col: '#8e2b2b' }, { x: 0.10, z: -25.0, col: '#3f6ea5' }],
     bikes: [{ x: 1.47, z: -6.6, body: '#b3302a', top: '#4f7f52', hat: '#e9edf0', look: [0.5, -1.15, 3.0] }, { x: -1.27, z: -7.4, body: '#2f4c74', top: '#d8923a', hat: '#2f6aa8', look: [0.15, 1.2, 3.4] }, { x: 0.45, z: -12.45, body: '#dfe3e6', top: '#c4566b', hat: '#f2c6cf', look: [0.9, 1.1, 2.8] }, { x: 1.47, z: -11.9, body: '#23262b', top: '#e6e2d8', hat: '#c9281f', look: [1.3, -1.0, 4.2] }, { x: -1.28, z: -13.4, body: '#8a2f2c', top: '#5a6fa8', hat: '#f1f2f4', look: [1.0, 1.15, 4.0] }, { x: 1.47, z: -17.6, body: '#2d5a46', top: '#a23f35', hat: '#2b2d31' }, { x: -1.30, z: -19.4, body: '#d7dadd', top: '#3c4a5e', hat: '#e0b21c', look: [1.7, 1.1, 5.0] },
       { x: -2.05, z: -10.5, opp: 1, body: '#b3302a', top: '#7a5a9a', hat: '#e9edf0' }, { x: -2.05, z: -17.0, opp: 1, body: '#2f4c74', top: '#d0c04a', hat: '#2b2d31' }, { x: -3.45, z: -11.45, opp: 1, body: '#dfe3e6', top: '#4a8a8a', hat: '#c9281f' }, { x: -2.10, z: -25.5, opp: 1, body: '#8a2f2c', top: '#e6e2d8', hat: '#2f6aa8' }] };
-  G.CH = { TIL, DECK, SEATS, REEL, SMALLF, LADS, TOWER, FAR, HOUSEZ, BEND, lat, bendAng, creepV, gunPose, GUN0, ladE, ladH, ladUp, pullS, JAM, take, TAKE, flowT, JN: PIPE.suck.len - (3.10 - PUMP.z - 0.03), DEG, TAU, clamp, lerp, seg, sm, ss, V, L, L0, L1, W, DUR, CARS, TR, TANK, FOAM, PUMP, volR, PTO, STEP, path, even, spline, PIPE, VALVE, MAN, OUT, OUT2, exit, spiral, NZ, MEN, HOSE, WAY, wayAt, T, SHOT, IDX, shotAt, S0, S1, herm, curve, REAL, impRate, engRate, integ, sharp, shafts, SL, decel, BR, LV, brakeDist, front, JET0, level, GA, traj, aim, aimV, FOG, jetOn, TRAY, tray, cam, project, pulse, fx, state, ROAD, LANE, GIVE, giver, blink, BALC, TURN, TW, TITLES };
+  G.CH = { TIL, DECK, SEATS, REEL, SMALLF, LADS, TOWER, FAR, HOUSEZ, DLX, BEND, lat, bendAng, creepV, gunPose, GUN0, dragAim, liftR, ladE, ladH, ladUp, pullS, JAM, take, TAKE, flowT, JN: PIPE.suck.len - (3.10 - PUMP.z - 0.03), DEG, TAU, clamp, lerp, seg, sm, ss, V, L, L0, L1, W, DUR, CARS, TR, TANK, FOAM, PUMP, volR, PTO, STEP, path, even, spline, PIPE, VALVE, MAN, OUT, OUT2, exit, spiral, NZ, MEN, HOSE, WAY, wayAt, T, SHOT, IDX, shotAt, S0, S1, herm, curve, REAL, impRate, engRate, integ, sharp, shafts, SL, decel, BR, LV, brakeDist, front, JET0, level, GA, traj, aim, aimV, FOG, jetOn, TRAY, tray, cam, project, pulse, fx, state, ROAD, LANE, GIVE, giver, blink, BALC, TURN, TW, TITLES };
   G.CHC = { clamp, lerp, sm, CAR: { HW: 0.875, L2: 2.22, R: 0.31, zf: -1.35, zr: 1.30 }, DOOR: { hx: -0.855, hz: -0.795, L: 1.045, th: 0.105, handle: [0.150, 0.80, 0.36] }, DOOR2: { hx: -0.850, hz: 0.265, L: 0.83, th: 0.105, handle: [0.150, 0.82, 0.24] }, MIR: { w: 0.17, h: 0.115 }, MF: { r: [-1, 0, 0], u: [0, 1, 0], n: [0, 0, 1], c: [0, 0, 0] }, WHEEL: { r: 0.18, c: [-0.37, 0.93, -0.35], tilt: 0.4 }, dent: () => 0 };
 })(typeof window !== 'undefined' ? window : globalThis);

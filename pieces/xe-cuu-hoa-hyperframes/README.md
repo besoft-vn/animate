@@ -6,7 +6,7 @@ Narration is final (voice/script.json, 20 lines; voice.json). Do not run tools/v
 | line | shots | picture |
 |---|---|---|
 | open1 | op | truck brakes in the street; one camera move round and over it begins (shared by op, lt1, lt2, mo1) |
-| light | lt1 lt2 | turning beacons and siren; the cab roof dissolves: 2 + 4 seats, crew of six |
+| light | lt1 lt2 | turning beacons and siren; the cab roof lifts off in one piece: 2 + 4 seats, crew of six |
 | monitor | mo1 mo2 | firefighter turns and tilts the roof gun; jet to a burning house ≈ 60 m away |
 | ladder | ld0 ld1 ld2 ld3 | lifted off the roof, drawn out, climbed; turntable ladder truck at an 11-storey building |
 | lockers | lka lkb | left and right shutters, one tool after the other |
